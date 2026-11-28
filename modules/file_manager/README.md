@@ -442,7 +442,9 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
 The host page gives the colours, as `--bg`, `--panel`, `--fg`, `--muted`, `--line`, `--hover`
 and `--accent`, and the classes the component shares with the rest of the page: `card`, `chip`,
 `primary`, `danger`, `muted`, `bad`, `list-tools`, `list-table`, `meter`. It also stops
-`dragstart` on the whole page (Chrome on Wayland can hold a drag, and every click with it).
+`dragstart` on the whole page (Chrome on Wayland can hold a drag, and every click with it). A
+host whose page docks a row at the top of what scrolls (serviceman's slim row) says its height
+as `--slim-h`, and the bar, stuck while names are ticked, stands under it.
 
 ## In serviceman
 

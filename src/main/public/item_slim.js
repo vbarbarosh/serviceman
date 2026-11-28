@@ -9,7 +9,8 @@ const LABELS_SHORT = {Memory: 'Mem'};
 // head's card, in the page that scrolls: a mark there says when the head is gone, and the row
 // takes no room in the page, so nothing under it moves when it shows. Tabs that do not fit fold
 // into one button, the open tab's, whose menu has them all; a phone has no tabs in it, and what
-// is at its right end takes a row of its own.
+// is at its right end takes a row of its own. Its height is the page's --slim-h, for what sticks
+// to the top of the page under it (a folder's bar while files are ticked).
 //
 //     icon     the inside of a 24x24 stroked svg
 //     name     what the head says in its h1
@@ -23,7 +24,7 @@ const item_slim = {
     template: `
 <div ref="mark" aria-hidden="true"></div>
 <div class="item-slim" :class="{shown}">
-    <div class="item-slim-bar" :inert="(shown === false)">
+    <div ref="bar" class="item-slim-bar" :inert="(shown === false)">
         <span class="item-slim-where">
             <span class="item-slim-tile"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="icon"/></span>
             <b class="item-slim-name" :title="name">{{ name }}</b>
@@ -128,16 +129,23 @@ const item_slim = {
             }
             this.fold = (need.offsetWidth > room.clientWidth);
         },
+        // The row's height, shown or not, on the page it docks over
+        refresh_height: function () {
+            this.page.style.setProperty('--slim-h', `${this.$refs.bar.offsetHeight}px`);
+        },
     },
     // The page scrolls in the nearest box that scrolls; with none, the window does
     mounted: function () {
         const self = this;
         this.scroller = scroller_of(this.$refs.mark);
+        this.page = this.$refs.mark.parentElement;
         this.watcher = new IntersectionObserver(this.refresh_shown, {root: this.scroller});
         this.watcher.observe(this.$refs.mark);
         this.sizes = new ResizeObserver(this.refresh_fold);
         this.sizes.observe(this.$refs.room);
         this.sizes.observe(this.$refs.need);
+        this.heights = new ResizeObserver(this.refresh_height);
+        this.heights.observe(this.$refs.bar);
         // A click outside its menu, or Esc, puts the menu away
         this.menus_away = function (event) {
             if ((event.type === 'keydown') && (event.key !== 'Escape')) {
@@ -154,6 +162,8 @@ const item_slim = {
     unmounted: function () {
         this.watcher.disconnect();
         this.sizes.disconnect();
+        this.heights.disconnect();
+        this.page.style.removeProperty('--slim-h');
         document.removeEventListener('click', this.menus_away);
         document.removeEventListener('keydown', this.menus_away);
     },

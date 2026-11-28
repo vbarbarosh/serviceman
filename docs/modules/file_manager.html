@@ -1231,7 +1231,9 @@ ticks stay. One that lands deeper changes nothing the list shows, and reads noth
 <p>The host page gives the colours, as <code>--bg</code>, <code>--panel</code>, <code>--fg</code>, <code>--muted</code>, <code>--line</code>, <code>--hover</code>
 and <code>--accent</code>, and the classes the component shares with the rest of the page: <code>card</code>, <code>chip</code>,
 <code>primary</code>, <code>danger</code>, <code>muted</code>, <code>bad</code>, <code>list-tools</code>, <code>list-table</code>, <code>meter</code>. It also stops
-<code>dragstart</code> on the whole page (Chrome on Wayland can hold a drag, and every click with it).</p>
+<code>dragstart</code> on the whole page (Chrome on Wayland can hold a drag, and every click with it). A
+host whose page docks a row at the top of what scrolls (serviceman&#39;s slim row) says its height
+as <code>--slim-h</code>, and the bar, stuck while names are ticked, stands under it.</p>
 <h2 id="in-serviceman"><a class="anchor" href="#in-serviceman" aria-hidden="true" tabindex="-1">#</a>In serviceman</h2>
 <ul>
 <li><code>src/main/src/routes/handle_control_request.js</code> sends <code>/api/v1/remotes/&lt;name&gt;/fs…</code>, and

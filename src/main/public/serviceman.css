@@ -1476,9 +1476,9 @@ ul.tried {
 }
 
 /* A machine's or a service's page scrolls as one under serviceman's bar, its crumbs and its head
-   with it, the head folding into a slim row once it is gone (item_slim.js). A tab that fills the
-   height (a terminal, a file manager, a service's lines) marks the page "fills": the page stays
-   still, its head and crumbs on top, and the pane takes the rest and scrolls inside itself */
+   with it, the head folding into a slim row once it is gone (item_slim.js); a folder's list too.
+   A tab that fills the height (a terminal, a service's lines) marks the page "fills": the page
+   stays still, its head and crumbs on top, and the pane takes the rest and scrolls inside itself */
 main > section:has(> #page:not(.fills)) {
     display: block;
     overflow-y: auto;
@@ -1498,12 +1498,23 @@ main > section:has(> #page:not(.fills)) {
     bottom: 0;
 }
 
+/* A file open in Files is as tall as the screen under the slim row, and scrolls inside its editor:
+   scrolled to its end, the head gone, the editor takes what is left of the window, however long
+   the file. The section is what it is measured by */
+main > section:has(> #page > #detail.fm) {
+    container-type: size;
+}
+
+#page:not(.fills) > #detail.fm:has(> .fm-editor) {
+    height: calc(100cqh - var(--slim-h, 0px));
+}
+
 /* A window under 900 px wide, where the head stands in rows, or under 720 px tall, as a laptop's
    is, has no room for a head and a pane that fills the rest: under a machine's head a 390 x 844
-   phone left Files 172 px of its 792, and on its side none in view. There a tab that fills the
+   phone left a pane 172 px of its 792, and on its side none in view. There a tab that fills the
    height scrolls with the page too, the way the other tabs do, and its pane takes the screen
-   under serviceman's bar once the head is gone: a terminal as tall as that, a folder and a
-   service's lines at least as tall and longer as they grow, in the one scroll of the page. The
+   under serviceman's bar once the head is gone: a terminal as tall as that, a service's lines
+   at least as tall and longer as they grow, in the one scroll of the page. The
    section is what the panes are measured by (cqh); a fixed window inside it still covers the
    whole screen */
 @media (max-width: 900px), (max-height: 720px) {
@@ -1521,7 +1532,6 @@ main > section:has(> #page:not(.fills)) {
         height: 100cqh;
     }
 
-    #page.fills > #detail.fm,
     #page.fills > #detail.service-logs {
         height: auto;
         min-height: 100cqh;

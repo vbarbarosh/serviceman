@@ -1451,10 +1451,11 @@ const REMOTE_TABS = [
     {key: 'install', label: 'Install', main: false, online: false, icon: '<path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/>'},
 ];
 
-// The tabs whose pane takes the height left under the head and scrolls inside itself, a file
-// manager and a terminal: the page stays still for them, its head on top. A phone or a small
-// window has no room for both, and scrolls the page on them too (serviceman.css)
-const REMOTE_TABS_FILLING = ['files', 'shell'];
+// The tabs whose pane takes the height left under the head and scrolls inside itself, a
+// terminal: the page stays still for it, its head on top. A phone or a small window has no room
+// for both, and scrolls the page on it too (serviceman.css). Files scrolls with the page, as a
+// list does, its head folding into the slim row
+const REMOTE_TABS_FILLING = ['shell'];
 
 // How often a machine's charts are read again for 1h and longer, whatever the rate picked: they
 // gain a point every half minute, from its agent's half-minute lines, so a read between two
@@ -1975,10 +1976,10 @@ const SERVICE_TABS = [
     {key: 'shell', label: 'Shell', icon: '<path d="M5 7l5 5-5 5"/><path d="M13 17h6"/>'},
 ];
 
-// The tabs whose pane takes the height left under the head and scrolls inside itself, its lines,
-// a file manager and a terminal: the page stays still for them, its head on top; on a phone or
-// in a small window it scrolls on them too, as a machine's does
-const SERVICE_TABS_FILLING = ['logs', 'files', 'shell'];
+// The tabs whose pane takes the height left under the head and scrolls inside itself, its lines
+// and a terminal: the page stays still for them, its head on top; on a phone or in a small window
+// it scrolls on them too, as a machine's does. Files scrolls with the page, as a machine's does
+const SERVICE_TABS_FILLING = ['logs', 'shell'];
 
 // One service as one page: tabs pick what is below, the actions stand to the right of them,
 // and the tab picked here is the app's, so it follows from service to service

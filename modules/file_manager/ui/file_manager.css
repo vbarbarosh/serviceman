@@ -31,13 +31,14 @@ article.fm {
 }
 
 /* While something is ticked or asked, the head stays a little under the top of what scrolls the
-   list, its own pane or the page: a file ticked deep in a long folder keeps its buttons in view.
-   It is the card's whole width and of the card's colour, so the rows passing under it are hidden;
-   a band of the page's colour 2.5rem higher hides them in the gap over it, as a pane stops it
-   under its own padding */
+   list, its own pane or the page, under the page's slim row where it has one (--slim-h, its
+   height: item_slim.js): a file ticked deep in a long folder keeps its buttons in view. It is the
+   card's whole width and of the card's colour, so the rows passing under it are hidden; a band of
+   the page's colour 2.5rem higher hides them in the gap over it, as a pane stops it under its own
+   padding */
 .fm > .fm-head:has(> .fm-bar.picked) {
     position: sticky;
-    top: .45rem;
+    top: calc(var(--slim-h, 0px) + .45rem);
     z-index: 3;
     box-shadow: 0 -2.5rem 0 0 var(--bg);
 }

@@ -180,14 +180,15 @@ function template_of(text, name)
 
 // A machine's and a service's page scroll as one, the crumbs and the head with them; right under
 // its card the head folds into a slim row with the same tabs, which takes no room in the page. A
-// tab that fills the height (a terminal, a file manager, a service's lines) keeps the page still
-// where the screen has room for both.
+// tab that fills the height (a terminal, a service's lines) keeps the page still where the screen
+// has room for both; Files scrolls with the page, a file open in it as tall as the screen under
+// the slim row.
 test('a machine\'s and a service\'s head fold into a slim row as the page scrolls', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     const pages = {
-        remote_page: {slim: /^    <item-slim v-if="\(fills === false\)" :icon="icon" :name="view\.name" :state="state_pill" :facts="head_facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="\$emit\('tab', \$event\)">$/m, filling: 'REMOTE_TABS_FILLING', fills: ['files', 'shell']},
-        service_page: {slim: /^    <item-slim v-if="\(fills === false\)" :icon="kind\.icon" :name="view\.name" :state="state_pill" :facts="head_facts" :tabs="tabs" :tab="tab_now" @tab="\$emit\('tab', \$event\)"\/>$/m, filling: 'SERVICE_TABS_FILLING', fills: ['logs', 'files', 'shell']},
+        remote_page: {slim: /^    <item-slim v-if="\(fills === false\)" :icon="icon" :name="view\.name" :state="state_pill" :facts="head_facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="\$emit\('tab', \$event\)">$/m, filling: 'REMOTE_TABS_FILLING', fills: ['shell']},
+        service_page: {slim: /^    <item-slim v-if="\(fills === false\)" :icon="kind\.icon" :name="view\.name" :state="state_pill" :facts="head_facts" :tabs="tabs" :tab="tab_now" @tab="\$emit\('tab', \$event\)"\/>$/m, filling: 'SERVICE_TABS_FILLING', fills: ['logs', 'shell']},
     };
     for (const [name, page] of Object.entries(pages)) {
         const template = template_of(text, name);
@@ -202,23 +203,25 @@ test('a machine\'s and a service\'s head fold into a slim row as the page scroll
     }
     assert.match(css, /\nmain > section:has\(> #page:not\(\.fills\)\) \{\n    display: block;\n    overflow-y: auto;\n\}/, 'the section under the bar scrolls, the crumbs in it');
     assert.match(css, /\n#page:not\(\.fills\) > #detail \{\n    overflow: visible;\n\}/, 'the pane does not scroll on its own');
+    assert.match(css, /\nmain > section:has\(> #page > #detail\.fm\) \{\n    container-type: size;\n\}\n\n#page:not\(\.fills\) > #detail\.fm:has\(> \.fm-editor\) \{\n    height: calc\(100cqh - var\(--slim-h, 0px\)\);\n\}/, 'a file open in Files takes the screen under the slim row, and scrolls inside');
     assert.match(css, /\n\.item-slim \{\n    position: sticky;\n    top: 0;\n    z-index: 10;\n    height: 0;\n\}/, 'the slim row takes no room');
 });
 
 // A window under 900 px wide or 720 px tall, a phone among them, has no room for a head and a
 // pane that fills the rest: there a filling tab scrolls with the page too, its pane as
-// tall as the section (cqh), a folder and a service's lines longer as they grow. The file
-// manager's bar and the note under it are one head, which stays at the top of what scrolls the
-// list, at every size, while something is ticked or asked; on a phone the bar's right end wraps.
+// tall as the section (cqh), a service's lines longer as they grow. The file manager's bar and
+// the note under it are one head, which stays at the top of what scrolls the list, under the
+// page's slim row, at every size, while something is ticked or asked; on a phone the bar's right
+// end wraps.
 test('on a phone a tab that fills the height scrolls with the page, the file manager\'s bar in view', function () {
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     const found = /\n@media \(max-width: 900px\), \(max-height: 720px\) \{\n([\s\S]*?)\n\}\n/.exec(css);
     assert.notStrictEqual(found, null, 'a narrow window and a short one have rules of their own');
     assert.match(found[1], /^    main > section:has\(> #page\.fills\) \{\n        container-type: size;\n        display: block;\n        overflow-y: auto;\n    \}$/m, 'the section scrolls, and the panes are measured by it');
     assert.match(found[1], /^    #page\.fills > #detail \{\n        height: 100cqh;\n    \}$/m, 'a terminal takes the screen');
-    assert.match(found[1], /^    #page\.fills > #detail\.fm,\n    #page\.fills > #detail\.service-logs \{\n        height: auto;\n        min-height: 100cqh;\n        overflow: visible;\n    \}$/m, 'a folder and the lines take at least the screen, and grow');
+    assert.match(found[1], /^    #page\.fills > #detail\.service-logs \{\n        height: auto;\n        min-height: 100cqh;\n        overflow: visible;\n    \}$/m, 'the lines take at least the screen, and grow');
     const fm_css = fs.readFileSync(path.join(__dirname, '..', 'modules', 'file_manager', 'ui', 'file_manager.css'), 'utf8');
-    assert.match(fm_css, /\n\.fm > \.fm-head:has\(> \.fm-bar\.picked\) \{\n    position: sticky;\n    top: \.45rem;\n/, 'the bar stays in view while something is ticked, at every size');
+    assert.match(fm_css, /\n\.fm > \.fm-head:has\(> \.fm-bar\.picked\) \{\n    position: sticky;\n    top: calc\(var\(--slim-h, 0px\) \+ \.45rem\);\n/, 'the bar stays in view while something is ticked, at every size, under the slim row');
     assert.match(fm_css, /\n@media \(max-width: 40rem\) \{\n[^@]*?\n    \.fm-bar \.list-right \{\n        flex-wrap: wrap;\n    \}\n/, 'a phone wraps the bar\'s right end');
     // Each bar of the file manager's, the list's and the editor's, opens a head, and every note
     // under a bar is in the head before it closes
@@ -276,6 +279,13 @@ test('the slim row docks once the head is gone, and folds tabs that do not fit',
     slim.$refs.room.clientWidth = 546;
     slim.refresh_fold();
     assert.strictEqual(slim.fold, false, 'room enough: the tabs');
+
+    // Its height is the page's, for a bar that sticks under it
+    const said = {};
+    slim.page = {style: {setProperty: (name, value) => (said[name] = value)}};
+    slim.$refs.bar = {offsetHeight: 53};
+    slim.refresh_height();
+    assert.deepStrictEqual(said, {'--slim-h': '53px'});
 });
 
 // The slim row carries the head's one switch, the rate, and never History's span: scrolled away
