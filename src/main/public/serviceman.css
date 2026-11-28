@@ -7123,9 +7123,13 @@ button.palette-hit.on {
     }
 }
 
-/* A link that does what a button does, and looks like one */
+/* A link that does what a button does, and looks like one: its words in its middle, as a
+   button's, whatever height a bar gives it */
 a.button {
-    display: inline-block;
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
     padding: .3rem .7rem;
     border: 1px solid var(--line-strong);
     border-radius: 4px;

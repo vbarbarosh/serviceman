@@ -156,8 +156,10 @@ input.fm-typed {
     outline: 0;
 }
 
+/* The tools and the band they turn into once something is ticked are as tall, its buttons and
+   its padding: the list under them stays where it is */
 .fm-bar {
-    min-height: 2.6rem;
+    min-height: 44px;
     border-radius: 6px;
 }
 
@@ -166,7 +168,10 @@ input.fm-typed {
     height: 36px;
 }
 
+/* Ticked, asked or a file open, the bar is a band of its own: what it says and its buttons stand
+   inside it, off its edges */
 .fm-bar.picked {
+    padding: 4px 4px 4px 12px;
     background: var(--hover);
 }
 
