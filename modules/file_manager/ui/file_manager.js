@@ -159,7 +159,7 @@ const file_manager = {
                 <button type="button" :disabled="offline" @click="mode_open('move')">Move to…</button>
                 <button v-if="copy_able" type="button" :disabled="offline" title="Copy to another folder, on this machine or another" @click="mode_open('copy')">Copy to…</button>
                 <button type="button" class="danger" :disabled="offline" @click="mode_open('delete')">Delete…</button>
-                <span class="list-right"><button type="button" @click="chosen = {}">Clear</button></span>
+                <span class="list-right"><button type="button" class="fm-icon" title="Untick them all" aria-label="Untick them all" @click="chosen = {}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
             </template>
             <template v-else>
                 <input v-model.trim="filter" type="search" class="find-box" placeholder="filter this folder" spellcheck="false">
@@ -201,9 +201,9 @@ const file_manager = {
             <button v-if="(queue.copying && (queue.paused === false))" type="button" @click="queue.pause()">Pause</button>
             <button v-if="queue.paused" type="button" class="primary" @click="queue.resume()">Resume</button>
             <button v-if="queue.copying" type="button" @click="queue.stop()">Cancel</button>
-            <button v-else type="button" @click="queue.clear()">Clear</button>
+            <button v-else type="button" class="fm-icon" title="Take it off the page: the files stay in the folder" aria-label="Close" @click="queue.clear()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>
-        <!-- What failed stays in view, the last few of it, until Clear -->
+        <!-- What failed stays in view, the last few of it, until its × takes the card off -->
         <div v-for="item of copy_failed" :key="item.label" class="fm-copy">
             <code :title="item.label">{{ item.label }}</code>
             <span class="fm-copy-state bad" :title="item.said">{{ item.said }}</span>
@@ -216,9 +216,9 @@ const file_manager = {
             <button v-if="(transfer_going && (transfers_paused === false))" type="button" @click="transfers_pause">Pause</button>
             <button v-if="(transfer_going && transfers_paused)" type="button" class="primary" @click="transfers_resume">Resume</button>
             <button v-if="transfer_going" type="button" @click="transfers_cancel">Cancel</button>
-            <button v-else type="button" @click="transfers_clear">Clear</button>
+            <button v-else type="button" class="fm-icon" title="Take it off the page: what was copied stays where it went" aria-label="Close" @click="transfers_clear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>
-        <!-- What failed or was left out stays in view, the last few of it, until Clear -->
+        <!-- What failed or was left out stays in view, the last few of it, until its × takes the card off -->
         <div v-for="item of transfer_failed" :key="item.id" class="fm-copy">
             <code :title="item.title">{{ item.name }}</code>
             <span class="fm-copy-state bad" :title="item.title">{{ item.said }}</span>

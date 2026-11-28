@@ -175,7 +175,7 @@ async function plan_run(queue, batch)
 }
 
 // What was chosen but cannot be sent, said in the list where the rest goes: it stays until
-// Clear, and counts among the failed
+// the card's × takes it off, and counts among the failed
 function refuse(queue, labels, why)
 {
     for (const label of labels) {

@@ -430,9 +430,10 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
   one component, `copy_progress`: Uploads, Copy to…, and a host's own copies, such as a new
   version of an app sent to its machine or an image coming down, whose files are layers. Copy
   to… is drawn as Uploads is: every copy of the disk shown, in line or over, is one copy, its
-  files and bytes counted together, with the same Pause, Resume, Cancel and Clear, one line for
-  the file on its way, and rows only for what failed. Nothing in it comes and goes while it
-  runs, so nothing under it moves: between two files the last one stays on its line, and the
+  files and bytes counted together, with the same Pause, Resume and Cancel, one line for the
+  file on its way, and rows only for what failed. Once a copy is over, an **×** in its head
+  takes its card off the page; it deletes nothing. Nothing in it comes and goes while it runs,
+  so nothing under it moves: between two files the last one stays on its line, and the
   Counting card is shaped as Uploads will be. **Pause** stops the stream where it is and
   Uploads stands still as it was, figures, graph and file alike; **Resume** sends what is not in
   yet, and the time paused is not counted into the rate. A copy stopped halfway says so in its

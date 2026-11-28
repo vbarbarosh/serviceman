@@ -29,7 +29,7 @@ const BIG_BYTES = 8*1024*1024;
 //     }
 //
 // Slots
-//     acts      the head's buttons: Pause, Cancel, Clear
+//     acts      the head's buttons: Pause, Cancel, the × that takes a finished one off
 //     default   rows under the panel: the files that failed, the other copies
 const copy_progress = {
     template: `
