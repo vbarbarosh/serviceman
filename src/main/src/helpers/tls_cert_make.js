@@ -160,9 +160,17 @@ function oid(text)
     return tlv(0x06, Buffer.from(bytes));
 }
 
+// A DER INTEGER of unsigned bytes, in the fewest bytes DER allows: the zeros in front dropped (a
+// serial whose first random byte is 0), and one zero put in front where the first byte would read
+// as negative
 function integer(bytes)
 {
-    return tlv(0x02, ((bytes[0] & 0x80) === 0) ? bytes : Buffer.concat([Buffer.from([0]), bytes]));
+    let at = 0;
+    while ((at < bytes.length - 1) && (bytes[at] === 0)) {
+        at++;
+    }
+    const kept = bytes.subarray(at);
+    return tlv(0x02, ((kept[0] & 0x80) === 0) ? kept : Buffer.concat([Buffer.from([0]), kept]));
 }
 
 function bool(value)

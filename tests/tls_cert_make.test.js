@@ -45,3 +45,24 @@ function said(port, ca)
         client.on('error', reject);
     });
 }
+
+// A serial is 16 random bytes, positive; one whose first bytes come out zero is written in the
+// fewest bytes DER allows, or the certificate does not read at all ("illegal padding"): about one
+// make in a hundred before, when such a serial kept its zeros
+test('a certificate reads whatever its random serial begins with', function (t) {
+    const serials = [
+        Buffer.from('00120000000000000000000000000001', 'hex'),
+        Buffer.from('80900000000000000000000000000001', 'hex'),
+        Buffer.from('00000000000000000000000000000005', 'hex'),
+    ];
+    for (const bytes of serials) {
+        t.mock.method(crypto, 'randomBytes', () => Buffer.from(bytes));
+        const made = tls_cert_make('mongodb-1', ['127.0.0.1']);
+        t.mock.restoreAll();
+        const cert = new crypto.X509Certificate(made.cert.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----\n/)[0]);
+        const ca = new crypto.X509Certificate(made.ca);
+        const want = BigInt('0x' + bytes.toString('hex')) & ((1n << 127n) - 1n);
+        assert.deepStrictEqual([BigInt('0x' + cert.serialNumber), BigInt('0x' + ca.serialNumber)], [want, want]);
+        assert.strictEqual(cert.verify(ca.publicKey), true);
+    }
+});
