@@ -18,25 +18,20 @@ const categories_pane = {
     template: `
 <article id="detail" class="list categories">
     <page-head category="categories" :count="count"/>
-    <template v-if="(needs.length > 0)">
-        <h2 class="cat-label" :class="needs_kind">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
-            {{ (needs_kind === 'bad') ? 'Needs you' : 'To look at' }} · {{ needs.length }}
-        </h2>
-        <div class="cat-cards">
-            <button v-for="card of needs" :key="card.key" type="button" class="cat-card" :class="[card.kind, {on: (card.key === category)}]" :title="card.says" @click="$emit('pick', card.key)">
-                <span class="cat-card-count">{{ card.count }}</span>
-                <span class="cat-card-body">
-                    <b class="cat-card-what">{{ card.what }}</b>
-                    <span class="cat-card-line">{{ card.line }}<span v-if="(card.more > 0)" class="muted"> and {{ card.more }} more</span><span v-if="(card.since !== '')"> · {{ card.since }}</span></span>
-                    <span class="cat-card-go">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/>
-                        {{ card.name }} · {{ card.verb }} →
-                    </span>
+    <!-- The cards come with no heading of their own: their colour and their words say it -->
+    <div v-if="(needs.length > 0)" class="cat-cards">
+        <button v-for="card of needs" :key="card.key" type="button" class="cat-card" :class="[card.kind, {on: (card.key === category)}]" :title="card.says" @click="$emit('pick', card.key)">
+            <span class="cat-card-count">{{ card.count }}</span>
+            <span class="cat-card-body">
+                <b class="cat-card-what">{{ card.what }}</b>
+                <span class="cat-card-line">{{ card.line }}<span v-if="(card.more > 0)" class="muted"> and {{ card.more }} more</span><span v-if="(card.since !== '')"> · {{ card.since }}</span></span>
+                <span class="cat-card-go">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/>
+                    {{ card.name }} · {{ card.verb }} →
                 </span>
-            </button>
-        </div>
-    </template>
+            </span>
+        </button>
+    </div>
     <div v-else class="cat-well">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
         <b>Nothing needs you</b>
@@ -99,9 +94,6 @@ const categories_pane = {
             const bad = ordered.filter(v => this.tally_of(v.key).state === 'bad');
             const warn = ordered.filter(v => this.tally_of(v.key).state === 'warn');
             return bad.concat(warn).map(v => this.card_of(v));
-        },
-        needs_kind: function () {
-            return this.needs.some(v => v.kind === 'bad') ? 'bad' : 'warn';
         },
         // When Health looked last, said as an age
         looked: function () {

@@ -6260,19 +6260,6 @@ button.link.page-head-how {
     text-transform: uppercase;
 }
 
-/* Right under the head, nearer: the page's own gap is most of the way */
-.page-head + .cat-label {
-    margin-top: .5rem;
-}
-
-.cat-label.bad {
-    color: var(--bad);
-}
-
-.cat-label.warn {
-    color: var(--busy-text);
-}
-
 .cat-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
