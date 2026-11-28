@@ -39,6 +39,7 @@ const SHARED = [
     '/items_rows.js',
     '/items_view.js',
     '/module_kind.js',
+    '/scroller_of.js',
     '/sqlite_browse.js',
     '/state_pill.js',
     '/storage_get.js',

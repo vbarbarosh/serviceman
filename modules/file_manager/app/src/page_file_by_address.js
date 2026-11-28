@@ -18,6 +18,7 @@ const page_file_by_address = Object.assign({
     '/_/vendor/vue.esm-browser.prod.js': path.join(MAIN, 'vendor/vue.esm-browser.prod.js'),
     '/data_table.js': path.join(MAIN, 'data_table.js'),
     '/fold_table.js': path.join(MAIN, 'fold_table.js'),
+    '/scroller_of.js': path.join(MAIN, 'scroller_of.js'),
 }, ui_files_read());
 
 // The module's page half: each file of its folder, under _/file_manager/

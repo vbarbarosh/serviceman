@@ -1,3 +1,4 @@
+import scroller_of from './scroller_of.js';
 import state_pill from './state_pill.js';
 
 // The labels a slim row says shorter than its head does
@@ -168,17 +169,5 @@ const item_slim = {
         document.removeEventListener('keydown', this.menus_away);
     },
 };
-
-// The nearest box around an element that scrolls up and down; null for the window
-function scroller_of(element)
-{
-    for (let at = element.parentElement; at !== null; at = at.parentElement) {
-        const overflow = getComputedStyle(at).overflowY;
-        if ((overflow === 'auto') || (overflow === 'scroll')) {
-            return at;
-        }
-    }
-    return null;
-}
 
 export default item_slim;

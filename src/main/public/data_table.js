@@ -1,4 +1,5 @@
 import fold_table from './fold_table.js';
+import scroller_of from './scroller_of.js';
 
 import {Comment} from 'vue';
 
@@ -50,7 +51,11 @@ import {Comment} from 'vue';
 //                a click on a row opens no window (a framed card's ⋯ still does)
 //     actions_label, actions_fold   the actions column's header, and when it folds (0: first)
 //     sort       {key, down}: the column sorted by, emitting sort(key) on a header's click
-//     selected   the keys of the rows ticked, a box on each row, emitting selected(keys)
+//     selected   the keys of the rows ticked, a box on each row, emitting selected(keys); a
+//                drag from a row's empty part (not its links, buttons and boxes) draws a
+//                rectangle that ticks the rows it crosses, the ones ticked before kept with
+//                Ctrl, Shift or Cmd held, and scrolls the page at its top and bottom edges;
+//                Esc puts the ticks back as they were
 //     tickable   (row) => whether its box ticks: one that cannot is a dashed box (Updates: a
 //                machine Install cannot take); tick_all false for no box in the header
 //                that ticks them all
@@ -105,12 +110,12 @@ const data_table = {
                     <th v-if="row_menu" class="dt-menu-cell"></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody ref="body" @mousedown="band_down">
                 <template v-for="(row, index) of rows_shown" :key="key_of(row)">
                     <tr v-if="group_begins(index)" class="dt-group">
                         <td :colspan="span_of(fold.folded)"><slot name="group_head" :group="group(row)" :rows="rows.filter(v => (group(v) === group(row)))">{{ group(row) }}</slot></td>
                     </tr>
-                    <tr :class="row_classes(row, fold.folded)" @click="row_click(row, fold.folded, $event)">
+                    <tr :class="row_classes(row, fold.folded)" :data-row="index" @click="row_click(row, fold.folded, $event)">
                         <td v-if="(selected !== undefined)" class="dt-tick"><input type="checkbox" :aria-label="(tickable_of(row) ? 'Tick this row' : 'Cannot be ticked')" :disabled="(tickable_of(row) === false)" :checked="(tickable_of(row) && selected.includes(key_of(row)))" @change="tick(row, $event.target.checked)"></td>
                         <template v-for="(column, i) of columns_shown" :key="column.key">
                         <td v-if="(spread_over(row).includes(column.key) === false)" :data-fold="fold_name(column)" :data-spread="spread_of(row, column)" :colspan="spread_span(row, column)" :class="[cell_classes(column, i), {'dt-note': note_of(row, column)}]" :style="((i === 0) ? indent_of(row) : null)">
@@ -139,6 +144,7 @@ const data_table = {
             </tbody>
         </table>
     </fold-table>
+    <div v-if="(band !== null)" class="dt-band" :style="band_style" aria-hidden="true"></div>
     <div v-if="(framed && (empty_big === false) && ((foot !== null) || (rows_shown.length < rows.length)))" class="dt-foot">
         <span v-if="(foot !== null)" class="dt-foot-says"><template v-for="(part, i) of foot" :key="i"><template v-if="(i > 0)"> · </template><span :class="part.tone">{{ part.text }}</span></template></span>
         <span v-if="(rows_shown.length < rows.length)" class="dt-foot-more">
@@ -207,7 +213,9 @@ const data_table = {
         // limit; and the question standing in a row's actions, {key, question, yes, action}
         // folded: the columns folded now, as fold_table last said, for the bar outside it
         // shown_more: the rows shown past a framed card's first fifty, fifty a click
-        return {whole: null, folded: [], all_shown: false, shown_more: 0, asking: null};
+        // band: the rectangle being drawn over the rows, {left, top, width, height} in px from the
+        // table's room, or null
+        return {whole: null, folded: [], all_shown: false, shown_more: 0, asking: null, band: null};
     },
     watch: {
         // A window opened takes the keys in its body, which scrolls; Esc puts it away wherever
@@ -224,6 +232,9 @@ const data_table = {
     },
     mounted: function () {
         const self = this;
+        // The drag that draws the rectangle, while the button is down: where it began and is
+        // now, whether it moved enough to be one, and the ticks before it
+        this.banding = null;
         this.escape_listener = function (event) {
             if ((event.key === 'Escape') && (self.whole !== null)) {
                 self.whole = null;
@@ -233,6 +244,7 @@ const data_table = {
     },
     unmounted: function () {
         document.removeEventListener('keydown', this.escape_listener);
+        this.band_end(false);
     },
     computed: {
         has_actions: function () {
@@ -279,6 +291,9 @@ const data_table = {
         // The row shown whole, while it is still among the rows
         whole_row: function () {
             return (this.whole === null) ? null : (this.rows.find(v => this.key_of(v) === this.whole) || null);
+        },
+        band_style: function () {
+            return {left: `${this.band.left}px`, top: `${this.band.top}px`, width: `${this.band.width}px`, height: `${this.band.height}px`};
         },
         all_ticked: function () {
             const rows = this.rows.filter(v => this.tickable_of(v));
@@ -411,6 +426,132 @@ const data_table = {
         tickable_of: function (row) {
             return (this.tickable === null) || this.tickable(row);
         },
+        // A press on a row's empty part, the left button: a drag from here draws the rectangle.
+        // The press selects no text, as a click on a row never did anything with it
+        band_down: function (event) {
+            if ((this.selected === undefined) || (event.button !== 0)) {
+                return;
+            }
+            if (event.target.closest('a, button, input, select, label, textarea, .dt-below') !== null) {
+                return;
+            }
+            event.preventDefault();
+            this.band_end(false);
+            const body = this.$refs.body.getBoundingClientRect();
+            const kept = (event.ctrlKey || event.shiftKey || event.metaKey) ? this.selected.slice() : [];
+            this.banding = {from_x: event.clientX - body.left, from_y: event.clientY - body.top, x: event.clientX, y: event.clientY, on: false, before: this.selected.slice(), kept, frame: null, scroller: scroller_of(this.$el)};
+            this.band_listeners = {move: this.band_move, up: this.band_up, key: this.band_key, scroll: this.band_draw};
+            window.addEventListener('mousemove', this.band_listeners.move);
+            window.addEventListener('mouseup', this.band_listeners.up);
+            window.addEventListener('keydown', this.band_listeners.key);
+            window.addEventListener('scroll', this.band_listeners.scroll, true);
+        },
+        // Moved 4 px or more, the press is a drag and the rectangle shows; it follows the pointer,
+        // and the page scrolls while the pointer is near its top or bottom edge
+        band_move: function (event) {
+            const banding = this.banding;
+            banding.x = event.clientX;
+            banding.y = event.clientY;
+            if (banding.on === false) {
+                const body = this.$refs.body.getBoundingClientRect();
+                if (Math.hypot(event.clientX - body.left - banding.from_x, event.clientY - body.top - banding.from_y) < 4) {
+                    return;
+                }
+                banding.on = true;
+                window.getSelection().removeAllRanges();
+                banding.frame = requestAnimationFrame(this.band_scroll);
+            }
+            this.band_draw();
+        },
+        // The rectangle from where the press was in the rows, wherever they have scrolled since,
+        // to the pointer, kept inside the rows; every row it crosses is ticked
+        band_draw: function () {
+            const banding = this.banding;
+            if ((banding === null) || (banding.on === false) || (this.$refs.body === undefined)) {
+                return;
+            }
+            const body = this.$refs.body.getBoundingClientRect();
+            const room = this.$el.getBoundingClientRect();
+            const x = Math.min(Math.max(banding.x - body.left, 0), body.width);
+            const y = Math.min(Math.max(banding.y - body.top, 0), body.height);
+            const left = Math.min(x, banding.from_x);
+            const top = Math.min(y, banding.from_y);
+            const bottom = Math.max(y, banding.from_y);
+            this.band = {left: body.left - room.left + left, top: body.top - room.top + top, width: Math.abs(x - banding.from_x), height: bottom - top};
+            const crossed = [];
+            for (const tr of this.$refs.body.querySelectorAll(':scope > tr[data-row]')) {
+                const rect = tr.getBoundingClientRect();
+                const row = this.rows_shown[Number(tr.dataset.row)];
+                if ((rect.bottom - body.top > top) && (rect.top - body.top < bottom) && this.tickable_of(row)) {
+                    crossed.push(this.key_of(row));
+                }
+            }
+            const keys = banding.kept.concat(crossed.filter(v => (banding.kept.includes(v) === false)));
+            if ((keys.length !== this.selected.length) || keys.some(v => (this.selected.includes(v) === false))) {
+                this.$emit('selected', keys);
+            }
+        },
+        // Each frame while the pointer is within 40 px of the top or bottom of what scrolls the
+        // page, or past it, the page scrolls that way, faster the nearer the edge
+        band_scroll: function () {
+            const banding = this.banding;
+            if ((banding === null) || (banding.on === false)) {
+                return;
+            }
+            const scroller = banding.scroller;
+            const top = (scroller === null) ? 0 : scroller.getBoundingClientRect().top;
+            const bottom = (scroller === null) ? window.innerHeight : scroller.getBoundingClientRect().bottom;
+            let step = 0;
+            if (banding.y < top + 40) {
+                step = -Math.min(40, Math.ceil((top + 40 - banding.y)/2));
+            }
+            else if (banding.y > bottom - 40) {
+                step = Math.min(40, Math.ceil((banding.y - bottom + 40)/2));
+            }
+            if (step !== 0) {
+                if (scroller === null) {
+                    window.scrollBy(0, step);
+                }
+                else {
+                    scroller.scrollTop += step;
+                }
+            }
+            banding.frame = requestAnimationFrame(this.band_scroll);
+        },
+        // Let go: a drag keeps what it ticked, and the click it ends in opens nothing
+        band_up: function () {
+            const dragged = (this.banding !== null) && this.banding.on;
+            this.band_end(false);
+            if (dragged) {
+                window.addEventListener('click', click_eat, {capture: true, once: true});
+                setTimeout(() => window.removeEventListener('click', click_eat, {capture: true}), 0);
+            }
+        },
+        // Esc while drawing puts the ticks back as they were before the press
+        band_key: function (event) {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                this.band_end(true);
+            }
+        },
+        band_end: function (undo) {
+            const banding = this.banding;
+            if (banding === null) {
+                return;
+            }
+            this.banding = null;
+            this.band = null;
+            if (banding.frame !== null) {
+                cancelAnimationFrame(banding.frame);
+            }
+            window.removeEventListener('mousemove', this.band_listeners.move);
+            window.removeEventListener('mouseup', this.band_listeners.up);
+            window.removeEventListener('keydown', this.band_listeners.key);
+            window.removeEventListener('scroll', this.band_listeners.scroll, true);
+            if (undo) {
+                this.$emit('selected', banding.before);
+            }
+        },
         // A question in a row's actions: yes does it, Cancel puts the actions back
         ask: function (row, question, yes, action) {
             this.asking = {key: this.key_of(row), question, yes, action};
@@ -425,6 +566,13 @@ const data_table = {
         },
     },
 };
+
+// The click a drag over the rows ends in, eaten before it reaches a row: a folder stays shut
+function click_eat(event)
+{
+    event.stopPropagation();
+    event.preventDefault();
+}
 
 // Whether a column's cell has anything to say for this row
 function said(column, row)

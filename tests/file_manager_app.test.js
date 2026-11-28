@@ -54,7 +54,7 @@ test('the File Manager app, unpacked from its zip, works on a folder of this com
     assert.ok(html.includes('<title>Files</title>'));
     const imports = JSON.parse(RE_IMPORTMAP.exec(html)[1]).imports;
     const seen = await imports_walk(app.base, imports, '/_/app/files_app.js');
-    for (const asked of ['/_/file_manager/file_manager.js', '/_/file_manager/upload_queue.js', '/data_table.js', '/fold_table.js', '/_/vendor/vue.esm-browser.prod.js']) {
+    for (const asked of ['/_/file_manager/file_manager.js', '/_/file_manager/upload_queue.js', '/data_table.js', '/fold_table.js', '/scroller_of.js', '/_/vendor/vue.esm-browser.prod.js']) {
         assert.ok(seen.has(asked), `${asked} is imported and served`);
     }
     for (const asked of ['/_/serviceman.css', '/_/file_manager/file_manager.css', '/_/app/files_app.css', '/_/vendor/codemirror.mjs']) {

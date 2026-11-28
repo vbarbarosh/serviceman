@@ -571,7 +571,8 @@ machine with what apt has waiting there (`12 to install · 3 security`, `up to d
 restart`, `lists 9 days old`, `offline`), its system, how many packages are held back and how
 long ago its lists were fetched, with its own **Find a machine** and chips (To install, Up to
 date, Needs you, Offline). Every machine with something to install is ticked at first, and each
-can be unticked; one that Install cannot take has a dashed box, and what helps there instead
+can be unticked, or several at once by a rectangle dragged over their rows, as in Files; one that
+Install cannot take has a dashed box, and what helps there instead
 stands at the end of its row: **Restart <name>…**, or **Fetch and install** on its Configure
 tab. **Install on N** does on every machine ticked what Install them does on one. They all
 start at once, each its own apt, and the page shows a row each for how it goes and what apt said

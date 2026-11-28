@@ -1,11 +1,16 @@
 # file_manager
 
-A file manager for a web page: walk folders, filter and sort them, tick names to rename,
-move, delete or download, make folders, upload files or a whole folder by picker, drop or
-Ctrl+V, open a text file in an
-editor and save it, and open any file in a tab of its own, served as what it is — a video
-seeks, a page finds its neighbours. A big file goes up in parts and carries on after a dropped
-connection or a closed page, and a file can be copied from one disk to another by the server.
+A file manager for a web page: walk folders, filter and sort them, tick names, one by one or
+by a rectangle dragged over them, to rename, move, delete or download, make folders, upload
+files or a whole folder by picker, drop or Ctrl+V, open a text file in an editor and save it,
+and open any file in a tab of its own, served as what it is — a video seeks, a page finds its
+neighbours. A big file goes up in parts and carries on after a dropped connection or a closed
+page, and a file can be copied from one disk to another by the server.
+
+The rectangle is the host's table's (`data_table.js`): a drag from a row's empty part, not its
+name or its box, ticks every row it crosses, and the page scrolls while the pointer is at the top
+or bottom edge of what scrolls it; Ctrl, Shift or Cmd held keeps the names ticked before, and Esc
+puts them back as they were. The click it ends in opens no folder.
 
 It has two halves and knows nothing of where the files are. The page half is a Vue
 component that talks to an HTTP API under one base URL. The server half is that API, as one

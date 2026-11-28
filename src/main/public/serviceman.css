@@ -1188,6 +1188,20 @@ a.dt-address:hover {
     color: var(--muted);
 }
 
+/* The rectangle a drag over the rows draws, ticking the rows it crosses (data_table.js): it
+   stands in the table's room, over the rows and under a bar stuck to the top */
+.data-table-room {
+    position: relative;
+}
+
+.dt-band {
+    position: absolute;
+    z-index: 2;
+    border: 1px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    pointer-events: none;
+}
+
 .data-table .dt-actions input[type=checkbox] {
     width: auto;
     margin: 0;
