@@ -23,7 +23,9 @@ serviceman does nothing you could not do by hand. Each thing it does is a comman
 type on the machine yourself (`docker run`, `docker exec`, `ps`, `apt-get full-upgrade`), and it
 leaves behind what that command would leave: a container, a file, a terminal you can join
 with `socat` over ssh. The ordinary tools always show the same thing the
-page shows. See [Philosophy](docs/philosophy.md).
+page shows. Nor is anything it does magic: what it sets up is meant to be a file you can read,
+run, mend and stop yourself (a compose file for a docker service), never a call only serviceman
+can make again ([No magic](docs/philosophy.md#no-magic)). See [Philosophy](docs/philosophy.md).
 
 ## Start
 
@@ -49,7 +51,7 @@ Also as a site: https://vbarbarosh.github.io/serviceman/, built from these files
 modules' by `bin/build-pages`.
 
 - [Overview](docs/overview.md) — what serviceman is, what it serves, what it is not
-- [Philosophy](docs/philosophy.md) — nothing you could not do by hand, and the command on every part of the page
+- [Philosophy](docs/philosophy.md) — nothing you could not do by hand, no magic, and the command on every part of the page
 - [Use cases](docs/usecases.md) — the situations it is used in, as configs you can copy
 - [Config](docs/config.md) — every field of serviceman.json, the three kinds of service, the policies
 - [How it works](docs/how-it-works.md) — what happens between the knock and the page

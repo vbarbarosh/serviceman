@@ -687,7 +687,7 @@ img {
 <h2>Docs</h2>
 <ul>
 <li><a href="overview.html">Overview</a></li>
-<li class="current"><a href="philosophy.html" aria-current="page">Philosophy</a><ul class="toc"><li><a href="#nothing-you-could-not-do-by-hand">Nothing you could not do by hand</a></li><li><a href="#serviceman-sets-the-machines-up-they-carry-the-traffic">serviceman sets the machines up; they carry the traffic</a></li><li><a href="#the-page-shows-the-command">The page shows the command</a></li></ul></li>
+<li class="current"><a href="philosophy.html" aria-current="page">Philosophy</a><ul class="toc"><li><a href="#nothing-you-could-not-do-by-hand">Nothing you could not do by hand</a></li><li><a href="#no-magic">No magic</a></li><li><a href="#serviceman-sets-the-machines-up-they-carry-the-traffic">serviceman sets the machines up; they carry the traffic</a></li><li><a href="#the-page-shows-the-command">The page shows the command</a></li></ul></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
@@ -761,6 +761,21 @@ right moment.</p>
 terminal you can join over ssh with <code>socat</code>. Nothing is kept in a form only
 serviceman can read, and nothing it does needs serviceman to be undone. A feature that would
 break this does not belong in serviceman.</p>
+<h2 id="no-magic"><a class="anchor" href="#no-magic" aria-hidden="true" tabindex="-1">#</a>No magic</h2>
+<p>Magic is something done with nobody able to tell what happened or how. serviceman keeps it to
+none, as far as it can: what it sets up on a machine is a file the ordinary tool runs, where
+you would look for it, not calls to an API that only serviceman could make again. A docker
+service, for one, is best a folder with its compose file: you read it, check it
+(<code>docker compose config</code>), start it (<code>docker compose up -d</code>), mend it and stop it
+(<code>docker compose down</code>) without serviceman, and what serviceman does to it is the same command
+on the same file.</p>
+<p>So a change is weighed by this too: one that would make something only through serviceman&#39;s
+own calls says so before it is made, with the way it could be a file instead.</p>
+<p>Where that stands now: a program is run in its folder by its own command line, as by hand. A
+docker service is started by a <code>docker run</code> line serviceman makes from its entry in
+<code>serviceman.json</code> at each start, and the machine keeps no file of it. A database server, and
+serviceman&#39;s PHP image, are made through the machine&#39;s Docker Engine API from JSON serviceman
+writes, with no file or command behind them to run again.</p>
 <h2 id="serviceman-sets-the-machines-up-they-carry-the-traffic"><a class="anchor" href="#serviceman-sets-the-machines-up-they-carry-the-traffic" aria-hidden="true" tabindex="-1">#</a>serviceman sets the machines up; they carry the traffic</h2>
 <p>serviceman&#39;s part is to set the agents up: which one listens where, what each may reach, which
 address it dials and on what port. The traffic itself goes from machine to machine over the

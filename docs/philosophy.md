@@ -20,6 +20,25 @@ terminal you can join over ssh with `socat`. Nothing is kept in a form only
 serviceman can read, and nothing it does needs serviceman to be undone. A feature that would
 break this does not belong in serviceman.
 
+## No magic
+
+Magic is something done with nobody able to tell what happened or how. serviceman keeps it to
+none, as far as it can: what it sets up on a machine is a file the ordinary tool runs, where
+you would look for it, not calls to an API that only serviceman could make again. A docker
+service, for one, is best a folder with its compose file: you read it, check it
+(`docker compose config`), start it (`docker compose up -d`), mend it and stop it
+(`docker compose down`) without serviceman, and what serviceman does to it is the same command
+on the same file.
+
+So a change is weighed by this too: one that would make something only through serviceman's
+own calls says so before it is made, with the way it could be a file instead.
+
+Where that stands now: a program is run in its folder by its own command line, as by hand. A
+docker service is started by a `docker run` line serviceman makes from its entry in
+`serviceman.json` at each start, and the machine keeps no file of it. A database server, and
+serviceman's PHP image, are made through the machine's Docker Engine API from JSON serviceman
+writes, with no file or command behind them to run again.
+
 ## serviceman sets the machines up; they carry the traffic
 
 serviceman's part is to set the agents up: which one listens where, what each may reach, which

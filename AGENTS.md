@@ -54,6 +54,12 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   of its own and is swapped in around the one there. What an app ships goes beside `bin/`
   (`presets/`, `build/`). A change to how an app is installed, replaced or sent keeps this so;
   [A new version of an app folder](docs/config.md#a-new-version-of-an-app-folder) says how.
+- **No magic.** serviceman does nothing a person could not do by hand, nor anything they could
+  not see, read and do again: what it sets up on a machine is a file the ordinary tool runs (a
+  docker service as a compose file, `docker compose up -d` and `docker compose down` without
+  serviceman), not calls to the Docker Engine API or state only serviceman reads. A change that
+  would make something only through serviceman's own calls says so before it is made, with the
+  way it could be a file instead; [No magic](docs/philosophy.md#no-magic) says where it stands.
 - **Plain CSS.** The pages' stylesheets (`src/main/public/serviceman.css`,
   `modules/*/ui/*.css`, `logline/log-ui/styles.css`,
   `src/web-terminal/public/web_terminal.css`) are served as they are, with no preprocessor for
