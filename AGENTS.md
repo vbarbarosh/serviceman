@@ -18,6 +18,9 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
 - **Logline:** `logline/` (its server in `logline/lines`, its page in `logline/log-ui`) is
   self-contained and is moving to a repository of its own; keep it free of serviceman's code.
 - **web-terminal:** a page and a server of its own, in `src/web-terminal/`.
+- **Stories:** `tests/stories/`, each one small use of serviceman, a person's want told in a
+  `<name>.md` and walked by its `<name>.test.js`; a new use gets a story of its own, and the
+  folder's `README.md` lists them.
 - **Notes and audits:** working notes in `notes/`; a full audit is `notes/audit-<date>.md`,
   and its register is the issue list (the last id is SM-372).
 

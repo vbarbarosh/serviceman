@@ -1,0 +1,20 @@
+# Stories
+
+Each story is one small use of serviceman, what a person wants to do with it, told in a few
+lines. `<name>.md` says the use, what is expected and why; `<name>.test.js` walks it against
+serviceman run as a person runs it, from a config file of its own, with its machines dialled
+in (`story_rig.js`), so every story is checked each time the tests run. A new use gets a story
+of its own, and a change to how serviceman works is weighed against them.
+
+- Ann adds her VPS only to watch it: it is online with its hostname, CPUs, memory and disk,
+  nothing is started on it, and an agent with a token no machine holds is refused →
+  `vps_added_only_to_watch_shows_its_numbers.md`, `vps_added_only_to_watch_shows_its_numbers.test.js`
+- Bea adds her docker image as a service on her VPS: nothing starts until the first visit,
+  which is answered; left quiet it is stopped, and the next visit wakes it →
+  `docker_image_starts_on_the_first_visit_and_sleeps_when_idle.md`, `docker_image_starts_on_the_first_visit_and_sleeps_when_idle.test.js`
+- Cleo adds her app's dev server, a program on her laptop: the first visit starts it in its
+  folder, and Stop ends it with the builder it started →
+  `program_on_the_laptop_answers_on_its_name_and_stop_ends_it.md`, `program_on_the_laptop_answers_on_its_name_and_stop_ends_it.test.js`
+- Dan gives his dashboard, already running, an address: it is answered there, serviceman
+  starts nothing for it and refuses Start, and the address outlives the dashboard going down →
+  `running_dashboard_gets_an_address_and_nothing_else.md`, `running_dashboard_gets_an_address_and_nothing_else.test.js`
