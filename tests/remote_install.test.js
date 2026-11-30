@@ -18,7 +18,7 @@ test('a machine\'s Install writes the one command and each other way with its ad
     http.root_half = true;
     assert.strictEqual(http.install_text, `curl -fsSL https://serviceman.example.com/api/v1/install.sh | sh -s -- --token ${TOKEN} --root`);
     assert.strictEqual(http.fetch_text, 'curl -fsSL https://serviceman.example.com/api/v1/agent.js -o serviceman-agent.js');
-    assert.strictEqual(http.run_text, `node serviceman-agent.js --url https://serviceman.example.com --token ${TOKEN}`);
+    assert.strictEqual(http.run_text, `SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url https://serviceman.example.com --token ${TOKEN}`);
     assert.strictEqual(http.docker_text, `docker run -d --name serviceman-agent --restart always --network host -v /var/run/docker.sock:/var/run/docker.sock -v /:/host:ro -e SERVICEMAN_DIR=/host -e SERVICEMAN_URL=https://serviceman.example.com -e SERVICEMAN_TOKEN=${TOKEN} serviceman-agent`);
     assert.match(http.node_text, /^mkdir -p ~\/bin && v=v24\.\d+\.\d+ && curl -fsSL https:\/\/nodejs\.org\//);
     assert.deepStrictEqual([http.WAYS.map(v => v.label), http.FACTS.length], [['No node', 'By hand', 'Docker', 'The file'], 3]);

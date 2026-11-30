@@ -734,7 +734,8 @@ dialled. The visitor sees no difference.</p>
 <p><strong>New remote</strong> on the control page asks in three steps, step by step or on one page. <strong>Name</strong>:
 its name and a title for the page (its tags, which a service can ask for as <code>#eu</code> instead of a
 name, are written in the config, for now); <strong>Next</strong> makes the token for you and writes it to the config. <strong>Connect</strong>: the two lines to
-run on that machine, the agent fetched and started with this host&#39;s address and its token, each
+run on that machine, the agent fetched and started with this host&#39;s address, its token and a
+log folder beside it (<code>serviceman-agent-logs</code>, where servermon writes the machine&#39;s numbers), each
 numbered with a <strong>Copy</strong> of its own, the token cut short where it is shown; the page waits, live,
 until that agent dials in, and moves on by itself to <strong>Connected</strong>: the machine online, and what it
 said of itself (system, cores, memory, agent), with <strong>Put a service on it</strong>, New service with that
@@ -772,8 +773,13 @@ wide as its card, a long one wrapping inside its block; on a phone the field&#39
 and each <strong>Copy</strong> under its command.</p>
 <h3 id="one-file"><a class="anchor" href="#one-file" aria-hidden="true" tabindex="-1">#</a>One file</h3>
 <pre><code>curl -fsSL https://serviceman.example.com/api/v1/agent.js -o serviceman-agent.js
-node serviceman-agent.js --url https://serviceman.example.com --token 0c0f…a91b
+SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url https://serviceman.example.com --token 0c0f…a91b
 </code></pre>
+<p><strong>The log folder is where the numbers come from.</strong> <code>SERVICEMAN_LOG_DIR</code> gives the agent one,
+here <code>serviceman-agent-logs</code> beside the file: its own log goes into <code>agent/</code> there, and
+servermon, which measures the machine every second, into <code>servermon/</code>. Without one the machine
+dials in but shows no numbers, as
+<a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a> says.</p>
 <p><strong>The token is the whole introduction.</strong> serviceman looks up the remote that holds it, so the
 agent gives no name and cannot claim one it has no token for. One token, one machine: while an
 agent holds the link, a second one on the same token is refused rather than taking it over.</p>
@@ -1141,7 +1147,8 @@ so a restart or an update of the agent leaves it running, and finds it again by 
 line. The agent looks every minute: one that is gone, an older text, or one silent for half a
 minute is started again
 (<code>servermon_begin</code>). <code>bin/uninstall</code> stops it. It runs wherever the agent keeps a log folder:
-the install line, <code>bin/serviceman-agent</code> and the agent&#39;s docker image all give it one. An agent
+the install line, the two lines of <strong>Connect</strong> and <strong>By hand</strong>, <code>bin/serviceman-agent</code> and the
+agent&#39;s docker image all give it one. An agent
 with <code>SERVICEMAN_LOG_DIR</code> unset or <code>none</code> has no servermon and so no numbers; <code>bin/status</code>, the
 Overview and Health say so.</p>
 <p>One more thing its page reads on the spot and keeps nowhere. <strong>Processes</strong> is every process

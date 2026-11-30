@@ -9,7 +9,7 @@ const {describe, it} = require('node:test');
 // See vps_added_only_to_watch_shows_its_numbers.md.
 describe('VPS added only to watch shows its numbers | stories', function () {
 
-    it('is online with its hostname, CPUs, memory and disk, and nothing runs on it', async function (t) {
+    it('is online with its hostname, CPUs, memory and disk, and their numbers, and nothing runs on it', async function (t) {
         const rig = await story_rig(t, {
             listen: {host: '127.0.0.1', port: 0},
             control: {host: 'serviceman.localhost', port: 0},
@@ -22,14 +22,20 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         assert.deepStrictEqual(added.body.notes, ['remote vps1: new remote, waiting for its agent to dial in']);
         assert.deepStrictEqual((await rig.call('GET', '/api/v1/status')).body.remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
 
-        // The two lines, run on the VPS: the agent fetched from serviceman, then run with the token
+        // The two lines Connect gives, run on the VPS: the agent fetched from serviceman, then
+        // run with the token and a log folder beside it
+        const given = (await rig.page_lines(token)).split('\n');
+        assert.strictEqual(given[0], `curl -fsSL http://127.0.0.1:${rig.control_port}/api/v1/agent.js -o serviceman-agent.js`);
+        const run = given[1].match(/^SERVICEMAN_LOG_DIR=(\S+) node serviceman-agent\.js --url \S+ --token (\S+)$/);
+        assert.ok(run !== null, `the second line runs the agent with a log folder: ${given[1]}`);
         const fetched = await rig.call('GET', '/api/v1/agent.js');
         assert.strictEqual(fetched.status, 200);
         const file = path.join(rig.dir, 'serviceman-agent.js');
         fs.writeFileSync(file, fetched.body);
-        rig.machine_start({file, token});
+        const vps = rig.machine_start({file, token: run[2], env: {SERVICEMAN_LOG_DIR: run[1]}});
 
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].phase === 'online', 'vps1 dials in');
+        await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].machine.mem.free !== null, 'vps1 sends its numbers');
         const status = (await rig.call('GET', '/api/v1/status')).body;
         const machine = status.remotes[0].machine;
         assert.strictEqual(machine.hostname, os.hostname());
@@ -37,6 +43,14 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         assert.ok(machine.mem.total > 0, 'its memory');
         assert.ok(machine.disk.total > 0, 'its disk');
         assert.ok(rig.lines.some(v => /\[remote_online\] remote=vps1 /.test(v)), 'the log says it came');
+
+        // Its numbers, servermon's, which runs as the agent keeps a log folder, and writes there
+        assert.strictEqual(machine.servermon.state, 'running');
+        assert.ok((machine.cpu_busy >= 0) && (machine.cpu_busy <= 1), `how busy its CPUs are: ${machine.cpu_busy}`);
+        assert.ok(machine.load >= 0, `its load: ${machine.load}`);
+        assert.ok((machine.mem.free > 0) && (machine.mem.free <= machine.mem.total), 'its free memory');
+        assert.ok((machine.disk.free > 0) && (machine.disk.free <= machine.disk.total), 'its free disk');
+        assert.ok(fs.readdirSync(path.join(vps.dir, run[1], 'servermon')).some(v => /^\d{8}\.jsonl$/.test(v)), 'servermon writes beside the agent');
 
         // Nothing more than the machine: no service, no container on it
         assert.deepStrictEqual(status.services, []);

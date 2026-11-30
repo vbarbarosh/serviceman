@@ -142,8 +142,10 @@ const remote_install = {
                 ? `curl -fsSL ${this.door_where}/api/v1/agent.js -o serviceman-agent.js`
                 : `curl -fsSL --unix-socket ${this.door_where} http://localhost/api/v1/agent.js -o serviceman-agent.js`;
         },
+        // With a log folder beside it, as the command gives one: servermon runs only where the
+        // agent keeps one, and without it the machine shows no numbers
         run_text: function () {
-            return `node serviceman-agent.js --url ${this.door_url} --token ${this.token_text}`;
+            return `SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url ${this.door_url} --token ${this.token_text}`;
         },
         node_text: function () {
             return NODE_TEXT;

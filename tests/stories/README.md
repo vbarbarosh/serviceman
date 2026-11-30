@@ -7,7 +7,8 @@ in (`story_rig.js`), so every story is checked each time the tests run. A new us
 of its own, and a change to how serviceman works is weighed against them.
 
 - Ann adds her VPS only to watch it: it is online with its hostname, CPUs, memory and disk,
-  nothing is started on it, and an agent with a token no machine holds is refused →
+  how busy and how free they are, nothing is started on it, and an agent with a token no
+  machine holds is refused →
   `vps_added_only_to_watch_shows_its_numbers.md`, `vps_added_only_to_watch_shows_its_numbers.test.js`
 - Bea adds her docker image as a service on her VPS: nothing starts until the first visit,
   which is answered; left quiet it is stopped, and the next visit wakes it →

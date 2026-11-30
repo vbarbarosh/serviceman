@@ -285,8 +285,10 @@ const remote_form = {
             const port = ((this.control === undefined) || (this.control === null)) ? null : this.control.port;
             return (port === null) ? null : agent_url_of(this.tailnet, port);
         },
+        // The agent fetched, then run with a log folder beside it: servermon runs only where the
+        // agent keeps one, and without it the machine shows no numbers
         lines_text: function () {
-            return `curl -fsSL ${this.agent_url}/api/v1/agent.js -o serviceman-agent.js\nnode serviceman-agent.js --url ${this.agent_url} --token ${this.model.token}`;
+            return `curl -fsSL ${this.agent_url}/api/v1/agent.js -o serviceman-agent.js\nSERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url ${this.agent_url} --token ${this.model.token}`;
         },
         // A machine's cards: what each is set to, what it is for at rest, and once opened
         cards: function () {

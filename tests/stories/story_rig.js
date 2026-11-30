@@ -9,6 +9,7 @@ const timers = require('timers/promises');
 
 const AGENT = path.join(__dirname, '..', '..', 'src', 'agent', 'index.js');
 const DOCKER_BIN = path.join(__dirname, '..', 'bin', 'docker');
+const PUBLIC = path.join(__dirname, '..', '..', 'src', 'main', 'public');
 const SERVICEMAN = path.join(__dirname, '..', '..', 'src', 'main', 'index.js');
 const UNTIL_MS = 15000;
 
@@ -17,10 +18,11 @@ const UNTIL_MS = 15000;
 // picks. It is asked as the page asks it, with the owner's token, and visited by hostname.
 // Each machine is an agent of this repository dialled in with its token, docker on it the
 // tests' stand-in (tests/bin/docker). Everything goes when the test ends: what runs is stopped
-// first, as Stop on the page does, then the agents and serviceman.
+// first, as Stop on the page does, then the agents with their servermons, and serviceman.
 //
 //     json   the config, as serviceman.json holds it
-//     out    {dir, config_path, port, control_port, lines, call, visit, machine_start, until}:
+//     out    {dir, config_path, port, control_port, lines, call, visit, page_lines,
+//            machine_start, until}:
 //            port the door that serves the services, control_port the page's, lines
 //            serviceman's log so far, one line each
 async function story_rig(t, json)
@@ -32,7 +34,7 @@ async function story_rig(t, json)
     // The stand-in docker keeps its containers in this file, for every machine of the story
     process.env.SERVICEMAN_TEST_STATE = path.join(dir, 'docker.json');
     const lines = [];
-    const agents = [];
+    const machines = [];
     const doors = {port: null, control_port: null};
     const serviceman = child_process.spawn(process.execPath, [SERVICEMAN, config_path], {
         cwd: dir,
@@ -43,8 +45,9 @@ async function story_rig(t, json)
     lines_keep(serviceman.stderr, lines);
     t.after(async function () {
         await services_stop(doors.control_port);
-        for (const agent of agents) {
-            agent.kill('SIGKILL');
+        for (const machine of machines) {
+            machine.process.kill('SIGKILL');
+            servermon_kill(machine.dir);
         }
         serviceman.kill('SIGTERM');
         await process_ended(serviceman);
@@ -76,15 +79,25 @@ async function story_rig(t, json)
         visit: function (host, url_path) {
             return fetch_host({port: doors.port, host, path: url_path, token: null});
         },
+        // The two lines Connect of New remote gives to run on a machine, written by the page's
+        // own form with this serviceman's address and the remote's token
+        //
+        //     await rig.page_lines('0c0f…a91b')
+        //     'curl -fsSL http://127.0.0.1:…/api/v1/agent.js -o serviceman-agent.js\nSERVICEMAN_LOG_DIR=…'
+        page_lines: async function (token) {
+            const form = (await import(path.join(PUBLIC, 'remote_form.js'))).default;
+            return form.computed.lines_text.call({agent_url: `http://127.0.0.1:${doors.control_port}`, model: {token}});
+        },
         // A machine's agent dialled in with its token, as the two lines the page gives run it:
         // `file` the agent fetched (this repository's own unless given), `argv` more of its
-        // arguments
+        // arguments, `env` what the line sets before it (a log folder starts servermon)
         //
-        //     rig.machine_start({token, file: 'serviceman-agent.js'})
-        //     {process, lines, ended}: lines what it said so far, ended a promise of its exit
+        //     rig.machine_start({token, file: 'serviceman-agent.js', env: {SERVICEMAN_LOG_DIR: 'logs'}})
+        //     {process, dir, lines, ended}: dir the folder it runs in, lines what it said so
+        //     far, ended a promise of its exit
         machine_start: function (options) {
             const machine = machine_start(dir, doors.control_port, options);
-            agents.push(machine.process);
+            machines.push(machine);
             return machine;
         },
         until,
@@ -111,8 +124,9 @@ async function page_call(control_port, method, url_path, body)
     return {status: answer.status, headers: answer.headers, body: json_type ? JSON.parse(answer.body) : answer.body};
 }
 
-// The agent's docker is the stand-in, and it asks no tailscale and starts no servermon of the
-// computer the tests run on
+// The agent's docker is the stand-in, and it asks no tailscale. It keeps no log folder, and so
+// starts no servermon on the computer the tests run on, unless its line gives it one in `env`;
+// a relative one is in the folder it runs in, as on a machine
 function machine_start(dir, control_port, options)
 {
     const agent_dir = fs.mkdtempSync(path.join(dir, 'machine-'));
@@ -125,12 +139,31 @@ function machine_start(dir, control_port, options)
             SERVICEMAN_AGENT_DIR: agent_dir,
             SERVICEMAN_TAILSCALE: path.join(agent_dir, 'no-tailscale'),
             SERVICEMAN_LOG_DIR: 'none',
-        }),
+        }, options.env),
     });
     const said = [];
     lines_keep(agent.stdout, said);
     lines_keep(agent.stderr, said);
-    return {process: agent, lines: said, ended: process_ended(agent)};
+    return {process: agent, dir: agent_dir, lines: said, ended: process_ended(agent)};
+}
+
+// servermon outlives its agent, as it does on a machine: the one this machine's agent started,
+// found as the agent finds it, by its command line `node <agent folder>/servermon.js`
+function servermon_kill(agent_dir)
+{
+    const file = path.join(agent_dir, 'servermon.js');
+    for (const name of fs.readdirSync('/proc').filter(v => /^\d+$/.test(v))) {
+        let argv;
+        try {
+            argv = fs.readFileSync(`/proc/${name}/cmdline`, 'utf8').split('\0');
+        }
+        catch {
+            continue;
+        }
+        if (argv[1] === file) {
+            process.kill(Number(name), 'SIGKILL');
+        }
+    }
 }
 
 // What runs is stopped as the page's Stop stops it: a program is the agent's child and outlives

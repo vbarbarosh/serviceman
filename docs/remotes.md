@@ -18,7 +18,8 @@ dialled. The visitor sees no difference.
 **New remote** on the control page asks in three steps, step by step or on one page. **Name**:
 its name and a title for the page (its tags, which a service can ask for as `#eu` instead of a
 name, are written in the config, for now); **Next** makes the token for you and writes it to the config. **Connect**: the two lines to
-run on that machine, the agent fetched and started with this host's address and its token, each
+run on that machine, the agent fetched and started with this host's address, its token and a
+log folder beside it (`serviceman-agent-logs`, where servermon writes the machine's numbers), each
 numbered with a **Copy** of its own, the token cut short where it is shown; the page waits, live,
 until that agent dials in, and moves on by itself to **Connected**: the machine online, and what it
 said of itself (system, cores, memory, agent), with **Put a service on it**, New service with that
@@ -65,8 +66,14 @@ and each **Copy** under its command.
 
 ```
 curl -fsSL https://serviceman.example.com/api/v1/agent.js -o serviceman-agent.js
-node serviceman-agent.js --url https://serviceman.example.com --token 0c0f…a91b
+SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url https://serviceman.example.com --token 0c0f…a91b
 ```
+
+**The log folder is where the numbers come from.** `SERVICEMAN_LOG_DIR` gives the agent one,
+here `serviceman-agent-logs` beside the file: its own log goes into `agent/` there, and
+servermon, which measures the machine every second, into `servermon/`. Without one the machine
+dials in but shows no numbers, as
+[What the host knows about a remote](#what-the-host-knows-about-a-remote) says.
 
 **The token is the whole introduction.** serviceman looks up the remote that holds it, so the
 agent gives no name and cannot claim one it has no token for. One token, one machine: while an
@@ -484,7 +491,8 @@ so a restart or an update of the agent leaves it running, and finds it again by 
 line. The agent looks every minute: one that is gone, an older text, or one silent for half a
 minute is started again
 (`servermon_begin`). `bin/uninstall` stops it. It runs wherever the agent keeps a log folder:
-the install line, `bin/serviceman-agent` and the agent's docker image all give it one. An agent
+the install line, the two lines of **Connect** and **By hand**, `bin/serviceman-agent` and the
+agent's docker image all give it one. An agent
 with `SERVICEMAN_LOG_DIR` unset or `none` has no servermon and so no numbers; `bin/status`, the
 Overview and Health say so.
 
