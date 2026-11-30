@@ -5269,7 +5269,8 @@ button.link.page-head-how {
     font-weight: 650;
 }
 
-/* Lines to run elsewhere: each numbered, with its own Copy */
+/* Lines to run elsewhere: each numbered, with its own Copy, a long one wrapping inside its block
+   as the Install tab's commands do, so the whole of it can be read before it is run */
 .sf-code {
     display: flex;
     gap: 12px;
@@ -5284,10 +5285,9 @@ button.link.page-head-how {
 .sf-code > code {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
     background: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .sf-code-no {
@@ -5689,11 +5689,6 @@ button.link.page-head-how {
     .sf-here {
         flex-direction: column;
         align-items: flex-start;
-    }
-
-    .sf-code > code {
-        white-space: normal;
-        word-break: break-all;
     }
 
     .sf-li.wraps {
