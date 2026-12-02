@@ -83,8 +83,10 @@ give the same host port to somebody else.
 
 When serviceman itself starts, it asks every agent that is dialled in what is already running
 and adopts it. Nothing is stopped and nothing is started twice. When serviceman is stopped,
-the containers it started keep running — they are stopped again by the next serviceman, or
-by hand — and the programs are stopped, because a program nobody watches is an orphan.
+it stops nothing it started: the containers and the programs on the machines run on, each
+program watched by its agent, and the next serviceman takes them back as their agents dial in.
+A program that ends while serviceman is away is not started again: its restart policy is
+serviceman's.
 
 ## Websockets
 

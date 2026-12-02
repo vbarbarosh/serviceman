@@ -786,8 +786,10 @@ that pointed to the old container are dropped when the service stops, because do
 give the same host port to somebody else.</p>
 <p>When serviceman itself starts, it asks every agent that is dialled in what is already running
 and adopts it. Nothing is stopped and nothing is started twice. When serviceman is stopped,
-the containers it started keep running — they are stopped again by the next serviceman, or
-by hand — and the programs are stopped, because a program nobody watches is an orphan.</p>
+it stops nothing it started: the containers and the programs on the machines run on, each
+program watched by its agent, and the next serviceman takes them back as their agents dial in.
+A program that ends while serviceman is away is not started again: its restart policy is
+serviceman&#39;s.</p>
 <h2 id="websockets"><a class="anchor" href="#websockets" aria-hidden="true" tabindex="-1">#</a>Websockets</h2>
 <p>A websocket handshake wakes a sleeping service in the same way, then serviceman glues the two
 sockets together. The connection counts as in-flight for the whole time it is open, so a
