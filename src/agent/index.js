@@ -229,6 +229,8 @@ async function main()
     // And so does its door: the table it routes by is on its disk, and the door and the way its
     // peers reach it stand for the life of the agent, not of a link
     agent_doors_state.table = agent_doors_read();
+    // The programs it watches, which its door starts again when one asked for is asleep
+    agent_doors_state.programs = status.programs;
     agent_http_serve(options, boot);
     agent_local_serve(options, boot);
     agent_peer_serve(options, boot);

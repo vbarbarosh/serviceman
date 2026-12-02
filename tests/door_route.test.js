@@ -8,12 +8,15 @@ const config_from_json = require('../src/main/src/helpers/config_from_json');
 const containers_kill = require('./containers_kill');
 const crypto = require('crypto');
 const doors_table = require('../src/main/src/helpers/doors_table');
+const doors_tell = require('../src/main/src/helpers/doors_tell');
+const free_port = require('./free_port');
 const fs = require('fs');
 const handshake_raw = require('./handshake_raw');
 const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const programs_kill = require('./programs_kill');
 const server_start = require('../src/main/src/helpers/server_start');
 const service_ensure_running = require('../src/main/src/helpers/service_ensure_running');
 const service_phase = require('../src/main/src/helpers/service_phase');
@@ -442,6 +445,64 @@ test('a door wakes a sleeping service, waits for it to answer, and serviceman se
         fs.rmSync(dir_laptop, {recursive: true, force: true});
         fs.rmSync(state_dir, {recursive: true, force: true});
         delete process.env.SERVICEMAN_TEST_STATE;
+        delete process.env.SERVICEMAN_STATE_DIR;
+    }
+});
+
+// A program that sleeps is woken by the door too: its agent kept how it was last started, and
+// starts it again from that, as it starts a container. Only while the definition is the same: one
+// edited while it slept is serviceman's to start, from the config as it is now.
+test('a door wakes a sleeping program from the start its agent kept, and not after an edit', async function () {
+    const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-doors-state-'));
+    process.env.SERVICEMAN_STATE_DIR = state_dir;
+    const port = await free_port();
+    const running = await serviceman_start({
+        remotes: [{name: 'laptop', token: TOKEN_LAPTOP, inbound: {'notes.example.com': 'notes'}}],
+        services: [{name: 'notes', type: 'shell', remote: 'laptop', publish: {host: 'notes.internal', port}, command: `${process.execPath} -e "require('http').createServer((q, s) => s.end(process.env.EDITION || 'first')).listen(process.env.PORT, '127.0.0.1')"`}],
+    });
+    const dir_laptop = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-laptop-'));
+    const agent = agent_start(running.control_port, TOKEN_LAPTOP, {SERVICEMAN_AGENT_DIR: dir_laptop, SERVICEMAN_HTTP_SOCKET_MODE: '0600', SERVICEMAN_PEER_PORT: '0'}, ['--docker', DOCKER_BIN]);
+    const door = path.join(dir_laptop, 'http.sock');
+    try {
+        const laptop = running.app.remote_by_name.laptop;
+        const service = running.app.service_by_name.notes;
+        function told() {
+            return (laptop.state.phase === 'online') && (laptop.state.doors_told !== null) && (laptop.state.doors_told === doors_table(running.app, laptop).version);
+        }
+        await wait_until(told, 15000);
+        // It ran once — serviceman started it — and went to sleep
+        await service_ensure_running(running.app, service);
+        await service_stop(running.app, service, 'the test puts it to sleep');
+        assert.strictEqual(service_phase(service), 'stopped');
+
+        // The door starts it, and serviceman is told, so the page says it runs
+        const woken = await fetch_socket(door, 'notes.example.com', '/');
+        assert.deepStrictEqual([woken.status, woken.body], [200, 'first']);
+        await wait_until(() => service_phase(service) === 'running', 5000);
+
+        // Edited while it sleeps: the door does not start the old one, serviceman starts this one
+        await service_stop(running.app, service, 'the test puts it to sleep');
+        service.env = {EDITION: 'second'};
+        await doors_tell(running.app);
+        await wait_until(told, 5000);
+        const edited = await fetch_socket(door, 'notes.example.com', '/');
+        assert.deepStrictEqual([edited.status, edited.body], [200, 'second']);
+
+        // And with serviceman away, the door wakes it all the same
+        await wait_until(() => service_phase(service) === 'running', 5000);
+        await service_stop(running.app, service, 'the test puts it to sleep');
+        await running.close();
+        const alone = await fetch_socket(door, 'notes.example.com', '/');
+        assert.deepStrictEqual([alone.status, alone.body], [200, 'second']);
+    }
+    finally {
+        agent.kill('SIGKILL');
+        await running.close();
+        // The program outlives the agent that started it, as a real one does: it is stopped with
+        // the test
+        programs_kill(dir_laptop);
+        fs.rmSync(dir_laptop, {recursive: true, force: true});
+        fs.rmSync(state_dir, {recursive: true, force: true});
         delete process.env.SERVICEMAN_STATE_DIR;
     }
 });

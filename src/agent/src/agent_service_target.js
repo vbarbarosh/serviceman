@@ -1,4 +1,6 @@
 const agent_doors_state = require('./agent_doors_state');
+const agent_program_kept = require('./agent_program_kept');
+const agent_program_start = require('./agent_program_start');
 const agent_shell = require('./agent_shell');
 const http = require('http');
 const link_send_message = require('../../helpers/link_send_message');
@@ -14,6 +16,8 @@ const WAKE_STEP_MS = 250;
 const ASK_MS = 2000;
 
 const known = {};
+// The programs being started by this door now, by service: the start each request waits on
+const waking = {};
 
 // Where a service answers, for this machine's door: {host, port}, with `peer` when it is another
 // machine's and has to be asked through that machine's agent — or null where this machine
@@ -22,7 +26,8 @@ const known = {};
 // A service on this machine is found the way it is now, not the way it was written down: the
 // port docker gave its container is asked of docker, and a container that is stopped is started
 // here — which is what wakes a sleeping service with serviceman away. A container that does not
-// exist is serviceman's to make.
+// exist is serviceman's to make. A program that sleeps is started again from the start this
+// agent kept of it (program_target).
 async function agent_service_target(table, name, options)
 {
     const where = (table === null) ? undefined : table.services[name];
@@ -40,7 +45,7 @@ async function agent_service_target(table, name, options)
         return address_of(where.upstream);
     }
     if (where.kind === 'program') {
-        return {host: '127.0.0.1', port: where.port};
+        return await program_target(where);
     }
     if (where.kind === 'docker') {
         return await docker_target(where, options);
@@ -136,7 +141,44 @@ function answers_http(target)
     });
 }
 
-// A container this agent started is one serviceman should know is up; with no link, it hears of
+// A program of this machine that sleeps is started again here, from the start this agent kept of
+// it, while that start is of the definition serviceman wrote in the table — which is what wakes it
+// with serviceman away. One kept of another definition, or none, is serviceman's to start: the
+// request goes to it. Requests that come together start it once.
+async function program_target(where)
+{
+    const out = {host: '127.0.0.1', port: where.port};
+    if (Object.keys(agent_doors_state.programs).some(v => v.startsWith(`${where.service}#`))) {
+        return out;
+    }
+    if (waking[where.service] === undefined) {
+        waking[where.service] = program_wake(where, out).finally(function () {
+            delete waking[where.service];
+        });
+    }
+    return await waking[where.service];
+}
+
+async function program_wake(where, target)
+{
+    const kept = agent_program_kept(where.service, 1);
+    if ((kept === null) || (kept.spec !== where.spec)) {
+        return null;
+    }
+    try {
+        agent_program_start({programs: agent_doors_state.programs}, kept);
+    }
+    catch {
+        return null;
+    }
+    if (await answers(target, WAKE_MS) === false) {
+        return null;
+    }
+    told_started(where.service);
+    return target;
+}
+
+// A service this agent started is one serviceman should know is up; with no link, it hears of
 // it from the numbers the next time there is one
 function told_started(service)
 {

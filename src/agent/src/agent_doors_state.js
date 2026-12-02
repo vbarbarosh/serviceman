@@ -7,6 +7,8 @@
 // link: the state of the link that is up now, or null.
 // seen: when each service of this machine last had a request from a door, {name: ms} — told to
 // serviceman with the numbers, so a service in use is not stopped as idle.
-const agent_doors_state = {table: null, link: null, seen: {}};
+// programs: the programs this agent watches, by `name#slot` (agent_program_start), the same object
+// the agent's link answers program_probe from.
+const agent_doors_state = {table: null, link: null, seen: {}, programs: {}};
 
 module.exports = agent_doors_state;

@@ -3,6 +3,7 @@ const folder_env = require('./folder_env');
 const program_docker_start = require('./program_docker_start');
 const program_env = require('./program_env');
 const program_install = require('./program_install');
+const program_spec_hash = require('./program_spec_hash');
 const remote_call = require('./remote_call');
 const secrets_deliver = require('./secrets_deliver');
 const secrets_env = require('../../../helpers/secrets_env');
@@ -24,6 +25,9 @@ async function shell_start_on(app, remote, service, instance)
         cwd: service.cwd,
         argv: shell_argv(service),
         env: Object.assign({}, secrets_env(secrets), program_env(service), (await folder_env(app, remote, service, false)).env, database_env(app, remote, service, false)),
+        // The machine keeps this start under it, so that its door can start the program again
+        // while the definition is the same (doors_table)
+        spec: program_spec_hash(service),
     });
     instance.pid = answer.pid;
     return (service.port === null) ? null : {host: '127.0.0.1', port: service.port};

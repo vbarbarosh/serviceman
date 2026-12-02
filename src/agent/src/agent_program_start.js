@@ -1,5 +1,6 @@
 const agent_child_env = require('./agent_child_env');
 const agent_program_follow = require('./agent_program_follow');
+const agent_program_kept = require('./agent_program_kept');
 const agent_programs_dir = require('./agent_programs_dir');
 const agent_say = require('./agent_say');
 const agent_services_dir = require('./agent_services_dir');
@@ -68,6 +69,12 @@ function agent_program_start(state, params, group)
     };
     if (record.started !== null) {
         file_write_synced(`${base}.json`, JSON.stringify(record));
+    }
+    // What it was started with, kept past its end: the door starts it again from this while
+    // serviceman's definition of it is the same. Its environment holds the service's secrets,
+    // so the file is the agent's user's alone, as the secrets' own file is.
+    if ((record.started !== null) && (typeof params.spec === 'string')) {
+        file_write_synced(agent_program_kept.file(params.name, params.slot), JSON.stringify({name: params.name, slot: params.slot, cwd: params.cwd, argv: params.argv, env: params.env, spec: params.spec}), 0o600);
     }
     agent_program_follow(state.programs, record, child, own);
     return {pid: child.pid, started: true};

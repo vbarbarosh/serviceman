@@ -960,8 +960,13 @@ does.
 **A service on this machine** is found the way it is now: a container by asking docker for the
 port it has — and starting it first, if it is stopped, which is how a sleeping service wakes
 with serviceman away — a program by its port, an address serviceman does not start by that
-address. A container that does not exist yet is serviceman's to make. Requests through the door
-count as the service being in use: serviceman does not stop as idle what a door is keeping busy.
+address. A container that does not exist yet is serviceman's to make. A program that sleeps is
+started again the way it was last started: the agent keeps its command line, folder and
+environment beside its other notes, readable by the agent's user alone, as the service's secrets
+are, and starts it from them while serviceman's definition of it is the one they were started
+with; one edited since is serviceman's to start, so the door hands the request to it. Requests
+through the door count as the service being in use: serviceman does not stop as idle what a door
+is keeping busy.
 
 **A service on another machine** is asked of that machine's agent: each agent listens for its
 peers on its tailnet addresses, port `7303` (`--peer-port`, `SERVICEMAN_PEER_PORT`; `0` turns it

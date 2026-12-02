@@ -13,6 +13,8 @@ function fetch_host(options)
         const request = http.request({
             host: '127.0.0.1',
             port: options.port,
+            // A machine's door, its http socket, in place of the port
+            socketPath: options.socket,
             agent: false,
             method: options.method || 'GET',
             path: options.path || '/',

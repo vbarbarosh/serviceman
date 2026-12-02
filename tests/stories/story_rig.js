@@ -5,6 +5,7 @@ const fetch_host = require('../fetch_host');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const programs_kill = require('../programs_kill');
 const timers = require('timers/promises');
 
 const AGENT = path.join(__dirname, '..', '..', 'src', 'agent', 'index.js');
@@ -22,7 +23,7 @@ const UNTIL_MS = 15000;
 //
 //     json   the config, as serviceman.json holds it
 //     out    {dir, config_path, port, control_port, lines, call, visit, page_lines,
-//            machine_start, until}:
+//            machine_start, serviceman_stop, until}:
 //            port the door that serves the services, control_port the page's, lines
 //            serviceman's log so far, one line each
 async function story_rig(t, json)
@@ -48,6 +49,8 @@ async function story_rig(t, json)
         for (const machine of machines) {
             machine.process.kill('SIGKILL');
             servermon_kill(machine.dir);
+            // What a door started with serviceman away was not stopped by the page
+            programs_kill(machine.dir);
         }
         serviceman.kill('SIGTERM');
         await process_ended(serviceman);
@@ -99,6 +102,14 @@ async function story_rig(t, json)
             const machine = machine_start(dir, doors.control_port, options);
             machines.push(machine);
             return machine;
+        },
+        // serviceman stopped, as a person closes the laptop it runs on: the machines and what
+        // runs on them go on
+        //
+        //     await rig.serviceman_stop()
+        serviceman_stop: async function () {
+            serviceman.kill('SIGTERM');
+            await process_ended(serviceman);
         },
         until,
     };
