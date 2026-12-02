@@ -8,7 +8,7 @@ right moment.
 
 | serviceman                         | By hand, on the machine                                  |
 |------------------------------------|----------------------------------------------------------|
-| Starts and stops a docker service  | `docker run`, `docker stop`, through docker's own socket |
+| Starts and stops a docker service  | `docker compose up -d`, `docker compose stop` in its folder; `docker run`, `docker stop` for one kept as an image |
 | Shell in a container               | `docker exec -it <container> sh`                         |
 | A terminal kept on a machine       | `socat -,raw,echo=0 UNIX-CONNECT:<agent>/terminals/<name>.sock` joins it |
 | Processes, Ports, Disks, Packages  | `ps`, `ss`, `df`, `dpkg-query`                           |
@@ -34,8 +34,10 @@ So a change is weighed by this too: one that would make something only through s
 own calls says so before it is made, with the way it could be a file instead.
 
 Where that stands now: a program is run in its folder by its own command line, as by hand. A
-docker service is started by a `docker run` line serviceman makes from its entry in
-`serviceman.json` at each start, and the machine keeps no file of it. A database server, and
+docker service kept as a folder is started and stopped by `docker compose up -d` and `docker
+compose stop` in it ([a folder of its own](config.md#a-folder-of-its-own)); one kept as an image
+in `serviceman.json` is still started by a `docker run` line serviceman makes from that entry at
+each start, and the machine keeps no file of it. A database server, and
 serviceman's PHP image, are made through the machine's Docker Engine API from JSON serviceman
 writes, with no file or command behind them to run again.
 

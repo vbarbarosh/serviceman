@@ -15,7 +15,8 @@ const remote_candidates = require('./remote_candidates');
 async function image_prepull(app, remote)
 {
     for (const service of app.services) {
-        if ((service.type !== 'docker') || (service.policy.prepull === false)) {
+        // One kept as a folder names its images in its compose.yaml, which serviceman does not read
+        if ((service.type !== 'docker') || (service.cwd !== null) || (service.policy.prepull === false)) {
             continue;
         }
         for (const found of remote_candidates(app, service)) {

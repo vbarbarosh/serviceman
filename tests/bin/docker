@@ -55,6 +55,14 @@ async function main()
         logs(argv);
         return;
     }
+    if ((command === 'compose') && (argv[1] === '-f') && (argv[3] === 'up')) {
+        await compose_up(argv[2]);
+        return;
+    }
+    if ((command === 'compose') && (argv[1] === '-f') && (argv[3] === 'stop')) {
+        compose_stop(argv[2]);
+        return;
+    }
     if (command === 'compose') {
         // What a compose step would print, which here is only which step it was
         console.log(`compose ${argv[argv.length - 1]}`);
@@ -308,6 +316,48 @@ function remove(argv)
         });
     }
     process.stdout.write(`${name}\n`);
+}
+
+// `docker compose -f <file> up -d` for the one service a test's compose.yaml holds: its
+// container made as `docker run` would make it, started when it is stopped, left when it runs
+async function compose_up(file)
+{
+    if (fs.existsSync(file) === false) {
+        process.stderr.write(`open ${file}: no such file or directory\n`);
+        process.exit(1);
+    }
+    const text = fs.readFileSync(file, 'utf8');
+    const name = compose_value(text, 'container_name');
+    const found = state_read().containers[name];
+    if (found === undefined) {
+        const ports = (text.match(/^\s*-\s*"?([0-9.]*:+[0-9]+)"?\s*$/m) || [null, ''])[1];
+        await run(['run', '--name', name, '--label', `serviceman.service=${compose_value(text, 'serviceman.service')}`, '--publish', ports, compose_value(text, 'image')]);
+        state_change(function (state) {
+            state.containers[name].compose_file = file;
+        });
+    }
+    else if (found.running === false) {
+        await start(['start', name]);
+    }
+    process.stderr.write(` Container ${name}  Started\n`);
+}
+
+// `docker compose -f <file> stop`: every container of that file stopped, and kept
+function compose_stop(file)
+{
+    const state = state_read();
+    for (const name of Object.keys(state.containers)) {
+        if ((state.containers[name].compose_file === file) && (state.containers[name].running === true)) {
+            stop(['stop', name]);
+        }
+    }
+}
+
+// The value of one key of a compose.yaml as a test writes it, one key a line
+function compose_value(text, key)
+{
+    const found = text.match(new RegExp(`^\\s*${key.replace('.', '\\.')}:\\s*"?([^"\\n]+?)"?\\s*$`, 'm'));
+    return (found === null) ? null : found[1];
 }
 
 function kill_pid(pid)

@@ -20,8 +20,13 @@ function assert_service_valid(service, label)
     if (TYPES.includes(service.type) === false) {
         throw new Error(`${label}.type: expected one of ${TYPES.join(', ')} (got ${JSON.stringify(service.type)})`);
     }
-    if (service.type === 'docker') {
+    if ((service.type === 'docker') && (service.cwd !== null)) {
+        assert_docker_folder_valid(service, label);
+    }
+    if ((service.type === 'docker') && (service.cwd === null)) {
         assert_text_filled(service.image, `${label}.image`);
+    }
+    if (service.type === 'docker') {
         assert_port_valid(service.port, `${label}.publish.port`);
     }
     if (service.type === 'shell') {
@@ -48,6 +53,21 @@ function assert_service_valid(service, label)
         }
     }
     assert_policy_valid(service.policy, `${label}.policy`);
+}
+
+// A docker service kept as a folder: the folder is on one machine and goes nowhere, and its
+// compose.yaml names one container, serviceman-<name>
+function assert_docker_folder_valid(service, label)
+{
+    if (service.cwd.startsWith('/') === false) {
+        throw new Error(`${label}.cwd: the folder on its machine, from / (got ${JSON.stringify(service.cwd)})`);
+    }
+    if ((service.remotes.length !== 1) || service.remotes[0].startsWith('#')) {
+        throw new Error(`${label}.remotes: a docker service from a folder names the one machine the folder is on (got ${JSON.stringify(service.remotes)})`);
+    }
+    if (service.policy.instances.max !== 1) {
+        throw new Error(`${label}.policy.instances: a docker service from a folder runs as the one container its compose.yaml names`);
+    }
 }
 
 // Something that already runs: serviceman gives it an address and passes requests on, and

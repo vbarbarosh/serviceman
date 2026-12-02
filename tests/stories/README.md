@@ -22,3 +22,7 @@ of its own, and a change to how serviceman works is weighed against them.
 - Eve's notes app is a program on her VPS, answered at the VPS's own door: it sleeps when
   quiet, and with her laptop closed, serviceman stopped, the next visit there wakes it →
   `program_on_the_vps_wakes_at_its_door_with_the_laptop_closed.md`, `program_on_the_vps_wakes_at_its_door_with_the_laptop_closed.test.js`
+- Finn keeps his shop on his VPS as a folder with its compose.yaml: serviceman.json keeps only
+  the folder and the address, the first visit runs `docker compose up -d` there, and left quiet
+  `docker compose stop` puts it to sleep →
+  `docker_folder_starts_with_compose_up_and_sleeps_with_compose_stop.md`, `docker_folder_starts_with_compose_up_and_sleeps_with_compose_stop.test.js`

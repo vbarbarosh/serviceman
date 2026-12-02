@@ -119,6 +119,9 @@ function view_from_service(service, now)
 // folder — so the page can show where what runs came from
 function source_from_service(service)
 {
+    if ((service.type === 'docker') && (service.cwd !== null)) {
+        return {label: 'Folder', text: service.cwd};
+    }
     if (service.type === 'docker') {
         return {label: 'Image', text: service.image};
     }

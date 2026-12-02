@@ -1204,6 +1204,51 @@ logs stay. serviceman recreates the container when the definition changes — im
 volumes, network, run_args or args. It carries the fingerprint of the definition as the
 `serviceman.spec` label and compares it at every start.
 
+### A folder of its own
+
+A docker service can be a folder on its machine instead: what runs, with what and how is its
+`compose.yaml`, and `serviceman.json` keeps where the folder is, the port it answers on and its
+address. serviceman starts it with `docker compose up -d` in that folder and stops it with
+`docker compose stop` when nobody visits, the lines you would type there: `docker compose
+stop`, `start` or `down` by hand do the same, serviceman away too.
+
+```json
+{"name": "shop", "type": "docker", "remotes": ["vps1"], "publish": {"host": "shop.example.com", "port": 8080}, "cwd": "/home/user/services/shop"}
+```
+
+    /home/user/services/shop/
+        compose.yaml    what runs
+        env             its settings and secrets, read by compose.yaml's env_file
+        data/           what it keeps
+        bin/            its own scripts
+
+```yaml
+services:
+  web:
+    image: demo/shop
+    container_name: serviceman-shop
+    labels:
+      serviceman.service: shop
+    ports:
+      - "127.0.0.1::8080"
+    env_file: env
+    volumes:
+      - ./data:/data
+```
+
+The service that answers is named `serviceman-<name>` and labelled `serviceman.service: <name>`:
+that is how serviceman's logs, its Shell and the machine's door find the container. Its port is
+published on `127.0.0.1` at a port docker picks, read back with `docker port`. `env` has no dot,
+so it shows in a listing and is not taken for compose's own `.env`.
+
+`cwd` is a path from `/` on the one machine `remotes` names, and the service runs as one
+container. `image`, `env`, `volumes`, `network`, `init`, `run_args`, `args`, and the databases and
+folders of its Data tab are written in its `compose.yaml`, not here: serviceman refuses them
+beside `cwd`. It does not read `compose.yaml` either: an image is fetched by `docker compose up
+-d` at the first start, not ahead of it, and **Pull the image again** is not offered:
+`docker compose pull` there is the way. A container already running when serviceman starts is taken as it is; a `compose.yaml`
+changed meanwhile is applied by the next `docker compose up -d`.
+
 ## What a start shows
 
 A first start of a docker service is mostly a download, and a fat image is minutes of it. That

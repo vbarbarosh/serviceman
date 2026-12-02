@@ -39,6 +39,9 @@ const DEFAULT_RESTART = 'on_failure';
 // somewhere, and belongs to no machine of ours
 const TYPES_CARRIED = ['docker', 'shell'];
 
+// What a docker service's compose.yaml says, when it has one
+const DOCKER_FIELDS_OF_COMPOSE = ['image', 'env', 'volumes', 'run_args', 'args', 'network', 'init', 'databases', 'folders'];
+
 // A `#` in front of a name in a service's remotes asks for a tag instead of one machine
 const TAG_MARK = '#';
 const RE_TAG = /^[a-z0-9][a-z0-9_-]*$/;
@@ -421,7 +424,10 @@ function service_from_json(json, service_defaults, base_dir, label)
         store: store_from_json(json.store, `${label}.store`),
     };
     out.routes = routes_from_hosts(out.hosts);
-    if (out.type === 'docker') {
+    if ((out.type === 'docker') && (json.cwd !== undefined)) {
+        docker_folder_from_json(json, out, publish, label);
+    }
+    else if (out.type === 'docker') {
         out.image = json.image;
         out.port = publish.port;
         out.env = json.env || {};
@@ -499,6 +505,29 @@ function service_from_json(json, service_defaults, base_dir, label)
     }
     assert_service_valid(out, label);
     return out;
+}
+
+// A docker service kept as a folder on its machine: its compose.yaml says what runs, with what
+// and how; the config says only where the folder is, the port it answers on and its address.
+// What a compose.yaml says is refused here, so one thing is never written in two places.
+function docker_folder_from_json(json, out, publish, label)
+{
+    for (const key of DOCKER_FIELDS_OF_COMPOSE) {
+        if (json[key] !== undefined) {
+            throw new Error(`${label}.${key}: a docker service from a folder has it in its compose.yaml`);
+        }
+    }
+    out.cwd = String(json.cwd);
+    out.image = null;
+    out.port = publish.port;
+    out.env = {};
+    out.volumes = [];
+    out.run_args = [];
+    out.args = [];
+    out.network = null;
+    out.init = true;
+    out.databases = [];
+    out.folders = [];
 }
 
 // The store for each user an app picked in its Data tab: {server}, a CouchDB of the Databases

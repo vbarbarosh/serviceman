@@ -28,6 +28,9 @@ async function service_image_pull(app, service)
     if (service.type !== 'docker') {
         throw new Error(`${service.name} is not made from an image — there is nothing to pull`);
     }
+    if (service.cwd !== null) {
+        throw new Error(`${service.name} names its images in compose.yaml in ${service.cwd} — docker compose pull there fetches them`);
+    }
     const instance = service.state.instances[0];
     const remote = (instance.remote === null) ? remote_reserve(app, service, instance, []) : remote_from_instance(app, service, instance);
     const time0 = Date.now();

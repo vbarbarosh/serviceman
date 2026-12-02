@@ -308,6 +308,27 @@ test('the spec label follows every part of the container definition', function (
     assert.strictEqual(hash_of({policy: {stop_after_idle: '5m'}}), plain);
 });
 
+test('a docker service from a folder keeps only the folder, and its compose.yaml the rest', function () {
+    function service_of(json) {
+        const config = config_from_json({remotes: REMOTES, services: [Object.assign({name: 'shop', type: 'docker', remote: 'vps1', publish: {host: 'shop.test', port: 8080}, cwd: '/srv/shop'}, json)]}, '/srv');
+        return config.services[0];
+    }
+    const service = service_of({});
+    assert.strictEqual(service.cwd, '/srv/shop');
+    assert.strictEqual(service.image, null);
+    assert.strictEqual(service.port, 8080);
+    assert.throws(() => service_of({image: 'demo/shop'}), /services\[0\]\.image: a docker service from a folder has it in its compose.yaml/);
+    assert.throws(() => service_of({env: {A: '1'}}), /\.env: a docker service from a folder/);
+    assert.throws(() => service_of({cwd: 'services/shop'}), /\.cwd: the folder on its machine, from \//);
+    assert.throws(() => service_of({remote: undefined, remotes: ['vps1', 'vps2']}), /\.remotes: a docker service from a folder names the one machine/);
+    assert.throws(() => service_of({policy: {instances: {max: 2}}}), /\.policy\.instances: a docker service from a folder runs as the one container/);
+});
+
+test('a docker service from an image still needs its image', function () {
+    const service = {name: 'a', type: 'docker', remote: 'vps1', publish: {host: 'a.test', port: 80}};
+    assert.throws(() => config_from_json({remotes: REMOTES, services: [service]}, '/srv'), /services\[0\]\.image/);
+});
+
 test('the log folder comes from the environment, data/logs next to the config by default', function () {
     assert.strictEqual(file_log_from_env({}, '/srv').dir, '/srv/data/logs');
     assert.strictEqual(file_log_from_env({SERVICEMAN_LOG_DIR: 'here'}, '/srv').dir, '/srv/here');

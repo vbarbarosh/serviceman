@@ -4,6 +4,7 @@ const database_network_join = require('./database_network_join');
 const database_up = require('./database_up');
 const docker_argv_from_service = require('./docker_argv_from_service');
 const docker_container_name = require('./docker_container_name');
+const docker_folder_start = require('./docker_folder_start');
 const docker_inspect = require('./docker_inspect');
 const docker_shell = require('./docker_shell');
 const docker_spec_hash = require('./docker_spec_hash');
@@ -11,6 +12,7 @@ const docker_upstream = require('./docker_upstream');
 const folder_env = require('./folder_env');
 const image_pull = require('./image_pull');
 const log_event = require('./log_event');
+const service_compose_folder = require('./service_compose_folder');
 const service_said = require('./service_said');
 const volume_keep_root = require('./volume_keep_root');
 const volume_paths_create = require('./volume_paths_create');
@@ -18,9 +20,13 @@ const volume_paths_create = require('./volume_paths_create');
 // Starts the container for a service and answers with the address it is reachable at. The
 // databases it picked are in its env, and it is on their network to reach them by name; one
 // with a network of its own joins theirs once it is made. An Adminer opens on the first. The
-// folders it picked are mounted, and their variables say where.
+// folders it picked are mounted, and their variables say where. A service kept as a folder is
+// started by its compose.yaml instead.
 async function docker_start(app, remote, given, slot)
 {
+    if (service_compose_folder(given) !== null) {
+        return await docker_folder_start(app, remote, given);
+    }
     const picked = database_env(app, remote, given, true);
     const folders = await folder_env(app, remote, given, true);
     const joins = (Object.keys(picked).length > 0);

@@ -733,7 +733,7 @@ right moment.</p>
 </thead>
 <tbody><tr>
 <td>Starts and stops a docker service</td>
-<td><code>docker run</code>, <code>docker stop</code>, through docker&#39;s own socket</td>
+<td><code>docker compose up -d</code>, <code>docker compose stop</code> in its folder; <code>docker run</code>, <code>docker stop</code> for one kept as an image</td>
 </tr>
 <tr>
 <td>Shell in a container</td>
@@ -772,8 +772,9 @@ on the same file.</p>
 <p>So a change is weighed by this too: one that would make something only through serviceman&#39;s
 own calls says so before it is made, with the way it could be a file instead.</p>
 <p>Where that stands now: a program is run in its folder by its own command line, as by hand. A
-docker service is started by a <code>docker run</code> line serviceman makes from its entry in
-<code>serviceman.json</code> at each start, and the machine keeps no file of it. A database server, and
+docker service kept as a folder is started and stopped by <code>docker compose up -d</code> and <code>docker compose stop</code> in it (<a href="config.html#a-folder-of-its-own">a folder of its own</a>); one kept as an image
+in <code>serviceman.json</code> is still started by a <code>docker run</code> line serviceman makes from that entry at
+each start, and the machine keeps no file of it. A database server, and
 serviceman&#39;s PHP image, are made through the machine&#39;s Docker Engine API from JSON serviceman
 writes, with no file or command behind them to run again.</p>
 <h2 id="serviceman-sets-the-machines-up-they-carry-the-traffic"><a class="anchor" href="#serviceman-sets-the-machines-up-they-carry-the-traffic" aria-hidden="true" tabindex="-1">#</a>serviceman sets the machines up; they carry the traffic</h2>
