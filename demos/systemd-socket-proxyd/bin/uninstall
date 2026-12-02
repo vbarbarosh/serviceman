@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# http://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin
+# http://redsymbol.net/articles/unofficial-bash-strict-mode
+set -o nounset -o errexit -o pipefail
+
+script=`realpath $0`
+scriptdir=`dirname $script`
+scriptname=`basename $script`
+
+# Undoes bin/install: the socket off, the proxy and the app stopped, the
+# container, its network and its image removed, the files deleted.
+
+if [ `id -u` != 0 ]; then
+    echo "$scriptname: run it as root: sudo $script" >&2
+    exit 1
+fi
+
+# A unit that is not there is no error: this runs after a half install.
+systemctl disable --now echo.socket 2> /dev/null || true
+systemctl stop echo-proxy.service echo-docker.service 2> /dev/null || true
+if [ -f /srv/echo/compose.yaml ]; then
+    (cd /srv/echo && docker compose down --rmi all)
+    rm -f /srv/echo/compose.yaml
+    rmdir --ignore-fail-on-non-empty /srv/echo
+fi
+rm -f /etc/systemd/system/echo.socket /etc/systemd/system/echo-proxy.service /etc/systemd/system/echo-docker.service
+systemctl daemon-reload
+
+echo "$scriptname: removed; port 8080 is free again"

@@ -1,0 +1,9 @@
+# The proxy: passes each connection on to the app, and exits once no
+# connection has been open for a minute (10min for a real service).
+[Unit]
+Requires=echo-docker.service
+After=echo-docker.service
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=1min 127.0.0.1:18080

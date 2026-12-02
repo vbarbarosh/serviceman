@@ -1,0 +1,9 @@
+# systemd holds port 8080 at all times; the first connection starts
+# the proxy, named by Service= since its name is not this file's.
+# 127.0.0.1 keeps the demo off the network.
+[Socket]
+ListenStream=127.0.0.1:8080
+Service=echo-proxy.service
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,13 @@
+# The app: started before the proxy, ready once it answers HTTP, and
+# stopped as soon as no proxy needs it.
+[Unit]
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/echo
+ExecStart=docker compose up -d
+ExecStartPost=sh -c 'until curl -so /dev/null http://127.0.0.1:18080/; do sleep 0.5; done'
+ExecStop=docker compose stop
+TimeoutStartSec=2min

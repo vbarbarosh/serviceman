@@ -1,0 +1,7 @@
+# The app: an HTTP server that answers with the request it got.
+# It listens on 127.0.0.1:18080 only: visitors come through port 8080.
+services:
+  web:
+    image: docker.io/traefik/whoami
+    ports:
+      - "127.0.0.1:18080:80"

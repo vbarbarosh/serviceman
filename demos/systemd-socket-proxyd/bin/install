@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# http://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin
+# http://redsymbol.net/articles/unofficial-bash-strict-mode
+set -o nounset -o errexit -o pipefail
+
+script=`realpath $0`
+scriptdir=`dirname $script`
+scriptname=`basename $script`
+
+cd $scriptdir/..
+
+# The steps of README.md's "Try it": the compose file to /srv/echo,
+# the units to /etc/systemd/system, the image pulled, the socket on.
+
+if [ `id -u` != 0 ]; then
+    echo "$scriptname: run it as root: sudo $script" >&2
+    exit 1
+fi
+
+for program in docker curl ss /usr/lib/systemd/systemd-socket-proxyd; do
+    if ! command -v $program > /dev/null; then
+        echo "$scriptname: $program is missing" >&2
+        exit 1
+    fi
+done
+if ! docker compose version > /dev/null 2>&1; then
+    echo "$scriptname: docker compose is missing" >&2
+    exit 1
+fi
+
+# Installed already, the ports are the demo's own: nothing to check.
+if ! systemctl is-active --quiet echo.socket; then
+    for port in 8080 18080; do
+        if [ -n "`ss -Hltn "sport = :$port"`" ]; then
+            echo "$scriptname: port $port is taken; sudo ss -ltnp 'sport = :$port' shows by what" >&2
+            exit 1
+        fi
+    done
+fi
+
+mkdir -p /srv/echo
+cp compose.yaml /srv/echo/
+cp systemd/echo.socket systemd/echo-proxy.service systemd/echo-docker.service /etc/systemd/system/
+(cd /srv/echo && docker compose pull --quiet)
+systemctl daemon-reload
+systemctl enable --now echo.socket
+
+echo "$scriptname: systemd holds port 8080; the app starts with the first request:"
+echo "    curl http://127.0.0.1:8080/"
