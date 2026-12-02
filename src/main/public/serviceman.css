@@ -8023,8 +8023,13 @@ article.ov-pane {
 }
 
 /* A head too narrow for it beside the charts: a row of its own under them, the dots spread
-   across it, each still a target as tall as the row */
-@container item-card (max-width: 72rem) {
+   across it, each still a target as tall as the row. It goes there before the facts go under
+   the name (72rem): beside them it leaves the name no room, squeezed to a letter a line. */
+@container item-card (max-width: 90rem) {
+    .item-top:has(> .item-uptime) {
+        flex-wrap: wrap;
+    }
+
     .item-uptime {
         order: 4;
         width: 100%;
