@@ -7,6 +7,7 @@ import clock_of from './clock_of.js';
 import format_bps from './format_bps.js';
 import overview_icons from './overview_icons.js';
 import share_of from './share_of.js';
+import size_short from './size_short.js';
 
 const CHART_W = 1000;
 const CHART_H = 100;
@@ -19,11 +20,13 @@ const TIMES_GAP_PX = 8;
 
 // One chart each, from the numbers a point carries: its lines, how its scale is said (a share's
 // top is 100%, the rest's the highest point rounded up, chart_scale_of) and how a value is said.
+// Memory and All disks are drawn as a share and said as sizes (size: the part and the whole of a
+// point, in bytes): the size taken, and on the scale's lines the whole and its half.
 // A value the machine could not measure is null, and is a gap in its line.
 const OVERVIEW_CHARTS = [
     {key: 'cpu', label: 'CPU', icon: 'cpu', unit: 'share', text: percent_text, lines: [{name: 'busy', of: v => share_of(v.cpu, 1)}]},
-    {key: 'mem', label: 'Memory', icon: 'memory', unit: 'share', text: percent_text, lines: [{name: 'used', of: v => share_of(v.mem, v.mem_total)}]},
-    {key: 'disk', label: 'All disks', icon: 'database', unit: 'share', text: percent_text, lines: [{name: 'used', of: v => share_of(v.disk, v.disk_total)}]},
+    {key: 'mem', label: 'Memory', icon: 'memory', unit: 'share', size: {part: v => v.mem, whole: v => v.mem_total}, lines: [{name: 'used', of: v => share_of(v.mem, v.mem_total)}]},
+    {key: 'disk', label: 'All disks', icon: 'database', unit: 'share', size: {part: v => v.disk, whole: v => v.disk_total}, lines: [{name: 'used', of: v => share_of(v.disk, v.disk_total)}]},
     {key: 'io', label: 'Disk I/O', icon: 'layers', unit: 'rate', text: format_bps, lines: [{name: 'read', of: v => number_of(v.disk_read)}, {name: 'write', of: v => number_of(v.disk_write)}]},
     {key: 'net', label: 'Network', icon: 'globe', unit: 'rate', text: format_bps, lines: [{name: 'in', of: v => number_of(v.net_in)}, {name: 'out', of: v => number_of(v.net_out)}]},
     {key: 'tcp', label: 'Connections', icon: 'link', unit: 'count', text: v => String(Math.round(v)), lines: [{name: 'tcp', of: v => number_of(v.tcp)}]},
@@ -151,7 +154,8 @@ const remote_charts = {
             return OVERVIEW_CHARTS.map(function (chart) {
                 const scale = chart_scale_of(chart.unit, chart_most(chart, points));
                 const paths = chart.lines.map(v => chart_path(v, points, data, scale.top));
-                return {key: chart.key, label: chart.label, icon: chart.icon, top: scale.top_said, half: scale.half_said, paths};
+                const levels = (chart.size === undefined) ? {top: scale.top_said, half: scale.half_said} : size_levels(chart.size, points);
+                return {key: chart.key, label: chart.label, icon: chart.icon, top: levels.top, half: levels.half, paths};
             });
         },
         point: function () {
@@ -172,7 +176,10 @@ const remote_charts = {
                 const point = (this.point !== null) ? this.point : chart_newest_of(now, v => chart.lines.some(vv => vv.of(v) !== null));
                 out[chart.key] = (point === null) ? null : chart.lines.map(function (line) {
                     const value = line.of(point);
-                    return {name: line.name, said: (value === null) ? '—' : chart.text(value)};
+                    if (value === null) {
+                        return {name: line.name, said: '—'};
+                    }
+                    return {name: line.name, said: (chart.size === undefined) ? chart.text(value) : size_short(chart.size.part(point))};
                 });
             }
             return out;
@@ -314,6 +321,19 @@ function chart_most(chart, points)
         }
     }
     return out;
+}
+
+// A size chart's scale as its lines say it: the whole of its newest point that says one, and its
+// half; nothing where no point does
+function size_levels(size, points)
+{
+    for (let i = points.length - 1; i >= 0; --i) {
+        const whole = size.whole(points[i]);
+        if ((typeof whole === 'number') && (whole > 0)) {
+            return {top: size_short(whole), half: size_short(whole/2)};
+        }
+    }
+    return {top: '', half: ''};
 }
 
 // One line as svg path: a new stroke after a gap of more than two steps, where the machine

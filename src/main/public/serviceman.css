@@ -2296,7 +2296,8 @@ main > section:has(> #page > #detail.fm) {
         padding: .2rem .5rem;
     }
 
-    .item-facts dd small {
+    /* On a phone, a value alone, but a size keeps the whole it is out of: "8 GB of 63 GB" */
+    .item-facts dd small:not(.whole) {
         display: none;
     }
 

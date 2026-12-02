@@ -112,8 +112,9 @@ test('a chart\'s start says its day where it crosses one', async function () {
     assert.deepStrictEqual([week.start, week.end], [day_of(NOW - 7*DAY), 'now']);
 });
 
-// History draws each chart against its scale: the top and the middle said on their lines, and
-// as many round times under it as its width has room for
+// History draws each chart against its scale: the top and the middle said on their lines,
+// Memory's and All disks' the machine's whole and its half, and as many round times under it as
+// its width has room for
 test('History says each chart\'s top and middle, and the times its width has room for', async function () {
     const remote_charts = await module_of('remote_charts');
     const points = [];
@@ -124,7 +125,10 @@ test('History says each chart\'s top and middle, and the times its width has roo
     const view = {name: 'vps1', phase: 'online', agent_version: '1.40.1', machine: {can: ['metrics']}};
     const history = vm_of(remote_charts, {view, charts: {range: '24h', data, error: null, old: false, loading: false}, plot_width: 417});
     const said = Object.fromEntries(history.plots.map(v => [v.key, `${v.half} of ${v.top}`]));
-    assert.deepStrictEqual(said, {cpu: '50% of 100%', mem: '50% of 100%', disk: '50% of 100%', io: '100KB/s of 200KB/s', net: '10MB/s of 20MB/s', tcp: '250 of 500', ping: '25 ms of 50 ms'});
+    assert.deepStrictEqual(said, {cpu: '50% of 100%', mem: '3.7 GB of 7.5 GB', disk: '75 GB of 149 GB', io: '100KB/s of 200KB/s', net: '10MB/s of 20MB/s', tcp: '250 of 500', ping: '25 ms of 50 ms'});
+    assert.deepStrictEqual([history.values.cpu[0].said, history.values.mem[0].said, history.values.disk[0].said], ['30%', '1.9 GB', '93 GB'], 'Memory and All disks said as the size taken');
+    const empty = vm_of(remote_charts, {view, charts: {range: '24h', data: Object.assign({}, data, {points: []}), error: null, old: false, loading: false}, plot_width: 417});
+    assert.deepStrictEqual(empty.plots.filter(v => (v.key === 'mem') || (v.key === 'disk')).map(v => [v.top, v.half]), [['', ''], ['', '']], 'no point, no whole to say');
     assert.strictEqual(history.start, `${day_of(NOW - DAY)} ${time_of(NOW - DAY)}`);
     assert.strictEqual(history.end, 'now');
     assert.strictEqual(history.ticks.length, 3, 'a third of the page');

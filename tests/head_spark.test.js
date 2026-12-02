@@ -54,17 +54,21 @@ test('nothing to chart draws no chart', async function () {
 });
 
 // The head says and charts CPU, Memory and Disk from the same points History charts them from:
-// its number is the newest point, never the status's own (23% here), and its title says what the
-// chart covers and its dashed lines
+// its number is the newest point, never the status's own (23% here), CPU as a share and Memory
+// and Disk as the size taken, of how much; its title says what the chart covers and its dashed
+// lines, in the number's own unit
 test('a machine\'s head says its newest point and charts its range, titled with its span', async function () {
     const remote_facts = await module_of('remote_facts');
     const view = {phase: 'online', machine: {cpu_busy: 0.23, mem: {used: 2e9, total: 8e9}, disk: {used: 112e9, total: 160e9}}};
     const facts = remote_facts(view, hour_of(v => v/100, []));
     assert.deepStrictEqual(facts.map(v => v.label), ['CPU', 'Memory', 'Disk']);
-    assert.deepStrictEqual(facts.map(v => v.value), ['59%', '25%', '70%'], 'the newest point\'s, as History\'s line ends');
+    assert.deepStrictEqual(facts.map(v => v.value), ['59%', '1.9 GB', '104 GB'], 'the newest point\'s, as History\'s line ends');
+    assert.deepStrictEqual(facts.map(v => v.small), ['', 'of 7.5 GB', 'of 149 GB']);
+    assert.deepStrictEqual(facts.map(v => v.whole), [false, true, true], 'a phone keeps a size\'s whole');
+    assert.deepStrictEqual(facts.map(v => v.share), [0.59, 0.25, 0.7], 'the bar where there is no chart');
     assert.strictEqual(facts[0].title, 'CPU, the last hour: 0 to 59% (its lines at 100% and 50%)');
-    assert.strictEqual(facts[1].title, 'Memory, the last hour: 25% (its lines at 100% and 50%)');
-    assert.strictEqual(facts[2].title, 'Disk, all its disks together, the last hour: 70% (its lines at 100% and 50%)');
+    assert.strictEqual(facts[1].title, 'Memory, the last hour: 1.9 GB (its lines at 7.5 GB and 3.7 GB)');
+    assert.strictEqual(facts[2].title, 'Disk, all its disks together, the last hour: 104 GB (its lines at 149 GB and 75 GB)');
     assert.deepStrictEqual(remote_facts(view, null).map(v => v.spark), [null, null, null], 'no hour, the bars');
     assert.deepStrictEqual(remote_facts(view, undefined).map(v => v.spark.line), ['', '', ''], 'while it is read, an empty chart');
 });
@@ -81,4 +85,53 @@ test('an away machine charts the hour before it went, never an older one', async
     assert.ok(facts.every(v => v.dim && (v.spark !== null)), 'grey charts');
     const later = Object.assign({}, view, {left_at: hour.until + 3*86400000});
     assert.deepStrictEqual(remote_facts(later, hour).map(v => v.spark), [null, null, null], 'an hour from days before is not drawn');
+});
+
+// Memory and Disk say the size taken however much the machine has: a span in one unit says it
+// once, a span across two says both, a terabyte disk says TB
+test('a head says Memory and Disk in sizes, from a few megabytes to terabytes', async function () {
+    const remote_facts = await module_of('remote_facts');
+    const GB = 1024**3;
+    const view = {phase: 'online', machine: {cpu_busy: 0.23, mem: {free: 6*GB, total: 8*GB}, disk: {free: 1.5*1024*GB, total: 2*1024*GB}}};
+    const hour = hour_of(v => v/100, []);
+    for (const [i, point] of hour.points.entries()) {
+        Object.assign(point, {mem: (i < 30) ? 512*1024**2 : 1.2*GB, mem_total: 8*GB, disk: 1.5*1024*GB, disk_total: 2*1024*GB});
+    }
+    const facts = remote_facts(view, hour);
+    assert.deepStrictEqual(facts.map(v => `${v.value} ${v.small}`.trim()), ['59%', '1.2 GB of 8 GB', '1.5 TB of 2 TB']);
+    assert.strictEqual(facts[1].title, 'Memory, the last hour: 512 MB to 1.2 GB (its lines at 8 GB and 4 GB)');
+    assert.strictEqual(facts[2].title, 'Disk, all its disks together, the last hour: 1.5 TB (its lines at 2 TB and 1 TB)');
+    for (const point of hour.points) {
+        point.mem += 2*GB;
+    }
+    assert.strictEqual(remote_facts(view, hour)[1].title, 'Memory, the last hour: 2.5 to 3.2 GB (its lines at 8 GB and 4 GB)', 'one unit, said once');
+});
+
+// Before the first reading, and where there is none, the head says what the agent last said:
+// Memory and Disk in sizes there too, all its disks together where it counts them; away, dim
+test('a head with no reading says the agent\'s Memory and Disk in sizes', async function () {
+    const remote_facts = await module_of('remote_facts');
+    const GB = 1024**3;
+    const machine = {cpu_busy: 0.23, mem: {free: 2*GB, total: 8*GB}, disk: {free: 60*GB, total: 160*GB}, disks: null};
+    const said = remote_facts({phase: 'online', machine}, null);
+    assert.deepStrictEqual(said.map(v => `${v.value} ${v.small}`.trim()), ['23%', '6 GB of 8 GB', '100 GB of 160 GB']);
+    assert.deepStrictEqual(said.map(v => v.share), [0.23, 0.75, 0.625], 'each with its bar');
+    assert.deepStrictEqual(said.map(v => v.whole === true), [false, true, true], 'a phone keeps a size\'s whole');
+    const disks = Object.assign({}, machine, {disks: {used: 1.2*1024*GB, total: 2*1024*GB, count: 3}});
+    assert.strictEqual(remote_facts({phase: 'online', machine: disks}, null)[2].value, '1.2 TB', 'every disk together');
+    const away = remote_facts({phase: 'away', left_at: Date.UTC(2026, 10, 20, 19, 0), machine}, null);
+    assert.deepStrictEqual(away.map(v => [v.value, v.dim]), [['23%', true], ['6 GB', true], ['100 GB', true]]);
+    assert.strictEqual(away[1].small, 'of 8 GB');
+    const silent = remote_facts({phase: 'online', machine: Object.assign({}, machine, {cpu_busy: null, mem: {free: null, total: 8*GB}})}, null);
+    assert.deepStrictEqual(silent.map(v => v.value), ['—', '—', '100 GB'], 'a number it does not say');
+});
+
+// A service's head says the machine it runs on as the machine's own head does
+test('a service\'s head says its machine\'s Memory and Disk in sizes', async function () {
+    const machine_facts = await module_of('machine_facts');
+    const GB = 1024**3;
+    const remote = {phase: 'online', machine: {cpu_busy: 0.4, mem: {free: 21*GB, total: 62*GB}, disk: {free: 228*GB, total: 438*GB}}};
+    assert.deepStrictEqual(machine_facts(remote).map(v => `${v.label} ${v.value} ${v.small}`.trim()), ['CPU 40%', 'Memory 41 GB of 62 GB', 'Disk 210 GB of 438 GB']);
+    assert.deepStrictEqual(machine_facts(remote).map(v => v.whole === true), [false, true, true], 'a phone keeps a size\'s whole');
+    assert.deepStrictEqual(machine_facts(Object.assign({}, remote, {phase: 'away'})), [], 'none while it is away');
 });

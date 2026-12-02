@@ -158,7 +158,7 @@ test('the head\'s number and History\'s are one, at ten minutes and at any span'
     }
     const away = Object.assign({}, view, {phase: 'offline', left_at: head.data.until + 20000});
     const gone = remote_facts(away, Object.assign({}, head.data, {away: true}));
-    assert.strictEqual(gone[2].title, `Disk, all its disks together, the ten minutes before ${clock_of(head.data.until)}: 70% (its lines at 100% and 50%)`);
+    assert.strictEqual(gone[2].title, `Disk, all its disks together, the ten minutes before ${clock_of(head.data.until)}: 104 GB (its lines at 149 GB and 75 GB)`);
     assert.ok(gone.every(v => v.dim && (v.spark !== null)), 'grey charts');
 });
 
