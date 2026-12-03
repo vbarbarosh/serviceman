@@ -64,6 +64,13 @@ test('the Tailscale page says what tailscale says, and keeps each call but not i
     assert.strictEqual(calls[0].command, 'tailscale cert --cert-file - --key-file - serviceman.tail1234.ts.net', 'the newest first');
     assert.strictEqual(calls[0].error, null);
     assert.strictEqual(JSON.stringify(calls).includes('secret'), false, 'what a call printed, a key above all, is never kept');
+    // The same call with the same answer again, as every 10 minutes: counted on its row
+    await new Promise(v => tailscale_run(['cert', '--cert-file', '-', '--key-file', '-', 'serviceman.tail1234.ts.net'], {}, v));
+    const again = tailscale_run.calls();
+    assert.strictEqual(again.length, calls.length, 'no new row');
+    assert.deepStrictEqual([again[0].times, again[0].first_at], [2, calls[0].at]);
+    assert.ok(again[0].at >= calls[0].at, 'when the last of its times was made');
+    assert.strictEqual(again[1].command, calls[1].command, 'the calls before it as they were');
 
     process.env.PATH = path.join(fake, 'none');
     const none = await tailscale_view(app);

@@ -3616,7 +3616,8 @@ function view_from_problem(problem)
 }
 
 // Why the apps' own ports answer http, {why, said, fix, link}, as Health says it, but from the
-// first ask on rather than after two checks; said is tailscale's own refusal; null while they
+// first ask on rather than after two checks; said is tailscale's own refusal, null when nothing
+// was asked of it (the tailnet gives no certificates, tailnet_cert_read); null while they
 // answer https or nothing is known, and while the owner has it said on the Tailscale page alone
 // ("apps": {"http_said": false}; tailscale_view says it there)
 function https_off_of(app)

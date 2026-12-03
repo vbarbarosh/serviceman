@@ -12,6 +12,7 @@ const problems_check = require('../src/main/src/helpers/problems_check');
 const problems_of_tailnet_cert = require('../src/main/src/helpers/problems_of_tailnet_cert');
 const server_start = require('../src/main/src/helpers/server_start');
 const tailnet_cert_read = require('../src/main/src/helpers/tailnet_cert_read');
+const tailscale_run = require('../src/main/src/helpers/tailscale_run');
 const test = require('node:test');
 const tls = require('tls');
 const ws = require('ws');
@@ -23,16 +24,66 @@ const NAME = 'serviceman.tail1234.ts.net';
 const CA = tailnet_cert_read.pair_of(PAIR).cert;
 
 // tailscale as the image has it, told by the environment what to say: serviceman's tailnet
-// name, and the certificate or the reason there is none
+// name, the names the tailnet gives a certificate for (none while HTTPS is off for it), and the
+// certificate or the reason there is none
 const fake = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-tailscale-'));
 fs.writeFileSync(path.join(fake, 'tailscale'), `#!/bin/sh
 case "$1" in
-    status) echo '{"Self": {"DNSName": "${NAME}."}}' ;;
+    status) printf '{"Self": {"DNSName": "%s."}, "CertDomains": %s}' "${NAME}" "$FAKE_CERT_DOMAINS" ;;
     cert) if [ -n "$FAKE_CERT_REFUSED" ]; then echo "$FAKE_CERT_REFUSED" >&2; exit 1; fi; cat "$FAKE_CERT_FILE" ;;
 esac
 `, {mode: 0o755});
 process.env.PATH = `${fake}:${process.env.PATH}`;
 process.env.FAKE_CERT_FILE = path.join(__dirname, 'fixtures', 'tailnet_cert.pem');
+process.env.FAKE_CERT_DOMAINS = JSON.stringify([NAME]);
+
+// A tailnet with HTTPS off lists no name it gives a certificate for: then nothing is asked of
+// tailscale and nothing is refused; it is said once, as HTTPS off, and looked at again every 10
+// minutes, so HTTPS turned on brings the certificate with no restart
+test('a tailnet that gives no certificates is asked for none', async function (t) {
+    const state = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-tailnet-cert-off-'));
+    t.after(function () {
+        process.env.FAKE_CERT_DOMAINS = JSON.stringify([NAME]);
+        fs.rmSync(state, {recursive: true, force: true});
+    });
+    const app = app_from_config(config_from_json({services: []}, state));
+    function lines(name) {
+        return app.log_lines.filter(v => v.includes(`[${name}]`));
+    }
+    function asked() {
+        return tailscale_run.calls().filter(v => v.command.startsWith('tailscale cert ')).reduce((total, v) => total + v.times, 0);
+    }
+    const before = asked();
+
+    process.env.FAKE_CERT_DOMAINS = 'null';
+    await tailnet_cert_read(app);
+    assert.strictEqual(asked(), before, 'tailscale cert is not run');
+    assert.deepStrictEqual([app.tailnet_cert.off, app.tailnet_cert.error, app.tailnet_cert.context], [true, null, null]);
+    assert.strictEqual(lines('tailnet_cert_error').length, 1);
+    assert.match(lines('tailnet_cert_error')[0], /reason="HTTPS is off for the tailnet: it gives no certificates" then="not asked: the apps' ports answer http; looked at again in 10 minutes"/);
+    // Health says it as HTTPS off, with the page that turns it on
+    const problems = problems_of_tailnet_cert(app);
+    assert.strictEqual(problems.length, 1);
+    assert.strictEqual(problems[0].subject, 'No https for the apps: HTTPS is off for your tailnet');
+    assert.match(problems[0].cause, /HTTPS is off in its DNS settings, and none is asked for/);
+    assert.deepStrictEqual(problems[0].link, {text: 'Turn HTTPS on in Tailscale', href: 'https://login.tailscale.com/admin/dns'});
+
+    // Looked at again ten minutes on: still none listed, still nothing asked, said once
+    process.env.FAKE_CERT_DOMAINS = '[]';
+    app.tailnet_cert.at = 1;
+    await tailnet_cert_read(app);
+    assert.strictEqual(asked(), before);
+    assert.strictEqual(lines('tailnet_cert_error').length, 1, 'said once');
+
+    // HTTPS turned on: the name is listed, the certificate asked for and held
+    process.env.FAKE_CERT_DOMAINS = JSON.stringify([NAME]);
+    app.tailnet_cert.at = 1;
+    await tailnet_cert_read(app);
+    assert.strictEqual(asked(), before + 1);
+    assert.notStrictEqual(app.tailnet_cert.context, null);
+    assert.strictEqual(app.tailnet_cert.off, false);
+    assert.deepStrictEqual(problems_of_tailnet_cert(app), []);
+});
 
 // Asked until tailscale gives one, said once per reason; one held stays when a renewal fails
 test('the tailnet\'s certificate: asked of tailscale, kept in memory, its failures said once', async function (t) {

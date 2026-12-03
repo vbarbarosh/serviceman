@@ -16,6 +16,9 @@ const STATES = {
     NoState: {text: 'not started', dot: 'failed'},
 };
 
+// What the certificate is for, said while there is none
+const WHAT_FOR = 'It is for https on the apps\' tailnet links: only over https does a browser let a page use the microphone, the camera and the clipboard; over http the apps open all the same.';
+
 // The calls to tailscale as the table shows them: the result takes the room, the time and how
 // long fold away on a narrow screen
 const COLUMNS = [
@@ -71,15 +74,15 @@ const tailscale_pane = {
                 <span class="ts-tile" :class="card.tone"><svg viewBox="0 0 24 24" width="22" height="22" :fill="((card.key === 'tailnet') ? 'currentColor' : 'none')" stroke="currentColor" :stroke-width="((card.key === 'tailnet') ? 0 : 2)" aria-hidden="true" v-html="card.icon"/></span>
                 <div class="ts-card-body">
                     <b>{{ card.title }}</b>
-                    <span :class="{mono: card.mono, bad: (card.tone === 'bad')}">{{ card.line }}<template v-if="(card.link !== null)"> <a :href="card.link.href" target="_blank" rel="noopener">{{ card.link.text }} ↗</a></template></span>
+                    <span :class="{mono: card.mono, bad: (card.tone === 'bad')}">{{ card.line }} <a v-if="(card.link !== null)" :href="card.link.href" target="_blank" rel="noopener">{{ card.link.text }} ↗</a></span>
                     <small v-if="(card.more !== '')" class="muted">{{ card.more }}</small>
                 </div>
             </div>
         </div>
-        <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :row_key="key_of" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (view.calls.length + ' ' + ((view.calls.length === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
+        <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :total="calls_total" :row_key="key_of" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (calls_total + ' ' + ((calls_total === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
             <template #cell="{row, column}">
                 <template v-if="(column.key === 'at')">{{ time_of(row.at) }}</template>
-                <code v-else-if="(column.key === 'command')">{{ row.command }}</code>
+                <template v-else-if="(column.key === 'command')"><code>{{ row.command }}</code><small v-if="(row.times > 1)" class="muted"> · {{ row.times }} times since {{ time_of(row.first_at) }}</small></template>
                 <template v-else-if="(column.key === 'ms')">{{ format_ms(row.ms) }}</template>
                 <state-pill v-else :tone="((row.error === null) ? 'run' : 'bad')" :text="((row.error === null) ? 'ok' : row.error)"/>
             </template>
@@ -115,11 +118,17 @@ const tailscale_pane = {
                 cert.line = `valid until ${this.day_of(certificate.until)}`;
                 cert.more = `for ${certificate.domain}${(certificate.asked_at === null) ? '' : ` · asked ${this.time_of(certificate.asked_at)}`}`;
             }
+            // HTTPS off for the tailnet, as tailscale lists it: nothing asked, nothing refused
+            else if (certificate.off === true) {
+                cert.line = 'not asked: HTTPS is off for your tailnet';
+                cert.link = ((this.https_off === null) || (this.https_off.link === null)) ? null : this.https_off.link;
+                cert.more = [WHAT_FOR, (this.https_off === null) ? '' : this.https_off.fix].filter(v => v !== '').join(' ');
+            }
             else if (certificate.error !== null) {
                 cert.tone = 'bad';
                 cert.line = `none: ${certificate.error}`;
                 cert.link = ((this.https_off === null) || (this.https_off.link === null)) ? null : this.https_off.link;
-                cert.more = (this.https_off === null) ? '' : this.https_off.fix;
+                cert.more = [WHAT_FOR, (this.https_off === null) ? '' : this.https_off.fix].filter(v => v !== '').join(' ');
             }
             else {
                 cert.line = 'not asked yet: once it has a name on the tailnet';
@@ -127,6 +136,10 @@ const tailscale_pane = {
             const dns = view.apps_dns;
             const apps = {key: 'apps', icon: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/>', tone: '', title: (dns === null) ? 'Apps at their own ports' : `Names under ${dns.domain}`, line: (dns === null) ? ((certificate.wanted === false) ? 'the apps are off the tailnet' : 'each at its own port on the tailnet') : `answered on port ${dns.port}`, mono: false, link: null, more: (dns === null) ? 'no apps.dns in the config: names under the apps domain are not answered there' : `each as ${dns.address || 'this machine, once tailscale says its address'}`};
             return [tailnet, cert, apps];
+        },
+        // Every call made, a row repeated counted as many times as it was made
+        calls_total: function () {
+            return this.view.calls.reduce((total, row) => total + row.times, 0);
         },
         said: function () {
             if (this.view.here === false) {

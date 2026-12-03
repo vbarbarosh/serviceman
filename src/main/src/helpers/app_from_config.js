@@ -86,7 +86,7 @@ function app_from_config(config)
         app_ports_lock: Promise.resolve(),
         // The tailnet's certificate those ports answer https with, once tailscale gave one
         // (tailnet_cert_read): context null while there is none
-        tailnet_cert: {domain: null, context: null, until: null, at: 0, error: null, busy: false},
+        tailnet_cert: {domain: null, context: null, until: null, at: 0, off: false, error: null, busy: false},
         // What this computer's DNS last said of each address's name, for Addresses: {at, said}
         address_lookups: new Map(),
         // The last upgrade of several machines at once, from the Remotes list (apt_all_run), and

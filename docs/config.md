@@ -1678,9 +1678,12 @@ context, so the browser lets it use the microphone, the camera, screen recording
 clipboard. The same port answers plain http too: a program is answered where it asked, and a
 browser's page visit by serviceman's tailnet name, its first word or its tailnet address is sent
 on to https (`307`). **Apps**, **Addresses** and the page of apps link the https address. The
-tailnet gives certificates once HTTPS is turned on in its DNS settings, in Tailscale's admin;
-until then, or with no tailscale, the ports answer http as before, and the log says why
-(`tailnet_cert_error`, [Logs](logs.md)). Where tailscale refuses one, **Health** has a card with its
+tailnet gives certificates once HTTPS is turned on in its DNS settings, in Tailscale's admin, and
+tailscale lists the names it gives one for (`CertDomains` in `tailscale status --json`): while
+serviceman's name is not among them, serviceman asks for none, since tailscale would only refuse
+it, and looks again every 10 minutes, so HTTPS turned on brings the certificate with no restart.
+Until then, or with no tailscale, the ports answer http as before, and the log says why
+(`tailnet_cert_error`, [Logs](logs.md)). Where there is none, **Health** has a card with its
 reason and what mends it ([When something is wrong](remotes.md#when-something-is-wrong)), and the
 bar on every page says it too, from its second check on, a minute after a start; HTTPS off for the
 tailnet comes with a link to Tailscale's DNS page, where it is turned on. **Apps** and
@@ -1717,7 +1720,9 @@ way out to the tailnet (tailscale's proxy, or straight), or the link to sign thi
 tailscale waits for one; the certificate, until when and for which name, or why there is none and
 what mends it; the names of the apps it answers on the tailnet (`apps.dns`). Above them, the
 switch above, while the apps are on the tailnet. Under them, the last 50 calls serviceman made to
-tailscale as a table card, each with how long it took and what came back, never what it printed. It asks tailscale
+tailscale as a table card, each with how long it took and what came back, never what it printed;
+a call made again with the same answer, as the look every 10 minutes, is counted on its row
+("12 times since 9:48 AM") rather than taking a new one. It asks tailscale
 when it opens and on **Refresh**, and with no tailscale, outside the image, it says so.
 
 `ports` is the first of them, `3400` unless said (3100 is Loki's); `null` gives none. A new app takes the lowest one
