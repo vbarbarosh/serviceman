@@ -7,6 +7,7 @@ const door_token = require('./door_token');
 const forward_dial = require('./forward_dial');
 const program_spec_hash = require('./program_spec_hash');
 const remote_candidates = require('./remote_candidates');
+const service_compose_folder = require('./service_compose_folder');
 const stream_peer = require('./stream_peer');
 
 // What one machine's door routes by, written here and kept on that machine, so it goes on
@@ -172,6 +173,10 @@ function place_of(app, service)
     if (service.type === 'external') {
         const upstream = service.upstream;
         return {service: service.name, machine, kind: 'external', upstream: (typeof upstream === 'string') ? upstream : `${upstream.host}:${upstream.port}`};
+    }
+    // A folder is woken the way serviceman starts it, by compose in it, and found by its port
+    if (service_compose_folder(service) !== null) {
+        return {service: service.name, machine, kind: 'compose', cwd: service.cwd, port: service.port};
     }
     if ((service.type === 'docker') || ((service.type === 'shell') && (service.image !== undefined) && (service.image !== null))) {
         return {service: service.name, machine, kind: 'docker', container: docker_container_name(service, 1), port: service.port};

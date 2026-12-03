@@ -176,6 +176,9 @@ async function shell_join(app, client, name, slot)
     const remote = remote_from_instance(app, service, instance);
     const connect = docker_exec_connect(app, remote);
     const container_name = docker_container_name(service, slot);
+    if (container_name === null) {
+        throw new Error(`${service.name} runs no container that publishes port ${service.port} — start it again`);
+    }
     const exec = await docker_exec_open(connect, container_name, {cols: 80, rows: 24});
     log_event(app, 'shell_begin', {service: service.name, instance: slot, container: container_name, remote: remote.name});
     terminal_attach(client, exec.stream, {

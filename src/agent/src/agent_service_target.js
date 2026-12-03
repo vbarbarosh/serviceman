@@ -2,6 +2,7 @@ const agent_doors_state = require('./agent_doors_state');
 const agent_program_kept = require('./agent_program_kept');
 const agent_program_start = require('./agent_program_start');
 const agent_shell = require('./agent_shell');
+const compose_port_container = require('../../helpers/compose_port_container');
 const http = require('http');
 const link_send_message = require('../../helpers/link_send_message');
 const timers = require('timers/promises');
@@ -27,7 +28,8 @@ const waking = {};
 // port docker gave its container is asked of docker, and a container that is stopped is started
 // here — which is what wakes a sleeping service with serviceman away. A container that does not
 // exist is serviceman's to make. A program that sleeps is started again from the start this
-// agent kept of it (program_target).
+// agent kept of it (program_target). A docker service kept as a folder is found and woken by
+// compose in that folder (compose_target).
 async function agent_service_target(table, name, options)
 {
     const where = (table === null) ? undefined : table.services[name];
@@ -49,6 +51,9 @@ async function agent_service_target(table, name, options)
     }
     if (where.kind === 'docker') {
         return await docker_target(where, options);
+    }
+    if (where.kind === 'compose') {
+        return await compose_target(where, options);
     }
     return null;
 }
@@ -88,6 +93,60 @@ async function docker_target(where, options)
     }
     known[key] = {target, at: Date.now()};
     return target;
+}
+
+// A docker service kept as a folder answers from the container that publishes its port, as
+// `docker compose ps` there lists it; asleep, it is woken as serviceman starts it, by
+// `docker compose up -d` in the folder. Requests that come together wake it once.
+async function compose_target(where, options)
+{
+    const key = `${where.service}|${where.cwd}|${where.port}`;
+    const kept = known[key];
+    if ((kept !== undefined) && (Date.now() - kept.at < KNOWN_MS)) {
+        return kept.target;
+    }
+    let target = await compose_port(where, options);
+    if (target === null) {
+        if (waking[where.service] === undefined) {
+            waking[where.service] = compose_wake(where, options).finally(function () {
+                delete waking[where.service];
+            });
+        }
+        target = await waking[where.service];
+        if (target === null) {
+            return null;
+        }
+    }
+    known[key] = {target, at: Date.now()};
+    return target;
+}
+
+async function compose_wake(where, options)
+{
+    const up = await agent_shell([options.docker, 'compose', '--project-directory', where.cwd, 'up', '-d']);
+    if (up.ok === false) {
+        return null;
+    }
+    const target = await compose_port(where, options);
+    if ((target === null) || (await answers(target, WAKE_MS) === false)) {
+        return null;
+    }
+    told_started(where.service);
+    return target;
+}
+
+async function compose_port(where, options)
+{
+    const said = await agent_shell([options.docker, 'compose', '--project-directory', where.cwd, 'ps', '--format', 'json']);
+    if (said.ok === false) {
+        return null;
+    }
+    try {
+        return compose_port_container(said.stdout, where.port).upstream;
+    }
+    catch {
+        return null;
+    }
 }
 
 // `127.0.0.1:32771`, or `0.0.0.0:32771` and `[::]:32771` for a port on every address — any of

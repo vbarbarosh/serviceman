@@ -85,6 +85,9 @@ function instance_new(slot)
         start_under_way: false,
         stop_promise: null,
         pid: null,
+        // The container of a docker service kept as a folder, as compose named it: found where
+        // it answers when it starts or is found running
+        container: null,
         asked_to_stop: false,
         // How its program ended while it was starting (program_ended): the start fails on it
         ended_starting: null,

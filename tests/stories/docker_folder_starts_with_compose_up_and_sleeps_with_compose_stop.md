@@ -1,7 +1,7 @@
 # Docker folder starts with compose up and sleeps with compose stop
 
 Finn keeps his shop on his VPS, `vps1`, as a folder of its own: `compose.yaml` names the image
-`demo/shop`, the container `serviceman-shop` and its port 8080 on `127.0.0.1`; `env` beside it
+`demo/shop` and its port 8080, published on `127.0.0.1` at a port docker picks; `env` beside it
 holds its settings, `data/` what the shop keeps. He adds it as a docker service on `vps1` with
 that folder, at `shop.localhost`, put to sleep after a quiet while. Later he opens
 `http://shop.localhost`.

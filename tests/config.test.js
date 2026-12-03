@@ -317,11 +317,11 @@ test('a docker service from a folder keeps only the folder, and its compose.yaml
     assert.strictEqual(service.cwd, '/srv/shop');
     assert.strictEqual(service.image, null);
     assert.strictEqual(service.port, 8080);
-    assert.throws(() => service_of({image: 'demo/shop'}), /services\[0\]\.image: a docker service from a folder has it in its compose.yaml/);
+    assert.throws(() => service_of({image: 'demo/shop'}), /services\[0\]\.image: a docker service from a folder has it in its compose file/);
     assert.throws(() => service_of({env: {A: '1'}}), /\.env: a docker service from a folder/);
     assert.throws(() => service_of({cwd: 'services/shop'}), /\.cwd: the folder on its machine, from \//);
     assert.throws(() => service_of({remote: undefined, remotes: ['vps1', 'vps2']}), /\.remotes: a docker service from a folder names the one machine/);
-    assert.throws(() => service_of({policy: {instances: {max: 2}}}), /\.policy\.instances: a docker service from a folder runs as the one container/);
+    assert.throws(() => service_of({policy: {instances: {max: 2}}}), /\.policy\.instances: a docker service from a folder runs once, as compose runs it in the folder/);
 });
 
 test('a docker service from an image still needs its image', function () {

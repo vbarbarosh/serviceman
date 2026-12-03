@@ -7,6 +7,9 @@ const fs = require('fs');
 const net = require('net');
 const path = require('path');
 
+// The file compose reads in a folder, of the names it looks for, in its order
+const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'];
+
 cli(main);
 
 async function main()
@@ -55,12 +58,20 @@ async function main()
         logs(argv);
         return;
     }
-    if ((command === 'compose') && (argv[1] === '-f') && (argv[3] === 'up')) {
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'up')) {
         await compose_up(argv[2]);
         return;
     }
-    if ((command === 'compose') && (argv[1] === '-f') && (argv[3] === 'stop')) {
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'stop')) {
         compose_stop(argv[2]);
+        return;
+    }
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'ps')) {
+        compose_ps(argv[2]);
+        return;
+    }
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'logs')) {
+        compose_logs(argv[2]);
         return;
     }
     if (command === 'compose') {
@@ -318,22 +329,26 @@ function remove(argv)
     process.stdout.write(`${name}\n`);
 }
 
-// `docker compose -f <file> up -d` for the one service a test's compose.yaml holds: its
-// container made as `docker run` would make it, started when it is stopped, left when it runs
-async function compose_up(file)
+// `docker compose --project-directory <dir> up -d` for the one service a test's compose file
+// holds: its container made as `docker run` would make it, named as compose names it
+// (container_name, or <folder>-<service>-1), started when it is stopped, left when it runs
+async function compose_up(dir)
 {
-    if (fs.existsSync(file) === false) {
-        process.stderr.write(`open ${file}: no such file or directory\n`);
+    const file = COMPOSE_FILES.map(v => path.join(dir, v)).find(v => fs.existsSync(v));
+    if (file === undefined) {
+        process.stderr.write(`no configuration file provided: not found\n`);
         process.exit(1);
     }
     const text = fs.readFileSync(file, 'utf8');
-    const name = compose_value(text, 'container_name');
+    const service = (text.match(/^services:\s*\n\s+([a-z0-9_-]+):/m) || [null, 'web'])[1];
+    const name = compose_value(text, 'container_name') || `${path.basename(dir)}-${service}-1`;
     const found = state_read().containers[name];
     if (found === undefined) {
-        const ports = (text.match(/^\s*-\s*"?([0-9.]*:+[0-9]+)"?\s*$/m) || [null, ''])[1];
+        const ports = (text.match(/^\s*-\s*"?([0-9.:]*:[0-9]+)"?\s*$/m) || [null, ''])[1];
         await run(['run', '--name', name, '--label', `serviceman.service=${compose_value(text, 'serviceman.service')}`, '--publish', ports, compose_value(text, 'image')]);
         state_change(function (state) {
-            state.containers[name].compose_file = file;
+            state.containers[name].compose_dir = dir;
+            state.containers[name].compose_service = service;
         });
     }
     else if (found.running === false) {
@@ -342,15 +357,41 @@ async function compose_up(file)
     process.stderr.write(` Container ${name}  Started\n`);
 }
 
-// `docker compose -f <file> stop`: every container of that file stopped, and kept
-function compose_stop(file)
+// `docker compose --project-directory <dir> stop`: every container of that folder stopped, and kept
+function compose_stop(dir)
 {
-    const state = state_read();
-    for (const name of Object.keys(state.containers)) {
-        if ((state.containers[name].compose_file === file) && (state.containers[name].running === true)) {
+    for (const name of compose_names(dir)) {
+        if (state_read().containers[name].running === true) {
             stop(['stop', name]);
         }
     }
+}
+
+// `docker compose --project-directory <dir> ps --format json`: the folder's running containers,
+// one JSON object a line, as compose 2.21 and newer print them
+function compose_ps(dir)
+{
+    const state = state_read();
+    for (const name of compose_names(dir).filter(v => state.containers[v].running === true)) {
+        const found = state.containers[name];
+        const publishers = (found.port === null) ? [] : [{URL: '127.0.0.1', TargetPort: found.port, PublishedPort: found.host_port, Protocol: 'tcp'}];
+        process.stdout.write(`${JSON.stringify({Name: name, Service: found.compose_service, State: 'running', Publishers: publishers})}\n`);
+    }
+}
+
+// `docker compose --project-directory <dir> logs`: each line under its container's service
+function compose_logs(dir)
+{
+    const state = state_read();
+    for (const name of compose_names(dir)) {
+        process.stdout.write(`${state.containers[name].compose_service}-1  | the inside of ${name} says hello\n`);
+    }
+}
+
+function compose_names(dir)
+{
+    const state = state_read();
+    return Object.keys(state.containers).filter(v => state.containers[v].compose_dir === dir);
 }
 
 // The value of one key of a compose.yaml as a test writes it, one key a line

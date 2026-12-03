@@ -514,7 +514,7 @@ function docker_folder_from_json(json, out, publish, label)
 {
     for (const key of DOCKER_FIELDS_OF_COMPOSE) {
         if (json[key] !== undefined) {
-            throw new Error(`${label}.${key}: a docker service from a folder has it in its compose.yaml`);
+            throw new Error(`${label}.${key}: a docker service from a folder has it in its compose file`);
         }
     }
     out.cwd = String(json.cwd);

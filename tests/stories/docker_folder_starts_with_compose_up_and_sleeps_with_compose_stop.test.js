@@ -5,13 +5,10 @@ const path = require('path');
 const story_rig = require('./story_rig');
 const {describe, it} = require('node:test');
 
-// The shop's folder as Finn keeps it: one service, its container named for serviceman
+// The shop's folder as Finn keeps it: one service, its port on 127.0.0.1 at one docker picks
 const COMPOSE = `services:
   web:
     image: demo/shop
-    container_name: serviceman-shop
-    labels:
-      serviceman.service: shop
     ports:
       - "127.0.0.1::8080"
     env_file: env
@@ -52,19 +49,19 @@ describe('Docker folder starts with compose up and sleeps with compose stop | st
         assert.strictEqual((await service_status(rig, 'shop')).phase, 'stopped');
         assert.deepStrictEqual(docker_state().containers, {}, 'no container is made before a visit');
 
-        const up = `compose -f ${folder}/compose.yaml up -d`;
+        const up = `compose --project-directory ${folder} up -d`;
         const first = await rig.visit('shop.localhost', '/hello');
         assert.strictEqual(first.status, 200);
-        assert.match(first.body, /^hello from serviceman-shop at shop\.localhost\/hello/);
+        assert.match(first.body, /^hello from shop-web-1 at shop\.localhost\/hello/, 'compose names the container after the folder and its service');
         assert.ok(docker_state().commands.includes(up), 'the first visit runs docker compose up -d in the folder');
 
         await rig.until(async () => (await service_status(rig, 'shop')).phase === 'stopped', 'shop sleeps', 20000);
-        assert.ok(docker_state().commands.includes(`compose -f ${folder}/compose.yaml stop --timeout 10`), 'quiet, docker compose stop runs there');
-        assert.strictEqual(docker_state().containers['serviceman-shop'].pid, null, 'its container is stopped, and kept');
+        assert.ok(docker_state().commands.includes(`compose --project-directory ${folder} stop --timeout 10`), 'quiet, docker compose stop runs there');
+        assert.strictEqual(docker_state().containers['shop-web-1'].pid, null, 'its container is stopped, and kept');
 
         const again = await rig.visit('shop.localhost', '/again');
         assert.strictEqual(again.status, 200);
-        assert.match(again.body, /^hello from serviceman-shop at shop\.localhost\/again/);
+        assert.match(again.body, /^hello from shop-web-1 at shop\.localhost\/again/);
         assert.strictEqual(docker_state().commands.filter(v => v === up).length, 2, 'the next visit runs it again');
     });
 

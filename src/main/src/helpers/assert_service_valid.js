@@ -55,8 +55,8 @@ function assert_service_valid(service, label)
     assert_policy_valid(service.policy, `${label}.policy`);
 }
 
-// A docker service kept as a folder: the folder is on one machine and goes nowhere, and its
-// compose.yaml names one container, serviceman-<name>
+// A docker service kept as a folder: the folder is on one machine and goes nowhere, and it runs
+// once, as compose runs it there
 function assert_docker_folder_valid(service, label)
 {
     if (service.cwd.startsWith('/') === false) {
@@ -66,7 +66,7 @@ function assert_docker_folder_valid(service, label)
         throw new Error(`${label}.remotes: a docker service from a folder names the one machine the folder is on (got ${JSON.stringify(service.remotes)})`);
     }
     if (service.policy.instances.max !== 1) {
-        throw new Error(`${label}.policy.instances: a docker service from a folder runs as the one container its compose.yaml names`);
+        throw new Error(`${label}.policy.instances: a docker service from a folder runs once, as compose runs it in the folder`);
     }
 }
 

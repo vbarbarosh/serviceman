@@ -2093,12 +2093,13 @@ volumes, network, run_args or args. It carries the fingerprint of the definition
 <code>serviceman.spec</code> label and compares it at every start.</p>
 <h3 id="a-folder-of-its-own"><a class="anchor" href="#a-folder-of-its-own" aria-hidden="true" tabindex="-1">#</a>A folder of its own</h3>
 <p>A docker service can be a folder on its machine instead: what runs, with what and how is its
-<code>compose.yaml</code>, and <code>serviceman.json</code> keeps where the folder is, the port it answers on and its
-address. serviceman starts it with <code>docker compose up -d</code> in that folder and stops it with
-<code>docker compose stop</code> when nobody visits, the lines you would type there: <code>docker compose stop</code>, <code>start</code> or <code>down</code> by hand do the same, serviceman away too.</p>
-<pre><code class="language-json">{&quot;name&quot;: &quot;shop&quot;, &quot;type&quot;: &quot;docker&quot;, &quot;remotes&quot;: [&quot;vps1&quot;], &quot;publish&quot;: {&quot;host&quot;: &quot;shop.example.com&quot;, &quot;port&quot;: 8080}, &quot;cwd&quot;: &quot;/home/user/services/shop&quot;}
+compose file, and <code>serviceman.json</code> keeps where the folder is, the port it answers on and its
+address. serviceman runs <code>docker compose up -d</code> in that folder at the first visit and <code>docker compose stop</code> when nobody visits, the lines you would type there: <code>docker compose stop</code>, <code>start</code>
+or <code>down</code> by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
+is written for serviceman.</p>
+<pre><code class="language-json">{&quot;name&quot;: &quot;echo&quot;, &quot;type&quot;: &quot;docker&quot;, &quot;remote&quot;: &quot;server&quot;, &quot;publish&quot;: {&quot;host&quot;: &quot;echo.example.com&quot;, &quot;port&quot;: 80}, &quot;cwd&quot;: &quot;/srv/echo&quot;}
 </code></pre>
-<pre><code>/home/user/services/shop/
+<pre><code>/srv/echo/
     compose.yaml    what runs
     env             its settings and secrets, read by compose.yaml&#39;s env_file
     data/           what it keeps
@@ -2106,26 +2107,30 @@ address. serviceman starts it with <code>docker compose up -d</code> in that fol
 </code></pre>
 <pre><code class="language-yaml">services:
   web:
-    image: demo/shop
-    container_name: serviceman-shop
-    labels:
-      serviceman.service: shop
+    image: docker.io/traefik/whoami
     ports:
-      - &quot;127.0.0.1::8080&quot;
+      - &quot;127.0.0.1:18080:80&quot;
     env_file: env
     volumes:
       - ./data:/data
 </code></pre>
-<p>The service that answers is named <code>serviceman-&lt;name&gt;</code> and labelled <code>serviceman.service: &lt;name&gt;</code>:
-that is how serviceman&#39;s logs, its Shell and the machine&#39;s door find the container. Its port is
-published on <code>127.0.0.1</code> at a port docker picks, read back with <code>docker port</code>. <code>env</code> has no dot,
-so it shows in a listing and is not taken for compose&#39;s own <code>.env</code>.</p>
-<p><code>cwd</code> is a path from <code>/</code> on the one machine <code>remotes</code> names, and the service runs as one
-container. <code>image</code>, <code>env</code>, <code>volumes</code>, <code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the databases and
-folders of its Data tab are written in its <code>compose.yaml</code>, not here: serviceman refuses them
-beside <code>cwd</code>. It does not read <code>compose.yaml</code> either: an image is fetched by <code>docker compose up -d</code> at the first start, not ahead of it, and <strong>Pull the image again</strong> is not offered:
-<code>docker compose pull</code> there is the way. A container already running when serviceman starts is taken as it is; a <code>compose.yaml</code>
-changed meanwhile is applied by the next <code>docker compose up -d</code>.</p>
+<p>serviceman runs compose as <code>docker compose --project-directory &lt;cwd&gt;</code>, which is the folder as
+<code>docker compose</code> typed in it takes it: the file compose finds there (<code>compose.yaml</code>,
+<code>compose.yml</code>, <code>docker-compose.yml</code>), the project named after the folder, the env files beside
+it. Visitors reach the container that publishes <code>port</code>, the port inside, as <code>docker compose ps</code>
+lists it: at a fixed port (<code>127.0.0.1:18080:80</code>) or at one docker picks (<code>127.0.0.1::80</code>). A
+folder of several services, an app and its database, starts and sleeps whole. Its logs are
+<code>docker compose logs</code> there, and its Shell opens in the container that publishes the port. The
+machine&#39;s door, serviceman away, wakes it with <code>docker compose up -d</code> in the folder. <code>env</code> has
+no dot, so it shows in a listing and is not taken for compose&#39;s own <code>.env</code>.</p>
+<p><code>cwd</code> is a path from <code>/</code> on the one machine <code>remotes</code> names. <code>image</code>, <code>env</code>, <code>volumes</code>,
+<code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the databases and folders of its Data tab are written
+in its compose file, not here: serviceman refuses them beside <code>cwd</code>. It does not read the
+compose file either: an image is fetched by <code>docker compose up -d</code> at the first start, not ahead
+of it, and <strong>Pull the image again</strong> is not offered: <code>docker compose pull</code> there is the way. A
+container already running there, started by serviceman or by hand, is taken as it is; a compose
+file changed meanwhile is applied by the next <code>docker compose up -d</code>. A folder that systemd
+units of its own also start and stop has two keepers: turn those off once serviceman runs it.</p>
 <h2 id="what-a-start-shows"><a class="anchor" href="#what-a-start-shows" aria-hidden="true" tabindex="-1">#</a>What a start shows</h2>
 <p>A first start of a docker service is mostly a download, and a fat image is minutes of it. That
 is a step with a name of its own: the waiting page and the service page say</p>

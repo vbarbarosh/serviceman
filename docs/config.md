@@ -1207,16 +1207,17 @@ volumes, network, run_args or args. It carries the fingerprint of the definition
 ### A folder of its own
 
 A docker service can be a folder on its machine instead: what runs, with what and how is its
-`compose.yaml`, and `serviceman.json` keeps where the folder is, the port it answers on and its
-address. serviceman starts it with `docker compose up -d` in that folder and stops it with
-`docker compose stop` when nobody visits, the lines you would type there: `docker compose
-stop`, `start` or `down` by hand do the same, serviceman away too.
+compose file, and `serviceman.json` keeps where the folder is, the port it answers on and its
+address. serviceman runs `docker compose up -d` in that folder at the first visit and `docker
+compose stop` when nobody visits, the lines you would type there: `docker compose stop`, `start`
+or `down` by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
+is written for serviceman.
 
 ```json
-{"name": "shop", "type": "docker", "remotes": ["vps1"], "publish": {"host": "shop.example.com", "port": 8080}, "cwd": "/home/user/services/shop"}
+{"name": "echo", "type": "docker", "remote": "server", "publish": {"host": "echo.example.com", "port": 80}, "cwd": "/srv/echo"}
 ```
 
-    /home/user/services/shop/
+    /srv/echo/
         compose.yaml    what runs
         env             its settings and secrets, read by compose.yaml's env_file
         data/           what it keeps
@@ -1225,29 +1226,32 @@ stop`, `start` or `down` by hand do the same, serviceman away too.
 ```yaml
 services:
   web:
-    image: demo/shop
-    container_name: serviceman-shop
-    labels:
-      serviceman.service: shop
+    image: docker.io/traefik/whoami
     ports:
-      - "127.0.0.1::8080"
+      - "127.0.0.1:18080:80"
     env_file: env
     volumes:
       - ./data:/data
 ```
 
-The service that answers is named `serviceman-<name>` and labelled `serviceman.service: <name>`:
-that is how serviceman's logs, its Shell and the machine's door find the container. Its port is
-published on `127.0.0.1` at a port docker picks, read back with `docker port`. `env` has no dot,
-so it shows in a listing and is not taken for compose's own `.env`.
+serviceman runs compose as `docker compose --project-directory <cwd>`, which is the folder as
+`docker compose` typed in it takes it: the file compose finds there (`compose.yaml`,
+`compose.yml`, `docker-compose.yml`), the project named after the folder, the env files beside
+it. Visitors reach the container that publishes `port`, the port inside, as `docker compose ps`
+lists it: at a fixed port (`127.0.0.1:18080:80`) or at one docker picks (`127.0.0.1::80`). A
+folder of several services, an app and its database, starts and sleeps whole. Its logs are
+`docker compose logs` there, and its Shell opens in the container that publishes the port. The
+machine's door, serviceman away, wakes it with `docker compose up -d` in the folder. `env` has
+no dot, so it shows in a listing and is not taken for compose's own `.env`.
 
-`cwd` is a path from `/` on the one machine `remotes` names, and the service runs as one
-container. `image`, `env`, `volumes`, `network`, `init`, `run_args`, `args`, and the databases and
-folders of its Data tab are written in its `compose.yaml`, not here: serviceman refuses them
-beside `cwd`. It does not read `compose.yaml` either: an image is fetched by `docker compose up
--d` at the first start, not ahead of it, and **Pull the image again** is not offered:
-`docker compose pull` there is the way. A container already running when serviceman starts is taken as it is; a `compose.yaml`
-changed meanwhile is applied by the next `docker compose up -d`.
+`cwd` is a path from `/` on the one machine `remotes` names. `image`, `env`, `volumes`,
+`network`, `init`, `run_args`, `args`, and the databases and folders of its Data tab are written
+in its compose file, not here: serviceman refuses them beside `cwd`. It does not read the
+compose file either: an image is fetched by `docker compose up -d` at the first start, not ahead
+of it, and **Pull the image again** is not offered: `docker compose pull` there is the way. A
+container already running there, started by serviceman or by hand, is taken as it is; a compose
+file changed meanwhile is applied by the next `docker compose up -d`. A folder that systemd
+units of its own also start and stop has two keepers: turn those off once serviceman runs it.
 
 ## What a start shows
 

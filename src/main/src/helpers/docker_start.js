@@ -25,7 +25,7 @@ const volume_paths_create = require('./volume_paths_create');
 async function docker_start(app, remote, given, slot)
 {
     if (service_compose_folder(given) !== null) {
-        return await docker_folder_start(app, remote, given);
+        return await docker_folder_start(app, remote, given, slot);
     }
     const picked = database_env(app, remote, given, true);
     const folders = await folder_env(app, remote, given, true);

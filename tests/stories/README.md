@@ -26,3 +26,8 @@ of its own, and a change to how serviceman works is weighed against them.
   the folder and the address, the first visit runs `docker compose up -d` there, and left quiet
   `docker compose stop` puts it to sleep →
   `docker_folder_starts_with_compose_up_and_sleeps_with_compose_stop.md`, `docker_folder_starts_with_compose_up_and_sleeps_with_compose_stop.test.js`
+- Gus runs his echo app from a folder he keeps by hand, `docker-compose.yml` with nothing for
+  serviceman in it, and already started: added by hand, serviceman takes the container compose
+  named as it runs, puts it to sleep when quiet, and with his laptop closed the machine's door
+  wakes it with `docker compose up -d` →
+  `docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.md`, `docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.test.js`
