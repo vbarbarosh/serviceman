@@ -1,15 +1,14 @@
 const adminer_login_put = require('./adminer_login_put');
-const database_env = require('./database_env');
 const database_network_join = require('./database_network_join');
 const database_up = require('./database_up');
 const docker_argv_from_service = require('./docker_argv_from_service');
 const docker_container_name = require('./docker_container_name');
 const docker_folder_start = require('./docker_folder_start');
 const docker_inspect = require('./docker_inspect');
+const docker_service_as_made = require('./docker_service_as_made');
 const docker_shell = require('./docker_shell');
 const docker_spec_hash = require('./docker_spec_hash');
 const docker_upstream = require('./docker_upstream');
-const folder_env = require('./folder_env');
 const image_pull = require('./image_pull');
 const log_event = require('./log_event');
 const service_compose_folder = require('./service_compose_folder');
@@ -27,14 +26,9 @@ async function docker_start(app, remote, given, slot)
     if (service_compose_folder(given) !== null) {
         return await docker_folder_start(app, remote, given, slot);
     }
-    const picked = database_env(app, remote, given, true);
-    const folders = await folder_env(app, remote, given, true);
-    const joins = (Object.keys(picked).length > 0);
-    const service = Object.assign({}, given, {
-        env: Object.assign({}, given.env, folders.env, picked),
-        volumes: given.volumes.concat(folders.volumes),
-        network: (joins && (given.network === null)) ? database_up.NETWORK : given.network,
-    });
+    const as_made = await docker_service_as_made(app, remote, given);
+    const joins = as_made.joins;
+    const service = as_made.service;
     const container_name = docker_container_name(service, slot);
     const found = await docker_inspect(app, remote, container_name);
     if (found.exists && (found.label === service.name) && (found.spec !== docker_spec_hash(service))) {

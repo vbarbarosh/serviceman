@@ -1,17 +1,15 @@
-const database_env = require('./database_env');
 const database_network_join = require('./database_network_join');
 const database_up = require('./database_up');
 const docker_container_name = require('./docker_container_name');
 const docker_inspect = require('./docker_inspect');
+const docker_service_as_made = require('./docker_service_as_made');
 const docker_shell = require('./docker_shell');
 const docker_spec_hash = require('./docker_spec_hash');
 const docker_upstream = require('./docker_upstream');
-const folder_env = require('./folder_env');
 const image_pull = require('./image_pull');
 const log_event = require('./log_event');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
-const remote_can = require('./remote_can');
 const service_said = require('./service_said');
 const volume_paths_create = require('./volume_paths_create');
 
@@ -25,15 +23,10 @@ async function program_docker_start(app, remote, given, instance, secrets)
 {
     // The databases it picked, in its env, reached by name on their network: made on it where the
     // agent can, joined to it once made where the agent is older; the folders it picked mounted
-    const picked = database_env(app, remote, given, true);
-    const folders = await folder_env(app, remote, given, true);
-    const joins = (Object.keys(picked).length > 0);
-    const made_on = joins && remote_can(remote, 'program_network');
-    const service = Object.assign({}, given, {
-        env: Object.assign({}, given.env, folders.env, picked),
-        volumes: ((given.volumes === undefined) ? [] : given.volumes).concat(folders.volumes),
-        network: made_on ? database_up.NETWORK : null,
-    });
+    const as_made = await docker_service_as_made(app, remote, given);
+    const joins = as_made.joins;
+    const service = as_made.service;
+    const made_on = (service.network === database_up.NETWORK);
     const container = docker_container_name(service, instance.slot);
     const spec = docker_spec_hash(service);
     const found = await docker_inspect(app, remote, container);

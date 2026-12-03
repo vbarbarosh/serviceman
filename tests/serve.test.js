@@ -408,6 +408,29 @@ test('a container that already runs is adopted, not started again', async functi
     }
 });
 
+test('a container given a database is adopted too, as its start made it', async function () {
+    const services = [
+        {name: 'kept', type: 'docker', remote: 'vps1', publish: {host: 'kept.test', port: 8080}, image: 'demo/kept', databases: [{server: 'postgresql-1', database: 'kept'}]},
+    ];
+    const first = await serviceman_start(services);
+    databases_write(first.app, {servers: [{name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', sample: '', root: 'x', users: {kept: {user: 'kept', password: 'p'}}, phase: 'up', said: '', error: null, port: 41338, made: '2026-11-19T00:00:00.000Z'}]});
+    const state_file = process.env.SERVICEMAN_TEST_STATE;
+    await fetch_host({port: first.port, host: 'kept.test', path: '/'});
+    const upstream = first.app.service_by_name.kept.state.instances[0].upstream;
+    await first.close(false);
+
+    const second = await serviceman_start(services, {state_file});
+    try {
+        await service_probe(second.app, second.app.service_by_name.kept);
+        assert.strictEqual(service_phase(second.app.service_by_name.kept), 'running');
+        assert.deepStrictEqual(second.app.service_by_name.kept.state.instances[0].upstream, upstream);
+    }
+    finally {
+        databases_write(second.app, {servers: []});
+        await second.close();
+    }
+});
+
 test('a container that names a path keeps it, in a folder the agent makes for it', async function () {
     const running = await serviceman_start([
         // A path and nothing else: the same line a program of the shell kind writes
