@@ -934,10 +934,25 @@ button.dt-menu[aria-expanded="true"] {
     white-space: nowrap;
 }
 
+/* Its text on one line, a red one too: .bad, the colour of a failed state, would wrap it */
 .st-pill > span {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* In a column that wraps, the pill holds its whole text and grows a line at a time: there the
+   state is what the row is read for, a refusal in tailscale's own words */
+.fold-room > table > * > tr > .wraps .st-pill {
+    max-width: none;
+    height: auto;
+    min-height: 26px;
+    padding-block: 3px;
+}
+
+.fold-room > table > * > tr > .wraps .st-pill > span {
+    white-space: normal;
 }
 
 /* A table measures its cells at their whole width (fold_table.js), and a percentage counts for
