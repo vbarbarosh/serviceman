@@ -319,6 +319,9 @@ test('a docker service from a folder keeps only the folder, and its compose.yaml
     assert.strictEqual(service.port, 8080);
     assert.throws(() => service_of({image: 'demo/shop'}), /services\[0\]\.image: a docker service from a folder has it in its compose file/);
     assert.throws(() => service_of({env: {A: '1'}}), /\.env: a docker service from a folder/);
+    assert.deepStrictEqual(service_of({databases: [{server: 'mysql-1', database: 'shop'}]}).databases, [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}], 'the databases of its Data tab, which its start writes into the folder');
+    assert.throws(() => service_of({databases: [{server: 'mysql-1'}]}), /services\[0\]\.databases\[0\]: a server of the Databases page/);
+    assert.throws(() => service_of({folders: [{path: null}]}), /\.folders: a docker service from a folder has it in its compose file/);
     assert.throws(() => service_of({cwd: 'services/shop'}), /\.cwd: the folder on its machine, from \//);
     assert.throws(() => service_of({remote: undefined, remotes: ['vps1', 'vps2']}), /\.remotes: a docker service from a folder names the one machine/);
     assert.throws(() => service_of({policy: {instances: {max: 2}}}), /\.policy\.instances: a docker service from a folder runs once, as compose runs it in the folder/);

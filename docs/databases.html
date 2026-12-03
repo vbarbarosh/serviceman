@@ -976,11 +976,14 @@ mongodb://orders:&lt;password&gt;@127.0.0.1:27017/orders                a progra
 <p>A MongoDB is given in <code>MONGODB_URL</code> unless the row names another variable; its user signs in to
 the database in the URL&#39;s path, so a driver needs no <code>authSource</code>.</p>
 <p>An app in a container, a docker image or a program in an image, is put on the
-<code>serviceman-databases</code> network to reach the server there. A program on another machine reaches
-it at the port its forward listens on there; a container there has a <code>127.0.0.1</code> of its own,
-which the forward does not listen on. A pick of another machine&#39;s database not brought there,
-of one a container there picked, or of one that is not there or not up, stops the start with
-the reason, rather than start an app that finds no database. The tab shows the URL with its password as dots: the page never has it.</p>
+<code>serviceman-databases</code> network to reach the server there. A docker service kept as a folder gets
+its variable in its <code>env</code> file, and the network from a <code>compose.override.yaml</code> serviceman writes
+beside its <code>compose.yaml</code> (<a href="config.html#a-database-in-a-folder">a database in a folder</a>). A
+program on another machine reaches it at the port its forward listens on there; a container
+there has a <code>127.0.0.1</code> of its own, which the forward does not listen on. A pick of another
+machine&#39;s database not brought there, of one a container there picked, or of one that is not
+there or not up, stops the start with the reason, rather than start an app that finds no
+database. The tab shows the URL with its password as dots: the page never has it.</p>
 <h3 id="adminer"><a class="anchor" href="#adminer" aria-hidden="true" tabindex="-1">#</a>Adminer</h3>
 <p>An app of Adminer&#39;s own image (<code>adminer</code>, any tag) given a database opens on its <code>DATABASE_URL</code>,
 logged in as its user (a MySQL or a PostgreSQL: Adminer does not speak MongoDB, and its Data tab

@@ -1221,7 +1221,8 @@ compose file, and `serviceman.json` keeps where the folder is, the port it answe
 address. serviceman runs `docker compose up -d` in that folder at the first visit and `docker
 compose stop` when nobody visits, the lines you would type there: `docker compose stop`, `start`
 or `down` by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
-is written for serviceman.
+is written for serviceman, and serviceman writes nothing in it but a database picked in its Data
+tab ([below](#a-database-in-a-folder)).
 
 ```json
 {"name": "echo", "type": "docker", "remote": "server", "publish": {"host": "echo.example.com", "port": 80}, "cwd": "/srv/echo"}
@@ -1255,8 +1256,8 @@ machine's door, serviceman away, wakes it with `docker compose up -d` in the fol
 no dot, so it shows in a listing and is not taken for compose's own `.env`.
 
 `cwd` is a path from `/` on the one machine `remotes` names. `image`, `env`, `volumes`,
-`network`, `init`, `run_args`, `args`, and the databases and folders of its Data tab are written
-in its compose file, not here: serviceman refuses them beside `cwd`. It does not read the
+`network`, `init`, `run_args`, `args`, and the folders of its Data tab are written in its
+compose file, not here: serviceman refuses them beside `cwd`. It does not read the
 compose file either: an image is fetched by `docker compose up -d` at the first start, not ahead
 of it. **Pull its images again**, under **⋯**, runs `docker compose pull` there, then asks each
 container there which image it was made from; where one is older than its name stands for now,
@@ -1280,6 +1281,47 @@ kept paths under `data/` (`/var/lib/grafana` is `./data/var-lib-grafana`); `serv
 keeps the folder. `env` holds each value in double quotes with `\`, `"` and `$` escaped, so
 compose reads it as typed. Who may read `env` is the machine's default, as for every file sent
 there: `chmod 600 env` in the folder closes it to others.
+
+#### A database in a folder
+
+A database picked in its **Data** tab is kept beside `cwd` as `databases`, as an image's is
+([an app picks one](databases.md#an-app-picks-one)), and written into the folder at every
+start, before `docker compose up -d`, where compose reads it: the database's own user and
+password are serviceman's to give, and `compose.yaml` stays yours. Its variable goes into
+`env`, in a block between two lines of serviceman's, every other line of `env` as it was, and
+`env` is made when there is none:
+
+    TZ=UTC
+    # serviceman: the databases picked in its Data tab, written at every start
+    DATABASE_URL="mysql://shop:<password>@serviceman-db-mysql-1:3306/shop"
+    # serviceman: end
+
+A `compose.override.yaml` beside `compose.yaml`, which `docker compose` reads by itself, gives
+that `env` to the service that publishes `port`, as `docker compose config` names it, and puts
+it on the `serviceman-databases` network beside its own, where it reaches the server by its
+name:
+
+```yaml
+# Written by serviceman at every start, for the databases picked in its Data tab
+services:
+  "web":
+    env_file: env
+    networks:
+      - default
+      - serviceman-databases
+networks:
+  serviceman-databases:
+    external: true
+```
+
+`docker compose up -d` typed in the folder afterwards, or run by the machine's door with
+serviceman away, makes the same container. A database picked while it runs stops it and starts
+it again, its container made with the database; an asleep one finds it written at its next
+start. With none picked, the block goes from `env` and serviceman's `compose.override.yaml` with
+it. A `compose.override.yaml` of your own, its first line not that one, is never written over:
+a pick is refused, saying so, and a start with a database picked stops with the same words.
+Move what it holds into `compose.yaml`, and pick again. `env` holds the database's password:
+`chmod 600 env` in the folder closes it to the machine's other users.
 
 ## What a start shows
 

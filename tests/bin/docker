@@ -78,6 +78,10 @@ async function main()
         compose_logs(argv[2]);
         return;
     }
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'config')) {
+        compose_config(argv[2]);
+        return;
+    }
     if (command === 'compose') {
         // What a compose step would print, which here is only which step it was
         console.log(`compose ${argv[argv.length - 1]}`);
@@ -340,19 +344,21 @@ function remove(argv)
 
 // `docker compose --project-directory <dir> up -d` for the one service a test's compose file
 // holds: its image pulled when it is not here yet, its container made as `docker run` would make
-// it, named as compose names it (container_name, or <folder>-<service>-1), made again when its
-// image is no longer the one the name stands for, started when it is stopped, left when it runs
+// it, named as compose names it (container_name, or <folder>-<service>-1), with what the folder
+// gives it beside its image (compose_given), made again when its image is no longer the one the
+// name stands for or it is given something else, started when it is stopped, left when it runs
 async function compose_up(dir)
 {
     const text = compose_text(dir);
     const service = (text.match(/^services:\s*\n\s+([a-z0-9_-]+):/m) || [null, 'web'])[1];
     const name = compose_value(text, 'container_name') || `${path.basename(dir)}-${service}-1`;
     const image = compose_value(text, 'image');
+    const given = compose_given(dir, text);
     if ((state_read().image_ids || {})[image] === undefined) {
         pull(['pull', image]);
     }
     const was = state_read().containers[name];
-    if ((was !== undefined) && (was.image_id !== image_id(state_read(), image))) {
+    if ((was !== undefined) && ((was.image_id !== image_id(state_read(), image)) || (JSON.stringify(was.given) !== JSON.stringify(given)))) {
         if (was.running) {
             stop(['stop', name]);
         }
@@ -366,12 +372,64 @@ async function compose_up(dir)
         state_change(function (state) {
             state.containers[name].compose_dir = dir;
             state.containers[name].compose_service = service;
+            state.containers[name].given = given;
         });
     }
     else if (found.running === false) {
         await start(['start', name]);
     }
     process.stderr.write(` Container ${name}  Started\n`);
+}
+
+// What compose gives the container of a folder beside its image, as a test's files say it: the
+// variables of the env file its compose file or the compose.override.yaml beside it names, and
+// the networks the override puts it on
+//
+//     {env: {<name>: <value>}, networks: [<name>]}
+function compose_given(dir, text)
+{
+    const override = path.join(dir, 'compose.override.yaml');
+    const texts = [text].concat(fs.existsSync(override) ? [fs.readFileSync(override, 'utf8')] : []);
+    const out = {env: {}, networks: []};
+    for (const one of texts) {
+        const file = compose_value(one, 'env_file');
+        if ((file !== null) && fs.existsSync(path.join(dir, file))) {
+            Object.assign(out.env, env_read(fs.readFileSync(path.join(dir, file), 'utf8')));
+        }
+        const listed = one.match(/^ {4}networks:\n((?: {6}- .*\n)+)/m);
+        if (listed !== null) {
+            out.networks.push(...listed[1].split('\n').filter(v => v !== '').map(v => v.replace(/^\s*- /, '')));
+        }
+    }
+    return out;
+}
+
+// The variables of an env file as compose's env_file reads them: a value in double quotes with
+// its escapes undone, and $$ a $
+function env_read(text)
+{
+    const out = {};
+    for (const line of text.split('\n')) {
+        const found = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
+        if (found === null) {
+            continue;
+        }
+        const quoted = /^".*"$/.test(found[2]);
+        out[found[1]] = quoted ? found[2].slice(1, -1).replace(/\\(.)/g, '$1').replace(/\$\$/g, '$') : found[2];
+    }
+    return out;
+}
+
+// `docker compose --project-directory <dir> config --format json`: the folder's one service as
+// compose prints it, its ports in their long form, `target` the port inside
+function compose_config(dir)
+{
+    const text = compose_text(dir);
+    const service = (text.match(/^services:\s*\n\s+([a-z0-9_-]+):/m) || [null, 'web'])[1];
+    const published = (text.match(/^\s*-\s*"?([0-9.:]*:[0-9]+)"?\s*$/m) || [null, null])[1];
+    const parts = (published === null) ? [] : published.split(':');
+    const ports = (parts.length === 0) ? [] : [{mode: 'ingress', host_ip: (parts.length === 3) ? parts[0] : undefined, target: Number(parts[parts.length - 1]), published: (parts.length > 1) ? parts[parts.length - 2] : undefined, protocol: 'tcp'}];
+    process.stdout.write(`${JSON.stringify({name: path.basename(dir), services: {[service]: {image: compose_value(text, 'image'), ports}}})}\n`);
 }
 
 // `docker compose --project-directory <dir> pull`: the image its compose file names, pulled as

@@ -40,7 +40,7 @@ const DEFAULT_RESTART = 'on_failure';
 const TYPES_CARRIED = ['docker', 'shell'];
 
 // What a docker service's compose.yaml says, when it has one
-const DOCKER_FIELDS_OF_COMPOSE = ['image', 'env', 'volumes', 'run_args', 'args', 'network', 'init', 'databases', 'folders'];
+const DOCKER_FIELDS_OF_COMPOSE = ['image', 'env', 'volumes', 'run_args', 'args', 'network', 'init', 'folders'];
 
 // A `#` in front of a name in a service's remotes asks for a tag instead of one machine
 const TAG_MARK = '#';
@@ -509,7 +509,9 @@ function service_from_json(json, service_defaults, base_dir, label)
 
 // A docker service kept as a folder on its machine: its compose.yaml says what runs, with what
 // and how; the config says only where the folder is, the port it answers on and its address.
-// What a compose.yaml says is refused here, so one thing is never written in two places.
+// What a compose.yaml says is refused here, so one thing is never written in two places. The
+// databases picked in its Data tab are kept here, as an image's are: serviceman writes them
+// into the folder at every start (docker_folder_databases_put).
 function docker_folder_from_json(json, out, publish, label)
 {
     for (const key of DOCKER_FIELDS_OF_COMPOSE) {
@@ -526,7 +528,7 @@ function docker_folder_from_json(json, out, publish, label)
     out.args = [];
     out.network = null;
     out.init = true;
-    out.databases = [];
+    out.databases = databases_from_json(json.databases, `${label}.databases`);
     out.folders = [];
 }
 

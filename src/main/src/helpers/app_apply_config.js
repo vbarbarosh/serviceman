@@ -14,6 +14,7 @@ const logline_revoke = require('./logline_revoke');
 const logline_sweep = require('./logline_sweep');
 const mounts_tell = require('./mounts_tell');
 const remote_state = require('./remote_state');
+const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
 const service_phase = require('./service_phase');
 const service_probe = require('./service_probe');
@@ -67,6 +68,8 @@ async function app_apply_config(app, config, given)
     const next_services = [];
     // The names that are new services, a rename's new name aside: no token made them yet
     const made = [];
+    // The docker folders whose picked databases changed: their start writes them into the folder
+    const repicked = [];
     for (const item of config.services) {
         const old = app.service_by_name[item.name];
         const old_item = running.services.find(v => v.name === item.name);
@@ -81,6 +84,9 @@ async function app_apply_config(app, config, given)
         }
         else if (Object.values(renamed).includes(item.name) === false) {
             made.push(item.name);
+        }
+        if ((old_item !== undefined) && (service_compose_folder(item) !== null) && (JSON.stringify(old_item.databases) !== JSON.stringify(item.databases))) {
+            repicked.push(service);
         }
         next_services.push(service);
         fresh.push(service);
@@ -164,7 +170,23 @@ async function app_apply_config(app, config, given)
             // instance_start wrote why it failed; this catch only keeps the rejection quiet
         });
     }
+    // A docker folder running as its databases change is started again now, its start writing
+    // them into its env and compose.override.yaml first; an asleep one finds them at its next
+    // start
+    for (const service of repicked.filter(v => service_phase(v) === 'running')) {
+        folder_start_again(app, service).catch(function () {
+            // instance_start wrote why it failed; this catch only keeps the rejection quiet
+        });
+    }
     return out;
+}
+
+// Stopped and started again as a pull of its images does it, so its address is found again
+// where the container made again publishes it
+async function folder_start_again(app, service)
+{
+    await service_stop(app, service, 'the databases it picked changed');
+    await service_ensure_running(app, service);
 }
 
 // Running, or on its way to: starting, out of reach on a machine that is away, or waiting to

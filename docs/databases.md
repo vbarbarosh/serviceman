@@ -252,11 +252,14 @@ A MongoDB is given in `MONGODB_URL` unless the row names another variable; its u
 the database in the URL's path, so a driver needs no `authSource`.
 
 An app in a container, a docker image or a program in an image, is put on the
-`serviceman-databases` network to reach the server there. A program on another machine reaches
-it at the port its forward listens on there; a container there has a `127.0.0.1` of its own,
-which the forward does not listen on. A pick of another machine's database not brought there,
-of one a container there picked, or of one that is not there or not up, stops the start with
-the reason, rather than start an app that finds no database. The tab shows the URL with its password as dots: the page never has it.
+`serviceman-databases` network to reach the server there. A docker service kept as a folder gets
+its variable in its `env` file, and the network from a `compose.override.yaml` serviceman writes
+beside its `compose.yaml` ([a database in a folder](config.md#a-database-in-a-folder)). A
+program on another machine reaches it at the port its forward listens on there; a container
+there has a `127.0.0.1` of its own, which the forward does not listen on. A pick of another
+machine's database not brought there, of one a container there picked, or of one that is not
+there or not up, stops the start with the reason, rather than start an app that finds no
+database. The tab shows the URL with its password as dots: the page never has it.
 
 ### Adminer
 

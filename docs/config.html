@@ -2106,7 +2106,8 @@ volumes, network, run_args or args. It carries the fingerprint of the definition
 compose file, and <code>serviceman.json</code> keeps where the folder is, the port it answers on and its
 address. serviceman runs <code>docker compose up -d</code> in that folder at the first visit and <code>docker compose stop</code> when nobody visits, the lines you would type there: <code>docker compose stop</code>, <code>start</code>
 or <code>down</code> by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
-is written for serviceman.</p>
+is written for serviceman, and serviceman writes nothing in it but a database picked in its Data
+tab (<a href="#a-database-in-a-folder">below</a>).</p>
 <pre><code class="language-json">{&quot;name&quot;: &quot;echo&quot;, &quot;type&quot;: &quot;docker&quot;, &quot;remote&quot;: &quot;server&quot;, &quot;publish&quot;: {&quot;host&quot;: &quot;echo.example.com&quot;, &quot;port&quot;: 80}, &quot;cwd&quot;: &quot;/srv/echo&quot;}
 </code></pre>
 <pre><code>/srv/echo/
@@ -2134,8 +2135,8 @@ folder of several services, an app and its database, starts and sleeps whole. It
 machine&#39;s door, serviceman away, wakes it with <code>docker compose up -d</code> in the folder. <code>env</code> has
 no dot, so it shows in a listing and is not taken for compose&#39;s own <code>.env</code>.</p>
 <p><code>cwd</code> is a path from <code>/</code> on the one machine <code>remotes</code> names. <code>image</code>, <code>env</code>, <code>volumes</code>,
-<code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the databases and folders of its Data tab are written
-in its compose file, not here: serviceman refuses them beside <code>cwd</code>. It does not read the
+<code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the folders of its Data tab are written in its
+compose file, not here: serviceman refuses them beside <code>cwd</code>. It does not read the
 compose file either: an image is fetched by <code>docker compose up -d</code> at the first start, not ahead
 of it. <strong>Pull its images again</strong>, under <strong>⋯</strong>, runs <code>docker compose pull</code> there, then asks each
 container there which image it was made from; where one is older than its name stands for now,
@@ -2157,6 +2158,41 @@ kept paths under <code>data/</code> (<code>/var/lib/grafana</code> is <code>./da
 keeps the folder. <code>env</code> holds each value in double quotes with <code>\</code>, <code>&quot;</code> and <code>$</code> escaped, so
 compose reads it as typed. Who may read <code>env</code> is the machine&#39;s default, as for every file sent
 there: <code>chmod 600 env</code> in the folder closes it to others.</p>
+<h4 id="a-database-in-a-folder"><a class="anchor" href="#a-database-in-a-folder" aria-hidden="true" tabindex="-1">#</a>A database in a folder</h4>
+<p>A database picked in its <strong>Data</strong> tab is kept beside <code>cwd</code> as <code>databases</code>, as an image&#39;s is
+(<a href="databases.html#an-app-picks-one">an app picks one</a>), and written into the folder at every
+start, before <code>docker compose up -d</code>, where compose reads it: the database&#39;s own user and
+password are serviceman&#39;s to give, and <code>compose.yaml</code> stays yours. Its variable goes into
+<code>env</code>, in a block between two lines of serviceman&#39;s, every other line of <code>env</code> as it was, and
+<code>env</code> is made when there is none:</p>
+<pre><code>TZ=UTC
+# serviceman: the databases picked in its Data tab, written at every start
+DATABASE_URL=&quot;mysql://shop:&lt;password&gt;@serviceman-db-mysql-1:3306/shop&quot;
+# serviceman: end
+</code></pre>
+<p>A <code>compose.override.yaml</code> beside <code>compose.yaml</code>, which <code>docker compose</code> reads by itself, gives
+that <code>env</code> to the service that publishes <code>port</code>, as <code>docker compose config</code> names it, and puts
+it on the <code>serviceman-databases</code> network beside its own, where it reaches the server by its
+name:</p>
+<pre><code class="language-yaml"># Written by serviceman at every start, for the databases picked in its Data tab
+services:
+  &quot;web&quot;:
+    env_file: env
+    networks:
+      - default
+      - serviceman-databases
+networks:
+  serviceman-databases:
+    external: true
+</code></pre>
+<p><code>docker compose up -d</code> typed in the folder afterwards, or run by the machine&#39;s door with
+serviceman away, makes the same container. A database picked while it runs stops it and starts
+it again, its container made with the database; an asleep one finds it written at its next
+start. With none picked, the block goes from <code>env</code> and serviceman&#39;s <code>compose.override.yaml</code> with
+it. A <code>compose.override.yaml</code> of your own, its first line not that one, is never written over:
+a pick is refused, saying so, and a start with a database picked stops with the same words.
+Move what it holds into <code>compose.yaml</code>, and pick again. <code>env</code> holds the database&#39;s password:
+<code>chmod 600 env</code> in the folder closes it to the machine&#39;s other users.</p>
 <h2 id="what-a-start-shows"><a class="anchor" href="#what-a-start-shows" aria-hidden="true" tabindex="-1">#</a>What a start shows</h2>
 <p>A first start of a docker service is mostly a download, and a fat image is minutes of it. That
 is a step with a name of its own: the waiting page and the service page say</p>

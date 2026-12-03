@@ -36,6 +36,7 @@ const crypto = require('crypto');
 const databases_read = require('../helpers/databases_read');
 const disks_serve = require('../../../../modules/disks/server/disks_serve');
 const docker_exec_connect = require('../helpers/docker_exec_connect');
+const docker_folder_override_refusal = require('../helpers/docker_folder_override_refusal');
 const docker_serve = require('../../../../modules/docker/server/docker_serve');
 const docker_shell = require('../helpers/docker_shell');
 const docker_shell_said = require('../helpers/docker_shell_said');
@@ -89,6 +90,7 @@ const remote_call = require('../helpers/remote_call');
 const remote_can = require('../helpers/remote_can');
 const remote_containers_running = require('../helpers/remote_containers_running');
 const remote_disk = require('../helpers/remote_disk');
+const remote_file_read = require('../helpers/remote_file_read');
 const remote_metrics_read = require('../helpers/remote_metrics_read');
 const remote_removed_add = require('../helpers/remote_removed_add');
 const remote_tags = require('../helpers/remote_tags');
@@ -104,6 +106,7 @@ const security_check = require('../helpers/security_check');
 const security_view = require('../helpers/security_view');
 const send_json = require('../helpers/send_json');
 const serve_static_file = require('../helpers/serve_static_file');
+const service_compose_folder = require('../helpers/service_compose_folder');
 const service_ensure_running = require('../helpers/service_ensure_running');
 const service_image_pull = require('../helpers/service_image_pull');
 const service_lines = require('../helpers/service_lines');
@@ -2724,6 +2727,11 @@ async function service_update(app, req, res, name)
         return;
     }
     socket_typed(app, service);
+    const refused = await folder_override_refusal(app, service);
+    if (refused !== null) {
+        send_json(res, 409, {error: refused});
+        return;
+    }
     const renamed = (service.name !== name);
     let move = null;
     let ties = null;
@@ -2761,6 +2769,23 @@ async function service_update(app, req, res, name)
         }
         return renamed ? {renamed: {[name]: service.name}} : {};
     });
+}
+
+// Why a docker folder cannot keep the databases it picks, or null: its compose.override.yaml is
+// the person's own, which its start would not write over, and so it would not start. Asked of
+// the folder on its machine; a machine away, or a file that cannot be read now, is said by the
+// next start.
+async function folder_override_refusal(app, service)
+{
+    if ((service_compose_folder(service) === null) || (Array.isArray(service.databases) === false) || (service.databases.length === 0)) {
+        return null;
+    }
+    const remote = app.remote_by_name[Array.isArray(service.remotes) ? service.remotes[0] : service.remote];
+    if ((remote === undefined) || (remote.state.phase !== 'online')) {
+        return null;
+    }
+    const text = await remote_file_read(app, remote, path.posix.join(service.cwd, 'compose.override.yaml')).catch(() => null);
+    return docker_folder_override_refusal(text, service.cwd, remote.name);
 }
 
 // POST /api/v1/walls (body)
