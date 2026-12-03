@@ -6,11 +6,11 @@ const remote_disk = require('./remote_disk');
 const remote_from_instance = require('./remote_from_instance');
 const remote_reserve = require('./remote_reserve');
 const secrets_deliver = require('./secrets_deliver');
-const service_app_folder = require('./service_app_folder');
 const service_ensure_running = require('./service_ensure_running');
 const service_hold = require('./service_hold');
 const service_phase = require('./service_phase');
 const service_try_again = require('./service_try_again');
+const service_version_folder = require('./service_version_folder');
 
 // Ten minutes, as an install: bin/configure may fetch everything an app needs, and bin/build
 // build it
@@ -35,9 +35,9 @@ const CONFIGURE_TIMEOUT_MS = 600000;
 //                     was kept in its place
 async function service_replace(app, service)
 {
-    const folder = service_app_folder(service);
+    const folder = service_version_folder(service);
     if (folder === null) {
-        throw status_error(400, `${service.name} is not an app folder: only a program run as bin/run in a folder of its own takes a new version`);
+        throw status_error(400, `${service.name} is not an app folder: only a program run as bin/run in a folder of its own, or a docker service kept as a folder, takes a new version`);
     }
     // A start on the way is no reason to wait: it is stopped like the rest
     if (service.state.work !== null) {
@@ -134,6 +134,10 @@ function set_up_failed(service, error)
 // steps here instead, for the ones its new version brings.
 async function configure(app, remote, service, folder)
 {
+    // A docker service's folder is made ready by its compose.yaml; its bin/ is its own
+    if (service.type === 'docker') {
+        return;
+    }
     const disk = remote_disk(app, remote);
     const bin = await disk.list(`${folder}/bin`).catch(() => ({items: []}));
     let steps = ['configure', 'build'].filter(v => bin.items.some(vv => vv.name === v));

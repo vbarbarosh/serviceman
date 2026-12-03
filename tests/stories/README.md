@@ -31,3 +31,7 @@ of its own, and a change to how serviceman works is weighed against them.
   named as it runs, puts it to sleep when quiet, and with his laptop closed the machine's door
   wakes it with `docker compose up -d` →
   `docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.md`, `docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.test.js`
+- Hana sends the next version of her blog, a docker folder on her VPS, as a zip holding a draft
+  `data/` of its own: the blog stops, everything but `data/` is replaced, her posts stay as they
+  were, and `docker compose up -d` runs there again →
+  `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.md`, `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.test.js`

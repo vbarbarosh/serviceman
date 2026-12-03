@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const log_event = require('../helpers/log_event');
 const path = require('path');
 const send_json = require('../helpers/send_json');
-const service_app_folder = require('../helpers/service_app_folder');
+const service_version_folder = require('../helpers/service_version_folder');
 
 const BODY_LIMIT_BYTES = 16*1024;
 const LABEL_MAX = 100;
@@ -215,10 +215,10 @@ function fields_logged(item)
     return {id: item.id, label: item.label, remotes: item.remotes.join(','), rights: item.rights.join(','), folders: item.folders.join(','), services: item.services.join(','), apps_own: item.apps_own};
 }
 
-// The services a versions right can be kept to: the app folders, by name
+// The services a versions right can be kept to: those that take a new version, by name
 function app_folders(app)
 {
-    return app.services.filter(v => (service_app_folder(v) !== null)).map(v => v.name);
+    return app.services.filter(v => (service_version_folder(v) !== null)).map(v => v.name);
 }
 
 // The control socket as it is named from serviceman's own folder, data/serviceman.sock, the

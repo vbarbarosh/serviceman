@@ -5,6 +5,9 @@ const TAR_FILE_LIMIT_BYTES = 0o77777777777;
 // What serviceman runs itself: it runs whatever mode the zip gives it, since a zip made where
 // the run bits were lost would leave the app unable to start (app_files_send.js does the same)
 const RUN_BY_SERVICEMAN = ['bin/run', 'bin/configure', 'bin/build'];
+// The files docker compose reads in a folder, in the order it looks for them; the page's
+// app_entries_read.js has the same list
+const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'];
 
 // A zip of an app folder sent to serviceman, judged as the page judges one picked there
 // (src/main/public/app_entries_read.js and app_data_apart.js): what is under its one top
@@ -16,6 +19,8 @@ const RUN_BY_SERVICEMAN = ['bin/run', 'bin/configure', 'bin/build'];
 //
 //     label   what was sent, as the sender names it: ai-lab.zip
 //     source  the path of the zip, or its bytes as a Buffer
+//     firsts  the files an app starts with, one of them: ['bin/run'] for a program,
+//             COMPOSE_FILES for a docker service kept as a folder
 //
 //     {items, files, bytes, data_files, configure, build}
 //     items       [{path, dir, mtime_s}, {path, mode, mtime_s, size, stream()}], paths under the app's folder
@@ -24,12 +29,12 @@ const RUN_BY_SERVICEMAN = ['bin/run', 'bin/configure', 'bin/build'];
 //     data_files  how many files its data/ held, left out; null when it had none
 //     configure   whether it has bin/configure
 //     build       whether it has bin/build
-async function app_zip_items(label, source)
+async function app_zip_items(label, source, firsts)
 {
     const entries = entries_read(label, source);
-    // bin/run at the top is an app as it is; one folder holding everything is the app's folder
+    // Such a file at the top is an app as it is; one folder holding everything is the app's folder
     const tops = Array.from(new Set(entries.map(v => v.name.slice(0, v.name.indexOf('/') + 1))));
-    const at_top = entries.some(v => v.name === 'bin/run');
+    const at_top = entries.some(v => firsts.includes(v.name));
     const top = ((at_top === false) && (tops.length === 1) && (tops[0] !== '')) ? tops[0] : '';
     const kept = entries.filter(v => in_data(top, v) === false);
     const data_files = entries.filter(v => in_data(top, v) && (v.dir === false)).length;
@@ -40,8 +45,9 @@ async function app_zip_items(label, source)
     if (names.length === 0) {
         throw new Error(`${label} is empty.`);
     }
-    if (names.includes('bin/run') === false) {
-        throw new Error(`${label} has no bin/run, at its top or in its one folder: an app folder starts with it.`);
+    if (firsts.some(v => names.includes(v)) === false) {
+        const said = (firsts.length === 1) ? firsts[0] : `${firsts.slice(0, -1).join(', ')} or ${firsts[firsts.length - 1]}`;
+        throw new Error(`${label} has no ${said}, at its top or in its one folder: an app folder starts with it.`);
     }
     const out = {items: [], files: names.length, bytes: 0, data_files: (data_files === 0) ? null : data_files, configure: names.includes('bin/configure'), build: names.includes('bin/build')};
     for (const entry of kept) {
@@ -127,3 +133,4 @@ app_zip_items.entry_check = entry_check;
 app_zip_items.path_leaves = path_leaves;
 
 module.exports = app_zip_items;
+module.exports.COMPOSE_FILES = COMPOSE_FILES;

@@ -1,5 +1,5 @@
 // What runs an app, in the words of the New service form: page, socket, app folder, docker image,
-// program, already running
+// compose folder, program, already running
 function app_kind_of(app)
 {
     if (app.type === 'files') {
@@ -10,6 +10,9 @@ function app_kind_of(app)
     }
     if ((app.app_folder !== null) && (app.app_folder !== undefined)) {
         return 'app folder';
+    }
+    if ((app.type === 'docker') && (app.image === null)) {
+        return 'compose folder';
     }
     return {docker: 'docker image', shell: 'program', external: 'already running'}[app.type] || app.type;
 }

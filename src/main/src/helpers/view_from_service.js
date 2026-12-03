@@ -3,6 +3,7 @@ const service_app_folder = require('./service_app_folder');
 const service_inflight = require('./service_inflight');
 const service_phase = require('./service_phase');
 const service_redir = require('../service_redir');
+const service_version_folder = require('./service_version_folder');
 const upstream_said = require('./upstream_said');
 
 // How much of what a service said goes into every status answer. The whole of it is 60 lines
@@ -49,6 +50,9 @@ function view_from_service(service, now)
         // The folder of an app folder, which takes a new version with its data/ kept; null for
         // anything else
         app_folder: service_app_folder(service),
+        // The folder a new version goes to, data/ kept: an app folder's, or a docker service's
+        // kept as a folder; null for anything else
+        version_folder: service_version_folder(service),
         // The socket file an app listens on, where serviceman passes its requests; null for any other
         socket: ((service.type === 'external') && (service.upstream.socket !== undefined)) ? service.upstream.socket : null,
         // ...and as every card says it: data/sockets/va.sock for one of serviceman's own side

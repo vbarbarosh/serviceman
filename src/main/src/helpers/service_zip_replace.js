@@ -4,9 +4,9 @@ const log_event = require('./log_event');
 const remote_can = require('./remote_can');
 const remote_disk = require('./remote_disk');
 const remote_from_instance = require('./remote_from_instance');
-const service_app_folder = require('./service_app_folder');
 const service_copy_start = require('./service_copy_start');
 const service_replace = require('./service_replace');
+const service_version_folder = require('./service_version_folder');
 const tar_counted = require('./tar_counted');
 const tar_stream = require('./tar_stream');
 
@@ -36,9 +36,9 @@ const tar_stream = require('./tar_stream');
 //     files, bytes  what went to the machine
 async function service_zip_replace(app, service, zip, token, signal)
 {
-    const folder = service_app_folder(service);
+    const folder = service_version_folder(service);
     if (folder === null) {
-        throw status_error(400, `${service.name} is not an app folder: only a program run as bin/run in a folder of its own takes a new version`);
+        throw status_error(400, `${service.name} is not an app folder: only a program run as bin/run in a folder of its own, or a docker service kept as a folder, takes a new version`);
     }
     if (service.state.work !== null) {
         throw status_error(409, `${service.name} is busy ${service.state.work}: try again when it is done`);
@@ -122,7 +122,7 @@ function hung_up_error()
 async function items_read(service, zip)
 {
     try {
-        return await app_zip_items(`${service.name}.zip`, zip);
+        return await app_zip_items(`${service.name}.zip`, zip, (service.type === 'docker') ? app_zip_items.COMPOSE_FILES : ['bin/run']);
     }
     catch (error) {
         throw status_error(400, error.message);

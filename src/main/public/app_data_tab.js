@@ -42,8 +42,8 @@ const app_data_tab = {
 <div class="app-data">
     <div class="app-data-adds">
         <button type="button" class="add" :disabled="((pick_free === null) || saving)" :title="pick_title" @click="click_database"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Database</button>
-        <button type="button" :disabled="((started === false) || (machine === null) || saving)" :title="(started ? ('New database, on ' + (machine || 'its machine') + ', given to ' + app.name) : 'serviceman does not start it, so it hands it no database')" @click="$emit('new_database', {given: [app.name], remote: machine})">New database…</button>
-        <button type="button" class="add" :disabled="((started === false) || saving)" :title="(started ? 'A folder kept for it, or one of its machine, at every start' : 'serviceman does not start it, so it hands it no folder')" @click="click_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Folder</button>
+        <button type="button" :disabled="((started === false) || (machine === null) || saving)" :title="(started ? ('New database, on ' + (machine || 'its machine') + ', given to ' + app.name) : database_none)" @click="$emit('new_database', {given: [app.name], remote: machine})">New database…</button>
+        <button type="button" class="add" :disabled="((started === false) || saving)" :title="(started ? 'A folder kept for it, or one of its machine, at every start' : folder_none)" @click="click_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Folder</button>
         <button type="button" class="add" :disabled="((store !== null) || (store_free === null) || saving)" :title="store_title" @click="click_store"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Store for each user</button>
         <button type="button" class="add" :disabled="has_rest" :title="(has_rest ? 'It has REST already' : '')" @click="click_rest"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>REST</button>
     </div>
@@ -153,6 +153,14 @@ const app_data_tab = {
         started: function () {
             return KINDS_STARTED.includes(this.kind);
         },
+        // Why it is handed no database, and no folder: docker compose starts a compose folder
+        // with what its compose.yaml says; serviceman starts none of the rest
+        database_none: function () {
+            return (this.kind === 'compose folder') ? 'its compose.yaml gives it its variables: a database goes in there' : 'serviceman does not start it, so it hands it no database';
+        },
+        folder_none: function () {
+            return (this.kind === 'compose folder') ? 'its compose.yaml gives it its volumes: a folder goes in there' : 'serviceman does not start it, so it hands it no folder';
+        },
         // The machine it runs on, where it reaches a database
         machine: function () {
             return ((this.app.remotes === undefined) || (this.app.remotes.length === 0)) ? null : this.app.remotes[0];
@@ -206,7 +214,7 @@ const app_data_tab = {
         },
         pick_title: function () {
             if (this.started === false) {
-                return 'serviceman does not start it, so it hands it no database';
+                return this.database_none;
             }
             if (this.servers === null) {
                 return 'reading the databases…';
@@ -283,6 +291,9 @@ const app_data_tab = {
             }
             if (this.started) {
                 return 'A database and a folder are handed to it at its next start, as their variables say. REST is a sketch for now, kept in this browser.';
+            }
+            if (this.kind === 'compose folder') {
+                return 'docker compose starts it as its compose.yaml says: a database or a folder goes in there, as a variable or a volume.';
             }
             return 'serviceman does not start it: it hands it no database and no folder.';
         },

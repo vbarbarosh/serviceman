@@ -41,7 +41,12 @@ keep their modes, and a folder's, which a browser hands over without any, run wh
 own folder, where everything the agent installs lives (`~/serviceman-agent/services/<name>`
 for an agent installed as its user), and never a folder that holds files already. It stays
 there when the service is removed, with the app's `data/`, which is the service's working space:
-nothing ever merges into it or overwrites it, a new version included. A folder already on the machine is
+nothing ever merges into it or overwrites it, a new version included. A folder with a compose
+file and no `bin/run` (`compose.yaml`, `compose.yml`, `docker-compose.yaml` or
+`docker-compose.yml`) is sent the same way and becomes a docker service
+[kept as a folder](#a-folder-of-its-own): the port inside is the one its compose file publishes
+(`ports: ["127.0.0.1::80"]`), read on the page, and nothing runs before `docker compose up -d`.
+One that publishes no port is said on the page, and nothing is sent. A folder already on the machine is
 named in the whole form, as the program's working folder. The name comes from the folder or
 the zip, and the port is the first one from 8080 that no other program is given and the machine does not listen on. **A program** asks for the line that runs it, on that same first free port unless one is typed. **An app on a socket** asks for a name, where its app listens,
 serviceman's own `data/` folder unless a machine is picked (or the form was opened from a machine's
@@ -775,19 +780,21 @@ its start attempts gets them back, because this is a different program now.
 ### A new version of an app folder
 
 An app folder (`bin/run` in a folder named in `cwd`, as **An app folder** on the New service
-form makes one) takes a new version the two ways it was made: **New version, a folder…** or
+form makes one), and a docker service [kept as a folder](#a-folder-of-its-own), take a new version the two ways it was made: **New version, a folder…** or
 **New version, a zip…**, under **⋯** on its page, in place of **Fetch again**. **`data/` is the service's working space, never merged
 or overwritten:** what the app keeps lives there, and it is all that outlives a new version:
 
 1. the page reads the folder or the zip and sends its files beside the folder, to `<folder>.new`,
    as soon as it is picked: the browser's pick is the only ask. One that is no app (empty, with
-   no `bin/run`, holding links) is said on the page, and nothing is sent;
+   no `bin/run`, or no compose file for a docker service, holding links) is said on the page,
+   and nothing is sent;
 2. serviceman stops the app, whatever it is doing: running, starting, or failed and waiting to
    be started again;
 3. it sets the folder aside as `<folder>.old` and puts `<folder>.new` in its place;
 4. `data/` is moved over from the old folder, over any `data/` the new files brought, and the old
    folder goes;
-5. `bin/configure`, then `bin/build`, run in it, for those of the two it holds;
+5. `bin/configure`, then `bin/build`, run in it, for those of the two it holds; not in a docker
+   service's folder, which its compose file makes ready, and whose `bin/` is its own;
 6. the new version starts, whatever the app was doing before.
 
 `data/` is the app's alone, and a new version's own `data/` never reaches it: a folder picked
@@ -1252,6 +1259,13 @@ of it, and **Pull the image again** is not offered: `docker compose pull` there 
 container already running there, started by serviceman or by hand, is taken as it is; a compose
 file changed meanwhile is applied by the next `docker compose up -d`. A folder that systemd
 units of its own also start and stop has two keepers: turn those off once serviceman runs it.
+
+**New service**, **App folder**, makes one from a folder on this computer or a `.zip` of it
+holding a compose file, in `services/<name>` on the machine, as
+[Edit from the control page](#edit-from-the-control-page) says. Under **⋯** on its page, **New
+version, a folder…** and **New version, a zip…** replace it as an
+[app folder's](#a-new-version-of-an-app-folder) is replaced: `docker compose stop`, everything
+but `data/` swapped, then `docker compose up -d`. The list and its page call it a Compose folder.
 
 ## What a start shows
 

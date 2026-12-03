@@ -4,6 +4,7 @@ import agent_current from './agent_current.js';
 import agent_pill from './agent_pill.js';
 import answered_again from './answered_again.js';
 import app_data_apart from './app_data_apart.js';
+import app_entries_read from './app_entries_read.js';
 import app_files_pick from './app_files_pick.js';
 import app_files_send from './app_files_send.js';
 import app_folder_read from './app_folder_read.js';
@@ -2019,7 +2020,7 @@ const service_page = {
                         <button type="button" role="menuitem" title="A new service that starts from this one's settings" @click="menu_pick(() => $emit('clone', view))">Clone</button>
                         <button v-if="(driven && (view.image !== null))" type="button" role="menuitem" :disabled="waiting" title="Ask the registry for that image again: what is running is made again from what comes down" @click="menu_pick(() => $emit('pull', view))">{{ (view.doing === null) ? 'Pull the image again' : 'Pulling…' }}</button>
                         <button v-if="(driven && (view.installs === true) && (view.app_folder === null))" type="button" role="menuitem" :disabled="waiting" title="Run the install line again in an empty folder, then start what came back; storage and secrets stay" @click="menu_pick(() => $emit('update', view))">{{ (view.doing === null) ? 'Fetch again' : 'Fetching…' }}</button>
-                        <template v-if="(driven && (view.app_folder !== null))">
+                        <template v-if="(driven && (view.version_folder !== null))">
                             <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as its folder on this computer: everything but data/ is replaced" @click="menu_pick(() => $refs.folder.click())">New version, a folder…</button>
                             <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as a zip: everything but data/ is replaced" @click="menu_pick(() => $refs.zip.click())">New version, a zip…</button>
                         </template>
@@ -2028,7 +2029,7 @@ const service_page = {
                         <button type="button" role="menuitem" class="danger-item" @click="menu_pick(() => settings_at('remove'))">Remove…</button>
                     </span>
                 </span>
-                <template v-if="(driven && (view.app_folder !== null))">
+                <template v-if="(driven && (view.version_folder !== null))">
                     <input ref="folder" type="file" webkitdirectory hidden @change="version_picked">
                     <input ref="zip" type="file" accept=".zip,application/zip" hidden @change="version_picked">
                 </template>
@@ -2056,7 +2057,7 @@ const service_page = {
         <p v-else-if="version_new.done">{{ version_new.label }} is the app now, with its data/ as it was.</p>
         <p v-else>
             <code>{{ version_new.label }}</code> <span class="muted">— {{ version_new.files === 1 ? 'one file' : version_new.files + ' files' }}, {{ size_text(version_new.size) }}.</span>
-            Everything in <code>{{ view.app_folder }}</code> but <code>data/</code> is replaced{{ setup_text(version_new) }}, and <code>data/</code> is put back; the app is down meanwhile, and starts on the new version.
+            Everything in <code>{{ view.version_folder }}</code> but <code>data/</code> is replaced{{ setup_text(version_new) }}, and <code>data/</code> is put back; the app is down meanwhile, and starts on the new version.
         </p>
         <p v-if="(version_new.problem === null && version_new.data_files !== null)" class="warn">Its own <code>data/</code>{{ data_text(version_new) }} stays on this computer: <code>data/</code> is the app's alone, and nothing is sent into it. What the app ships goes outside <code>data/</code>.</p>
         <p v-if="(version_new.error !== null)" class="err">{{ version_new.error }}</p>
@@ -2310,7 +2311,8 @@ const service_page = {
         },
         // What runs in a new version before it starts, as a clause: ', bin/configure and bin/build run'
         setup_text: function (files) {
-            const setup = app_setup_text(files);
+            // A docker service's folder runs no bin/configure or bin/build: its bin/ is its own
+            const setup = (this.view.type === 'docker') ? '' : app_setup_text(files);
             return (setup === '') ? '' : `, ${setup}`;
         },
         // How many files a new version's own data/ held, as a clause: ', 31 files,'
@@ -2326,10 +2328,21 @@ const service_page = {
             }
             const read = (picked.file !== undefined) ? await app_zip_read(picked.file) : app_folder_read(picked.folder);
             const apart = app_data_apart(read);
+            // A new version is of the same kind, and what it lacks is said for this service: a
+            // docker service's folder starts with its compose file, whatever its bin/ holds; a
+            // program's with bin/run. One unread, empty or holding links keeps the problem said
+            // of it.
+            const docker = (this.view.type === 'docker');
+            const names = apart.app.entries.map(v => v.name.slice(apart.app.top.length));
+            const has = docker ? app_entries_read.COMPOSE_FILES.some(v => names.includes(v)) : apart.app.run;
+            if ((read.entries.length > 0) && (apart.app.entries.some(v => v.link) === false)) {
+                const first = docker ? 'compose file, compose.yaml or docker-compose.yml,' : 'bin/run';
+                apart.app.problem = has ? null : `${apart.app.label} has no ${first} at its top or in its one folder: ${this.view.name} starts with it.`;
+            }
             this.version_note = '';
             this.version_copy = null;
             this.version_new = Object.assign(apart.app, {data_files: apart.data_files, service: this.view.name, done: false, error: null});
-            if (read.problem === null) {
+            if (apart.app.problem === null) {
                 await this.version_replace();
             }
         },
@@ -2340,7 +2353,7 @@ const service_page = {
         version_replace: async function () {
             const zip = this.version_new;
             const name = this.view.name;
-            const folder = this.view.app_folder;
+            const folder = this.view.version_folder;
             const running = this.view.instances.find(v => v.remote !== null);
             const machine = (running === undefined) ? this.place.name : running.remote;
             let sent = false;

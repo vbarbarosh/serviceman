@@ -8,6 +8,7 @@ import app_zip_read from './app_zip_read.js';
 import brought_from_forwards from './brought_from_forwards.js';
 import brought_said from './brought_said.js';
 import code_lines from './code_lines.js';
+import compose_port_said from './compose_port_said.js';
 import copy_progress from 'file_manager/copy_progress.js';
 import docker_run_parse from './docker_run_parse.js';
 import format_bytes from './format_bytes.js';
@@ -68,7 +69,7 @@ const SHORT_WORDS = {
 // for its icon (service_kind); a database has its own.
 const WHAT = [
     {key: 'docker', type: 'docker', name: 'Docker image', says: 'an image from a registry', like: {type: 'docker'}},
-    {key: 'app', type: 'shell', name: 'App folder', says: 'a folder with bin/run', like: {type: 'shell', app_folder: {}}},
+    {key: 'app', type: 'shell', name: 'App folder', says: 'a folder with bin/run or compose.yaml', like: {type: 'shell', app_folder: {}}},
     {key: 'program', type: 'shell', name: 'Program', says: 'a command kept alive', like: {type: 'shell', app_folder: null}},
     {key: 'files', type: 'files', name: 'Folder of files', says: 'pages, no server', like: {type: 'files'}},
     {key: 'database', type: null, name: 'Database', says: 'PostgreSQL, MySQL…', like: null, icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>'},
@@ -79,7 +80,7 @@ const WHAT = [
 // The second step of each, as its bar names it and asks it
 const SOURCE_STEP = {
     docker: {name: 'Image', question: 'Which image?', says: 'Its name on Docker Hub or a registry of yours.'},
-    app: {name: 'Folder', question: 'Which app folder?', says: 'Its folder on this computer with bin/run in it, or a .zip of it: serviceman copies it to its machine.'},
+    app: {name: 'Folder', question: 'Which app folder?', says: 'Its folder on this computer with bin/run or compose.yaml in it, or a .zip of it: serviceman copies it to its machine.'},
     program: {name: 'Command', question: 'What runs it?', says: 'The line it is started with, kept alive on its machine.'},
     files: {name: 'Folder', question: 'Which folder does it serve?', says: 'A folder of serviceman\'s own machine: serviceman serves its files itself, nothing runs.'},
     socket: {name: 'Socket', question: 'Which socket does it listen on?', says: 'The file its app listens on; serviceman passes every request into it.'},
@@ -127,6 +128,10 @@ const SECTIONS = [
     {id: 'policy', title: 'When it runs', kinds: ['docker', 'shell'], must: false, icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
     {id: 'scale', title: 'Copies', kinds: ['docker'], must: false, icon: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/>'},
 ];
+
+// The cards of a docker service kept as a folder that its compose file holds instead: what it
+// keeps and its copies
+const COMPOSE_OWNS = ['keep', 'scale'];
 
 // A service's cards in its Settings tab, as drawn: what runs first, over two columns, then where
 // and when, its name, its addresses, its port elsewhere, its storage, its copies
@@ -274,6 +279,7 @@ const service_form = {
                     <p v-if="(app_files !== null)"><code>{{ app_files.label }}</code> <span v-if="(app_files.files > 0)" class="muted">— {{ app_files.files === 1 ? 'one file' : app_files.files + ' files' }}, {{ size_text(app_files.size) }}</span></p>
                     <p v-if="problems.cwd" class="sf-hint bad">{{ problems.cwd }}</p>
                     <p v-else-if="(app_files === null)" class="sf-hint">Picked, or dropped here.</p>
+                    <p v-else-if="(app_files.compose !== null)" class="sf-hint">{{ app_steps }}, port {{ app_files.compose_port }} inside, as it publishes it.</p>
                     <p v-else class="sf-hint">{{ app_steps }}, on port {{ app_port }} as <code>PORT</code>.</p>
                 </div>
                 <div v-else-if="(what === 'program')" class="sf-field">
@@ -449,7 +455,20 @@ const service_form = {
                     </div>
                 </template>
             </template>
-            <template v-if="(section.id === 'runs' && m.type === 'docker')">
+            <template v-if="((section.id === 'runs') && (m.type === 'docker') && m.compose)">
+                <label>Folder</label>
+                <div>
+                    <code class="mono">{{ m.cwd }}</code>
+                    <p class="muted">Its compose file says what runs, with what, and what it keeps; serviceman runs <code>docker compose up -d</code> and <code>stop</code> there.</p>
+                </div>
+                <label>Port inside</label>
+                <div>
+                    <input v-model.trim="m.port" placeholder="80" class="short" :class="{wrong: problems.port}" spellcheck="false">
+                    <p v-if="problems.port" class="bad">{{ problems.port }}</p>
+                    <p v-else class="muted">Visitors reach the container that publishes it.</p>
+                </div>
+            </template>
+            <template v-if="((section.id === 'runs') && (m.type === 'docker') && (m.compose === false))">
                 <label>Image</label>
                 <div>
                     <input v-model.trim="m.image" placeholder="grafana/grafana:latest — or paste a whole docker run line" spellcheck="false" @input="image_input" @change="image_change">
@@ -1085,7 +1104,7 @@ const service_form = {
         rest_cards: function () {
             const now = this.model_now();
             const cards = [{id: 'keep', title: 'Its data'}, {id: 'policy', title: 'When it runs'}, {id: 'scale', title: 'Copies'}];
-            return cards.filter(v => SECTIONS.find(vv => vv.id === v.id).kinds.includes(now.type)).map(v => Object.assign({}, v, {icon: REST_ICONS[v.id], text: this.summary_of(v.id, now).lines[0]}));
+            return cards.filter(v => SECTIONS.find(vv => vv.id === v.id).kinds.includes(now.type) && ((now.compose === false) || (COMPOSE_OWNS.includes(v.id) === false))).map(v => Object.assign({}, v, {icon: REST_ICONS[v.id], text: this.summary_of(v.id, now).lines[0]}));
         },
         // Create, or Create again once serviceman refused it
         create_label: function () {
@@ -1100,7 +1119,7 @@ const service_form = {
         sections: function () {
             const out = [];
             for (const item of SECTIONS) {
-                if (item.kinds.includes(this.m.type) === false) {
+                if ((item.kinds.includes(this.m.type) === false) || (this.m.compose && COMPOSE_OWNS.includes(item.id))) {
                     continue;
                 }
                 const open = this.creating ? (item.must || (this.opened[item.id] === true)) : ((this.editing === item.id) || (this.kind_changing && item.must));
@@ -1358,6 +1377,9 @@ const service_form = {
         // What runs in the app folder picked, in order: bin/configure and bin/build once, for
         // those it has, then bin/run
         app_steps: function () {
+            if ((this.app_files !== null) && (this.app_files.compose !== null)) {
+                return `docker compose up -d with its ${this.app_files.compose}`;
+            }
             const setup = (this.app_files === null) ? '' : app_setup_text(this.app_files);
             return (setup === '') ? 'bin/run, with nothing to configure or build first' : `${setup} once, then bin/run`;
         },
@@ -1451,7 +1473,7 @@ const service_form = {
             if (this.tried && ((model.type === 'docker') || (model.type === 'shell')) && (places.length === 0) && (this.places.length > 0)) {
                 out.places = 'It runs on a machine with an agent — pick one.';
             }
-            if (this.tried && (model.type === 'shell') && (this.model_now().command === '')) {
+            if (this.tried && (this.model_now().type === 'shell') && (this.model_now().command === '')) {
                 out.command = 'A program needs the line that runs it.';
             }
             // A line that ends in \ goes on in the next: a # on it makes a comment of the rest of
@@ -1595,6 +1617,11 @@ const service_form = {
                 // A program on its machine, on the first port free there unless another is typed
                 out.port = (model.port === '') ? String(this.app_port) : model.port;
             }
+            else if ((model.type === 'shell') && (this.app_files !== null) && (this.app_files.compose !== null)) {
+                // An app folder with a compose file is a docker service kept as that folder, in
+                // the folder serviceman gives it, on the port it publishes
+                Object.assign(out, {type: 'docker', compose: true, command: '', install: '', port: String(this.app_files.compose_port), image: '', cwd: this.app_dir});
+            }
             else if (model.type === 'shell') {
                 // An app folder is one shape of program: bin/run on its port, bin/configure and
                 // bin/build first when the folder has them, in the folder serviceman gives it
@@ -1623,9 +1650,13 @@ const service_form = {
             let fix = null;
             if (id === 'name') {
                 lines.push((model.title === '') ? (model.name || 'no name yet') : `${model.title} · ${model.name}`);
-                lines.push(KIND_NAMES[model.type].toLowerCase());
+                lines.push(((model.type === 'docker') && model.compose) ? 'a compose folder' : KIND_NAMES[model.type].toLowerCase());
             }
-            if ((id === 'runs') && (model.type === 'docker')) {
+            if ((id === 'runs') && (model.type === 'docker') && model.compose) {
+                lines.push(model.cwd);
+                lines.push((model.port === '') ? 'no port yet' : `port ${model.port} inside`);
+            }
+            else if ((id === 'runs') && (model.type === 'docker')) {
                 lines.push((model.image === '') ? 'no image yet' : model.image);
                 lines.push((model.port === '') ? 'no port yet' : `port ${model.port} inside`);
                 if (model.env.length > 0) {
@@ -1957,6 +1988,9 @@ const service_form = {
                 return (now.port === '') ? '' : `port ${now.port}`;
             }
             if (this.what === 'app') {
+                if ((this.app_files !== null) && (this.app_files.compose !== null)) {
+                    return `${this.app_steps}, port ${this.app_files.compose_port} inside`;
+                }
                 return (this.app_files === null) ? '' : `${this.app_steps}, on port ${this.app_port}`;
             }
             return '';
@@ -2000,7 +2034,13 @@ const service_form = {
                 return;
             }
             const read = (picked.file !== undefined) ? await app_zip_read(picked.file) : app_folder_read(picked.folder);
-            this.app_files = Object.assign(read, {name: name_from_folder(read.label.replace(/\.zip$/i, ''))});
+            // A docker service's folder answers on the port its compose file publishes: read here,
+            // as serviceman finds its container by it
+            const port = (read.compose === null) ? null : await compose_port_read(read);
+            if ((read.compose !== null) && (read.problem === null) && (port === null)) {
+                read.problem = `${read.label}: its ${read.compose} publishes no port, and visitors reach the container that publishes one, as ports: ["127.0.0.1::80"] says.`;
+            }
+            this.app_files = Object.assign(read, {name: name_from_folder(read.label.replace(/\.zip$/i, '')), compose_port: port});
         },
         size_text: function (bytes) {
             return format_bytes(bytes);
@@ -2147,7 +2187,7 @@ const service_form = {
                 return;
             }
             const model = this.model_now();
-            if ((model.type === 'shell') && (this.app_files !== null)) {
+            if (((model.type === 'shell') || model.compose) && (this.app_files !== null)) {
                 try {
                     model.cwd = await this.files_send(model.cwd);
                 }
@@ -2346,6 +2386,13 @@ function model_copy(model)
     return JSON.parse(JSON.stringify(model));
 }
 
+// The port inside the compose file of a folder or a zip picked publishes, null for none
+async function compose_port_read(read)
+{
+    const entry = read.entries.find(v => v.name === `${read.top}${read.compose}`);
+    return compose_port_said(await new Blob([await entry.bytes()]).text());
+}
+
 // "registry.example.com:5000/team/grafana:latest" -> "grafana"
 // The name an app folder gives itself: /home/user/appdir/ is appdir
 function name_from_folder(folder)
@@ -2408,6 +2455,8 @@ function form_from_service(service)
         port: '',
         network: '',
         init: true,
+        // A docker service kept as a folder, cwd, with its compose file
+        compose: false,
         cwd: '',
         env: [],
         volumes: [],
@@ -2485,6 +2534,7 @@ function form_from_service(service)
     out.folder = service.folder || '';
     out.command = service.command || '';
     out.cwd = service.cwd || '';
+    out.compose = (service.type === 'docker') && (typeof service.cwd === 'string');
     out.user = service.user || '';
     const life = service.lifecycle || {};
     out.install = life.install || '';
@@ -2581,7 +2631,11 @@ function json_from_service(model)
     if (model.auth !== '') {
         out.auth = model.auth;
     }
-    if (model.type === 'docker') {
+    if ((model.type === 'docker') && model.compose) {
+        // Kept as a folder: its compose file says what runs, and with what
+        out.cwd = model.cwd;
+    }
+    else if (model.type === 'docker') {
         out.image = model.image;
         const env = {};
         for (const row of model.env) {

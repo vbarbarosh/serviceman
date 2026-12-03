@@ -150,6 +150,22 @@ test('a card\'s Save of a service keeps run_args, args and argv, and the page sh
     assert.deepStrictEqual(clone.sent, Object.assign({}, WHOAMI, {name: 'whoami-2', publish: {host: 'whoami-2.localhost', port: 80}}));
 });
 
+// A docker service kept as a folder: its compose file says what runs, and the entry holds only
+// where the folder is, as the config file has it or as New service writes it from a folder picked
+test('a docker service kept as a folder is saved as its folder, with no image, env or volumes', async function () {
+    const shop = {name: 'shop', type: 'docker', remote: 'vps1', publish: {host: 'shop.localhost', port: 8080}, cwd: '/home/user/services/shop'};
+    const titled = await service_save(shop, v => Object.assign(v, {title: 'The shop'}));
+    assert.strictEqual(JSON.stringify(titled.sent), JSON.stringify({name: 'shop', title: 'The shop', type: 'docker', remote: 'vps1', publish: {host: 'shop.localhost', port: 8080}, cwd: '/home/user/services/shop'}));
+    assert.deepStrictEqual(titled.shown, titled.sent, 'the page shows what Save writes');
+
+    const made = await service_save(null, v => Object.assign(v, {name: 'echo', type: 'docker', compose: true, cwd: '/home/user/serviceman-agent/services/echo', port: '80', places: [{key: 1, text: 'vps1'}], hosts: [{key: 1, text: 'echo.localhost'}]}));
+    assert.deepStrictEqual(made.sent, {name: 'echo', type: 'docker', remote: 'vps1', publish: {host: 'echo.localhost', port: 80}, cwd: '/home/user/serviceman-agent/services/echo'});
+
+    // A program with a folder made an image is no folder service: its cwd goes
+    const image = (await service_save(PROG, v => Object.assign(v, {type: 'docker', image: 'demo/prog'}))).sent;
+    assert.strictEqual(image.cwd, undefined);
+});
+
 test('what was taken out in a card goes from the file, and what no card shows neither comes back nor goes with it', async function () {
     // The environment emptied, one variable of two taken away, the title cleared
     assert.deepStrictEqual((await service_save(FULL, v => Object.assign(v, {env: []}))).sent, entry_omit(FULL, 'env'));

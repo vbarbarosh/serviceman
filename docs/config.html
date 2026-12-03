@@ -758,7 +758,12 @@ keep their modes, and a folder&#39;s, which a browser hands over without any, ru
 own folder, where everything the agent installs lives (<code>~/serviceman-agent/services/&lt;name&gt;</code>
 for an agent installed as its user), and never a folder that holds files already. It stays
 there when the service is removed, with the app&#39;s <code>data/</code>, which is the service&#39;s working space:
-nothing ever merges into it or overwrites it, a new version included. A folder already on the machine is
+nothing ever merges into it or overwrites it, a new version included. A folder with a compose
+file and no <code>bin/run</code> (<code>compose.yaml</code>, <code>compose.yml</code>, <code>docker-compose.yaml</code> or
+<code>docker-compose.yml</code>) is sent the same way and becomes a docker service
+<a href="#a-folder-of-its-own">kept as a folder</a>: the port inside is the one its compose file publishes
+(<code>ports: [&quot;127.0.0.1::80&quot;]</code>), read on the page, and nothing runs before <code>docker compose up -d</code>.
+One that publishes no port is said on the page, and nothing is sent. A folder already on the machine is
 named in the whole form, as the program&#39;s working folder. The name comes from the folder or
 the zip, and the port is the first one from 8080 that no other program is given and the machine does not listen on. <strong>A program</strong> asks for the line that runs it, on that same first free port unless one is typed. <strong>An app on a socket</strong> asks for a name, where its app listens,
 serviceman&#39;s own <code>data/</code> folder unless a machine is picked (or the form was opened from a machine&#39;s
@@ -1658,19 +1663,21 @@ exactly what it was.</p>
 its start attempts gets them back, because this is a different program now.</p>
 <h3 id="a-new-version-of-an-app-folder"><a class="anchor" href="#a-new-version-of-an-app-folder" aria-hidden="true" tabindex="-1">#</a>A new version of an app folder</h3>
 <p>An app folder (<code>bin/run</code> in a folder named in <code>cwd</code>, as <strong>An app folder</strong> on the New service
-form makes one) takes a new version the two ways it was made: <strong>New version, a folder…</strong> or
+form makes one), and a docker service <a href="#a-folder-of-its-own">kept as a folder</a>, take a new version the two ways it was made: <strong>New version, a folder…</strong> or
 <strong>New version, a zip…</strong>, under <strong>⋯</strong> on its page, in place of <strong>Fetch again</strong>. <strong><code>data/</code> is the service&#39;s working space, never merged
 or overwritten:</strong> what the app keeps lives there, and it is all that outlives a new version:</p>
 <ol>
 <li>the page reads the folder or the zip and sends its files beside the folder, to <code>&lt;folder&gt;.new</code>,
 as soon as it is picked: the browser&#39;s pick is the only ask. One that is no app (empty, with
-no <code>bin/run</code>, holding links) is said on the page, and nothing is sent;</li>
+no <code>bin/run</code>, or no compose file for a docker service, holding links) is said on the page,
+and nothing is sent;</li>
 <li>serviceman stops the app, whatever it is doing: running, starting, or failed and waiting to
 be started again;</li>
 <li>it sets the folder aside as <code>&lt;folder&gt;.old</code> and puts <code>&lt;folder&gt;.new</code> in its place;</li>
 <li><code>data/</code> is moved over from the old folder, over any <code>data/</code> the new files brought, and the old
 folder goes;</li>
-<li><code>bin/configure</code>, then <code>bin/build</code>, run in it, for those of the two it holds;</li>
+<li><code>bin/configure</code>, then <code>bin/build</code>, run in it, for those of the two it holds; not in a docker
+service&#39;s folder, which its compose file makes ready, and whose <code>bin/</code> is its own;</li>
 <li>the new version starts, whatever the app was doing before.</li>
 </ol>
 <p><code>data/</code> is the app&#39;s alone, and a new version&#39;s own <code>data/</code> never reaches it: a folder picked
@@ -2131,6 +2138,12 @@ of it, and <strong>Pull the image again</strong> is not offered: <code>docker co
 container already running there, started by serviceman or by hand, is taken as it is; a compose
 file changed meanwhile is applied by the next <code>docker compose up -d</code>. A folder that systemd
 units of its own also start and stop has two keepers: turn those off once serviceman runs it.</p>
+<p><strong>New service</strong>, <strong>App folder</strong>, makes one from a folder on this computer or a <code>.zip</code> of it
+holding a compose file, in <code>services/&lt;name&gt;</code> on the machine, as
+<a href="#edit-from-the-control-page">Edit from the control page</a> says. Under <strong>⋯</strong> on its page, <strong>New
+version, a folder…</strong> and <strong>New version, a zip…</strong> replace it as an
+<a href="#a-new-version-of-an-app-folder">app folder&#39;s</a> is replaced: <code>docker compose stop</code>, everything
+but <code>data/</code> swapped, then <code>docker compose up -d</code>. The list and its page call it a Compose folder.</p>
 <h2 id="what-a-start-shows"><a class="anchor" href="#what-a-start-shows" aria-hidden="true" tabindex="-1">#</a>What a start shows</h2>
 <p>A first start of a docker service is mostly a download, and a fat image is minutes of it. That
 is a step with a name of its own: the waiting page and the service page say</p>
