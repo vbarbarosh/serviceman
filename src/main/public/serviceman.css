@@ -918,11 +918,13 @@ button.dt-menu[aria-expanded="true"] {
     color: var(--busy-text);
 }
 
-/* A state: a pill, soft, edged, with its dot; asleep an empty ring */
+/* A state: a pill, soft, edged, with its dot; asleep an empty ring. A long one, a pull of an
+   image with a long name, is cut inside the room it has, never drawn over what is beside it. */
 .st-pill {
     display: inline-flex;
     gap: 7px;
     align-items: center;
+    max-width: min(100%, 40ch);
     height: 26px;
     padding: 0 10px;
     border: 1px solid transparent;
@@ -932,7 +934,21 @@ button.dt-menu[aria-expanded="true"] {
     white-space: nowrap;
 }
 
+.st-pill > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A table measures its cells at their whole width (fold_table.js), and a percentage counts for
+   nothing there: in one, the pill's cap is in characters alone, or a long state folds away the
+   columns beside it */
+.fold-room .st-pill {
+    max-width: 40ch;
+}
+
 .st-pill > i {
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
@@ -1606,7 +1622,8 @@ main > section:has(> #page > #detail.fm) {
 }
 
 /* Where it is: its icon small, its name cut at 11rem with the whole of it in its title, its
-   state in a word. A row too narrow cuts the name further before anything wraps */
+   state in a word, a long one cut at 28 characters so the name keeps its room. A row too narrow
+   cuts the name further before anything wraps */
 .item-slim-where {
     display: flex;
     flex: 1 1 6rem;
@@ -1639,6 +1656,7 @@ main > section:has(> #page > #detail.fm) {
 
 .item-slim-where > .st-pill {
     flex: none;
+    max-width: 28ch;
 }
 
 .item-slim-facts {

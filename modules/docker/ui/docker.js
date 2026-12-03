@@ -109,7 +109,7 @@ const docker = {
             </template>
             <template #cell-image="{item, more}"><span class="muted" :class="{'dk-cut': (more === false)}" :title="item.image">{{ (more ? item.image : image_short(item.image)) }}</span></template>
             <template #cell-ports="{item}"><span class="muted">{{ item.ports.join(', ') }}</span></template>
-            <template #cell-status="{item}"><span class="st-pill" :class="tone_of(item)"><i aria-hidden="true"/>{{ item.status }}</span></template>
+            <template #cell-status="{item}"><span class="st-pill" :class="tone_of(item)"><i aria-hidden="true"/><span>{{ item.status }}</span></span></template>
             <template #cell-disk="{item}">
                 <span v-if="(item.disk.size !== null)" class="muted" :title="item.disk.said">{{ format_bytes(item.disk.size) }}</span>
                 <span v-else-if="disk_reading" class="spin" aria-label="counting"/>

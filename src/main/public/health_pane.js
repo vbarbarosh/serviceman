@@ -48,8 +48,8 @@ const health_pane = {
         <div class="problem-body">
             <div class="problem-head">
                 <b class="problem-subject">{{ item.subject }}</b>
-                <button v-if="(item.remote !== null)" type="button" class="st-pill bad problem-where" :title="('The page of ' + item.remote)" @click="$emit('remote', item.remote)"><i aria-hidden="true"/>{{ item.remote }}</button>
-                <button v-if="(item.service !== null)" type="button" class="st-pill bad problem-where" :title="('The page of ' + item.service)" @click="$emit('select', item.service)"><i aria-hidden="true"/>{{ item.service }}</button>
+                <button v-if="(item.remote !== null)" type="button" class="st-pill bad problem-where" :title="('The page of ' + item.remote)" @click="$emit('remote', item.remote)"><i aria-hidden="true"/><span>{{ item.remote }}</span></button>
+                <button v-if="(item.service !== null)" type="button" class="st-pill bad problem-where" :title="('The page of ' + item.service)" @click="$emit('select', item.service)"><i aria-hidden="true"/><span>{{ item.service }}</span></button>
                 <span class="muted problem-since" :title="when(item.since)">for {{ format_ms(Math.max(0, state.now - item.since)) }}</span>
             </div>
             <p class="problem-cause">{{ item.cause }}</p>
