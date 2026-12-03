@@ -746,7 +746,10 @@ online, what it is, how many services it runs and its free memory of all, with a
 answer with <strong>Change</strong>, and the rest at serviceman&#39;s defaults. A <strong>Create</strong> serviceman refuses
 says why in red on Check, nothing written, and the button becomes <strong>Create again</strong>.
 <strong>A docker image</strong> asks for the image; the name comes from it
-and the port defaults to the one the image names, or 80. <strong>An app folder</strong> asks for the app&#39;s folder
+and the port defaults to the one the image names, or 80. On one machine, as one copy, <strong>Create</strong>
+writes it there as a folder of its own, <code>services/&lt;name&gt;</code> as an app folder&#39;s, which docker
+compose runs (<a href="#a-folder-of-its-own">a folder of its own</a>); on a tag, a list of machines or as
+copies it runs with <code>docker run</code>, from <code>serviceman.json</code>. <strong>An app folder</strong> asks for the app&#39;s folder
 on this computer, or a <code>.zip</code> of it: <strong>A folder…</strong> or <strong>A .zip…</strong>, or either dropped on the
 form. The folder must hold <code>bin/run</code>, which serves the app on the port it finds in <code>PORT</code>, and
 may hold <code>bin/configure</code> and <code>bin/build</code>, which then run once before the first start, in that
@@ -2144,6 +2147,13 @@ holding a compose file, in <code>services/&lt;name&gt;</code> on the machine, as
 version, a folder…</strong> and <strong>New version, a zip…</strong> replace it as an
 <a href="#a-new-version-of-an-app-folder">app folder&#39;s</a> is replaced: <code>docker compose stop</code>, everything
 but <code>data/</code> swapped, then <code>docker compose up -d</code>. The list and its page call it a Compose folder.</p>
+<p><strong>New service</strong>, <strong>Docker image</strong>, on one machine and as one copy, writes the image as such a
+folder on <strong>Create</strong>: a <code>compose.yaml</code> that runs it as <code>docker run</code> would, on a port of the
+machine&#39;s loopback (<code>127.0.0.1::&lt;port&gt;</code>) with docker&#39;s init, its variables in <code>env</code>, and its
+kept paths under <code>data/</code> (<code>/var/lib/grafana</code> is <code>./data/var-lib-grafana</code>); <code>serviceman.json</code>
+keeps the folder. <code>env</code> holds each value in double quotes with <code>\</code>, <code>&quot;</code> and <code>$</code> escaped, so
+compose reads it as typed. Who may read <code>env</code> is the machine&#39;s default, as for every file sent
+there: <code>chmod 600 env</code> in the folder closes it to others.</p>
 <h2 id="what-a-start-shows"><a class="anchor" href="#what-a-start-shows" aria-hidden="true" tabindex="-1">#</a>What a start shows</h2>
 <p>A first start of a docker service is mostly a download, and a fat image is minutes of it. That
 is a step with a name of its own: the waiting page and the service page say</p>

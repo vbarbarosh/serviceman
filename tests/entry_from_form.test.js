@@ -166,6 +166,28 @@ test('a docker service kept as a folder is saved as its folder, with no image, e
     assert.strictEqual(image.cwd, undefined);
 });
 
+test('a new docker image on one machine is made as its folder there; copies, a tag or a list run it with docker run', async function () {
+    const form = await component_of('service_form.js', ['./brought_from_forwards.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js']);
+    const model = form.data.call({original: null, source: undefined, names: []}).model;
+    // The form as New service, Docker image, leaves it at Check: one machine whose agent says
+    // where it installs
+    function at(fields, self) {
+        const m = Object.assign({}, model, {type: 'docker', image: 'grafana/grafana', places: [{key: 1, text: 'vps1'}]}, fields);
+        return Object.assign({creating: true, what: 'docker', app_home: '/home/user/serviceman-agent/services', easy_name: 'grafana', m}, self);
+    }
+    assert.strictEqual(form.computed.image_folder.call(at({})), true);
+    assert.strictEqual(form.computed.image_folder_said.call(at({env: [{key: 1, name: 'GF_TITLE', value: 'x'}]})), 'written as services/grafana on vps1: compose.yaml, env, data/');
+    assert.strictEqual(form.computed.image_folder.call(at({max: '3'})), false, 'copies run as docker run, as before');
+    assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: '#gpu'}]})), false, 'a tag');
+    assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: 'vps1'}, {key: 2, text: 'vps2'}]})), false, 'a list of machines');
+    assert.strictEqual(form.computed.image_folder.call(at({}, {app_home: null})), false, 'an agent that has not said where it installs');
+    assert.strictEqual(form.computed.image_folder.call(at({}, {creating: false})), false, 'a service already made stays as it is');
+
+    const made = await service_save(null, v => Object.assign(v, {name: 'grafana', type: 'docker', image: 'grafana/grafana', image_folder: true, cwd: '/home/user/serviceman-agent/services/grafana', port: '3000', env: [{key: 1, name: 'GF_TITLE', value: 'x'}], volumes: [{key: 1, source: '', target: '/var/lib/grafana', readonly: false}], places: [{key: 1, text: 'vps1'}], hosts: [{key: 1, text: 'grafana.localhost'}]}));
+    assert.deepStrictEqual(made.sent, {name: 'grafana', type: 'docker', remote: 'vps1', publish: {host: 'grafana.localhost', port: 3000}, cwd: '/home/user/serviceman-agent/services/grafana'}, 'its image, variables and kept paths are in its folder, not here');
+    assert.deepStrictEqual(made.shown, made.sent, 'Show serviceman.json shows what Create writes');
+});
+
 test('what was taken out in a card goes from the file, and what no card shows neither comes back nor goes with it', async function () {
     // The environment emptied, one variable of two taken away, the title cleared
     assert.deepStrictEqual((await service_save(FULL, v => Object.assign(v, {env: []}))).sent, entry_omit(FULL, 'env'));

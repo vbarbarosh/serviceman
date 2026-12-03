@@ -35,3 +35,7 @@ of its own, and a change to how serviceman works is weighed against them.
   `data/` of its own: the blog stops, everything but `data/` is replaced, her posts stay as they
   were, and `docker compose up -d` runs there again →
   `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.md`, `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.test.js`
+- Ivy adds Grafana from New service as a Docker image on her VPS: Create writes it as a folder
+  there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
+  visit runs `docker compose up -d` in it →
+  `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.md`, `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.test.js`

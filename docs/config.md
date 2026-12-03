@@ -29,7 +29,10 @@ online, what it is, how many services it runs and its free memory of all, with a
 answer with **Change**, and the rest at serviceman's defaults. A **Create** serviceman refuses
 says why in red on Check, nothing written, and the button becomes **Create again**.
 **A docker image** asks for the image; the name comes from it
-and the port defaults to the one the image names, or 80. **An app folder** asks for the app's folder
+and the port defaults to the one the image names, or 80. On one machine, as one copy, **Create**
+writes it there as a folder of its own, `services/<name>` as an app folder's, which docker
+compose runs ([a folder of its own](#a-folder-of-its-own)); on a tag, a list of machines or as
+copies it runs with `docker run`, from `serviceman.json`. **An app folder** asks for the app's folder
 on this computer, or a `.zip` of it: **A folder…** or **A .zip…**, or either dropped on the
 form. The folder must hold `bin/run`, which serves the app on the port it finds in `PORT`, and
 may hold `bin/configure` and `bin/build`, which then run once before the first start, in that
@@ -1266,6 +1269,14 @@ holding a compose file, in `services/<name>` on the machine, as
 version, a folder…** and **New version, a zip…** replace it as an
 [app folder's](#a-new-version-of-an-app-folder) is replaced: `docker compose stop`, everything
 but `data/` swapped, then `docker compose up -d`. The list and its page call it a Compose folder.
+
+**New service**, **Docker image**, on one machine and as one copy, writes the image as such a
+folder on **Create**: a `compose.yaml` that runs it as `docker run` would, on a port of the
+machine's loopback (`127.0.0.1::<port>`) with docker's init, its variables in `env`, and its
+kept paths under `data/` (`/var/lib/grafana` is `./data/var-lib-grafana`); `serviceman.json`
+keeps the folder. `env` holds each value in double quotes with `\`, `"` and `$` escaped, so
+compose reads it as typed. Who may read `env` is the machine's default, as for every file sent
+there: `chmod 600 env` in the folder closes it to others.
 
 ## What a start shows
 

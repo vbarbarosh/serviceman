@@ -8,6 +8,7 @@ import app_zip_read from './app_zip_read.js';
 import brought_from_forwards from './brought_from_forwards.js';
 import brought_said from './brought_said.js';
 import code_lines from './code_lines.js';
+import compose_from_image from './compose_from_image.js';
 import compose_port_said from './compose_port_said.js';
 import copy_progress from 'file_manager/copy_progress.js';
 import docker_run_parse from './docker_run_parse.js';
@@ -1374,6 +1375,20 @@ const service_form = {
             const name = (this.m.name === '') ? this.easy_name : this.m.name;
             return ((this.app_home === null) || (name === '')) ? '' : `${this.app_home}/${name}`;
         },
+        // A new docker image is written as a folder of its own on its machine, as an app folder
+        // is sent there (compose_from_image): on one machine whose agent says where it installs,
+        // as one copy. A tag, a list of machines or copies run it with docker run, as before.
+        image_folder: function () {
+            const places = this.m.places.map(v => v.text).filter(v => v !== '');
+            const max = this.m.max;
+            return this.creating && (this.what === 'docker') && (this.m.type === 'docker') && (places.length === 1) && (places[0].startsWith('#') === false) && (this.app_home !== null) && ((max === '') || (Number(max) <= 1));
+        },
+        // ...as the Check step and its card say it
+        image_folder_said: function () {
+            const name = (this.m.name === '') ? this.easy_name : this.m.name;
+            const files = ['compose.yaml'].concat(this.m.env.some(v => v.name !== '') ? ['env'] : [], ['data/']);
+            return `written as services/${name} on ${this.m.places[0].text}: ${files.join(', ')}`;
+        },
         // What runs in the app folder picked, in order: bin/configure and bin/build once, for
         // those it has, then bin/run
         app_steps: function () {
@@ -1604,6 +1619,10 @@ const service_form = {
             const out = Object.assign({}, model, {name});
             if (model.type === 'docker') {
                 out.port = (model.port === '') ? String((this.detected_port === null) ? 80 : this.detected_port) : model.port;
+                if (this.image_folder) {
+                    // The image, written as a folder of its own on its machine, runs from there
+                    Object.assign(out, {image_folder: true, cwd: this.app_dir});
+                }
             }
             else if ((model.type === 'external') && (this.what === 'socket')) {
                 // A proxy's socket is named after it unless another is typed
@@ -1664,6 +1683,9 @@ const service_form = {
                 }
                 if (model.network !== '') {
                     lines.push(`network ${model.network}`);
+                }
+                if (model.image_folder) {
+                    lines.push(this.image_folder_said);
                 }
             }
             if ((id === 'runs') && (model.type === 'shell')) {
@@ -1984,6 +2006,9 @@ const service_form = {
             return ({docker: now.image, app: (this.app_files === null) ? '' : this.app_files.label, program: now.command, files: now.folder, socket: now.socket, external: now.upstream})[this.what] || '';
         },
         source_sub: function (now) {
+            if ((this.what === 'docker') && now.image_folder) {
+                return `port ${now.port}, ${this.image_folder_said}`;
+            }
             if ((this.what === 'docker') || (this.what === 'program')) {
                 return (now.port === '') ? '' : `port ${now.port}`;
             }
@@ -2187,9 +2212,10 @@ const service_form = {
                 return;
             }
             const model = this.model_now();
-            if (((model.type === 'shell') || model.compose) && (this.app_files !== null)) {
+            const sent = model.image_folder ? image_folder_app(model) : this.app_files;
+            if (((model.type === 'shell') || model.compose || model.image_folder) && (sent !== null)) {
                 try {
-                    model.cwd = await this.files_send(model.cwd);
+                    model.cwd = await this.files_send(model.cwd, sent);
                 }
                 catch (error) {
                     this.busy = false;
@@ -2205,11 +2231,11 @@ const service_form = {
         },
         // The app's files, into a new folder on its machine through the File Manager's API, as
         // one tar with their modes; what comes back is the folder as the machine names it
-        files_send: function (folder) {
+        files_send: function (folder, app) {
             const place = this.m.places[0].text;
             this.busy = true;
-            this.files_copy = {title: `${this.app_files.label} to ${place}`, state: 'waiting', files: this.app_files.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'reading the files…', note_bad: false};
-            return app_files_send(this.app_files, place, folder, v => this.report(v, false), this.files_copy);
+            this.files_copy = {title: `${app.label} to ${place}`, state: 'waiting', files: app.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'reading the files…', note_bad: false};
+            return app_files_send(app, place, folder, v => this.report(v, false), this.files_copy);
         },
         // The open card's Save: written at once, one press for one change; the card stays open,
         // saying why, when something in it is to be put right or the write is refused. With
@@ -2386,6 +2412,15 @@ function model_copy(model)
     return JSON.parse(JSON.stringify(model));
 }
 
+// The folder New service, Docker image, sends to its machine, as app_files_send takes a folder
+// picked; who may read its files is the machine's own default, as for every file sent there
+function image_folder_app(model)
+{
+    const mtime_s = Math.floor(Date.now()/1000);
+    const entries = compose_from_image(model).map(v => (v.dir === true) ? {name: v.path, dir: true, mtime_s} : {name: v.path, dir: false, mtime_s, mode: 0o644, bytes: async () => new TextEncoder().encode(v.text)});
+    return {label: `${model.name}'s folder`, top: '', entries, files: entries.filter(v => v.dir === false).length};
+}
+
 // The port inside the compose file of a folder or a zip picked publishes, null for none
 async function compose_port_read(read)
 {
@@ -2457,6 +2492,9 @@ function form_from_service(service)
         init: true,
         // A docker service kept as a folder, cwd, with its compose file
         compose: false,
+        // A new docker image written as such a folder on its machine (image_folder), set only
+        // in what Create makes
+        image_folder: false,
         cwd: '',
         env: [],
         volumes: [],
@@ -2631,7 +2669,7 @@ function json_from_service(model)
     if (model.auth !== '') {
         out.auth = model.auth;
     }
-    if ((model.type === 'docker') && model.compose) {
+    if ((model.type === 'docker') && (model.compose || model.image_folder)) {
         // Kept as a folder: its compose file says what runs, and with what
         out.cwd = model.cwd;
     }
