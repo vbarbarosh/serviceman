@@ -310,7 +310,7 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/restart`   | Stop it, then start it again, as one ask.       |
 | `POST /api/v1/services/<name>/stop`      | Stop it now.                                    |
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
-| `POST /api/v1/services/<name>/pull`      | Fetch the image again; remake what runs on it.  |
+| `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
 | `GET /api/v1/image-ports?image=&remote=` | What ports an image says it exposes, asked of that machine's docker. |
 | `POST /api/v1/remotes`                   | Add a remote.                                   |
 | `PUT /api/v1/remotes/<name>`             | Reshape one.                                    |

@@ -39,3 +39,7 @@ of its own, and a change to how serviceman works is weighed against them.
   there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
   visit runs `docker compose up -d` in it →
   `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.md`, `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.test.js`
+- Juno picks Pull its images again for her wiki, a docker folder on her VPS whose tag was pushed
+  over: `docker compose pull` runs there, the wiki is made again from the new image with
+  `docker compose up -d`, and a pull that brings nothing newer stops nothing →
+  `docker_folder_pulls_its_images_again_and_runs_the_new_one.md`, `docker_folder_pulls_its_images_again_and_runs_the_new_one.test.js`

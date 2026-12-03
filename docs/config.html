@@ -2137,7 +2137,10 @@ no dot, so it shows in a listing and is not taken for compose&#39;s own <code>.e
 <code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the databases and folders of its Data tab are written
 in its compose file, not here: serviceman refuses them beside <code>cwd</code>. It does not read the
 compose file either: an image is fetched by <code>docker compose up -d</code> at the first start, not ahead
-of it, and <strong>Pull the image again</strong> is not offered: <code>docker compose pull</code> there is the way. A
+of it. <strong>Pull its images again</strong>, under <strong>⋯</strong>, runs <code>docker compose pull</code> there, then asks each
+container there which image it was made from; where one is older than its name stands for now,
+a running service is stopped and <code>docker compose up -d</code> makes it again, and an asleep one is
+made from the new image at its next visit. Where none is older, nothing is touched. A
 container already running there, started by serviceman or by hand, is taken as it is; a compose
 file changed meanwhile is applied by the next <code>docker compose up -d</code>. A folder that systemd
 units of its own also start and stop has two keepers: turn those off once serviceman runs it.</p>

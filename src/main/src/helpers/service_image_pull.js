@@ -1,4 +1,5 @@
 const docker_container_name = require('./docker_container_name');
+const docker_folder_pull = require('./docker_folder_pull');
 const docker_inspect = require('./docker_inspect');
 const docker_shell = require('./docker_shell');
 const format_seconds = require('../../../helpers/format_seconds');
@@ -29,7 +30,8 @@ async function service_image_pull(app, service)
         throw new Error(`${service.name} is not made from an image — there is nothing to pull`);
     }
     if (service.cwd !== null) {
-        throw new Error(`${service.name} names its images in its compose file in ${service.cwd} — docker compose pull there fetches them`);
+        // Its compose file names its images, and docker compose pulls them there
+        return docker_folder_pull(app, service);
     }
     const instance = service.state.instances[0];
     const remote = (instance.remote === null) ? remote_reserve(app, service, instance, []) : remote_from_instance(app, service, instance);

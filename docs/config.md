@@ -1258,7 +1258,10 @@ no dot, so it shows in a listing and is not taken for compose's own `.env`.
 `network`, `init`, `run_args`, `args`, and the databases and folders of its Data tab are written
 in its compose file, not here: serviceman refuses them beside `cwd`. It does not read the
 compose file either: an image is fetched by `docker compose up -d` at the first start, not ahead
-of it, and **Pull the image again** is not offered: `docker compose pull` there is the way. A
+of it. **Pull its images again**, under **⋯**, runs `docker compose pull` there, then asks each
+container there which image it was made from; where one is older than its name stands for now,
+a running service is stopped and `docker compose up -d` makes it again, and an asleep one is
+made from the new image at its next visit. Where none is older, nothing is touched. A
 container already running there, started by serviceman or by hand, is taken as it is; a compose
 file changed meanwhile is applied by the next `docker compose up -d`. A folder that systemd
 units of its own also start and stop has two keepers: turn those off once serviceman runs it.

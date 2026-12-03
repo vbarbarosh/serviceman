@@ -67,7 +67,11 @@ async function main()
         return;
     }
     if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'ps')) {
-        compose_ps(argv[2]);
+        compose_ps(argv[2], argv.includes('--all') && argv.includes('--quiet'));
+        return;
+    }
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'pull')) {
+        compose_pull(argv[2]);
         return;
     }
     if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'logs')) {
@@ -122,7 +126,12 @@ function state_change(change)
             fs.mkdirSync(lock);
             break;
         }
-        catch {
+        catch (error) {
+            // Its folder gone, the test that asked is over: a stand-in still running ends
+            // here, not in a wait for a lock no one can take
+            if (error.code !== 'EEXIST') {
+                throw error;
+            }
             Atomics.wait(waited, 0, 0, 5);
         }
     }
@@ -330,18 +339,26 @@ function remove(argv)
 }
 
 // `docker compose --project-directory <dir> up -d` for the one service a test's compose file
-// holds: its container made as `docker run` would make it, named as compose names it
-// (container_name, or <folder>-<service>-1), started when it is stopped, left when it runs
+// holds: its image pulled when it is not here yet, its container made as `docker run` would make
+// it, named as compose names it (container_name, or <folder>-<service>-1), made again when its
+// image is no longer the one the name stands for, started when it is stopped, left when it runs
 async function compose_up(dir)
 {
-    const file = COMPOSE_FILES.map(v => path.join(dir, v)).find(v => fs.existsSync(v));
-    if (file === undefined) {
-        process.stderr.write(`no configuration file provided: not found\n`);
-        process.exit(1);
-    }
-    const text = fs.readFileSync(file, 'utf8');
+    const text = compose_text(dir);
     const service = (text.match(/^services:\s*\n\s+([a-z0-9_-]+):/m) || [null, 'web'])[1];
     const name = compose_value(text, 'container_name') || `${path.basename(dir)}-${service}-1`;
+    const image = compose_value(text, 'image');
+    if ((state_read().image_ids || {})[image] === undefined) {
+        pull(['pull', image]);
+    }
+    const was = state_read().containers[name];
+    if ((was !== undefined) && (was.image_id !== image_id(state_read(), image))) {
+        if (was.running) {
+            stop(['stop', name]);
+        }
+        remove(['rm', name]);
+        process.stderr.write(` Container ${name}  Recreate\n`);
+    }
     const found = state_read().containers[name];
     if (found === undefined) {
         const ports = (text.match(/^\s*-\s*"?([0-9.:]*:[0-9]+)"?\s*$/m) || [null, ''])[1];
@@ -357,6 +374,24 @@ async function compose_up(dir)
     process.stderr.write(` Container ${name}  Started\n`);
 }
 
+// `docker compose --project-directory <dir> pull`: the image its compose file names, pulled as
+// `docker pull` pulls it
+function compose_pull(dir)
+{
+    pull(['pull', compose_value(compose_text(dir), 'image')]);
+}
+
+// The compose file of a folder, as compose looks for it there
+function compose_text(dir)
+{
+    const file = COMPOSE_FILES.map(v => path.join(dir, v)).find(v => fs.existsSync(v));
+    if (file === undefined) {
+        process.stderr.write(`no configuration file provided: not found\n`);
+        process.exit(1);
+    }
+    return fs.readFileSync(file, 'utf8');
+}
+
 // `docker compose --project-directory <dir> stop`: every container of that folder stopped, and kept
 function compose_stop(dir)
 {
@@ -368,10 +403,15 @@ function compose_stop(dir)
 }
 
 // `docker compose --project-directory <dir> ps --format json`: the folder's running containers,
-// one JSON object a line, as compose 2.21 and newer print them
-function compose_ps(dir)
+// one JSON object a line, as compose 2.21 and newer print them; with `--all --quiet`, every
+// container of the folder, running or not, one a line
+function compose_ps(dir, all_quiet)
 {
     const state = state_read();
+    if (all_quiet) {
+        process.stdout.write(compose_names(dir).map(v => `${v}\n`).join(''));
+        return;
+    }
     for (const name of compose_names(dir).filter(v => state.containers[v].running === true)) {
         const found = state.containers[name];
         const publishers = (found.port === null) ? [] : [{URL: '127.0.0.1', TargetPort: found.port, PublishedPort: found.host_port, Protocol: 'tcp'}];
