@@ -55,6 +55,7 @@ import networking_pane from './networking_pane.js';
 import overview_icons from './overview_icons.js';
 import page_crumbs from './page_crumbs.js';
 import page_head from './page_head.js';
+import press_keep from './press_keep.js';
 import program_place from './program_place.js';
 import program_shell from './program_shell.js';
 import remote_databases from './remote_databases.js';
@@ -3917,6 +3918,9 @@ function trouble_show(text)
 document.addEventListener('dragstart', function (event) {
     event.preventDefault();
 });
+
+// The control the reader presses stays where it is, whatever its press changes around it
+press_keep(document);
 
 page.mount('#app');
 

@@ -1,3 +1,4 @@
+import press_keep from '/press_keep.js';
 import sqlite_file_act from 'data_browser/sqlite_file_act.js';
 import {createApp, markRaw} from 'vue';
 
@@ -185,5 +186,8 @@ async function answer_read(url)
     }
     return outcome;
 }
+
+// The control the reader presses stays where it is, whatever its press changes around it
+press_keep(document);
 
 createApp(module_host).mount('#app');
