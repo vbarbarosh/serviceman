@@ -68,6 +68,38 @@ test('a folder opened from the list starts at its top, and the same folder read 
     assert.deepStrictEqual([vm3.path, shown.brought], ['/a/deep', 0]);
 });
 
+// A new folder and a delete reach the disk on a machine's Files, where serviceman passes the
+// component its acts on files: the changes it makes are not one of those acts
+test('a new folder and a delete reach the disk, with the acts on files passed in', async function (t) {
+    globalThis.addEventListener = function () {};
+    t.after(() => delete globalThis.addEventListener);
+    const file_manager = (await import('../ui/file_manager.js')).default;
+    const asked = [];
+    t.mock.method(globalThis, 'fetch', async function (address, options) {
+        if ((options !== undefined) && (options.method === 'POST')) {
+            asked.push([address, JSON.parse(options.body)]);
+            return answer(200, {});
+        }
+        return answer(200, {path: '/a', items: [{name: 'old.txt', kind: 'file', size: 4, mtime_ms: 0}]});
+    });
+    globalThis.getComputedStyle = function (element) {
+        return {overflowY: element.overflow_y};
+    };
+    t.after(() => delete globalThis.getComputedStyle);
+
+    const acts = [{act: 'browse', label: 'Browse', title: 'Browse the database', names: /\.sqlite$/}];
+    const vm = vm_of(file_manager, {base: '/b', start: '', offline: false, acts}, element_of(null, 0));
+    await vm.open('/a');
+    vm.folder_name = 'new';
+    await vm.folder_make();
+    assert.deepStrictEqual([asked, vm.act_note, vm.act_bad, vm.folder_name], [[['/b/mkdir', {path: '/a/new'}]], 'made', false, '']);
+
+    vm.chosen_set(['old.txt']);
+    await vm.remove();
+    assert.deepStrictEqual(asked.at(-1), ['/b/delete', {path: '/a/old.txt'}]);
+    assert.deepStrictEqual([vm.act_note, vm.act_bad], ['deleted', false]);
+});
+
 // The file manager's root as the page lays it out: its top `top` px from the window's, in a box
 // that scrolls it (`parent`) or in none; `brought` counts the times it was scrolled into view
 function element_of(parent, top)
@@ -81,17 +113,21 @@ function element_of(parent, top)
 }
 
 // The component's data, its props, its computed parts and its methods on one object, as Vue
-// gives them to its template; $nextTick runs what it is given at once, $emit does nothing
+// gives them to its template: a name in two of them is Vue's, data over props over the methods
+// and the computed parts; $nextTick runs what it is given at once, $emit does nothing
 function vm_of(component, props, element)
 {
-    const vm = Object.assign(component.data(), props, {$el: element, $emit: function () {}, $nextTick: v => v(), $refs: {}});
+    const out = {$el: element, $emit: function () {}, $nextTick: v => v(), $refs: {}};
     for (const [key, method] of Object.entries(component.methods)) {
-        vm[key] = method.bind(vm);
+        out[key] = method.bind(out);
     }
     for (const [key, computed] of Object.entries(component.computed)) {
-        Object.defineProperty(vm, key, {get: () => computed.call(vm)});
+        Object.defineProperty(out, key, {get: () => computed.call(out), configurable: true});
     }
-    return vm;
+    for (const [key, value] of Object.entries(Object.assign({}, props, component.data()))) {
+        Object.defineProperty(out, key, {value, writable: true, enumerable: true, configurable: true});
+    }
+    return out;
 }
 
 // What a click started has read and drawn

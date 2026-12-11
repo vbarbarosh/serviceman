@@ -1405,17 +1405,17 @@ const file_manager = {
             });
         },
         remove: function () {
-            return this.acts(this.chosen_names.map(v => ['delete', {path: `${this.path}/${v}`}]), 'deleted');
+            return this.changes_run(this.chosen_names.map(v => ['delete', {path: `${this.path}/${v}`}]), 'deleted');
         },
         folder_make: async function () {
-            await this.acts([['mkdir', {path: `${this.path}/${this.folder_name}`}]], 'made');
+            await this.changes_run([['mkdir', {path: `${this.path}/${this.folder_name}`}]], 'made');
             if (this.act_bad === false) {
                 this.folder_name = '';
             }
         },
         // One change after another, and the folder read again either way: what a stop in the
         // middle left standing is on the screen, not in somebody's guess
-        acts: async function (list, done_word) {
+        changes_run: async function (list, done_word) {
             this.acting = true;
             this.act_report('asking the disk…', false, true);
             let said = [done_word, false];
