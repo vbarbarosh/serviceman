@@ -1,3 +1,5 @@
+import speed_under from './speed_under.js';
+
 // A copy this big, or of more than one file, has its graph and the time left; a small one is
 // over before there is anything to draw
 const BIG_BYTES = 8*1024*1024;
@@ -56,7 +58,7 @@ const copy_progress = {
                 <path :d="graph.line" class="fm-graph-line"/>
                 <line v-if="(graph.now_y !== null)" x1="0" :y1="graph.now_y" x2="1000" :y2="graph.now_y" class="fm-graph-now"/>
             </svg>
-            <span v-if="(graph.now_y !== null)" class="fm-graph-speed" :class="{under: (graph.now_y < 30)}" :style="{top: (graph.now_y + '%')}">Speed: {{ format_bytes(graph.speed) }}/s</span>
+            <span v-if="(graph.now_y !== null)" class="fm-graph-speed" :class="{under: label_under}" :style="{top: (graph.now_y + '%')}">Speed: {{ format_bytes(graph.speed) }}/s</span>
         </div>
         <div class="fm-facts">
             <span><b>Time left</b> {{ left }}</span>
@@ -80,6 +82,9 @@ const copy_progress = {
 </div>
 `,
     props: ['copy'],
+    data: function () {
+        return {label_under: false};
+    },
     computed: {
         ratio: function () {
             const copy = this.copy;
@@ -187,6 +192,17 @@ const copy_progress = {
                 out.speed = samples.at(-1).y;
             }
             return out;
+        },
+    },
+    watch: {
+        // The speed's label keeps its side of the line while it has room there
+        'graph.now_y': {
+            immediate: true,
+            handler: function (y) {
+                if (y !== null) {
+                    this.label_under = speed_under(this.label_under, y);
+                }
+            },
         },
     },
     methods: {
