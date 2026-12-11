@@ -43,6 +43,10 @@ const tunnel_read = require('./tunnel_read');
 const HELLO_TIMEOUT_MS = 10000;
 const KEEPALIVE_MS = 30000;
 
+// How long after its last look a machine with no docker is asked again: one that booted says
+// hello before its docker daemon answers
+const DOCKER_AGAIN_MS = 60000;
+
 // A key of a line is a word, as its sender is
 const RE_KEY = /^[a-z_][a-z0-9_]*$/;
 
@@ -170,6 +174,7 @@ function message_read(app, remote, message)
         // happened: the version alone changes far more rarely than the file does
         state.agent_built = (message.built === undefined) ? null : message.built;
         state.resources = message.resources;
+        state.docker_looked_at = Date.now();
         log_event(app, 'remote_online', Object.assign({remote: remote.name, from: state.address, agent: message.agent, tags: remote_tags(remote)}, machine_words(message.resources)));
         stats_keep(app, remote, message.stats);
         machine_restart.online(app, remote, message.stats);
@@ -215,6 +220,7 @@ function message_read(app, remote, message)
         if (Array.isArray(message.stats.can) && (state.resources !== null)) {
             state.resources.can = message.stats.can;
         }
+        docker_look_again(app, remote);
         return;
     }
     if (message.type === 'forwards_counts') {
@@ -384,6 +390,32 @@ function door_adopt(app, name)
 // another shape are left out, and the ones before go with them: the page then shows no number,
 // where the last good ones would pass for now. Said once a link (link_error_once), for they
 // come every few seconds. Answers whether they were kept.
+// A machine whose hello found no docker is asked what it is again, a minute after the last look,
+// for as long as its link lasts: a machine booting says hello before its docker daemon answers,
+// and its docker, its docker services and its databases are shown and offered once it does. Any
+// agent answers `resources`, the one a hello carries.
+function docker_look_again(app, remote)
+{
+    const state = remote.state;
+    if ((state.resources === null) || (state.resources.docker !== null) || ((Date.now() - state.docker_looked_at) < DOCKER_AGAIN_MS)) {
+        return;
+    }
+    state.docker_looked_at = Date.now();
+    const resources = state.resources;
+    remote_call(app, remote, 'resources').then(function (said) {
+        // A new hello while it answered said its own, and an answer of another shape is not kept
+        if ((state.resources !== resources) || (remote_said_refusal('resources', said) !== null) || (said.docker === null)) {
+            return;
+        }
+        resources.docker = said.docker;
+        resources.docker_socket = said.docker_socket;
+        log_event(app, 'remote_docker_found', {remote: remote.name, docker: said.docker});
+        remotes_update(app);
+    }, function (error) {
+        log_event(app, 'remote_docker_look_error', {remote: remote.name, reason: error.message});
+    });
+}
+
 function stats_keep(app, remote, stats)
 {
     const odd = remote_said_refusal('stats', stats);

@@ -437,6 +437,8 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 | `remote_offline`       | The link dropped, and how long it held.                          |
 | `remote_measure_ok`    | How far away it is and how fast the link runs.                   |
 | `remote_measure_error` | The first measure after hello failed.                            |
+| `remote_docker_found`  | A machine whose hello found no docker has one now (a machine booting says hello before its daemon answers): `docker=` its version. |
+| `remote_docker_look_error` | Asking it again what docker it has failed, and why: it is asked again a minute later. |
 | `link_test_begin`      | A test of its link began (Test the link).                        |
 | `link_test_end_ok`     | It is over: `idle=` round trip, `down=` and `up=` speeds, each way's longest call wait (`down_wait=`) and longest stand (`down_stood=`), and what each end dropped and sent again (`drops_here=`, `drops_there=`, `resends_here=`, `resends_there=`). |
 | `link_test_end_error`  | It could not finish, and why.                                    |

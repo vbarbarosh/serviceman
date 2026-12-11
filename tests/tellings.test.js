@@ -237,6 +237,42 @@ test('stats of another shape are left out and said once a link, and the status g
     assert.deepStrictEqual([view.machine.mem.free, view.machine.load, view.machine.uptime_ms, view.machine.can], [4*GB, 0.5, 60000, ['apt']], 'good stats are kept again');
 });
 
+// A machine booting says hello before its docker daemon answers: while it has no docker it is
+// asked what it is again a minute after the last look, and its docker is shown once it answers;
+// found, it is asked no more
+test('a machine whose hello found no docker is asked again a minute later, and its docker shown', async function (t) {
+    t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2026, 11, 11, 14, 36, 19)});
+    const running = await serviceman_start(t);
+    const remote = running.app.remote_by_name.laptop;
+    let docker = null;
+    const asked = [];
+    const machine = await machine_dial(running, function (method) {
+        asked.push(method);
+        return (method === 'resources') ? {ok: true, value: Object.assign({}, RESOURCES, {docker})} : {ok: false, error: `no ${method} here`};
+    });
+    link_send_message(machine, {type: 'hello', agent: '1.40.1', resources: RESOURCES, stats: STATS});
+    await wait_until(() => remote.state.phase === 'online');
+    docker = 'docker 29.10.1';
+
+    // Within the minute its stats ask nothing
+    t.mock.timers.tick(59000);
+    await stats_sent(machine, remote, 61000);
+    assert.deepStrictEqual(asked.filter(v => v === 'resources'), []);
+    assert.strictEqual((await status_read(running, 'a hello with no docker')).remotes[0].machine.docker, null);
+
+    // A minute on it is asked, and its docker is shown
+    t.mock.timers.tick(1000);
+    await stats_sent(machine, remote, 62000);
+    await wait_until(() => remote.state.resources.docker !== null);
+    assert.strictEqual((await status_read(running, 'docker found a minute later')).remotes[0].machine.docker, 'docker 29.10.1');
+    assert.ok(running.lines.some(v => v.includes('[remote_docker_found] remote=laptop docker="docker 29.10.1"')));
+
+    // Found, it is asked no more
+    t.mock.timers.tick(60000);
+    await stats_sent(machine, remote, 123000);
+    assert.deepStrictEqual(asked.filter(v => v === 'resources'), ['resources']);
+});
+
 // An upgrade asks the machine its stats once more at its end, and kept that answer as it came
 test('the stats an upgrade asks for at its end are kept as a heartbeat\'s are: of that shape, or not at all', async function (t) {
     const running = await serviceman_start(t);
@@ -330,6 +366,13 @@ function link_errors(running)
     return running.lines.filter(v => v.includes('[remote_link_error] ')).map(v => v.replace(/^.*\[remote_link_error\] /, ''));
 }
 
+// Stats said by the machine with its uptime at `uptime_ms`, and taken in
+async function stats_sent(machine, remote, uptime_ms)
+{
+    link_send_message(machine, {type: 'stats', stats: said_with(STATS, 'uptime_ms', uptime_ms)});
+    await wait_until(() => (remote.state.stats !== null) && (remote.state.stats.uptime_ms === uptime_ms));
+}
+
 // The status as the control page reads it, after something a machine said. Where serviceman
 // broke on it, the test fails on what serviceman's log says of that.
 async function status_read(running, after)
@@ -340,11 +383,13 @@ async function status_read(running, after)
     return JSON.parse(answer.body);
 }
 
+// Its time is the process's own: a test that holds the clock still for the code it tests still
+// ends here when the condition never comes
 async function wait_until(ready)
 {
-    const deadline = Date.now() + 10000;
+    const deadline = performance.now() + 10000;
     while (ready() === false) {
-        if (Date.now() >= deadline) {
+        if (performance.now() >= deadline) {
             throw new Error('the condition never came true');
         }
         await timers.setTimeout(5);
