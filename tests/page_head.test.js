@@ -201,7 +201,7 @@ test('a machine\'s and a service\'s head fold into a slim row as the page scroll
         assert.notStrictEqual(filling, null, `${name} lists the tabs that fill`);
         assert.deepStrictEqual(filling[1].split(', ').map(v => v.replace(/'/g, '')), page.fills);
     }
-    assert.match(css, /\nmain > section:has\(> #page:not\(\.fills\)\) \{\n    display: block;\n    overflow-y: auto;\n\}/, 'the section under the bar scrolls, the crumbs in it');
+    assert.match(css, /\nmain > section:has\(> #page:not\(\.fills\)\) \{\n    display: block;\n    overflow-y: auto;\n    scrollbar-gutter: stable;\n\}/, 'the section under the bar scrolls, the crumbs in it, keeping its scrollbar\'s room so the head keeps its width');
     assert.match(css, /\n#page:not\(\.fills\) > #detail \{\n    overflow: visible;\n\}/, 'the pane does not scroll on its own');
     assert.match(css, /\nmain > section:has\(> #page > #detail\.fm\) \{\n    container-type: size;\n\}\n\n#page:not\(\.fills\) > #detail\.fm:has\(> \.fm-editor\) \{\n    height: calc\(100cqh - var\(--slim-h, 0px\)\);\n\}/, 'a file open in Files takes the screen under the slim row, and scrolls inside');
     assert.match(css, /\n\.item-slim \{\n    position: sticky;\n    top: 0;\n    z-index: 10;\n    height: 0;\n\}/, 'the slim row takes no room');
@@ -217,7 +217,7 @@ test('on a phone a tab that fills the height scrolls with the page, the file man
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     const found = /\n@media \(max-width: 900px\), \(max-height: 720px\) \{\n([\s\S]*?)\n\}\n/.exec(css);
     assert.notStrictEqual(found, null, 'a narrow window and a short one have rules of their own');
-    assert.match(found[1], /^    main > section:has\(> #page\.fills\) \{\n        container-type: size;\n        display: block;\n        overflow-y: auto;\n    \}$/m, 'the section scrolls, and the panes are measured by it');
+    assert.match(found[1], /^    main > section:has\(> #page\.fills\) \{\n        container-type: size;\n        display: block;\n        overflow-y: auto;\n        scrollbar-gutter: stable;\n    \}$/m, 'the section scrolls, keeping its scrollbar\'s room, and the panes are measured by it');
     assert.match(found[1], /^    #page\.fills > #detail \{\n        height: 100cqh;\n    \}$/m, 'a terminal takes the screen');
     assert.match(found[1], /^    #page\.fills > #detail\.service-logs \{\n        height: auto;\n        min-height: 100cqh;\n        overflow: visible;\n    \}$/m, 'the lines take at least the screen, and grow');
     const fm_css = fs.readFileSync(path.join(__dirname, '..', 'modules', 'file_manager', 'ui', 'file_manager.css'), 'utf8');

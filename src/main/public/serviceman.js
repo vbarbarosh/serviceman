@@ -1481,10 +1481,8 @@ const remote_page = {
                     <state-pill :tone="state_pill.tone" :text="state_pill.text" :title="unanswered_said"/>
                     <agent-pill v-if="(agent_now === false)" :current="agent_now"/>
                 </div>
-                <div class="item-line">
-                    <span v-for="part of line_parts" :key="part">{{ part }}</span>
-                    <span v-if="(seen_said !== '')">{{ seen_said }}</span>
-                </div>
+                <div v-if="(line_title !== '')" class="item-line"><span>{{ line_title }}</span></div>
+                <div v-if="(line_what !== '')" class="item-line"><span>{{ line_what }}</span></div>
             </div>
             <!-- Its CPU, memory and disk, where its Overview's tiles said them; away, the last;
                  then its uptime, a dot a day for the last 30 -->
@@ -1625,12 +1623,18 @@ const remote_page = {
             const machine = this.view.machine;
             return (machine !== null) && Array.isArray(machine.can) && machine.can.includes('metrics');
         },
-        // The line under its name: its title, its system and its cores
-        line_parts: function () {
+        // The lines under its name, each a line of its own, so neither breaks in another place as
+        // the numbers beside them tick: its title (its address, most often) on one, and on the
+        // other its system, its cores and its agent, or when it was last seen
+        line_title: function () {
+            return (this.view.title && (this.view.title !== this.view.name)) ? this.view.title : '';
+        },
+        line_what: function () {
             const machine = this.view.machine;
             const cores = ((machine === null) || (machine.cpu === undefined) || (machine.cpu === null)) ? '' : `${machine.cpu.count} ${(machine.cpu.count === 1) ? 'core' : 'cores'}`;
-            const what = (machine === null) ? '' : [machine.os || machine.platform || '', cores].filter(v => v !== '').join(' · ');
-            return [(this.view.title && (this.view.title !== this.view.name)) ? this.view.title : '', what].filter(v => v !== '');
+            const what = (machine === null) ? [] : [machine.os || machine.platform || '', cores];
+            // Each part whole: a narrow head breaks the line between them, never in "agent 1.40.1"
+            return what.concat([this.seen_said]).filter(v => v !== '').map(v => v.replace(/ /g, '\u00a0')).join(' · ');
         },
         // Its agent while it is linked, or when it was last seen
         seen_said: function () {

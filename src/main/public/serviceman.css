@@ -297,9 +297,12 @@ main > section {
     text-decoration: underline;
 }
 
+/* A page that scrolls keeps its scrollbar's room when it has none: what is on it keeps its width
+   as its content grows past the window or shrinks back, and no line breaks in another place */
 article {
     overflow: auto;
     padding: 28px 32px 48px;
+    scrollbar-gutter: stable;
 }
 
 .muted {
@@ -1535,6 +1538,7 @@ ul.tried {
 main > section:has(> #page:not(.fills)) {
     display: block;
     overflow-y: auto;
+    scrollbar-gutter: stable;
 }
 
 #page:not(.fills) {
@@ -1575,6 +1579,7 @@ main > section:has(> #page > #detail.fm) {
         container-type: size;
         display: block;
         overflow-y: auto;
+        scrollbar-gutter: stable;
     }
 
     #page.fills {
@@ -1845,6 +1850,11 @@ main > section:has(> #page > #detail.fm) {
     margin-top: 6px;
     color: var(--muted);
     font-size: 15px;
+}
+
+/* A second line under the name, closer to the first than the first is to the name */
+.item-line + .item-line {
+    margin-top: 2px;
 }
 
 .item-line .tag {
