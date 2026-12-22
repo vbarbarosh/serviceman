@@ -199,6 +199,11 @@
     color: var(--busy-text, var(--busy));
 }
 
+/* The addresses a port listens on, clear of the pill before them */
+.fw-ports .pill + code {
+    margin-left: .35rem;
+}
+
 /* A port others can reach stands out: its number is bold, its pill says how far it reaches;
    one the firewall keeps out does not */
 .fw-ports .fw-port {

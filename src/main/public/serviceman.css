@@ -1024,11 +1024,16 @@ a.dt-address {
     color: var(--link);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 13.5px;
+}
+
+/* A column of links is no column of lines: a cell's link is underlined under the pointer alone */
+.fold-room > table.data-table > tbody > tr > td a:not(:hover) {
     text-decoration: none;
 }
 
-a.dt-address:hover {
-    text-decoration: underline;
+/* How many more addresses it has, clear of the one shown */
+a.dt-address + .tag {
+    margin-left: .35rem;
 }
 
 /* A cell's own label, for the phone's card alone: Memory, Disk */
@@ -8474,6 +8479,7 @@ button.icon-button:hover {
     padding: 6px 14px;
     border-top: 1px solid var(--line);
     border-bottom: 0;
+    vertical-align: middle;
 }
 
 .dt-banded > .fold-room > table.data-table > tbody > tr:first-child > td {
