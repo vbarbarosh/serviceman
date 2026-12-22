@@ -269,9 +269,18 @@
     overflow-wrap: anywhere;
 }
 
-/* A quiet list: a row's buttons show where the pointer or the focus is, a question asked of it
-   stays, and a screen with no pointer that hovers shows them all, as before */
+/* A quiet list: a row's buttons show where the pointer or the focus is, a ⋯ in their place until
+   then, and their column's header is not drawn over it; a question asked of a row stays, and a
+   screen with no pointer that hovers shows the buttons and the header, as before */
 @media (hover: hover) {
+    .dk-quiet .dt-banded > .fold-room > table.data-table > thead > tr > th.dt-actions {
+        color: transparent;
+    }
+
+    .dk-quiet .data-table tr > td.dt-actions {
+        position: relative;
+    }
+
     .dk-quiet .data-table tr > td.dt-actions > :not(.dt-confirm) {
         transition: opacity .12s ease;
     }
@@ -279,12 +288,29 @@
     .dk-quiet .data-table tr:not(:hover):not(:focus-within) > td.dt-actions > :not(.dt-confirm) {
         opacity: 0;
     }
+
+    .dk-quiet .data-table tr:not(:hover):not(:focus-within) > td.dt-actions:has(> *):not(:has(> .dt-confirm))::after {
+        content: '⋯';
+        position: absolute;
+        top: 50%;
+        right: 14px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1;
+        transform: translateY(-50%);
+    }
 }
 
-/* A project's row opened into its parts: its fold mark and its name stay on its first line */
+/* A project's row opened into its parts: its fold mark and its name stay on its first line, the
+   mark in the middle of it */
 .dk-table tr.iv-group > [data-spread] > .dt-branch,
 .dk-table tr.iv-group > [data-spread] > .iv-group-head {
     vertical-align: top;
+}
+
+.dk-table tr.iv-group > [data-spread] > .dt-branch {
+    align-items: center;
+    height: 1lh;
 }
 
 /* A project's row: its actions in the words of its containers' */
@@ -370,6 +396,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: .35rem 1rem;
+}
+
+.dk-disk-line > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .dk-disk-head {
