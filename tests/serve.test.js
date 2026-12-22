@@ -2,6 +2,7 @@ const app_apply_config = require('../src/main/src/helpers/app_apply_config');
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
 const child_process = require('child_process');
+const component_drive = require('./component_drive');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const crypto = require('crypto');
 const databases_write = require('../src/main/src/helpers/databases_write');
@@ -2151,32 +2152,32 @@ test('the page calls a secret\'s name wrong exactly when the secrets door refuse
 });
 
 // The Secrets page emptied both boxes after Keep it whatever the door answered: a name with a
-// space got a 400, and a long value typed by hand was gone (SM-266). The form is driven here as
-// vue drives it, its data and its methods on one object, against the door itself.
-test('a secret the door refuses stays in the library\'s boxes as it was typed, and the door\'s words are said', async function () {
-    const secrets_form = (await import(path.join(PUBLIC, 'secrets_form.js'))).default;
+// space got a 400, and a long value typed by hand was gone (SM-266). The form is driven here
+// against the door itself, and asks it a name it says no to before the door does.
+test('a secret the door refuses stays in the form as it was typed, and the door\'s words are said', async function () {
+    const secret_form = (await import(path.join(PUBLIC, 'secret_form.js'))).default;
     const running = await serviceman_start([]);
     running.app.state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-secrets-'));
     const page_fetch_end = page_fetch_begin(running.control_port);
     try {
-        const form = Object.assign(secrets_form.data(), secrets_form.methods);
         const value = 'typed by hand, a line at a time\n'.repeat(40);
+        const form = component_drive(Object.assign({}, secret_form, {computed: Object.assign({}, secret_form.computed, {value_ok: () => ({ok: true, why: ''})})}), {});
         Object.assign(form, {name: 'google oauth', value});
         await form.save();
-        assert.deepStrictEqual({name: form.name, value: form.value, bad: form.bad, note: form.note, busy: form.busy}, {name: 'google oauth', value, bad: true, note: 'a name of letters, digits, - . and _ is required', busy: false});
-        assert.deepStrictEqual(form.global, [], 'and nothing is kept');
+        assert.deepStrictEqual({name: form.name, value: form.value, note: form.note, busy: form.busy}, {name: 'google oauth', value, note: 'a name of letters, digits, - . and _ is required', busy: false});
+        assert.deepStrictEqual(form.emitted, [], 'and nothing is kept');
 
-        // Put right, it is kept, and only then are the boxes emptied for the next one
+        // Put right, it is kept, and only then is the form left, for the list to say so
         form.name = 'google-oauth';
         await form.save();
-        assert.deepStrictEqual({name: form.name, value: form.value, bad: form.bad, note: form.note, busy: form.busy}, {name: '', value: '', bad: false, note: 'google-oauth is kept', busy: false});
-        assert.deepStrictEqual(form.global, [{name: 'google-oauth', length: value.length}]);
+        assert.deepStrictEqual({name: form.name, note: form.note, busy: form.busy}, {name: 'google-oauth', note: '', busy: false});
+        assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].said, v[1].kept.global]), [['made', 'google-oauth is kept', [{name: 'google-oauth', length: value.length}]]]);
 
         // serviceman away: that is said too, and nothing typed is lost
         await running.close();
-        Object.assign(form, {name: 'later', value});
+        Object.assign(form, {name: 'later', value, emitted: []});
         await form.save();
-        assert.deepStrictEqual({name: form.name, value: form.value, bad: form.bad, note: form.note, busy: form.busy}, {name: 'later', value, bad: true, note: 'the answer never came back', busy: false});
+        assert.deepStrictEqual({name: form.name, value: form.value, note: form.note, busy: form.busy, emitted: form.emitted}, {name: 'later', value, note: 'the answer never came back', busy: false, emitted: []});
     }
     finally {
         page_fetch_end();
