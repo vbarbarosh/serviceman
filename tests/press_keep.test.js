@@ -5,9 +5,9 @@ const test = require('node:test');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
 // The page as the browser lays it out, as far as a press needs it: a box that scrolls, stopping
-// at either end, its padding under the last line counted in; a control at `offset` px in it;
-// frames run when asked
-function page_of(t, {content, height, offset, top, in_place})
+// at either end, its padding under the last line counted in; a control at `offset` px in it, or,
+// with cursor_field, the field a terminal keeps at its cursor; frames run when asked
+function page_of(t, {content, height, offset, top, in_place, cursor_field})
 {
     class Element {}
     const listeners = {};
@@ -33,8 +33,8 @@ function page_of(t, {content, height, offset, top, in_place})
         },
     });
     const control = Object.assign(new Element(), {parentElement: box, isConnected: true, offset});
-    control.closest = function () {
-        return in_place ? control : null;
+    control.closest = function (selector) {
+        return (selector.includes('.xterm') ? (cursor_field === true) : in_place) ? control : null;
     };
     control.getBoundingClientRect = function () {
         return {top: control.offset - box.scrollTop};
@@ -138,6 +138,19 @@ test('a press that takes the reader elsewhere is let be', async function (t) {
     page.box.scrollTop = 0;
     page.run();
     assert.deepStrictEqual([page.seen(), page.box.scrollTop], [400, 0]);
+});
+
+// Enter in a terminal takes its cursor a line down, and the field at the cursor with it. Held
+// where it was, that field had the terminal's box scrolled and given room, and the room folded
+// the terminal to nothing
+test('what is typed in a terminal scrolls nothing and is given no room', async function (t) {
+    const press_keep = await press_keep_of();
+    const page = page_of(t, {content: 452, height: 500, offset: 60, top: 0, in_place: true, cursor_field: true});
+    press_keep(page.root);
+    page.fire('input');
+    page.control.offset += 15;
+    page.run();
+    assert.deepStrictEqual([page.seen(), page.box.scrollTop, page.box.style.paddingBottom], [75, 0, '']);
 });
 
 // The reader scrolls, or presses something else, before the change lands: the change moves

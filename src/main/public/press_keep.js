@@ -5,6 +5,10 @@ import scroller_of from './scroller_of.js';
 // is not one of them: its page moves on purpose.
 const IN_PLACE = 'button.chip, button[aria-pressed], button[aria-expanded], input, select, textarea, summary, label';
 
+// What is typed in a terminal or an editor goes to a field of its own, out of sight, that follows
+// the cursor: it moves a line down at every Enter, and nothing around it did
+const CURSOR_FIELDS = '.ace_editor, .xterm';
+
 // How long a press's changes may still move its control: an answer it waits for lands within it
 const HOLD_MS = 1500;
 
@@ -40,7 +44,8 @@ function press_keep(root)
         requestAnimationFrame(() => frame(own));
     }
     function press(event) {
-        const control = (event.target instanceof Element) ? event.target.closest(IN_PLACE) : null;
+        const target = (event.target instanceof Element) ? event.target : null;
+        const control = ((target === null) || (target.closest(CURSOR_FIELDS) !== null)) ? null : target.closest(IN_PLACE);
         if ((control === null) || (root.contains(control) === false)) {
             hold = null;
             return;
