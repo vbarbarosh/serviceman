@@ -98,8 +98,9 @@ test('a machine switched on is told where to send and with which token, bound to
 
     // Taken out of the config, the machine has its token taken back
     await app_apply_config(running.app, config_from_json(Object.assign({}, json, {remotes: [], services: []}), __dirname));
-    await wait_until(() => JSON.parse(fs.readFileSync(path.join(dir, 'logline-tokens.json'), 'utf8')).tokens.length === 0);
-    assert.strictEqual(running.app.log_lines.some(v => /\[logline_token_revoked\] remote=vps1/.test(v)), true);
+    // serviceman says so once Logline has answered: by then the token is gone there
+    await wait_until(() => running.app.log_lines.some(v => /\[logline_token_revoked\] remote=vps1/.test(v)));
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'logline-tokens.json'), 'utf8')).tokens, []);
 });
 
 test('a machine whose logs stay on it is not told anything at every hello', async function (t) {
