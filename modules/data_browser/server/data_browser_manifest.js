@@ -19,6 +19,7 @@ const data_browser_manifest = {
             read: {},
             key: 'name',
             search: ['name'],
+            find: 'a collection',
             sort: {key: 'name', down: false},
             columns: [
                 {key: 'name', label: 'Name', as: 'code', sort: true},

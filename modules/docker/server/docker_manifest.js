@@ -15,6 +15,7 @@ const docker_manifest = {
             example: '3f2a9c1b7d4e',
             read: {right: {right: 'containers', said: 'read the containers'}},
             key: 'id',
+            find: 'a container',
             search: ['name', 'service', 'image', 'project'],
             group: 'project',
             columns: [
@@ -48,6 +49,7 @@ const docker_manifest = {
             example: 'sha256:5d0da3dc976460b72c77d94c8a1ad043720b0416bfc16c52c45d4847e53fadb6',
             read: {},
             key: 'id',
+            find: 'an image',
             search: ['tags', 'id', 'used_by'],
             columns: [
                 {key: 'tags', label: 'Image', wraps: true},
@@ -69,6 +71,7 @@ const docker_manifest = {
             example: 'web_data',
             read: {},
             key: 'name',
+            find: 'a volume',
             search: ['name', 'project', 'used_by'],
             columns: [
                 {key: 'name', label: 'Volume', wraps: true, sort: true},
@@ -91,6 +94,7 @@ const docker_manifest = {
             example: '7b1d2e3f4a5c',
             read: {},
             key: 'id',
+            find: 'a network',
             search: ['name', 'project', 'subnet', 'used_by'],
             columns: [
                 {key: 'name', label: 'Network', wraps: true, sort: true},

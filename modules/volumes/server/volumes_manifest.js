@@ -12,6 +12,7 @@ const volumes_manifest = {
             example: 'notes',
             read: {},
             key: 'name',
+            find: 'a volume',
             search: ['name', 'target'],
             columns: [
                 {key: 'name', label: 'Volume', as: 'code', wraps: true, sort: true},

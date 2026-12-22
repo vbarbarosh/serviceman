@@ -3,8 +3,8 @@
 The packages of one machine, for a web page: every package dpkg keeps, what each is and how
 much room it takes, which were installed by hand and which came along as something else's need,
 which are held or half installed, and which an upgrade would move on, security ones marked. A
-machine carries a few thousand, so a filter comes first and the table shows 300 rows until asked
-for the rest.
+machine carries a few thousand, so a find box comes first and the table shows 300 rows until
+asked for the rest.
 
 It has two halves and knows nothing of where the machine is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request

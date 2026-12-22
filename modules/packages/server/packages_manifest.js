@@ -14,6 +14,7 @@ const packages_manifest = {
             example: 'openssl',
             read: {right: {right: 'packages', said: 'read the packages'}},
             key: ['name', 'arch'],
+            find: 'a package',
             search: ['name', 'section', 'summary'],
             sort: {key: 'name', down: false},
             columns: [

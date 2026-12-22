@@ -13,6 +13,7 @@ const processes_manifest = {
             example: '1234',
             read: {right: {right: 'processes', said: 'read the processes'}},
             key: 'pid',
+            find: 'a process',
             search: ['command', 'user', 'pid'],
             // The first level open, under the first processes; a click opens the rest
             tree: {id: 'pid', parent: 'ppid', open: 1},

@@ -13,11 +13,11 @@ const packages = {
     template: `
 <article class="packages">
     <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" reading="reading… dpkg, then a dry-run upgrade, which takes a second or two" empty="dpkg lists no package on this machine." @answer="answer_read">
-        <template #tools="{items}">
+        <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">
                     {{ chip.label }}
-                    <span class="muted">{{ chip.count }}</span>
+                    <span v-if="known" class="muted">{{ chip.count }}</span>
                 </button>
             </span>
         </template>
@@ -60,17 +60,17 @@ const packages = {
         },
         chips_of: function (items) {
             const out = [
-                {value: 'all', label: 'all', count: items.length, title: 'Every installed package'},
-                {value: 'manual', label: 'by hand', count: items.filter(v => v.manual).length, title: 'Asked for by name; the rest came along as something else needed them'},
-                {value: 'update', label: 'to update', count: items.filter(v => (v.update !== null)).length, title: 'What apt-get full-upgrade would move on, as of the last apt-get update'},
+                {value: 'all', label: 'All', count: items.length, title: 'Every installed package'},
+                {value: 'manual', label: 'By hand', count: items.filter(v => v.manual).length, title: 'Asked for by name; the rest came along as something else needed them'},
+                {value: 'update', label: 'To update', count: items.filter(v => (v.update !== null)).length, title: 'What apt-get full-upgrade would move on, as of the last apt-get update'},
             ];
             const held = items.filter(v => v.held).length;
             if (held > 0) {
-                out.push({value: 'held', label: 'held', count: held, title: 'Kept where they are by apt-mark hold'});
+                out.push({value: 'held', label: 'Held', count: held, title: 'Kept where they are by apt-mark hold'});
             }
             const broken = items.filter(v => v.broken).length;
             if (broken > 0) {
-                out.push({value: 'broken', label: 'half installed', count: broken, title: 'dpkg did not finish with these'});
+                out.push({value: 'broken', label: 'Half installed', count: broken, title: 'dpkg did not finish with these'});
             }
             return out;
         },

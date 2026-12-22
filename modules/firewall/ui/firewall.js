@@ -106,7 +106,7 @@ const firewall = {
             <div class="card-head"><h2>Listening ports <span :class="(ports_bad ? 'bad' : 'muted')"><span v-if="ports_reading" class="spin"/>{{ ports_note }}</span></h2></div>
             <template v-if="(ports !== null)">
                 <div class="list-tools">
-                    <input v-model="query" type="search" class="find-box" placeholder="Filter by port or program" spellcheck="false" aria-label="Filter ports">
+                    <input v-model="query" type="search" class="find-box" placeholder="Find a port" title="by its number or by the program that holds it" spellcheck="false" aria-label="Find a port by its number or by the program that holds it">
                     <span class="dt-chips">
                         <button v-for="option of SHOWS" :key="option.value" type="button" class="chip" :class="{on: (show === option.value)}" @click="show = option.value">{{ option.label }} <span class="muted">{{ show_count(option.value) }}</span></button>
                     </span>

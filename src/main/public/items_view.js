@@ -10,12 +10,13 @@ import module_kind from './module_kind.js';
 // One kind of a module's items, as its manifest says they are: the list read from the module's
 // GET, which answers {items, commands, at}, drawn in the page's data-table. The manifest's kind
 // gives the columns and how each is shown (as), the field that names an item (key), what it is
-// searched by (search), how it stands as a tree (tree) or in groups (group), and the order it
-// starts in (sort; a tree's is the order of its List). The page draws every module's lists the
-// same way, as the kit's table card every other page has: a filter, the chips, Refresh and the
-// commands to copy in its top, a band of headers that sort, a tree that folds, the rest asked
-// for past a screenful, a footer of counts. Its actions stay in their own column, where a
-// module's rows are changed one click at a time, not behind a ⋯.
+// searched by (search) and what the find box calls it (find: a package), how it stands as a tree
+// (tree) or in groups (group), and the order it starts in (sort; a tree's is the order of its
+// List). The page draws every module's lists the same way, as the kit's table card every other
+// page has: a find box, the chips, Refresh and the commands to copy in its top, a band of headers
+// that sort, a tree that folds, the rest asked for past a screenful, a footer of counts. Its
+// actions stay in their own column, where a module's rows are changed one click at a time, not
+// behind a ⋯.
 //
 // Props
 //     base           the module's GET for the items
@@ -54,8 +55,9 @@ import module_kind from './module_kind.js';
 //                    sizes; its head takes the columns before them
 //
 // Slots
-//     tools          {items}: the module's own buttons, after the filter; chips that pick one
-//                    of several go in a span.dt-chips, joined as the kit's
+//     tools          {items, known}: the module's own buttons, after the filter; chips that
+//                    pick one of several go in a span.dt-chips, joined as the kit's. known is
+//                    false until the list was read once: a chip says no count before that
 //     summary        {items, matches, answer}: what the whole list comes to, under the tools
 //                    (a bar of what a disk holds); matches is how many the filter typed lets
 //                    through, null with none typed
@@ -70,7 +72,7 @@ import module_kind from './module_kind.js';
 //
 // Emits: answer(outcome), each time the list is read, for what else the module shows of it
 
-// A list this long is read at a glance; a longer one gets a filter
+// A list this long is read at a glance; a longer one gets a find box
 const SEARCH_FROM = 10;
 // Rows drawn before the rest are asked for: a machine's packages are a few thousand
 const AT_ONCE = 300;
@@ -78,10 +80,10 @@ const AT_ONCE = 300;
 const items_view = {
     template: `
 <div class="items-view card list-card">
-    <div v-if="(title !== '')" class="card-head"><h2>{{ title }} <span class="muted">{{ all.length }}</span></h2><slot name="head_acts"/></div>
+    <div v-if="(title !== '')" class="card-head"><h2>{{ title }} <span v-if="read_once" class="muted">{{ all.length }}</span></h2><slot name="head_acts"/></div>
     <div v-if="tools_shown" class="list-tools">
-        <input v-if="searched" v-model.trim="query" type="search" class="find-box" :placeholder="search_said" spellcheck="false" :aria-label="search_said">
-        <slot name="tools" :items="all"/>
+        <input v-if="searched" v-model.trim="query" type="search" class="find-box" :placeholder="find_said" :title="searched_said" spellcheck="false" :aria-label="(find_said + ': ' + searched_said)">
+        <slot name="tools" :items="all" :known="read_once"/>
         <span class="list-right">
             <span v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <span v-if="(is_tree && list_able)" class="seg">
@@ -180,10 +182,10 @@ const items_view = {
         none_at_all: function () {
             return (this.kind_now !== null) && this.read_once && (this.all.length === 0) && (this.bad === false);
         },
-        // The tools of a list it reads, or of one given that has something to offer: a filter,
-        // the module's own buttons, the tree's
+        // The tools of a list it reads, or of one given that has something to offer: a find box,
+        // a tree's folds beside it, the module's own buttons
         tools_shown: function () {
-            return (this.items === null) || this.searched || this.is_tree || (this.$slots.tools !== undefined) || (this.note !== '');
+            return (this.items === null) || this.searched || (this.$slots.tools !== undefined) || (this.note !== '');
         },
         // The kind as this list stands: keyed as the module says, with the module's own columns
         kind_here: function () {
@@ -217,20 +219,25 @@ const items_view = {
         list_able: function () {
             return (this.kind_now.sort !== undefined) || this.kind_now.columns.some(v => (v.sort === true));
         },
-        // A filter where there is something to filter: a list longer than a glance
+        // A find box where there is something to find: a list longer than a glance, and any tree,
+        // beside its folds
         searched: function () {
-            return (this.kind_now !== null) && Array.isArray(this.kind_now.search) && ((this.all.length > SEARCH_FROM) || (this.query !== ''));
+            if ((this.kind_now === null) || (this.kind_now.search === undefined)) {
+                return false;
+            }
+            return (this.all.length > (this.is_tree ? 0 : SEARCH_FROM)) || (this.query !== '');
         },
         matches: function () {
             return (this.query === '') ? null : this.rows.filter(v => ((v.group === null) && (v.dim === false))).length;
         },
-        // "Filter by command, user or pid": the search fields by their columns' names
-        search_said: function () {
-            const names = this.kind_now.search.map(v => this.kind_now.columns.find(vv => (vv.key === v))).filter(v => (v !== undefined)).map(v => v.label.toLowerCase());
-            if (names.length < 2) {
-                return 'Filter';
-            }
-            return `Filter by ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+        // "Find a process"
+        find_said: function () {
+            return `Find ${this.kind_now.find}`;
+        },
+        // "in Command, User and PID": the fields it is looked for in, by their columns' headers
+        searched_said: function () {
+            const names = this.kind_now.search.map(v => this.kind_now.columns.find(vv => (vv.key === v))).filter(v => (v !== undefined)).map(v => v.label);
+            return `in ${(names.length < 2) ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}`;
         },
         shown: function () {
             return (this.filter === null) ? this.all : this.all.filter(this.filter);

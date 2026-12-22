@@ -13,11 +13,11 @@ const vulnerabilities = {
     template: `
 <article class="vulnerabilities">
     <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :more="more" reading="reading… the machine's last Security look" :empty="empty" @answer="answer_read">
-        <template #tools="{items}">
+        <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">
                     {{ chip.label }}
-                    <span class="muted">{{ chip.count }}</span>
+                    <span v-if="known" class="muted">{{ chip.count }}</span>
                 </button>
             </span>
         </template>
@@ -77,18 +77,18 @@ const vulnerabilities = {
             if (items.length === 0) {
                 return [];
             }
-            const out = [{value: 'all', label: 'all', count: items.length, title: 'Every critical CVE that hits this machine'}];
+            const out = [{value: 'all', label: 'All', count: items.length, title: 'Every critical CVE that hits this machine'}];
             const fix = items.filter(fixable).length;
             if (fix > 0) {
-                out.push({value: 'fix', label: 'fix out', count: fix, title: 'A fix is out: install the updates, or restart into the fixed kernel'});
+                out.push({value: 'fix', label: 'Fix out', count: fix, title: 'A fix is out: install the updates, or restart into the fixed kernel'});
             }
             const wait = items.length - fix;
             if (wait > 0) {
-                out.push({value: 'wait', label: 'no fix yet', count: wait, title: 'Ubuntu has no fix out yet, or only Ubuntu Pro has one'});
+                out.push({value: 'wait', label: 'No fix yet', count: wait, title: 'Ubuntu has no fix out yet, or only Ubuntu Pro has one'});
             }
             const fresh = items.filter(v => v.new).length;
             if (fresh > 0) {
-                out.push({value: 'new', label: 'new', count: fresh, title: 'Found since the problems bar was last closed on this machine'});
+                out.push({value: 'new', label: 'New', count: fresh, title: 'Found since the problems bar was last closed on this machine'});
             }
             return out;
         },

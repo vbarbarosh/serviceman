@@ -154,6 +154,7 @@ test('every kind with columns says them so a page can draw them: a label and a w
             }
             assert.ok((kind.sort === undefined) || keys.includes(kind.sort.key), `${where}: sorted by ${(kind.sort === undefined) ? '' : kind.sort.key}, and no column shows it`);
             assert.ok((kind.search === undefined) || (Array.isArray(kind.search) && (kind.search.length > 0)), `${where}: search is the fields typed words are looked for in`);
+            assert.ok((kind.search === undefined) || /^an? [a-z]/i.test(kind.find), `${where}: find is what the find box calls an item, "a package"`);
             assert.ok((kind.tree === undefined) || ((typeof kind.tree.id === 'string') && (typeof kind.tree.parent === 'string')), `${where}: a tree is {id, parent}`);
             assert.ok((kind.group === undefined) || (typeof kind.group === 'string'), `${where}: a group is a field`);
         }

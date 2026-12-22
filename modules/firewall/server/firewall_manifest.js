@@ -19,6 +19,7 @@ const firewall_manifest = {
             said: 'a rule, as the command that made it: allow 22/tcp',
             read: {},
             key: 'command',
+            find: 'a rule',
             search: ['command', 'comment'],
             columns: [
                 {key: 'action', label: 'Action'},
@@ -36,6 +37,7 @@ const firewall_manifest = {
             kind: 'ports',
             said: 'a socket the machine listens on: its protocol, address, port and the programs on it',
             read: {},
+            find: 'a port',
             search: ['port', 'address'],
             sort: {key: 'port', down: false},
             columns: [

@@ -13,6 +13,7 @@ const disks_manifest = {
             example: '/dev/sda1',
             read: {right: {right: 'disks', said: 'read the disks'}},
             key: ['device', 'mounts'],
+            find: 'a disk',
             search: ['device', 'mounts', 'type'],
             columns: [
                 {key: 'device', label: 'Disk', as: 'code', wraps: true},

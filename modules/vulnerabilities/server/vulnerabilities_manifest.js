@@ -12,6 +12,7 @@ const vulnerabilities_manifest = {
             example: 'CVE-2026-98432',
             read: {right: {right: 'vulnerabilities', said: 'read the CVEs that hit it'}},
             key: 'id',
+            find: 'a CVE',
             search: ['id', 'what', 'fix', 'description'],
             columns: [
                 {key: 'id', label: 'CVE', as: 'code'},
