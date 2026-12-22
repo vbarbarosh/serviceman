@@ -1,5 +1,5 @@
+import clock_of from './clock_of.js';
 import service_state_word from './service_state_word.js';
-import time_said from './time_said.js';
 
 // What is wrong with a service, in a line under its name, '' when nothing is: it broke, it lost
 // its machine or its machine is offline, or it gave up restarting. Of one whose machine is
@@ -11,7 +11,7 @@ function service_trouble_said(service, remotes, now)
 {
     const away = machine_away_of(service, remotes);
     if (away !== null) {
-        return ((away.left_at === null) || (away.left_at === undefined)) ? 'machine offline' : `machine offline since ${time_said(away.left_at, now)}`;
+        return ((away.left_at === null) || (away.left_at === undefined)) ? 'machine offline' : `machine offline since ${clock_of(away.left_at, now)}`;
     }
     if ((service.phase === 'failed') || (service.phase === 'lost') || (service.gave_up === true) || ((service.error !== null) && (service.phase !== 'running'))) {
         return service.error || service_state_word(service);

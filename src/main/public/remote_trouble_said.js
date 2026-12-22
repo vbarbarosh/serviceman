@@ -1,4 +1,4 @@
-import time_said from './time_said.js';
+import clock_of from './clock_of.js';
 
 // What is wrong with a machine, in a line under its name, '' when nothing is: since when it is
 // offline, or the first of its own checks that Health calls bad. A service that failed on it is
@@ -9,7 +9,7 @@ import time_said from './time_said.js';
 function remote_trouble_said(remote, health, now)
 {
     if (remote.phase !== 'online') {
-        return ((remote.left_at === null) || (remote.left_at === undefined)) ? 'offline' : `offline since ${time_said(remote.left_at, now)}`;
+        return ((remote.left_at === null) || (remote.left_at === undefined)) ? 'offline' : `offline since ${clock_of(remote.left_at, now)}`;
     }
     const areas = ((health === null) || (health === undefined)) ? [] : health.areas;
     const rows = areas.filter(v => v.key === 'machines').flatMap(v => v.rows);

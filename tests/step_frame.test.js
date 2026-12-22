@@ -67,10 +67,9 @@ test('a machine short of memory has its meter orange', async function () {
 
 test('a machine offline says since when, and has no meter', async function () {
     const machine_card = await machine_card_of();
-    const clock_of = (await import(path.join(PUBLIC, 'clock_of.js'))).default;
-    const left_at = Date.UTC(2026, 10, 19, 8, 12);
+    const left_at = new Date(2026, 9, 19, 8, 12).getTime();
     const card = machine_card({name: 'desktop', title: '', phase: 'offline', left_at, machine: null}, 'server', 2);
-    assert.deepStrictEqual(card.lines, ['2 services', `offline since ${clock_of(left_at)}`]);
+    assert.deepStrictEqual(card.lines, ['2 services', 'offline since 19 Oct 08:12'], 'with its day, for it was not today');
     assert.strictEqual(card.dot, 'off');
     assert.strictEqual(card.away, true);
     assert.strictEqual(card.meter, null);

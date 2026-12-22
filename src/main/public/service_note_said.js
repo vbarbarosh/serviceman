@@ -1,5 +1,5 @@
+import clock_of from './clock_of.js';
 import format_ms from './format_ms.js';
-import time_said from './time_said.js';
 
 // The lines of its own a note shows, the newest
 const LINES_SHOWN = 3;
@@ -27,7 +27,7 @@ function service_note_said(view, machine, now)
     const first = (view.instances.length === 0) ? null : view.instances[0];
     const lines = view.said.slice(-LINES_SHOWN);
     if ((machine !== null) && (machine.phase !== 'online')) {
-        const since = ((machine.left_at === null) || (machine.left_at === undefined)) ? '' : ` since ${time_said(machine.left_at, now)}`;
+        const since = ((machine.left_at === null) || (machine.left_at === undefined)) ? '' : ` since ${clock_of(machine.left_at, now)}`;
         const then = (view.held === true) ? 'It stays stopped there until you start it.' : 'serviceman takes it up there as soon as the machine dials in again.';
         return {tone: 'busy', icon: 'away', title: `${machine.name} is offline${since}`, text: `${then} Nothing is lost: its settings wait here.`, lines: [], progress: null, action: 'machine'};
     }
@@ -37,7 +37,8 @@ function service_note_said(view, machine, now)
         const next = (first.next_try_ms === null) ? 'it is starting again' : `the next try in ${format_ms(first.next_try_ms)}`;
         const how = (first.exit === null) ? 'it stopped' : `it ended with ${first.exit}`;
         const ran = (first.ran_ms === null) ? '' : ` after ${format_ms(first.ran_ms)}`;
-        return {tone: 'busy', icon: 'again', title: `It stopped badly ${first.restarts} times since ${time_said(first.restarts_since, now)}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: 'logs'};
+        const since = ((first.restarts_since === null) || (first.restarts_since === undefined)) ? 'a while' : clock_of(first.restarts_since, now);
+        return {tone: 'busy', icon: 'again', title: `It stopped badly ${first.restarts} times since ${since}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: 'logs'};
     }
     // A new version or an image on its way is said the same way, its copy shown in the note
     if ((view.phase === 'starting') || (view.doing !== null) || ((view.copy !== null) && (view.copy !== undefined))) {
@@ -53,7 +54,7 @@ function service_note_said(view, machine, now)
     if (view.phase === 'failed') {
         const how = ((first === null) || (first.exit === null)) ? 'It failed' : `It ended with ${first.exit}`;
         const ended = ((first === null) || (first.stopped_at === null) || (first.stopped_at === undefined)) ? view.stopped_at : first.stopped_at;
-        const when = (ended === null) ? '' : ` at ${time_said(ended, now)}`;
+        const when = (ended === null) ? '' : ` at ${clock_of(ended, now)}`;
         const tries = (view.failures > 1) ? `, ${view.failures} starts in a row` : '';
         const gave_up = view.gave_up ? '; serviceman stopped trying' : '';
         const next = ((first !== null) && (first.next_try_ms !== null)) ? `; the next try in ${format_ms(first.next_try_ms)}` : '';
@@ -62,7 +63,7 @@ function service_note_said(view, machine, now)
         return {tone: 'bad', icon: 'bad', title: `${how}${when}${tries}${gave_up}${next}`, text: (lines.length > 0) ? 'Its last lines:' : reason, lines, progress: null, action: 'logs'};
     }
     if ((view.phase === 'stopped') && (view.held === true)) {
-        const when = (view.stopped_at === null) ? '' : ` at ${time_said(view.stopped_at, now)}`;
+        const when = (view.stopped_at === null) ? '' : ` at ${clock_of(view.stopped_at, now)}`;
         const ran = ((first === null) || (first.ran_ms === null)) ? '' : `It ran ${format_ms(first.ran_ms)}. `;
         const sleeps = (view.policy.start !== 'always') ? ' A visit still wakes it.' : '';
         return {tone: 'idle', icon: 'stop', title: `Stopped by you${when}`, text: `${ran}It stays stopped until you start it; a Save or its machine coming back does not start it.${sleeps}`, lines: [], progress: null, action: ''};

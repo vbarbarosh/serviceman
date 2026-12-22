@@ -1170,6 +1170,15 @@ a.dt-address:hover {
     .dt-name-line {
         max-width: 210px;
     }
+
+    /* A reason has two lines here: a phone has no pointer to read in its title what was cut */
+    .dt-name-line:is(.bad, .warn) {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
 }
 
 /* A name that may wrap is measured on one line up to 30rem: a name of a usual length folds a

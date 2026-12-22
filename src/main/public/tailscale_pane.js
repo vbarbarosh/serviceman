@@ -1,3 +1,4 @@
+import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import page_head from './page_head.js';
@@ -220,8 +221,10 @@ const tailscale_pane = {
         key_of: function (row) {
             return row.at + ' ' + row.command;
         },
+        // To the second today, for the calls of one minute to be told apart
         time_of: function (ms) {
-            return new Date(ms).toLocaleTimeString();
+            const at = new Date(ms);
+            return (at.toDateString() === new Date().toDateString()) ? at.toLocaleTimeString() : clock_of(ms);
         },
         day_of: function (text) {
             return new Date(text).toLocaleDateString();
