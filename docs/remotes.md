@@ -673,7 +673,7 @@ firewall says it is updating. The module is `modules/firewall`, and its README h
 
 ## Its security
 
-The **Security** page, on All categories beside Health, says what each machine leaves open to harm.
+The **Security** page, on Home beside Health, says what each machine leaves open to harm.
 It opens with its table card: a row per machine, a column per check, each cell a pill, red
 where something is to be mended, orange where it wants a look, grey where there is nothing to
 say; a find box and the chips All, To mend and To look at narrow it. A click on a row
@@ -799,14 +799,14 @@ module is `modules/volumes`, and its README has the API.
 
 ## When something is wrong
 
-Every minute serviceman looks at everything it runs and knows, and the **Health** page, on All
-categories, shows what it found: one row per thing (a machine, a service, Logline and each
+Every minute serviceman looks at everything it runs and knows, and the **Health** page, on
+Home, shows what it found: one row per thing (a machine, a service, Logline and each
 machine's lines, a forward), and one check per thing it does, green when it works, orange when
 it works but wants a look, red when it does not, grey when there is nothing to say yet. What is
 wrong comes first, one card each: where it is, since when, why, and what mends it; a red bar
 under the page's header says so on every page and opens it. Its **×** puts it away once the
-problems are seen, in this browser; a problem not seen yet brings it back, and Health's red card
-stays on top of All categories meanwhile. A problem shows once it is seen
+problems are seen, in this browser; a problem not seen yet brings it back, and Health
+stays red on Home meanwhile. A problem shows once it is seen
 twice in a row, so a blip of a second is not one, and leaves on its own once it is mended. Each
 is written to the log too, `problem_begin` and `problem_end` ([The log](logs.md)).
 

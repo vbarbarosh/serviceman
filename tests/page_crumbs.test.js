@@ -73,49 +73,16 @@ test('a database is one crumb, its name, or its server\'s when it has none', asy
 });
 
 // The first crumb's menu lists the seven the designer drew, in that order; every category has
-// what All categories draws, and a key the page and the server both know
+// what Home draws, and a key the page and the server both know
 test('the categories: seven in the menu, each with its name, words, icon and group', async function () {
-    const {default: categories, ALL} = await categories_of();
+    const {default: categories, HOME} = await categories_of();
     const menu = categories.filter(v => v.menu > 0).sort((a, b) => a.menu - b.menu).map(v => v.name);
     assert.deepStrictEqual(menu, ['Services', 'Databases', 'Remotes', 'Addresses', 'Shared folders', 'Secrets', 'Tokens']);
     assert.strictEqual(new Set(categories.map(v => v.key)).size, categories.length, 'no key twice');
-    for (const item of [...categories, ALL]) {
+    for (const item of [...categories, HOME]) {
         assert.match(item.key, /^[a-z-]+$/);
         assert.strictEqual((item.name !== '') && (item.says !== '') && (item.icon !== ''), true, `${item.key} says what it is`);
         assert.doesNotMatch(item.icon, /<script|on[a-z]+=/i, `${item.key}: an icon is shapes only`);
     }
     assert.strictEqual(categories.every(v => v.group !== ''), true);
 });
-
-// All categories draws four big tiles, as the designer did, and each has its own way to count
-test('All categories: four big tiles, Services, Remotes, Addresses and Apps, each drawn', async function () {
-    const {default: categories} = await categories_of();
-    const pane = (await import(path.join(PUBLIC, 'categories_pane.js'))).default;
-    const bigs = categories.filter(v => v.big > 0).sort((a, b) => a.big - b.big);
-    assert.deepStrictEqual(bigs.map(v => v.name), ['Services', 'Remotes', 'Addresses', 'Apps']);
-    for (const item of bigs) {
-        assert.strictEqual(typeof pane.methods[`${item.key}_tile`], 'function', `${item.key} has its tile`);
-    }
-});
-
-// Failed services get a red card of their own on All categories, named, three then a count;
-// one whose machine is away is the Remotes card's, and the Services tile says it apart
-test('All categories: a red card for failed services, the tile saying failed and waiting apart', async function () {
-    const pane = (await import(path.join(PUBLIC, 'categories_pane.js'))).default;
-    const state = {
-        services: [service('app-5', 'failed', ['vps1']), service('app-6', 'failed', ['vps1']), service('app-7', 'failed', ['vps1']), service('app-8', 'failed', ['vps1']), service('web', 'running', ['vps1']), service('cache', 'stopped', ['desktop'])],
-        remotes: [{name: 'vps1', phase: 'online'}, {name: 'desktop', phase: 'offline'}],
-    };
-    const self = Object.assign({state}, pane.methods);
-    const card = pane.methods.services_card.call(self);
-    assert.deepStrictEqual(card, {count: 4, what: 'services failed', line: 'app-5, app-6, app-7', more: 1});
-    const one = pane.methods.services_card.call(Object.assign({}, self, {state: Object.assign({}, state, {services: state.services.slice(3)})}));
-    assert.deepStrictEqual(one, {count: 1, what: 'service failed', line: 'app-8', more: 0});
-    const tile = pane.methods.services_tile.call(self);
-    assert.deepStrictEqual(tile.line.map(v => v.text), ['1 up', '0 asleep', '4 failed', '1 wait for their machine']);
-});
-
-function service(name, phase, remotes)
-{
-    return {name, phase, doing: null, remotes};
-}

@@ -1,11 +1,11 @@
 import CATEGORIES from './categories.js';
-import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import service_kind from './service_kind.js';
 import service_state_word from './service_state_word.js';
+import service_trouble_said, {machine_away_of} from './service_trouble_said.js';
 import state_pill from './state_pill.js';
 
 // Every service, one row each, in the kit's table card: its name over its title or what is
@@ -145,20 +145,21 @@ const services_pane = {
         // What wants a look: it broke, it lost its machine or its machine is offline, or it gave
         // up restarting
         is_attention: function (service) {
-            return (service.phase === 'failed') || (service.phase === 'lost') || (service.gave_up === true) || ((service.error !== null) && (service.phase !== 'running')) || this.machine_away(service);
+            return (service_trouble_said(service, this.remotes, this.state.now) !== '');
         },
         row_of: function (service) {
             const host = (service.publish.hosts.length === 0) ? '' : service.publish.hosts[0];
             const kind = service_kind(service);
-            const away = this.machine_away(service);
-            const tone = this.is_attention(service) ? 'bad' : ((service.doing !== null) ? 'warn' : '');
+            const away = (machine_away_of(service, this.remotes) !== null);
+            const trouble = service_trouble_said(service, this.remotes, this.state.now);
+            const tone = (trouble !== '') ? 'bad' : ((service.doing !== null) ? 'warn' : '');
             return {
                 name: service.name,
                 icon: kind.icon,
                 what: kind.word,
                 machine: this.machine_text(service),
                 tone,
-                line: this.line_of(service, tone, away),
+                line: trouble || this.line_of(service, tone),
                 pill: {bad: 'bad', warn: 'busy'}[tone] || ((service.phase === 'running') ? 'run' : 'idle'),
                 host,
                 url: this.url_of(host),
@@ -169,16 +170,9 @@ const services_pane = {
                 state: away ? 'machine offline' : service_state_word(service),
             };
         },
-        // The line under the name: what is wrong, red; what it is doing, orange; else its title,
-        // or one short line about now when it has none
-        line_of: function (service, tone, away) {
-            if (away) {
-                const remote = this.remotes.find(v => v.name === service.remotes[0]);
-                return ((remote.left_at === null) || (remote.left_at === undefined)) ? 'machine offline' : `machine offline since ${clock_of(remote.left_at)}`;
-            }
-            if (tone === 'bad') {
-                return (service.error === null) ? service_state_word(service) : service.error;
-            }
+        // The line under the name of one that works: what it is doing, orange; else its title, or
+        // one short line about now when it has none
+        line_of: function (service, tone) {
             if ((tone === 'warn') && (service.progress_text !== null) && (service.progress_text !== '')) {
                 return service.progress_text;
             }
@@ -220,14 +214,6 @@ const services_pane = {
             }
             const first = service.remotes[0].startsWith('#') ? service.remotes[0] : this.remote_title(service.remotes[0]);
             return (service.remotes.length === 1) ? first : `${first} +${service.remotes.length - 1}`;
-        },
-        // The one machine it runs on is not linked now: what it says of itself is old
-        machine_away: function (service) {
-            if (((service.type !== 'docker') && (service.type !== 'shell')) || (service.remotes.length !== 1)) {
-                return false;
-            }
-            const found = this.remotes.find(v => v.name === service.remotes[0]);
-            return (found !== undefined) && (found.phase !== 'online');
         },
         remote_title: function (name) {
             const found = this.remotes.find(v => v.name === name);

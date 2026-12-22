@@ -14,7 +14,6 @@ import apps_pane from './apps_pane.js';
 import authwall_pane from './authwall_pane.js';
 import boards_pane from './boards_pane.js';
 import canvas_pane from './canvas_pane.js';
-import categories_pane from './categories_pane.js';
 import charts_kept from './charts_kept.js';
 import charts_range_of from './charts_range_of.js';
 import charts_rate_switch from './charts_rate_switch.js';
@@ -38,6 +37,8 @@ import format_bytes from './format_bytes.js';
 import format_ms from './format_ms.js';
 import forwards_section from './forwards_section.js';
 import health_pane from './health_pane.js';
+import health_tally_of from './health_tally_of.js';
+import home_pane from './home_pane.js';
 import item_facts from './item_facts.js';
 import item_slim from './item_slim.js';
 import join_form from './join_form.js';
@@ -119,7 +120,7 @@ const CONFIG_ICON = CATEGORIES.find(v => (v.key === 'config')).icon;
 const LOGLINE_ICON = CATEGORIES.find(v => (v.key === 'logline')).icon;
 // The method that opens each category, by its key in categories.js
 const CATEGORY_SHOW = {
-    'services': 'home_show',
+    'services': 'services_show',
     'apps': 'apps_show',
     'databases': 'databases_show',
     'boards': 'boards_show',
@@ -141,7 +142,7 @@ const CATEGORY_SHOW = {
     'canvas': 'canvas_show',
     'map': 'map_show',
     'config': 'editor_show',
-    'categories': 'categories_show',
+    'home': 'home_show',
 };
 
 // A service's Logs tab: the lines it wrote in the last day, read from Logline by serviceman
@@ -2442,8 +2443,9 @@ function route_from_path(pathname, search)
             parts.push(decodeURIComponent(part));
         }
     }
-    if (parts.length === 0) {
-        return {kind: 'home', name: '', tab: '', item: '', remote};
+    // /categories is where the first page was while it was called All categories
+    if ((parts.length === 0) || (parts[0] === 'categories')) {
+        return {kind: 'home', name: '', tab: '', item: '', remote: null};
     }
     if (((parts[0] === 'services') || (parts[0] === 'remotes') || (parts[0] === 'databases')) && (parts.length > 1)) {
         return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection')};
@@ -2454,7 +2456,7 @@ function route_from_path(pathname, search)
 const app = {
     template: `
 <header>
-    <button type="button" class="brand" title="The front page: every service" @click="home_show">serviceman</button>
+    <button type="button" class="brand" title="Home: everything there is, by name" @click="home_show">serviceman</button>
     <span v-if="(version !== null)" id="version" :title="('serviceman ' + version)">v{{ version }}</span>
     <button type="button" id="find" title="Find anything by any word: a service, a remote, an address, a folder" @click="find_show">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -2503,7 +2505,7 @@ const app = {
     <section>
         <crumbs-bar :category="kind_now" :trail="crumbs_trail" @go="crumb_go" @pick="category_show"/>
         <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @close="editor_open = false" @saved="poll"/>
-        <categories-pane v-else-if="categories_open" :tallies="tallies" :category="categories_from" :state="state" :problems="problems" :counts="{addresses: addresses_count, guarded: guarded_count, apps: apps_count, boards: boards_count}" @pick="category_show"/>
+        <home-pane v-else-if="home_open" :from="home_from" :state="state" :tallies="tallies" @create="create" @pick="category_show" @remote="remote_select_named" @remote_new="remote_new" @select="select_named"/>
         <shared-folders-pane v-else-if="shared_open" :state="state" @form="pane_form = $event" @changed="shared_count_read" @remote="remote_select_named"/>
         <database-browse v-else-if="(databases_open && (database_place !== null) && (database_place.page === 'browse'))" :place="database_place" :state="state" @place="database_place = $event" @remote="remote_select_named"/>
         <databases-pane v-else-if="databases_open" :place="database_place" :state="state" @changed="databases_count_read" @select="select_named" @place="database_place = $event" @machine="machine_add" @remote="remote_select_named"/>
@@ -2537,7 +2539,7 @@ const app = {
     <find-palette v-if="find_open" :state="state" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
-    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'canvas-pane': canvas_pane, 'categories-pane': categories_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
+    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'canvas-pane': canvas_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
             state: null,
@@ -2618,9 +2620,9 @@ const app = {
             addresses_open: false,
             map_open: false,
             canvas_open: false,
-            categories_open: false,
-            // The category All categories was opened from, outlined there
-            categories_from: '',
+            home_open: false,
+            // The category Home was opened from, marked in its list of pages
+            home_from: '',
             tokens_count: '',
             // The one machine Services, Storage or Addresses is narrowed to, from its card
             list_remote: null,
@@ -2655,21 +2657,6 @@ const app = {
         // The problems the bar was not closed on: any one of them shows the bar again
         problems_unseen: function () {
             return this.problems.filter(v => (this.problems_seen.includes(problem_seen_key(v)) === false));
-        },
-        // The Health row's word: what is wrong, else what to look at, else that all is well
-        health_tally: function () {
-            const counts = ((this.state === null) || (this.state.health === undefined)) ? null : this.state.health.counts;
-            const warn = (counts === null) ? 0 : counts.warn;
-            if (this.problems.length > 0) {
-                return {state: 'bad', text: `${this.problems.length} ${(this.problems.length === 1) ? 'problem' : 'problems'}`, title: this.problems.map(v => v.subject).join('\n')};
-            }
-            if (warn > 0) {
-                return {state: 'warn', text: `${warn} to look at`, title: `${warn} ${(warn === 1) ? 'thing works' : 'things work'}, but ${(warn === 1) ? 'asks' : 'ask'} for a look`};
-            }
-            if ((counts === null) || (counts.ok === 0)) {
-                return {state: 'muted', text: '', title: 'Nothing set up yet'};
-            }
-            return {state: 'muted', text: 'all well', title: 'Nothing is wrong that serviceman can see'};
         },
         // The Security row's word: how many checks to mend, else to look at
         security_tally: function () {
@@ -2718,8 +2705,8 @@ const app = {
             if (this.editor_open) {
                 return '/config';
             }
-            if (this.categories_open) {
-                return '/categories';
+            if (this.home_open) {
+                return '/';
             }
             const only = (this.list_remote === null) ? '' : `?remote=${encodeURIComponent(this.list_remote)}`;
             if (this.volumes_open) {
@@ -2809,16 +2796,16 @@ const app = {
                 const query = ((this.remote_tab_now === 'files') && (folder !== undefined)) ? `?path=${encodeURIComponent(folder)}` : '';
                 return `/remotes/${encodeURIComponent(this.remote_name)}${tail}${item}${query}`;
             }
-            return (only === '') ? '/' : `/services${only}`;
+            return `/services${only}`;
         },
         // The category the first crumb names for what is open: a service page is under Services,
-        // a machine and its forms under Remotes, a key of categories.js or 'categories'
+        // a machine and its forms under Remotes, a key of categories.js or 'home'
         kind_now: function () {
             if (this.editor_open) {
                 return 'config';
             }
-            if (this.categories_open) {
-                return 'categories';
+            if (this.home_open) {
+                return 'home';
             }
             if (this.volumes_open) {
                 return 'storage';
@@ -2934,13 +2921,13 @@ const app = {
             }
             return [];
         },
-        // What each category says beside its name, in the first crumb's menu and on All
-        // categories: a count, or a word where a count says too little
+        // What each category says beside its name on Home: a count, or a word where a count says
+        // too little
         tallies: function () {
             const offline = this.remotes_offline;
             const load_tests = (this.state.load_tests === undefined) ? 0 : this.state.load_tests.length;
             return {
-                health: this.health_tally,
+                health: health_tally_of(this.problems, this.state.health),
                 security: this.security_tally,
                 services: this.services_tally,
                 apps: tally(this.apps_count),
@@ -3108,6 +3095,8 @@ const app = {
             if (route.kind === 'home') {
                 this.selected_name = null;
                 this.remote_name = null;
+                this.home_open = true;
+                this.counts_read();
                 return;
             }
             if (route.kind === 'services') {
@@ -3162,11 +3151,6 @@ const app = {
             }
             if (route.kind === 'config') {
                 this.editor_open = true;
-                return;
-            }
-            if (route.kind === 'categories') {
-                this.categories_open = true;
-                this.counts_read();
                 return;
             }
             if (route.kind === 'storage') {
@@ -3279,14 +3263,18 @@ const app = {
                 this.answering = false;
             }
         },
-        // Nothing picked is the front page. A name the address asked for that serviceman does
-        // not have goes there too, but only the once — a service being renamed under an open
+        // Nothing picked is a page of its own. A name the address asked for that serviceman does
+        // not have goes to Home, but only the once — a service being renamed under an open
         // form is not a reason to jump somewhere else.
         route_settle: function () {
             if (this.route_checked) {
                 return;
             }
             this.route_checked = true;
+            // /categories, a link kept from before, gives way to the address Home has now
+            if (this.home_open) {
+                window.history.replaceState(null, '', this.route);
+            }
             // What was asked for is settled below, and that settling replaces the address it
             // came from. Everything after it is a step of the visitor's own, which the back
             // button must be able to take — so pushing begins once this has flushed.
@@ -3481,7 +3469,7 @@ const app = {
         },
         // A count on a machine's card: the list of that kind, holding only what the machine carries
         services_of_remote: function (name) {
-            this.home_show();
+            this.services_show();
             this.list_remote = name;
         },
         volumes_of_remote: function (name) {
@@ -3521,8 +3509,18 @@ const app = {
             }
             this.select_named(target.name);
         },
-        // The front page: nothing picked, nothing open — every service under its machine
+        // The first page, the category it was opened from marked in its list of pages
         home_show: function () {
+            const from = this.kind_now;
+            this.panes_close();
+            this.selected_name = null;
+            this.remote_name = null;
+            this.home_from = (from === 'home') ? this.home_from : from;
+            this.home_open = true;
+            this.counts_read();
+        },
+        // Every service: nothing picked, nothing open
+        services_show: function () {
             this.panes_close();
             this.selected_name = null;
             this.remote_name = null;
@@ -3548,7 +3546,7 @@ const app = {
                 this.tokens_count = '';
             }
         },
-        // The counts that are not in the status, read as the menu or All categories opens
+        // The counts that are not in the status, read as Home opens
         counts_read: function () {
             this.secrets_count_read();
             this.tokens_count_read();
@@ -3596,7 +3594,7 @@ const app = {
             this.addresses_open = false;
             this.map_open = false;
             this.canvas_open = false;
-            this.categories_open = false;
+            this.home_open = false;
             this.list_remote = null;
         },
         tab_pick: function (tab) {
@@ -3784,25 +3782,17 @@ const app = {
         },
         // Saving ends on the service that was saved — which is where the answer to "did that
         // work" is: the phase, what it is doing, what it printed, and its address as a link.
-        // A service just taken away leaves the front page.
+        // A service just taken away leaves the list of the others.
         form_saved: async function (name) {
             await this.poll();
             if ((name === null) || (name === undefined)) {
-                this.home_show();
+                this.services_show();
                 return;
             }
             this.selected_name = name;
             this.remote_name = null;
         },
-        // All categories, the category it was opened from outlined
-        categories_show: function () {
-            const from = this.kind_now;
-            this.panes_close();
-            this.categories_from = from;
-            this.categories_open = true;
-            this.counts_read();
-        },
-        // A category picked in the first crumb's menu or on All categories
+        // A category picked in the crumbs or on Home
         category_show: function (key) {
             const method = CATEGORY_SHOW[key];
             if (method !== undefined) {

@@ -127,9 +127,19 @@ service, its state, its addresses, its policy and its instances, and it does the
   named after the service and kept running on the machine as its other terminals are. A docker
   service's are inside its running container, `docker exec` in a pane, one container at a time.
   `control.shell: false` takes the shells away.
-- **The front page** — every service, one row each: its name over its title, or over what is
-  wrong in red, its kind, its machine, its address and its state. A filter and the state chips
-  narrow it; the name in the header brings it back.
+- **Home** — the first page, at `/`: everything there is, by name. On the left every page in one
+  list, with its count or the word of how it stands (`1 failed`, `2 to look at`), red or orange
+  when it wants a look, and the page you came from marked. On the right every service and every
+  machine, a cell each: a service is its letter in a colour of its own with the light of its
+  state, its name and its address; a machine is drawn as on **Canvas**. A name opens its page
+  here, an address opens the app in a tab of its own. What does not work is red, with the reason
+  in place of its address, and comes first in its card as Home opens; what breaks while it is
+  open turns red where it stands, and nothing moves. Past 40 services or 24 machines the card's
+  foot says how many more there are and opens the whole list. The name in the header brings Home
+  back from anywhere. On a phone the pages come first, two to a row.
+- **Services** — every service, one row each: its name over its title, or over what is wrong in
+  red, its kind, its machine, its address and its state. A filter and the state chips narrow it.
+  It is at `/services`.
 - **Every list** — a table in a card: the find box and the chips on top, a row for each thing
   with a red or orange edge when it needs you, **⋯** at its end for what can be done to it, the
   counts at its foot, fifty rows and **Show 50 more**. On a phone each row is a card. **Addresses** lists every name that reaches a service, with who opens it and
@@ -137,15 +147,10 @@ service, its state, its addresses, its policy and its instances, and it does the
 - **The head** — under the crumbs, every category's page opens with its icon, its name and
   count, one line of what it is, and its buttons on the right, the main one last. **How it
   works** opens the rest of what the page has to say, in a card under the head.
-- **The crumbs** — on top of every page, where you are: `All categories › Remotes › vps1 ›
-  Settings`. The first two are buttons, with no menu: the category opens its list, and **All
-  categories** opens the page of every category (its icon alone on a phone): what needs you
-  first, a card for each category in trouble with its count big and what it is about (services
-  that failed, by name, among them; one whose machine is away is the Remotes card's); then
-  Services, Remotes, Addresses and Apps as four big tiles, a mark for each in the colour of its
-  state; then the other categories as short lists in their groups. On a phone the tiles and the
-  groups stand two to a row. Every other crumb goes back up to it; the address follows them, so
-  a reload or a link lands on the same place.
+- **The crumbs** — on top of every page, where you are: `Home › Remotes › vps1 › Settings`. The
+  first two are buttons, with no menu: the category opens its list, and **Home** the first page
+  (its icon alone on a phone). Every other crumb goes back up to it; the address follows them,
+  so a reload or a link lands on the same place.
 - **Map** — all of it as one picture, in a card that counts its addresses, services and
   machines: every address to the service that answers it, every service to the machine it runs
   on (a solid line where it runs now, a dashed one where it may), and every machine to Logline

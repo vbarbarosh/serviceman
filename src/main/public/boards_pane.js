@@ -2,6 +2,7 @@ import CATEGORIES from './categories.js';
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import name_cell from './name_cell.js';
+import name_hue from './name_hue.js';
 import page_head from './page_head.js';
 import remote_dot from './remote_dot.js';
 import state_pill from './state_pill.js';
@@ -229,13 +230,7 @@ export default {
         letter_of: function (item) {
             return Array.from(item.title || item.name)[0].toUpperCase();
         },
-        hue_of: function (name) {
-            let out = 0;
-            for (const char of name) {
-                out = ((out*31) + char.codePointAt(0)) % 360;
-            }
-            return out;
-        },
+        hue_of: name_hue,
         machine_title: function (board, machine) {
             const on = board.machines.includes(machine.name);
             return on ? `Published on ${machine.name}: click to take it off` : `Publish ${board.name} on ${machine.name}: its agent answers it on 127.0.0.1:${board.port}`;

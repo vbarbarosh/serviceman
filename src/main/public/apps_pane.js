@@ -10,7 +10,9 @@ import data_table from './data_table.js';
 import format_bytes from './format_bytes.js';
 import https_off_note from './https_off_note.js';
 import name_cell from './name_cell.js';
+import name_hue from './name_hue.js';
 import page_head from './page_head.js';
+import service_address from './service_address.js';
 import service_kind from './service_kind.js';
 import state_pill from './state_pill.js';
 import to_clipboard from './to_clipboard.js';
@@ -140,7 +142,7 @@ const apps_pane = {
         <p v-if="((apps.length > 0) && (shown.length === 0))" class="muted apps-none">No app has {{ query.trim() }} in its name, kind or address.</p>
         <ul v-if="((shown.length > 0) && (view_as === 'cards'))" class="app-cells">
             <li v-for="(app, index) of shown" :key="app.name" :class="[{over: (over === app.name), current: ((query.trim() !== '') && (index === current))}, ((app_tone(app) === '') ? '' : ('app-' + app_tone(app)))]" @dragover="dragged_over($event, app)" @dragleave="dragged_off($event, app)" @drop="dropped_on($event, app)">
-                <a class="app-cell" :href="link_of(app)" target="_blank" rel="noopener" :title="((app.title || app.name) + ' · ' + host_of(app))">
+                <a class="app-cell" :href="(link_of(app) || null)" target="_blank" rel="noopener" :title="((app.title || app.name) + ' · ' + host_of(app))">
                     <span class="app-tile" :style="{'--hue': hue_of(app.name)}">{{ letter_of(app) }}</span>
                     <b>{{ app.title || app.name }}</b>
                     <span class="muted app-host"><svg v-if="(app.auth !== null)" class="app-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" role="img" :aria-label="('behind ' + app.auth)"><title>{{ ('Behind ' + app.auth + ': every visitor signs in first') }}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ host_of(app) }}</span>
@@ -159,7 +161,7 @@ const apps_pane = {
         <data-table v-if="((shown.length > 0) && (view_as === 'table'))" :columns="APP_COLUMNS" :rows="shown" row_key="name" :row_class="(app => ((app_tone(app) === '') ? [] : ('dt-' + app_tone(app))))">
             <template #cell="{row, column}">
                 <name-cell v-if="(column.key === 'name')" :icon="kind_icon(row)" :name="(row.title || row.name)" :line="((row.title && (row.title !== row.name)) ? row.name : '')"/>
-                <a v-else-if="(column.key === 'address')" class="dt-address" :href="link_of(row)" target="_blank" rel="noopener">{{ host_of(row) }}</a>
+                <a v-else-if="(column.key === 'address')" class="dt-address" :href="(link_of(row) || null)" target="_blank" rel="noopener">{{ host_of(row) }}</a>
                 <state-pill v-else-if="(column.key === 'state')" :tone="({bad: 'bad', warn: 'busy'}[app_tone(row)] || ((row.phase === 'running') ? 'run' : 'idle'))" :text="(STATE_WORDS[row.phase] || row.phase)"/>
             </template>
         </data-table>
@@ -369,7 +371,7 @@ const apps_pane = {
         open_found: function () {
             const picked = this.shown[Math.min(this.current, this.shown.length - 1)];
             const apps = [...this.searched.tops.slice(0, -1), picked];
-            for (const app of new Map(apps.map(v => [v.name, v])).values()) {
+            for (const app of new Map(apps.filter(v => (this.link_of(v) !== '')).map(v => [v.name, v])).values()) {
                 window.open(this.link_of(app), '_blank', 'noopener');
             }
         },
@@ -458,13 +460,9 @@ const apps_pane = {
             this.settings = null;
             this.$emit('select', name);
         },
-        // The name it opens on: its name under the apps domain where the tailnet answers it,
-        // and otherwise the one on serviceman's own door here
+        // The name it opens on, its path left out
         host_of: function (app) {
-            const hosts = app.publish.hosts.map(v => v.split('/')[0]);
-            const suffix = (this.domain === null) ? null : `.${this.domain}`;
-            const found = hosts.find(v => (((suffix !== null) && v.endsWith(suffix)) === this.names_on));
-            return found || hosts[0] || '';
+            return service_address(app, this.state).host.split('/')[0];
         },
         // An app's own port as serviceman says it (app_ports_here): {port, error}, or null
         port_of: function (name) {
@@ -487,23 +485,14 @@ const apps_pane = {
             const where = `On every device of your tailnet, nothing to set up: ${this.tailnet_of(name)}`;
             return (this.https_off === null) ? where : `${where}\nhttp only: ${this.https_off.why}. ${this.https_off.fix}`;
         },
+        // '' for an app with no address: its cell then is no link
         link_of: function (app) {
-            const port = this.state.listen.port;
-            const host = this.host_of(app);
-            const full = app.publish.hosts.find(v => v.split('/')[0] === host) || host;
-            const path = full.slice(host.length);
-            return `http://${host}${(port === 80) ? '' : ':' + port}${(path === '') ? '/' : path}`;
+            return service_address(app, this.state).url;
         },
         letter_of: function (app) {
             return Array.from(app.title || app.name)[0].toUpperCase();
         },
-        hue_of: function (name) {
-            let out = 0;
-            for (const char of name) {
-                out = ((out*31) + char.codePointAt(0)) % 360;
-            }
-            return out;
-        },
+        hue_of: name_hue,
         dropped: async function (event) {
             this.dragging = false;
             await this.give(await app_files_pick(event.dataTransfer), null);

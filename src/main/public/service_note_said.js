@@ -1,5 +1,5 @@
-import clock_of from './clock_of.js';
 import format_ms from './format_ms.js';
+import time_said from './time_said.js';
 
 // The lines of its own a note shows, the newest
 const LINES_SHOWN = 3;
@@ -68,19 +68,6 @@ function service_note_said(view, machine, now)
         return {tone: 'idle', icon: 'stop', title: `Stopped by you${when}`, text: `${ran}It stays stopped until you start it; a Save or its machine coming back does not start it.${sleeps}`, lines: [], progress: null, action: ''};
     }
     return null;
-}
-
-// A time as the note says it: 14:18 today, 18 Nov 14:18 another day
-function time_said(ms, now)
-{
-    if ((ms === null) || (ms === undefined)) {
-        return 'a while';
-    }
-    const at = new Date(ms);
-    if (at.toDateString() === new Date(now).toDateString()) {
-        return clock_of(ms);
-    }
-    return `${at.getDate()} ${at.toLocaleString('en', {month: 'short'})} ${clock_of(ms)}`;
 }
 
 function capital(text)

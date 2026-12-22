@@ -1,19 +1,17 @@
-// Every kind of thing the page shows, a page each, in the groups All categories draws them in.
-// `menu` is a place in the first crumb's menu, the seven it lists in that order; the others
-// are a click further, on All categories. `big` is a place among the four big tiles of What you
-// have on All categories, 0 for a row in its short lists. `icon` is the inside of a 24x24
-// stroked svg.
+// Every kind of thing the page shows, a page each, in the groups Home lists them in. `menu` is a
+// place in the first crumb's menu, the seven it lists in that order. `icon` is the inside of a
+// 24x24 stroked svg.
 const CATEGORIES = [
-    {key: 'services', name: 'Services', group: 'What runs', menu: 1, big: 1, says: 'What serviceman runs, where it runs and how it stands', icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
-    {key: 'apps', name: 'Apps', group: 'What runs', menu: 0, big: 4, says: 'Every service as a card that opens it; drop a page or a folder to make one', icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'},
+    {key: 'services', name: 'Services', group: 'What runs', menu: 1, says: 'What serviceman runs, where it runs and how it stands', icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
+    {key: 'apps', name: 'Apps', group: 'What runs', menu: 0, says: 'Every service as a card that opens it; drop a page or a folder to make one', icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'},
     {key: 'databases', name: 'Databases', group: 'What runs', menu: 2, says: 'Database servers on your machines, given to the apps that need them', icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>'},
     {key: 'boards', name: 'Boards', group: 'What runs', menu: 0, says: 'Apps put together on one page by dragging, published on a machine', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6" y="7" width="5" height="4" rx="1"/><rect x="13" y="7" width="5" height="4" rx="1"/><path d="M6 15h12"/>'},
-    {key: 'remotes', name: 'Remotes', group: 'Remotes', menu: 3, big: 2, says: 'The machines whose agents dialled in, and how each one stands', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'},
+    {key: 'remotes', name: 'Remotes', group: 'Remotes', menu: 3, says: 'The machines whose agents dialled in, and how each one stands', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'},
     {key: 'storage', name: 'Storage', group: 'Remotes', menu: 0, says: 'The folders and volumes kept for the services, on each machine', icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'},
     {key: 'shared-folders', name: 'Shared folders', group: 'Remotes', menu: 5, says: 'One folder, the same on every machine that mounts it, encrypted before it leaves', icon: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M8 13h8M12 10v6"/>'},
     {key: 'mounts', name: 'Mounts', group: 'Remotes', menu: 0, says: 'A folder of one machine, mounted on another', icon: '<path d="M2 7.5A1.5 1.5 0 0 1 3.5 6H7l1.5 1.5H10V16H2z"/><path d="M14 9.5A1.5 1.5 0 0 1 15.5 8H19l1.5 1.5H22V18h-8z"/><path d="M10 12h3M11.5 10.5L13 12l-1.5 1.5"/>'},
     {key: 'forwards', name: 'Forwards', group: 'Remotes', menu: 0, says: 'A port or a socket of one machine, brought to another', icon: '<rect x="2" y="8" width="6" height="8" rx="1"/><rect x="16" y="8" width="6" height="8" rx="1"/><path d="M8 12h7M12 9l3 3-3 3"/>'},
-    {key: 'addresses', name: 'Addresses', group: 'How it is reached', menu: 4, big: 3, says: 'Every name a request arrives on, and the service it reaches', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'},
+    {key: 'addresses', name: 'Addresses', group: 'How it is reached', menu: 4, says: 'Every name a request arrives on, and the service it reaches', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'},
     {key: 'doors', name: 'Doors', group: 'How it is reached', menu: 0, says: 'The public names each machine answers, and what takes each of them', icon: '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15" cy="12" r="1"/>'},
     {key: 'tailscale', name: 'Tailscale', group: 'How it is reached', menu: 0, says: 'serviceman\'s name and address on the tailnet, its certificate, the apps\' names there', icon: '<circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="18" r="2"/>'},
     {key: 'authwall', name: 'Authwall', group: 'How it is reached', menu: 0, says: 'How visitors sign in: the wall a door asks first', icon: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5v3.5"/>'},
@@ -28,8 +26,8 @@ const CATEGORIES = [
     {key: 'config', name: 'Config', group: 'serviceman itself', menu: 0, says: 'serviceman.json as it is, to read and to change by hand', icon: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/>'},
 ];
 
-// All categories itself: the first crumb's last line, and the first crumb on its own page
-const ALL = {key: 'categories', name: 'All categories', group: '', menu: 0, says: 'What needs you first, then what you have, then the rest', icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'};
+// Home itself: the first page, and the first crumb of every other one
+const HOME = {key: 'home', name: 'Home', group: '', menu: 0, says: 'Everything there is, by name: a name opens its page, an address opens the app', icon: '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>'};
 
-export {ALL};
+export {HOME};
 export default CATEGORIES;

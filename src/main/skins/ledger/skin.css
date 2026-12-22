@@ -54,15 +54,9 @@ header .brand {
     transform: translateY(-4px);
 }
 
-.crumb-count,
-.cat-count {
+.crumb-count {
     font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: .78rem;
-}
-
-.cat-group h2 {
-    letter-spacing: .12em;
-    font-size: .68rem;
 }
 
 section > article {

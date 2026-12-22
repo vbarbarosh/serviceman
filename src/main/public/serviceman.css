@@ -216,8 +216,8 @@ main > section {
     grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* Where you are, on top of every page: All categories and the category, two buttons, then each
-   step down */
+/* Where you are, on top of every page: Home and the category, two buttons, then each step
+   down */
 .crumbs-bar {
     display: flex;
     flex-wrap: wrap;
@@ -252,7 +252,7 @@ main > section {
     color: var(--link);
 }
 
-/* All categories' grid in the text's colour, in the accent on its own page */
+/* Home's house in the text's colour, in the accent on Home itself */
 .crumb-home svg {
     color: var(--fg);
 }
@@ -6285,394 +6285,281 @@ button.link.page-head-how {
     }
 }
 
-/* All categories: what needs you as cards on top, what you have as four tiles, everything else as
-   short lists by group. Cards and tiles stand alone, 6 px; the lists' rows touch, square */
-.cat-label {
-    display: flex;
-    gap: .45rem;
-    align-items: center;
-    margin: 1.2rem 0 0;
-    color: var(--muted);
-    font-size: .8rem;
-    font-weight: 700;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-}
-
-.cat-cards {
+/* Home: every page in one list on the left, every service and every machine on the right, a
+   cell each. The cells touch, square, a line between them; the cards stand alone, 6 px */
+article.home {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .9rem;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    align-content: start;
+    padding-top: 16px;
+    padding-bottom: 12px;
 }
 
-.cat-card {
-    --edge: var(--bad);
-    position: relative;
+.home-group {
+    padding: 5px 0;
+    border-top: 1px solid var(--line);
+}
+
+.home-group:first-child {
+    border-top: 0;
+}
+
+.home-page {
     display: flex;
-    gap: 1.1rem;
-    align-items: flex-start;
-    min-width: 0;
-    padding: 1rem 1.2rem 1rem calc(1.2rem + 3px);
-    border: 1px solid var(--bad-edge);
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    height: 25px;
+    padding: 0 12px;
+    border: 0;
     border-radius: 0;
-    background: var(--bad-soft);
-    color: var(--fg);
+    background: none;
     text-align: left;
 }
 
-/* The coloured edge, a bar over the frame's left side from its top line to its bottom one, so
-   its corners meet at right angles */
-.cat-card::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    bottom: -1px;
-    left: -1px;
-    width: 4px;
-    background: var(--edge);
+.home-page:hover {
+    background: var(--hover);
 }
 
-.cat-card.warn {
-    --edge: var(--busy);
-    border-color: var(--busy-edge);
-    background: var(--busy-soft);
+/* The page Home was opened from */
+.home-page.on {
+    background: var(--sel);
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.cat-card.on {
-    outline: 2px solid var(--accent);
-}
-
-.cat-card-count {
-    flex: none;
-    min-width: 2.2rem;
-    color: var(--bad);
-    font-size: 54px;
-    font-weight: 800;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-}
-
-.cat-card.warn .cat-card-count,
-.cat-card.warn .cat-card-go {
-    color: var(--busy-text);
-}
-
-.cat-card-body {
-    display: flex;
-    flex-direction: column;
-    gap: .45rem;
-    min-width: 0;
-}
-
-.cat-card-what {
-    font-size: 1.15rem;
-}
-
-.cat-card-line {
-    color: var(--muted);
-    overflow-wrap: anywhere;
-}
-
-.cat-card-go {
-    display: flex;
-    gap: .35rem;
-    align-items: center;
-    color: var(--bad);
-    font-weight: 600;
-}
-
-.cat-well {
-    --edge: var(--run);
-    position: relative;
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    margin-top: .5rem;
-    padding: .7rem 1rem .7rem calc(1rem + 3px);
-    border: 1px solid var(--run-edge);
-    border-radius: 0;
-    background: var(--run-soft);
-    color: var(--run);
-}
-
-/* The coloured edge, a bar over the frame's left side from its top line to its bottom one, so
-   its corners meet at right angles */
-.cat-well::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    bottom: -1px;
-    left: -1px;
-    width: 4px;
-    background: var(--edge);
-}
-
-.cat-bigs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .9rem;
-}
-
-.cat-big {
-    display: flex;
-    flex-direction: column;
-    gap: .55rem;
-    min-width: 0;
-    padding: 1rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--fg);
-    text-align: left;
-}
-
-.cat-big.on {
-    border-color: var(--accent);
-}
-
-.cat-big-head {
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    font-weight: 600;
-}
-
-.cat-big-head svg,
-.cat-row svg {
+.home-page svg {
     flex: none;
     color: var(--link);
 }
 
-.cat-big-count {
-    font-size: 52px;
-    font-weight: 800;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-}
-
-.cat-marks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-}
-
-.cat-mark {
-    width: 14px;
-    height: 14px;
-    background: var(--line-strong);
-}
-
-.cat-mark.dot {
-    border-radius: 50%;
-}
-
-.cat-mark.run,
-.cat-bar .run {
-    background: var(--run);
-}
-
-.cat-mark.bad,
-.cat-bar .bad {
-    background: var(--bad);
-}
-
-.cat-mark.busy,
-.cat-bar .busy {
-    background: var(--busy);
-}
-
-.cat-mark.accent,
-.cat-bar .accent {
-    background: var(--accent);
-}
-
-.cat-bar {
-    display: flex;
-    height: 14px;
-    overflow: hidden;
-    border-radius: 3px;
-}
-
-.cat-bar i {
-    flex-basis: 0;
-    background: var(--line-strong);
-}
-
-.cat-big-line {
-    color: var(--muted);
-    font-size: .92rem;
-}
-
-.cat-big-line .run {
-    color: var(--run);
-}
-
-.cat-big-line .bad {
-    color: var(--bad);
-}
-
-.cat-big-line .busy {
-    color: var(--busy-text);
-}
-
-.cat-lists {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1.2rem .9rem;
-    align-items: start;
-}
-
-.cat-list-group h3 {
-    margin: 0 0 .5rem;
-    color: var(--muted);
-    font-size: .72rem;
-    font-weight: 700;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-}
-
-.cat-list {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--line);
-    background: var(--panel);
-}
-
-.cat-row {
-    display: flex;
-    gap: .6rem;
-    align-items: center;
-    min-width: 0;
-    height: 46px;
-    padding: 0 .8rem;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-left: 3px solid transparent;
-    border-radius: 0;
-    background: none;
-    color: var(--fg);
-    text-align: left;
-}
-
-.cat-row:last-child {
-    border-bottom: 0;
-}
-
-.cat-row.on {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-}
-
-.cat-row.bad {
-    border-left-color: var(--bad);
-}
-
-.cat-row.warn {
-    border-left-color: var(--busy);
-}
-
-.cat-row-name {
-    flex: 1;
+.home-page-name {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
+    font-size: 14px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.cat-row-tally {
+.home-page-tally {
     flex: none;
     color: var(--muted);
-    font: .82rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
 }
 
-.cat-row.bad .cat-row-tally {
+.home-page-tally.bad {
+    color: var(--bad);
+    font-weight: 600;
+}
+
+.home-page-tally.warn {
+    color: var(--busy-text);
+    font-weight: 600;
+}
+
+.home-things {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.home-things > .card {
+    overflow: hidden;
+}
+
+.home-things .card-head {
+    min-height: 42px;
+    padding: 0 14px;
+}
+
+.home-things h2 .muted {
+    font-weight: 500;
+}
+
+button.link.home-head {
+    color: var(--fg);
+    font: inherit;
+}
+
+/* The last cell of a row and the last row lose their line under the card's own */
+.home-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    margin: 0 -1px -1px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-cell {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    min-width: 0;
+    height: 52px;
+    padding: 0 12px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.home-cell:hover {
+    background: var(--hover);
+}
+
+/* What does not work and what is busy, by the edge their rows have in the tables */
+.home-cell.bad {
+    background: var(--bad-soft);
+    box-shadow: inset 3px 0 0 var(--bad);
+    color: inherit;
+}
+
+.home-cell.warn {
+    box-shadow: inset 3px 0 0 var(--busy);
+    color: inherit;
+}
+
+.home-cell-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.home-cell-text > * {
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 19px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-cell-name {
+    color: var(--fg);
+    font-size: 14.5px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.home-cell-line {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.home-cell.bad .home-cell-line {
     color: var(--bad);
 }
 
-.cat-row.warn .cat-row-tally {
+.home-cell.warn .home-cell-line {
     color: var(--busy-text);
 }
 
-@media (max-width: 1100px) {
-    .cat-cards {
+.home-cell-address {
+    color: var(--link);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    text-decoration: none;
+}
+
+.home-cell-name:hover,
+.home-cell-address:hover {
+    text-decoration: underline;
+}
+
+/* An app's letter on its own colour, as on Apps, with the light of its state at the corner */
+.home-tile {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin: 0 2px;
+    border-radius: 6px;
+    background: linear-gradient(145deg, hsl(var(--hue) 55% 48%), hsl(var(--hue) 45% 32%));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.home-tile > .dot {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 11px;
+    height: 11px;
+    outline: 2px solid var(--panel);
+}
+
+.home-tile > .dot.stopped {
+    background: var(--panel);
+}
+
+.home-machine {
+    flex: none;
+}
+
+/* None of a kind yet: what one is, and the button that makes the first */
+.home-none {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 14px;
+}
+
+.home-none p {
+    flex: 1 1 260px;
+    margin: 0;
+    color: var(--muted);
+}
+
+.home-none b {
+    color: var(--fg);
+}
+
+/* A phone: the pages first, two to a row in their groups, then a cell a row */
+@media (max-width: 640px) {
+    article.home {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .cat-bigs {
+    .home-group {
+        display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0;
     }
 
-    .cat-lists {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* As drawn for a phone: the tiles two to a row, a little smaller, and the groups two to a row */
-@media (max-width: 640px) {
-    .cat-card {
-        gap: .9rem;
-        padding: .85rem 1rem;
-    }
-
-    .cat-card-count {
-        min-width: 1.6rem;
-        font-size: 42px;
-    }
-
-    .cat-bigs {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .cat-big {
-        gap: .45rem;
-        padding: 12px;
-    }
-
-    .cat-big-count {
-        font-size: 38px;
-    }
-
-    .cat-marks {
-        gap: 4px;
-    }
-
-    .cat-mark {
-        width: 10px;
-        height: 10px;
-    }
-
-    .cat-bar {
-        height: 10px;
-    }
-
-    .cat-big-line {
-        font-size: 13.5px;
-    }
-
-    .cat-lists {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1rem 10px;
-    }
-
-    /* A half-width row keeps its name whole: a tally too long for the room ("12 to look at")
-       goes under it, on the right */
-    .cat-row {
+    /* Its name stays whole: a count too long for the room goes under it, on the right */
+    .home-page {
         flex-wrap: wrap;
-        gap: 2px .45rem;
+        gap: 0 7px;
         height: auto;
-        min-height: 46px;
-        padding: 6px .55rem;
+        min-height: 36px;
+        padding: 4px 8px;
     }
 
-    .cat-row-name {
-        flex: 1 1 auto;
+    .home-page-name {
+        flex: 1 0 auto;
+        max-width: calc(100% - 23px);
     }
 
-    .cat-row-tally {
+    .home-page-tally {
         margin-left: auto;
-        font-size: .72rem;
+        font-size: 11.5px;
+    }
+
+    .home-page:nth-child(even) {
+        border-left: 1px solid var(--line);
+    }
+
+    .home-cells {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -7173,7 +7060,7 @@ button.palette-hit.on {
         padding: .5rem 1rem;
     }
 
-    /* All categories, its icon alone in a square, so the trail keeps one line */
+    /* Home, its icon alone in a square, so the trail keeps one line */
     .crumb-home {
         justify-content: center;
         width: 34px;

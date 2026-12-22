@@ -1,4 +1,4 @@
-import CATEGORIES, {ALL} from './categories.js';
+import CATEGORIES from './categories.js';
 
 // The head of a category's page, as the kit draws it: the category's icon in a tile, its name
 // and a chip with its count, one line of what the page is, and its actions on the right, the
@@ -27,7 +27,7 @@ const page_head = {
 </section>
 `,
     props: {
-        // A key of CATEGORIES, or 'categories' for All categories: its name, icon and line
+        // A key of CATEGORIES: its name, icon and line
         category: {type: String, required: true},
         // The chip beside the name; null for none
         count: {type: [Number, String], default: null},
@@ -46,8 +46,7 @@ const page_head = {
     },
     computed: {
         item: function () {
-            const found = CATEGORIES.find(v => v.key === this.category);
-            return (found === undefined) ? ALL : found;
+            return CATEGORIES.find(v => v.key === this.category);
         },
         // The line under the name, and this page's sentence after it
         says: function () {
