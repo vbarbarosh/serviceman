@@ -67,9 +67,19 @@
 }
 
 .mh-main {
+    --room-x: 1.5rem;
+    --room-y: 1rem;
+    position: relative;
     min-width: 0;
     overflow: auto;
-    padding: 1rem 1.5rem 2rem;
+    padding: var(--room-y) var(--room-x) 2rem;
+}
+
+/* The way back over what is open under a module's list, edge to edge on top, in line with it */
+.mh-main > .crumbs-bar {
+    margin: calc(-1 * var(--room-y)) calc(-1 * var(--room-x)) 0;
+    padding-right: calc(var(--room-x) + var(--page-x));
+    padding-left: calc(var(--room-x) + var(--page-x));
 }
 
 @media (max-width: 40rem) {
@@ -79,7 +89,9 @@
     }
 
     .mh-main {
-        padding: .75rem 1rem 1.5rem;
+        --room-x: 1rem;
+        --room-y: .75rem;
+        padding-bottom: 1.5rem;
     }
 
     .mh-nav {

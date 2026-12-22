@@ -10,7 +10,9 @@ It loads every module: **Processes**, **Disks**, **Packages**, **Docker**, **Fil
 **Terminal**, **Firewall** and **Volumes**. **Data** is opened from Files: a SQLite file there
 has **Browse**, which shows its tables and rows in place of Files, read by the agent's own
 reader as serviceman's is on a machine; **Its folder** goes back. Its address is
-`#browse=<file>`, so a reload opens it again.
+`#browse=<file>`, so a reload opens it again. So does a module's, `#docker`, and what a click on
+a row opens under it, `#docker/containers/web`: the line over it and the browser's Back lead out
+again.
 
 ## Run
 

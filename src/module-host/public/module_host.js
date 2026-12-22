@@ -1,5 +1,8 @@
+import page_under from '/page_under.js';
 import press_keep from '/press_keep.js';
 import sqlite_file_act from 'data_browser/sqlite_file_act.js';
+import under_crumbs from '/under_crumbs.js';
+import under_room from '/under_room.js';
 import {createApp, markRaw} from 'vue';
 
 const THEME_KEY = 'module-host.theme';
@@ -37,7 +40,8 @@ const WITHIN_PAGE = ['volumes'];
 
 // serviceman's modules on this computer: one at a time beside the list of them, each loaded
 // from its own page half the first time it is opened; every module's styles from the start,
-// since one module opens another inside it (Docker a container's files and its shell)
+// since one module opens another inside it (Docker a container's files and its shell). What a
+// module opens under its list has the list's place, with its own address and the way back over it.
 const module_host = {
     template: `
 <div class="mh-head">
@@ -50,9 +54,17 @@ const module_host = {
 </div>
 <div class="mh-body">
     <div class="mh-nav">
-        <button v-for="item in listed" :key="item.key" type="button" :class="{on: (item.key === key)}" @click="open(item.key)">{{ item.title }}</button>
+        <button v-for="item in listed" :key="item.key" type="button" :class="{on: (item.key === key)}" @click="open(item.key, [])">{{ item.title }}</button>
     </div>
-    <div class="mh-main">
+    <div ref="room" class="mh-main" :class="{'has-under': under_shown}">
+        <div v-if="under_shown" class="crumbs-bar" role="navigation" aria-label="Where you are">
+            <span v-for="(crumb, index) of crumbs" :key="index" class="crumb-step">
+                <span v-if="(index > 0)" class="crumb-sep" aria-hidden="true">›</span>
+                <button v-if="(crumb.to !== null)" type="button" class="crumb-link" @click="click_crumb(crumb)">{{ crumb.label }}</button>
+                <b v-else class="crumb-here" aria-current="page">{{ crumb.label }}</b>
+            </span>
+        </div>
+        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="title_now" @back="under_leave"/>
         <p v-if="(error !== '')" class="bad">{{ error }}</p>
         <p v-else-if="((loaded === null) || (machine === null))" class="muted">Loading…</p>
         <component v-else-if="(browse !== null)" :is="loaded" :key="browse.path" :place="browse" :view="machine_view" api="/api/data_browser" @place="browse_keep" @folder="folder_open" @remote="folder_open('')"/>
@@ -63,10 +75,12 @@ const module_host = {
     </div>
 </div>
 `,
+    components: {'under-room': under_room},
     data: function () {
         // browse: a SQLite file of this computer open, {page: 'file', remote, path, collection},
         // in place of Files, which stays lit; null for none. folder: the one Files opens first.
-        return {WITHIN_PAGE, modules: [], machine: null, key: null, loaded: null, error: '', browse: null, folder: '', theme: document.documentElement.dataset.theme};
+        // list_top: where the list was scrolled while something is open in its place.
+        return {WITHIN_PAGE, modules: [], machine: null, key: null, loaded: null, error: '', browse: null, folder: '', list_top: 0, theme: document.documentElement.dataset.theme};
     },
     computed: {
         props: function () {
@@ -81,26 +95,106 @@ const module_host = {
         machine_view: function () {
             return {name: this.machine.hostname, title: this.machine.hostname, phase: 'online'};
         },
+        // The module open, as the list of them calls it
+        title_now: function () {
+            const module = this.modules.find(v => v.key === this.key);
+            return (module === undefined) ? '' : module.title;
+        },
+        under_shown: function () {
+            return (this.browse === null) && (page_under.at.length > 0);
+        },
+        under_lost: function () {
+            return page_under.lost;
+        },
+        under_trouble: function () {
+            return page_under.trouble;
+        },
+        crumbs: function () {
+            return under_crumbs([{label: this.title_now, to: null}], page_under);
+        },
+        // The address: the module and what is open under its list, #docker/containers/web, or a
+        // SQLite file's data, #browse=<path>&collection=<table>. A reload opens it again
+        address: function () {
+            if (this.browse === null) {
+                return `#${[this.key].concat(page_under.at.map(v => encodeURIComponent(v))).join('/')}`;
+            }
+            const collection = (this.browse.collection === '') ? '' : `&collection=${encodeURIComponent(this.browse.collection)}`;
+            return `#browse=${encodeURIComponent(this.browse.path)}${collection}`;
+        },
+    },
+    watch: {
+        // Each thing opened is a step the browser's Back goes back through; a table of a file's
+        // data takes the place of the one before it
+        address: function (address) {
+            if (address === location.hash) {
+                return;
+            }
+            const is_done = page_under.replaces;
+            page_under.replaces = false;
+            if (is_done && (history.state !== null) && (history.state.list === address)) {
+                history.back();
+                return;
+            }
+            if (is_done || ((this.browse !== null) && location.hash.startsWith('#browse='))) {
+                history.replaceState(history.state, '', address);
+                return;
+            }
+            const is_in = this.under_shown && address.startsWith(`${location.hash}/`);
+            history.pushState(is_in ? {list: location.hash} : null, '', address);
+        },
+        // What is open begins at its top, and the list is where it was after it
+        under_shown: async function (shown) {
+            const room = this.$refs.room;
+            if (shown) {
+                this.list_top = room.scrollTop;
+            }
+            await this.$nextTick();
+            room.scrollTo(0, shown ? 0 : this.list_top);
+        },
     },
     methods: {
-        // The module named in the address, or the first; its component on first use
-        open: async function (key) {
+        // The module `key`, its component on first use, with `under` open under its list
+        open: async function (key, under) {
+            page_under.back_to(under);
+            if ((key === this.key) && (this.browse === null) && (this.loaded !== null)) {
+                return;
+            }
             this.key = key;
             this.loaded = null;
             this.error = '';
             this.browse = null;
-            if (location.hash !== `#${key}`) {
-                history.replaceState(null, '', `#${key}`);
-            }
+            this.list_top = 0;
             try {
                 const found = await import(this.modules.find(v => v.key === key).page);
-                if (key === this.key) {
+                if ((key === this.key) && (this.browse === null)) {
                     this.loaded = markRaw(found.default);
                 }
             }
             catch (error) {
                 this.error = `Could not load ${key}: ${error.message}`;
             }
+        },
+        // What the address says, or the first module when it names none
+        address_open: function () {
+            const asked = location.hash.slice(1);
+            const file = new URLSearchParams(asked).get('browse');
+            if ((file !== null) && (file !== '')) {
+                this.file_browse(file, new URLSearchParams(asked).get('collection') || '');
+                return;
+            }
+            const [key, ...under] = asked.split('/').filter(v => v !== '').map(step_read);
+            if (this.listed.some(v => v.key === key)) {
+                this.open(key, under);
+                return;
+            }
+            history.replaceState(null, '', `#${this.listed[0].key}`);
+            this.open(this.listed[0].key, []);
+        },
+        click_crumb: function (crumb) {
+            page_under.back_to(crumb.to.at);
+        },
+        under_leave: function () {
+            page_under.leave();
         },
         // A SQLite file's data, its Browse clicked in Files, or its address: Data's component in
         // place of Files, which its folder goes back to
@@ -109,7 +203,7 @@ const module_host = {
             this.loaded = null;
             this.error = '';
             this.browse = {page: 'file', remote: this.machine.hostname, path: file, collection};
-            this.address_keep();
+            page_under.back_to([]);
             try {
                 const found = await import(this.modules.find(v => v.key === 'data_browser').page);
                 // Unless another module was opened meanwhile
@@ -128,16 +222,10 @@ const module_host = {
         },
         browse_keep: function (place) {
             this.browse = place;
-            this.address_keep();
         },
         folder_open: function (folder) {
             this.folder = folder;
-            this.open('file_manager');
-        },
-        // The file open in the address, #browse=<path>&collection=<table>: a reload opens it again
-        address_keep: function () {
-            const collection = (this.browse.collection === '') ? '' : `&collection=${encodeURIComponent(this.browse.collection)}`;
-            history.replaceState(null, '', `#browse=${encodeURIComponent(this.browse.path)}${collection}`);
+            this.open('file_manager', []);
         },
         theme_flip: function () {
             this.theme = (this.theme === 'light') ? 'dark' : 'light';
@@ -166,15 +254,21 @@ const module_host = {
             this.error = `Could not read this computer: ${error.message}`;
             return;
         }
-        const asked = location.hash.slice(1);
-        const file = new URLSearchParams(asked).get('browse');
-        if ((file !== null) && (file !== '')) {
-            this.file_browse(file, new URLSearchParams(asked).get('collection') || '');
-            return;
-        }
-        this.open(this.listed.some(v => v.key === asked) ? asked : this.listed[0].key);
+        this.address_open();
+        window.addEventListener('popstate', this.address_open);
     },
 };
+
+// A step of the address as it was written, or as it stands when it is not one of ours
+function step_read(step)
+{
+    try {
+        return decodeURIComponent(step);
+    }
+    catch {
+        return step;
+    }
+}
 
 // A refusal says why: a browser that has not the key is told to open the address module-host printed
 async function answer_read(url)
