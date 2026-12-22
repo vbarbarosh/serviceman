@@ -15,13 +15,15 @@ import service_trouble_said from './service_trouble_said.js';
 const SERVICES_MAX = 40;
 const REMOTES_MAX = 24;
 
-// A machine's three numbers in the order its cell has them, under the words the narrow cell has
-// room for, as a machine's slim row says them
-const BARS = [{key: 'cpu', label: 'CPU'}, {key: 'memory', label: 'Mem'}, {key: 'disk', label: 'Disk'}];
+// A machine's three levels in the order its cell has them, the one its card's head says once
+const LEVELS = [{key: 'cpu', label: 'CPU'}, {key: 'memory', label: 'Memory'}, {key: 'disk', label: 'Disk'}];
+// How many high ones a cell says in words beside its levels: a third has no room on the line
+const HIGH_MAX = 2;
 
 // Home, the first page: everything there is, by name, each a click away. On the left every page
 // in one list, with its count or the word of how it stands; on the right every service and every
-// machine, a cell each, a machine with how much of its CPU, memory and disk is taken. A name
+// machine, a cell each, a machine with how much of its CPU, memory and disk is taken as three
+// thin levels: a wall of numbers tires the eye, so only a high one is said in words. A name
 // opens its page here, an address opens the app. What does not work is red, the reason in place
 // of its address: trouble is said once, where the thing itself is.
 // It comes first in its card as Home opens; what breaks while Home is open turns red where it
@@ -42,6 +44,7 @@ const home_pane = {
         <section v-for="card of cards" :key="card.key" class="card" :aria-label="card.name">
             <div class="card-head">
                 <h2><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/><button type="button" class="link home-head" :title="card.says" @click="$emit('pick', card.key)">{{ card.name }}</button><span v-if="(card.total > 0)" class="muted">{{ card.total }}</span></h2>
+                <span v-if="card.cells.some(v => (v.levels.length > 0))" class="home-legend" title="How much of each is taken: orange from 80%, red from 92%"><span class="home-levels" aria-hidden="true"><span class="meter"><i style="height: 45%"/></span><span class="meter"><i style="height: 70%"/></span><span class="meter"><i style="height: 30%"/></span></span>CPU, memory, disk</span>
                 <button v-if="(card.total > 0)" type="button" class="link dt-head-act" @click="$emit(card.make)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ card.make_text }}</button>
             </div>
             <div v-if="(card.total === 0)" class="home-none">
@@ -52,14 +55,12 @@ const home_pane = {
                 <li v-for="item of card.cells" :key="item.name" class="home-cell" :class="item.tone" @click.exact="$emit(card.open, item.name)">
                     <svg v-if="(card.key === 'remotes')" class="home-machine" viewBox="0 0 100 100" width="38" height="38" aria-hidden="true"><machine-drawing :kind="item.kind" :light="item.light" :work="item.work"/></svg>
                     <span v-else class="home-tile" :style="{'--hue': item.hue}" aria-hidden="true">{{ item.letter }}<i class="dot" :class="item.dot"/></span>
-                    <span class="home-cell-text" :class="{barred: (item.bars.length > 0)}">
+                    <span class="home-cell-text">
                         <a class="home-cell-name" :href="item.path" :title="item.title" @click.exact.prevent>{{ item.text }}</a>
                         <a v-if="(item.url !== '')" class="home-cell-address" :href="item.url" :title="item.line" target="_blank" rel="noopener" @click.stop>{{ item.line }}</a>
-                        <span v-else-if="(item.line !== '')" class="home-cell-line" :title="item.line">{{ item.line }}</span>
-                        <span v-if="(item.bars.length > 0)" class="home-bars">
-                            <span v-for="bar of item.bars" :key="bar.key" class="home-bar" :class="bar.level" :title="bar.title">{{ bar.label }}<b :class="{muted: (bar.percent === null)}">{{ bar.text }}</b><span class="meter" :class="bar.level"><i :style="{width: ((bar.percent || 0) + '%')}"/></span></span>
-                        </span>
+                        <span v-else class="home-cell-said"><span v-if="(item.line !== '')" class="home-cell-line" :title="item.line">{{ item.line }}</span><span v-for="level of item.high" :key="level.key" class="home-high" :class="level.level">{{ level.label }} {{ level.percent }}%</span></span>
                     </span>
+                    <span v-if="(item.levels.length > 0)" class="home-levels" role="img" :aria-label="item.levels_said" :title="item.levels_said"><span v-for="level of item.levels" :key="level.key" class="meter" :class="level.level"><i v-if="(level.percent !== null)" :style="{height: (level.percent + '%')}"/></span></span>
                 </li>
             </ul>
             <div v-if="(card.total > card.cells.length)" class="dt-foot"><button type="button" class="link" @click="$emit('pick', card.key)">and {{ card.total - card.cells.length }} more, on {{ card.name }} →</button></div>
@@ -141,7 +142,9 @@ const home_pane = {
                 tone: (trouble !== '') ? 'bad' : ((doing !== '') ? 'warn' : ''),
                 line: said || address.host || 'no address',
                 url: (said === '') ? address.url : '',
-                bars: [],
+                high: [],
+                levels: [],
+                levels_said: '',
             };
         },
         machine_cell: function (remote) {
@@ -153,6 +156,9 @@ const home_pane = {
             const system = (machine === null) ? '' : (machine.os || machine.platform || '');
             const title = ((remote.title === null) || (remote.title === remote.name)) ? '' : remote.title;
             const light = (trouble !== '') ? 'red' : ((waiting !== '') ? 'amber' : 'green');
+            const levels = this.levels_of(remote);
+            // The highest first; what is wrong with the machine has the line to itself
+            const high = ((trouble !== '') || (waiting !== '')) ? [] : levels.filter(v => v.level !== '').sort((a, b) => (b.percent - a.percent)).slice(0, HIGH_MAX);
             return {
                 name: remote.name,
                 text: remote.name,
@@ -162,24 +168,26 @@ const home_pane = {
                 light: (remote.phase === 'online') ? light : 'dark',
                 work: (drawn !== undefined) && drawn.work,
                 tone: (trouble !== '') ? 'bad' : ((waiting !== '') ? 'warn' : ''),
-                line: trouble || waiting || title || system,
+                line: trouble || waiting || ((high.length > 1) ? '' : (title || system)),
                 url: '',
-                bars: this.bars_of(remote),
+                high,
+                levels,
+                levels_said: levels.map(v => v.said).join('\n'),
             };
         },
-        // The three of a machine that is online, one it says no number for as —; none while it
-        // is away, for its line says since when instead
-        bars_of: function (remote) {
+        // The three of a machine that is online, one it says no number for as an empty one; none
+        // while it is away, for its line says since when instead
+        levels_of: function (remote) {
             if (remote.phase !== 'online') {
                 return [];
             }
             const bars = machine_bars_of(remote);
-            return BARS.map(function ({key, label}) {
+            return LEVELS.map(function ({key, label}) {
                 const bar = bars.find(v => v.key === key);
                 if (bar === undefined) {
-                    return {key, label, percent: null, level: '', text: '—', title: `${label}: the machine says no number`};
+                    return {key, label, percent: null, level: '', said: `${label}: the machine says no number`};
                 }
-                return {key, label, percent: bar.percent, level: bar.level, text: `${bar.percent}%`, title: `${bar.label}: ${bar.text}`};
+                return {key, label, percent: bar.percent, level: bar.level, said: (key === 'cpu') ? `${label}: ${bar.text}` : `${label}: ${bar.percent}%, ${bar.text}`};
             });
         },
     },

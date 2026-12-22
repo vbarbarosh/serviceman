@@ -87,8 +87,8 @@ test('a machine on Home is red for its own checks, orange while it does not answ
     assert.deepStrictEqual([cells.vps1.tone, cells.vps1.light, cells.vps1.line], ['', 'green', 'Debian 12'], 'a warning is Health\'s, and a machine with no title says its system');
 });
 
-// How full each machine is, seen with no click
-test('a machine on Home shows how much of its CPU, memory and disk is taken', async function () {
+// How full each machine is, seen with no click and with no wall of numbers
+test('a machine on Home shows how much of its CPU, memory and disk is taken, and says only a high one', async function () {
     const busy = {cpu_busy: 0.97, mem: {total: 8*GB, free: 1.2*GB}, disks: {count: 2, total: 100*GB, used: 40*GB}};
     const silent = {cpu_busy: null, load: null, mem: {total: 8*GB, free: null}};
     const {cards} = await home_of(state_of({
@@ -96,13 +96,30 @@ test('a machine on Home shows how much of its CPU, memory and disk is taken', as
         remotes: [remote('server', {machine: machine(busy)}), remote('laptop', {machine: machine(silent)}), remote('new', {machine: null}), remote('vps1', {phase: 'offline', left_at: AT_10_20})],
     }));
     const cells = Object.fromEntries(cards[1].cells.map(v => [v.name, v]));
-    assert.deepStrictEqual(cells.server.bars.map(v => [v.label, v.text, v.percent, v.level]), [['CPU', '97%', 97, 'full'], ['Mem', '85%', 85, 'filling'], ['Disk', '40%', 40, '']]);
-    assert.strictEqual(cells.server.bars[1].title, 'Memory: 6.8GB of 8.0GB used');
-    assert.strictEqual(cells.server.line, 'Title of server', 'and says what it is, as before');
-    assert.deepStrictEqual(cells.laptop.bars.map(v => [v.text, v.percent]), [['—', null], ['—', null], ['50%', 50]], 'a number it does not say keeps its place');
-    assert.deepStrictEqual(cells.new.bars.map(v => v.text), ['—', '—', '—'], 'one that has only just come');
-    assert.deepStrictEqual(cells.vps1.bars, [], 'one that is away says since when instead');
-    assert.deepStrictEqual(cards[0].cells[0].bars, [], 'a service has none');
+    assert.deepStrictEqual(cells.server.levels.map(v => [v.label, v.percent, v.level]), [['CPU', 97, 'full'], ['Memory', 85, 'filling'], ['Disk', 40, '']]);
+    assert.strictEqual(cells.server.levels_said, 'CPU: 97% busy of 4 cores · load 0.90\nMemory: 85%, 6.8GB of 8.0GB used\nDisk: 40%, 40.0GB of 100GB used · 2 disks', 'every number, for who points at them');
+    assert.deepStrictEqual(cells.laptop.levels.map(v => v.percent), [null, null, 50], 'a number it does not say keeps its place');
+    assert.match(cells.laptop.levels_said, /^CPU: the machine says no number\nMemory: the machine says no number\nDisk: 50%/);
+    assert.deepStrictEqual(cells.new.levels.map(v => v.percent), [null, null, null], 'one that has only just come');
+    assert.deepStrictEqual(cells.vps1.levels, [], 'one that is away says since when instead');
+    assert.deepStrictEqual(cards[0].cells[0].levels, [], 'a service has none');
+});
+
+// The line under a machine's name holds one thing at a time that wants a look
+test('a high level is said beside the title, two in its place, and trouble is said alone', async function () {
+    const hot = {cpu_busy: 0.85};
+    const full = {cpu_busy: 0.85, mem: {total: 8*GB, free: 0.4*GB}, disks: {count: 1, total: 100*GB, used: 82*GB}};
+    const {cards} = await home_of(state_of({
+        remotes: [remote('calm'), remote('hot', {machine: machine(hot)}), remote('full', {machine: machine(full)}), remote('ill', {machine: machine(full)}), remote('mute', {machine: machine(full), unanswered: {ms: 12000, heard_ms: 900, method: 'docker.list', carrying: null}})],
+        checks: {ill: [{key: 'disk', label: 'Disk', state: 'bad', text: '1.2 GB free'}]},
+    }));
+    const said = Object.fromEntries(cards[1].cells.map(v => [v.name, [v.line, ...v.high.map(vv => `${vv.label} ${vv.percent}%`)]]));
+    assert.deepStrictEqual(said.calm, ['Title of calm']);
+    assert.deepStrictEqual(said.hot, ['Title of hot', 'CPU 85%']);
+    assert.deepStrictEqual(said.full, ['', 'Memory 95%', 'CPU 85%'], 'the two highest, for a third has no room');
+    assert.deepStrictEqual(said.ill, ['Disk: 1.2 GB free']);
+    assert.strictEqual(said.mute.length, 1);
+    assert.match(said.mute[0], /^Not answering for 12s/);
 });
 
 test('a large fleet: a card holds its first cells, by name as a person counts, and knows them all', async function () {

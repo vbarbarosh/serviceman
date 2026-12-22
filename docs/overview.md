@@ -131,13 +131,15 @@ service, its state, its addresses, its policy and its instances, and it does the
   list, with its count or the word of how it stands (`1 failed`, `2 to look at`), red or orange
   when it wants a look, and the page you came from marked. On the right every service and every
   machine, a cell each: a service is its letter in a colour of its own with the light of its
-  state, its name and its address; a machine is drawn as on **Canvas**, with how much of its CPU,
-  memory and disk is taken, orange from 80% and red from 92%, as on **Remotes**. A name opens its
-  page here, an address opens the app in a tab of its own. What does not work is red, with the
-  reason in place of its address, and comes first in its card as Home opens; what breaks while it
-  is open turns red where it stands, and nothing moves. Past 40 services or 24 machines the
-  card's foot says how many more there are and opens the whole list. The name in the header
-  brings Home back from anywhere. On a phone the pages come first, two to a row.
+  state, its name and its address; a machine is drawn as on **Canvas**, with three thin levels at
+  the end of its cell: how much of its CPU, memory and disk is taken, orange from 80% and red from
+  92%, as on **Remotes**. A high one is said in words beside them (`Memory 81%`), and the pointer
+  on the levels says all three numbers. A name opens its page here, an address opens the app in a
+  tab of its own. What does not work is red, with the reason in place of its address, and comes
+  first in its card as Home opens; what breaks while it is open turns red where it stands, and
+  nothing moves. Past 40 services or 24 machines the card's foot says how many more there are and
+  opens the whole list. The name in the header brings Home back from anywhere. On a phone the
+  pages come first, two to a row.
 - **Services** — every service, one row each: its name over its title, or over what is wrong in
   red, its kind, its machine, its address and its state. A filter and the state chips narrow it.
   It is at `/services`.
