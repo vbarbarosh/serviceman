@@ -72,22 +72,16 @@
     overflow-wrap: anywhere;
 }
 
-.vol-users,
-.vol-notes {
+.vol-users {
     margin: .4rem 0 0;
     padding-left: 1.2rem;
 }
 
 .vol-users li,
-.vol-notes li {
+.vol-note {
     overflow-wrap: anywhere;
 }
 
-.vol-notes li + li {
-    margin-top: .25rem;
-}
-
-.vol-notes b,
 .vol-users code {
     margin-right: .45rem;
 }

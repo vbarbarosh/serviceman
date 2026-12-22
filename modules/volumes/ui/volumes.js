@@ -134,13 +134,12 @@ const volumes = {
                 </ul>
             </template>
         </template>
+        <!-- How many there are, and each machine whose volumes are not among them -->
+        <template #foot="{items: volumes}">
+            <span v-if="(volumes.length > 0)">{{ volumes_text(volumes) }}</span>
+            <span v-for="note of notes" :key="note.machine" class="vol-note" :class="{bad: note.bad}"><b>{{ note.title }}</b> {{ note.text }}</span>
+        </template>
     </items-view>
-    <ul v-if="(notes.length > 0)" class="vol-notes">
-        <li v-for="note of notes" :key="note.machine">
-            <b>{{ note.title }}</b>
-            <span :class="(note.bad ? 'bad' : 'muted')">{{ note.text }}</span>
-        </li>
-    </ul>
 </section>
 `,
     components: {'items-view': items_view},
@@ -409,6 +408,9 @@ const volumes = {
                 return {text: 'Closed', note: 'waits for its passphrase'};
             }
             return STATES[item.state] || {text: item.state, note: ''};
+        },
+        volumes_text: function (volumes) {
+            return `${volumes.length} ${(volumes.length === 1) ? 'volume' : 'volumes'} · ${volumes.filter(v => (v.state === 'open')).length} open`;
         },
         used_text: function (item) {
             if (item.size === null) {
