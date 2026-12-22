@@ -1,8 +1,14 @@
 import data_table from './data_table.js';
+import door_form from './door_form.js';
+import door_of from './door_of.js';
 import door_rule_value from './door_rule_value.js';
 import door_rules_write from './door_rules_write.js';
+import door_said from './door_said.js';
+import name_cell from './name_cell.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
 import state_pill from './state_pill.js';
+import under_page from './under_page.js';
 
 // A door, for a name's tile and the card that has none yet
 const DOOR_ICON = '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15" cy="12" r="1"/>';
@@ -21,16 +27,16 @@ const networking_pane = {
 <article id="detail" class="list doors">
     <page-head category="doors" :count="rules.length" how_label="How doors work">
         <template #acts>
-            <button type="button" class="primary" @click="add_focus"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a door name</button>
+            <button type="button" class="primary" @click="click_new_door_name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New door name</button>
         </template>
         <template #how>
             <p>Whatever connects to <code>http.sock</code> beside a machine's agent is answered by that agent: it asks the wall in front of the name, and only on a yes carries the request to the service — on its own machine, or through the agent of the machine the service runs on, over the tailnet. serviceman writes each machine the table it routes by and is in none of it: with serviceman down, the doors go on answering. Only what a table cannot route — a service serviceman answers itself — still goes through serviceman.</p>
         </template>
     </page-head>
-    <!-- The names the doors answer, as drawn: a table card, what needs you first, the row that
-         adds one at its foot -->
-    <div class="doors-names">
-    <data-table :columns="rule_columns" :rows="rules_shown" :row_key="rule_key" :row_class="rule_class" framed :total="rules.length" :foot="foot" actions_label="On" :empty_icon="DOOR_ICON" empty_title="No door names yet" empty="A door name is a public name a machine answers, and the service that takes it. Add the first at the foot.">
+    <!-- The names the doors answer, what needs you first -->
+    <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
+    <data-table :columns="rule_columns" :rows="rules_shown" :rows_all="rules" :row_key="rule_key" :row_class="rule_class" :under="[]" :name_of="(v => v.host)" :note="note" :note_bad="bad" framed :total="rules.length" :foot="foot" :empty_icon="DOOR_ICON" empty_title="No door names yet" empty="A door name is a public name a machine answers, and the service that takes it.">
+        <template #empty_act><button type="button" class="primary" @click="click_new_door_name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New door name</button></template>
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a name" aria-label="Find a door name by its name, machine or service" spellcheck="false">
             <span class="dt-chips">
@@ -42,37 +48,24 @@ const networking_pane = {
             </span>
         </template>
         <template #cell="{row, column, more}">
-            <template v-if="(column.key === 'host')"><span class="dt-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DOOR_ICON"/></span><code class="name">{{ row.host }}</code></template>
+            <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="(((more || need(row)) ? row.state.hint : ''))" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
             <template v-else-if="(column.key === 'machine')">{{ row.title }}</template>
             <template v-else-if="(column.key === 'service')"><span v-if="(row.service === '*')">the app whose address it is</span><template v-else>{{ row.service }}</template></template>
             <template v-else-if="(column.key === 'behind')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else class="muted">{{ more ? 'nothing — anyone may reach it' : 'nothing' }}</span></template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.state.tone" :text="row.state.text" :title="row.state.hint"/>
         </template>
-        <template #actions="{row}">
-            <label title="Answering, or set aside for now"><input type="checkbox" :checked="(row.off === false)" :disabled="busy" @change="turn(row, $event.target.checked)">answering</label>
-            <button type="button" :disabled="busy" @click="edit(row)">edit</button>
-            <button type="button" class="danger" :disabled="busy" @click="drop(row)">forget it</button>
+        <template #actions="{row, ask}">
+            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Answer again</button>
+            <button v-else type="button" title="Not answered for now, and kept for later" :disabled="busy" @click="turn(row, false)">Set aside</button>
+            <button type="button" class="danger" :disabled="busy" @click="ask('Forget ' + row.host + '? The door of ' + row.title + ' answers it no more.', 'Forget it', () => drop(row))">Forget it…</button>
+        </template>
+        <template #page="{row}">
+            <door-form :key="rule_key(row)" :rule="row" :state="state" @cancel="leave" @saved="saved"/>
         </template>
     </data-table>
-    <div class="card rule-add">
-        <select ref="fresh_machine" v-model="fresh.machine" aria-label="The machine whose door answers the name">
-            <option value="">which machine</option>
-            <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
-        <input v-model.trim="fresh.host" placeholder="echo.example.com" aria-label="The name" spellcheck="false" @keyup.enter="write">
-        <select v-model="fresh.service" aria-label="The service that answers it">
-            <option value="">answered by…</option>
-            <option v-for="item of service_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
-        <select v-model="fresh.auth" aria-label="A service asked before this name is answered" title="A service asked before this name is answered — an authwall">
-            <option value="">nothing in front</option>
-            <option v-for="item of auth_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
-        <button type="button" class="primary" :disabled="(busy || fresh.machine === '' || fresh.host === '' || fresh.service === '')" @click="write"><svg v-if="(editing === null)" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ (editing === null ? 'Add' : 'Save') }}</button>
-        <button v-if="(editing !== null)" type="button" :disabled="busy" @click="clear">Cancel</button>
-        <span v-if="(note !== '')" class="rule-add-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
-    </div>
-    </div>
+    <under-page :at="['new']" name="New door name">
+        <door-form :state="state" @cancel="leave" @saved="made"/>
+    </under-page>
     <!-- How doors work, folded: what a name and a wall are, the socket and its mode, and each
          machine's door -->
     <details class="card doors-how">
@@ -84,12 +77,12 @@ const networking_pane = {
             <pre class="tail">SERVICEMAN_HTTP_SOCKET_MODE=0660
 
 bin/restart</pre>
-            <data-table :columns="door_columns" :rows="machines" row_key="name" empty="No machines yet. A door is a machine's own — add a remote first.">
-                <template #cell="{row, column, more}">
+            <data-table :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No machines yet. A door is a machine's own — add a remote first.">
+                <template #cell="{row, column}">
                     <span v-if="(column.key === 'name')" class="dt-state"><span class="dot" :class="((row.phase === 'online') ? 'running' : '')"/><span class="name">{{ row.title || row.name }}</span></span>
-                    <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_text(row) }}</span>
+                    <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_said(row) }}</span>
                     <span v-else-if="(column.key === 'routes')" :class="routes_of(row).tone" :title="routes_of(row).hint">{{ routes_of(row).text }}</span>
-                    <span v-else-if="(column.key === 'streams')" class="muted">{{ ((more && (row.streams === 0)) ? 'nothing' : streams_text(row)) }}</span>
+                    <span v-else-if="(column.key === 'streams')" class="muted">{{ streams_text(row) }}</span>
                     <code v-else-if="(column.key === 'path')" class="muted">{{ door_path(row) }}</code>
                 </template>
             </data-table>
@@ -98,14 +91,12 @@ bin/restart</pre>
     </details>
 </article>
 `,
-    components: {'data-table': data_table, 'page-head': page_head, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'door-form': door_form, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page},
     props: ['state'],
-    emits: [],
+    emits: ['remote', 'saved'],
     data: function () {
-        // `editing` is the rule the line below is rewriting — the same three boxes, so a rule is
-        // changed where it was written rather than in a form of its own
         // filter, show: the find box and the chip picked, all, ok or need
-        return {DOOR_ICON, fresh: {machine: '', host: '', service: '', auth: ''}, editing: null, note: '', bad: false, busy: false, filter: '', show: 'all'};
+        return {DOOR_ICON, note: '', bad: false, busy: false, filter: '', show: 'all'};
     },
     computed: {
         // The tables' columns, each that may fold with when
@@ -133,17 +124,6 @@ bin/restart</pre>
         services: function () {
             return (this.state === null) ? [] : this.state.services;
         },
-        machine_options: function () {
-            return this.machines.map(v => ({value: v.name, label: v.title || v.name}));
-        },
-        // "*" is one rule for every app under a domain: the service whose own address the
-        // name is answers it
-        service_options: function () {
-            return [{value: '*', label: 'the app whose address it is: *'}].concat(this.services.map(v => ({value: v.name, label: v.title || v.name})));
-        },
-        auth_options: function () {
-            return this.services.map(v => ({value: v.name, label: `behind ${v.title || v.name}`}));
-        },
         // Every rule in the fleet as one list, because that is the question this page answers:
         // which name, on which machine's front, is taken by what
         rules: function () {
@@ -169,28 +149,39 @@ bin/restart</pre>
         },
         chips: function () {
             const need = this.rules.filter(v => this.need(v)).length;
-            return [{value: 'all', label: 'All', phase: null, count: this.rules.length}, {value: 'ok', label: 'Answer', phase: 'running', count: this.rules.length - need}, {value: 'need', label: 'Need you', phase: 'failed', count: need}];
+            return [{value: 'all', label: 'All', phase: null, count: this.rules.length}, {value: 'ok', label: 'Answer', phase: 'running', count: this.rules.length - need}, {value: 'need', label: 'Needs you', phase: 'failed', count: need}];
         },
         foot: function () {
             const need = this.rules.filter(v => this.need(v)).length;
             const out = [{text: `${this.rules.length} ${(this.rules.length === 1) ? 'name' : 'names'}`, tone: ''}];
             if (need > 0) {
-                out.push({text: `${need} need you`, tone: 'bad'});
+                out.push({text: `${need} ${(need === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
             }
             return out;
         },
     },
     methods: {
-        // Add a door name, in the head: the row that adds one, at the foot of the table
-        add_focus: function () {
-            this.$refs.fresh_machine.scrollIntoView({block: 'center'});
-            this.$refs.fresh_machine.focus();
+        door_said,
+        click_new_door_name: function () {
+            page_under.open(['new'], 'New door name');
+        },
+        leave: function () {
+            page_under.leave();
+        },
+        made: function () {
+            page_under.leave();
+            this.$emit('saved');
+        },
+        // One changed on its own page, which goes on at the address its name has now
+        saved: function (rule) {
+            page_under.rename(this.rule_key(rule));
+            this.$emit('saved');
         },
         known: function (name) {
             return (name === '*') || this.services.some(v => v.name === name);
         },
         rule_key: function (rule) {
-            return `${rule.machine} ${rule.host}`;
+            return `${rule.host}@${rule.machine}`;
         },
         // A name that does not answer, or not yet, needs you
         need: function (rule) {
@@ -206,7 +197,7 @@ bin/restart</pre>
         // machine away, no door asked for there, its table not sent, or answering
         state_of: function (rule, machine) {
             if (rule.off) {
-                return {tone: 'idle', text: 'set aside', hint: 'Not answered for now: its row\'s answering box takes it back'};
+                return {tone: 'idle', text: 'set aside', hint: 'Not answered for now: Answer again takes it back'};
             }
             if (this.known(rule.service) === false) {
                 return {tone: 'bad', text: 'no such service', hint: `No service is named ${rule.service}`};
@@ -233,16 +224,6 @@ bin/restart</pre>
             const door = door_of(item);
             return (door !== null) && (door.mode !== '0600');
         },
-        door_text: function (item) {
-            const door = door_of(item);
-            if (item.phase !== 'online') {
-                return 'the link is down';
-            }
-            if (door === null) {
-                return 'none — nothing was asked for';
-            }
-            return (door.mode === '0600') ? `${door.mode} · its own user only` : `${door.mode} · open`;
-        },
         // Whether its door routes by a table of its own, and whether it holds the latest one
         routes_of: function (item) {
             const doors = (item.doors === undefined) ? null : item.doors;
@@ -265,38 +246,6 @@ bin/restart</pre>
             const door = door_of(item);
             return (door === null) ? '' : door.path;
         },
-        // One rule written, whether it is new or the one being edited. A rule that moved to
-        // another machine is taken off the old one in the same breath.
-        write: async function () {
-            const fresh = this.fresh;
-            const editing = this.editing;
-            const host = fresh.host.toLowerCase();
-            const kept = (editing === null) ? false : editing.off;
-            const written = await this.rules_write(fresh.machine, function (inbound) {
-                if ((editing !== null) && (editing.machine === fresh.machine)) {
-                    delete inbound[editing.host];
-                }
-                inbound[host] = door_rule_value(fresh.service, kept, fresh.auth);
-            });
-            if (written === false) {
-                return;
-            }
-            if ((editing !== null) && (editing.machine !== fresh.machine)) {
-                await this.rules_write(editing.machine, function (inbound) {
-                    delete inbound[editing.host];
-                });
-            }
-            this.clear();
-        },
-        edit: function (rule) {
-            this.editing = rule;
-            this.fresh = {machine: rule.machine, host: rule.host, service: rule.service, auth: (rule.said === null) ? '' : rule.said};
-            this.report('', false);
-        },
-        clear: function () {
-            this.editing = null;
-            this.fresh = {machine: '', host: '', service: '', auth: ''};
-        },
         // Set aside for now, and put back later. The name stays where it is — retyping one is
         // how a name comes back subtly different.
         turn: async function (rule, on) {
@@ -305,9 +254,6 @@ bin/restart</pre>
             });
         },
         drop: async function (rule) {
-            if ((this.editing !== null) && (this.editing.machine === rule.machine) && (this.editing.host === rule.host)) {
-                this.clear();
-            }
             await this.rules_write(rule.machine, function (inbound) {
                 delete inbound[rule.host];
             });
@@ -319,9 +265,8 @@ bin/restart</pre>
             this.busy = false;
             if (problem !== null) {
                 this.report(problem, true);
-                return false;
             }
-            return true;
+            this.$emit('saved');
         },
         report: function (note, bad) {
             this.note = note;
@@ -329,10 +274,5 @@ bin/restart</pre>
         },
     },
 };
-
-function door_of(item)
-{
-    return ((item.machine === null) || (item.machine.door === undefined)) ? null : item.machine.door;
-}
 
 export default networking_pane;

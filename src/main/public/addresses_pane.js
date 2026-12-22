@@ -28,12 +28,13 @@ const addresses_pane = {
 <article id="detail" class="list">
     <page-head category="addresses" :count="rows_all.length">
         <template #acts>
-            <button type="button" @click="$emit('doors')">Doors and door names</button>
+            <button type="button" @click="$emit('doors', null)">Doors and door names</button>
         </template>
     </page-head>
     <https-off-note v-if="https_off_shown" :https_off="state.tailnet.https_off"/>
     <p v-if="(ways_error !== '')" class="bad">Not checked whether each opens: {{ ways_error }}</p>
-    <data-table :columns="columns" :rows="rows" row_key="key" :row_class="row_class" :acts="(row => (row.remote !== null))" framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
+    <p v-if="(note !== '')" class="bad">{{ note }}</p>
+    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find an address or a service" aria-label="Find an address by its name or its service" spellcheck="false">
             <span class="dt-chips">
@@ -55,28 +56,23 @@ const addresses_pane = {
             <button v-else-if="(column.key === 'set_in')" type="button" class="link" :title="set_in_title(row)" @click="set_in_open(row)">{{ set_in_words(row) }}</button>
             <code v-else-if="(column.key === 'through')" :class="{muted: (row.remote === null)}">{{ row.through }}</code>
             <template v-else-if="(column.key === 'behind')">
-                <span v-if="(row.behind !== null)" class="tag walled"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
+                <!-- On its page a door's name is put behind a wall, unless its service stands behind
+                     one at every address -->
+                <select v-if="(more && (row.kind === 'door') && (row.service_auth === null))" class="behind-pick" aria-label="The wall its door asks before this name is answered" :value="((row.rule_auth === null) ? '' : row.rule_auth)" :disabled="busy" @change="guard(row, (($event.target.value === '') ? null : $event.target.value))">
+                    <option value="">nothing: anyone may reach it</option>
+                    <option v-for="item of walls" :key="item.name" :value="item.name">{{ item.name }}</option>
+                </select>
+                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address: its Settings, on Apps') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
                 <span v-else class="muted">{{ (more ? 'nothing — anyone may reach it' : '—') }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'on')" :tone="on_of(row).tone" :text="on_of(row).text"/>
         </template>
-        <!-- A door's name is answered or set aside, and put behind a wall, in its window:
-             serviceman's own always are answered -->
+        <!-- A door's name is answered or set aside: serviceman's own always are answered -->
         <template #actions="{row}">
-            <span class="seg" :title="('Whether the door of ' + row.remote + ' answers this name')">
-                <button type="button" :class="{on: (row.off === false)}" :disabled="busy" @click="turn(row, true)">On</button>
-                <button type="button" :class="{on: row.off}" :disabled="busy" @click="turn(row, false)">Off</button>
-            </span>
-            <label v-if="(row.kind === 'door')" class="behind-pick" :title="((row.service_auth === null) ? 'The wall its door asks before this name is answered' : (row.service_title + ' stands behind ' + row.service_auth + ' at every address: its Settings, on Apps'))">
-                Behind
-                <select :value="((row.rule_auth === null) ? '' : row.rule_auth)" :disabled="(busy || (row.service_auth !== null))" @change="guard(row, (($event.target.value === '') ? null : $event.target.value))">
-                    <option value="">nothing</option>
-                    <option v-for="item of walls" :key="item.name" :value="item.name">{{ item.name }}</option>
-                </select>
-            </label>
+            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Answer again</button>
+            <button v-else type="button" :title="('The door of ' + row.remote + ' answers it no more for now, and keeps it for later')" :disabled="busy" @click="turn(row, false)">Set aside</button>
         </template>
     </data-table>
-    <p v-if="(note !== '')" class="bad">{{ note }}</p>
 </article>
 `,
     components: {'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
@@ -218,6 +214,11 @@ const addresses_pane = {
         },
     },
     methods: {
+        // Its step in the page's address: the address itself, a door's with the machine it is at,
+        // as Doors has it
+        row_step: function (row) {
+            return (row.kind === 'door') ? `${row.address}@${row.remote}` : row.address;
+        },
         // A door name set aside, or put back; the rest of the rule stays as it is written
         turn: async function (row, on) {
             if (row.off === (on === false)) {
@@ -345,8 +346,8 @@ const addresses_pane = {
             }
             return (way.check === 'none') ? 'not checked' : 'no one';
         },
-        // What was measured, under the mark where it is not a tick; in the row's window, how it is
-        // found as well
+        // What was measured, under the mark where it is not a tick; on its page, how it is found
+        // as well
         way_why: function (row, more) {
             const way = this.way_of(row);
             if (way === null) {
@@ -396,7 +397,7 @@ const addresses_pane = {
             if (set_in === 'config') {
                 return 'The config, at the apps domain: every app is named under it';
             }
-            return 'Doors, where the names a machine\'s door answers are set';
+            return 'Its page on Doors, where the names a machine\'s door answers are set';
         },
         set_in_open: function (row) {
             const set_in = this.set_in_of(row);
@@ -410,7 +411,7 @@ const addresses_pane = {
                 this.$emit('config', '"apps"');
             }
             else {
-                this.$emit('doors');
+                this.$emit('doors', this.row_step(row));
             }
         },
         ways_load: async function () {

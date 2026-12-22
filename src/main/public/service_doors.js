@@ -15,15 +15,15 @@ const service_doors = {
         <b>Public addresses</b>
         <span class="muted">names a machine's door answers for this service, on that machine's public side</span>
     </div>
-    <data-table v-if="(rules.length > 0)" :columns="columns" :rows="rules" :row_key="rule_key" :row_class="v => (v.off ? 'off' : [])" actions_label="Change">
-        <template #cell="{row, column, more}">
+    <data-table v-if="(rules.length > 0)" :columns="columns" :rows="rules" :row_key="rule_key" :row_class="v => (v.off ? 'off' : [])" :on_row="(v => $emit('door', rule_key(v)))" actions_label="Change">
+        <template #cell="{row, column}">
             <template v-if="(column.key === 'host')">
                 <a v-if="(row.host.startsWith('*') === false)" :href="('https://' + row.host)" target="_blank" rel="noopener"><code>{{ row.host }}</code></a>
                 <code v-else>{{ row.host }}</code>
             </template>
             <template v-else-if="(column.key === 'through')">
                 {{ row.title }}
-                <span v-if="(row.door_problem !== null)" class="bad door-problem" :title="row.door_problem">· its door is not open{{ (more ? ': ' + row.door_problem : '') }}</span>
+                <span v-if="(row.door_problem !== null)" class="bad door-problem" :title="row.door_problem">· its door is not open</span>
             </template>
             <span v-else-if="(column.key === 'auth')" :class="{muted: (row.auth === null)}">{{ (row.auth === null ? 'nothing — anyone may reach it' : row.auth) }}<span v-if="((row.auth !== null) && (known(row.auth) === false))" class="bad"> — no such service</span></span>
             <span v-else-if="(column.key === 'on')" class="seg">
@@ -58,6 +58,8 @@ const service_doors = {
 `,
     components: {'data-table': data_table},
     props: ['view', 'remotes', 'names'],
+    // door: a name's own page, on Doors, by its key there
+    emits: ['door'],
     data: function () {
         return {adding: false, fresh: {host: '', machine: '', auth: ''}, busy: false, note: '', bad: false};
     },
@@ -128,7 +130,7 @@ const service_doors = {
             return (rule.auth === undefined) ? null : rule.auth;
         },
         rule_key: function (rule) {
-            return `${rule.machine} ${rule.host}`;
+            return `${rule.host}@${rule.machine}`;
         },
         known: function (name) {
             return this.names.includes(name);

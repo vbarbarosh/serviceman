@@ -487,24 +487,6 @@ button:disabled:hover {
     border: 1px solid var(--line);
 }
 
-/* The line that writes a rule: the three parts of it side by side, and not one to a row the
-   way a form's own fields stand */
-.form .rule-add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-    margin-top: .75rem;
-}
-
-.form .rule-add select {
-    width: 11rem;
-}
-
-.form .rule-add input {
-    width: 16rem;
-}
-
 /* A forward's speed each way, and its last ten minutes beside it: back in the accent, sent
    muted; the number keeps its width as it changes, so the columns do not shift */
 .fwd-speed {
@@ -9323,64 +9305,7 @@ button.st-pill.problem-where {
     color: var(--bad);
 }
 
-/* Doors, as drawn: the names as a table card, the row that adds one joined to its foot, and How
-   doors work folded at the end */
-.doors .rule-add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    margin-top: -1px;
-    padding: 12px 14px;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-}
-
-.doors-names > .dt-card {
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-}
-
-.doors .rule-add input,
-.doors .rule-add select {
-    height: 36px;
-    padding: 0 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background: var(--panel);
-    color: var(--fg);
-    font: inherit;
-}
-
-.doors .rule-add input {
-    flex: 1 1 14rem;
-    min-width: 0;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.doors .rule-add select {
-    flex: 0 1 auto;
-    min-width: 0;
-}
-
-.doors .rule-add input:focus,
-.doors .rule-add select:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-.doors .rule-add > button {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    justify-content: center;
-    height: 36px;
-}
-
-.doors .rule-add-note {
-    flex-basis: 100%;
-}
-
+/* Doors: How doors work folded under the names */
 .doors-how {
     margin-top: 18px;
 }
@@ -9390,12 +9315,6 @@ button.st-pill.problem-where {
 }
 
 @media (max-width: 600px) {
-    .doors .rule-add > *,
-    .doors .rule-add > select,
-    .doors .rule-add > input {
-        flex: 1 1 100%;
-    }
-
     .doors-how > summary .muted {
         margin-left: 0;
         flex-basis: 100%;
@@ -11562,16 +11481,10 @@ section.apps-pane {
     min-width: 12rem;
 }
 
-/* Addresses: a door's name put behind a wall, in its window beside On and Off */
+/* Addresses: a door's name put behind a wall, on its page */
 .behind-pick {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    margin-left: 12px;
-}
-
-.behind-pick select {
     width: auto;
+    max-width: 100%;
     min-width: 9rem;
     padding: .3rem .6rem;
     border: 1px solid var(--line-strong);
