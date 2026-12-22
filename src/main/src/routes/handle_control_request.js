@@ -231,7 +231,13 @@ const RE_LOAD_TEST_LOG = /^\/api\/v1\/load-test-runs\/([0-9a-f]+)\/log$/;
 const RE_SECRET = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 // The uid of the group a log line belongs to: [time][uid][sender] words
 
-const CONTROL_SITE = {name: 'serviceman', type: 'static', root: path.join(__dirname, '..', '..', 'public'), fresh: true, one_page: true};
+const PUBLIC_ROOT = path.join(__dirname, '..', '..', 'public');
+const MODULES_ROOT = path.join(__dirname, '..', '..', '..', '..', 'modules');
+const MODULE_NAMES = ['docker', 'file_manager', 'terminal', 'firewall', 'data_browser', 'volumes', 'processes', 'disks', 'packages', 'vulnerabilities'];
+// Where the page's files import from besides their own folder, by how the import begins: a
+// module's files by its name, as the import map has it, and the page's own from a module's
+const IMPORT_ROOTS = Object.assign({'../../': PUBLIC_ROOT}, Object.fromEntries(MODULE_NAMES.map(v => [`${v}/`, path.join(MODULES_ROOT, v, 'ui')])));
+const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fresh: true, imports: IMPORT_ROOTS, one_page: true};
 
 // The addresses the control page has, besides the front: a pane with a word of its own, and a
 // page per service and per machine with its tabs. Anything else is a mistyped address, and gets
@@ -272,18 +278,7 @@ const SKINS_ROOT = path.join(__dirname, '..', '..', 'skins');
 const SKINS_SITE = {name: 'serviceman-skins', type: 'static', root: SKINS_ROOT, fresh: true};
 // The page halves of the modules, each served from the ui folder of its own module
 const RE_MODULE = /^\/modules\/([^/]+)\//;
-const MODULE_SITES = {
-    docker: {name: 'docker', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'docker', 'ui'), fresh: true},
-    file_manager: {name: 'file_manager', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'file_manager', 'ui'), fresh: true},
-    terminal: {name: 'terminal', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'terminal', 'ui'), fresh: true},
-    firewall: {name: 'firewall', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'firewall', 'ui'), fresh: true},
-    data_browser: {name: 'data_browser', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'data_browser', 'ui'), fresh: true},
-    volumes: {name: 'volumes', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'volumes', 'ui'), fresh: true},
-    processes: {name: 'processes', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'processes', 'ui'), fresh: true},
-    disks: {name: 'disks', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'disks', 'ui'), fresh: true},
-    packages: {name: 'packages', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'packages', 'ui'), fresh: true},
-    vulnerabilities: {name: 'vulnerabilities', type: 'static', root: path.join(__dirname, '..', '..', '..', '..', 'modules', 'vulnerabilities', 'ui'), fresh: true},
-};
+const MODULE_SITES = Object.fromEntries(MODULE_NAMES.map(v => [v, {name: v, type: 'static', root: IMPORT_ROOTS[`${v}/`], fresh: true, imports: IMPORT_ROOTS}]));
 
 // The control page and the calls behind it
 function handle_control_request(app, req, res)

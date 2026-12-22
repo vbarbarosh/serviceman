@@ -1,4 +1,3 @@
-const asset_stamp = require('./asset_stamp');
 const asset_stamped = require('./asset_stamped');
 const fs = require('fs');
 const mime_type_from_path = require('./mime_type_from_path');
@@ -35,7 +34,7 @@ async function serve_static_file(app, service, req, res, prefix)
             res.end();
             return;
         }
-        await send_file(res, path.join(target, 'index.html'), req.method, fresh_of(service));
+        await send_file(res, path.join(target, 'index.html'), req.method, folders_of(service));
         return;
     }
     if (found === null) {
@@ -44,21 +43,22 @@ async function serve_static_file(app, service, req, res, prefix)
         // address that names a file is allowed to be missing, or a mistyped script would come
         // back as HTML and fail somewhere else entirely.
         if ((service.one_page === true) && (path.extname(pathname) === '')) {
-            await send_file(res, path.join(service.root, 'index.html'), req.method, fresh_of(service));
+            await send_file(res, path.join(service.root, 'index.html'), req.method, folders_of(service));
             return;
         }
         render_error_page(res, 404, 'No such page', pathname);
         return;
     }
-    await send_file(res, target, req.method, fresh_of(service));
+    await send_file(res, target, req.method, folders_of(service));
 }
 
-// The control page is served fresh: every address it imports carries the stamp of the folder,
-// so a file that changed is a file the browser has to ask for again. A folder a service serves
-// is that service's own business, and is left alone.
-function fresh_of(service)
+// The control page is served fresh: every address it imports carries the stamp of the folder it
+// is in, so a file that changed is a file the browser has to ask for again. These are the folders
+// it imports from, by how the import begins: the file's own, and those its site names. A folder a
+// service serves is that service's own business, and is left alone: null.
+function folders_of(service)
 {
-    return (service.fresh === true) ? asset_stamp(service.root) : null;
+    return (service.fresh === true) ? Object.assign({'./': service.root}, service.imports) : null;
 }
 
 function pathname_from_url(url)
@@ -81,25 +81,25 @@ async function stat_or_null(target)
     }
 }
 
-// `fresh` is for the folder serviceman serves as itself — the control page. A browser that
+// `folders` are for the folder serviceman serves as itself — the control page. A browser that
 // keeps an old copy of it shows an old page: the same buttons, the same fields, none of the new
 // ones, and nothing on screen says why. A page a service serves is that service's business.
-async function send_file(res, file_path, method, stamp)
+async function send_file(res, file_path, method, folders)
 {
     const found = await stat_or_null(file_path);
     if ((found === null) || (found.isFile() === false)) {
         render_error_page(res, 404, 'No such page', path.basename(file_path));
         return;
     }
-    if ((stamp !== null) && /\.(js|html)$/.test(file_path)) {
-        await send_stamped(res, file_path, method, stamp);
+    if ((folders !== null) && /\.(js|html)$/.test(file_path)) {
+        await send_stamped(res, file_path, method, folders);
         return;
     }
     res.writeHead(200, Object.assign({
         'content-type': mime_type_from_path(file_path),
         'content-length': found.size,
         'last-modified': found.mtime.toUTCString(),
-    }, (stamp === null) ? {} : {'cache-control': 'no-cache'}, page_headers(file_path)));
+    }, (folders === null) ? {} : {'cache-control': 'no-cache'}, page_headers(file_path)));
     if (method === 'HEAD') {
         res.end();
         return;
@@ -115,10 +115,10 @@ async function send_file(res, file_path, method, stamp)
     });
 }
 
-// A page and its modules, with the stamp written into every address they pull in
-async function send_stamped(res, file_path, method, stamp)
+// A page and its modules, with a stamp written into every address they pull in
+async function send_stamped(res, file_path, method, folders)
 {
-    const text = asset_stamped(await fs.promises.readFile(file_path, 'utf8'), stamp);
+    const text = asset_stamped(await fs.promises.readFile(file_path, 'utf8'), folders);
     res.writeHead(200, Object.assign({
         'content-type': mime_type_from_path(file_path),
         'content-length': Buffer.byteLength(text),
