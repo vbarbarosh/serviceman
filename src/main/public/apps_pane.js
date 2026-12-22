@@ -12,10 +12,12 @@ import https_off_note from './https_off_note.js';
 import name_cell from './name_cell.js';
 import name_hue from './name_hue.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
 import service_address from './service_address.js';
 import service_kind from './service_kind.js';
 import state_pill from './state_pill.js';
 import to_clipboard from './to_clipboard.js';
+import under_page from './under_page.js';
 import wall_select from './wall_select.js';
 import walls_of from './walls_of.js';
 import zip_blob from './zip_blob.js';
@@ -43,8 +45,8 @@ const APP_COLUMNS = [
 // answers with the link that opens it. A name serviceman has already is that app's new version.
 // Simple enough for anybody: drop, then click the link. Each app's cell opens it, takes a new
 // version of it dropped on it or picked from it whatever the file is called (an app of its own
-// folder takes a zip or a folder, and keeps its data/), and opens its settings in a small window
-// over the page: its name, the wall it is behind, and its public addresses. One behind a wall has
+// folder takes a zip or a folder, and keeps its data/), and opens its settings, a page of their
+// own (/apps/<name>): its name, the wall it is behind, and its public addresses. One behind a wall has
 // a lock before its address. On top, the address of the page of every app, to type in a browser
 // here or on a phone of the tailnet, and one list that puts that page and every app, a new one
 // too, behind a wall (apps.auth); its last option opens the Authwall page to make one.
@@ -154,15 +156,15 @@ const apps_pane = {
                 <div class="app-acts">
                     <button v-if="(app.socket !== null)" type="button" :title="('Copy ' + app.socket_said + ', the file its app listens on')" @click="copy(app.socket_said)">{{ (copied === app.socket_said ? 'Copied' : 'Copy socket') }}</button>
                     <button v-else-if="takes_version(app)" type="button" :disabled="sending" :title="version_title(app)" @click="pick_for(app.name)">New version…</button>
-                    <button type="button" :title="('The name, the sign-in, the public address and the data of ' + app.name)" @click="settings = app">Settings</button>
+                    <button type="button" :title="('The name, the sign-in, the public address and the data of ' + app.name)" @click="click_settings(app)">Settings</button>
                 </div>
             </li>
         </ul>
-        <data-table v-if="((shown.length > 0) && (view_as === 'table'))" :columns="APP_COLUMNS" :rows="shown" row_key="name" :row_class="(app => ((app_tone(app) === '') ? [] : ('dt-' + app_tone(app))))">
+        <data-table v-if="((shown.length > 0) && (view_as === 'table'))" :columns="APP_COLUMNS" :rows="shown" row_key="name" :on_row="click_settings" :row_class="(app => ((app_tone(app) === '') ? [] : ('dt-' + app_tone(app))))">
             <template #cell="{row, column}">
-                <name-cell v-if="(column.key === 'name')" :icon="kind_icon(row)" :name="(row.title || row.name)" :line="((row.title && (row.title !== row.name)) ? row.name : '')"/>
+                <name-cell v-if="(column.key === 'name')" :icon="kind_icon(row)" :name="(row.title || row.name)" :line="line_of(row)"/>
                 <a v-else-if="(column.key === 'address')" class="dt-address" :href="(link_of(row) || null)" target="_blank" rel="noopener">{{ host_of(row) }}</a>
-                <state-pill v-else-if="(column.key === 'state')" :tone="({bad: 'bad', warn: 'busy'}[app_tone(row)] || ((row.phase === 'running') ? 'run' : 'idle'))" :text="(STATE_WORDS[row.phase] || row.phase)"/>
+                <state-pill v-else-if="(column.key === 'state')" :tone="pill_tone(row)" :text="(STATE_WORDS[row.phase] || row.phase)"/>
             </template>
         </data-table>
         <div v-if="(apps.length === 0)" class="dt-empty-big">
@@ -178,20 +180,30 @@ const apps_pane = {
     <app-socket-add v-if="socket_adding" :remotes="state.remotes" :names="state.services.map(v => v.name)" :suffix="suffix" :folder="state_folder" @close="socket_adding = false" @made="socket_made"/>
     <app-file-browser-add v-if="browser_adding" :remotes="state.remotes" :names="state.services.map(v => v.name)" :suffix="suffix" @close="browser_adding = false" @made="browser_made"/>
     <app-php-add v-if="(php_adding !== null)" :file="php_adding.file" :named="php_adding.name" :remotes="state.remotes" :names="state.services.map(v => v.name)" :suffix="suffix" @close="php_adding = null" @made="php_made"/>
-    <app-settings v-if="(settings !== null)" :folder="state_folder" :app="settings" :host="host_of(settings)" :tailnet="tailnet_of(settings.name)" :https_off="https_off" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" @close="settings = null" @saved="$emit('saved')" @more="more" @new_database="$emit('new_database', $event)" @walls="$emit('walls')"/>
+    <!-- An app's own page here: how it stands, its settings and what it is given -->
+    <under-page v-if="(settings !== null)" :at="settings_at" :name="(settings.title || settings.name)">
+        <div class="item-card dt-page">
+            <div class="item-top">
+                <h1 class="item-what dt-page-name"><name-cell :icon="kind_icon(settings)" :name="(settings.title || settings.name)" :line="line_of(settings)"/></h1>
+                <state-pill :tone="pill_tone(settings)" :text="(STATE_WORDS[settings.phase] || settings.phase)"/>
+                <span class="item-acts">
+                    <a v-if="(link_of(settings) !== '')" class="button" :href="link_of(settings)" target="_blank" rel="noopener">Open ↗</a>
+                    <button type="button" title="Its logs, its files, and every setting it has" @click="$emit('select', settings.name)">Its service page</button>
+                </span>
+            </div>
+        </div>
+        <app-settings :folder="state_folder" :app="settings" :host="host_of(settings)" :tailnet="tailnet_of(settings.name)" :https_off="https_off" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" @saved="settings_saved" @new_database="$emit('new_database', $event)" @walls="$emit('walls')"/>
+    </under-page>
 </section>
 `,
-    components: {'app-file-browser-add': app_file_browser_add, 'app-php-add': app_php_add, 'app-settings': app_settings, 'app-socket-add': app_socket_add, 'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'wall-select': wall_select},
+    components: {'app-file-browser-add': app_file_browser_add, 'app-php-add': app_php_add, 'app-settings': app_settings, 'app-socket-add': app_socket_add, 'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page, 'wall-select': wall_select},
     emits: ['create', 'new_database', 'select', 'saved', 'walls'],
     props: {
         state: {type: Object, required: true},
-        // The app whose Settings window opens at once (Addresses' "set in"), null for none
-        open: {type: String, default: null},
     },
     data: function () {
         // sent: the last zip given, {name, bytes, busy, error, made, link, other}; over: the
-        // app a drop is over; target: the app a pick is for, null for a new one; settings: the
-        // app whose settings window is open, as it was when it opened
+        // app a drop is over; target: the app a pick is for, null for a new one
         // socket_adding: the window for a new app on a socket is open; copied: the text the last
         // Copy put on the clipboard
         // wall_busy: the list on top is being saved; wall_error: why its last save was refused;
@@ -199,7 +211,7 @@ const apps_pane = {
         // query: the search box's text; current: the cell among those shown that Enter opens
         // every_open: the card of every app's settings is open; view_as: cards or table; show:
         // the chip picked
-        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, dragging: false, over: null, target: null, sent: null, settings: null, socket_adding: false, php_adding: null, browser_adding: false, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
+        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, dragging: false, over: null, target: null, sent: null, socket_adding: false, php_adding: null, browser_adding: false, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
     },
     computed: {
         // What An app on a socket does, in its title
@@ -218,6 +230,17 @@ const apps_pane = {
         // Said on top while any app has a tailnet link that opens over http
         https_off_shown: function () {
             return (this.https_off !== null) && this.state.services.some(v => (this.tailnet_of(v.name) !== ''));
+        },
+        // The app whose page is open, as /apps/<name> says it; null for none
+        settings: function () {
+            return (page_under.at.length === 0) ? null : (this.apps.find(v => page_under.step_of(v.name) === page_under.at[0]) || null);
+        },
+        settings_at: function () {
+            return [page_under.step_of(this.settings.name)];
+        },
+        // What the address names that is no app; null when nothing is amiss
+        missing: function () {
+            return ((page_under.at.length > 0) && (this.settings === null)) ? page_under.at[0] : null;
         },
         // Every service: to whoever opens it, an app is an app whatever runs it
         apps: function () {
@@ -305,7 +328,35 @@ const apps_pane = {
             return (this.domain !== null) && (this.state.apps.dns !== null) && (this.state.apps.dns !== undefined);
         },
     },
+    watch: {
+        missing: {
+            immediate: true,
+            handler: function (step, before) {
+                if (step !== null) {
+                    page_under.miss([step]);
+                }
+                else if (typeof before === 'string') {
+                    page_under.lost = false;
+                }
+            },
+        },
+    },
     methods: {
+        click_settings: function (app) {
+            page_under.open([page_under.step_of(app.name)], app.title || app.name);
+        },
+        // Saved: its page stays, at its new address when its name was changed
+        settings_saved: function (name) {
+            page_under.rename(name);
+            this.$emit('saved');
+        },
+        // The line under its title: its name, where the title is another
+        line_of: function (app) {
+            return (app.title && (app.title !== app.name)) ? app.name : '';
+        },
+        pill_tone: function (app) {
+            return {bad: 'bad', warn: 'busy'}[this.app_tone(app)] || ((app.phase === 'running') ? 'run' : 'idle');
+        },
         // Which chip an app falls under: running, asleep, or needs you when it broke
         show_of: function (app) {
             if ((app.phase === 'failed') || (app.phase === 'lost')) {
@@ -341,7 +392,7 @@ const apps_pane = {
             if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || (search === undefined) || (search === null)) {
                 return;
             }
-            if ((this.settings !== null) || this.socket_adding || (this.php_adding !== null) || this.browser_adding) {
+            if ((page_under.at.length > 0) || this.socket_adding || (this.php_adding !== null) || this.browser_adding) {
                 return;
             }
             const focused = document.activeElement;
@@ -454,11 +505,6 @@ const apps_pane = {
             this.php_adding = null;
             this.sent = {name: said.name, bytes: 0, busy: false, error: '', made: true, link: (tailnet === '') ? said.address : tailnet, other: (tailnet === '') ? outside : said.address};
             this.$emit('saved');
-        },
-        // Its service page, from the settings window's foot
-        more: function (name) {
-            this.settings = null;
-            this.$emit('select', name);
         },
         // The name it opens on, its path left out
         host_of: function (app) {
@@ -607,14 +653,8 @@ const apps_pane = {
     },
     mounted: function () {
         document.addEventListener('keydown', this.keydown_page);
-        if (this.$refs.search && (this.open === null)) {
+        if (this.$refs.search && (page_under.at.length === 0)) {
             this.$refs.search.focus({preventScroll: true});
-        }
-    },
-    created: function () {
-        if (this.open !== null) {
-            const found = this.apps.find(v => v.name === this.open);
-            this.settings = (found === undefined) ? null : found;
         }
     },
     unmounted: function () {

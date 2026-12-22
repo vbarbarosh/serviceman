@@ -6,34 +6,28 @@ import wall_select from './wall_select.js';
 // The service a new public address is protected with unless another is picked: one called this
 const WALL_NAME = 'authwall';
 
-// An app's settings, in a small window over the Apps page, on two tabs. Settings: its name, its
-// socket for an app on one, the wall it is behind, and its public addresses, and nothing more. One
-// Save writes them: the name and the wall first, in one change of its service, so the addresses
-// are written for the name it has now (serviceman moves the ones it had with it); Cancel, Esc or a
-// click beside the window puts it away with nothing written. Data: what the app is given, each row
-// one variable of its env, kept as it changes (app_data_tab.js). The rest of the service is on its
-// own page, linked at the foot.
+// An app's settings, the rest of its page on Apps (/apps/<name>), on two tabs. Settings: its name,
+// its socket for an app on one, the wall it is behind, and its public addresses, and nothing more.
+// One Save writes them: the name and the wall first, in one change of its service, so the
+// addresses are written for the name it has now (serviceman moves the ones it had with it). Data:
+// what the app is given, each row one variable of its env, kept as it changes (app_data_tab.js).
+// The rest of the service is on its own page.
 //
 // Behind a wall, every visitor signs in before anything of the app answers, at every address it
 // has: its own beside serviceman's, and every name a machine's door gives it. Each team may have
 // a wall of its own; the list's last option opens the Authwall page to make one.
 const app_settings = {
     template: `
-<div class="dt-window" @click.self="close">
-<div class="app-settings" :class="{wide: (tab === 'data')}" role="dialog" aria-modal="true" :aria-label="('Settings of ' + app.name)">
-    <div class="app-settings-head">
-        <h2>{{ app.title || app.name }}</h2>
-        <button type="button" class="app-settings-x" :title="((tab === 'settings') ? 'Close: nothing is written (Esc)' : 'Close (Esc)')" aria-label="Close" @click="close">×</button>
-    </div>
-    <div class="tabs app-settings-tabs">
-        <button type="button" class="tab" :class="{on: (tab === 'settings')}" @click="click_settings">Settings</button>
-        <button type="button" class="tab" :class="{on: (tab === 'data')}" @click="click_data">Data</button>
-    </div>
+<div class="tabs app-settings-tabs">
+    <button type="button" class="tab" :class="{on: (tab === 'settings')}" @click="click_settings">Settings</button>
+    <button type="button" class="tab" :class="{on: (tab === 'data')}" @click="click_data">Data</button>
+</div>
+<section class="card app-settings-page" :aria-label="('Settings of ' + app.name)">
     <div class="app-settings-body">
         <template v-if="(tab === 'settings')">
             <label class="app-settings-row">
                 <span class="app-settings-label">Name</span>
-                <input ref="name" v-model.trim="name" spellcheck="false" autocomplete="off" maxlength="63" :disabled="busy" @keyup.enter="save">
+                <input v-model.trim="name" spellcheck="false" autocomplete="off" maxlength="63" :disabled="busy" @keyup.enter="save">
             </label>
             <p class="muted app-settings-says">opens at <code>{{ host_after }}</code></p>
             <p v-if="(tailnet !== '')" class="muted app-settings-says">on every device of your tailnet at <a :href="tailnet" target="_blank" rel="noopener"><code>{{ tailnet }}</code></a><span v-if="(https_off !== null)" class="app-http-why"> · http only: {{ https_off.why }}</span></p>
@@ -80,23 +74,15 @@ const app_settings = {
         </template>
         <app-data-tab v-else :app="app" :host="host" @new_database="$emit('new_database', $event)"/>
     </div>
-    <div class="app-settings-foot">
-        <template v-if="(tab === 'settings')">
-            <button type="button" class="primary" :disabled="(busy || (changed === false))" @click="save">{{ (busy ? 'Saving…' : 'Save') }}</button>
-            <button type="button" :disabled="busy" @click="close">Cancel</button>
-            <span class="app-settings-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
-        </template>
-        <template v-else>
-            <button type="button" @click="close">Close</button>
-            <span class="muted">each change kept as it is made</span>
-        </template>
-        <a class="app-settings-more" :href="('/services/' + encodeURIComponent(current))" @click.prevent="$emit('more', current)">its service page</a>
+    <div v-if="(tab === 'settings')" class="app-settings-foot">
+        <button type="button" class="primary" :disabled="(busy || (changed === false))" @click="save">{{ (busy ? 'Saving…' : 'Save') }}</button>
+        <span class="app-settings-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
     </div>
-</div>
-</div>
+</section>
 `,
     components: {'app-data-tab': app_data_tab, 'wall-select': wall_select},
-    emits: ['close', 'saved', 'more', 'new_database', 'walls'],
+    // saved: with the name it has now, once something was written
+    emits: ['new_database', 'saved', 'walls'],
     props: {
         app: {type: Object, required: true},
         // Every machine, with the door rules of each (inbound); the names of every service
@@ -113,15 +99,7 @@ const app_settings = {
         walls: {type: Array, required: true},
     },
     data: function () {
-        // current: its name in the config, the new one once a rename is in (a Save that stopped
-        // after it does not rename twice); gone: the public addresses taken away, written on
-        // Save; where and socket: an app on a socket's place and file, as its card says them
-        const where = ((this.app.socket === null) || (this.app.remotes.length === 0)) ? '' : this.app.remotes[0];
-        const socket = (this.app.socket === null) ? '' : this.app.socket_said;
-        // pick: the wall of its own, as the list says it now, '' for none; one Apps puts in front
-        // of every app is not its own, and is not written into it
-        const pick = ((this.app.auth === null) || (this.app.auth === undefined) || (this.app.auth_from === 'apps')) ? '' : this.app.auth;
-        return {tab: 'settings', name: this.app.name, current: this.app.name, gone: [], fresh: {host: '', machine: '', auth: ''}, where, socket, where_was: where, socket_was: socket, pick, pick_was: pick, busy: false, note: '', bad: false};
+        return Object.assign({tab: 'settings', busy: false, note: '', bad: false}, form_from(this.app));
     },
     computed: {
         // Every name a machine's door answers for this app, by a rule of its own
@@ -209,20 +187,12 @@ const app_settings = {
                 this.fresh.auth = this.guards.includes(WALL_NAME) ? WALL_NAME : '';
             }
         },
-    },
-    // Esc puts the window away, wherever the focus went, while nothing is being written
-    mounted: function () {
-        const self = this;
-        this.escape_listener = function (event) {
-            if ((event.key === 'Escape') && (self.busy === false)) {
-                self.close();
+        // Another app's page, gone to from this one's; a rename saved here is this one still
+        'app.name': function (name) {
+            if (name !== this.current) {
+                Object.assign(this, {note: '', bad: false}, form_from(this.app));
             }
-        };
-        document.addEventListener('keydown', this.escape_listener);
-        this.$refs.name.focus();
-    },
-    unmounted: function () {
-        document.removeEventListener('keydown', this.escape_listener);
+        },
     },
     methods: {
         click_settings: function () {
@@ -230,11 +200,6 @@ const app_settings = {
         },
         click_data: function () {
             this.tab = 'data';
-        },
-        close: function () {
-            if (this.busy === false) {
-                this.$emit('close');
-            }
         },
         drop: function (row) {
             this.gone.push(row);
@@ -297,12 +262,14 @@ const app_settings = {
             catch (error) {
                 this.busy = false;
                 this.report(error.message, true);
-                this.$emit('saved', null);
+                this.$emit('saved', this.current);
                 return;
             }
             this.busy = false;
+            this.gone = [];
+            this.fresh = {host: '', machine: '', auth: ''};
+            this.report(`${name} is saved`, false);
             this.$emit('saved', name);
-            this.$emit('close');
         },
         // An app on a socket's new place or file, under the name it has now; one left empty is
         // the one named after it there
@@ -336,6 +303,22 @@ const app_settings = {
         },
     },
 };
+
+// What the page starts from, as the app is now
+//     current   its name in the config, the new one once a rename is in: a Save that stopped after
+//               it does not rename twice
+//     gone      the public addresses taken away, written on Save
+//     fresh     the one being added
+//     where     an app on a socket's place, and socket its file, as its card says them
+//     pick      the wall of its own, as the list says it now, '' for none; one Apps puts in front
+//               of every app is not its own, and is not written into it
+function form_from(app)
+{
+    const where = ((app.socket === null) || (app.remotes.length === 0)) ? '' : app.remotes[0];
+    const socket = (app.socket === null) ? '' : app.socket_said;
+    const pick = ((app.auth === null) || (app.auth === undefined) || (app.auth_from === 'apps')) ? '' : app.auth;
+    return {name: app.name, current: app.name, gone: [], fresh: {host: '', machine: '', auth: ''}, where, socket, where_was: where, socket_was: socket, pick, pick_was: pick};
+}
 
 // The machine whose door answers the most names: the front of the others
 function front_of(remotes)

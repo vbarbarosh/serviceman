@@ -27,7 +27,7 @@ const ENGINES = {
     mongodb: {label: 'MongoDB', scheme: 'mongodb', port: 27017},
 };
 
-// An app's Data tab, in its Settings window: what the app is given, a row each, every row filling
+// An app's Data tab, on its page: what the app is given, a row each, every row filling
 // one variable of its env. A database and a folder are real, kept in the app's config and handed
 // to it at every start: a database of the Databases page, picked from a list, as its own user's
 // URL, which this page never sees whole; a folder kept for it on its machine or one of that

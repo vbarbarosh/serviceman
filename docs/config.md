@@ -1542,11 +1542,13 @@ A cell is its app's: **New version…** picks a zip or a page for it, and a zip,
 dropped on the cell goes the same way, as that app's new version whatever the file is called. An
 app of its own folder takes a zip or its folder, never a page: it goes in as its page's **New
 zip…** puts it, its `data/` kept as it is on its machine, and the cell says once it runs.
-**Settings** opens a small window over Apps with its name, its **Sign-in**, one of the walls or
-none ([behind a wall at every address](#behind-a-wall-at-every-address)), and its public addresses,
-the names a machine's door answers for it, and nothing more; one Save writes them all, Cancel or Esc nothing, and
-the rest of the service is on its page, linked at the window's foot. A new address goes through
-the door that answers most names already, behind `authwall` where there is one.
+**Settings**, or a click on its row where Apps is shown as a table, opens the app's own page,
+`/apps/<name>`, with its name, its **Sign-in**, one of the walls or none
+([behind a wall at every address](#behind-a-wall-at-every-address)), and its public addresses,
+the names a machine's door answers for it, and nothing more; one Save writes them all, and Back
+or **Apps** over it leaves them as they were. The rest of the service is on the service's page,
+linked at its head. A new address goes through the door that answers most names already, behind
+`authwall` where there is one.
 
 Its **Data** tab, beside **Settings**, is what the app is given, a row each, every row one
 variable of its env. **+ Database** picks a database of the [Databases](databases.md) page on the

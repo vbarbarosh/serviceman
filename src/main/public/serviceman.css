@@ -11168,11 +11168,10 @@ section.apps-pane {
     padding: .1rem .55rem;
 }
 
-/* An app's settings, in a small window over Apps: its name, its public addresses, Save. The
-   same window for each Add: its head (and tabs), its body and its foot in a column; the head and
-   the foot stay where they are and only the body scrolls, so × and the buttons are in view however
-   long it is. */
-.apps-pane .app-settings {
+/* The window of each Add on Apps: its head, its body and its foot in a column; the head and the
+   foot stay where they are and only the body scrolls, so × and the buttons are in view however
+   long it is. An app's settings, on its own page, have the same rows (app-settings-page). */
+.app-settings {
     display: flex;
     flex-direction: column;
     width: min(30rem, 100%);
@@ -11185,14 +11184,14 @@ section.apps-pane {
     box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
 }
 
-.apps-pane .app-settings-head {
+.app-settings-head {
     display: flex;
     flex: none;
     align-items: flex-start;
     gap: .75rem;
 }
 
-.apps-pane .app-settings-head h2 {
+.app-settings-head h2 {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
@@ -11200,7 +11199,7 @@ section.apps-pane {
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-settings-x {
+.app-settings-x {
     flex: none;
     margin: -.3rem -.5rem 0 0;
     padding: .1rem .55rem;
@@ -11212,12 +11211,12 @@ section.apps-pane {
     transition: color .12s ease;
 }
 
-.apps-pane .app-settings-x:hover {
+.app-settings-x:hover {
     color: var(--fg);
 }
 
 /* Its sides reach into the window's padding a little, so a focused field's ring is not cut */
-.apps-pane .app-settings-body {
+.app-settings-body {
     flex: 1 1 auto;
     min-height: 0;
     margin: 0 -.3rem;
@@ -11225,30 +11224,30 @@ section.apps-pane {
     overflow: auto;
 }
 
-.apps-pane .app-settings-row {
+.app-settings-row {
     display: flex;
     flex-direction: column;
     gap: .35rem;
     margin-top: .9rem;
 }
 
-.apps-pane .app-settings-label {
+.app-settings-label {
     font-weight: 600;
 }
 
-.apps-pane .app-settings-says {
+.app-settings-says {
     margin: .3rem 0 0;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-pub {
+.app-pub {
     display: flex;
     flex-direction: column;
     gap: .45rem;
     min-width: 0;
 }
 
-.apps-pane .app-pub-list {
+.app-pub-list {
     display: flex;
     flex-direction: column;
     gap: .35rem;
@@ -11258,7 +11257,7 @@ section.apps-pane {
 }
 
 /* An address and how it is reached, remove at its right; a long one wraps in its own column */
-.apps-pane .app-pub-list li {
+.app-pub-list li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -11268,48 +11267,48 @@ section.apps-pane {
     border-radius: 6px;
 }
 
-.apps-pane .app-pub-what {
+.app-pub-what {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-pub-list .app-pub-drop {
+.app-pub-list .app-pub-drop {
     padding: .1rem .55rem;
     color: var(--bad);
 }
 
-.apps-pane .app-pub-also {
+.app-pub-also {
     margin: 0;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-pub-how {
+.app-pub-how {
     display: flex;
     flex-wrap: wrap;
     gap: .45rem;
 }
 
-.apps-pane .app-pub-how select {
+.app-pub-how select {
     flex: 1 1 10rem;
     width: auto;
     min-width: 0;
 }
 
 /* The wall an app is behind: the list, then its words under it */
-.apps-pane .app-wall-pick {
+.app-wall-pick {
     display: grid;
     gap: .25rem;
     min-width: 0;
 }
 
 /* An app's socket: where it is, then its file, each a line of its own */
-.apps-pane .app-socket-how {
+.app-socket-how {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: .45rem;
 }
 
-.apps-pane .app-settings-foot {
+.app-settings-foot {
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -11318,55 +11317,56 @@ section.apps-pane {
     margin-top: 1.2rem;
 }
 
-.apps-pane .app-settings-more {
-    margin-left: auto;
-}
-
 /* What Save ran into, on a line of its own under the buttons */
-.apps-pane .app-settings-note {
+.app-settings-note {
     flex: 1 1 100%;
     order: 3;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-settings-note:empty {
+.app-settings-note:empty {
     display: none;
 }
 
-/* The window's two tabs, under its title; on Data it is wider, for a variable and its value */
-.apps-pane .app-settings-tabs {
-    flex: none;
-    margin: .75rem 0 0;
+/* An app's page: its two tabs under its head, then the card of the one open, its fields no wider
+   than what is typed in them */
+.under-page > .app-settings-tabs {
+    margin: 0 0 -4px;
 }
 
-.apps-pane .app-settings.wide {
-    width: min(42rem, 100%);
+.app-settings-page {
+    padding: 4px 24px 20px;
+}
+
+.app-settings-page > .app-settings-body {
+    max-width: 44rem;
+    overflow: visible;
 }
 
 /* An app's Data tab: the buttons that add a row, then a card a row: what it is, the variable
    and its value, its buttons and what becomes of it; a long value wraps in its own place */
-.apps-pane .app-data-sketch-tag {
+.app-data-sketch-tag {
     font-size: .8rem;
 }
 
-.apps-pane .app-data-error {
+.app-data-error {
     margin: .5rem 0 0;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-data-adds {
+.app-data-adds {
     display: flex;
     flex-wrap: wrap;
     gap: .45rem;
     margin-top: .75rem;
 }
 
-.apps-pane .app-data-removed,
-.apps-pane .app-data-none {
+.app-data-removed,
+.app-data-none {
     margin: .75rem 0 0;
 }
 
-.apps-pane .app-data-list {
+.app-data-list {
     display: flex;
     flex-direction: column;
     gap: .6rem;
@@ -11375,7 +11375,7 @@ section.apps-pane {
     list-style: none;
 }
 
-.apps-pane .app-data-item {
+.app-data-item {
     display: grid;
     gap: .5rem;
     min-width: 0;
@@ -11384,9 +11384,9 @@ section.apps-pane {
     border-radius: 6px;
 }
 
-.apps-pane .app-data-what,
-.apps-pane .app-data-var,
-.apps-pane .app-data-acts {
+.app-data-what,
+.app-data-var,
+.app-data-acts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -11394,57 +11394,57 @@ section.apps-pane {
     min-width: 0;
 }
 
-.apps-pane .app-data-kind {
+.app-data-kind {
     font-weight: 600;
 }
 
-.apps-pane .app-data-what select {
+.app-data-what select {
     flex: 0 1 auto;
     width: auto;
     min-width: 0;
 }
 
-.apps-pane .app-data-path {
+.app-data-path {
     flex: 1 1 10rem;
     width: auto;
     min-width: 0;
 }
 
-.apps-pane .app-data-remove {
+.app-data-remove {
     margin-left: auto;
     padding: .1rem .55rem;
     color: var(--bad);
 }
 
-.apps-pane .app-data-env {
+.app-data-env {
     flex: 0 1 13rem;
     width: auto;
     min-width: 8rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.apps-pane .app-data-env.bad {
+.app-data-env.bad {
     border-color: var(--bad);
 }
 
 /* Beside its variable while it fits, else on a line of its own, broken only when longer than that */
-.apps-pane .app-data-value {
+.app-data-value {
     flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-data-acts button {
+.app-data-acts button {
     padding: .1rem .55rem;
 }
 
-.apps-pane .app-data-says {
+.app-data-says {
     flex: 1 1 12rem;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.apps-pane .app-data-says:empty {
+.app-data-says:empty {
     display: none;
 }
 
