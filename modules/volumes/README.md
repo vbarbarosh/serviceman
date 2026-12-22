@@ -2,8 +2,9 @@
 
 Encrypted volumes of a machine, for a web page: LUKS in a file on the machine's disk, opened at a
 folder of that machine. The page lists the volumes of several machines, with **Close** and
-**Grow** from a row, and **Delete** on a closed one. **New volume…** makes one with a passphrase a person types, kept nowhere,
-and **Open…** opens it again; Visual Agents makes and opens its own through the API, with keys
+**Grow** from a row, and **Delete** on a closed one; a click on a row opens the volume's own
+page. **New volume** is a form a step at a time, on a page of its own: its machine, its name and
+folder, its size and a passphrase a person types, kept nowhere. **Open…** opens it again; Visual Agents makes and opens its own through the API, with keys
 it holds.
 
 A stolen disk or snapshot shows one file of random bytes and its size. While a volume is open, its
@@ -94,9 +95,10 @@ The page half: the host serves `ui/` and maps it in its import map, then gives t
 
     import volumes from 'volumes/volumes.js';
 
-    <volumes :machines="[{name: 'phone', title: 'phone', base: '/api/v1/remotes/phone/volumes', offline: false, user: 'user'}]"/>
+    <volumes :machines="[{name: 'phone', title: 'phone', base: '/api/v1/remotes/phone/volumes', offline: false, user: 'user', tile: {…}}]"/>
 
-Its list is the page's `items_view.js`, given the volumes of every machine, which draws the
+`tile` is the machine as the page's `machine_tile.js` draws it, for the form to pick one from;
+one machine alone is not asked for, and needs none. Its list is the page's `items_view.js`, given the volumes of every machine, which draws the
 columns the manifest names, and the machine each is on beside them.
 
 ## In serviceman

@@ -1,14 +1,18 @@
 import items_view from '../../items_view.js';
+import machine_icons from '../../machine_icons.js';
+import page_under from '../../page_under.js';
+import under_page from '../../under_page.js';
+import volume_form from './volume_form.js';
 
 // The encrypted volumes of several machines in one list: each one's file, the folder it opens
-// at, open or closed, and how full. Close and Grow from its row, Open with a passphrase, Delete
-// on a closed one with Undo for a few seconds before the machine is asked; New volume makes one
-// with a passphrase a person types, kept nowhere. Visual Agents makes and opens its own with keys
-// it holds. A change shows at once, marked while the machine makes it. The
-// host page gives the API of each machine, the colours and its usual classes: card, form, grid,
-// icon-button, dt-head-act, dot, muted, bad, alert, primary, link; its list is the page's
-// items-view, drawn as the manifest's columns say, imported from the page beside it.
-const PASSPHRASE_MIN = 16;
+// at, open or closed, and how full. Close and Grow from its row or its own page, Open with a
+// passphrase, Delete on a closed one with Undo for a few seconds before the machine is asked;
+// New volume, a page of its own (volume_form), makes one with a passphrase a person types, kept
+// nowhere. Visual Agents makes and opens its own with keys it holds. A change shows at once,
+// marked while the machine makes it. The host page gives the API of each machine, the colours
+// and its usual classes: card, icon-button, dt-head-act, dot, muted, bad, primary, link; its
+// list is the page's items-view, drawn as the manifest's columns say, imported from the page
+// beside it.
 const UNDO_SECONDS = 10;
 // The machine each volume is on, beside the manifest's columns: the list is of several machines
 const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'On', fold: 2}];
@@ -24,45 +28,9 @@ const STATES = {
 const volumes = {
     template: `
 <section class="vol">
-    <form v-if="(new_model !== null)" class="form card vol-new" @submit.prevent="new_make">
-        <div class="grid">
-            <label for="vol-new-machine">Remote</label>
-            <div>
-                <select id="vol-new-machine" v-model="new_model.machine" :disabled="(machine_options.length === 0)">
-                    <option v-for="option of machine_options" :key="option.value" :value="option.value">{{ option.label }}</option>
-                </select>
-                <p v-if="(machine_options.length === 0)" class="muted">No machine can have volumes now; the lines under the list say why.</p>
-            </div>
-            <label for="vol-new-name">Name</label>
-            <div>
-                <input id="vol-new-name" v-model.trim="new_model.name" placeholder="notes" pattern="[a-z0-9]([a-z0-9]|-){0,39}" maxlength="40" spellcheck="false" autocomplete="off" required>
-                <p class="muted">Small letters, digits and <code>-</code>; the file is <code>/var/lib/serviceman/volumes/&lt;name&gt;.img</code>.</p>
-            </div>
-            <label for="vol-new-target">Folder</label>
-            <div>
-                <input id="vol-new-target" v-model.trim="new_model.target" :placeholder="new_target_of('notes')" spellcheck="false" autocomplete="off" required @input="new_model.target_typed = true">
-                <p class="muted">In {{ new_owner }}'s home, where it opens. Files already there are copied in, and the plain folder is kept beside it for you to delete.</p>
-            </div>
-            <label for="vol-new-size">Size</label>
-            <div>
-                <input id="vol-new-size" v-model.trim="new_model.size" class="short" placeholder="10G" spellcheck="false" autocomplete="off" required>
-                <p class="muted">At least 64M; it takes on the disk only what is written, and grows later.</p>
-            </div>
-            <label for="vol-new-passphrase">Passphrase</label>
-            <div>
-                <input id="vol-new-passphrase" v-model="new_model.passphrase" type="password" autocomplete="new-password" :minlength="passphrase_min" required>
-                <input id="vol-new-again" v-model="new_model.again" type="password" autocomplete="new-password" placeholder="again" aria-label="The passphrase again" required class="vol-again">
-                <p class="muted">At least {{ passphrase_min }} characters. It is kept nowhere: you type it at every Open, after every restart of the machine. Lost, the volume cannot be opened by anyone.</p>
-                <p v-if="((new_model.again !== '') && (new_model.again !== new_model.passphrase))" class="bad">The two differ.</p>
-            </div>
-        </div>
-        <p v-if="(key_safe_here === false)" class="alert">A passphrase travels only over https or from a page on this machine; open this page over https to make one.</p>
-        <p v-if="(new_said !== null)" class="bad vol-new-said">{{ new_said }}</p>
-        <div class="vol-new-acts">
-            <button type="submit" class="primary" :disabled="(new_ready === false)">Make the volume</button>
-            <button type="button" class="link" @click="new_cancel">Cancel</button>
-        </div>
-    </form>
+    <under-page :at="['volumes', 'new']" name="New volume">
+        <volume-form :machines="machines_new" :key_safe="key_safe_here" :from="((refused === null) ? null : refused.model)" :said="((refused === null) ? '' : refused.said)" @make="new_make" @cancel="new_cancel"/>
+    </under-page>
     <div v-for="entry of deleting" :key="entry.item.key" class="card vol-undo">
         <span v-if="(entry.phase === 'note')" class="vol-undo-text">{{ entry.text }}</span>
         <span v-else class="vol-undo-text">
@@ -73,14 +41,14 @@ const volumes = {
     </div>
     <!-- The kit's table card: its title and count, Refresh and New volume at its right end; with
          none yet, what one is and how to make the first -->
-    <items-view class="vol-table" title="Encrypted volumes" :items="items" module="volumes" item_key="key" :columns_added="MACHINE_COLUMN" :empty_busy="reading" :empty_icon="LOCK_ICON" empty_title="No encrypted volumes yet" :empty="(reading ? 'Asking the machines…' : 'LUKS in a file on one machine\\'s disk, opened at a folder of that machine: a stolen disk shows one file of random bytes. Visual Agents makes one on a machine the first time it needs it there; one made here opens with the passphrase you give it.')" actions_label="Change">
+    <items-view class="vol-table" title="Encrypted volumes" :items="items" module="volumes" item_key="key" :under="['volumes']" :name_of="(item => item.name)" :step="step_of" :opens="(item => (item.state !== 'making'))" state="state" :columns_added="MACHINE_COLUMN" :empty_busy="reading" :empty_icon="LOCK_ICON" empty_title="No encrypted volumes yet" :empty="(reading ? 'Asking the machines…' : 'LUKS in a file on one machine\\'s disk, opened at a folder of that machine: a stolen disk shows one file of random bytes. Visual Agents makes one on a machine the first time it needs it there; one made here opens with the passphrase you give it.')" actions_label="Change">
         <template #head_acts>
             <span class="vol-acts">
                 <button type="button" class="icon-button" title="Refresh" aria-label="Refresh" :disabled="reading" @click="read"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg></button>
-                <button type="button" class="link dt-head-act" :disabled="(new_model !== null)" @click="new_show"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New volume</button>
+                <button type="button" class="link dt-head-act" @click="click_new_volume"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New volume</button>
             </span>
         </template>
-        <template #empty_act><button type="button" class="primary" :disabled="(new_model !== null)" @click="new_show"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New volume</button></template>
+        <template #empty_act><button type="button" class="primary" @click="click_new_volume"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New volume</button></template>
         <template #cell-state="{item}">
             <span class="vol-state">
                 <span class="dot" :class="{running: (item.state === 'open'), failed: (item.state === 'missing')}"/>
@@ -142,10 +110,11 @@ const volumes = {
     </items-view>
 </section>
 `,
-    components: {'items-view': items_view},
+    components: {'items-view': items_view, 'under-page': under_page, 'volume-form': volume_form},
     props: {
-        // [{name, title, base, offline, user}]: each machine, the base of its volumes API and
-        // the user its agent runs as, who owns a volume made here
+        // [{name, title, base, offline, user, tile}]: each machine, the base of its volumes API,
+        // the user its agent runs as, who owns a volume made here, and how a form's tile draws
+        // it (machine_tile), where the page has more to say of it than its name
         machines: {type: Array, required: true},
     },
     data: function () {
@@ -159,38 +128,34 @@ const volumes = {
             pending: {},
             // A row's refusal: key → {error, users}
             said: {},
-            // Rows deleted, their row gone: {item, above, left, phase: waiting|sending|note, text}
+            // Rows deleted, their row gone, and what is said over the list of one that was, or
+            // could not be made: {item, above, left, phase: waiting|sending|note, text}
             deleting: [],
             grow_key: null,
             grow_size: '',
             open_key: null,
             open_passphrase: '',
-            // The New volume form while it is shown: {machine, name, target, target_typed, size, passphrase, again}
-            new_model: null,
-            new_said: null,
-            passphrase_min: PASSPHRASE_MIN,
+            // What New volume asked for and the machine refused, for its form to come back as it
+            // was: {model, said}
+            refused: null,
         };
     },
     computed: {
-        // The machines that answered for their volumes: one offline, with no root agent or
-        // without cryptsetup has a line under the list instead
-        machine_options: function () {
-            const away = this.notes.map(v => v.machine);
-            return this.machines.filter(v => (v.offline === false) && (away.includes(v.name) === false)).map(v => ({value: v.name, label: v.title || v.name}));
+        // Every machine as New volume asks about it: one offline, with no root agent or without
+        // cryptsetup says so, as its line under the list does
+        machines_new: function () {
+            return this.machines.map(function (machine) {
+                const note = this.notes.find(v => v.machine === machine.name);
+                const why = (note !== undefined) ? note.text : (machine.offline ? 'not connected' : '');
+                const tile = {value: machine.name, title: machine.name, icon: machine_icons.server, dot: '', lines: [], meter: null, away: false};
+                return Object.assign({}, machine, {why, tile: (machine.tile === undefined) ? tile : machine.tile});
+            }, this);
         },
-        new_machine: function () {
-            const name = (this.new_model === null) ? null : this.new_model.machine;
-            return this.machines.find(v => v.name === name) || null;
-        },
-        new_owner: function () {
-            return ((this.new_machine === null) || (this.new_machine.user === undefined)) ? 'its user' : this.new_machine.user;
-        },
-        new_ready: function () {
-            const model = this.new_model;
-            if ((model === null) || (this.new_machine === null) || (this.key_safe_here === false)) {
-                return false;
-            }
-            return (model.name !== '') && (model.target !== '') && (model.size !== '') && (model.passphrase.length >= PASSPHRASE_MIN) && (model.again === model.passphrase);
+        // Why the volume the address names cannot be shown: its machine did not answer
+        trouble: function () {
+            const step = (page_under.at[0] === 'volumes') ? page_under.at[1] : undefined;
+            const note = (step === undefined) ? undefined : this.notes.find(v => step.endsWith(`@${v.machine}`));
+            return (note === undefined) ? '' : `${note.title}: ${note.text}`;
         },
         // A key leaves this page only over https or to this machine's loopback, as the server
         // takes it
@@ -200,12 +165,8 @@ const volumes = {
         },
     },
     watch: {
-        // The folder follows the name and the machine until it is typed in
-        'new_model.name': function () {
-            this.new_target_follow();
-        },
-        'new_model.machine': function () {
-            this.new_target_follow();
+        trouble: function (text) {
+            page_under.trouble = text;
         },
         machines: function (now, before) {
             function names(list) {
@@ -266,33 +227,27 @@ const volumes = {
             this.open_passphrase = '';
             await this.ask(item, 'open', {key}, 'opening…');
         },
-        new_show: function () {
-            const first = this.machine_options[0];
-            this.new_model = {machine: (first === undefined) ? null : first.value, name: '', target: '', target_typed: false, size: '10G', passphrase: '', again: ''};
-            this.new_said = null;
+        // notes@vps1: two machines may each have one called notes
+        step_of: function (item) {
+            return `${item.name}@${item.machine}`;
+        },
+        click_new_volume: function () {
+            this.refused = null;
+            page_under.open(['volumes', 'new'], 'New volume');
         },
         new_cancel: function () {
-            this.new_model = null;
-            this.new_said = null;
-        },
-        new_target_follow: function () {
-            if ((this.new_model !== null) && (this.new_model.target_typed === false)) {
-                this.new_model.target = (this.new_model.name === '') ? '' : this.new_target_of(this.new_model.name);
-            }
-        },
-        new_target_of: function (name) {
-            const user = ((this.new_machine === null) || (this.new_machine.user === undefined)) ? 'you' : this.new_machine.user;
-            return (user === 'root') ? `/root/${name}` : `/home/${user}/${name}`;
+            this.refused = null;
+            page_under.leave();
         },
         // The row shows at once, marked while the machine makes it; a refusal brings the form
-        // back as it was, with what the machine said
-        new_make: async function () {
-            const model = this.new_model;
-            const machine = this.new_machine;
+        // back as it was, with what the machine said, unless another page was opened since: then
+        // it is said over the list
+        new_make: async function (model) {
+            const machine = this.machines.find(v => v.name === model.machine);
             // A key of its own: a name taken already must not clash with the row it would replace
             const item = Object.assign(this.item_of(machine, {name: model.name, owner: machine.user, target: model.target, state: 'making', size: null, on_disk: null, used: null, free: null}), {key: `${machine.name}/${model.name} new`});
-            this.new_model = null;
-            this.new_said = null;
+            this.refused = null;
+            page_under.leave();
             this.items.unshift(item);
             this.pending[item.key] = 'making…';
             try {
@@ -309,15 +264,26 @@ const volumes = {
             }
             catch (error) {
                 this.items = this.items.filter(v => v.key !== item.key);
-                this.new_model = model;
-                this.new_said = error.message;
+                if (this.$el.isConnected === false) {
+                    return;
+                }
+                if (page_under.at.length > 0) {
+                    this.deleting.push({item, above: [], left: 0, phase: 'note', text: `${model.name} was not made on ${item.machine_title}: ${error.message}`});
+                    return;
+                }
+                this.refused = {model, said: error.message};
+                page_under.open(['volumes', 'new'], 'New volume');
             }
             finally {
                 delete this.pending[item.key];
             }
         },
-        // The row goes at once; the machine is asked once the Undo has had its seconds
+        // The row goes at once, and its page back to the list; the machine is asked once the Undo
+        // has had its seconds
         delete_start: function (item) {
+            if (page_under.holds(['volumes', this.step_of(item)])) {
+                page_under.leave();
+            }
             const at = this.items.findIndex(v => v.key === item.key);
             // The rows above it, nearest last: it comes back under the nearest one still there
             const above = this.items.slice(0, at).map(v => v.key);
@@ -439,6 +405,7 @@ const volumes = {
         window.removeEventListener('pagehide', this.delete_flush);
         clearInterval(this.delete_timer);
         this.delete_flush();
+        page_under.trouble = '';
     },
 };
 

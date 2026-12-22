@@ -1,5 +1,6 @@
 import CATEGORIES from './categories.js';
 import data_table from './data_table.js';
+import machine_tiles from './machine_tiles.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import volumes from 'volumes/volumes.js';
@@ -18,7 +19,7 @@ const volumes_pane = {
             <p>Folders that survive a restart. A folder lives on one machine, so the service that keeps it runs there only. A service's own settings are where a path is added.</p>
         </template>
     </page-head>
-    <data-table :columns="columns" :rows="rows" :row_key="row_key" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added.">
+    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a folder, a service or a machine" aria-label="Find a folder by its path, its service or its machine" spellcheck="false">
             <span class="dt-chips">
@@ -52,6 +53,7 @@ const volumes_pane = {
             FOLDER_ICON,
             STORAGE_ICON: CATEGORIES.find(v => v.key === 'storage').icon,
             volumes: [],
+            known: false,
             filter: '',
         };
     },
@@ -87,12 +89,13 @@ const volumes_pane = {
         // The machines whose encrypted volumes the list shows: the one the chips chose, or all
         volume_machines: function () {
             const out = [];
+            const tiles = machine_tiles(this.state, true);
             for (const remote of this.state.remotes) {
                 if ((this.show !== '') && (remote.name !== this.show)) {
                     continue;
                 }
                 const machine = remote.machine || {};
-                out.push({name: remote.name, title: remote.title || remote.name, base: `/api/v1/remotes/${encodeURIComponent(remote.name)}/volumes`, offline: (remote.phase !== 'online'), user: machine.user});
+                out.push({name: remote.name, title: remote.title || remote.name, base: `/api/v1/remotes/${encodeURIComponent(remote.name)}/volumes`, offline: (remote.phase !== 'online'), user: machine.user, tile: tiles.find(v => v.value === remote.name)});
             }
             return out;
         },
@@ -138,6 +141,7 @@ const volumes_pane = {
             catch {
                 this.volumes = [];
             }
+            this.known = true;
         },
     },
     created: function () {

@@ -34,7 +34,7 @@
     align-items: center;
 }
 
-.vol .dot {
+.vol-state .dot {
     display: inline-block;
 }
 
@@ -44,7 +44,7 @@
 }
 
 /* A row's form or refusal, under it, across the table: it wraps in the table's width and never
-   widens it */
+   widens it. On the volume's page they stand under its head */
 .vol-table .dt-below td > * {
     contain: inline-size;
 }
@@ -84,45 +84,6 @@
 
 .vol-users code {
     margin-right: .45rem;
-}
-
-/* New volume: the host's form grid, in a card above the list */
-.vol-new {
-    display: flex;
-    flex-direction: column;
-    gap: .8rem;
-    padding: 1rem 1.1rem;
-}
-
-.vol-new p {
-    margin: .3rem 0 0;
-    overflow-wrap: anywhere;
-}
-
-.vol-new .vol-again {
-    margin-top: .4rem;
-}
-
-.vol-new-said {
-    overflow-wrap: anywhere;
-}
-
-.vol-new-acts {
-    display: flex;
-    gap: .6rem;
-    align-items: center;
-}
-
-/* On a phone each label goes above its field */
-@media (max-width: 560px) {
-    .vol-new .grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: .3rem;
-    }
-
-    .vol-new .grid > label {
-        padding-top: .5rem;
-    }
 }
 
 /* A deleted row's line above the list: Undo while it waits, then what was kept */

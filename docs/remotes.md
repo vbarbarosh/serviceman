@@ -790,10 +790,12 @@ column says why. `GET /api/v1/remotes/<name>/vulnerabilities` is the tab as JSON
 An encrypted volume is one file on one machine's disk, LUKS with ext4 inside, opened at a folder
 of that machine: a stolen disk or snapshot shows random bytes and a size. The **Storage** page
 lists every machine's volumes under its folders: the folder, open or closed, how full, and what
-the file takes on the disk. **Close** and **Grow** are in a volume's row; a close that something
-still holds says what holds it, a process or a container, and closes nothing; a systemd
-service's sandbox, which only sees the mount, holds nothing. **New volume…** makes one with a
-passphrase you type, kept nowhere, and **Open…** in its row opens it again: you type it after
+the file takes on the disk. **Close** and **Grow** are in a volume's row and on its own page; a
+close that something still holds says what holds it, a process or a container, and closes
+nothing; a systemd service's sandbox, which only sees the mount, holds nothing. **New volume**
+makes one step by step: **Where it is kept**, its machine; **Name**, and the folder it opens at;
+**Size and passphrase**, one you type, kept nowhere; **Check**. **Open…** in its row opens it
+again: you type it after
 every reboot, and a lost one opens it never. A typed passphrase is hashed with argon2id at the
 cost cryptsetup measures on the machine. Visual Agents makes and opens its own through the API,
 with keys it holds. The work is the machine's root half's, and a key travels only over TLS, a
