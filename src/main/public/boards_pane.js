@@ -1,13 +1,15 @@
 import CATEGORIES from './categories.js';
+import board_page from './board_page.js';
+import board_palette from './board_palette.js';
+import board_tile from './board_tile.js';
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import name_cell from './name_cell.js';
-import name_hue from './name_hue.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
 import remote_dot from './remote_dot.js';
 import state_pill from './state_pill.js';
 
-const RE_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const PORT_DEFAULT = 3000;
 // How many app names a board's row gives before "and N more"
 const NAMED_MAX = 3;
@@ -16,9 +18,10 @@ const NAMED_MAX = 3;
 // a cell in the palette; dragged onto a board it is on it, dragged within it moves, dragged back
 // to the palette (or its ×) it comes off. The dragging is the pointer's, a mouse or a finger,
 // never the browser's own drag: the page stops that one everywhere (serviceman.js), since
-// Chrome on Wayland can hold it, and every click with it. A machine picked under a board publishes it there:
-// that machine's agent answers it on 127.0.0.1 alone, the board at its name under .localhost
-// and each app on it at its own. Each change is saved at once, the whole list written back
+// Chrome on Wayland can hold it, and every click with it. A board's own page has its apps to
+// arrange, its machines and its name (board_page). A machine picked there publishes it: that
+// machine's agent answers it on 127.0.0.1 alone, the board at its name under .localhost and
+// each app on it at its own. Each change is saved at once, the whole list written back
 // (PUT /api/v1/boards); the page shows it before the answer, and takes it back with the reason
 // when serviceman refuses it.
 export default {
@@ -29,24 +32,13 @@ export default {
             <button type="button" class="primary" :disabled="busy" @click="board_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New board</button>
         </template>
         <template #how>
-            <p>A page of apps you put together, published on a machine: there its agent answers it on 127.0.0.1 and nowhere else, at the board's name under .localhost, and each app on it at its own, straight to where the app runs. Drag an app from the palette onto a board's row; a click on the row opens the board's window, where its apps are moved and taken off, its machines picked and its name changed.</p>
+            <p>A page of apps you put together, published on a machine: there its agent answers it on 127.0.0.1 and nowhere else, at the board's name under .localhost, and each app on it at its own, straight to where the app runs. Drag an app from the palette onto a board's row; a click on the row opens the board's page, where its apps are moved and taken off, its machines picked and its name changed.</p>
         </template>
     </page-head>
     <p v-if="(note !== '')" class="boards-note" :class="{bad: bad}" role="status">{{ note }}</p>
     <div class="boards-layout">
-        <aside class="boards-palette" :class="{over: (over !== null) && (over.board === null)}" aria-label="Every app" data-palette="1">
-            <h2>Every app <span class="muted">{{ apps.length }}</span></h2>
-            <input v-model="query" type="search" placeholder="find an app" spellcheck="false" aria-label="Find an app in the palette">
-            <ul class="board-cells palette-cells">
-                <li v-for="item of palette" :key="item.name" class="board-cell" :class="{lifted: (dragged !== null) && (dragged.board === null) && (dragged.name === item.name)}" :title="(item.title + ' · ' + item.name)" @pointerdown="press($event, null, item.name)">
-                    <span class="board-tile" :style="{'--hue': hue_of(item.name)}">{{ letter_of(item) }}</span>
-                    <span class="board-cell-name">{{ item.title }}</span>
-                </li>
-            </ul>
-            <p v-if="(palette.length === 0)" class="muted">{{ (apps.length === 0 ? 'No app yet: one dropped on Apps lands here.' : 'No app has that in its name.') }}</p>
-            <p v-else class="muted boards-palette-says">Drag an app onto a board's row; its window arranges them.</p>
-        </aside>
-        <data-table class="boards-table" :columns="columns" :rows="rows" row_key="name" :row_class="row_class_of" :marks="true" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
+        <board-palette :apps="apps" :lifted="(((dragged !== null) && (dragged.board === null)) ? dragged.name : null)" :over="((over !== null) && (over.board === null))" says="Drag an app onto a board's row; the board's page arranges them." @press="(event, name) => press(event, null, name)"/>
+        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" :page_facts="false" :note="note" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
             <template #tools>
                 <input v-model.trim="filter" type="search" placeholder="Find a board" aria-label="Find a board by its name or an app on it" spellcheck="false">
                 <span class="dt-chips">
@@ -58,69 +50,39 @@ export default {
                 </span>
             </template>
             <template #empty_act><button type="button" class="primary" :disabled="busy" @click="board_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New board</button></template>
-            <template #cell="{row, column, more}">
+            <template #cell="{row, column}">
                 <span v-if="(column.key === 'name')" class="board-row-mark" :data-board="row.name" :data-index="row.board.apps.length"><name-cell :icon="BOARDS_ICON" :name="row.name" :line="row.line" :tone="row.tone"/></span>
                 <template v-else-if="(column.key === 'apps')">{{ row.apps_said }}</template>
                 <span v-else-if="(column.key === 'machines')" :class="{muted: (row.board.machines.length === 0)}">{{ (row.board.machines.length === 0) ? '—' : row.board.machines.join(', ') }}</span>
                 <span v-else-if="(column.key === 'address')" :class="(row.board.machines.length === 0) ? 'muted' : 'dt-address'" :title="row.address_title">{{ (row.board.machines.length === 0) ? '—' : (row.name + '.localhost') }}</span>
                 <state-pill v-else-if="(column.key === 'state')" :tone="row.pill.tone" :text="row.pill.text"/>
             </template>
-            <!-- A board's own window: its apps arranged, its machines, its name -->
-            <template #details="{row}">
-                <dt>Its apps</dt>
-                <dd>
-                    <ul class="board-cells board-drop" :class="{over: (over !== null) && (over.board === row.name) && (over.index === row.board.apps.length), empty: (row.board.apps.length === 0)}" :aria-label="('The apps on ' + row.name)" :data-board="row.name" :data-index="row.board.apps.length">
-                        <li v-for="(name, index) of row.board.apps" :key="name" class="board-cell" :class="{over: (over !== null) && (over.board === row.name) && (over.index === index), lifted: (dragged !== null) && (dragged.board === row.name) && (dragged.name === name)}" :title="(title_of(name) + ' · ' + label_of(name) + '.localhost')" :data-board="row.name" :data-index="index" @pointerdown="press($event, row.board, name)">
-                            <span class="board-tile" :style="{'--hue': hue_of(name)}">{{ letter_of(app_of(name)) }}</span>
-                            <span class="board-cell-name">{{ title_of(name) }}</span>
-                            <button type="button" class="board-cell-off" :title="('Take ' + title_of(name) + ' off ' + row.name)" :aria-label="('Take ' + title_of(name) + ' off ' + row.name)" @click="app_off(row.board, name)">×</button>
-                        </li>
-                        <li v-if="(row.board.apps.length === 0)" class="board-drop-hint">Drag an app onto its row in the table</li>
-                    </ul>
-                    <p class="muted board-window-says">Drag one to move it; × takes it off.</p>
-                </dd>
-                <dt>Published on</dt>
-                <dd>
-                    <span class="board-machines">
-                        <button v-for="machine of machines" :key="machine.name" type="button" class="board-machine" :class="{on: row.board.machines.includes(machine.name)}" :aria-pressed="row.board.machines.includes(machine.name)" :title="machine_title(row.board, machine)" @click="machine_toggle(row.board, machine.name)"><span class="dot" :class="machine.phase"></span>{{ machine.name }}</button>
-                        <span v-if="(machines.length === 0)" class="muted">no machine yet: one joins on Remotes</span>
-                    </span>
-                    <p class="muted board-window-says">{{ (row.board.machines.length === 0) ? 'On no machine yet: click one.' : ('On ' + row.board.machines.join(', ') + ', open http://' + row.name + '.localhost:' + row.board.port + '/ there; nowhere else answers it.') }}</p>
-                </dd>
-                <dt>Name</dt>
-                <dd>
-                    <input v-if="(naming === row.name)" ref="name_box" v-model.trim="name_typed" class="board-name-box" spellcheck="false" aria-label="The board's name under .localhost" @keyup.enter="rename_end(row.board)" @keyup.esc="naming = null" @blur="rename_end(row.board)">
-                    <button v-else type="button" class="board-name" :title="('Rename ' + row.name + ': its name under .localhost')" @click="rename_start(row.board)">{{ row.name }}<span class="muted">.localhost:{{ row.board.port }}</span></button>
-                    <span v-if="(naming === row.name) && (name_problem !== null)" class="bad board-name-why">{{ name_problem }}</span>
-                </dd>
+            <template #page="{row}">
+                <board-page :key="row.name" :board="row.board" :boards="boards" :apps="apps" :machines="machines" :dragged="dragged" :over="over" :busy="busy" @app_off="app_off(row.board, $event)" @machine_toggle="machine_toggle(row.board, $event)" @press="press" @rename="rename(row.board, $event)"/>
             </template>
             <template #actions="{row, ask}">
                 <button type="button" class="danger" :disabled="busy" @click="ask(('Take ' + row.name + ' away, from every machine it is on?'), 'Remove it', () => board_remove(row.board))">Remove…</button>
             </template>
         </data-table>
     </div>
-    <div v-if="(dragged !== null)" class="board-ghost" :style="{left: (ghost.x + 'px'), top: (ghost.y + 'px'), '--hue': hue_of(dragged.name)}" aria-hidden="true"><span class="board-tile">{{ letter_of(app_of(dragged.name)) }}</span><span>{{ title_of(dragged.name) }}</span></div>
+    <div v-if="(dragged !== null)" class="board-ghost" :style="{left: (ghost.x + 'px'), top: (ghost.y + 'px')}" aria-hidden="true"><board-tile :app="app_of(dragged.name)"/><span>{{ title_of(dragged.name) }}</span></div>
 </section>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
+    components: {'board-page': board_page, 'board-palette': board_palette, 'board-tile': board_tile, 'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
     emits: ['saved'],
     props: {
         state: {type: Object, required: true},
     },
     data: function () {
         // filter, show: the find box over the table and the chip picked
-        return {BOARDS_ICON: CATEGORIES.find(v => v.key === 'boards').icon, boards: copy_of(this.state.boards), busy: false, note: '', bad: false, query: '', pressed: null, dragged: null, ghost: {x: 0, y: 0}, over: null, naming: null, name_typed: '', filter: '', show: 'all'};
+        return {BOARDS_ICON: CATEGORIES.find(v => v.key === 'boards').icon, boards: copy_of(this.state.boards), busy: false, note: '', bad: false, pressed: null, dragged: null, ghost: {x: 0, y: 0}, over: null, filter: '', show: 'all'};
     },
     computed: {
         apps: function () {
             return this.state.services.map(v => ({name: v.name, title: v.title || v.name})).sort((a, b) => a.title.localeCompare(b.title));
         },
-        palette: function () {
-            const words = this.query.trim().toLowerCase();
-            return (words === '') ? this.apps : this.apps.filter(v => v.title.toLowerCase().includes(words) || v.name.toLowerCase().includes(words));
-        },
         machines: function () {
-            return this.state.remotes.map(v => ({name: v.name, title: v.title, phase: remote_dot(v)}));
+            return this.state.remotes.map(v => ({name: v.name, phase: remote_dot(v)}));
         },
         // The table's columns, as drawn: the board, how many apps, where, its address, its state
         columns: function () {
@@ -161,17 +123,6 @@ export default {
             }
             return out;
         },
-        // What is wrong with the name being typed, or null
-        name_problem: function () {
-            const name = this.name_typed;
-            if (RE_NAME.test(name) === false) {
-                return 'lowercase letters, digits and hyphens';
-            }
-            if (this.boards.some(v => (v.name === name) && (v.name !== this.naming))) {
-                return 'another board has it';
-            }
-            return null;
-        },
     },
     beforeUnmount: function () {
         this.drag_cancel();
@@ -180,7 +131,7 @@ export default {
         // What serviceman has, once it has it: a change made elsewhere shows here too, unless a
         // drag or a save of this page is under way
         'state.boards': function (value) {
-            if ((this.busy === false) && (this.dragged === null) && (this.naming === null)) {
+            if ((this.busy === false) && (this.dragged === null)) {
                 this.boards = copy_of(value);
             }
         },
@@ -227,18 +178,18 @@ export default {
         label_of: function (name) {
             return name.replace(/_/g, '-');
         },
-        letter_of: function (item) {
-            return Array.from(item.title || item.name)[0].toUpperCase();
-        },
-        hue_of: name_hue,
-        machine_title: function (board, machine) {
-            const on = board.machines.includes(machine.name);
-            return on ? `Published on ${machine.name}: click to take it off` : `Publish ${board.name} on ${machine.name}: its agent answers it on 127.0.0.1:${board.port}`;
-        },
-        // A change shown at once and saved: taken back with the reason if serviceman refuses it
+        // A change shown at once and saved: taken back with the reason if serviceman refuses it.
+        // Answers with whether it was saved
         save: async function (next, done_words) {
             const before = this.boards;
             this.boards = next;
+            const is_saved = await this.write(next, done_words);
+            if (is_saved === false) {
+                this.boards = before;
+            }
+            return is_saved;
+        },
+        write: async function (next, done_words) {
             this.busy = true;
             this.note = 'Saving…';
             this.bad = false;
@@ -246,56 +197,47 @@ export default {
                 const answer = await fetch('/api/v1/boards', {method: 'PUT', body: JSON.stringify({boards: next.map(written_of)})});
                 if (answer.ok === false) {
                     const said = await answer.json().catch(() => ({error: `serviceman answered ${answer.status}`}));
-                    this.boards = before;
                     this.note = `Not saved: ${said.error}`;
                     this.bad = true;
-                    return;
+                    return false;
                 }
                 this.note = done_words;
                 this.$emit('saved');
+                return true;
             }
             catch {
-                this.boards = before;
                 this.note = 'Not saved: the answer never came back';
                 this.bad = true;
+                return false;
             }
             finally {
                 this.busy = false;
             }
         },
-        board_add: function () {
+        // A new board, empty: its page opens, where its apps are dragged onto it
+        board_add: async function () {
             const taken = new Set(this.boards.map(v => v.name).concat(this.apps.map(v => this.label_of(v.name))));
             let name = 'apps';
             for (let n = 2; taken.has(name); n++) {
                 name = `apps-${n}`;
             }
-            this.save(this.boards.concat([{name, machines: [], apps: [], port: PORT_DEFAULT}]), `${name} made: drag apps onto it, and pick its machine`);
+            page_under.open([name], name);
+            const is_made = await this.save(this.boards.concat([{name, machines: [], apps: [], port: PORT_DEFAULT}]), `${name} made: drag apps onto it, and pick its machine`);
+            if ((is_made === false) && page_under.is_open([name])) {
+                page_under.leave();
+            }
         },
+        // By its name: the boards are read anew each second, while the question is thought over
         board_remove: function (board) {
-            this.save(this.boards.filter(v => v !== board), `${board.name} taken away`);
+            this.save(this.boards.filter(v => v.name !== board.name), `${board.name} taken away`);
         },
-        rename_start: function (board) {
-            this.naming = board.name;
-            this.name_typed = board.name;
-            const self = this;
-            this.$nextTick(function () {
-                const box = Array.isArray(self.$refs.name_box) ? self.$refs.name_box[0] : self.$refs.name_box;
-                if (box !== undefined) {
-                    box.select();
-                }
-            });
-        },
-        rename_end: function (board) {
-            if (this.naming !== board.name) {
-                return;
+        // Written before it is shown: its page goes on at its new address once it has the name
+        rename: async function (board, name) {
+            const next = this.boards.map(v => (v === board) ? Object.assign({}, v, {name}) : v);
+            if (await this.write(next, `${board.name} is ${name} now`)) {
+                page_under.rename(name);
+                this.boards = next;
             }
-            const name = this.name_typed;
-            if ((name === board.name) || (this.name_problem !== null)) {
-                this.naming = null;
-                return;
-            }
-            this.naming = null;
-            this.save(this.boards.map(v => (v === board) ? Object.assign({}, v, {name}) : v), `${board.name} is ${name} now`);
         },
         machine_toggle: function (board, name) {
             const on = board.machines.includes(name);

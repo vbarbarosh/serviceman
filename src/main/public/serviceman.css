@@ -11728,29 +11728,28 @@ section.apps-pane {
     opacity: 1;
 }
 
-.boards-pane .board-name {
-    overflow: hidden;
+/* A board's own page: its parts one under the other, beside every app */
+.boards-pane .board-parts {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.under-page > .boards-pane > .boards-layout {
+    margin-top: 0;
+}
+
+.boards-pane .board-rename {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.boards-pane .board-rename input {
+    width: 16rem;
     max-width: 100%;
-    padding: .2rem .4rem;
-    border-color: transparent;
-    background: none;
-    font-size: 1.1rem;
-    font-weight: 700;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.boards-pane .board-name:hover {
-    border-color: var(--line);
-}
-
-.boards-pane .board-name .muted {
-    font-weight: 400;
-}
-
-.boards-pane .board-name-box {
-    min-width: 12rem;
-    font-size: 1.05rem;
 }
 
 /* A board's apps; with none yet, a place to drop the first, dashed */
@@ -11786,8 +11785,8 @@ section.apps-pane {
     align-items: center;
 }
 
-/* A board's window: what it says under its apps and its machines */
-.boards-pane .board-window-says {
+/* What a board's page says under its apps and its machines */
+.boards-pane .board-says {
     margin: .5rem 0 0;
     font-size: 13.5px;
     overflow-wrap: anywhere;
