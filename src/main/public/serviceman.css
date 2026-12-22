@@ -102,6 +102,17 @@
     accent-color: var(--accent);
 }
 
+/* A page's side margin: the bars on top, a page's head and every card under it start on one line */
+:root {
+    --page-x: 24px;
+}
+
+@media (max-width: 600px) {
+    :root {
+        --page-x: 12px;
+    }
+}
+
 * {
     box-sizing: border-box;
 }
@@ -140,7 +151,7 @@ body:has(#trouble) #app {
     display: flex;
     gap: .75rem;
     align-items: center;
-    padding: .5rem 1rem;
+    padding: .5rem var(--page-x);
     background: var(--bad);
     color: #fff;
     font-size: .9rem;
@@ -163,7 +174,7 @@ header {
     gap: .75rem;
     align-items: center;
     min-width: 0;
-    padding: .6rem 1rem;
+    padding: .6rem var(--page-x);
     border-bottom: 1px solid var(--line);
     background: var(--bar);
 }
@@ -224,7 +235,7 @@ main > section {
     gap: .25rem .45rem;
     align-items: center;
     min-width: 0;
-    padding: .55rem 1.25rem;
+    padding: .55rem var(--page-x);
     border-bottom: 1px solid var(--line);
     background: var(--bar);
 }
@@ -301,7 +312,7 @@ main > section {
    as its content grows past the window or shrinks back, and no line breaks in another place */
 article {
     overflow: auto;
-    padding: 28px 32px 48px;
+    padding: 24px var(--page-x) 32px;
     scrollbar-gutter: stable;
 }
 
@@ -1558,6 +1569,30 @@ main > section:has(> #page:not(.fills)) {
     overflow: visible;
 }
 
+/* A page that stays still keeps that scrollbar's room too, and the pane in it needs none of its
+   own: a machine's head is as wide on every tab, and the pane under it as wide as its head */
+#page.fills,
+#editor {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+
+#page.fills > #detail {
+    padding-bottom: 24px;
+    scrollbar-gutter: auto;
+}
+
+/* A database's data scrolls as one with its head too */
+main > section:has(> .db-browse) {
+    display: block;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.db-browse > article {
+    overflow: visible;
+}
+
 /* A form's Save sticks to the window's foot: the page that scrolls has no padding of its own for
    the bar to sink into, as a pane's has */
 #page:not(.fills) .form .actions {
@@ -1593,6 +1628,7 @@ main > section:has(> #page > #detail.fm) {
 
     #page.fills {
         display: flow-root;
+        overflow: visible;
     }
 
     #page.fills > #detail {
@@ -1627,7 +1663,7 @@ main > section:has(> #page > #detail.fm) {
     align-items: center;
     min-width: 0;
     min-height: 52px;
-    padding: 0 20px 0 24px;
+    padding: 0 var(--page-x);
     border-bottom: 1px solid var(--line);
     background: var(--bar);
     box-shadow: var(--shadow-pop);
@@ -1807,7 +1843,7 @@ main > section:has(> #page > #detail.fm) {
 .item-card {
     container: item-card / inline-size;
     min-width: 0;
-    margin: 28px 32px 0;
+    margin: 24px var(--page-x) 0;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
@@ -2260,7 +2296,7 @@ main > section:has(> #page > #detail.fm) {
     display: flex;
     gap: 14px;
     align-items: center;
-    margin: 18px 32px 0;
+    margin: 18px var(--page-x) 0;
     padding: 14px 18px 14px 21px;
     border: 1px solid var(--bad-edge);
     border-radius: 0;
@@ -2308,7 +2344,7 @@ main > section:has(> #page > #detail.fm) {
 
 @media (max-width: 600px) {
     .item-card {
-        margin: 16px 12px 0;
+        margin-top: 16px;
     }
 
     .item-top {
@@ -2387,7 +2423,7 @@ main > section:has(> #page > #detail.fm) {
 
     .item-note {
         flex-wrap: wrap;
-        margin: 12px 12px 0;
+        margin-top: 12px;
     }
 
     .item-note > button {
@@ -2432,7 +2468,7 @@ main > section:has(> #page > #detail.fm) {
     gap: 14px;
     align-items: flex-start;
     min-width: 0;
-    margin: 16px 32px 0;
+    margin: 16px var(--page-x) 0;
     padding: 16px 18px 16px 21px;
     border-radius: 0;
 }
@@ -2532,7 +2568,7 @@ main > section:has(> #page > #detail.fm) {
 @media (max-width: 600px) {
     .card.svc-note {
         flex-wrap: wrap;
-        margin: 12px 12px 0;
+        margin-top: 12px;
         padding: 14px 14px 14px 17px;
     }
 
@@ -2908,18 +2944,12 @@ article.service-logs {
 
 /* A program's Files: the line over them takes the row the pane would, and the pane the last */
 .svc-files-lead {
-    margin: 16px 32px 0;
+    margin: 16px var(--page-x) 0;
     font-size: 14px;
 }
 
 #page > .svc-files-lead ~ #detail {
     grid-row: -2;
-}
-
-@media (max-width: 600px) {
-    .svc-files-lead {
-        margin: 12px 12px 0;
-    }
 }
 
 .service-logs > .lines-card {
@@ -3308,12 +3338,12 @@ pre.line-body.stderr {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 0;
-    padding: 28px 32px 32px;
+    padding: 24px var(--page-x);
 }
 
 @media (max-width: 600px) {
     #editor {
-        padding: 16px 12px 16px;
+        padding: 16px var(--page-x);
     }
 }
 
@@ -4461,7 +4491,7 @@ button.link.page-head-how {
 
 @media (max-width: 600px) {
     article {
-        padding: 16px 12px 32px;
+        padding-top: 16px;
     }
 
     .page-head {
@@ -5656,17 +5686,10 @@ button.link.page-head-how {
 @media (max-width: 600px) {
     .step-frame {
         width: auto;
-        margin: -16px -12px 0;
+        margin: -16px calc(-1*var(--page-x)) 0;
         border-right: 0;
         border-left: 0;
         border-radius: 0;
-    }
-
-    /* A list's page keeps 16 px each side on a phone */
-    article.list > .step-frame,
-    article.list > * > .step-frame {
-        margin-right: -16px;
-        margin-left: -16px;
     }
 
     .sf-head {
@@ -7189,12 +7212,8 @@ button.palette-hit.on {
     font-size: .85rem;
 }
 
-/* A phone: the crumbs keep their gutter, and the find box keeps its icon */
+/* A phone: the find box keeps its icon */
 @media (max-width: 40rem) {
-    .crumbs-bar {
-        padding: .5rem 1rem;
-    }
-
     /* Home, its icon alone in a square, so the trail keeps one line */
     .crumb-home {
         justify-content: center;
@@ -7226,10 +7245,6 @@ button.palette-hit.on {
     #find kbd,
     #summary {
         display: none;
-    }
-
-    article.list {
-        padding: 1rem;
     }
 
     .list-tools input {
@@ -8818,7 +8833,7 @@ button.icon-button:hover {
     gap: .6rem;
     align-items: center;
     min-width: 0;
-    padding: .45rem 1rem;
+    padding: .45rem var(--page-x);
     text-align: left;
 }
 
@@ -8877,7 +8892,7 @@ button.icon-button:hover {
     #problems-bar .problems-link {
         order: 1;
         flex-basis: 100%;
-        padding: .45rem 1rem;
+        padding: .45rem var(--page-x);
         border-top: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
         border-left: 0;
     }

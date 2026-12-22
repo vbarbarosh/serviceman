@@ -40,7 +40,7 @@ const database_browse = {
             </div>
         </div>
     </div>
-    <div v-if="(refusal !== '')" class="card" role="status"><p class="card-body muted">{{ refusal }}</p></div>
+    <article v-if="(refusal !== '')"><div class="card card-body muted" role="status">{{ refusal }}</div></article>
     <data-browser v-else-if="(server !== null)" :base="base" :offline="offline" :collection="(place.collection || '')" :engine="server.engine" @collection="collection_keep"/>
 </div>
 `,
