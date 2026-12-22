@@ -417,7 +417,8 @@ History's hour with them: serviceman reads every machine online, its ten minutes
 every half minute itself, its uptime with them, whether a page has it open or not, and keeps the
 last answer for each. Its **Overview** tab
 shows what no other tab of its page shows: its history, a card for the
-machine (its temperature and battery among them), and its raw state folded away at the end; a
+machine (how long it is up, its temperature and its battery among them, while it is online), and
+its raw state folded away at the end; a
 machine that has not dialled in yet has a line saying so there, and its raw state. What has a tab
 of its own is not said there again: the services on it are its **Services** tab, its agent (its
 version, its link and **Test the link**, its node, the user it runs as, its root half) and its

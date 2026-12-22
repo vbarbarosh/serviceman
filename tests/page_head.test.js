@@ -141,7 +141,7 @@ test('a machine\'s Overview has no table of its services, nor a card one of its 
     for (const title of ['Agent', 'Updates', 'Logs']) {
         assert.doesNotMatch(overview.template, new RegExp(`<overview-card [^>]*title="${title}"`), `no ${title} card: a tab has it`);
     }
-    assert.match(overview.template, /<overview-card icon="monitor" title="Machine">/, 'the machine\'s own card stays');
+    assert.match(overview.template, /<overview-card v-if="\(view\.machine !== null\)" icon="monitor" title="Machine">/, 'the machine\'s own card stays');
     const card = (await import(path.join(PUBLIC, 'overview_card.js'))).default;
     assert.deepStrictEqual(card.props, ['icon', 'title'], 'a card leads to no tab: the tab is the place');
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');

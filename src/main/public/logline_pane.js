@@ -70,16 +70,22 @@ const logline_pane = {
         </div>
         <div class="card-body ll-where">
             <template v-if="(editing === false && logline !== null)">
-                <dl>
-                    <dt>Endpoint</dt>
-                    <dd><code>{{ logline.endpoint }}</code></dd>
-                    <dt>Admin token</dt>
-                    <dd>
-                        <span v-if="logline.admin_kept">kept in the Secrets library as <code>{{ logline.admin }}</code></span>
-                        <span v-else class="bad">not kept — remotes cannot be given tokens until it is</span>
-                    </dd>
-                    <dt>Viewer</dt>
-                    <dd><code v-if="(logline.ui !== null)">{{ logline.ui }}</code><span v-else class="muted">serviceman's own, at <code>{{ logline.viewer }}</code> of this page</span></dd>
+                <dl class="facts">
+                    <div>
+                        <dt>Endpoint</dt>
+                        <dd><code>{{ logline.endpoint }}</code></dd>
+                    </div>
+                    <div>
+                        <dt>Admin token</dt>
+                        <dd>
+                            <span v-if="logline.admin_kept">kept in the Secrets library as <code>{{ logline.admin }}</code></span>
+                            <span v-else class="bad">not kept — remotes cannot be given tokens until it is</span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Viewer</dt>
+                        <dd><code v-if="(logline.ui !== null)">{{ logline.ui }}</code><span v-else class="muted">serviceman's own, at <code>{{ logline.viewer }}</code> of this page</span></dd>
+                    </div>
                 </dl>
             </template>
             <div v-else class="form">

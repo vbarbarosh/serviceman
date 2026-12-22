@@ -113,17 +113,23 @@ const load_tests_pane = {
             </div>
         </div>
         <div class="card svc-status">
-            <dl>
-                <dt>Asks</dt>
-                <dd><code>{{ (test_now.url_asked || 'no address') }}</code><span v-if="(test_now.url === null)" class="muted"> · the service's own address</span></dd>
-                <dt>Load</dt>
-                <dd>{{ load_text(test_now) }}, from {{ remote_title(test_now.remote) }}</dd>
-                <dt>Passes when</dt>
-                <dd>{{ pass_text(test_now) }}</dd>
-                <template v-if="((runs_now.length > 0) && (runs_now[0].via !== undefined) && (runs_now[0].via !== null))">
+            <dl class="facts">
+                <div>
+                    <dt>Asks</dt>
+                    <dd><code>{{ (test_now.url_asked || 'no address') }}</code><span v-if="(test_now.url === null)" class="muted"> · the service's own address</span></dd>
+                </div>
+                <div>
+                    <dt>Load</dt>
+                    <dd>{{ load_text(test_now) }}, from {{ remote_title(test_now.remote) }}</dd>
+                </div>
+                <div>
+                    <dt>Passes when</dt>
+                    <dd>{{ pass_text(test_now) }}</dd>
+                </div>
+                <div v-if="((runs_now.length > 0) && (runs_now[0].via !== undefined) && (runs_now[0].via !== null))">
                     <dt>Reached</dt>
                     <dd>{{ runs_now[0].via }}</dd>
-                </template>
+                </div>
             </dl>
         </div>
         <div v-if="(going !== null)" class="card svc-status">

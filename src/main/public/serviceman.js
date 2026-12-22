@@ -635,29 +635,35 @@ const remote_configure = {
                 <span v-if="(agent_pill !== null)" class="pill" :class="agent_pill.tone">{{ agent_pill.text }}</span>
                 <button type="button" class="cfg-act" :class="{primary: behind}" :disabled="(offline || updating)" @click="agent_update"><span v-if="updating" class="spin"/>{{ (updating ? 'asking…' : (behind ? 'Update the agent' : 'Fetch it again anyway')) }}</button>
             </div>
-            <dl>
-                <dt>Running</dt>
-                <dd>serviceman-agent {{ view.agent_version || '—' }} <span class="muted">· {{ (view.agent_built === null ? 'from before builds were dated' : 'built ' + view.agent_built) }}</span></dd>
-                <dt>This host serves</dt>
-                <dd>{{ (served === null ? '—' : 'built ' + served) }}</dd>
+            <dl class="facts">
+                <div>
+                    <dt>Running</dt>
+                    <dd>serviceman-agent {{ view.agent_version || '—' }} <span class="muted">· {{ (view.agent_built === null ? 'from before builds were dated' : 'built ' + clock_of(view.agent_built)) }}</span></dd>
+                </div>
+                <div>
+                    <dt>This host serves</dt>
+                    <dd>{{ (served === null ? '—' : 'built ' + clock_of(served)) }}</dd>
+                </div>
                 <template v-if="known">
-                    <template v-if="(offline === false)">
+                    <div v-if="(offline === false)">
                         <dt>Link</dt>
                         <dd>{{ (view.latency_ms === null) ? '—' : format_ms(view.latency_ms) }}<span class="muted"> · {{ (view.throughput_bps === null) ? 'not measured yet' : format_bps(view.throughput_bps) }}</span> <button type="button" class="link" @click="link_test_open = true">Test the link</button></dd>
-                    </template>
-                    <dt>Node</dt>
-                    <dd>{{ view.machine.node }}</dd>
-                    <template v-if="(view.machine.user !== null)">
+                    </div>
+                    <div>
+                        <dt>Node</dt>
+                        <dd>{{ view.machine.node }}</dd>
+                    </div>
+                    <div v-if="(view.machine.user !== null)">
                         <dt>Runs as</dt>
                         <dd>{{ view.machine.user }}</dd>
-                    </template>
-                    <template v-if="(view.machine.can !== null)">
+                    </div>
+                    <div v-if="(view.machine.can !== null)">
                         <dt>Root half</dt>
                         <dd>
                             <span v-if="view.machine.can.includes('root')">answers on this machine</span>
                             <span v-else class="muted">none — it does what its own user may do</span>
                         </dd>
-                    </template>
+                    </div>
                 </template>
             </dl>
             <p v-if="behind" class="muted">The two halves of a machine run from the same file: updating replaces it, the session agent starts again at once, and a root half — where there is one — steps aside for it within the half minute.</p>
@@ -860,6 +866,7 @@ const remote_configure = {
         restart_line: function () {
             return restart_said((this.view.restart === undefined) ? null : this.view.restart, Date.now());
         },
+        clock_of,
         format_bps,
         format_ms,
         plural,
@@ -1186,25 +1193,33 @@ const remote_logline = {
                 </template>
                 <span :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             </div>
-            <dl v-if="(view.logline.logs === 'all')">
-                <dt>Sends to</dt>
-                <dd><code v-if="(view.logline.endpoint !== null)">{{ view.logline.endpoint }}</code><span v-else class="bad">nowhere — Logline's address is not set</span></dd>
-                <dt>Since</dt>
-                <dd>
-                    <template v-if="(view.logline.floor !== null)">{{ time_text(view.logline.floor) }} <span class="muted">· {{ ago(view.logline.floor) }} ago</span></template>
-                    <span v-else class="muted">the moment the machine is told</span>
-                </dd>
-                <dt>Token</dt>
-                <dd>
-                    <template v-if="(view.logline.ips !== null)">works from {{ view.logline.ips.join(', ') }}<span v-if="(view.logline.issued_at !== null)" class="muted"> · issued {{ time_text(view.logline.issued_at) }}</span></template>
-                    <span v-else class="muted">not issued yet</span>
-                </dd>
-                <dt>Containers</dt>
-                <dd>{{ (status === null || status.collecting === false ? '—' : status.containers + ' followed') }}</dd>
-                <template v-if="(view.logline.dirs.length > 0)">
+            <dl v-if="(view.logline.logs === 'all')" class="facts">
+                <div>
+                    <dt>Sends to</dt>
+                    <dd><code v-if="(view.logline.endpoint !== null)">{{ view.logline.endpoint }}</code><span v-else class="bad">nowhere — Logline's address is not set</span></dd>
+                </div>
+                <div>
+                    <dt>Since</dt>
+                    <dd>
+                        <template v-if="(view.logline.floor !== null)">{{ clock_of(view.logline.floor) }} <span class="muted">· {{ ago(view.logline.floor) }} ago</span></template>
+                        <span v-else class="muted">the moment the machine is told</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Token</dt>
+                    <dd>
+                        <template v-if="(view.logline.ips !== null)">works from {{ view.logline.ips.join(', ') }}<span v-if="(view.logline.issued_at !== null)" class="muted"> · issued {{ clock_of(view.logline.issued_at) }}</span></template>
+                        <span v-else class="muted">not issued yet</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Containers</dt>
+                    <dd>{{ (status === null || status.collecting === false ? '—' : status.containers + ' followed') }}</dd>
+                </div>
+                <div v-if="(view.logline.dirs.length > 0)">
                     <dt>Files</dt>
                     <dd>{{ (status === null || status.collecting === false || status.files === undefined ? '—' : status.files + ' read, in ' + plural(view.logline.dirs.length, 'a folder', view.logline.dirs.length + ' folders')) }}</dd>
-                </template>
+                </div>
             </dl>
         </div>
     </div>
@@ -1397,10 +1412,7 @@ const remote_logline = {
             // This machine's lines, not every machine's: the tab is about this one
             window.open(logline_link({viewer}, 'remote', this.view.name), '_blank', 'noopener');
         },
-        // "2026-09-26 0:41:07 EEST": the moment in this browser's own zone, and which zone
-        time_text: function (iso) {
-            return new Date(iso).toLocaleString('sv-SE', {timeZoneName: 'short'});
-        },
+        clock_of,
         ago: function (iso) {
             return format_ms(Math.max(0, this.now - Date.parse(iso)));
         },

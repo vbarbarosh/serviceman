@@ -1,3 +1,4 @@
+import clock_of from './clock_of.js';
 import format_ms from './format_ms.js';
 import overview_card from './overview_card.js';
 import remote_charts from './remote_charts.js';
@@ -22,48 +23,53 @@ const remote_overview = {
         <p v-if="servermon_text" class="alert">{{ servermon_text }}</p>
         <p v-if="(view.machine === null)" class="muted">Nothing is known about this machine yet: what it is and its history show here once its agent dials in.</p>
         <remote-charts v-if="(view.machine !== null)" :view="view" :charts="charts" @range="$emit('range', $event)" @tab="$emit('tab', $event)"/>
-        <div v-if="(view.machine !== null)" class="ov-cards">
-            <overview-card icon="monitor" title="Machine">
-                <template #aside>{{ view.machine.hostname }}</template>
+        <overview-card v-if="(view.machine !== null)" icon="monitor" title="Machine">
+            <template #aside>{{ view.machine.hostname }}</template>
+            <div>
                 <dt>System</dt>
                 <dd>{{ (view.machine.os || view.machine.platform) }}</dd>
-                <template v-if="view.machine.os">
-                    <dt>Kernel</dt>
-                    <dd>{{ view.machine.platform }} · {{ view.machine.arch }}</dd>
-                </template>
-                <template v-else>
-                    <dt>Arch</dt>
-                    <dd>{{ view.machine.arch }}</dd>
-                </template>
-                <template v-if="(view.machine.uptime_ms !== null)">
+            </div>
+            <div v-if="view.machine.os">
+                <dt>Kernel</dt>
+                <dd>{{ view.machine.platform }} · {{ view.machine.arch }}</dd>
+            </div>
+            <div v-else>
+                <dt>Arch</dt>
+                <dd>{{ view.machine.arch }}</dd>
+            </div>
+            <!-- What moves is said of a machine that is here: one away is up no more -->
+            <template v-if="(view.phase === 'online')">
+                <div v-if="(view.machine.uptime_ms !== null)">
                     <dt>Up</dt>
                     <dd>{{ format_ms(view.machine.uptime_ms) }}, since {{ day_of(Date.now() - view.machine.uptime_ms) }}</dd>
-                </template>
-                <template v-if="(view.machine.temperature !== null) && (view.machine.temperature !== undefined)">
+                </div>
+                <div v-if="((view.machine.temperature !== null) && (view.machine.temperature !== undefined))">
                     <dt>Temperature</dt>
                     <dd>{{ view.machine.temperature.c }}°C<span class="muted"> · {{ view.machine.temperature.of }}</span></dd>
-                </template>
-                <template v-if="(view.machine.battery !== null) && (view.machine.battery !== undefined)">
+                </div>
+                <div v-if="((view.machine.battery !== null) && (view.machine.battery !== undefined))">
                     <dt>Battery</dt>
                     <dd>{{ view.machine.battery.percent }}%<span class="muted"> · {{ view.machine.battery.status }}</span></dd>
-                </template>
-                <template v-if="(view.machine.tailnet !== null) && (view.machine.tailnet !== undefined)">
-                    <dt>Tailnet</dt>
-                    <dd><code v-if="(view.machine.tailnet.name !== null)">{{ view.machine.tailnet.name }}</code><template v-if="((view.machine.tailnet.name !== null) && (view.machine.tailnet.ip !== null))"> · </template><code v-if="(view.machine.tailnet.ip !== null)">{{ view.machine.tailnet.ip }}</code></dd>
-                </template>
-                <template v-if="(addresses.length > 0)">
-                    <dt>Addresses</dt>
-                    <dd><template v-for="(address, i) in addresses" :key="address"><template v-if="(i > 0)"> · </template><code>{{ address }}</code></template></dd>
-                </template>
+                </div>
+            </template>
+            <div v-if="((view.machine.tailnet !== null) && (view.machine.tailnet !== undefined))">
+                <dt>Tailnet</dt>
+                <dd><code v-if="(view.machine.tailnet.name !== null)">{{ view.machine.tailnet.name }}</code><template v-if="((view.machine.tailnet.name !== null) && (view.machine.tailnet.ip !== null))"> · </template><code v-if="(view.machine.tailnet.ip !== null)">{{ view.machine.tailnet.ip }}</code></dd>
+            </div>
+            <div v-if="(addresses.length > 0)">
+                <dt>Addresses</dt>
+                <dd><template v-for="(address, i) in addresses" :key="address"><template v-if="(i > 0)"> · </template><code>{{ address }}</code></template></dd>
+            </div>
+            <div>
                 <dt>Docker</dt>
                 <dd>
                     <span v-if="(view.machine.docker !== null)">{{ view.machine.docker }}</span>
                     <span v-else class="bad">none — a service on it cannot start</span>
                 </dd>
-            </overview-card>
-        </div>
-        <details class="card ov-details" :open="raw_open">
-            <summary @click.prevent="raw_toggle">Raw state<button type="button" class="ov-copy" @click.stop.prevent="raw_copy">{{ (copied ? 'Copied' : 'Copy') }}</button></summary>
+            </div>
+        </overview-card>
+        <details class="card ov-raw" :open="raw_open">
+            <summary @click.prevent="raw_toggle"><svg class="fold-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>Raw state</b><span class="muted">everything serviceman knows of it, as JSON</span><button type="button" @click.stop.prevent="raw_copy">{{ (copied ? 'Copied' : 'Copy') }}</button></summary>
             <pre v-if="raw_open">{{ raw }}</pre>
         </details>
     </div>
@@ -94,7 +100,7 @@ const remote_overview = {
             }
             if (machine.servermon.state === 'silent') {
                 const last_at = machine.servermon.last_at;
-                return `No numbers: servermon ${(last_at === null) ? 'has written nothing yet' : `has been silent since ${last_at.replace('T', ' ').slice(0, 19)}`}. The agent starts it again within a minute.`;
+                return `No numbers: servermon ${(last_at === null) ? 'has written nothing yet' : `has been silent since ${clock_of(last_at)}`}. The agent starts it again within a minute.`;
             }
             return null;
         },

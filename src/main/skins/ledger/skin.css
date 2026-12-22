@@ -1,5 +1,5 @@
-/* Ledger: the classic structure on warm paper — IBM Plex, dotted leaders in the categories, ruled
-   fact rows, small-caps labels. Falls back to the system faces when the fonts cannot load. Its
+/* Ledger: the classic structure on warm paper — IBM Plex, dotted leaders in the categories,
+   small-caps labels. Falls back to the system faces when the fonts cannot load. Its
    colours are the light theme's; in the dark theme it keeps its faces and takes the page's. */
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
 
@@ -72,31 +72,6 @@ h1 {
    happens to stand in the same place */
 #detail h1 + p.muted code {
     font-size: .78rem;
-}
-
-/* The facts as ruled rows: a rule above the first, one under each, labels in small caps. A plain
-   list alone: one with a class lays itself out (a head's numbers side by side, a table's folded
-   columns, a process's numbers, the link test's) and keeps that */
-#detail dl:not([class]) {
-    grid-template-columns: 11rem 1fr;
-    gap: 0 1.5rem;
-    max-width: 48rem;
-    margin-top: 1.5rem;
-    border-top: 1px solid var(--line);
-}
-
-#detail dl:not([class]) dt {
-    padding: .55rem 0;
-    border-bottom: 1px solid var(--line);
-    font-size: .7rem;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    line-height: 2.1;
-}
-
-#detail dl:not([class]) dd {
-    padding: .5rem 0;
-    border-bottom: 1px solid var(--line);
 }
 
 .actions {

@@ -113,17 +113,23 @@ const shared_folders_pane = {
                 <span class="muted">pulling Redis and Garage, starting them, making the encrypted volume; a few minutes the first time</span>
             </div>
         </template>
-        <dl v-else>
-            <dt>Home</dt>
-            <dd class="row-of">
-                <span class="dot" :class="(home.online ? 'running' : 'failed')"/>
-                <button type="button" class="link" @click="$emit('remote', home.remote)">{{ home.title }}</button>
-                <span class="muted">{{ home.online ? '' : 'offline: folders stay mounted, but nothing new can be made' }}</span>
-            </dd>
-            <dt>Reached at</dt>
-            <dd><code>{{ home.address }}</code><span class="muted"> · Redis :{{ home.redis_port }} · Garage :{{ home.s3_port }} · the tailnet only</span></dd>
-            <dt>Encrypted</dt>
-            <dd>the bytes, AES-256-GCM, on each machine before they leave it</dd>
+        <dl v-else class="facts">
+            <div>
+                <dt>Home</dt>
+                <dd class="row-of">
+                    <span class="dot" :class="(home.online ? 'running' : 'failed')"/>
+                    <button type="button" class="link" @click="$emit('remote', home.remote)">{{ home.title }}</button>
+                    <span class="muted">{{ home.online ? '' : 'offline: folders stay mounted, but nothing new can be made' }}</span>
+                </dd>
+            </div>
+            <div>
+                <dt>Reached at</dt>
+                <dd><code>{{ home.address }}</code><span class="muted"> · Redis :{{ home.redis_port }} · Garage :{{ home.s3_port }} · the tailnet only</span></dd>
+            </div>
+            <div>
+                <dt>Encrypted</dt>
+                <dd>the bytes, AES-256-GCM, on each machine before they leave it</dd>
+            </div>
         </dl>
     </div>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
