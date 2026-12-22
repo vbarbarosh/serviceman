@@ -8,15 +8,16 @@ import items_view from '../../items_view.js';
 // imported from the page beside it.
 
 // Every filesystem of a machine: the room each has, and the files it may still hold. A disk
-// out of inodes refuses new files with space to spare, so the two stand side by side.
+// out of inodes refuses new files with space to spare, so the two stand side by side. A click on
+// one goes to its own page, where what takes its space is counted when asked.
 const disks = {
     template: `
 <article class="disks">
-    <items-view :base="base" module="disks" :offline="offline" :connected_at="connected_at" :filter="(show_all ? null : (v => v.disk))" :filter_name="(show_all ? 'all' : 'disks')" :row_class="v => ((v.disk === false) ? 'dim' : [])" :more="(v, key) => ((key === 'mounts') && (v.mounts.length > 4))" empty="Nothing is mounted on this machine." none_shown="No disks of its own — everything mounted here is tmpfs, overlay or a loop image. The chip above shows them.">
+    <items-view ref="list" :base="base" module="disks" :offline="offline" :connected_at="connected_at" :filter="(show_all ? null : (v => v.disk))" :filter_name="(show_all ? 'all' : 'disks')" :row_class="v => ((v.disk === false) ? 'dim' : [])" :name_of="name_said" :step="step_of" empty="Nothing is mounted on this machine." none_shown="No disks of its own — everything mounted here is tmpfs, overlay or a loop image. The chip above shows them.">
         <template #tools="{items}">
             <b>{{ summary_of(items) }}</b>
             <span class="dt-chips"><button type="button" class="chip" :class="{on: show_all}" :aria-pressed="(show_all ? 'true' : 'false')" :title="(show_all ? 'Show the disks alone' : 'Show tmpfs, overlay and loop mounts too')" @click="show_all = (show_all === false)"><span class="chip-check" aria-hidden="true"></span>Everything mounted <span class="muted">{{ items.length }}</span></button></span>
-            <button v-if="(usage_disk === null && items.some(v => v.disk))" type="button" title="Count what the folders of the main disk hold, biggest first" @click="usage_disk = main_disk(items)">What takes the space</button>
+            <button v-if="items.some(v => v.disk)" type="button" title="Count what the folders of the main disk hold, biggest first" @click="usage_open(main_disk(items))">What takes the space</button>
         </template>
         <template #cell-mounts="{item, more}">
             <code>{{ item.mounts[0] }}</code>
@@ -25,10 +26,10 @@ const disks = {
         </template>
         <template #cell-type="{item}">{{ item.type }}<span v-if="item.encrypted" class="tag disk-lock">encrypted</span></template>
         <template #actions="{item}">
-            <button v-if="item.disk" type="button" :class="{on: (usage_disk !== null && usage_disk.device === item.device)}" title="Count what its folders hold, biggest first" @click="usage_disk = item">What takes it</button>
+            <button v-if="item.disk" type="button" title="Count what its folders hold, biggest first" @click="usage_open(item)">What takes it</button>
         </template>
+        <template #page="{item}"><disk-usage v-if="(usage_device === item.device)" :key="item.device" :base="base" :disk="item" @close="usage_device = null"/></template>
     </items-view>
-    <disk-usage v-if="(usage_disk !== null)" :key="usage_disk.device" :base="base" :disk="usage_disk" @close="usage_disk = null"/>
 </article>
 `,
     components: {'disk-usage': disk_usage, 'items-view': items_view},
@@ -40,8 +41,8 @@ const disks = {
         connected_at: {type: Number, default: null},
     },
     data: function () {
-        // usage_disk: the disk whose folders are being counted, a row of the list
-        return {show_all: false, usage_disk: null};
+        // usage_device: the disk whose folders are counted, on its page; null for none
+        return {show_all: false, usage_device: null};
     },
     methods: {
         // The disks together, as the card on the Remotes page counts them
@@ -62,6 +63,19 @@ const disks = {
         main_disk: function (items) {
             const disks = items.filter(v => v.disk);
             return disks.find(v => v.mounts.includes('/')) || disks.slice().sort((a, b) => b.used - a.used)[0];
+        },
+        // Its page, with the count of its folders in it
+        usage_open: function (item) {
+            this.usage_device = item.device;
+            this.$refs.list.item_open(item);
+        },
+        // Every tmpfs is called tmpfs: where it is mounted says which
+        name_said: function (item) {
+            return item.device.startsWith('/dev/') ? item.device : `${item.device} at ${item.mounts[0]}`;
+        },
+        // sda1 of /dev/sda1 and vg-root of /dev/mapper/vg-root; run-lock of a tmpfs at /run/lock
+        step_of: function (item) {
+            return item.device.startsWith('/dev/') ? item.device.split('/').pop() : item.mounts[0].split('/').filter(v => (v !== '')).join('-');
         },
         // The other places a device is mounted at, the first three, as its row says them
         also_text: function (mounts) {

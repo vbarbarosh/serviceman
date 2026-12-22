@@ -1,18 +1,18 @@
 import items_view from '../../items_view.js';
 
 // The critical CVEs of one machine, for a web page. The host gives the API, a GET that answers
-// {at, reason, codename, kernel, list, items}, the colours and its usual classes: chip, tag,
-// muted, bad, warn; its list is the page's items-view, drawn as the manifest's columns say,
+// {at, reason, codename, kernel, list, items}, the colours and its usual classes: card, chip,
+// tag, muted, bad; its list is the page's items-view, drawn as the manifest's columns say,
 // imported from the page beside it.
 
 // Every critical CVE that hits the machine as Ubuntu's own list says it, what can be mended
 // first: the CVE (its link opens Ubuntu's page of it), its score, what it hits, what mends it,
-// whether it is new. A click on a row says Ubuntu's stopgap where it gives one, and the start of
-// what the CVE is (a kernel's is its whole commit message): the rest on Ubuntu's page.
+// whether it is new. A click on a row goes to its own page: Ubuntu's stopgap where it gives one,
+// and what the CVE is (a kernel's is its whole commit message).
 const vulnerabilities = {
     template: `
 <article class="vulnerabilities">
-    <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :more="more" reading="reading… the machine's last Security look" :empty="empty" @answer="answer_read">
+    <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" reading="reading… the machine's last Security look" :empty="empty" @answer="answer_read">
         <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">
@@ -24,8 +24,9 @@ const vulnerabilities = {
         <template #foot="{items}">
             <span v-if="((reason === null) && (list_line !== ''))">{{ summary_of(items) }} {{ list_line }}</span>
         </template>
-        <template #cell-id="{item}">
-            <a :href="item.url" target="_blank" rel="noopener" :title="('Ubuntu\\'s page of ' + item.id)"><code>{{ item.id }}</code></a>
+        <template #cell-id="{item, more}">
+            <code v-if="more">{{ item.id }}</code>
+            <a v-else :href="item.url" target="_blank" rel="noopener" :title="('Ubuntu\\'s page of ' + item.id)"><code>{{ item.id }}</code></a>
             <span v-if="item.new" class="tag vulnerability-new" title="Found since the problems bar was last closed on this machine">new</span>
         </template>
         <template #cell-score="{item}">
@@ -33,11 +34,17 @@ const vulnerabilities = {
         </template>
         <template #cell-fix="{item, more}">
             <span :class="{muted: (fixable(item) === false), 'vulnerability-fix': (more === false)}" :title="(more ? null : item.fix)">{{ item.fix }}</span>
-            <template v-if="more">
-                <div v-if="(item.stopgap !== null)" class="vulnerability-stopgap"><b class="warn">Ubuntu's stopgap until the fix</b><pre>{{ item.stopgap }}</pre></div>
-                <div v-if="(item.description !== null)" class="vulnerability-text" :title="item.description">{{ item.description }}</div>
-                <a :href="item.url" target="_blank" rel="noopener" class="vulnerability-more">All of it on Ubuntu's page</a>
-            </template>
+        </template>
+        <template #page="{item}">
+            <div v-if="(item.stopgap !== null)" class="card">
+                <div class="card-head"><h2>Until the fix, Ubuntu's stopgap</h2></div>
+                <div class="card-body vulnerability-text">{{ item.stopgap }}</div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>What it is</h2><a :href="item.url" target="_blank" rel="noopener">Ubuntu's page of it</a></div>
+                <div v-if="(item.description !== null)" class="card-body vulnerability-text">{{ item.description }}</div>
+                <p v-else class="card-body muted">Ubuntu's list says no more of it than this.</p>
+            </div>
         </template>
     </items-view>
 </article>
@@ -68,10 +75,6 @@ const vulnerabilities = {
         shown: function (item) {
             const show = this.show;
             return (show === 'all') || ((show === 'fix') && fixable(item)) || ((show === 'wait') && (fixable(item) === false)) || ((show === 'new') && item.new);
-        },
-        // The description and the stopgap open in the row's bar
-        more: function (item, key) {
-            return (key === 'fix') && ((item.description !== null) || (item.stopgap !== null));
         },
         // No chips where there is nothing to narrow
         chips_of: function (items) {

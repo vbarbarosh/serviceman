@@ -93,8 +93,9 @@ The page half: the host serves `ui/` and maps it in its import map:
 
 The host page gives the colours, as `--accent` and `--muted`, and the classes the component
 shares with it: `chip`, `tag`, `muted`, `bad`, `warn`; its list is the page's `items_view.js`,
-imported from beside it, which draws the columns the manifest names. A click on a row shows what
-the CVE is and Ubuntu's stopgap, where it gives one; the CVE's name opens Ubuntu's page of it.
+imported from beside it, which draws the columns the manifest names. A click on a row opens the
+CVE's own page: what it is, Ubuntu's stopgap where it gives one, and the way to Ubuntu's page
+of it, where the CVE's name in the list leads too.
 
 ## In serviceman
 

@@ -500,8 +500,9 @@ Overview and Health say so.
 
 One more thing its page reads on the spot and keeps nowhere. **Processes** is every process
 on that machine, as the tree it is: each one under the one that started it. It starts with the
-first level open, and a click on a process opens the ones it started, or closes them, and shows
-it whole in a window over the page: its full command, its parent and every number. Typing in its box keeps the processes whose command, user or pid match, with the ones
+first level open, and the mark before a process opens the ones it started, or closes them. A
+click on its row opens its own page: its full command, what started it, what it started, and
+every number. Typing in its box keeps the processes whose command, user or pid match, with the ones
 above them dimmed so each keeps its place in the tree; **List** lists them heaviest CPU first
 instead, and a column's header sorts by it, RSS for the heaviest in memory. It is `ps` run over there when the pane opens and when **Refresh**
 is pressed, never on a clock. The ports it listens on are in the **Firewall** tab, below.

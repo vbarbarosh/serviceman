@@ -12,7 +12,7 @@ import items_view from '../../items_view.js';
 const packages = {
     template: `
 <article class="packages">
-    <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" reading="reading… dpkg, then a dry-run upgrade, which takes a second or two" empty="dpkg lists no package on this machine." @answer="answer_read">
+    <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :name_of="name_said" :step="name_said" reading="reading… dpkg, then a dry-run upgrade, which takes a second or two" empty="dpkg lists no package on this machine." @answer="answer_read">
         <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">
@@ -25,7 +25,7 @@ const packages = {
             <span v-if="(items.length > 0)">{{ summary_of(items) }}</span>
         </template>
         <template #cell-name="{item}">
-            <code>{{ item.name }}</code><span v-if="((item.arch !== native) && (item.arch !== 'all'))" class="muted">:{{ item.arch }}</span>
+            <code>{{ item.name }}</code><span v-if="is_foreign(item)" class="muted">:{{ item.arch }}</span>
             <span v-if="item.held" class="tag" title="apt-mark hold: an upgrade leaves it where it is">held</span>
             <span v-if="item.broken" class="tag bad" title="dpkg did not finish with it; sudo dpkg --configure -a finishes what was interrupted">half installed</span>
         </template>
@@ -52,6 +52,14 @@ const packages = {
             this.manual_known = outcome.manual_known;
             this.updates_known = outcome.updates_known;
             this.native = native_of(outcome.items);
+        },
+        // Built for another architecture than the machine's own: its name says which
+        is_foreign: function (item) {
+            return (item.arch !== this.native) && (item.arch !== 'all');
+        },
+        // As dpkg names it: openssl, libc6:i386
+        name_said: function (item) {
+            return this.is_foreign(item) ? `${item.name}:${item.arch}` : item.name;
         },
         // What the chip on now lets through
         shown: function (item) {

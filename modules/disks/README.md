@@ -95,7 +95,8 @@ away is read again then. `offline` greys Refresh.
 The host page gives the colours and the classes the component shares with it: `list-tools`,
 `list-right`, `chip`, `meter` (with `filling` and `full`), `tag`, `muted`, `bad`; its list is
 the page's `items_view.js`, imported from beside it, which draws the columns the manifest names
-(see [the shape every module has](../../README.md#modules)).
+(see [the shape every module has](../../README.md#modules)) and each disk's own page, where what
+takes its space is counted.
 
 ## In serviceman
 

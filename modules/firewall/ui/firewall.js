@@ -1,11 +1,14 @@
 import data_table from '../../data_table.js';
 import firewall_ports from './firewall_ports.js';
+import firewall_undo from './firewall_undo.js';
 import items_view from '../../items_view.js';
+import page_under from '../../page_under.js';
 
 // The firewall of one machine, ufw, with the ports it listens on: first the ports, each with
 // how far its address reaches and what the firewall does to it, Allow or Close from its row;
-// then the rules as ufw keeps them, a row to add one and × to delete one, with Undo. A change
-// shows at once, marked while the machine makes it. The host page gives the API, the colours
+// then the rules as ufw keeps them, a row to add one and × to delete one, with Undo. A click on
+// a port or on a rule goes to its own page. A change shows at once, marked while the machine
+// makes it. The host page gives the API, the colours
 // and its usual classes: card, list-card, list-acts, st-pill, pill, muted, bad, primary, link; its
 // rules are the page's items-view, drawn as the manifest's columns say, and its ports the page's
 // data-table, both imported from the page beside it.
@@ -42,6 +45,9 @@ const SHOWS = [
     {value: 'local', label: 'This machine only'},
 ];
 
+// Why Close is not offered on a port a container publishes
+const DOCKER_SAID = 'Docker publishes it on this address, and its rules come before ufw\'s: publish it on 127.0.0.1 or the tailnet address instead, in its docker run or compose file';
+
 const firewall = {
     template: `
 <article class="fw">
@@ -72,11 +78,7 @@ const firewall = {
             <span><b>No rule lets ssh (22) in.</b> Turned on like this, the firewall closes ssh to this machine.<template v-if="(stays !== '')">{{ (' ' + stays) }}</template></span>
             <button type="button" :disabled="(busy || offline)" @click="ssh_allow">Allow 22/tcp</button>
         </div>
-        <div v-if="(undo !== null)" class="card fw-undo">
-            <span class="fw-cut">Deleted <code :title="undo.command">{{ undo.command }}</code></span>
-            <button type="button" :disabled="(busy || offline)" @click="undo_run">Undo</button>
-            <button type="button" class="link" aria-label="Close" @click="undo = null">×</button>
-        </div>
+        <firewall-undo v-if="(undo !== null)" :rule="undo" :busy="(busy || offline)" @undo="undo_run" @close="undo = null"/>
         <!-- How many ports reach how far, then each port in a card: a filter, the chips, the
              table, and where the machine is at its foot -->
         <template v-if="(ports !== null)">
@@ -112,7 +114,7 @@ const firewall = {
                         <button v-for="option of SHOWS" :key="option.value" type="button" class="chip" :class="{on: (show === option.value)}" @click="show = option.value">{{ option.label }} <span class="muted">{{ show_count(option.value) }}</span></button>
                     </span>
                 </div>
-                <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" row_key="key" :row_class="port_class" :empty="(port_rows.length === 0 ? 'This machine listens on no port.' : 'No port matches.')" actions_label="Change">
+                <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" :rows_all="port_rows" :row_key="port_step" :under="['ports']" :name_of="port_name" :note="note" :note_bad="bad" :row_class="port_class" :empty="(port_rows.length === 0 ? 'This machine listens on no port.' : 'No port matches.')" actions_label="Change">
                     <template #cell="{row, column}">
                         <template v-if="(column.key === 'port')"><span class="fw-port">{{ (row.port === 0 ? '*' : row.port) }}</span><span class="muted">/{{ row.proto }}</span></template>
                         <template v-else-if="(column.key === 'reach')"><span class="pill" :class="row.reach.tone">{{ row.reach.text }}</span> <code class="muted">{{ row.addresses.join(' ') }}</code></template>
@@ -123,9 +125,20 @@ const firewall = {
                         <span v-if="(pending[row.key] !== undefined)" class="muted"><span class="spin"/>{{ pending[row.key] }}</span>
                         <button v-else-if="(row.verdict.kind === 'closed')" type="button" :disabled="(busy || offline)" :title="('ufw allow ' + row.port + '/' + row.proto)" @click="port_allow(row)">Allow</button>
                         <button v-else-if="(row.verdict.kind === 'open' && closable(row))" type="button" :disabled="(busy || offline)" :title="('Delete ufw ' + row.verdict.rule.command)" @click="port_close(row)">Close</button>
-                        <span v-else-if="row.verdict.docker" class="muted" title="Docker publishes it on this address, and its rules come before ufw's: publish it on 127.0.0.1 or the tailnet address instead, in its docker run or compose file">published by Docker</span>
+                        <span v-else-if="row.verdict.docker" class="muted" :title="DOCKER_SAID">published by Docker</span>
                         <span v-else-if="(row.verdict.kind === 'open')" class="muted" title="Let in by the default policy or by a wider rule: change the rules below">by a rule below</span>
                     </template>
+                    <template #details="{row}">
+                        <div v-if="(row.verdict.rule !== null)">
+                            <dt>The rule for it</dt>
+                            <dd><button type="button" class="link" @click="rule_open(row.verdict.rule)"><code>ufw {{ rule_name(row.verdict.rule) }}</code></button></dd>
+                        </div>
+                        <div v-if="row.verdict.docker" class="wide">
+                            <dt>How to close it</dt>
+                            <dd>{{ DOCKER_SAID }}.</dd>
+                        </div>
+                    </template>
+                    <template #page><firewall-undo v-if="(undo !== null)" :rule="undo" :busy="(busy || offline)" @undo="undo_run" @close="undo = null"/></template>
                 </data-table>
                 <div v-if="(addresses !== null && addresses.length > 0)" class="dt-foot list-foot fw-at">This machine is at <code v-for="address of addresses" :key="address">{{ address }}</code></div>
             </template>
@@ -134,8 +147,12 @@ const firewall = {
             <summary class="muted">How the ports were read</summary>
             <code v-for="command of ports.commands" :key="command">{{ command }}</code>
         </details>
-        <items-view class="fw-rules" title="Rules" :items="rules" module="firewall" kind="rules" :row_class="rule_class" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one below, then turn the firewall on.'))" actions_label="Change">
-            <template #cell-action="{item}"><span class="fw-action" :class="('fw-' + item.action)" :title="('ufw ' + item.command)">{{ item.action }}</span> <span v-if="(item.direction === 'out')" class="muted">out</span></template>
+        <items-view class="fw-rules" title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :step="rule_step" :opens="(rule => (rule.pending === undefined))" :said="note" :said_bad="bad" :row_class="rule_class" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one below, then turn the firewall on.'))" actions_label="Change">
+            <template #cell-action="{item, more}">
+                <code v-if="more">ufw {{ rule_name(item) }}</code>
+                <template v-else><span class="fw-action" :class="('fw-' + item.action)" :title="('ufw ' + item.command)">{{ item.action }}</span> <span v-if="(item.direction === 'out')" class="muted">out</span></template>
+            </template>
+            <template #details="{item}"><div><dt>Action</dt><dd><span class="fw-action" :class="('fw-' + item.action)">{{ item.action }}</span> {{ ((item.direction === 'out') ? 'what goes out' : 'what comes in') }}</dd></div></template>
             <template #cell-port="{item}">{{ port_text(item) }}</template>
             <template #cell-from="{item}">{{ from_text(item) }}</template>
             <template #cell-to="{item}"><span class="muted">{{ to_text(item) }}</span></template>
@@ -156,7 +173,7 @@ const firewall = {
     </template>
 </article>
 `,
-    components: {'data-table': data_table, 'items-view': items_view},
+    components: {'data-table': data_table, 'firewall-undo': firewall_undo, 'items-view': items_view},
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
@@ -173,6 +190,7 @@ const firewall = {
             DIRECTIONS,
             PROTOS,
             SHOWS,
+            DOCKER_SAID,
             state: null,
             ports: null,
             ports_note: '',
@@ -219,6 +237,21 @@ const firewall = {
                 return this.show_has(this.show, row) && ((query === '') || (String(row.port) === query) || row.held.toLowerCase().includes(query));
             }, this);
         },
+        // The ports two programs hold, each on an address of its own: their pages say which one
+        ports_shared: function () {
+            const names = this.port_rows.map(this.port_name);
+            return new Set(names.filter((v, i) => (names.indexOf(v) !== i)));
+        },
+        // Why neither a port's page nor a rule's can be shown
+        trouble: function () {
+            if (this.state === null) {
+                return this.bad ? `The firewall was not read: ${this.note}` : '';
+            }
+            if (this.state.installed === false) {
+                return 'ufw is not on this machine.';
+            }
+            return ((page_under.at[0] === 'ports') && (this.ports === null) && this.ports_bad) ? `The ports were not read: ${this.ports_note}` : '';
+        },
         rules: function () {
             const listed = (this.state === null) ? [] : this.state.rules.filter(v => this.deleting.includes(v.command) === false);
             return listed.concat(this.adding);
@@ -236,6 +269,13 @@ const firewall = {
             if (value === false) {
                 this.read();
             }
+        },
+        // Said in place of the page the address names
+        trouble: {
+            immediate: true,
+            handler: function (text) {
+                page_under.trouble = text;
+            },
         },
     },
     methods: {
@@ -277,6 +317,24 @@ const firewall = {
             finally {
                 this.ports_reading = false;
             }
+        },
+        // 22/tcp, as ufw writes it
+        port_name: function (row) {
+            return `${row.port}/${row.proto}`;
+        },
+        // 22-tcp in the address; 53-udp-dnsmasq-812 where another program holds 53/udp too
+        port_step: function (row) {
+            return words_joined(this.ports_shared.has(this.port_name(row)) ? `${this.port_name(row)} ${row.held}` : this.port_name(row));
+        },
+        // A rule as it is written, its comment aside
+        rule_name: function (rule) {
+            return rule.command.replace(/ comment '.*'$/, '');
+        },
+        rule_step: function (rule) {
+            return words_joined(this.rule_name(rule));
+        },
+        rule_open: function (rule) {
+            page_under.open(['rules', this.rule_step(rule)], this.rule_name(rule));
         },
         // A rule for this port alone, from anywhere
         port_allow: async function (row) {
@@ -325,8 +383,11 @@ const firewall = {
         ssh_allow: async function () {
             await this.ask('POST', '/rules', {action: 'allow', direction: 'in', port: '22', proto: 'tcp'}, 'Added 22/tcp');
         },
-        // The row goes at once; Undo puts the same rule back
+        // The row goes at once, and its page back to the list; Undo puts the same rule back
         remove: async function (rule) {
+            if (page_under.holds(['rules', this.rule_step(rule)])) {
+                page_under.leave();
+            }
             this.deleting.push(rule.command);
             const answer = await this.ask('POST', '/rules/delete', {command: rule.command}, '');
             this.deleting = this.deleting.filter(v => v !== rule.command);
@@ -391,6 +452,15 @@ const firewall = {
             this.read();
         }
     },
+    unmounted: function () {
+        page_under.trouble = '';
+    },
 };
+
+// Words for an address: allow-from-10.0.0.0-8 of "allow from 10.0.0.0/8"
+function words_joined(text)
+{
+    return text.split(/[^A-Za-z0-9.:_]+/).filter(v => (v !== '')).join('-');
+}
 
 export default firewall;

@@ -119,7 +119,8 @@ the classes the component shares with it: `card`, `list-head`, `list-acts`, `lis
 `muted`, `bad`, `primary`, `link`, `pill`, `chip`, and `--run`, `--busy`, `--bad` for the
 colours of open, warned and kept out. Its rules are the page's `items_view.js`, drawn as the
 manifest's columns say; its ports the page's `data_table.js`, since a row there is a port joined
-with what the firewall does to it, not a socket as the module lists them.
+with what the firewall does to it, not a socket as the module lists them. Each port and each
+rule has a page of its own, a port's with a link to the rule for it.
 
 ## In serviceman
 
