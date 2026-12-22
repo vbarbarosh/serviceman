@@ -176,16 +176,10 @@
     margin: .9rem 1rem 0;
 }
 
-/* An opened container: the way back, its name, and which of its two views is shown */
-/* One line whatever the names: the way back keeps its words, a long name and where it is seen
-   are cut, whole in their tooltips */
+/* A container's files or its shell: its name, where it is seen, and the switch between the two,
+   on one line whatever the names: a long one is cut, whole in its tooltip */
 .dk-open-head {
     flex-wrap: nowrap;
-}
-
-.dk-open-head > button {
-    flex: none;
-    white-space: nowrap;
 }
 
 .dk-open-head > b,
@@ -200,10 +194,19 @@
     flex: none;
 }
 
-/* The File Manager and the Terminal sit flush under the bar, not padded as pages of their own */
-.dk > .fm,
-.dk > .terminal {
+/* The File Manager and the Terminal sit flush under it, as wide as it is: they are pages of their
+   own elsewhere, with a page's padding and its scrollbar's room */
+.fm.dk-view,
+.terminal.dk-view {
     padding: 0;
+    scrollbar-gutter: auto;
+}
+
+/* The containers a thing names on its page, or the things of a container, each a way there */
+.dk-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
 }
 
 /* The Terminal lays itself out in the height it is given; here that is most of a screen */

@@ -224,7 +224,9 @@ container of none a root; a project's row keeps its size and its actions as cell
 name and state, its image without the registry it came from, and a container's own name only
 where compose did not make it of the project's and the service's; a row's buttons show where the
 pointer or the focus is, a question asked of it stays, and a screen with no hover shows them
-all.
+all. A click on a row opens the thing's own page, by the container's or the volume's name: what
+it is joined to, each a link to its page. A container's files and its shell, and a volume's, are
+pages under it (`…/docker/containers/<name>/files`), drawn with the page's `under_page.js`.
 
 ## In serviceman
 

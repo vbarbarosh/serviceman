@@ -1016,7 +1016,9 @@ container of none a root; a project&#39;s row keeps its size and its actions as 
 name and state, its image without the registry it came from, and a container&#39;s own name only
 where compose did not make it of the project&#39;s and the service&#39;s; a row&#39;s buttons show where the
 pointer or the focus is, a question asked of it stays, and a screen with no hover shows them
-all.</p>
+all. A click on a row opens the thing&#39;s own page, by the container&#39;s or the volume&#39;s name: what
+it is joined to, each a link to its page. A container&#39;s files and its shell, and a volume&#39;s, are
+pages under it (<code>…/docker/containers/&lt;name&gt;/files</code>), drawn with the page&#39;s <code>under_page.js</code>.</p>
 <h2 id="in-serviceman"><a class="anchor" href="#in-serviceman" aria-hidden="true" tabindex="-1">#</a>In serviceman</h2>
 <ul>
 <li><code>src/main/src/routes/handle_control_request.js</code> sends <code>/api/v1/remotes/&lt;name&gt;/docker…</code> to
