@@ -2683,7 +2683,9 @@ comes off them.</li>
 for a while. The <strong>Load tests</strong> page makes them, runs them and keeps what each run measured; this
 is the list it writes. <strong>New test</strong> asks step by step, or on one page: <strong>Target</strong>, the service
 and its address; <strong>Load</strong>, the users, for how long, and the machine it runs from; <strong>Passes when</strong>,
-the 95th percentile and the share of errors; <strong>Check</strong>, with its name.</p>
+the 95th percentile and the share of errors; <strong>Check</strong>, with its name. A click on a test opens
+its own page, <code>/load-tests/&lt;name&gt;</code>: <strong>Run now</strong>, <strong>Change</strong>, and its runs, each opening what it
+measured.</p>
 <pre><code class="language-json">&quot;load_tests&quot;: [
     {&quot;name&quot;: &quot;whoami&quot;, &quot;service&quot;: &quot;whoami&quot;, &quot;remote&quot;: &quot;laptop&quot;, &quot;vus&quot;: 20, &quot;duration&quot;: &quot;30s&quot;, &quot;p95_ms&quot;: 500, &quot;errors_pct&quot;: 1}
 ]

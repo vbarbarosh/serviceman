@@ -1839,7 +1839,9 @@ A load test sends [k6](https://k6.io/) at a service: a number of users asking fo
 for a while. The **Load tests** page makes them, runs them and keeps what each run measured; this
 is the list it writes. **New test** asks step by step, or on one page: **Target**, the service
 and its address; **Load**, the users, for how long, and the machine it runs from; **Passes when**,
-the 95th percentile and the share of errors; **Check**, with its name.
+the 95th percentile and the share of errors; **Check**, with its name. A click on a test opens
+its own page, `/load-tests/<name>`: **Run now**, **Change**, and its runs, each opening what it
+measured.
 
 ```json
 "load_tests": [

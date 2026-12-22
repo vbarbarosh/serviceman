@@ -8971,32 +8971,14 @@ button.icon-button:hover {
     width: 16rem;
 }
 
-/* Load tests: a list page, then the test looked at; its row is marked in the list */
-.load-tests .lt-head {
-    margin-top: .6rem;
+/* What a run of a load test said, and its log */
+.lt-notes {
+    padding: 14px 20px;
 }
 
-.load-tests .list-head h2 {
+.lt-notes p {
     margin: 0;
-    font-size: 1.1rem;
-}
-
-.load-tests .form .row-of {
-    flex-wrap: wrap;
-}
-
-/* The form sits in a card, so its buttons stay in it, as on the Logline page */
-.load-tests .form .actions {
-    position: static;
-    margin: .6rem 0 0;
-    padding: 0;
-    border-top: 0;
-    background: none;
-}
-
-/* A run's notes and its log take the width the columns leave them and never widen one */
-.load-tests .lt-room {
-    contain: inline-size;
+    overflow-wrap: anywhere;
 }
 
 .lt-lines {
@@ -9005,17 +8987,9 @@ button.icon-button:hover {
     border-radius: 6px;
 }
 
-.load-tests tr.lt-noted td {
-    border-bottom: 0;
-}
-
-.load-tests tr.lt-log td {
-    padding-top: 0;
-    white-space: normal;
-}
-
-.load-tests tr.lt-log pre {
-    max-height: 28rem;
+.lt-log {
+    max-height: 34rem;
+    margin: 0;
 }
 
 /* What is wrong: a row of its own under the header, on every page, until it is mended or
