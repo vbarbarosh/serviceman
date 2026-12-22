@@ -8410,6 +8410,20 @@ input.find-box {
 .list-card > .list-tools button,
 .list-card > .list-tools > .list-right > .seg > button {
     height: 36px;
+    white-space: nowrap;
+}
+
+/* The bar's right end takes a second line where one does not hold it, on a phone: the buttons
+   stay together, and when the list was read goes under them */
+.list-card > .list-tools > .list-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+    .list-card > .list-tools > .list-right:has(> .seg) > :is(.muted, .bad) {
+        order: 1;
+    }
 }
 
 .list-card > .list-tools > .list-right > .seg > button {
