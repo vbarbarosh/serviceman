@@ -2518,6 +2518,10 @@ main > section:has(> #page > #detail.fm) {
         padding: 16px;
     }
 
+    .dt-page-facts {
+        padding: 16px;
+    }
+
     .item-tile {
         width: 44px;
         height: 44px;
