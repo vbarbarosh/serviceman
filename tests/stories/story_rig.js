@@ -55,7 +55,7 @@ async function story_rig(t, json)
         serviceman.kill('SIGTERM');
         await process_ended(serviceman);
         containers_kill();
-        fs.rmSync(dir, {recursive: true, force: true});
+        await until(() => folder_removed(dir), 'the story\'s folder is removed');
     });
     await until(() => lines.some(v => /\[serviceman_control\] /.test(v)) || (serviceman.exitCode !== null), 'serviceman is up');
     assert.strictEqual(serviceman.exitCode, null, lines.join('\n'));
@@ -133,6 +133,22 @@ async function page_call(control_port, method, url_path, body)
     const answer = await fetch_host({port: control_port, host: 'serviceman.localhost', method, path: url_path, body: (body === undefined) ? undefined : JSON.stringify(body)});
     const json_type = /json/.test(answer.headers['content-type'] || '');
     return {status: answer.status, headers: answer.headers, body: json_type ? JSON.parse(answer.body) : answer.body};
+}
+
+// Whether the folder is gone: a docker command that a killed machine had just begun may still
+// write its answer in it, and it is removed once that one has ended
+function folder_removed(dir)
+{
+    try {
+        fs.rmSync(dir, {recursive: true, force: true});
+        return true;
+    }
+    catch (error) {
+        if (error.code !== 'ENOTEMPTY') {
+            throw error;
+        }
+        return false;
+    }
 }
 
 // The agent's docker is the stand-in, and it asks no tailscale. It keeps no log folder, and so
