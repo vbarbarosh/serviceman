@@ -250,7 +250,7 @@ const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 
 // page of several lists says which one, as /health/machines/<name> does
 const PANE_UNDER = {
     addresses: ['*'],
-    apps: ['*'],
+    apps: ['*', 'new/file-browser', 'new/php', 'new/socket'],
     boards: ['*'],
     forwards: ['*'],
     health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'services/*'],

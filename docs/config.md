@@ -1525,12 +1525,12 @@ card are for a page and an app folder, the kinds that take one; the own port and
 the apps domain stay theirs and an app on a socket's.
 
 **An app on a socket**, in the drop card on **Apps**, adds one whose program listens on a socket file
-([something listening on a socket file](#something-listening-on-a-socket-file)): its name, where
-its socket is, serviceman's own `data/` folder (chosen as it opens) or a machine, and the file,
-`data/sockets/<name>.sock` or `~/<name>.sock` there unless another is typed. It answers at once at
-the names an app gets, the card saying the file to set the program to, with **Copy**, and that it
-waits for the program: the program makes that file when it starts listening (serviceman makes only
-its folder), and until then the address answers 502. Its cell says the file the same way and has **Copy socket** in place of
+([something listening on a socket file](#something-listening-on-a-socket-file)). It is a page of
+its own, `/apps/new/socket`, step by step: its name, then where its socket is, serviceman's own
+`data/` folder (chosen as it opens) or a machine, and the file, `data/sockets/<name>.sock` or
+`~/<name>.sock` there unless another is typed. It answers at once at the names an app gets, a card
+on Apps saying the file to set the program to, with **Copy**, and that it waits for the program:
+the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its cell says the file the same way and has **Copy socket** in place of
 **New version…**; its **Settings** change the socket too. The same through the control door, with a token given the `apps` right:
 a token puts an app on a machine it sees alone, and at the socket named after the app, `~/agency.sock` there or
 `data/sockets/agency.sock` on serviceman's side, since a visitor of the app's names is passed into whatever listens on that
@@ -1755,8 +1755,9 @@ leads with that link once `dns` is set. A change of `dns` or `address` waits for
 ### A PHP file
 
 One `.php` file dropped on **Apps**, `adminer.php` say, is an app that runs on a machine of yours:
-a small window asks its name and the machine, one that is online with docker. serviceman puts an
-app folder of its own in the agent's services folder there, the file and a `bin/run` that serves
+a page of its own, `/apps/new/php`, asks which machine, one that is online with docker, and its
+name; opened again by its address, it asks for the file too. serviceman puts an app folder of its
+own in the agent's services folder there, the file and a `bin/run` that serves
 it with PHP's own server, every request going to the file, and runs it in `serviceman-php:8.4`:
 the official `php:8.4-cli` with the drivers of MySQL and PostgreSQL (`mysqli`, `pdo_mysql`,
 `pgsql`, `pdo_pgsql`), made on that machine through its docker the first time a PHP app starts
@@ -1784,8 +1785,9 @@ app folder does:
 ### A file browser
 
 **A file browser**, in the drop card on **Apps**, puts serviceman's own File Manager on a machine of yours, as an
-app folder of its own, over one folder there: a folder kept for it, or one of that machine typed
-as a full path, never one of the system's own. It opens on that folder, which it shows as `/` and
+app folder of its own, over one folder there. Its page, `/apps/new/file-browser`, asks which
+machine, which folder, one kept for it or one of that machine typed as a full path, never one of
+the system's own, and its name. It opens on that folder, which it shows as `/` and
 never leaves, and is that folder's first row in its **Data** tab, `FILES_DIR`. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman's is
 given and the machine does not listen on. Whoever opens it can read, change and delete what is in

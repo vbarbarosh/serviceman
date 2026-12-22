@@ -5406,6 +5406,30 @@ button.link.page-head-how {
     color: var(--link);
 }
 
+/* A file asked for: the button that picks it, and the room to drop it in, lit under one held */
+.sf-drop {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    padding: 26px 22px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 6px;
+    background: var(--code);
+    transition: background-color .12s ease, border-color .12s ease;
+}
+
+.sf-drop.dropping {
+    border-color: var(--accent);
+    background: var(--hover);
+}
+
+.sf-drop > p {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 /* Create refused: what was said, and that nothing was written */
 .sf-failed {
     display: flex;
@@ -11135,60 +11159,18 @@ section.apps-pane {
     padding: .1rem .55rem;
 }
 
-/* The window of each Add on Apps: its head, its body and its foot in a column; the head and the
-   foot stay where they are and only the body scrolls, so × and the buttons are in view however
-   long it is. An app's settings, on its own page, have the same rows (app-settings-page). */
-.app-settings {
-    display: flex;
-    flex-direction: column;
-    width: min(30rem, 100%);
-    max-height: calc(100vh - 2rem);
-    overflow: auto;
-    padding: 1rem 1.2rem 1.1rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--panel);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+/* An app's page: its two tabs under its head, then the card of the one open, its fields no wider
+   than what is typed in them */
+.under-page > .app-settings-tabs {
+    margin: 0 0 -4px;
 }
 
-.app-settings-head {
-    display: flex;
-    flex: none;
-    align-items: flex-start;
-    gap: .75rem;
+.app-settings-page {
+    padding: 4px 24px 20px;
 }
 
-.app-settings-head h2 {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    font-size: 1.15rem;
-    overflow-wrap: anywhere;
-}
-
-.app-settings-x {
-    flex: none;
-    margin: -.3rem -.5rem 0 0;
-    padding: .1rem .55rem;
-    border-color: transparent;
-    background: none;
-    color: var(--muted);
-    font-size: 1.4rem;
-    line-height: 1;
-    transition: color .12s ease;
-}
-
-.app-settings-x:hover {
-    color: var(--fg);
-}
-
-/* Its sides reach into the window's padding a little, so a focused field's ring is not cut */
 .app-settings-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: 0 -.3rem;
-    padding: 0 .3rem;
-    overflow: auto;
+    max-width: 44rem;
 }
 
 .app-settings-row {
@@ -11277,7 +11259,6 @@ section.apps-pane {
 
 .app-settings-foot {
     display: flex;
-    flex: none;
     flex-wrap: wrap;
     align-items: center;
     gap: .5rem .6rem;
@@ -11293,21 +11274,6 @@ section.apps-pane {
 
 .app-settings-note:empty {
     display: none;
-}
-
-/* An app's page: its two tabs under its head, then the card of the one open, its fields no wider
-   than what is typed in them */
-.under-page > .app-settings-tabs {
-    margin: 0 0 -4px;
-}
-
-.app-settings-page {
-    padding: 4px 24px 20px;
-}
-
-.app-settings-page > .app-settings-body {
-    max-width: 44rem;
-    overflow: visible;
 }
 
 /* An app's Data tab: the buttons that add a row, then a card a row: what it is, the variable

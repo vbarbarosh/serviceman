@@ -2395,12 +2395,12 @@ machine; a docker image, a program, something already running. <strong>New versi
 card are for a page and an app folder, the kinds that take one; the own port and the names under
 the apps domain stay theirs and an app on a socket&#39;s.</p>
 <p><strong>An app on a socket</strong>, in the drop card on <strong>Apps</strong>, adds one whose program listens on a socket file
-(<a href="#something-listening-on-a-socket-file">something listening on a socket file</a>): its name, where
-its socket is, serviceman&#39;s own <code>data/</code> folder (chosen as it opens) or a machine, and the file,
-<code>data/sockets/&lt;name&gt;.sock</code> or <code>~/&lt;name&gt;.sock</code> there unless another is typed. It answers at once at
-the names an app gets, the card saying the file to set the program to, with <strong>Copy</strong>, and that it
-waits for the program: the program makes that file when it starts listening (serviceman makes only
-its folder), and until then the address answers 502. Its cell says the file the same way and has <strong>Copy socket</strong> in place of
+(<a href="#something-listening-on-a-socket-file">something listening on a socket file</a>). It is a page of
+its own, <code>/apps/new/socket</code>, step by step: its name, then where its socket is, serviceman&#39;s own
+<code>data/</code> folder (chosen as it opens) or a machine, and the file, <code>data/sockets/&lt;name&gt;.sock</code> or
+<code>~/&lt;name&gt;.sock</code> there unless another is typed. It answers at once at the names an app gets, a card
+on Apps saying the file to set the program to, with <strong>Copy</strong>, and that it waits for the program:
+the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its cell says the file the same way and has <strong>Copy socket</strong> in place of
 <strong>New version…</strong>; its <strong>Settings</strong> change the socket too. The same through the control door, with a token given the <code>apps</code> right:
 a token puts an app on a machine it sees alone, and at the socket named after the app, <code>~/agency.sock</code> there or
 <code>data/sockets/agency.sock</code> on serviceman&#39;s side, since a visitor of the app&#39;s names is passed into whatever listens on that
@@ -2592,8 +2592,9 @@ port, which the tailnet reaches in its container, and the page of cells at
 leads with that link once <code>dns</code> is set. A change of <code>dns</code> or <code>address</code> waits for a restart.</p>
 <h3 id="a-php-file"><a class="anchor" href="#a-php-file" aria-hidden="true" tabindex="-1">#</a>A PHP file</h3>
 <p>One <code>.php</code> file dropped on <strong>Apps</strong>, <code>adminer.php</code> say, is an app that runs on a machine of yours:
-a small window asks its name and the machine, one that is online with docker. serviceman puts an
-app folder of its own in the agent&#39;s services folder there, the file and a <code>bin/run</code> that serves
+a page of its own, <code>/apps/new/php</code>, asks which machine, one that is online with docker, and its
+name; opened again by its address, it asks for the file too. serviceman puts an app folder of its
+own in the agent&#39;s services folder there, the file and a <code>bin/run</code> that serves
 it with PHP&#39;s own server, every request going to the file, and runs it in <code>serviceman-php:8.4</code>:
 the official <code>php:8.4-cli</code> with the drivers of MySQL and PostgreSQL (<code>mysqli</code>, <code>pdo_mysql</code>,
 <code>pgsql</code>, <code>pdo_pgsql</code>), made on that machine through its docker the first time a PHP app starts
@@ -2616,8 +2617,9 @@ app folder does:</p>
 </code></pre>
 <h3 id="a-file-browser"><a class="anchor" href="#a-file-browser" aria-hidden="true" tabindex="-1">#</a>A file browser</h3>
 <p><strong>A file browser</strong>, in the drop card on <strong>Apps</strong>, puts serviceman&#39;s own File Manager on a machine of yours, as an
-app folder of its own, over one folder there: a folder kept for it, or one of that machine typed
-as a full path, never one of the system&#39;s own. It opens on that folder, which it shows as <code>/</code> and
+app folder of its own, over one folder there. Its page, <code>/apps/new/file-browser</code>, asks which
+machine, which folder, one kept for it or one of that machine typed as a full path, never one of
+the system&#39;s own, and its name. It opens on that folder, which it shows as <code>/</code> and
 never leaves, and is that folder&#39;s first row in its <strong>Data</strong> tab, <code>FILES_DIR</code>. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman&#39;s is
 given and the machine does not listen on. Whoever opens it can read, change and delete what is in

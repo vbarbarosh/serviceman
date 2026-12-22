@@ -2,6 +2,7 @@ import CATEGORIES from './categories.js';
 import app_file_browser_add from './app_file_browser_add.js';
 import app_files_pick from './app_files_pick.js';
 import app_kind_of from './app_kind_of.js';
+import app_name_of from './app_name_of.js';
 import app_php_add from './app_php_add.js';
 import app_settings from './app_settings.js';
 import app_socket_add from './app_socket_add.js';
@@ -9,6 +10,7 @@ import apps_search from './apps_search.js';
 import data_table from './data_table.js';
 import format_bytes from './format_bytes.js';
 import https_off_note from './https_off_note.js';
+import machine_tiles from './machine_tiles.js';
 import name_cell from './name_cell.js';
 import name_hue from './name_hue.js';
 import page_head from './page_head.js';
@@ -27,6 +29,13 @@ import zip_entries from './zip_entries.js';
 const RE_PAGE = /\.html?$/i;
 // A PHP app, given as one file, run on a machine: adminer.php
 const RE_PHP = /\.php$/i;
+
+// The forms of a new app that ask more than its files, each a page at /apps/new/<its key>
+const FORMS = {
+    'file-browser': 'A file browser',
+    php: 'A PHP app',
+    socket: 'An app on a socket',
+};
 
 // What a cell says of its app's state, in a visitor's words
 const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'its machine went', stopped: 'asleep'};
@@ -47,7 +56,8 @@ const APP_COLUMNS = [
 // version of it dropped on it or picked from it whatever the file is called (an app of its own
 // folder takes a zip or a folder, and keeps its data/), and opens its settings, a page of their
 // own (/apps/<name>): its name, the wall it is behind, and its public addresses. One behind a wall has
-// a lock before its address. On top, the address of the page of every app, to type in a browser
+// a lock before its address. An app on a socket, a file browser and a PHP file ask more, each on
+// a page of its own (/apps/new/socket). On top, the address of the page of every app, to type in a browser
 // here or on a phone of the tailnet, and one list that puts that page and every app, a new one
 // too, behind a wall (apps.auth); its last option opens the Authwall page to make one.
 const apps_pane = {
@@ -102,8 +112,8 @@ const apps_pane = {
                 <span class="muted">or click to pick one; it answers at an address of its own at once</span>
             </span>
             <span class="app-drop-ways">
-                <button type="button" :title="socket_way_title" @click.stop="socket_adding = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>An app on a socket</button>
-                <button type="button" title="serviceman's File Manager over one folder of a machine of yours, opened on it" @click.stop="browser_adding = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>A file browser</button>
+                <button type="button" :title="socket_way_title" @click.stop="click_form('socket')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>An app on a socket</button>
+                <button type="button" title="serviceman's File Manager over one folder of a machine of yours, opened on it" @click.stop="click_form('file-browser')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>A file browser</button>
             </span>
         </div>
     </div>
@@ -177,9 +187,16 @@ const apps_pane = {
             <span class="dt-foot-says">{{ apps.length }} {{ (apps.length === 1) ? 'app' : 'apps' }} · on {{ boards_count }} {{ (boards_count === 1) ? 'board' : 'boards' }}<template v-if="(page_links.length > 0)"> · every app on one page at <a class="dt-address" :href="page_links[0].href" target="_blank" rel="noopener">{{ page_links[0].text }}</a></template></span>
         </div>
     </section>
-    <app-socket-add v-if="socket_adding" :remotes="state.remotes" :names="state.services.map(v => v.name)" :suffix="suffix" :folder="state_folder" @close="socket_adding = false" @made="socket_made"/>
-    <app-file-browser-add v-if="browser_adding" :remotes="state.remotes" :names="state.services.map(v => v.name)" :suffix="suffix" @close="browser_adding = false" @made="browser_made"/>
-    <app-php-add v-if="(php_adding !== null)" :file="php_adding.file" :named="php_adding.name" :remotes="state.remotes" :names="state.services.map(v => v.name)" :suffix="suffix" @close="php_adding = null" @made="php_made"/>
+    <!-- The forms of a new app, here in place of the list -->
+    <under-page :at="['new', 'socket']" :name="FORMS.socket">
+        <app-socket-add :tiles="tiles" :names="names" :suffix="suffix" :folder="state_folder" @cancel="leave" @made="socket_made"/>
+    </under-page>
+    <under-page :at="['new', 'file-browser']" :name="FORMS['file-browser']">
+        <app-file-browser-add :tiles="tiles" :names="names" :suffix="suffix" @cancel="leave" @made="app_made"/>
+    </under-page>
+    <under-page :at="['new', 'php']" :name="FORMS.php">
+        <app-php-add :given="php_given" :remotes="state.remotes" :tiles="tiles" :names="names" :suffix="suffix" @cancel="leave" @made="app_made"/>
+    </under-page>
     <!-- An app's own page here: how it stands, its settings and what it is given -->
     <under-page v-if="(settings !== null)" :at="settings_at" :name="(settings.title || settings.name)">
         <div class="item-card dt-page">
@@ -192,7 +209,7 @@ const apps_pane = {
                 </span>
             </div>
         </div>
-        <app-settings :folder="state_folder" :app="settings" :host="host_of(settings)" :tailnet="tailnet_of(settings.name)" :https_off="https_off" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" @saved="settings_saved" @new_database="$emit('new_database', $event)" @walls="$emit('walls')"/>
+        <app-settings :folder="state_folder" :app="settings" :host="host_of(settings)" :tailnet="tailnet_of(settings.name)" :https_off="https_off" :remotes="state.remotes" :names="names" :walls="walls" @saved="settings_saved" @new_database="$emit('new_database', $event)" @walls="$emit('walls')"/>
     </under-page>
 </section>
 `,
@@ -204,14 +221,14 @@ const apps_pane = {
     data: function () {
         // sent: the last zip given, {name, bytes, busy, error, made, link, other}; over: the
         // app a drop is over; target: the app a pick is for, null for a new one
-        // socket_adding: the window for a new app on a socket is open; copied: the text the last
-        // Copy put on the clipboard
+        // php_given: the .php file dropped or picked, for its form; copied: the text the last Copy
+        // put on the clipboard
         // wall_busy: the list on top is being saved; wall_error: why its last save was refused;
         // tailnet_busy and tailnet_error the same for the switch under it
         // query: the search box's text; current: the cell among those shown that Enter opens
         // every_open: the card of every app's settings is open; view_as: cards or table; show:
         // the chip picked
-        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, dragging: false, over: null, target: null, sent: null, socket_adding: false, php_adding: null, browser_adding: false, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
+        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
     },
     computed: {
         // What An app on a socket does, in its title
@@ -238,13 +255,21 @@ const apps_pane = {
         settings_at: function () {
             return [page_under.step_of(this.settings.name)];
         },
-        // What the address names that is no app; null when nothing is amiss
+        // What the address names that is no app and no form of a new one; null when nothing is amiss
         missing: function () {
-            return ((page_under.at.length > 0) && (this.settings === null)) ? page_under.at[0] : null;
+            const [step, form] = page_under.at;
+            return ((step === undefined) || (this.settings !== null) || ((step === 'new') && Object.hasOwn(FORMS, form))) ? null : step;
         },
         // Every service: to whoever opens it, an app is an app whatever runs it
         apps: function () {
             return this.state.services.slice().sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
+        },
+        names: function () {
+            return this.state.services.map(v => v.name);
+        },
+        // Every machine as the forms' tiles
+        tiles: function () {
+            return machine_tiles(this.state, false);
         },
         // What the search box finds, as navplace's does (apps_search): `found` the cells shown,
         // `tops` the first app of every word, which Enter opens with the current one
@@ -342,6 +367,12 @@ const apps_pane = {
         },
     },
     methods: {
+        click_form: function (form) {
+            page_under.open(['new', form], FORMS[form]);
+        },
+        leave: function () {
+            page_under.leave();
+        },
         click_settings: function (app) {
             page_under.open([page_under.step_of(app.name)], app.title || app.name);
         },
@@ -386,13 +417,13 @@ const apps_pane = {
         },
         // The keys the search box takes as navplace's does: a letter typed with no field focused
         // goes to it, and while it finds something ↑ and ↓ move among the cells and Enter opens.
-        // A window over the page, another field, a focused button or link keep their own keys
+        // A page open under the list, another field, a focused button or link keep their own keys
         keydown_page: function (event) {
             const search = this.$refs.search;
             if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || (search === undefined) || (search === null)) {
                 return;
             }
-            if ((page_under.at.length > 0) || this.socket_adding || (this.php_adding !== null) || this.browser_adding) {
+            if (page_under.at.length > 0) {
                 return;
             }
             const focused = document.activeElement;
@@ -488,22 +519,18 @@ const apps_pane = {
             const outside = ((said.public === null) || (said.public === undefined)) ? '' : said.public;
             const port = this.state.listen.port;
             const tailnet = (this.names_on && (outside !== '')) ? `http://${outside}${(port === 80) ? '' : ':' + port}/` : '';
-            this.socket_adding = false;
             this.sent = {name: said.name, bytes: 0, busy: false, error: '', made: true, link: (tailnet === '') ? said.address : tailnet, other: (tailnet === '') ? outside : said.address, socket: said.service.socket_said, remote: said.remote};
+            page_under.leave();
             this.$emit('saved');
         },
-        // A new file browser: the card says where it answers, as for every app
-        browser_made: function (said) {
-            this.browser_adding = false;
-            this.php_made(said);
-        },
-        // A new PHP app: the card says where it answers, as for every app
-        php_made: function (said) {
+        // A new file browser, or a new PHP app: the card says where it answers, as for every app
+        app_made: function (said) {
             const outside = ((said.public === null) || (said.public === undefined)) ? '' : said.public;
             const port = this.state.listen.port;
             const tailnet = (this.names_on && (outside !== '')) ? `http://${outside}${(port === 80) ? '' : ':' + port}/` : '';
-            this.php_adding = null;
+            this.php_given = null;
             this.sent = {name: said.name, bytes: 0, busy: false, error: '', made: true, link: (tailnet === '') ? said.address : tailnet, other: (tailnet === '') ? outside : said.address};
+            page_under.leave();
             this.$emit('saved');
         },
         // The name it opens on, its path left out
@@ -589,14 +616,16 @@ const apps_pane = {
                 return;
             }
             const folder = (given.folder !== undefined);
-            // A PHP file is an app run on a machine: its window asks which one
+
+            // A PHP file is an app run on a machine: its form asks which one
             if ((folder === false) && RE_PHP.test(given.file.name) && ((fixed === null) || (fixed === undefined))) {
-                this.php_adding = {file: given.file, name: name_of(given.file.name.replace(RE_PHP, ''))};
+                this.php_given = given.file;
+                this.click_form('php');
                 return;
             }
             const page = (folder === false) && RE_PAGE.test(given.file.name);
             const raw = folder ? ((given.folder.length === 0) ? '' : given.folder[0].path.split('/')[0]) : given.file.name.replace(page ? RE_PAGE : /\.zip$/i, '');
-            const name = ((fixed === null) || (fixed === undefined)) ? name_of(raw) : fixed;
+            const name = ((fixed === null) || (fixed === undefined)) ? app_name_of(raw) : fixed;
             const bytes = folder ? given.folder.reduce((sum, v) => sum + v.file.size, 0) : given.file.size;
             const own = this.apps.find(v => (v.name === name) && (v.app_folder !== null));
             if (own !== undefined) {
@@ -685,14 +714,6 @@ async function body_of(given, page)
         throw new Error(`${given.file.name}: ${error.message}.`);
     }
     return given.file;
-}
-
-// A name serviceman takes for an app, from a file's or a folder's: lowercase letters, digits,
-// - and _, starting with a letter or a digit; app when nothing of it is left
-function name_of(raw)
-{
-    const cleaned = raw.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|-+$/g, '');
-    return (cleaned === '') ? 'app' : cleaned;
 }
 
 export default apps_pane;

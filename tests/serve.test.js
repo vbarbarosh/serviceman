@@ -304,6 +304,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
     const KNOWN = [
         '/tokens/k3v9', '/tokens/new', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
         '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/boards/apps',
+        '/apps/new/file-browser', '/apps/new/php', '/apps/new/socket',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
         '/health/machines/vps1', '/logline/days/2026-12-22',
@@ -313,7 +314,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/remotes/vps1/docker/volumes/data', '/remotes/vps1/docker/volumes/data/files', '/remotes/vps1/docker/networks/bridge',
     ];
     const WRONG = [
-        '/tokens/k3v9/more', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
+        '/tokens/k3v9/more', '/apps/new/zip', '/apps/notes/data', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/remotes/vps1/docker/images/9f1c2/files', '/remotes/vps1/docker/containers/web/logs',
     ];
