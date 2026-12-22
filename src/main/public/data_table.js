@@ -88,7 +88,7 @@ import {Comment} from 'vue';
 const data_table = {
     template: `
 <div class="data-table-room" :class="{'card dt-card': framed}">
-    <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span class="muted">{{ ((total === null) ? rows.length : total) }}</span></h2><slot name="head_acts"/></div>
+    <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span v-if="((total !== null) || (rows.length > 0))" class="muted">{{ ((total === null) ? rows.length : total) }}</span></h2><slot name="head_acts"/></div>
     <div v-if="(framed && ($slots.tools !== undefined) && (empty_big === false))" class="dt-tools"><slot name="tools"/></div>
     <div v-if="empty_big" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>

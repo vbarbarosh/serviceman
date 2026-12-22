@@ -10,14 +10,14 @@ const DATABASE_ICON = '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.
 //     servers   what GET /api/v1/databases answers in servers
 //     engines   ...and in engines, for their names
 //
-//     [{key, server, database, name, aside, icon, colour, engine, machine, size, apps, no_apps,
+//     [{key, server, database, name, aside, icon, engine, machine, size, apps, no_apps,
 //       dot, state, bad, busy, detail}]   database is '' on a server's own row
 function database_rows(servers, engines)
 {
     const out = [];
     for (const server of servers) {
         const state = database_state(server);
-        const base = {server: server.name, icon: DATABASE_ICON, colour: ENGINE_COLOURS[server.engine] || 'currentColor', engine: database_engine_text(server, engines), machine: server.title, dot: state.dot, state: state.word, bad: state.bad, busy: (server.phase === 'starting'), detail: state.detail};
+        const base = {server: server.name, icon: DATABASE_ICON, engine: database_engine_text(server, engines), machine: server.title, dot: state.dot, state: state.word, bad: state.bad, busy: (server.phase === 'starting'), detail: state.detail};
         if (server.databases.length === 0) {
             const aside = ((server.phase === 'up') && server.online) ? 'no database in it yet' : 'a server';
             out.push(Object.assign({}, base, {key: `${server.name}/`, database: '', name: server.name, aside, size: '—', apps: [], no_apps: '—'}));

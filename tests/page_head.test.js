@@ -38,7 +38,7 @@ test('a category\'s line is one sentence with no full stop of its own', async fu
 // The kit draws every category's table as its table card: the find box and chips inside it,
 // a footer of counts, the empty state; a page that drew a bare table would fall out of the kit
 test('every category\'s table is the kit\'s table card', async function () {
-    const pages = ['services_pane', 'remotes_pane', 'addresses_pane', 'databases_pane', 'secrets_form', 'tokens_form', 'forwards_section', 'mounts_section', 'load_tests_pane', 'volumes_pane', 'shared_folders_pane'];
+    const pages = ['services_pane', 'remotes_pane', 'addresses_pane', 'databases_table', 'secrets_form', 'tokens_form', 'forwards_section', 'mounts_section', 'load_tests_pane', 'volumes_pane', 'shared_folders_pane'];
     for (const name of pages) {
         const tags = fs.readFileSync(path.join(PUBLIC, `${name}.js`), 'utf8').split('\n').filter(v => v.trim().startsWith('<data-table '));
         const framed = tags.filter(v => / framed /.test(v) && v.includes(':foot="'));
@@ -70,10 +70,11 @@ test('every module\'s list and a machine\'s tabs are the kit\'s cards', function
     for (const item of tables) {
         assert.match(item.line, /class="[^"]*\bdt-banded\b/, `${item.file} draws its table with the band of headers`);
     }
-    const databases = fs.readFileSync(path.join(PUBLIC, 'remote_databases.js'), 'utf8').split('\n').filter(v => v.trim().startsWith('<data-table '));
-    assert.strictEqual(databases.length, 1);
-    assert.match(databases[0], / framed /, 'a machine\'s Databases is the kit\'s card');
-    assert.match(databases[0], /:empty_title="/, 'it says what would be here');
+    for (const name of ['databases_pane', 'remote_databases']) {
+        const drawn = fs.readFileSync(path.join(PUBLIC, `${name}.js`), 'utf8').split('\n').filter(v => v.trim().startsWith('<databases-table '));
+        assert.strictEqual(drawn.length, 1, `${name} draws the databases in the one table there is for them`);
+        assert.match(drawn[0], /:?empty_title="/, `${name} says what would be here`);
+    }
     for (const name of ['remote_shell', 'program_shell', 'service_shell']) {
         const text = fs.readFileSync(path.join(PUBLIC, `${name}.js`), 'utf8');
         const panes = text.split('\n').filter(v => /^<(terminal|article) /.test(v));

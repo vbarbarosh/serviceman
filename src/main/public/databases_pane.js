@@ -1,16 +1,13 @@
-import CATEGORIES from './categories.js';
 import app_database_give from './app_database_give.js';
 import browsed_engines from './browsed_engines.js';
 import clock_of from './clock_of.js';
-import data_table from './data_table.js';
-import database_cell from './database_cell.js';
 import database_env_given from './database_env_given.js';
 import database_new from './database_new.js';
 import database_rows from './database_rows.js';
 import database_state from './database_state.js';
+import databases_table from './databases_table.js';
 import forward_now_said from './forward_now_said.js';
 import item_facts from './item_facts.js';
-import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import service_kind from './service_kind.js';
 import service_state_word from './service_state_word.js';
@@ -291,35 +288,18 @@ const databases_pane = {
             </template>
         </page-head>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-        <data-table :columns="columns" :rows="rows_shown" row_key="key" :row_class="(row => (row.bad ? 'dt-bad' : []))" :on_row="row_open" :marks="false" framed :total="rows.length" :foot="foot" :empty_icon="DATABASES_ICON" empty_title="No databases yet" empty="A database server on a machine of yours, empty or with a sample, given to your apps by its URL.">
-            <template #tools>
-                <input v-model.trim="filter" type="search" placeholder="Find a database" aria-label="Find a database by its name, engine, machine or app" spellcheck="false">
-                <span class="dt-chips">
-                    <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
-                        <span v-if="(chip.dot !== null)" class="dot" :class="chip.dot"/>
-                        {{ chip.label }}
-                        <span class="muted">{{ chip.count }}</span>
-                    </button>
-                </span>
-            </template>
+        <databases-table :rows="rows" :total="rows.length" empty_title="No databases yet" empty="A database server on a machine of yours, empty or with a sample, given to your apps by its URL." @open="row_open" @select="$emit('select', $event)">
             <template #empty_act><button type="button" class="primary" @click="$emit('place', {page: 'new'})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database</button></template>
-            <template #cell="{row, column}">
-                <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="(row.bad ? row.detail : row.aside)" :tone="(row.bad ? 'bad' : '')"/>
-                <state-pill v-else-if="(column.key === 'state')" :tone="({running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[row.dot] || 'idle')" :text="row.state"/>
-                <table-cell v-else :row="row" :column="column" @select="$emit('select', $event)"/>
-            </template>
-        </data-table>
+        </databases-table>
     </template>
 </article>
 `,
     components: {
-        'data-table': data_table,
         'database-new': database_new,
+        'databases-table': databases_table,
         'item-facts': item_facts,
-        'name-cell': name_cell,
         'page-head': page_head,
         'state-pill': state_pill,
-        'table-cell': database_cell,
     },
     // place: what is open, null for the table; {page: 'new', restore, given, remote} for New
     // database; {page: 'database', server, database} for a database's page, database '' for a
@@ -337,7 +317,7 @@ const databases_pane = {
         // Copy URL, said; copied: the machine whose URL Copy URL put on the clipboard last, PUBLIC
         // for its public port's
         // giving: Give it to an app's window, {picked, busy, error}
-        return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, DATABASES_ICON: CATEGORIES.find(v => v.key === 'databases').icon, view: null, load_error: '', filter: '', show: 'all', removing: null, adding: null, opening: null, giving: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null};
+        return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, giving: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null};
     },
     computed: {
         // The page open: a database that is not there any more shows the table
@@ -357,52 +337,8 @@ const databases_pane = {
         rows: function () {
             return database_rows(this.servers, this.view.engines);
         },
-        rows_shown: function () {
-            const words = this.filter.toLowerCase().split(/\s+/).filter(v => v !== '');
-            const show = this.show;
-            return this.rows.filter(function (row) {
-                if ((show === 'running') && (row.dot !== 'running')) {
-                    return false;
-                }
-                if ((show === 'needs') && (row.bad === false)) {
-                    return false;
-                }
-                const text = [row.name, row.server, row.engine, row.machine].concat(row.apps).join(' ').toLowerCase();
-                return words.every(v => text.includes(v));
-            });
-        },
-        chips: function () {
-            return [
-                {value: 'all', label: 'All', dot: null, count: this.rows.length},
-                {value: 'running', label: 'Running', dot: 'running', count: this.rows.filter(v => v.dot === 'running').length},
-                {value: 'needs', label: 'Needs you', dot: 'failed', count: this.rows.filter(v => v.bad).length},
-            ];
-        },
         databases_count: function () {
             return (this.view === null) ? '' : String(this.rows.filter(v => v.database !== '').length);
-        },
-        // The name over what is wrong or what it is, its engine, machine, size, the apps it is
-        // given to, its state; on a phone the engine and the machine share a line, the apps one
-        // of their own
-        columns: function () {
-            return [
-                {key: 'name', label: 'Name'},
-                {key: 'engine', label: 'Engine', fold: 4},
-                {key: 'machine', label: 'Remote', fold: 3},
-                {key: 'size', label: 'Size', align: 'right', fold: 2, phone: 'hide'},
-                {key: 'apps', label: 'Given to', wraps: true, fold: 5, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
-            ];
-        },
-        // The footer: how many, how many run, how many need a look
-        foot: function () {
-            const running = this.rows.filter(v => v.dot === 'running').length;
-            const bad = this.rows.filter(v => v.bad).length;
-            const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'database' : 'databases'}`, tone: ''}, {text: `${running} running`, tone: ''}];
-            if (bad > 0) {
-                out.push({text: `${bad} ${(bad === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
-            }
-            return out;
         },
         open_server: function () {
             if ((this.place === null) || (this.place.page !== 'database')) {
