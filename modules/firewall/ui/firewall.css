@@ -17,14 +17,6 @@
     margin: 0;
 }
 
-/* The first read that failed: why, and the way to try again */
-.fw-first {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .75rem;
-    align-items: center;
-}
-
 .fw-card,
 .fw-warn,
 .fw-undo,

@@ -45,9 +45,10 @@ const SHOWS = [
 const firewall = {
     template: `
 <article class="fw">
-    <div v-if="(state === null)" class="fw-first">
-        <span :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ (note === '' ? 'Asking the machine for its firewall…' : note) }}</span>
-        <button v-if="bad" type="button" :disabled="(busy || offline)" @click="read">Refresh</button>
+    <div v-if="(state === null)" class="card fw-card">
+        <b v-if="bad">The firewall was not read.</b>
+        <p :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ (note === '' ? 'Asking the machine for its firewall…' : note) }}</p>
+        <div v-if="bad"><button type="button" :disabled="(busy || offline)" @click="read">Refresh</button></div>
     </div>
     <div v-else-if="(state.installed === false)" class="card fw-card">
         <b>ufw is not on this machine.</b>
