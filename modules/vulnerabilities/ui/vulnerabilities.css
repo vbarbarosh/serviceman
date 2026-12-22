@@ -5,6 +5,14 @@
     color: #fff;
     margin-left: 6px;
 }
+/* Two lines of it in a row; the whole of it in its window */
+.vulnerabilities .vulnerability-fix {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
 .vulnerabilities .vulnerability-text {
     margin-top: 6px;
     max-width: 72ch;

@@ -32,7 +32,7 @@ const vulnerabilities = {
             <span :class="{bad: ((item.score !== null) && (item.score >= 9))}">{{ ((item.score === null) ? '—' : item.score) }}</span>
         </template>
         <template #cell-fix="{item, more}">
-            <span :class="fix_class(item)">{{ item.fix }}</span>
+            <span :class="{muted: (fixable(item) === false), 'vulnerability-fix': (more === false)}" :title="(more ? null : item.fix)">{{ item.fix }}</span>
             <template v-if="more">
                 <div v-if="(item.stopgap !== null)" class="vulnerability-stopgap"><b class="warn">Ubuntu's stopgap until the fix</b><pre>{{ item.stopgap }}</pre></div>
                 <div v-if="(item.description !== null)" class="vulnerability-text" :title="item.description">{{ item.description }}</div>
@@ -59,6 +59,7 @@ const vulnerabilities = {
         },
     },
     methods: {
+        fixable,
         answer_read: function (outcome) {
             this.reason = (outcome.reason === undefined) ? null : outcome.reason;
             this.list_line = list_line_of(outcome);
@@ -98,9 +99,6 @@ const vulnerabilities = {
             }
             const fix = items.filter(fixable).length;
             return `${items.length} critical ${(items.length === 1) ? 'CVE hits' : 'CVEs hit'} this machine: ${fix} with a fix out, ${items.length - fix} waiting on Ubuntu.`;
-        },
-        fix_class: function (item) {
-            return fixable(item) ? 'bad' : 'warn';
         },
     },
 };
