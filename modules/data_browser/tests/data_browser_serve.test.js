@@ -160,6 +160,40 @@ test('a document edited is saved by the fields it changes, held to what they hel
     assert.strictEqual(scripts.length, 3, 'a refused ask runs nothing');
 });
 
+// A document's page is at its _id, as the shell writes it: it is read back as the value it is. One
+// that reads as a condition, or that closes the ask's own braces, finds no other document
+test('a document is read whole by its _id as the shell writes it, never as a condition', async function (t) {
+    const scripts = [];
+    const running = await serve(t, function (script) {
+        scripts.push(script);
+        const ask = JSON.parse(/^const ask = (.*);$/m.exec(script)[1]);
+        return answer({ok: {item: (ask.collection === 'gone') ? null : {_id: JSON.parse(ask.id), n: 5}}});
+    });
+    const ids = [
+        ['ObjectId(\'6b08111da665b663b25ba166\')', {$oid: '6b08111da665b663b25ba166'}],
+        ['"mug"', 'mug'],
+        ['7', 7],
+        ['NumberLong(\'9007199254740993\')', {$numberLong: '9007199254740993'}],
+        ['{shop: 1, n: "x"}', {shop: 1, n: 'x'}],
+        ['{$ne: null}', {$ne: null}],
+    ];
+    for (const [text, id] of ids) {
+        const found = await call(running, `/browse/document?${new URLSearchParams({collection: 'items', id: text})}`);
+        assert.deepStrictEqual([found.status, found.body], [200, {item: {_id: id, n: 5}}], text);
+    }
+    assert.ok(scripts.every(v => v.includes('.findOne({_id: {$eq: id}}, ')), 'an _id is a value, whatever is in it');
+
+    const gone = await call(running, `/browse/document?${new URLSearchParams({collection: 'gone', id: '7'})}`);
+    assert.deepStrictEqual([gone.status, gone.body], [200, {item: null}]);
+    scripts.length = 0;
+    for (const [text, said] of [['7}, n: {$gt: 0}', 'the _id: something after the end, at 2'], ['db.x()', 'the _id: "db.x" is not a value: a query is data, the shell\'s types (ObjectId, ISODate, NumberLong…) and no code, at 1'], ['document-3', 'the _id: "document" is not a value: a query is data, the shell\'s types (ObjectId, ISODate, NumberLong…) and no code, at 1']]) {
+        const wrong = await call(running, `/browse/document?${new URLSearchParams({collection: 'items', id: text})}`);
+        assert.deepStrictEqual([wrong.status, wrong.body.error], [400, said], text);
+    }
+    assert.strictEqual((await call(running, '/browse/document?id=7')).status, 400);
+    assert.deepStrictEqual(scripts, [], 'a refused ask runs nothing');
+});
+
 test('a database not reached, or a client that printed no answer, is 502', async function (t) {
     const said = await serve(t, () => 'MongoServerError: Authentication failed.\n');
     const refused = await call(said, '/browse/collections');
@@ -389,7 +423,6 @@ test('a SQLite file\'s rows are not changed here, and the answer says why', asyn
         const refused = await call(running, path, 'POST', body);
         assert.deepStrictEqual([refused.status, refused.body.error], [405, 'a SQLite file is its app\'s own data: it is read here alone, never written under its app'], path);
     }
-    assert.strictEqual((await call(running, '/browse/document?collection=notes')).status, 404);
 });
 
 function answer(value)

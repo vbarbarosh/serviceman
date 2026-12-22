@@ -2457,7 +2457,8 @@ function step_written(step)
 // What the address says you are looking at. Service and remote names are [a-z0-9_-], so the
 // only thing between the parts is the separator itself. ?remote= narrows a list to one machine.
 // under is what is open under the page's list, as page_under has it: ['<id>'] at /tokens/<id>,
-// ['<pid>'] at /remotes/<name>/processes/<pid>.
+// ['<pid>'] at /remotes/<name>/processes/<pid>, ['id=7', 'edit'] at
+// /databases/<server>/<database>/browse/id=7/edit.
 function route_from_path(pathname, search)
 {
     const remote = new URLSearchParams(search).get('remote');
@@ -2472,9 +2473,11 @@ function route_from_path(pathname, search)
         return {kind: 'home', name: '', tab: '', item: '', remote: null, under: []};
     }
     if (((parts[0] === 'services') || (parts[0] === 'remotes') || (parts[0] === 'databases')) && (parts.length > 1)) {
-        // A terminal, a SQLite file browsed and a database are pages the app itself opens
+        // A terminal, a SQLite file browsed and a database are pages the app itself opens; the
+        // data browsed has a list of its own, its rows' pages under it
         const is_item = (parts[0] === 'databases') || (parts[2] === 'files') || (parts[2] === 'shell');
-        return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection'), under: is_item ? [] : parts.slice(3)};
+        const under = is_item ? ((parts[3] === 'browse') ? parts.slice(4) : []) : parts.slice(3);
+        return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection'), under};
     }
     return {kind: parts[0], name: '', tab: '', item: '', remote, under: parts.slice(1)};
 }
@@ -2735,9 +2738,10 @@ const app = {
             return `${address}${under}${(query === undefined) ? '' : `?${query}`}`;
         },
         // Whether something is open under the page's list. A tab the machine has not now, as the
-        // one that is away has none, shows its Overview, with nothing under it
+        // one that is away has none, shows its Overview, with nothing under it; a SQLite file's
+        // page stays
         under_shown: function () {
-            const on_tab = (this.kind_now === 'remotes') && (this.selected_remote !== null);
+            const on_tab = (this.kind_now === 'remotes') && (this.selected_remote !== null) && (this.sqlite_place === null);
             return (page_under.at.length > 0) && ((on_tab === false) || (this.remote_tab_now === this.remote_tab));
         },
         under_lost: function () {
@@ -2746,9 +2750,13 @@ const app = {
         under_trouble: function () {
             return page_under.trouble;
         },
-        // What the list is called that a thing's page goes back to: the last crumb before it, or
-        // the category
+        // What the list is called that a thing's page goes back to: the table browsed, the last
+        // crumb before it, or the category
         list_name: function () {
+            const browsed = this.databases_open ? this.database_place : this.sqlite_place;
+            if ((browsed !== null) && browsed.collection) {
+                return browsed.collection;
+            }
             const names = CATEGORIES.filter(v => (v.key === this.kind_now)).map(v => v.name).concat(this.crumbs_page.map(v => v.label));
             return (names.length === 0) ? '' : names[names.length - 1];
         },

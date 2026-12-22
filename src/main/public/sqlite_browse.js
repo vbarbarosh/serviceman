@@ -9,8 +9,8 @@ const FOLDER_ICON = '<path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 
 // One SQLite file of a machine, browsed: the Data browser module on it, as a database's page has
 // it, headed with the file in place of a database: its machine, its path, its size. Its machine's
 // agent reads it, read only; the module's API is <api>/<file>/browse, the path one word of it.
-// The table open is kept in the address, so a reload or a link opens it again. module-host
-// shows it too, on a file of its own computer.
+// The table open, and a row of it on its own page, are kept in the address, so a reload or a link
+// opens them again. module-host shows it too, on a file of its own computer.
 //
 // Props
 //     place   {page: 'file', remote, path, collection}: the machine's name, the file's path

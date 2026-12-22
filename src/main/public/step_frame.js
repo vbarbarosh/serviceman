@@ -59,7 +59,7 @@ const step_frame = {
         <aside class="sf-summary">
             <h3>{{ summary_title }}</h3>
             <div class="sf-sum-list"><slot name="summary"/></div>
-            <button type="button" class="primary" :disabled="busy" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+            <button type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
             <span class="sf-note"><slot name="note"/></span>
             <span class="sf-json"><slot name="json"/></span>
         </aside>
@@ -75,7 +75,7 @@ const step_frame = {
                 <span v-if="((can_next === false) && (next_title !== ''))" class="muted sf-waits">{{ next_title }}</span>
                 <button type="button" class="primary" :disabled="(can_next === false)" :title="next_title" @click="$emit('step', step_index + 1)">Next<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </template>
-            <button v-else type="button" class="primary" :disabled="busy" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+            <button v-else type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
         </template>
     </div>
 </div>
@@ -113,6 +113,8 @@ const step_frame = {
         can_next: {type: Boolean, default: true},
         next_title: {type: String, default: ''},
         create_label: {type: String, default: 'Create'},
+        // false while there is nothing to create or to save yet: what is edited is being read
+        can_create: {type: Boolean, default: true},
         // What the primary says while Create is under way
         busy_label: {type: String, default: 'Creating…'},
         // false for a form that is shown one way only: an edit on one page

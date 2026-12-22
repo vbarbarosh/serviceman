@@ -1,6 +1,6 @@
 /* The Data browser module's own rules. The host page gives the colours and the classes the
-   module shares with it: card, card-head, primary, link, muted, bad, spin, tag, dt-window,
-   dt-whole, dt-whole-head. */
+   module shares with it: card, card-head, item-card, primary, link, muted, bad, spin, tag, a
+   thing's page (dt-page) and the form of a new one (step-frame). */
 
 /* Its collections down the left, the open one's documents on the right; one above the other
    on a narrow screen */
@@ -426,45 +426,23 @@
     font-style: italic;
 }
 
-/* A document whole, as the shell writes it: its head stays, the document scrolls under it */
-.dt-whole.dbr-doc {
-    display: flex;
-    flex-direction: column;
-    width: min(56rem, 100%);
+/* A row's own page: its key at a head's size, a long one three lines of it, whole in its title
+   and in the text under it */
+.dbr-row .dt-name-main {
+    display: -webkit-box;
     overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
-.dbr-doc > .dt-whole-head {
-    flex: none;
-}
-
-/* The document's _id, a SQL row's key: on one line, a long key cut, whole in its title */
-.dbr-doc-name {
-    max-width: 100%;
-    overflow: hidden;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.dbr-doc-acts {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin-left: auto;
-}
-
-/* Why a SQL row shown has no Edit: its key is not among the columns shown */
-.dbr-doc-note {
-    flex: none;
-    margin: .4rem 0 0;
-    font-size: 13px;
+/* What its last change did, and why it has no Edit, between its head and its text */
+.dbr-row-note {
+    margin: 0;
+    padding: 0 24px 16px;
+    font-size: 13.5px;
 }
 
 .dbr-json {
-    flex: 1;
-    min-height: 0;
     margin: .4rem 0 0;
     padding: 12px 14px;
     overflow: auto;
@@ -476,6 +454,15 @@
     line-height: 1.5;
     white-space: pre-wrap;
     word-break: break-all;
+}
+
+/* On its page the text is the card's, under its head */
+.dbr-row > .dbr-json {
+    margin: 0;
+    padding: 18px 24px 22px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 6px 6px;
 }
 
 /* + Document, at the end of the collection's head; where a SQL table's rows are read alone, a
@@ -497,80 +484,34 @@
     color: var(--run);
 }
 
-/* Delete, asked in the document's window before it is done */
-.dbr-confirm {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    align-items: center;
-    margin: .4rem 0 0;
-    padding: 10px 12px;
-    border: 1px solid var(--bad-edge);
-    border-radius: 6px;
-    background: var(--bad-soft);
+/* A row typed whole, a long value on as many lines as it takes, as its page shows it: as tall as
+   its text where the browser can (field-sizing), else a tall box; either is dragged taller */
+.step-frame textarea.dbr-row-text {
+    height: 24rem;
+    min-height: 12rem;
+    max-height: 70vh;
+    font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    resize: vertical;
 }
 
-.dbr-confirm-acts {
-    display: flex;
-    gap: 8px;
-    margin-left: auto;
+@supports (field-sizing: content) {
+    .step-frame textarea.dbr-row-text {
+        height: auto;
+        field-sizing: content;
+    }
 }
 
-/* A document added or edited: its head and its foot stay, the text between them scrolls */
-.dt-whole.dbr-edit {
-    display: flex;
-    flex-direction: column;
-    width: min(56rem, 100%);
-    height: min(40rem, calc(100vh - 2rem));
-    overflow: hidden;
+/* What was refused, under the text it was typed in; for a row another hand changed since it was
+   read, with the way to read it as it is now, a button in the page's own letters */
+.sf-field > .dbr-error {
+    margin: 0;
 }
 
-.dbr-edit > .dt-whole-head,
-.dbr-edit > .dbr-error {
-    flex: none;
-}
-
-.dbr-edit-text {
-    flex: 1;
-    min-height: 8rem;
-    margin: .4rem 0 0;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--code);
-    color: var(--fg);
-    line-height: 1.5;
-    white-space: pre;
-    overflow-wrap: normal;
-    resize: none;
-}
-
-.dbr-edit > .dbr-error {
-    margin: 10px 0 0;
-}
-
-/* A SQL row changed by another hand since it was read: the way to read it as it is now, a
-   button in the page's own letters after the engine's words */
-.dbr-edit > .dbr-error > button {
-    margin-left: 10px;
+.dbr-error > button {
     font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     white-space: nowrap;
-}
-
-.dbr-edit-foot {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: 8px 10px;
-    align-items: center;
-    justify-content: flex-end;
-    padding-top: 12px;
-}
-
-.dbr-edit-foot > span {
-    flex: 1 1 16rem;
-    font-size: 13px;
 }
 
 @media (max-width: 720px) {
@@ -611,5 +552,16 @@
         font-size: 12px;
         white-space: pre;
         word-break: normal;
+    }
+}
+
+/* On a phone a row's page keeps the edge of its head */
+@media (max-width: 600px) {
+    .dbr-row-note {
+        padding: 0 16px 14px;
+    }
+
+    .dbr-row > .dbr-json {
+        padding: 14px 16px 16px;
     }
 }

@@ -134,6 +134,16 @@ const AGGREGATE = [
 // The stages that write: a pipeline is read here, and a change is made by its own buttons
 const WRITING_STAGES = ['$out', '$merge'];
 
+// The document of an _id, whole, null when it is not there. $eq takes the _id as the value it is,
+// whatever is in it: one that reads {$ne: null} finds the document of that very _id, not any other
+const DOCUMENT = [
+    'answer_print(function () {',
+    '    const id = EJSON.parse(ask.id, {relaxed: false});',
+    '    const found = collection_of(ask.collection).findOne({_id: {$eq: id}}, {}, {promoteLongs: false, maxTimeMS: ask.find_ms});',
+    '    return {item: (found === null) ? null : exact(found)};',
+    '});',
+];
+
 // A document added to a collection: answers its _id, MongoDB's own when it had none
 const INSERT = [
     'answer_print(function () {',
@@ -234,6 +244,8 @@ const REMOVE = [
 //                                   // {items, count, took_ms, cut}
 //     await adapter.aggregate({collection: 'items', pipeline: "[{$group: {_id: '$city', n: {$sum: 1}}}]", skip: 0, limit: 50})
 //                                   // {items, count: null, more, took_ms, cut}
+//     await adapter.document({collection: 'items', id: {$oid: '6b08…'}})                       // {item}
+//     adapter.id_from_text("ObjectId('6b08…')")                                                // {$oid: '6b08…'}
 //     await adapter.insert({collection: 'items', document: "{name: 'a'}"})                    // {id}
 //     await adapter.replace({collection: 'items', id: {$oid: '6b08…'}, document: "{name: 'b'}"})   // {id}
 //     await adapter.replace({collection: 'items', id: {$oid: '6b08…'}, document: "{…}", was: "{…}"})
@@ -272,6 +284,13 @@ function mongodb_adapter(run)
             };
             return answer_read(run, AGGREGATE, json);
         },
+        document: function (ask) {
+            return answer_read(run, DOCUMENT, {collection: ask.collection, id: JSON.stringify(ask.id), find_ms: FIND_MS});
+        },
+        // An _id as the shell writes it, which is how the page's address has it
+        id_from_text: function (text) {
+            return value_read(text, '_id');
+        },
         insert: async function (ask) {
             return answer_read(run, INSERT, {collection: ask.collection, document: JSON.stringify(text_read(ask.document, 'document'))});
         },
@@ -303,13 +322,7 @@ function mongodb_adapter(run)
 // A pipeline as typed: a list of stages, each a document of one stage, none that writes
 function pipeline_read(text)
 {
-    let out;
-    try {
-        out = ejson_from_text((String(text).trim() === '') ? '[]' : text);
-    }
-    catch (error) {
-        throw Object.assign(new Error(`the pipeline: ${error.message}`), {status: 400});
-    }
+    const out = value_read((String(text).trim() === '') ? '[]' : text, 'pipeline');
     if (Array.isArray(out) === false) {
         throw Object.assign(new Error('the pipeline is a list of stages in brackets, [{$match: {…}}, {$group: {…}}]'), {status: 400});
     }
@@ -351,16 +364,21 @@ function said_of(answer)
     return answer.error;
 }
 
-// A filter, a sort or the fields as typed, read as data; what is wrong with it says which
-function text_read(text, what)
+// A value as typed, read as data; what is wrong with it says which
+function value_read(text, what)
 {
-    let out;
     try {
-        out = ejson_from_text(text);
+        return ejson_from_text(text);
     }
     catch (error) {
         throw Object.assign(new Error(`the ${what}: ${error.message}`), {status: 400});
     }
+}
+
+// A filter, a sort or the fields: a value that is a document
+function text_read(text, what)
+{
+    const out = value_read(text, what);
     if ((out === null) || (typeof out !== 'object') || Array.isArray(out)) {
         throw Object.assign(new Error(`the ${what} is a document in braces, {…}`), {status: 400});
     }

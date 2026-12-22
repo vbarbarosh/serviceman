@@ -2,6 +2,8 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
+const {createSSRApp} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const MODULES = path.join(__dirname, '..', 'modules');
@@ -50,6 +52,21 @@ test('the frame draws its band of steps, Step n of m on a phone, and its foot ba
     for (const part of ['sf-head', 'sf-band', 'sf-phone-steps', 'sf-body', 'sf-says', 'sf-foot', 'sf-summary']) {
         assert.ok(text.includes(`class="${part}"`) || text.includes(`class="${part} `), `the frame has ${part}`);
     }
+});
+
+// What an edit starts from is read first: until it is, there is nothing to save, and the button
+// says so by being off, on one page and step by step
+test('the button that makes or saves is off while there is nothing to', async function () {
+    const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
+    const props = {title: 'Edit id = 7', steps: [{key: 'text', name: 'Row', question: 'What does it hold?', says: '', answer: ''}], step: 0, create_label: 'Save'};
+    const drawn = [];
+    for (const mode of ['page', 'steps']) {
+        for (const more of [{}, {can_create: false}, {busy: true}]) {
+            const html = await renderToString(createSSRApp(step_frame, Object.assign({mode}, props, more)));
+            drawn.push(/<button[^>]* class="primary"[^>]*>[^<]*<\/button>/.exec(html)[0].includes(' disabled'));
+        }
+    }
+    assert.deepStrictEqual(drawn, [false, true, true, false, true, true]);
 });
 
 // A machine is picked from its tile wherever a form asks for one, never from a list

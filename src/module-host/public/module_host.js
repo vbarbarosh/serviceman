@@ -64,7 +64,7 @@ const module_host = {
                 <b v-else class="crumb-here" aria-current="page">{{ crumb.label }}</b>
             </span>
         </div>
-        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="title_now" @back="under_leave"/>
+        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
         <p v-if="(error !== '')" class="bad">{{ error }}</p>
         <p v-else-if="((loaded === null) || (machine === null))" class="muted">Loading…</p>
         <component v-else-if="(browse !== null)" :is="loaded" :key="browse.path" :place="browse" :view="machine_view" api="/api/data_browser" @place="browse_keep" @folder="folder_open" @remote="folder_open('')"/>
@@ -100,8 +100,12 @@ const module_host = {
             const module = this.modules.find(v => v.key === this.key);
             return (module === undefined) ? '' : module.title;
         },
+        // What the list is called that something open goes back to: a file's table, or the module
+        list_name: function () {
+            return ((this.browse === null) || (this.browse.collection === '')) ? this.title_now : this.browse.collection;
+        },
         under_shown: function () {
-            return (this.browse === null) && (page_under.at.length > 0);
+            return (page_under.at.length > 0);
         },
         under_lost: function () {
             return page_under.lost;
@@ -109,17 +113,24 @@ const module_host = {
         under_trouble: function () {
             return page_under.trouble;
         },
+        // The module, or Files and the file browsed from it, then what is open under its list
         crumbs: function () {
-            return under_crumbs([{label: this.title_now, to: null}], page_under);
+            if (this.browse === null) {
+                return under_crumbs([{label: this.title_now, to: null}], page_under);
+            }
+            const file = this.browse.path.slice(this.browse.path.lastIndexOf('/') + 1);
+            return under_crumbs([{label: this.title_now, to: {page: 'folder'}}, {label: file, to: null}], page_under);
         },
         // The address: the module and what is open under its list, #docker/containers/web, or a
-        // SQLite file's data, #browse=<path>&collection=<table>. A reload opens it again
+        // SQLite file's data, #browse=<path>&collection=<table>, and a row of it,
+        // &under=<its step>. A reload opens it again
         address: function () {
+            const under = page_under.at.map(v => encodeURIComponent(v));
             if (this.browse === null) {
-                return `#${[this.key].concat(page_under.at.map(v => encodeURIComponent(v))).join('/')}`;
+                return `#${[this.key].concat(under).join('/')}`;
             }
             const collection = (this.browse.collection === '') ? '' : `&collection=${encodeURIComponent(this.browse.collection)}`;
-            return `#browse=${encodeURIComponent(this.browse.path)}${collection}`;
+            return `#browse=${encodeURIComponent(this.browse.path)}${collection}${under.map(v => `&under=${v}`).join('')}`;
         },
     },
     watch: {
@@ -135,11 +146,12 @@ const module_host = {
                 history.back();
                 return;
             }
-            if (is_done || ((this.browse !== null) && location.hash.startsWith('#browse='))) {
+            const is_table = [address, location.hash].every(v => v.startsWith('#browse=') && (v.includes('&under=') === false));
+            if (is_done || is_table) {
                 history.replaceState(history.state, '', address);
                 return;
             }
-            const is_in = this.under_shown && address.startsWith(`${location.hash}/`);
+            const is_in = ['/', '&under='].some(v => address.startsWith(`${location.hash}${v}`));
             history.pushState(is_in ? {list: location.hash} : null, '', address);
         },
         // What is open begins at its top, and the list is where it was after it
@@ -177,9 +189,9 @@ const module_host = {
         // What the address says, or the first module when it names none
         address_open: function () {
             const asked = location.hash.slice(1);
-            const file = new URLSearchParams(asked).get('browse');
-            if ((file !== null) && (file !== '')) {
-                this.file_browse(file, new URLSearchParams(asked).get('collection') || '');
+            const query = new URLSearchParams(asked);
+            if (query.get('browse')) {
+                this.file_browse(query.get('browse'), query.get('collection') || '', query.getAll('under'));
                 return;
             }
             const [key, ...under] = asked.split('/').filter(v => v !== '').map(step_read);
@@ -191,19 +203,29 @@ const module_host = {
             this.open(this.listed[0].key, []);
         },
         click_crumb: function (crumb) {
+            if (crumb.to.page === 'folder') {
+                this.folder_open(this.browse.path.slice(0, this.browse.path.lastIndexOf('/')) || '/');
+                return;
+            }
             page_under.back_to(crumb.to.at);
         },
         under_leave: function () {
             page_under.leave();
         },
         // A SQLite file's data, its Browse clicked in Files, or its address: Data's component in
-        // place of Files, which its folder goes back to
-        file_browse: async function (file, collection) {
+        // place of Files, which its folder goes back to, with `under` open under the table. The
+        // file open stays as it is under a row of it, and is there again as it was left
+        file_browse: async function (file, collection, under) {
+            const is_open = (this.browse !== null) && (this.browse.path === file) && (this.loaded !== null);
+            page_under.back_to(under);
+            this.browse = {page: 'file', remote: this.machine.hostname, path: file, collection};
+            if (is_open) {
+                return;
+            }
             this.key = 'file_manager';
             this.loaded = null;
             this.error = '';
-            this.browse = {page: 'file', remote: this.machine.hostname, path: file, collection};
-            page_under.back_to([]);
+            this.list_top = 0;
             try {
                 const found = await import(this.modules.find(v => v.key === 'data_browser').page);
                 // Unless another module was opened meanwhile
@@ -217,7 +239,7 @@ const module_host = {
         },
         act_take: function (event) {
             if (event.act === 'browse') {
-                this.file_browse(event.path, '');
+                this.file_browse(event.path, '', []);
             }
         },
         browse_keep: function (place) {

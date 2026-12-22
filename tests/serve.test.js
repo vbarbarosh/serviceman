@@ -346,7 +346,7 @@ test('the control page lists the services and starts and stops them', async func
 
         // The page answers on the addresses it has, and a mistyped one is a 404 — not the
         // front page opening whatever it opens first
-        for (const known of ['/services/one', '/services/one/settings', '/services/new', '/remotes/vps1/files', '/remotes/vps1/shell/work-2', '/remotes/updates', '/secrets', '/storage', '/logline', '/authwall', '/load-tests', '/categories', '/databases/new']) {
+        for (const known of ['/services/one', '/services/one/settings', '/services/new', '/remotes/vps1/files', '/remotes/vps1/shell/work-2', '/remotes/vps1/shell/browse', '/remotes/updates', '/secrets', '/storage', '/logline', '/authwall', '/load-tests', '/categories', '/databases/new']) {
             const opened = await fetch_host({port: running.control_port, host: '127.0.0.1', path: known});
             assert.strictEqual(opened.status, 200, known);
             assert.match(opened.body, /<title>serviceman<\/title>/, known);
@@ -380,11 +380,12 @@ test('the control page lists the services and starts and stops them', async func
         // A database's page answers once its server is kept, a database by any name its server
         // could say: serviceman does not keep them
         databases_write(running.app, {servers: [{name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', sample: '', root: 'x', users: {}, phase: 'up', said: '', error: null, port: null, made: '2026-11-19T00:00:00.000Z'}]});
-        for (const known of ['/databases/postgresql-1', '/databases/postgresql-1/orders', '/databases/postgresql-1/Chinook']) {
+        const browse = '/databases/postgresql-1/shop/browse';
+        for (const known of ['/databases/postgresql-1', '/databases/postgresql-1/orders', '/databases/postgresql-1/Chinook', browse, `${browse}/id=7?collection=orders`, `${browse}/order_id=1,line_no=2/edit`, `${browse}/new`, `${browse}/${encodeURIComponent('path="a/b?c#d"')}`]) {
             const opened = await fetch_host({port: running.control_port, host: '127.0.0.1', path: known});
             assert.strictEqual(opened.status, 200, known);
         }
-        for (const wrong of ['/databases/ghost', '/databases/ghost/orders', '/databases/new/more', '/databases/postgresql-1/a.b', '/databases/postgresql-1/orders/more']) {
+        for (const wrong of ['/databases/ghost', '/databases/ghost/orders', '/databases/new/more', '/databases/postgresql-1/a.b', '/databases/postgresql-1/orders/more', `${browse}/id=7/more`, `${browse}/id=7/edit/more`, '/databases/ghost/shop/browse/id=7']) {
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: wrong});
             assert.strictEqual(missing.status, 404, wrong);
         }

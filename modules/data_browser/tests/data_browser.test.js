@@ -1,30 +1,15 @@
 const assert = require('assert');
-const node_module = require('module');
-const path = require('path');
 const test = require('node:test');
-const url = require('url');
+const ui_import = require('./ui_import');
 const {createSSRApp} = require('vue');
 const {renderToString} = require('vue/server-renderer');
-
-// The component imports the host's helpers from its own base, '../../format_bytes.js', which a
-// browser reads at the page's root: here, from serviceman's page
-const PUBLIC = path.join(__dirname, '..', '..', '..', 'src', 'main', 'public');
-const UI = url.pathToFileURL(path.join(__dirname, '..', 'ui')).href;
-node_module.registerHooks({
-    resolve: function (specifier, context, next) {
-        if (specifier.startsWith('../../') && (context.parentURL !== undefined) && context.parentURL.startsWith(UI)) {
-            return next(url.pathToFileURL(path.join(PUBLIC, specifier.slice('../../'.length))).href, context);
-        }
-        return next(specifier, context);
-    },
-});
 
 // The page shown is the one its own query found: a query refused leaves it, dimmed, with what
 // found it. A query's rows (another table's, a join's) get no Edit or Delete by the open table's
 // key after a Find is refused; an empty page says nothing of the refused query, whose words are
 // said above it; its pages, ‹ ›, are those of the query shown, not the one refused.
 test('a query refused leaves the page shown with the query that found it, and its rows\' acts', async function (t) {
-    const data_browser = (await import('../ui/data_browser.js')).default;
+    const data_browser = await ui_import('data_browser.js');
     storage_kept(t);
     const asks = [];
     t.mock.method(globalThis, 'fetch', async function (address) {
@@ -40,7 +25,7 @@ test('a query refused leaves the page shown with the query that found it, and it
         const items = (asked.searchParams.get('filter') === 'n < 0') ? [] : [{id: 1, n: 7919}];
         return answer(200, {items, columns: ['id', 'n'], count: items.length, more: false, skip: 0, limit: 50, took_ms: 1, cut: false});
     });
-    const vm = vm_of(data_browser, {base: '/b', engine: 'postgresql'});
+    const vm = vm_of(data_browser, {base: '/b', engine: 'postgresql', collection: 'big'});
     vm.collections = [{name: 'big', type: 'table', count: 1000000, estimated: true, bytes: 1, indexes: 1, key: ['id']}];
     vm.open = 'big';
 
@@ -48,27 +33,24 @@ test('a query refused leaves the page shown with the query that found it, and it
     vm.mode = 'aggregate';
     vm.pipeline = 'SELECT id, customer FROM orders';
     await read(vm.find);
-    vm.picked = 0;
-    assert.deepStrictEqual([vm.asked.mode, vm.picked_changeable, vm.picked_name], ['aggregate', false, 'A row']);
+    vm.row = vm.row_from_page(0);
+    assert.deepStrictEqual([vm.asked.mode, vm.row_changeable, vm.row.name], ['aggregate', false, 'Row 1']);
 
     // A Find refused: the query's rows stay, said as such, still with no Edit or Delete; › reads
     // the query's next page
-    vm.picked = null;
     vm.mode = 'find';
     vm.filter = 'status = ';
     await read(vm.find);
-    vm.picked = 0;
-    assert.deepStrictEqual([vm.error, vm.asked.mode, vm.asked.pipeline, vm.picked_changeable, vm.picked_name, vm.page.items[0].customer], ['syntax error at or near ")"', 'aggregate', 'SELECT id, customer FROM orders', false, 'A row', 'ann@example.com']);
-    vm.picked = null;
+    vm.row = vm.row_from_page(0);
+    assert.deepStrictEqual([vm.error, vm.asked.mode, vm.asked.pipeline, vm.row_changeable, vm.row.name, vm.row.item.customer], ['syntax error at or near ")"', 'aggregate', 'SELECT id, customer FROM orders', false, 'Row 1', 'ann@example.com']);
     await read(vm.page_go, 1);
     assert.deepStrictEqual(asks, ['aggregate SELECT id, customer FROM orders 0', 'documents status = 0', 'aggregate SELECT id, customer FROM orders 2']);
 
     // A Find of big's rows: a row of its own has Edit; one that finds none says so
     vm.filter = '';
     await read(vm.find);
-    vm.picked = 0;
-    assert.deepStrictEqual([vm.error, vm.asked.mode, vm.picked_changeable, vm.picked_name], ['', 'find', true, 'id = 1']);
-    vm.picked = null;
+    vm.row = vm.row_from_page(0);
+    assert.deepStrictEqual([vm.error, vm.asked.mode, vm.row_changeable, vm.row.name], ['', 'find', true, 'id = 1']);
     vm.filter = 'n < 0';
     await read(vm.find);
     assert.deepStrictEqual([vm.page.items.length, vm.empty_text], [0, 'No row matches the condition.']);
@@ -89,7 +71,7 @@ test('a query refused leaves the page shown with the query that found it, and it
 // (PostgreSQL's, MySQL's) is said by its page's count once a page of it is read with no condition:
 // in the list and the head, read again or not. A condition's count never goes there, nor a view's.
 test('the open table\'s rows, counted by its page with no condition, are said in the list and the head', async function (t) {
-    const data_browser = (await import('../ui/data_browser.js')).default;
+    const data_browser = await ui_import('data_browser.js');
     storage_kept(t);
     let listed = [];
     t.mock.method(globalThis, 'fetch', async function (address) {
@@ -132,10 +114,10 @@ test('the open table\'s rows, counted by its page with no condition, are said in
     assert.deepStrictEqual([vm.page.count, vm.collections[1].count, vm.open_facts], [4, null, 'a view']);
 });
 
-// The document shown whole says what it is one of: the collection, or what the query or the
-// pipeline made, which is none of its own
-test('a row shown whole is one of the table, or of the query\'s', async function (t) {
-    const data_browser = (await import('../ui/data_browser.js')).default;
+// A row's page says what it is one of: the collection, or what the query or the pipeline made,
+// which is none of its own
+test('a row\'s page says it is one of the table, or of the query\'s', async function (t) {
+    const data_browser = await ui_import('data_browser.js');
     storage_kept(t);
     t.mock.method(globalThis, 'fetch', async () => answer(200, {items: [{_id: 1, id: 1}], columns: undefined, count: null, more: false, skip: 0, limit: 50, took_ms: 1, cut: false}));
     const said = [];
@@ -143,12 +125,10 @@ test('a row shown whole is one of the table, or of the query\'s', async function
         const vm = vm_of(data_browser, {base: '/b', engine});
         vm.collections = [{name: 'big', type: 'table', count: 1, bytes: 1, indexes: 1, key: ['id']}];
         await read(vm.collection_open, 'big');
-        vm.picked = 0;
-        said.push(vm.picked_from);
+        said.push(vm.row_from_page(0).from);
         vm.mode = 'aggregate';
         await read(vm.find);
-        vm.picked = 0;
-        said.push(vm.picked_from);
+        said.push(vm.row_from_page(0).from);
     }
     assert.deepStrictEqual(said, ['big', 'the query\'s', 'big', 'the pipeline\'s']);
 });
@@ -158,7 +138,7 @@ test('a row shown whole is one of the table, or of the query\'s', async function
 // which it reads at the page size chosen. A query's page, and a find whose count was stopped,
 // have neither; a table of one page and one with no row have every button disabled.
 test('First and Last: disabled on the first and the last page, only where the rows were counted', async function (t) {
-    const data_browser = (await import('../ui/data_browser.js')).default;
+    const data_browser = await ui_import('data_browser.js');
     storage_kept(t);
     const found = {count: 1000000, counted: true, cut: null};
     const asks = [];
@@ -238,7 +218,7 @@ test('First and Last: disabled on the first and the last page, only where the ro
 // or by the page read again once its only row is deleted, is read again as Last is. A query's
 // page, not counted, says none are past its end.
 test('Last with rows deleted or added since they were counted: the page that holds the last row now', async function (t) {
-    const data_browser = (await import('../ui/data_browser.js')).default;
+    const data_browser = await ui_import('data_browser.js');
     storage_kept(t);
     const found = {count: 1000000};
     const asks = [];
@@ -309,18 +289,6 @@ test('Last with rows deleted or added since they were counted: the page that hol
     asks.length = 0;
     await read(vm.page_go, 1);
     assert.deepStrictEqual([asks, vm.range_text], [['aggregate 50'], 'none past 50']);
-});
-
-// + Row's foot names the columns its table fills itself, one with its default
-test('+ Row says which columns their defaults fill, one or many', async function () {
-    const data_browser = (await import('../ui/data_browser.js')).default;
-    const vm = vm_of(data_browser, {base: '/b', engine: 'mysql'});
-    vm.editing = {id: undefined, text: '{}', was: undefined, busy: false, error: '', changed: null, filled: ['id']};
-    assert.strictEqual(vm.edit_hint, 'A JSON object of the columns to set, null for NULL; id: its default. Ctrl+Enter adds.');
-    vm.editing.filled = ['id', 'placed'];
-    assert.strictEqual(vm.edit_hint, 'A JSON object of the columns to set, null for NULL; id, placed: their defaults. Ctrl+Enter adds.');
-    vm.editing.filled = [];
-    assert.strictEqual(vm.edit_hint, 'A JSON object of the columns to set, null for NULL; their defaults fill the rest. Ctrl+Enter adds.');
 });
 
 // The component's data, its props, its computed parts and its methods on one object, as Vue

@@ -4997,6 +4997,11 @@ button.link.page-head-how {
     font-size: 13px;
 }
 
+/* One question alone has no number to be told by */
+.sf-section:only-child .sf-num {
+    display: none;
+}
+
 .sf-section-body {
     display: flex;
     flex-direction: column;

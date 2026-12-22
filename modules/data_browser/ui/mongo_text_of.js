@@ -18,7 +18,7 @@ function mongo_text_of(value, whole)
     return text_of(value, '', whole);
 }
 
-// What fits on one line of the document's window
+// What fits on one line of the document's page
 const LINE_MOST = 72;
 const RE_BARE_KEY = /^[A-Za-z_$][\w$]*$/;
 

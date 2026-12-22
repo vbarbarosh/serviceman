@@ -117,6 +117,60 @@ test('a SQLite file: its tables, a page of rows, a condition, an order, the colu
     assert.ok(fs.readFileSync(file).equals(before), 'the file is as it was after them');
 });
 
+// A row has a page of its own, found again by its table's key after a reload: the primary key's
+// columns, or the first unique key's that is whole and NOT NULL; a table with neither, one whose
+// unique key may be NULL, is of some rows alone or of an expression, a view and a module's table
+// have none. A key's value is what a page wrote: digits past 2^53, a text of digits, a blob's hex.
+test('a row is read whole by its table\'s key, and a table with none says so', {skip: SKIPPED}, async function (t) {
+    const {DatabaseSync} = require('node:sqlite');
+    const file = path.join(dir_make(t), 'keys.db');
+    const db = new DatabaseSync(file);
+    db.exec(`
+        CREATE TABLE one (id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE two (line TEXT, "order id" INTEGER, note TEXT, PRIMARY KEY ("order id", line)) WITHOUT ROWID;
+        CREATE TABLE uniq (n INTEGER UNIQUE, code TEXT NOT NULL UNIQUE);
+        CREATE TABLE nullable (code TEXT UNIQUE);
+        CREATE TABLE part (code TEXT NOT NULL, n INTEGER);
+        CREATE UNIQUE INDEX part_code ON part (code) WHERE n > 1;
+        CREATE TABLE lowered (code TEXT NOT NULL);
+        CREATE UNIQUE INDEX lowered_code ON lowered (lower(code));
+        CREATE TABLE blobs (id BLOB PRIMARY KEY, n INTEGER);
+        CREATE VIEW ones AS SELECT * FROM one;
+        INSERT INTO one VALUES (1, 'a'), (9007199254740993, 'big');
+        INSERT INTO two VALUES ('x', 1, 'first'), ('y', 1, NULL);
+        INSERT INTO uniq VALUES (NULL, '007'), (NULL, '7');
+        INSERT INTO blobs VALUES (X'00ff', 1), ('0x01', 2), (X'', 3);
+    `);
+    db.close();
+    const adapter = adapter_of(file);
+    const keys = (await adapter.collections()).map(v => `${v.name}: ${(v.key === null) ? 'none' : v.key.join(', ')}`);
+    assert.deepStrictEqual(keys, ['blobs: id', 'lowered: none', 'nullable: none', 'one: id', 'ones: none', 'part: none', 'two: order id, line', 'uniq: code']);
+
+    assert.deepStrictEqual(await adapter.document({collection: 'two', id: {'line': 'y', 'order id': 1}}), {item: {'line': 'y', 'order id': 1, 'note': null}, columns: ['line', 'order id', 'note'], key: ['order id', 'line'], filled: []});
+    const found = [];
+    for (const [collection, id] of [['one', {id: 1}], ['one', {id: {$numberLong: '9007199254740993'}}], ['one', {id: 2}], ['uniq', {code: '7'}], ['blobs', {id: '0x00ff'}], ['blobs', {id: '0x01'}], ['blobs', {id: '0x'}], ['one', null]]) {
+        found.push((await adapter.document({collection, id})).item);
+    }
+    assert.deepStrictEqual(found, [{id: 1, name: 'a'}, {id: {$numberLong: '9007199254740993'}, name: 'big'}, null, {n: null, code: '7'}, {id: '0x00ff', n: 1}, {id: '0x01', n: 2}, {id: '0x', n: 3}, null]);
+
+    const refused = [];
+    for (const [collection, id] of [['two', {line: 'x'}], ['one', {name: 'a'}], ['one', {nope: 1}], ['one', {id: null}], ['one', {id: [1]}], ['one', {}], ['one', 7], ['part', {code: 'a'}], ['ones', {id: 1}], ['nope', {id: 1}]]) {
+        refused.push(await adapter.document({collection, id}).then(JSON.stringify, e => `${e.status} ${e.message}`));
+    }
+    assert.deepStrictEqual(refused, [
+        '400 a row of two is named by its key: order id, line',
+        '400 a row of one is named by its key: id',
+        '400 a row of one is named by its key: id',
+        '400 id is a number or a text in a key: a row is found by its key as a page read it',
+        '400 id is a number or a text in a key: a row is found by its key as a page read it',
+        '400 id names the row by its key, as the page read it: {"id": 7}',
+        '400 id names the row by its key, as the page read it: {"id": 7}',
+        '400 part has no primary key, nor a unique key of NOT NULL columns, to find one row by',
+        '400 ones has no primary key, nor a unique key of NOT NULL columns, to find one row by',
+        '400 no such table: nope',
+    ]);
+});
+
 // A table too big to count at once says the rows ANALYZE counted, as an estimate
 test('a table past 64 MB is not counted: its rows are as ANALYZE kept them, or not said', {skip: SKIPPED}, async function (t) {
     const dir = dir_make(t);

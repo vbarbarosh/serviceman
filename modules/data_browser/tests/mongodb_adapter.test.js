@@ -48,6 +48,14 @@ test('a real MongoDB: its collections, a page of documents, a filter, a sort, th
     const view = await adapter.documents({collection: 'evens', filter: '{name: /^item 1\\d$/}', sort: '{n: 1}', fields: '{_id: 0, n: 1}', skip: 0, limit: 50});
     assert.deepStrictEqual(view.items.map(v => v.n), [10, 12, 14, 16, 18]);
 
+    // One document whole by its _id, whatever that is; an _id that reads as a condition is a value
+    const whole = await adapter.document({collection: 'items', id: first.items[3]._id});
+    assert.deepStrictEqual(whole, {item: first.items[3]});
+    for (const text of ['ObjectId(\'000000000000000000000000\')', '{$ne: null}', '{$gt: {}}', '/./', '"3"']) {
+        assert.deepStrictEqual(await adapter.document({collection: 'items', id: adapter.id_from_text(text)}), {item: null}, text);
+    }
+    await assert.rejects(adapter.document({collection: 'nothing', id: 7}), {status: 400, message: `no collection called nothing in ${DATABASE}`});
+
     // A pipeline: a page of what it makes, with whether a next page is there
     const grouped = await adapter.aggregate({collection: 'items', pipeline: '[{$match: {n: {$lt: 100}}}, {$group: {_id: \'$even\', n: {$sum: 1}}}, {$sort: {_id: 1}}]', skip: 0, limit: 50});
     assert.deepStrictEqual([grouped.items, grouped.count, grouped.more], [[{_id: false, n: 50}, {_id: true, n: 50}], null, false]);

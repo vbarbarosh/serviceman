@@ -13,14 +13,15 @@ const ID_MOST = 64*1024;
 const BODY_MOST = 2*DOCUMENT_MOST + ID_MOST;
 
 // One database's data, under whatever base the host mounts it at: its collections, a page of
-// one's documents as a filter or a pipeline finds them, and a document added, put in place of
-// another or deleted. The host gives `adapter`, which says the engine's words and runs them in
-// the database as its own user ({engine, collections(), documents(ask), aggregate(ask), insert,
-// replace, remove}: mongodb_adapter; postgresql_adapter and mysql_adapter, whose tables are the
-// collections and rows the documents, read a SELECT as the pipeline, and read one row by its
-// key, document(ask); sqlite_adapter, which changes nothing and says why, read_only), and
-// `about`, what the page heads it with ({engine, database, server, remote}). Nothing is kept
-// here: each read asks the database.
+// one's documents as a filter or a pipeline finds them, one read whole by what names it, and a
+// document added, put in place of another or deleted. The host gives `adapter`, which says the
+// engine's words and runs them in the database as its own user ({engine, collections(),
+// documents(ask), aggregate(ask), document(ask), insert, replace, remove}: mongodb_adapter, which
+// reads an _id as the shell writes it, id_from_text; postgresql_adapter and mysql_adapter, whose
+// tables are the collections and rows the documents, read a SELECT as the pipeline;
+// sqlite_adapter, which changes nothing and says why, read_only), and `about`, what the page
+// heads it with ({engine, database, server, remote}). Nothing is kept here: each read asks the
+// database.
 //
 //     options = {adapter, about, tail, query, log}
 //
@@ -31,7 +32,9 @@ const BODY_MOST = 2*DOCUMENT_MOST + ID_MOST;
 //     GET <base>/aggregate?collection=&pipeline=&skip=&limit=
 //                                {items, count: null, more, skip, limit, took_ms, cut}, a SQL page with columns
 //     GET <base>/document?collection=&id=
-//                                {item, columns, key, filled}: a SQL row read whole by its key, null without id
+//                                {item}: a document whole by its _id as the shell writes it, or a SQL
+//                                row by its key as JSON, with columns, key and filled; item null for
+//                                one that is not there, and without id
 //     POST <base>/documents          {collection, document}            {id}: the document added
 //     POST <base>/documents/replace  {collection, id, document, was}   {id}: put in place of id's
 //     POST <base>/documents/delete   {collection, id}                  {id}: deleted
@@ -70,12 +73,12 @@ async function data_browser_serve(req, res, options)
             return;
         }
         // GET <base>/document (query)
-        if ((tail === '/document') && (typeof options.adapter.document === 'function')) {
+        if (tail === '/document') {
             const collection = String(options.query.get('collection') || '');
             if ((collection === '') || (collection.length > NAME_MOST)) {
-                throw Object.assign(new Error('?collection names the table its row is read from'), {status: 400});
+                throw Object.assign(new Error('?collection names the table, or the collection, it is read from'), {status: 400});
             }
-            send_json(res, 200, await options.adapter.document({collection, id: id_read(options.query.get('id'))}));
+            send_json(res, 200, await options.adapter.document({collection, id: id_read(options.query.get('id'), options.adapter)}));
             return;
         }
         // GET <base>/aggregate (query)
@@ -180,14 +183,18 @@ function body_json(req)
     });
 }
 
-// A SQL row's key as the address carries it, JSON: {"id": 7}; null for none
-function id_read(text)
+// What names one document or row, as the address carries it: an _id as the shell writes it, or a
+// SQL row's key as JSON, {"id": 7}; null for none
+function id_read(text, adapter)
 {
     if ((text === null) || (text === '')) {
         return null;
     }
     if (text.length > ID_MOST) {
         throw Object.assign(new Error(`the id is longer than ${ID_MOST/1024} KB`), {status: 400});
+    }
+    if (typeof adapter.id_from_text === 'function') {
+        return adapter.id_from_text(text);
     }
     try {
         return JSON.parse(text);

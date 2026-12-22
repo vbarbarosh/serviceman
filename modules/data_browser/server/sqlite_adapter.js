@@ -1,5 +1,6 @@
 const ejson_from_json = require('./ejson_from_json');
 const items_from_rows = require('./items_from_rows');
+const sql_change_from_ask = require('./sql_change_from_ask');
 const sql_part_from_text = require('./sql_part_from_text');
 const sql_statement_built = require('./sql_statement_built');
 
@@ -37,6 +38,22 @@ const INDEXES = 'SELECT name, tbl_name FROM sqlite_schema WHERE type = \'index\'
 // The rows ANALYZE counted, which a file without sqlite_stat1 does not have: the first number of
 // each line of a table's
 const STATS = 'SELECT tbl, stat FROM sqlite_stat1';
+
+// The unique keys of each table, or of one, the primary first, its name '': a line a column of
+// one, [table, key, column, whether it is NOT NULL, its place], the column null for an expression;
+// an index of some of its rows alone (partial) names none of the others, and is left out
+const KEYS_PRIMARY = 'SELECT m.name, \'\', c.name, 1, c.pk FROM sqlite_schema AS m JOIN pragma_table_info(m.name) AS c WHERE m.type = \'table\' AND c.pk > 0';
+const KEYS_UNIQUE = [
+    'SELECT m.name, l.name, i.name, c."notnull", i.seqno',
+    'FROM sqlite_schema AS m JOIN pragma_index_list(m.name) AS l JOIN pragma_index_info(l.name) AS i LEFT JOIN pragma_table_info(m.name) AS c ON c.name = i.name',
+    'WHERE m.type = \'table\' AND l."unique" = 1 AND l.origin <> \'pk\' AND l.partial = 0',
+].join('\n');
+const KEYS_ORDER = 'ORDER BY 1, 2, 5';
+const KEYS = [KEYS_PRIMARY, 'UNION ALL', KEYS_UNIQUE, KEYS_ORDER].join('\n');
+const KEYS_OF_ONE = [`${KEYS_PRIMARY} AND m.name = ?1`, 'UNION ALL', `${KEYS_UNIQUE} AND m.name = ?1`, KEYS_ORDER].join('\n');
+
+// A blob as a page writes it: a key may be one
+const RE_BLOB = /^0x((?:[0-9a-f]{2})*)$/;
 // The bytes of each table and index, its pages: dbstat, which Node's SQLite has
 const SIZES = 'SELECT name, SUM(pgsize) FROM dbstat GROUP BY name';
 // A table a module makes, as its statement says
@@ -59,11 +76,12 @@ const SQLITE_ERROR = 1;
 //
 //     adapter = sqlite_adapter(v => remote_call(app, remote, 'sqlite_read', {path, ...v}))
 //     await adapter.file()          // {size, mtime_ms}: the file, opened as SQLite, for its head
-//     await adapter.collections()   // [{name, type, count, estimated, bytes, storage_bytes, index_bytes, indexes}]
+//     await adapter.collections()   // [{name, type, count, estimated, bytes, storage_bytes, index_bytes, indexes, key}]
 //     await adapter.documents({collection: 'orders', filter: "status = 'paid'", sort: 'placed DESC', fields: 'id, total', skip: 0, limit: 50})
 //                                   // {items, columns, count, more, took_ms, cut}
 //     await adapter.aggregate({collection: 'orders', pipeline: 'SELECT status, COUNT(*) FROM orders GROUP BY status', skip: 0, limit: 50})
 //                                   // {items, columns, count: null, more, took_ms, cut}
+//     await adapter.document({collection: 'orders', id: {id: 7}})   // {item, columns, key, filled}
 function sqlite_adapter(run)
 {
     return {
@@ -82,13 +100,15 @@ function sqlite_adapter(run)
                 {sql: INDEXES, ms: FIND_MS},
                 {sql: STATS, ms: COUNT_MS},
                 {sql: SIZES, ms: COUNT_MS},
+                {sql: KEYS, ms: COUNT_MS},
             ]}));
             const tables = rows_read(answers[0]);
             const indexes = rows_or_none(answers[1]);
             const estimates = estimates_of(rows_or_none(answers[2]));
             const sizes = sizes_of(answers[3]);
+            const keys = rows_or_none(answers[4]);
             const virtuals = virtual_names_of(tables);
-            const items = tables.map(v => item_of(v, indexes, sizes));
+            const items = tables.map(v => item_of(v, indexes, sizes, keys));
             // Each table small enough, or of a size not known, counted
             await counts_read(run, items.filter(v => (v.type === 'table') && ((v.bytes === null) || (v.bytes <= COUNT_BYTES)) && (virtuals.includes(v.name) === false)));
             for (const item of items) {
@@ -130,7 +150,81 @@ function sqlite_adapter(run)
             const answers = answers_read(await run({ms: ASK_MS, steps: [{sql: statement, skip: ask.skip, limit: ask.limit, bytes: PAGE_BYTES, ms: FIND_MS}]}));
             return page_read(answers[0]);
         },
+        // One row read whole by its table's key, as the page's address names it; no id, the
+        // columns alone. Nothing is added here, so no column is one the file fills (filled)
+        document: async function (ask) {
+            const id = ((ask.id === undefined) || (ask.id === null)) ? null : sql_change_from_ask({collection: ask.collection, id: ask.id}).id;
+            const match = (id === null) ? {sql: '0', params: []} : match_of(id);
+            const answers = answers_read(await run({ms: ASK_MS, steps: [
+                {sql: KEYS_OF_ONE, params: [ask.collection], ms: FIND_MS},
+                {sql: `SELECT * FROM ${name_quoted(ask.collection)} WHERE ${match.sql} LIMIT 1`, params: match.params, ms: FIND_MS},
+            ]}));
+            const key = key_of(rows_read(answers[0]));
+
+            // An id of other columns than its key's is said as that, before SQLite's words for
+            // them; a table that is not there in SQLite's own, not as one with no key
+            if ((id !== null) && (key !== null)) {
+                key_checked(ask.collection, key, id);
+            }
+            const page = page_read(answers[1]);
+            if ((id !== null) && (key === null)) {
+                throw Object.assign(new Error(`${ask.collection} has no primary key, nor a unique key of NOT NULL columns, to find one row by`), {status: 400});
+            }
+            return {item: (page.items.length === 0) ? null : page.items[0], columns: page.columns, key, filled: []};
+        },
     };
+}
+
+// A row found by its key: each of its columns equal to its value as a page wrote it, given
+// apart from the statement; a text that reads as a blob's hex is the blob or the text
+//
+//     match_of({order_id: 1, code: '0x00ff'})
+//     // {sql: '("order_id" = ?) AND ("code" IN (?, X\'00ff\'))', params: [1, '0x00ff']}
+function match_of(id)
+{
+    const parts = [];
+    const params = [];
+    for (const [name, value] of Object.entries(id)) {
+        const digits = ((value === null) || (typeof value !== 'object')) ? undefined : value.$numberLong;
+        if (typeof digits === 'string') {
+            parts.push(`(${name_quoted(name)} = CAST(? AS INTEGER))`);
+            params.push(digits);
+        }
+        else if ((typeof value === 'string') && RE_BLOB.test(value)) {
+            parts.push(`(${name_quoted(name)} IN (?, X'${RE_BLOB.exec(value)[1]}'))`);
+            params.push(value);
+        }
+        else if ((typeof value === 'string') || (typeof value === 'number')) {
+            parts.push(`(${name_quoted(name)} = ?)`);
+            params.push(value);
+        }
+        else {
+            throw Object.assign(new Error(`${name} is a number or a text in a key: a row is found by its key as a page read it`), {status: 400});
+        }
+    }
+    return {sql: parts.join(' AND '), params};
+}
+
+// An id names each column of its table's key, and no other
+function key_checked(collection, key, id)
+{
+    if (Object.keys(id).sort().join('\n') !== key.slice().sort().join('\n')) {
+        throw Object.assign(new Error(`a row of ${collection} is named by its key: ${key.join(', ')}`), {status: 400});
+    }
+}
+
+// The columns a row of a table is named by, from its unique keys (KEYS): its primary key's, else
+// those of the first unique key, by name, whose columns are all NOT NULL and none an expression;
+// null for none, and for a view
+function key_of(rows)
+{
+    for (const name of new Set(rows.map(v => v[1]))) {
+        const columns = rows.filter(v => v[1] === name);
+        if (columns.every(v => (v[2] !== null) && (v[3] === 1))) {
+            return columns.map(v => v[2]);
+        }
+    }
+    return null;
 }
 
 // A page's statement SQLite could not read, at a token it quotes
@@ -199,14 +293,16 @@ async function counts_read(run, counted)
     }
 }
 
-// One table or view of the list: its size its pages', a view's none; its indexes counted
-function item_of(row, indexes, sizes)
+// One table or view of the list: its size its pages', a view's none; its indexes counted; the
+// columns that name a row of it
+function item_of(row, indexes, sizes, keys)
 {
     const [name, type] = row;
-    const out = {name, type: (type === 'view') ? 'view' : 'table', count: null, estimated: false, bytes: null, storage_bytes: null, index_bytes: null, indexes: null};
+    const out = {name, type: (type === 'view') ? 'view' : 'table', count: null, estimated: false, bytes: null, storage_bytes: null, index_bytes: null, indexes: null, key: null};
     if (out.type === 'view') {
         return out;
     }
+    out.key = key_of(keys.filter(v => v[0] === name));
     const own = indexes.filter(v => v[1] === name).map(v => v[0]);
     out.indexes = own.length;
     if ((sizes !== null) && (sizes[name] !== undefined)) {

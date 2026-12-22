@@ -265,6 +265,10 @@ const PANE_UNDER = {
     tailscale: ['*'],
     tokens: ['*'],
 };
+
+// The same under a table browsed: a row's page or a new one's form, and the form a row is edited in
+const BROWSE_UNDER = ['*', '*/edit'];
+
 // The same under a machine's tab: /remotes/<name>/processes/<pid>
 const REMOTE_TAB_UNDER = {
     disks: ['*'],
@@ -844,14 +848,18 @@ function page_known(app, pathname)
     if ((parts[0] === 'remotes') && (parts.length > 3) && Object.hasOwn(REMOTE_TAB_UNDER, parts[2])) {
         return (app.remote_by_name[parts[1]] !== undefined) && under_known(REMOTE_TAB_UNDER[parts[2]], parts.slice(3));
     }
-    // A machine's Shell tab names the terminal open in it: /remotes/<name>/shell/<terminal>; a
-    // database's data, browsed: /databases/<server>/<database>/browse; a SQLite file's of a
-    // machine: /remotes/<name>/files/browse?path=<file>
+
+    // A database's data, browsed, /databases/<server>/<database>/browse, and a SQLite file's of a
+    // machine, /remotes/<name>/files/browse?path=<file>; under either, a row's page
+    const database = (parts[0] === 'databases') && databases_read(app).servers.some(v => v.name === parts[1]) && RE_DATABASE_SHOWN.test(parts[2]);
+    const file = (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'files');
+    if ((database || file) && (parts[3] === 'browse')) {
+        return (parts.length === 4) || under_known(BROWSE_UNDER, parts.slice(4));
+    }
+
+    // A machine's Shell tab names the terminal open in it: /remotes/<name>/shell/<terminal>
     if (parts.length === 4) {
-        const shell = (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'shell') && term_name_valid(parts[3]);
-        const browse = (parts[0] === 'databases') && databases_read(app).servers.some(v => v.name === parts[1]) && RE_DATABASE_SHOWN.test(parts[2]) && (parts[3] === 'browse');
-        const file = (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'files') && (parts[3] === 'browse');
-        return shell || browse || file;
+        return (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'shell') && term_name_valid(parts[3]);
     }
     if (parts.length > 3) {
         return false;

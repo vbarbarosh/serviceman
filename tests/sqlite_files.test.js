@@ -36,10 +36,17 @@ test('a SQLite file of a machine is browsed through its agent: its head, its tab
     const deleted = await control(world, 'GET', `${base}/aggregate?${new URLSearchParams({collection: 'notes', pipeline: 'DELETE FROM notes'})}`);
     assert.deepStrictEqual([deleted.status, deleted.body.error], [400, 'only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows']);
 
-    // Its address on the page is one the page knows: Files, and the file browsed under it
-    const shown = await fetch_host({port: world.control_port, host: '127.0.0.1', path: `/remotes/laptop/files/browse?path=${encodeURIComponent(file)}&collection=notes`, headers: {accept: 'text/html'}});
-    assert.strictEqual(shown.status, 200);
-    assert.ok(shown.body.includes('<div id="app">'), shown.body.slice(0, 200));
+    // One row whole by its key, and the key that names it said with its table
+    assert.deepStrictEqual(collections.body.items.map(v => v.key), [['id'], null]);
+    const row = await control(world, 'GET', `${base}/document?${new URLSearchParams({collection: 'notes', id: '{"id":2}'})}`);
+    assert.deepStrictEqual([row.status, row.body.item, row.body.key], [200, {id: 2, text: 'world', big: {$numberLong: '9007199254740993'}}, ['id']]);
+
+    // Its addresses on the page are ones the page knows: Files, the file browsed under it, and a
+    // row of the file
+    for (const [step, status] of [['', 200], ['/id=2', 200], ['/id=2/more', 404]]) {
+        const shown = await fetch_host({port: world.control_port, host: '127.0.0.1', path: `/remotes/laptop/files/browse${step}?path=${encodeURIComponent(file)}&collection=notes`, headers: {accept: 'text/html'}});
+        assert.deepStrictEqual([shown.status, shown.body.includes('<div id="app">')], [status, (status === 200)], step);
+    }
 });
 
 // What is not read is said, before the machine is asked when serviceman knows it, and with

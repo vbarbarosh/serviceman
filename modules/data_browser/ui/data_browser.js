@@ -1,30 +1,39 @@
+import data_row from './data_row.js';
+import data_row_form from './data_row_form.js';
+import data_row_read from './data_row_read.js';
 import format_bytes from '../../format_bytes.js';
 import format_count from '../../format_count.js';
 import mongo_cell_of from './mongo_cell_of.js';
 import mongo_text_of from './mongo_text_of.js';
+import page_under from '../../page_under.js';
 import sql_cell_of from './sql_cell_of.js';
+import sql_key_from_step from './sql_key_from_step.js';
+import sql_step_of from './sql_step_of.js';
 import sql_text_of from './sql_text_of.js';
 import storage_get from '../../storage_get.js';
 import storage_set from '../../storage_set.js';
+import under_page from '../../under_page.js';
 
 import {markRaw} from 'vue';
 
 // One database's data, for a web page: its collections down the left, and the open one's
 // documents as a table or as JSON, a page at a time, found by a filter typed as the shell types
 // it, in a sort, with the fields asked for, or made by a pipeline of stages. A click on a header
-// sorts by it; a click on a row shows the document whole, as the shell writes it, with Copy. The
-// last queries of each collection are kept in the browser, to run again. + Document adds one,
-// typed as the shell types it; a document shown whole is edited or deleted from its window, a
-// deletion asked before it is done, an edit saving the fields it changes alone and never over
-// another hand's change to them. A view's documents and a pipeline's results are read alone.
-// ‹ › go a page back and on; ‹‹ First and Last ›› beside them where the documents were counted.
+// sorts by it. The last queries of each collection are kept in the browser, to run again. ‹ › go
+// a page back and on; ‹‹ First and Last ›› beside them where the documents were counted.
+// A click on a row goes a level in, to the document's own page (data_row), found again by its
+// _id after a reload: whole, as the shell writes it, with Copy, Edit and Delete. + Document opens
+// the form of a new one (data_row_form), and Edit the same form a level under the document's
+// page; an edit saves the fields it changes alone, and never over another hand's change to them.
+// A view's documents and a pipeline's results are read alone.
 // A SQL database (PostgreSQL, MySQL, a SQLite file) is the same page in its own words: its
 // tables and their rows, a condition after WHERE, an ORDER BY and the columns, and a SELECT of its
-// own in Query; a row shown whole is its JSON. A PostgreSQL's or a MySQL's row is added, edited
+// own in Query; a row on its page is its JSON. A PostgreSQL's or a MySQL's row is added, edited
 // and deleted as a document is, named by its table's key: a table with none, a view and a SQLite
 // file are read alone, and the head says why. The host gives the API under one base
-// (data_browser_serve), the colours and its usual classes: card, card-head, primary, link, muted,
-// bad, spin, dt-window, dt-whole, dt-whole-head.
+// (data_browser_serve), the colours and its usual classes: card, card-head, item-card, primary,
+// link, muted, bad, spin; and it keeps what is open under the list, a row or a form, in its
+// address and its crumbs (page_under).
 //
 // Props
 //     base        the module's API, as the host mounts it
@@ -98,6 +107,18 @@ const READ_ONLY = {
     keyless: {text: 'read only: no primary key', title: 'A row is changed here by its primary key, or by a unique key of NOT NULL columns, which names one row: this table has neither, so a change could reach another row with the same values'},
     file: {text: 'read only: an app\'s file', title: 'A SQLite file on a machine is its app\'s own data: it is read here, never written under its app'},
 };
+
+// The steps under the list that are no row's: the form of a new one, and, under a row's, the form
+// it is edited in. A row's own is neither: a SQL key's has a `=` in it, and an _id that is a text
+// its quotes
+const NEW = 'new';
+const EDIT = 'edit';
+
+// The step of a row no key finds again, its place in what was found: row-53, document-3
+const RE_PLACE = /^(?:row|document)-\d+(?:-\d+)?$/;
+
+// A key longer than this stays out of the address, which servers take some 16 KB of
+const STEP_MOST = 2000;
 // A list longer than this gets a box to find a name in
 const SEARCH_FROM = 10;
 // How many a page shows, and how many queries are kept, in all and shown for one collection
@@ -140,7 +161,7 @@ const data_browser = {
             <div class="card-head">
                 <h2 class="dbr-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>{{ open }}</h2>
                 <span class="muted dbr-facts">{{ open_facts }}</span>
-                <button v-if="changeable" type="button" class="dbr-add" :disabled="offline" :title="('Add a ' + words.item + ' to ' + open)" @click="add_open"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ words.Item }}</button>
+                <button v-if="changeable" type="button" class="dbr-add" :disabled="offline" :title="('Add a ' + words.item + ' to ' + open)" @click="click_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ words.Item }}</button>
                 <span v-else-if="(read_only !== null)" class="tag dbr-readonly" :title="read_only.title">{{ read_only.text }}</span>
             </div>
             <form class="dbr-find" @submit.prevent="find">
@@ -209,7 +230,7 @@ const data_browser = {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="(cells, index) of rows" :key="index" tabindex="0" @click="picked = index" @keydown.enter.prevent="picked = index">
+                        <tr v-for="(cells, index) of rows" :key="index" tabindex="0" @click="click_row(index)" @keydown.enter.prevent="click_row(index)">
                             <td v-for="cell of cells" :key="cell.key" :class="('dbr-' + cell.kind)" :title="cell.title"><span>{{ cell.text }}</span></td>
                         </tr>
                     </tbody>
@@ -218,51 +239,16 @@ const data_browser = {
             <p v-else-if="((page !== null) && (page.skip === 0) && (empty_text !== ''))" class="muted dbr-empty">{{ empty_text }}</p>
         </template>
     </section>
-    <div v-if="(picked_item !== null)" class="dt-window" @click.self="picked = null">
-        <div ref="picked_box" class="dt-whole dbr-doc" role="dialog" aria-modal="true" tabindex="-1" @keydown.esc="picked = null">
-            <div class="dt-whole-head">
-                <b class="dbr-doc-name" :title="picked_name">{{ picked_name }}</b>
-                <span class="muted">{{ picked_from }} · {{ (page.skip + picked + 1).toLocaleString('en-US') }} of {{ count_text }}</span>
-                <span class="dbr-doc-acts">
-                    <button type="button" :disabled="(picked === 0)" aria-label="The document before" @click="picked--">‹</button>
-                    <button type="button" :disabled="(picked === (page.items.length - 1))" aria-label="The next document" @click="picked++">›</button>
-                    <button type="button" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-                    <button v-if="picked_changeable" type="button" :disabled="offline" @click="edit_open">Edit</button>
-                    <button v-if="picked_changeable" type="button" :disabled="(offline || (deleting !== null))" @click="delete_ask">Delete</button>
-                    <button type="button" class="link" @click="picked = null">Close</button>
-                </span>
-            </div>
-            <p v-if="(picked_unkeyed !== '')" class="muted dbr-doc-note">{{ picked_unkeyed }}</p>
-            <div v-if="(deleting !== null)" class="dbr-confirm" role="alert">
-                <span>Delete this {{ words.item }} from {{ open }}? It goes for good.</span>
-                <span v-if="(deleting.error !== '')" class="bad">{{ deleting.error }}</span>
-                <span class="dbr-confirm-acts">
-                    <button ref="delete_cancel" type="button" :disabled="deleting.busy" @click="deleting = null">Cancel</button>
-                    <button type="button" class="danger" :disabled="deleting.busy" @click="delete_save">Delete</button>
-                </span>
-            </div>
-            <pre ref="picked_json" class="dbr-json" tabindex="0">{{ picked_text }}</pre>
-        </div>
-    </div>
-    <!-- A document added or edited: the head and the foot stay, the text between them scrolls -->
-    <div v-if="(editing !== null)" class="dt-window" @click.self="edit_close">
-        <div ref="edit_box" class="dt-whole dbr-edit" role="dialog" aria-modal="true" tabindex="-1" :aria-label="edit_title" @keydown.esc="edit_close">
-            <div class="dt-whole-head">
-                <b class="dbr-doc-name" :title="edit_title">{{ edit_title }}</b>
-                <span class="muted">{{ open }}</span>
-                <button type="button" class="link" @click="edit_close">Close</button>
-            </div>
-            <textarea ref="edit_text" v-model="editing.text" class="dbr-code dbr-edit-text" wrap="off" :aria-label="edit_title" spellcheck="false" autocomplete="off" autocapitalize="off" :disabled="editing.busy" @keydown.ctrl.enter.prevent="edit_save" @keydown.meta.enter.prevent="edit_save"/>
-            <p v-if="(editing.error !== '')" class="bad dbr-error" role="alert">{{ editing.error }}<button v-if="(editing.changed !== null)" type="button" class="link" :disabled="editing.busy" title="Reads the row as it is now, in place of what is typed here" @click="edit_read">Read it as it is now</button></p>
-            <div class="dbr-edit-foot">
-                <span class="muted">{{ edit_hint }}</span>
-                <button type="button" :disabled="editing.busy" @click="edit_close">Cancel</button>
-                <button type="button" class="primary" :disabled="(editing.busy || offline)" @click="edit_save">{{ (editing.id === undefined) ? 'Add' : 'Save' }}</button>
-            </div>
-        </div>
-    </div>
+    <data-row v-if="(row !== null)" :base="base" :offline="offline" :collection="collection" :words="words" :row="row" :line="row_line" :note="row_note" :said="said" :changeable="row_changeable" :beside="row_beside" @go="row_go" @edit="click_edit" @deleted="row_deleted"/>
+    <under-page v-if="row_changeable" :at="[row.step, EDIT]" name="Edit">
+        <data-row-form :key="row.step" :base="base" :collection="collection" :words="words" :title="('Edit ' + row.name)" :id="row.id" @cancel="under_leave" @done="row_saved"/>
+    </under-page>
+    <under-page v-if="changeable" :at="[NEW]" :name="('New ' + words.item)">
+        <data-row-form :base="base" :collection="collection" :words="words" :title="('New ' + words.item)" @cancel="under_leave" @done="row_added"/>
+    </under-page>
 </article>
 `,
+    components: {'data-row': data_row, 'data-row-form': data_row_form, 'under-page': under_page},
     emits: ['collection'],
     props: {
         base: {type: String, required: true},
@@ -278,13 +264,12 @@ const data_browser = {
         // leaves the page and its ask as they were
         // page: the documents found, {items, count, skip, limit, took_ms, cut} (a pipeline's
         // with more, whether a next page is there), null before; view: table or json
-        // picked: the index on the page of the document shown whole, null for none
-        // editing: a document added or edited, {id, text, was, busy, error, changed, filled}, id
-        // undefined when added, a SQL row's its key; was: the text as read, what an edit is saved
-        // against; changed: the fields or columns another hand changed since, null for none;
-        // filled: those a SQL table fills itself, for + Row; deleting: the one shown whole asked
-        // to be deleted, {busy, error}; said: what the last change did, under the page until the
-        // next query
+        // row: the one whose page is open, as row_from_page makes it, null for none and while it
+        // is read; row_error: why it was not; placed: the rows opened that no key finds again, by
+        // their address (asked_of), kept while this page is; moved: the step of a row whose key
+        // was changed on its page, by the address it had
+        // said: what the last change did, on the row's page and on the list's until the next query
+        // or another row
         // recent: the last queries, of every collection, newest first, as kept in the browser
         return {
             about: null,
@@ -306,11 +291,13 @@ const data_browser = {
             page: null,
             busy: false,
             error: '',
-            picked: null,
-            copied: false,
-            editing: null,
-            deleting: null,
+            row: null,
+            row_error: '',
+            placed: {},
+            moved: {},
             said: '',
+            NEW,
+            EDIT,
             SEARCH_FROM,
             LIMITS,
         };
@@ -434,12 +421,6 @@ const data_browser = {
             }
             return `${this.open} has no ${this.words.item} yet.`;
         },
-        picked_item: function () {
-            if ((this.picked === null) || (this.page === null)) {
-                return null;
-            }
-            return (this.page.items[this.picked] === undefined) ? null : this.page.items[this.picked];
-        },
         // Its documents can be changed: a collection, not a view; a SQL table's rows when its
         // engine's are changed here and a key names one of them
         changeable: function () {
@@ -461,73 +442,70 @@ const data_browser = {
             }
             return this.changeable ? null : READ_ONLY.keyless;
         },
-        // The key of the SQL row shown whole, its columns with their values; null when one of
-        // them is not among the columns shown, and for a query's row, which is none of the table's
-        picked_key: function () {
-            if ((this.words.sql === false) || (this.changeable === false) || (this.picked_item === null) || (this.asked.mode !== 'find')) {
-                return null;
-            }
-            const out = {};
-            for (const name of this.open_item.key) {
-                if (this.picked_item[name] === undefined) {
-                    return null;
-                }
-                out[name] = this.picked_item[name];
-            }
-            return out;
+        // The step of the row the address names; '' on the list, and at the form of a new one
+        row_step: function () {
+            const step = page_under.at[0];
+            return ((step === undefined) || (step === NEW)) ? '' : step;
         },
-        // The document shown whole can be edited and deleted: one of the collection as found,
-        // never a pipeline's result, which is no document of it; a SQL row by its key
-        picked_changeable: function () {
-            if ((this.changeable === false) || (this.asked.mode !== 'find') || (this.picked_item === null)) {
-                return false;
-            }
-            return this.words.sql ? (this.picked_key !== null) : (this.picked_item._id !== undefined);
+        row_asked: function () {
+            return (this.row_step === '') ? '' : this.asked_of(this.row_step);
         },
-        // A SQL row shown without its key, Columns typed without it: why it has no Edit
-        picked_unkeyed: function () {
-            if ((this.words.sql === false) || (this.changeable === false) || (this.asked.mode !== 'find') || (this.picked_item === null) || (this.picked_key !== null)) {
+        // Where the row open is on the page of the list; -1 when that page has it not
+        row_index: function () {
+            if ((this.row === null) || (this.page === null) || (this.open !== this.collection)) {
+                return -1;
+            }
+            const {item, step} = this.row;
+            return this.page.items.findIndex(v => (v === item) || (this.step_of(this.id_of(v)) === step));
+        },
+        row_beside: function () {
+            const index = this.row_index;
+            return (index === -1) ? null : {before: (index > 0), after: (index < (this.page.items.length - 1))};
+        },
+        // What the row is one of, and its place in what was found
+        row_line: function () {
+            const place = (this.row_index === -1) ? '' : ` · ${(this.page.skip + this.row_index + 1).toLocaleString('en-US')} of ${this.count_text}`;
+            return `${this.row.from}${place}`;
+        },
+        // The row can be edited and deleted: one of the table's own, named by its key
+        row_changeable: function () {
+            return this.changeable && (this.row !== null) && (this.row.id !== undefined);
+        },
+        // Why a row has no Edit when its table's have, shown without its key; and one shown with
+        // some of its columns that could not be read whole
+        row_note: function () {
+            if (this.row_error !== '') {
+                return `With the ${this.words.fields_label.toLowerCase()} the list shows alone: ${this.row_error}`;
+            }
+            if ((this.changeable === false) || (this.row.id !== undefined) || (this.row.from !== this.collection)) {
                 return '';
             }
-            return `Edit and Delete find a row by its key, ${this.open_item.key.join(', ')}: show it among the columns to change this row.`;
+            const key = this.words.sql ? `its key, ${this.open_item.key.join(', ')}` : 'its _id';
+            return `Edit and Delete find a ${this.words.item} by ${key}: show it among the ${this.words.fields_label.toLowerCase()} to change this one.`;
         },
-        edit_title: function () {
-            if (this.editing.id === undefined) {
-                return `Add a ${this.words.item}`;
+        // Why what the address names is not shown, said in its place (under_room); '' while it
+        // is, and while it is read
+        under_trouble: function () {
+            const at = page_under.at;
+            const is_form = (at[0] === NEW) || (at[1] === EDIT);
+            const shown = (at[0] === NEW) ? this.changeable : ((this.row !== null) && ((at[1] !== EDIT) || this.row_changeable));
+            if ((at.length === 0) || shown) {
+                return '';
             }
-            return `Edit ${this.words.sql ? this.key_text(this.editing.id) : mongo_text_of(this.editing.id, false)}`;
+            if (this.offline) {
+                return 'Its machine is offline: the data is read again when it is back.';
+            }
+            if (this.row_error !== '') {
+                return this.row_error;
+            }
+            return (is_form && (this.collections !== null)) ? this.unchanged_said : '';
         },
-        // What is typed, as the window's foot says it: the shell's words, or a SQL row's JSON
-        edit_hint: function () {
-            const keys = (this.editing.id === undefined) ? 'adds' : 'saves';
-            if ((this.words.sql === false) && (this.editing.id === undefined)) {
-                return `Typed as the shell types it: ObjectId('…'), ISODate('…'), NumberLong('…'). Ctrl+Enter ${keys}.`;
+        // Why the open table's rows get no form
+        unchanged_said: function () {
+            if (this.open_item === null) {
+                return (this.collections_error === '') ? `There is no ${this.words.kind} "${this.open}" here.` : this.collections_error;
             }
-            if (this.words.sql === false) {
-                return `Typed as the shell types it: ObjectId('…'), ISODate('…'), NumberLong('…'). The fields changed are saved alone; one left out is taken out. Ctrl+Enter ${keys}.`;
-            }
-            if (this.editing.id === undefined) {
-                const defaults = (this.editing.filled.length === 1) ? 'its default' : 'their defaults';
-                const filled = (this.editing.filled.length === 0) ? 'their defaults fill the rest' : `${this.editing.filled.join(', ')}: ${defaults}`;
-                return `A JSON object of the columns to set, null for NULL; ${filled}. Ctrl+Enter ${keys}.`;
-            }
-            return `Each value as this page reads it: a date as its text, binary data as ${this.words.bytes}, null for NULL. The columns changed are saved alone. Ctrl+Enter ${keys}.`;
-        },
-        // What the document shown whole is one of: the collection, or what the pipeline or the
-        // query made, which is none of its own
-        picked_from: function () {
-            return (this.asked.mode === 'aggregate') ? `the ${this.words.pipeline_word}'s` : this.open;
-        },
-        picked_name: function () {
-            if (this.words.sql) {
-                return (this.picked_key === null) ? `A ${this.words.item}` : this.key_text(this.picked_key);
-            }
-            const id = this.picked_item._id;
-            return (id === undefined) ? `A ${this.words.item}` : mongo_text_of(id, false);
-        },
-        // The document as the shell writes it; a row as its JSON, its columns in order
-        picked_text: function () {
-            return this.words.sql ? sql_text_of(this.row_ordered(this.picked_item), true) : mongo_text_of(this.picked_item, true);
+            return (this.read_only === null) ? `${this.open} is a view: its ${this.words.items} are changed in the ${this.words.kinds.toLowerCase()} it reads.` : `${this.read_only.title}.`;
         },
     },
     watch: {
@@ -537,6 +515,9 @@ const data_browser = {
         offline: function (now) {
             if (now === false) {
                 this.load();
+                if (this.row === null) {
+                    this.row_open();
+                }
             }
         },
         // The address went back to another collection
@@ -545,23 +526,37 @@ const data_browser = {
                 this.collection_open(name);
             }
         },
-        // A document shown whole is where the keys go: Esc puts it away
-        picked: function (index) {
-            this.copied = false;
-            this.deleting = null;
-            // The document takes the keys, so Page Down scrolls it; Esc reaches the window
-            if (index !== null) {
-                this.$nextTick(function () {
-                    if (this.$refs.picked_json !== undefined) {
-                        this.$refs.picked_json.focus({preventScroll: true});
-                    }
-                });
+        // The row the address names, by a click, by Back and Forward, by a reload or by a link
+        row_asked: {
+            immediate: true,
+            handler: function () {
+                this.row_open();
+            },
+        },
+        // The list of tables came after its page of rows: a row opened meanwhile has its key now,
+        // and the address it is found by again
+        open_item: function () {
+            if ((this.row === null) || (this.row.id !== undefined) || (this.row_index === -1)) {
+                return;
             }
+            const row = this.row_from_page(this.row_index);
+            if (row.id !== undefined) {
+                this.row_show(row);
+            }
+        },
+        under_trouble: {
+            immediate: true,
+            handler: function (text) {
+                page_under.trouble = text;
+            },
         },
     },
     mounted: function () {
         this.recent_read();
         this.load();
+    },
+    beforeUnmount: function () {
+        page_under.trouble = '';
     },
     methods: {
         load: function () {
@@ -615,7 +610,6 @@ const data_browser = {
             this.asked = {mode: this.mode, filter: '', sort: '', fields: '', pipeline: ''};
             this.recent_open = false;
             this.page = null;
-            this.picked = null;
             this.error = '';
             this.$emit('collection', name);
             if (name !== '') {
@@ -775,7 +769,6 @@ const data_browser = {
                 if (name === this.open) {
                     this.page = Object.assign(body, {items: markRaw(body.items)});
                     this.asked = asked;
-                    this.picked = null;
                     this.count_keep();
                     if (skip === 0) {
                         this.recent_keep();
@@ -804,125 +797,216 @@ const data_browser = {
             }
             return body;
         },
-        // + Document; + Row, its text the columns its table does not fill itself, each null
-        add_open: async function () {
-            this.editing = {id: undefined, text: '{\n    \n}', was: undefined, busy: this.words.sql, error: '', changed: null, filled: []};
-            const editing = this.editing;
-            this.ref_focus('edit_box');
-            if (this.words.sql) {
-                try {
-                    const body = await this.api('GET', `document?${new URLSearchParams({collection: this.open})}`);
-                    const names = body.columns.filter(v => body.filled.includes(v) === false);
-                    editing.filled = body.filled;
-                    editing.text = (names.length === 0) ? '{\n    \n}' : sql_text_of(new Map(names.map(v => [v, null])), true);
-                }
-                catch (error) {
-                    editing.error = error.message;
-                }
-                editing.busy = false;
+        click_add: function () {
+            this.said = '';
+            page_under.open([NEW], `New ${this.words.item}`);
+        },
+        // A level in, to the row's own page
+        click_row: function (index) {
+            const row = this.row_from_page(index);
+            this.said = '';
+            this.row_at_address(row);
+            page_under.back_to([row.step]);
+        },
+        click_edit: function () {
+            this.said = '';
+            page_under.open([this.row.step, EDIT], 'Edit');
+        },
+        under_leave: function () {
+            page_under.leave();
+        },
+        // ‹ ›, the row beside it on the page of the list
+        row_go: function (delta) {
+            this.said = '';
+            this.row_show(this.row_from_page(this.row_index + delta));
+        },
+        // A row in place of the one open: Back leads from it to the list
+        row_show: function (row) {
+            this.row_at_address(row);
+            page_under.replace([row.step]);
+        },
+        // The row the address names: one opened and kept, one of the list's page, or one read by
+        // its key, as one is that the list shows with some of its columns alone
+        row_open: function () {
+            this.row_error = '';
+            if (this.row_asked === '') {
+                this.row = null;
+                return;
             }
-            this.edit_focus();
+            const moved = this.moved[this.row_asked];
+            if (moved !== undefined) {
+                page_under.replace([moved].concat(page_under.at.slice(1)));
+                return;
+            }
+            this.row = this.row_at_hand();
+            if ((this.row === null) || (this.row.whole === false)) {
+                this.row_read();
+            }
         },
-        // Edit: the document read again whole by its _id, since a page may show some of its
-        // fields alone, and saving those would drop the rest; a SQL row by its key
-        edit_open: function () {
-            const id = this.words.sql ? this.picked_key : this.picked_item._id;
-            this.picked = null;
-            this.editing = {id, text: '', was: undefined, busy: true, error: '', changed: null, filled: []};
-            this.edit_read();
+        row_at_hand: function () {
+            if (this.placed[this.row_asked] !== undefined) {
+                return this.placed[this.row_asked];
+            }
+            if ((this.page === null) || (this.open !== this.collection)) {
+                return null;
+            }
+            const index = this.page.items.findIndex(v => (this.step_of(this.id_of(v)) === this.row_step));
+            return (index === -1) ? null : this.row_from_page(index);
         },
-        // The document edited read whole as it is now, in place of what is typed: a SQL row
-        // with what it holds, which its save is held against
-        edit_read: async function () {
-            const editing = this.editing;
-            editing.busy = true;
-            editing.error = '';
-            editing.changed = null;
-            this.ref_focus('edit_box');
+        // The row read whole by its key as it is now; one that is not there is said so (page_under)
+        row_read: async function () {
+            const asked = this.row_asked;
+            this.row_error = '';
             try {
-                if (this.words.sql) {
-                    const body = await this.api('GET', `document?${new URLSearchParams({collection: this.open, id: JSON.stringify(editing.id)})}`);
-                    if (body.item === null) {
-                        throw new Error('it is not there any more: deleted, or its key changed, since it was read');
-                    }
-                    editing.text = sql_text_of(new Map(body.columns.map(v => [v, body.item[v]])), true);
-                    editing.was = editing.text;
+                if (this.offline) {
+                    return;
                 }
-                else {
-                    const query = new URLSearchParams({collection: this.open, filter: `{_id: ${mongo_text_of(editing.id, false)}}`, limit: '1'});
-                    const body = await this.api('GET', `documents?${query}`);
-                    if (body.items.length === 0) {
-                        throw new Error('it is not there any more: deleted since the page was read');
-                    }
-                    editing.text = mongo_text_of(body.items[0], true);
-                    editing.was = editing.text;
+
+                // The words of its engine say how its step is read
+                if ((this.engine === '') && (this.about === null)) {
+                    await this.about_read();
                 }
+                const text = this.row_id_text();
+                const found = (text === null) ? null : await data_row_read(this.base, this.collection, text);
+                if (asked !== this.row_asked) {
+                    return;
+                }
+                if (found === null) {
+                    this.row = null;
+                    page_under.lost = true;
+                    return;
+                }
+                this.row = markRaw({step: this.row_step, id: found.id, name: this.name_of(found.id, found.item, null), item: found.item, columns: found.columns, whole: true, from: this.collection});
+                this.row_keep(this.row);
             }
             catch (error) {
-                editing.error = error.message;
-            }
-            editing.busy = false;
-            this.edit_focus();
-        },
-        edit_focus: function () {
-            this.ref_focus('edit_text');
-        },
-        // What has the keys in a window is given to `ref` once the page is drawn: the window
-        // itself while what had them is disabled, so Esc still reaches it and closes it
-        ref_focus: function (ref) {
-            this.$nextTick(function () {
-                if (this.$refs[ref] !== undefined) {
-                    this.$refs[ref].focus({preventScroll: true});
+                if (asked === this.row_asked) {
+                    this.row_error = error.message;
                 }
+            }
+        },
+        // What the row is read by: its key, or the one its step holds, as data_row_read takes it;
+        // null for a step that holds none
+        row_id_text: function () {
+            if (this.row !== null) {
+                return this.words.sql ? JSON.stringify(this.row.id) : mongo_text_of(this.row.id, false);
+            }
+            if (RE_PLACE.test(this.row_step)) {
+                throw new Error(`This ${this.words.item} has no key to be found by again after a reload: open it from the list.`);
+            }
+            if (this.words.sql === false) {
+                return this.row_step;
+            }
+            const key = sql_key_from_step(this.row_step);
+            return (key === null) ? null : JSON.stringify(key);
+        },
+        // A row of the page of the list, as its own page has it: its step in the address, its
+        // key, undefined for one with none, what it is called, its values and a SQL row's columns
+        // in their order, whether they are all of its table's, and what it is one of
+        row_from_page: function (index) {
+            const item = this.page.items[index];
+            const id = this.id_of(item);
+            const place = this.page.skip + index + 1;
+            const step = this.step_of(id);
+            return markRaw({
+                step: (step === null) ? this.place_step(place, item) : step,
+                id,
+                name: this.name_of(id, item, place),
+                item,
+                columns: this.words.sql ? this.keys : null,
+                whole: (id === undefined) || (this.asked.fields === ''),
+                from: (this.asked.mode === 'aggregate') ? `the ${this.words.pipeline_word}'s` : this.open,
             });
         },
-        edit_close: function () {
-            if ((this.editing !== null) && (this.editing.busy === false)) {
-                this.editing = null;
+        // A row no key finds again is kept as it was shown, for Back and Forward
+        row_keep: function (row) {
+            if (this.step_of(row.id) === null) {
+                this.placed[this.asked_of(row.step)] = row;
             }
         },
-        // Added or saved; a document or a SQL row saved against what it held when read, so
-        // another hand's change since is said, with Read it as it is now, rather than saved over
-        edit_save: async function () {
-            const editing = this.editing;
-            const added = (editing.id === undefined);
-            editing.busy = true;
-            editing.error = '';
-            editing.changed = null;
-            this.ref_focus('edit_box');
-            try {
-                const body = added ? {collection: this.open, document: editing.text} : {collection: this.open, id: editing.id, document: editing.text, was: editing.was};
-                const done = await this.api('POST', added ? 'documents' : 'documents/replace', body);
-                this.editing = null;
-                this.changed(this.change_said(added ? 'Added' : 'Saved', done));
+        // The row the list has at an address now, whichever had it before
+        row_at_address: function (row) {
+            this.row_keep(row);
+            delete this.moved[this.asked_of(row.step)];
+            page_under.name_set([row.step], row.name);
+        },
+        // The key a row is found by again: a document's _id, or a SQL row's values of its table's
+        // key; undefined for one of a view, of a query's or a pipeline's, and one shown without it
+        id_of: function (item) {
+            if ((this.asked.mode !== 'find') || (this.open_item === null) || (this.open_item.type === 'view')) {
+                return undefined;
             }
-            catch (error) {
-                editing.busy = false;
-                editing.error = error.message;
-                editing.changed = ((error.answer !== undefined) && Array.isArray(error.answer.changed)) ? error.answer.changed : null;
-                this.edit_focus();
+            if (this.words.sql === false) {
+                return item._id;
+            }
+            const names = Array.isArray(this.open_item.key) ? this.open_item.key : [];
+            if ((names.length === 0) || names.some(v => (item[v] === undefined))) {
+                return undefined;
+            }
+            return Object.fromEntries(names.map(v => [v, item[v]]));
+        },
+        // A key as the address has it; null for one it cannot hold
+        step_of: function (id) {
+            if (id === undefined) {
+                return null;
+            }
+            const step = this.words.sql ? sql_step_of(id) : mongo_text_of(id, false);
+            return ((step === null) || (step.length > STEP_MOST)) ? null : step;
+        },
+        // The step of a row no key finds again: row-53, or row-53-2 when that is the row of
+        // another query, opened before
+        place_step: function (place, item) {
+            const stem = `${this.words.item}-${place}`;
+            let out = stem;
+            for (let n = 2; ; ++n) {
+                const kept = this.placed[this.asked_of(out)];
+                if ((kept === undefined) || (kept.item === item)) {
+                    return out;
+                }
+                out = `${stem}-${n}`;
             }
         },
-        // Delete asked: Cancel takes the keys, the head's Delete being disabled while it is asked
-        delete_ask: function () {
-            this.deleting = {busy: false, error: ''};
-            this.ref_focus('delete_cancel');
+        // A row's address, its database and its table with it, as one key
+        asked_of: function (step) {
+            return JSON.stringify([this.base, this.collection, step]);
         },
-        delete_save: async function () {
-            const deleting = this.deleting;
-            deleting.busy = true;
-            deleting.error = '';
-            this.ref_focus('picked_box');
-            try {
-                const done = await this.api('POST', 'documents/delete', {collection: this.open, id: this.words.sql ? this.picked_key : this.picked_item._id});
-                this.picked = null;
-                this.changed(this.change_said('Deleted', done));
+        // What a row is called: its key, a document's _id though it is a pipeline's, or its place
+        name_of: function (id, item, place) {
+            if (this.words.sql && (id !== undefined)) {
+                return this.key_text(id);
             }
-            catch (error) {
-                deleting.busy = false;
-                deleting.error = error.message;
-                this.ref_focus('delete_cancel');
+            if ((this.words.sql === false) && (item._id !== undefined)) {
+                return mongo_text_of(item._id, false);
             }
+            return `${this.words.Item} ${place.toLocaleString('en-US')}`;
+        },
+        // Deleted on its page: the list takes its place
+        row_deleted: function (answer) {
+            page_under.leave();
+            this.changed(this.change_said('Deleted', answer));
+        },
+        row_added: function (answer) {
+            page_under.leave();
+            this.changed(this.change_said('Added', answer));
+        },
+        // Saved in its form: its page again, with what it holds now, at its new address when its
+        // key was changed
+        row_saved: async function (answer) {
+            const asked = this.row_asked;
+            const step = this.step_of(answer.id);
+            page_under.leave();
+            this.changed(this.change_said('Saved', answer));
+            if ((step === null) || (step === this.row_step)) {
+                this.row = markRaw(Object.assign({}, this.row, {id: answer.id}));
+                this.row_read();
+                return;
+            }
+
+            // The address goes back to the row's page first, and is changed there
+            await this.$nextTick();
+            this.moved[asked] = step;
+            delete this.moved[this.asked_of(step)];
+            this.row_open();
         },
         // What a change did, in a line: the document's _id or the row's key, and the fields or
         // columns an edit saved
@@ -941,15 +1025,6 @@ const data_browser = {
             this.said = said;
             this.collections_read();
             this.documents_read((this.page === null) ? 0 : this.page.skip);
-        },
-        // The module's API: its answer, or what it refused, thrown with the answer
-        api: async function (method, door, body) {
-            const answer = await fetch(`${this.base}/${door}`, {method, cache: 'no-store', body: (body === undefined) ? undefined : JSON.stringify(body)});
-            const out = await answer.json().catch(() => ({}));
-            if (answer.ok === false) {
-                throw Object.assign(new Error(out.error || `serviceman answered ${answer.status}`), {answer: out});
-            }
-            return out;
         },
         // A SQL row's key in a line: each column and its value as the page writes it
         key_text: function (key) {
@@ -990,15 +1065,6 @@ const data_browser = {
             }
             const count = (item.count === null) ? '' : `${this.count_long(item)} ${(item.count === 1) ? this.words.item : this.words.items}${item.estimated ? ', as its engine estimates them' : ''}`;
             return [item.name, (item.type === 'view') ? 'a view' : '', count, (item.bytes === null) ? '' : format_bytes(item.bytes)].filter(v => v !== '').join(' · ');
-        },
-        copy: async function () {
-            try {
-                await navigator.clipboard.writeText(this.picked_text);
-                this.copied = true;
-            }
-            catch {
-                this.copied = false;
-            }
         },
     },
 };

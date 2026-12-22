@@ -1,4 +1,4 @@
-// What fits on one line of the row's window
+// What fits on one line of the row's page
 const LINE_MOST = 72;
 // The keys the module's server keeps a number JavaScript would round under, its digits whole
 const DIGITS_KEYS = ['$numberLong', '$numberDecimal'];

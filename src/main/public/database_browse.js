@@ -10,8 +10,8 @@ const VIEW_EVERY_MS = 10000;
 
 // One database's data, browsed: its head as its page has it, then the Data browser module on
 // it, whose API is /api/v1/databases/<server>/<database>/browse. What it reads and changes is
-// asked as the database's own user, the head says which. The collection open is kept in the
-// address, so a reload or a link opens it again.
+// asked as the database's own user, the head says which. The collection open, and a document of
+// it on its own page, are kept in the address, so a reload or a link opens them again.
 //
 // Props
 //     place   {page: 'browse', server, database, collection}

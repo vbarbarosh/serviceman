@@ -97,18 +97,19 @@ as there are when it is clicked, never an empty page.
 A filter finds them, typed as the MongoDB shell types it, `{status: 'active', joined: {$gte:
 ISODate('2025-06-01')}}`; **Sort and fields** opens two more, `{joined: -1}` and `{name: 1,
 email: 1}`, and a click on a header sorts by that key, up, then down, then as found. A click on
-a row shows the document whole, as the shell writes it, with **Copy**. **Aggregate**, beside
-Find, runs a pipeline of stages on it, `[{$match: {status: 'active'}}, {$group: {_id: '$city',
-n: {$sum: 1}}}]`, a page at a time; a stage that writes (`$out`, `$merge`) is refused. A page
-shows as a table or as **JSON**, 20 to 200 to a page, and **Recent** runs one of the
-collection's last queries again, kept in the browser. **+ Document** adds a document, typed as
-the shell types it; a document shown whole has **Edit**, which reads it again whole and saves
-the fields changed alone, never over another hand's change to them: the window says which and
-what it holds now, with **Read it as it is now**, as a SQL row's does ([Changing a
-row](../modules/data_browser/README.md#changing-a-row)); and **Delete**, asked before it is
-done. A view's documents and a pipeline's results are read alone. A query refused, or stopped
-after 20 s, is said in red above the page, which stays the one the last query found, dimmed. The
-collection open is in the address, `?collection=`, so a reload or a link opens it again.
+a row opens [the document's own page](#a-rows-page): the document whole, as the shell writes it,
+with **Copy**. **Aggregate**, beside Find, runs a pipeline of stages on it, `[{$match: {status:
+'active'}}, {$group: {_id: '$city', n: {$sum: 1}}}]`, a page at a time; a stage that writes
+(`$out`, `$merge`) is refused. A page shows as a table or as **JSON**, 20 to 200 to a page, and
+**Recent** runs one of the collection's last queries again, kept in the browser. **+ Document**
+adds a document, typed as the shell types it; a document's page has **Edit**, which reads it
+again whole and saves the fields changed alone, never over another hand's change to them: the
+form says which and what it holds now, with **Read it as it is now**, as a SQL row's does
+([Changing a row](../modules/data_browser/README.md#changing-a-row)); and **Delete**, asked
+before it is done. A view's documents and a pipeline's results are read alone. A query refused,
+or stopped after 20 s, is said in red above the page, which stays the one the last query found,
+dimmed. The collection open is in the address, `?collection=`, so a reload or a link opens it
+again.
 
 It reads and writes as the database's own user, inside its server's container, never as root:
 it sees that database and no other. What is typed is read as data, never run: a name that is none of the
@@ -124,7 +125,7 @@ page, opened with no condition, counts them; the database's head counts the same
 it. **Query**, where Aggregate is, runs a `SELECT` typed whole, joins and `GROUP BY` and all, a
 page at a time, with ‹ › alone: its rows are not counted. A cell shows its value as a MongoDB
 document's does, a number whole to its last
-digit (`2.50`, `9007199254740993`); a row opened is its JSON, with **Copy**. Each read is a
+digit (`2.50`, `9007199254740993`); a row's page is its JSON, with **Copy**. Each read is a
 `READ ONLY` transaction as the database's own user, signed in over its container's `127.0.0.1`,
 its password in the client's env (`PGPASSWORD`, `MYSQL_PWD`): a `DELETE` or a `DROP` typed into
 it is refused by the engine itself, and said so. A syntax error is said of what was typed, never
@@ -136,16 +137,36 @@ Their rows are changed as a document is, each change asked of the database as it
 a transaction of its own. A row is named by its table's primary key, or by a unique key of
 `NOT NULL` columns where there is none: **+ Row** in the table's head opens a JSON object of the
 columns to set, those the database fills itself (a serial, a default, a generated one) left out
-for their defaults; a row opened has **Edit**, which reads it again whole by its key and saves
+for their defaults; a row's page has **Edit**, which reads it again whole by its key and saves
 the columns changed alone, and **Delete**, asked before it is done. An edit is saved against
 the row as it was read: when another hand (an app) changed one of the columns it changes
-meanwhile, nothing is saved over it, and the window says which and what it holds now, with
+meanwhile, nothing is saved over it, and the form says which and what it holds now, with
 **Read it as it is now**. A value goes in as data, read by its column's type, never as SQL, and
 what the database refuses is said in its own words: `null value in column "customer" … violates
 not-null constraint`, `Cannot add or update a child row: a foreign key constraint fails …`. A
 view, and a table no key names a row of, are read alone, said in the table's head: `read only: a
 view`, `read only: no primary key`. The [Data](../modules/data_browser/README.md#changing-a-row)
 module says how each engine is asked.
+
+### A row's page
+
+A click on a row goes a level in, to a page of its own, with ‹ › to the rows beside it; Back, the
+crumbs and **Home** lead out again, and the list is there as it was left, its condition, its page
+and its scroll. **Edit** is a level under it, and **+ Row** a page beside it. The address names the
+row, so a reload or a link opens it again, as it is now:
+
+| Address, under `/databases/<server>/<database>/browse` | What it opens                                                             |
+|--------------------------------------------------------|---------------------------------------------------------------------------|
+| `/id=7?collection=orders`                              | the row whose key, `id`, is 7                                             |
+| `/order_id=1,line_no=2?collection=order_lines`         | one named by two columns; a text that reads as a number is quoted, `"7"`  |
+| `/ObjectId('6b08…')?collection=items`                  | a MongoDB's document, by its `_id` as the shell writes it                 |
+| `/id=7/edit?collection=orders`                         | the form it is edited in                                                  |
+| `/new?collection=orders`                               | the form of a new one                                                     |
+| `/row-53?collection=paid_orders`                       | the 53rd row found, where no key names one                                |
+
+A row no key names, a view's, a query's or a pipeline's, or one of a table with no key, is at its
+place in what was found, kept while the page is open: after a reload its page says to open it from
+the list. One deleted meanwhile is said so there, with the way back.
 
 ## A SQLite file
 
@@ -162,9 +183,10 @@ Files › app.db. Its head is the file's: its name, **SQLite**, its machine, its
 when it last changed, and **Its folder**, which goes back to Files, at the folder it is in. Under
 it, its tables and views down the left, each with its rows (a table too big to count with the
 list counted once its page is opened with no condition); **Find** with a condition, **Order
-by and columns**, **Query** for a `SELECT` of your own, a page at a time, a row opened whole as
-its JSON, as a PostgreSQL's ([Its data, browsed](#its-data-browsed)). An integer keeps every
-digit (`9007199254740993`), a blob is its hex (`0x00ff`).
+by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a row
+opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JSON, as a
+PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit
+(`9007199254740993`), a blob is its hex (`0x00ff`).
 
 The machine's agent reads it, with its own Node's `node:sqlite`: nothing is installed for it,
 and nothing of the file leaves the machine but the page asked for. A machine whose Node is older

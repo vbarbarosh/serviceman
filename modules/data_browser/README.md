@@ -13,23 +13,23 @@ page shows the documents there are, never none.
 **Find** finds them by a filter, typed as the MongoDB shell types it, `{status: 'active', at:
 {$gt: ISODate('2026-01-01')}}`; a sort and the fields shown go under it, and a click on a header
 sorts by that key, up, down, then as found. **Aggregate** makes them by a pipeline of stages,
-`[{$match: {…}}, {$group: {…}}]`, Ctrl+Enter running it. A click on a row shows the document
-whole, as the shell writes it, with Copy: what the filter takes back, so a value copied from it
-finds it. The last queries of each collection that ran are kept in the browser, under
-**Recent**, to run again. A query refused is said in red above the page, which stays the one the
-last query found, dimmed: its rows, its pages and what a row offers are still that query's.
+`[{$match: {…}}, {$group: {…}}]`, Ctrl+Enter running it. A click on a row opens [the document's
+own page](#a-rows-page): the document whole, as the shell writes it, with Copy: what the filter
+takes back, so a value copied from it finds it. The last queries of each collection that ran are
+kept in the browser, under **Recent**, to run again. A query refused is said in red above the
+page, which stays the one the last query found, dimmed: its rows, its pages and what a row offers
+are still that query's.
 
-It changes documents too: **+ Document** adds one, typed as the shell types it; a document shown
-whole has **Edit**, which reads it again whole by its `_id` (a page may show some of its fields
-alone) and saves the fields changed alone, never over another hand's change to them ([Changing a
-row](#changing-a-row)), and **Delete**, asked before it is done. A view's documents and a
-pipeline's results are read alone.
+It changes documents too: **+ Document** adds one, typed as the shell types it; a document's page
+has **Edit**, which reads it again whole by its `_id` and saves the fields changed alone, never
+over another hand's change to them ([Changing a row](#changing-a-row)), and **Delete**, asked
+before it is done. A view's documents and a pipeline's results are read alone.
 
 PostgreSQL, MySQL and a SQLite file come to the same page in their own words: their tables are
 its collections, their rows its documents ([A SQL database](#a-sql-database), [A SQLite
 file](#a-sqlite-file)). **Find** finds rows by a condition typed after `WHERE`, with **Order
 by** and **Columns** under it, and **Query**, where Aggregate is, runs a `SELECT` typed whole. A
-row shown whole is its JSON, with Copy. A PostgreSQL's or a MySQL's row is changed as a document
+row's page is its JSON, with Copy. A PostgreSQL's or a MySQL's row is changed as a document
 is, **+ Row**, **Edit** and **Delete**, named by its table's key ([Changing a
 row](#changing-a-row)); a view, a table no key names a row of, and a SQLite file are read alone,
 and the table's head says which: `read only: a view`, `read only: no primary key`, `read only:
@@ -69,11 +69,17 @@ given. module-host has it too, on a SQLite file of its own computer, opened from
     server/changed_said_of.js        why an edit was not saved: another hand's change, said
     ui/data_browser.js               the component
     ui/data_browser.css              the component's rules
-    ui/mongo_text_of.js              a value as the shell writes it, for the document's window
+    ui/data_row.js                   a row's own page: its text, Copy, Edit, Delete, ‹ ›
+    ui/data_row_form.js              the form a row is typed in, a new one or one edited
+    ui/data_row_read.js              one row read whole, by the text of its key
+    ui/data_ask.js                   a door of the API asked, what it refused thrown
+    ui/mongo_text_of.js              a value as the shell writes it, for the document's page
     ui/mongo_cell_of.js              a value on one line, for a cell
     ui/mongo_type_of.js              which of the shell's types a value is
     ui/sql_text_of.js                a SQL row as JSON, its numbers with their digits
     ui/sql_cell_of.js                a SQL value on one line, for a cell
+    ui/sql_step_of.js                a SQL row's key as its page's address has it, id=7
+    ui/sql_key_from_step.js          and back
     ui/sqlite_file_act.js            Browse, for a host to give the File Manager on a SQLite file
     tests/                           the API over fake adapters, the reading and writing of
                                      queries, the component over a fake API;
@@ -81,6 +87,31 @@ given. module-host has it too, on a SQLite file of its own computer, opened from
                                      DATA_BROWSER_MYSQL run the adapters on a real database;
                                      SQLite's runs on files the test makes, read by
                                      serviceman's agent's reader
+
+## A row's page
+
+A row opens a level under the list, in its place, and the list waits as it was left: its query,
+its page, its scroll. The host keeps where that is in its address, after the browser's own
+(`page_under`, one of the control page's files), and draws the way back; the steps are written
+here:
+
+- **By its key.** A SQL row is at its key, each column with its value, `id=7`,
+  `order_id=1,line_no=2`; a text goes in quotes only where it would read as something else
+  without them, `code="7"`, and a number keeps its digits (`sql_step_of`, `sql_key_from_step`). A
+  document is at its `_id` as the shell writes it, `"mug"`, `ObjectId('…')`. The key is read as
+  data and asked for as a value (`GET <base>/document`), so an address made by hand finds the row
+  of that very key or none: `{$ne: null}` is an `_id` nobody has, not a condition.
+- **By its place**, `row-53`, `document-3`, where no key finds it again: a view's, a query's or a
+  pipeline's, one of a table with no key, one shown without its key, one whose key is longer than
+  2,000 characters. It is kept while the browser is on the page, for Back and Forward; after a
+  reload its page says to open it from the list.
+- **Its form** is a step under it, `edit`, and a new one's a step under the list, `new`. No key is
+  written so: a SQL row's has a `=` in it, and an `_id` that is a text its quotes.
+
+A row on the list's page is shown at once from it; one the list shows with some of its columns
+alone, or has not, is read whole by its key. ‹ › go along the page of the list, and take each
+other's place in the address: Back leads out, not along. A key changed by an edit gives the row
+its new address, and the old one leads there.
 
 ## A query is data
 
@@ -265,10 +296,10 @@ encoded too (`%2F`, as `encodeURIComponent` writes it); module-host's is
 | Door | What it answers |
 |---|---|
 | `GET <base>` | `{engine, database, …}`: the engine, and what the host heads it with; a SQLite file's `{engine: 'sqlite', database, remote, path, label, size, mtime_ms}`, once it opened as SQLite |
-| `GET <base>/collections` | `{items: [{name, type, count, bytes, storage_bytes, index_bytes, indexes}]}`, `system.*` left out; a view has no numbers; a SQL table's with `estimated` and `key` |
+| `GET <base>/collections` | `{items: [{name, type, count, bytes, storage_bytes, index_bytes, indexes}]}`, `system.*` left out; a view has no numbers; a SQL table's with `estimated` and `key`, the columns that name one of its rows, null for none |
 | `GET <base>/documents?collection=&filter=&sort=&fields=&skip=&limit=` | `{items, count, skip, limit, took_ms, cut}`; a SQL page with `columns` and `more` |
 | `GET <base>/aggregate?collection=&pipeline=&skip=&limit=` | `{items, count: null, more, skip, limit, took_ms, cut}`; a SQL page with `columns` |
-| `GET <base>/document?collection=&id=` | `{item, columns, key, filled}`: a SQL row read whole by its key, `id` its JSON; without `id`, `item` null, the table's columns and those it fills itself, for + Row |
+| `GET <base>/document?collection=&id=` | `{item}`: a document read whole by its `_id`, `id` as the shell writes it, null when it is not there; a SQL row's `{item, columns, key, filled}`, `id` its key as JSON; without `id`, `item` null, the table's columns and those it fills itself, for + Row |
 | `POST <base>/documents` `{collection, document}` | `{id}`, 201: the document added, its `_id` MongoDB's own when it had none; a SQL row's `{id, item, saved}`, its key, the row read back and the columns given |
 | `POST <base>/documents/replace` `{collection, id, document, was}` | with `was`, a document's `{id, saved}`, the fields changed since `was` saved alone; without it `{id}`, put in place of the one of that `_id`, which stays; a SQL row's `{id, item, saved}`, the columns changed since `was` saved alone; 409 `{error, changed, item}` when another hand changed them |
 | `POST <base>/documents/delete` `{collection, id}` | `{id}`: deleted; a SQL row's `{id, item, saved: []}`, by its key |
