@@ -1,7 +1,7 @@
 import fold_table from './fold_table.js';
 import scroller_of from './scroller_of.js';
 
-import {Comment} from 'vue';
+import {Comment, Fragment} from 'vue';
 
 // The one table of every page: the same look and the same behaviour wherever a list of things
 // is shown. Columns that do not fit fold away, the least needed first (fold_table). A click on a
@@ -326,7 +326,7 @@ const data_table = {
             if (this.$slots.below === undefined) {
                 return false;
             }
-            return this.$slots.below({row}).some(v => v.type !== Comment);
+            return nodes_drawn(this.$slots.below({row}));
         },
         // What makes a row worth a bar: every column folded away, and every one with more to say;
         // never a column a spread cell took over in this row
@@ -578,6 +578,13 @@ function click_eat(event)
 function said(column, row)
 {
     return (column.hide === undefined) || (column.hide(row) === false);
+}
+
+// Whether these nodes draw anything. A slot handed on by a component between is a fragment, there
+// even when the slot draws nothing
+function nodes_drawn(nodes)
+{
+    return nodes.some(v => (v.type !== Comment) && ((v.type !== Fragment) || nodes_drawn(v.children)));
 }
 
 export default data_table;
