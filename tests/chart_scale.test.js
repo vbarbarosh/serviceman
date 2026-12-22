@@ -137,3 +137,13 @@ test('History says each chart\'s top and middle, and the times its width has roo
     history.plot_width = 150;
     assert.strictEqual(history.ticks.length, 1, 'room for one');
 });
+
+// CPU's chart is wider than the rest where seven leave a place empty: the times fit the narrow ones
+test('the times under the charts are as many as the narrowest has room for', async function () {
+    const remote_charts = await module_of('remote_charts');
+    for (const [widths, narrowest] of [[[714, 341, 342, 341], 341], [[], 0]]) {
+        const vm = {$el: {querySelectorAll: () => widths.map(v => ({clientWidth: v}))}, refresh_times: () => null};
+        remote_charts.methods.refresh_width.call(vm);
+        assert.strictEqual(vm.plot_width, narrowest, `${widths.length} charts drawn`);
+    }
+});

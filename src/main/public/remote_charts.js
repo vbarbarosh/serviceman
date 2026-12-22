@@ -45,8 +45,8 @@ const OVERVIEW_CHARTS = [
 // the spike in one is read against the others.
 // A chart says its scale on its lines, inside it: the top and the middle under their dashed
 // lines, the line showing on around the words where it runs there. Under it, the start and the
-// end, and round times between them with faint guides up through the lines, as many as its width
-// has room for; the time pointed at in a tag over them, those it would touch giving way.
+// end, and round times between them with faint guides up through the lines, as many as the
+// narrowest has room for; the time pointed at in a tag over them, those it would touch giving way.
 //
 //     charts    {range, data, now, error, old, loading}: the span picked; the machine's answer,
 //               for it or, while it is on its way, for the span before; undefined before the first
@@ -98,8 +98,8 @@ const remote_charts = {
     props: ['view', 'charts'],
     emits: ['range', 'tab'],
     data: function () {
-        // hover_at: the moment under the mouse, null for none; plot_width: a chart's width in px,
-        // as the page lays it out, for how many times fit under it
+        // hover_at: the moment under the mouse, null for none; plot_width: the narrowest chart's
+        // width in px, as the page lays it out, for how many times fit under it
         return {hover_at: null, plot_width: 0};
     },
     computed: {
@@ -225,10 +225,11 @@ const remote_charts = {
         hover_leave: function () {
             this.hover_at = null;
         },
-        // A chart's width, read again when the page is laid out anew
+        // The narrowest chart's width, read again when the page is laid out anew: what fits it
+        // fits the wide first one too, so the times are the same under every chart
         refresh_width: function () {
-            const plot = this.$el.querySelector('.ov-chart-plot');
-            this.plot_width = (plot === null) ? 0 : plot.clientWidth;
+            const widths = Array.from(this.$el.querySelectorAll('.ov-chart-plot')).map(v => v.clientWidth);
+            this.plot_width = (widths.length === 0) ? 0 : Math.min(...widths);
             this.refresh_times();
         },
         // Under each chart, times that would touch give way: the time pointed at first, which

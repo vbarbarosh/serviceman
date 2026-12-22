@@ -7747,10 +7747,38 @@ article.ov-pane {
     }
 }
 
+/* Seven charts, four a row at most: CPU, the first, takes what the others leave of the rows, so
+   no place stands empty at any width */
 .ov-chart-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
+}
+
+@container ov-charts (min-width: 45rem) {
+    .ov-chart-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ov-chart:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@container ov-charts (min-width: 68rem) {
+    .ov-chart-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container ov-charts (min-width: 90.5rem) {
+    .ov-chart-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .ov-chart:first-child {
+        grid-column: span 2;
+    }
 }
 
 .ov-chart {

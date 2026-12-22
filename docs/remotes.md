@@ -426,7 +426,8 @@ It is `src/main/public/remote_overview.js`.
 
 **History** is the machine's charts: CPU, memory, the space on all its disks together (as the remotes list counts it, and as the Disk in its head), disk I/O, network, open tcp
 connections and ping, over the span picked in History's own head, at its right end, `10m · 1h ·
-24h · 7d · 30d`, and said beside its title: the last ten minutes, hour, day, week or month. The
+24h · 7d · 30d`, and said beside its title: the last ten minutes, hour, day, week or month. They
+stand four a row where the window has room, CPU's as wide as two. The
 browser keeps the span, the same for every machine, from 10m at first. At 10m History draws the
 head's own reading; a longer span is History's own, read every half minute. Each chart's number
 is the newest point of the head's reading at every span, so the head and History say one number,
