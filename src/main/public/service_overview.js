@@ -1,13 +1,10 @@
-// How many of the lines it said the Overview shows, the newest
-const LINES_SHOWN = 6;
-
 // A service's Overview: what no other tab of its page shows, its newest lines as serviceman keeps
 // them of what it printed; its Logs tab is Logline's, empty where Logline is not set. What runs
 // and its addresses are its Settings', with Edit there; how long it is up and its machine's
 // numbers are in the head above it, its failed starts in the note there. Only what serviceman
 // drives, a program or an image, prints lines and has an Overview (service_tab_allowed).
 //
-//     view       a service of the status: {phase, said: ['…', …], …}
+//     view       a service of the status: {phase, said: ['…', …], …}, said its newest twelve
 //     @logs      All logs picked
 //     @settings  Settings picked
 const service_overview = {
@@ -28,7 +25,7 @@ const service_overview = {
     emits: ['logs', 'settings'],
     computed: {
         lines: function () {
-            return ((this.view.said === undefined) ? [] : this.view.said).slice(-LINES_SHOWN);
+            return (this.view.said === undefined) ? [] : this.view.said;
         },
     },
 };

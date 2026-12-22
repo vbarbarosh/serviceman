@@ -110,8 +110,9 @@ test('a service\'s Overview shows its newest lines alone, what runs and its addr
     assert.deepStrictEqual(overview.props, ['view']);
     assert.match(overview.template, /Its newest lines/);
     assert.doesNotMatch(overview.template, /What runs<\/h2>|Addresses<\/h2>|svc-runs|svc-addr/, 'no card Settings has');
-    const vm = {view: {phase: 'running', said: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']}};
-    assert.deepStrictEqual(overview.computed.lines.call(vm), ['c', 'd', 'e', 'f', 'g', 'h'], 'the newest six');
+    const said = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+    assert.deepStrictEqual(overview.computed.lines.call({view: {phase: 'running', said}}), said, 'every line the status carries');
+    assert.deepStrictEqual(overview.computed.lines.call({view: {phase: 'stopped'}}), [], 'none said yet');
 });
 
 // Only what serviceman drives prints lines, so only a program or an image has an Overview: a
