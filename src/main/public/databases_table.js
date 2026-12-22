@@ -8,7 +8,7 @@ import database_cell from './database_cell.js';
 // where they are all on one. The slots head_acts and empty_act are data-table's.
 const databases_table = {
     template: `
-<data-table :columns="columns" :rows="rows_shown" row_key="key" :row_class="(row => (row.bad ? 'dt-bad' : []))" :on_row="(row => $emit('open', row))" :marks="false" framed :title="title" :total="total" :foot="foot" :empty_icon="DATABASES_ICON" :empty_title="empty_title" :empty="empty">
+<data-table :columns="columns" :rows="rows_shown" row_key="key" :row_class="(row => (row.bad ? 'dt-bad' : []))" :on_row="(row => $emit('open', row))" framed :title="title" :total="total" :foot="foot" :empty_icon="DATABASES_ICON" :empty_title="empty_title" :empty="empty">
     <template #head_acts><slot name="head_acts"/></template>
     <template #tools>
         <input v-model.trim="filter" type="search" placeholder="Find a database" :aria-label="find_said" spellcheck="false">

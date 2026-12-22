@@ -101,9 +101,11 @@ in, and `find`, what the find box calls an item (`a package`); `tree`, `{id, par
 fields that put each item under another; `group`, the field items stand together by, each group
 a branch of the tree with its items under it; `sort`, the order it starts in. The page's
 `items_view.js` draws every module's lists from them, the same way everywhere: a find box,
-Refresh and the commands to copy, a header that sorts, a tree that folds. A module draws a cell
-itself only where it says more than its `as`, and reads its items itself where its commands
-change them under the hand.
+Refresh and the commands to copy, a header that sorts, a tree that folds, and a page of its own
+for each item, at an address of its own (`/remotes/<name>/processes/231`), with every column on
+it. A module draws a cell itself only where it says more than its `as`, adds to an item's page
+what it alone knows of it, and reads its items itself where its commands change them under the
+hand.
 
 What is neither an item nor a command, a file read or written, a folder watched, another
 module's API inside this one, the manifest names as a door. serviceman answers 404 for

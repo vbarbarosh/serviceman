@@ -1,5 +1,6 @@
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
+const component_drive = require('./component_drive');
 const control_route_right = require('../src/main/src/helpers/control_route_right');
 const fetch_host = require('./fetch_host');
 const fs = require('fs');
@@ -171,8 +172,9 @@ test('the page\'s sections hold every right once, read the reads alone and say a
 });
 
 test('the form\'s All: read only sets each section to read and Terminals to none; a tick of its own makes a section a choice', async function () {
-    const tokens_form = (await import('../src/main/public/tokens_form.js')).default;
-    const form = Object.assign(tokens_form.data(), tokens_form.methods);
+    const token_form = (await import('../src/main/public/token_form.js')).default;
+    const token_sections_said = (await import('../src/main/public/token_sections_said.js')).default;
+    const form = component_drive(token_form, {});
     form.rights_chosen = ['terminals', 'files', 'apps', 'versions'];
     form.click_all_read_only();
     assert.deepStrictEqual(form.rights_chosen, ['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities', 'files_read', 'apps_read', 'forwards_read']);
@@ -187,7 +189,7 @@ test('the form\'s All: read only sets each section to read and Terminals to none
     form.change_right('packages');
     assert.strictEqual(form.level_of(machines), 'read', 'ticked again, it is read again');
 
-    assert.deepStrictEqual(form.sections_of({rights: ['versions']}), [{value: 'apps', level: 'fine', said: 'apps: versions'}]);
+    assert.deepStrictEqual(token_sections_said({rights: ['versions']}), [{value: 'apps', level: 'fine', said: 'apps: versions'}]);
 });
 
 // serviceman from a config file in a folder of its own, with three machines; stopped when the test ends

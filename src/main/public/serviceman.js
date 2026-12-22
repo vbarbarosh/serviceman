@@ -56,6 +56,7 @@ import networking_pane from './networking_pane.js';
 import overview_icons from './overview_icons.js';
 import page_crumbs from './page_crumbs.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
 import press_keep from './press_keep.js';
 import program_place from './program_place.js';
 import program_shell from './program_shell.js';
@@ -103,6 +104,8 @@ import tab_ink from './tab_ink.js';
 import tailscale_pane from './tailscale_pane.js';
 import to_clipboard from './to_clipboard.js';
 import tokens_form from './tokens_form.js';
+import under_crumbs from './under_crumbs.js';
+import under_room from './under_room.js';
 import updates_lists from './updates_lists.js';
 import updates_page from './updates_page.js';
 import volumes_pane from './volumes_pane.js';
@@ -2095,7 +2098,7 @@ const service_page = {
          machine's door answers for it, and a new version from a script -->
     <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key + '-' + settings_start)" :remotes="remotes" :names="names" :walls="walls" :original="original" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" @restart="$emit('restart', view)" @saved="saved" @walls="$emit('walls')">
         <template #after>
-            <service-doors :view="view" :remotes="remotes" :names="names"/>
+            <service-doors :view="view" :remotes="remotes" :names="names" @door="$emit('door', $event)"/>
             <service-script v-if="(view.app_folder !== null)" :view="view"/>
         </template>
     </service-form>
@@ -2111,7 +2114,7 @@ const service_page = {
 `,
     components: {'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-logs': service_logs, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill},
     props: ['view', 'busy', 'port', 'remotes', 'names', 'walls', 'tab', 'theme', 'logline', 'control'],
-    emits: ['browse', 'clone', 'forwards', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
+    emits: ['browse', 'clone', 'door', 'forwards', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
     data: function () {
         // original_state: reading, found, or none — a serviceman without a config file
         // tied: the config's forwards that are part of it, as the file has them; forward_labels:
@@ -2444,8 +2447,17 @@ function database_path(place)
     return `/databases/${encodeURIComponent(place.server)}${database}`;
 }
 
+// A step of what is open under a list as the address has it: a git.example.com@vps1 or a tcp:8080
+// stays as it reads, those signs having no other meaning in a path
+function step_written(step)
+{
+    return encodeURIComponent(step).replace(/%(?:24|26|2B|2C|3A|3B|3D|40)/g, decodeURIComponent);
+}
+
 // What the address says you are looking at. Service and remote names are [a-z0-9_-], so the
 // only thing between the parts is the separator itself. ?remote= narrows a list to one machine.
+// under is what is open under the page's list, as page_under has it: ['<id>'] at /tokens/<id>,
+// ['<pid>'] at /remotes/<name>/processes/<pid>.
 function route_from_path(pathname, search)
 {
     const remote = new URLSearchParams(search).get('remote');
@@ -2457,12 +2469,14 @@ function route_from_path(pathname, search)
     }
     // /categories is where the first page was while it was called All categories
     if ((parts.length === 0) || (parts[0] === 'categories')) {
-        return {kind: 'home', name: '', tab: '', item: '', remote: null};
+        return {kind: 'home', name: '', tab: '', item: '', remote: null, under: []};
     }
     if (((parts[0] === 'services') || (parts[0] === 'remotes') || (parts[0] === 'databases')) && (parts.length > 1)) {
-        return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection')};
+        // A terminal, a SQLite file browsed and a database are pages the app itself opens
+        const is_item = (parts[0] === 'databases') || (parts[2] === 'files') || (parts[2] === 'shell');
+        return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection'), under: is_item ? [] : parts.slice(3)};
     }
-    return {kind: parts[0], name: '', tab: '', item: '', remote};
+    return {kind: parts[0], name: '', tab: '', item: '', remote, under: parts.slice(1)};
 }
 
 const app = {
@@ -2514,27 +2528,28 @@ const app = {
     </button>
 </div>
 <main v-if="(state !== null)">
-    <section>
+    <section ref="room" :class="{'has-under': under_shown}">
         <crumbs-bar :category="kind_now" :trail="crumbs_trail" @go="crumb_go" @pick="category_show"/>
+        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
         <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @close="editor_open = false" @saved="poll"/>
         <home-pane v-else-if="home_open" :from="home_from" :state="state" :tallies="tallies" @create="create" @pick="category_show" @remote="remote_select_named" @remote_new="remote_new" @select="select_named"/>
-        <shared-folders-pane v-else-if="shared_open" :state="state" @form="pane_form = $event" @changed="shared_count_read" @remote="remote_select_named"/>
+        <shared-folders-pane v-else-if="shared_open" :state="state" @changed="shared_count_read" @remote="remote_select_named"/>
         <database-browse v-else-if="(databases_open && (database_place !== null) && (database_place.page === 'browse'))" :place="database_place" :state="state" @place="database_place = $event" @remote="remote_select_named"/>
         <databases-pane v-else-if="databases_open" :place="database_place" :state="state" @changed="databases_count_read" @select="select_named" @place="database_place = $event" @machine="machine_add" @remote="remote_select_named"/>
         <volumes-pane v-else-if="volumes_open" :state="state" :remote="list_remote" @only="list_remote = $event" @remote="remote_select_named" @select="select_named"/>
-        <secrets-form v-else-if="secrets_open" @form="pane_form = $event"/>
-        <tokens-form v-else-if="tokens_open" @form="pane_form = $event"/>
-        <networking-pane v-else-if="networking_open" :key="networking_key" :state="state"/>
-        <article v-else-if="forwards_open" id="detail" class="form"><forwards-section :state="state" @form="pane_form = $event"/></article>
-        <article v-else-if="mounts_open" id="detail" class="form"><mounts-section :state="state" @form="pane_form = $event"/></article>
+        <secrets-form v-else-if="secrets_open"/>
+        <tokens-form v-else-if="tokens_open"/>
+        <networking-pane v-else-if="networking_open" :state="state" @remote="remote_select_named" @saved="poll"/>
+        <article v-else-if="forwards_open" id="detail" class="form"><forwards-section :state="state" @saved="poll"/></article>
+        <article v-else-if="mounts_open" id="detail" class="form"><mounts-section :state="state" @saved="poll"/></article>
         <article v-else-if="boards_open" id="detail" class="form"><boards-pane :state="state" @saved="poll"/></article>
-        <article v-else-if="apps_open" id="detail" class="form"><apps-pane :key="('apps-' + (apps_settings_of || ''))" :state="state" :open="apps_settings_of" @create="create" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @select="select_named" @saved="poll" @walls="wall_new"/></article>
+        <article v-else-if="apps_open" id="detail" class="form"><apps-pane :state="state" @create="create" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @select="select_named" @saved="poll" @walls="wall_new"/></article>
         <tailscale-pane v-else-if="tailscale_open" :state="state" @saved="poll"/>
         <health-pane v-else-if="health_open" :state="state" @remote="remote_select_named" @security="security_show" @select="select_named"/>
         <security-pane v-else-if="security_open" :state="state" @remote="remote_select_named" @tab="remote_tab_show"/>
         <logline-pane v-else-if="logline_open" :state="state" @remote="remote_logs_show" @select="select_named"/>
         <authwall-pane v-else-if="authwall_open" :key="('authwall-' + authwall_new)" :state="state" :creating="(authwall_new > 0)" @create="create" @remote="remote_select_named" @saved="poll" @select="select_named"/>
-        <load-tests-pane v-else-if="load_tests_open" :state="state" @form="pane_form = $event" @remote="remote_select_named" @select="select_named"/>
+        <load-tests-pane v-else-if="load_tests_open" :state="state" @remote="remote_select_named" @saved="poll" @select="select_named"/>
         <map-pane v-else-if="map_open" :state="state" @remote="remote_select_named" @select="select_named"/>
         <canvas-pane v-else-if="canvas_open" :state="state" @create="remote_new" @remote="remote_select_named"/>
         <addresses-pane v-else-if="addresses_open" :state="state" :remote="list_remote" @create="create" @doors="networking_show" @only="list_remote = $event" @select="select_named" @settings="service_settings" @apps="apps_settings_show" @config="editor_seek_show"/>
@@ -2545,13 +2560,13 @@ const app = {
         <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :original="null" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :kinds="kind_by_remote" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
         <sqlite-browse v-else-if="((selected_remote !== null) && (sqlite_place !== null) && (sqlite_place.remote === selected_remote.name))" :key="sqlite_place.path" :place="sqlite_place" :view="selected_remote" @place="sqlite_place = $event" @remote="remote_select_named" @folder="sqlite_folder_open"/>
         <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :logline="(state.logline === undefined ? null : state.logline)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :kind="kind_by_remote[selected_remote.name]" :state="state" @files_path="remote_files_paths[selected_remote.name] = $event" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
-        <service-page v-else-if="(selected !== null)" :view="selected" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @clone="clone" @forwards="forwards_show" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
+        <service-page v-else-if="(selected !== null)" :view="selected" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @clone="clone" @door="networking_show" @forwards="forwards_show" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
         <services-pane v-else :state="state" :remote="list_remote" @create="create" @only="list_remote = $event" @select="select_named"/>
     </section>
     <find-palette v-if="find_open" :state="state" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
-    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'canvas-pane': canvas_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
+    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'canvas-pane': canvas_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
             state: null,
@@ -2623,9 +2638,6 @@ const app = {
             mounts_open: false,
             apps_open: false,
             boards_open: false,
-            // The app whose Settings window Apps opens with, null for none
-            apps_settings_of: null,
-            networking_key: 0,
             remotes_open: false,
             // Updates, the page under Remotes (/remotes/updates)
             updates_open: false,
@@ -2649,8 +2661,9 @@ const app = {
             // The first address the page writes replaces the one it was opened on, so landing
             // on / and being sent to the first service is not a step to go back through
             routed: false,
-            // The form a category's page has open in itself, as the crumbs name it; '' when none
-            pane_form: '',
+            // Where a machine's page was scrolled as a thing of its list opened, and its address:
+            // {page, top}, to come back to
+            list_left: null,
             // Whether the name the address asked for has been looked for in what serviceman
             // knows. A name that is not there falls back to the first service, once.
             route_checked: false,
@@ -2711,9 +2724,37 @@ const app = {
             }
             return this.state.services.find(v => v.name === this.selected_name) || null;
         },
-        // The address for what is open now. The panes are answered in the order they cover each
-        // other on the page, which is the order the template asks about them in.
+        // The address: the page's own, then what is open under its list, then the machine it is
+        // narrowed to
         route: function () {
+            if (this.under_shown === false) {
+                return this.route_page;
+            }
+            const [address, query] = this.route_page.split('?');
+            const under = page_under.at.map(v => `/${step_written(v)}`).join('');
+            return `${address}${under}${(query === undefined) ? '' : `?${query}`}`;
+        },
+        // Whether something is open under the page's list. A tab the machine has not now, as the
+        // one that is away has none, shows its Overview, with nothing under it
+        under_shown: function () {
+            const on_tab = (this.kind_now === 'remotes') && (this.selected_remote !== null);
+            return (page_under.at.length > 0) && ((on_tab === false) || (this.remote_tab_now === this.remote_tab));
+        },
+        under_lost: function () {
+            return page_under.lost;
+        },
+        under_trouble: function () {
+            return page_under.trouble;
+        },
+        // What the list is called that a thing's page goes back to: the last crumb before it, or
+        // the category
+        list_name: function () {
+            const names = CATEGORIES.filter(v => (v.key === this.kind_now)).map(v => v.name).concat(this.crumbs_page.map(v => v.label));
+            return (names.length === 0) ? '' : names[names.length - 1];
+        },
+        // The page's own address. The panes are answered in the order they cover each other on
+        // the page, which is the order the template asks about them in.
+        route_page: function () {
             if (this.editor_open) {
                 return '/config';
             }
@@ -2900,8 +2941,12 @@ const app = {
             const machines = ((this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
             return Object.fromEntries(machines.map(v => [v.name, v.kind]));
         },
-        // The crumbs after the first, from the category down to what is open
+        // The crumbs after the first, from the category down to what is open under its list
         crumbs_trail: function () {
+            return this.under_shown ? under_crumbs(this.crumbs_page, page_under) : this.crumbs_page;
+        },
+        // The crumbs of the page itself, its list or its tab the last
+        crumbs_page: function () {
             if (this.form_open) {
                 return page_crumbs({page: 'new-service', name: '', title: '', tab: ''});
             }
@@ -2926,10 +2971,6 @@ const app = {
             }
             if ((this.kind_now === 'services') && (this.selected !== null)) {
                 return page_crumbs({page: 'service', name: this.selected.name, title: '', tab: this.service_tab_now});
-            }
-            // A form a category's page opens in itself: New secret, Change a forward
-            if (this.pane_form !== '') {
-                return [{label: this.pane_form, to: null}];
             }
             return [];
         },
@@ -3076,13 +3117,43 @@ const app = {
                 this.route_replace = false;
                 return;
             }
+            // Done with what was open under the list: a step back when the list is the one
+            // before, so the next Back goes on out from it, not in again
+            if (page_under.replaces) {
+                page_under.replaces = false;
+                if ((window.history.state !== null) && (window.history.state.list === path)) {
+                    window.history.back();
+                    return;
+                }
+                window.history.replaceState(window.history.state, '', path);
+                return;
+            }
             if (this.routed && (this.route_replace === false)) {
-                window.history.pushState(null, '', path);
+                const list = `${window.location.pathname}${window.location.search}`;
+                const is_in = this.under_shown && path.startsWith(`${window.location.pathname}/`);
+                window.history.pushState(is_in ? {list} : null, '', path);
                 return;
             }
             this.routed = true;
             this.route_replace = false;
             window.history.replaceState(null, '', path);
+        },
+        // A machine's page scrolls as one: where its list was is kept while a thing's page is in
+        // its place, which begins at its top. A category's list keeps its own (serviceman.css)
+        under_shown: function (shown) {
+            const room = this.$refs.room;
+            if ((room === undefined) || (room === null)) {
+                return;
+            }
+            if (shown) {
+                this.list_left = {page: this.route_page, top: room.scrollTop};
+                this.$nextTick(() => room.scrollTo(0, 0));
+                return;
+            }
+            const left = this.list_left;
+            if ((left !== null) && (left.page === this.route_page)) {
+                this.$nextTick(() => room.scrollTo(0, left.top));
+            }
         },
     },
     methods: {
@@ -3104,6 +3175,7 @@ const app = {
         route_open: function (route) {
             this.panes_close();
             this.list_remote = route.remote;
+            page_under.back_to(route.under);
             if (route.kind === 'home') {
                 this.selected_name = null;
                 this.remote_name = null;
@@ -3139,6 +3211,10 @@ const app = {
                     this.updates_open = true;
                     return;
                 }
+                // Back between the pages of one machine finds them as they stand, as its tabs do
+                if (this.remote_name !== route.name) {
+                    this.remote_key++;
+                }
                 this.remote_name = route.name;
                 // A SQLite file browsed, /remotes/<name>/files/browse?path=<file>: its folder is
                 // the one its Files shows when it is left
@@ -3151,7 +3227,6 @@ const app = {
                     this.remote_files_paths[route.name] = route.path;
                 }
                 this.selected_name = null;
-                this.remote_key++;
                 // The Ports tab is part of Firewall now; an address from before still opens it
                 const tab = (route.tab === 'ports') ? 'firewall' : route.tab;
                 this.remote_tab = ['services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'].includes(tab) ? tab : 'overview';
@@ -3413,10 +3488,13 @@ const app = {
             this.remote_tab = 'logs';
             this.remote_select_named(name);
         },
-        networking_show: function () {
+        // Doors; `key` opens one name's page there
+        networking_show: function (key) {
             this.panes_close();
-            this.networking_key++;
             this.networking_open = true;
+            if (typeof key === 'string') {
+                page_under.back_to([key]);
+            }
         },
         forwards_show: function () {
             this.panes_close();
@@ -3434,11 +3512,10 @@ const app = {
             this.panes_close();
             this.boards_open = true;
         },
-        // Apps with one app's Settings window open: where its names are set
+        // One app's own page on Apps: where its names are set
         apps_settings_show: function (name) {
-            this.panes_close();
-            this.apps_settings_of = name;
-            this.apps_open = true;
+            this.apps_show();
+            page_under.open([page_under.step_of(name)], name);
         },
         remotes_show: function () {
             this.panes_close();
@@ -3579,7 +3656,6 @@ const app = {
         panes_close: function () {
             this.editor_open = false;
             this.editor_seek = '';
-            this.apps_settings_of = null;
             this.join_form_open = false;
             this.secrets_open = false;
             this.tokens_open = false;
@@ -3608,11 +3684,14 @@ const app = {
             this.canvas_open = false;
             this.home_open = false;
             this.list_remote = null;
+            page_under.back_to([]);
         },
         tab_pick: function (tab) {
+            page_under.back_to([]);
             this.service_tab = tab;
         },
         remote_tab_pick: function (tab) {
+            page_under.back_to([]);
             this.remote_tab = tab;
         },
         // `replace` is a terminal the Shell tab opened by itself, which is no step to go back to
@@ -3804,15 +3883,28 @@ const app = {
             this.selected_name = name;
             this.remote_name = null;
         },
-        // A category picked in the crumbs or on Home
+        // A category picked in the crumbs or on Home. From a thing's own page its crumb leads to
+        // the list as it was left, its find box and the machine it is narrowed to
         category_show: function (key) {
+            if (this.under_shown && (this.crumbs_page.length === 0) && (key === this.kind_now)) {
+                page_under.back_to([]);
+                return;
+            }
             const method = CATEGORY_SHOW[key];
             if (method !== undefined) {
                 this[method]();
             }
         },
+        under_leave: function () {
+            page_under.leave();
+        },
         // A crumb between the first and the last: the item it names, on its first tab
         crumb_go: function (to) {
+            if (to.page === 'under') {
+                page_under.back_to(to.at);
+                return;
+            }
+            page_under.back_to([]);
             if (to.page === 'database') {
                 this.database_place = {page: 'database', server: to.name, database: to.tab};
                 return;

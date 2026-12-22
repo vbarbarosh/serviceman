@@ -296,6 +296,42 @@ test('a slow start answers with the waiting page, then with the service', async 
     }
 });
 
+// What a row opens, or a form that makes something new, has an address under its list's: a
+// reload, a bookmark and a link somebody was sent open it, and one of no such shape is a 404
+test('the page answers on a thing of a list, and on a form of a new one, by its address', async function () {
+    const running = await serviceman_start([{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}]);
+    const KNOWN = [
+        '/tokens/k3v9', '/tokens/new', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
+        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/boards/apps',
+        '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
+        '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
+        '/health/machines/vps1', '/logline/days/2026-12-22',
+        '/remotes/vps1/processes/231', '/remotes/vps1/disks/sda1', '/remotes/vps1/packages/libc6:i386', '/remotes/vps1/vulnerabilities/CVE-2026-1',
+        '/remotes/vps1/firewall/ports/22-tcp', '/remotes/vps1/firewall/rules/allow-22-tcp', '/remotes/vps1/docker/containers/web',
+        '/remotes/vps1/docker/containers/web/files', '/remotes/vps1/docker/containers/web/shell', '/remotes/vps1/docker/images/9f1c2',
+        '/remotes/vps1/docker/volumes/data', '/remotes/vps1/docker/volumes/data/files', '/remotes/vps1/docker/networks/bridge',
+    ];
+    const WRONG = [
+        '/tokens/k3v9/more', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
+        '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
+        '/remotes/vps1/docker/images/9f1c2/files', '/remotes/vps1/docker/containers/web/logs',
+    ];
+    try {
+        for (const known of KNOWN) {
+            const opened = await fetch_host({port: running.control_port, host: '127.0.0.1', path: known});
+            assert.strictEqual(opened.status, 200, known);
+            assert.match(opened.body, /<title>serviceman<\/title>/, known);
+        }
+        for (const wrong of WRONG) {
+            const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: wrong});
+            assert.strictEqual(missing.status, 404, wrong);
+        }
+    }
+    finally {
+        await running.close();
+    }
+});
+
 test('the control page lists the services and starts and stops them', async function () {
     const running = await serviceman_start([
         {name: 'one', type: 'docker', publish: {host: 'one.test', port: 8080}, image: 'demo/one'},

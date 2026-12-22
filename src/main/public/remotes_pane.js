@@ -2,7 +2,6 @@ import CATEGORIES from './categories.js';
 import agent_current from './agent_current.js';
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
-import format_ms from './format_ms.js';
 import machine_bars_of from './machine_bars_of.js';
 import machine_icons from './machine_icons.js';
 import name_cell from './name_cell.js';
@@ -15,7 +14,7 @@ import tailnet_name_of from './tailnet_name_of.js';
 
 // Every machine, a row each, in one table: what it is, how full its memory and disks are, what
 // it carries, and how it stands, with an update tag when its agent is behind. A click on a row
-// opens the machine; what is wrong with one is said under its row. Tags and letting machines
+// opens the machine; what is wrong with one is said under its name. Tags and letting machines
 // join are not shown, for now: a machine keeps its tags, and a service still asks for them.
 const remotes_pane = {
     template: `
@@ -26,7 +25,7 @@ const remotes_pane = {
             <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New remote</button>
         </template>
     </page-head>
-    <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" :opens="(row => (row.notes.length > 0))" :marks="false" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in: one line to run on it, and it shows up here with its memory, disk and services.">
+    <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in: one line to run on it, and it shows up here with its memory, disk and services.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name, hostname, tailnet name or tag" spellcheck="false">
             <span class="dt-chips">
@@ -54,18 +53,6 @@ const remotes_pane = {
                 <span v-else class="muted">0</span>
             </template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.pill_tone" :text="row.pill"/>
-        </template>
-        <!-- What is wrong with a machine, whole, in its window: since when it is away, what
-             waits for it, what it refused; its name on the tailnet -->
-        <template #details="{row}">
-            <template v-if="(row.notes.length > 0)">
-                <dt>Notes</dt>
-                <dd><p v-for="line of row.notes" :key="line" class="machine-note">{{ line }}</p></dd>
-            </template>
-            <template v-if="(row.tailnet !== null)">
-                <dt>On the tailnet</dt>
-                <dd><code>{{ row.tailnet }}</code></dd>
-            </template>
         </template>
     </data-table>
 </article>
@@ -169,14 +156,7 @@ const remotes_pane = {
             const said = this.said_of(remote, troubles, unanswered, bars, services);
             return Object.assign({
                 name: remote.name,
-                remote,
                 icon: machine_icons[this.kind_by_name[remote.name]] || machine_icons.server,
-                tags: remote.tags,
-                // Its name on the tailnet, beside the one serviceman gives it; null for none
-                tailnet: (tailnet_name_of(machine) === '') ? null : tailnet_name_of(machine),
-                online,
-                // What is wrong, whole, for the row's window: since when it is away, then the rest
-                notes: (online ? [] : [this.away_text(remote, services)]).concat(troubles),
                 bars,
                 services: services.length,
                 // What it is: its system, as it said it last
@@ -219,15 +199,6 @@ const remotes_pane = {
         // A service names a machine, or a kind of machine: #gpu is every machine with the tag
         services_of: function (remote) {
             return this.state.services.filter(v => v.remotes.some(vv => vv.startsWith('#') ? remote.tags.includes(vv.slice(1)) : vv === remote.name));
-        },
-        away_text: function (remote, services) {
-            // Nothing is kept of a machine over a restart: one not seen since says only that
-            const seen = (remote.left_at === null) ? `Not connected since serviceman started ${format_ms(this.state.now - this.state.started_at)} ago.` : `Last seen ${format_ms(this.state.now - remote.left_at)} ago.`;
-            if (services.length === 0) {
-                return `${seen} Nothing is placed on it.`;
-            }
-            const names = services.map(v => v.title || v.name).join(', ');
-            return `${seen} Waiting for it: ${names}.`;
         },
     },
 };

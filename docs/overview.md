@@ -144,8 +144,11 @@ service, its state, its addresses, its policy and its instances, and it does the
   red, its kind, its machine, its address and its state. A filter and the state chips narrow it.
   It is at `/services`.
 - **Every list** — a table in a card: the find box and the chips on top, a row for each thing
-  with a red or orange edge when it needs you, **⋯** at its end for what can be done to it, the
-  counts at its foot, fifty rows and **Show 50 more**. On a phone each row is a card. **Addresses** lists every name that reaches a service, with who opens it and
+  with a red or orange edge when it needs you, **⋯** at its end, a menu of what can be done to
+  it, the counts at its foot, fifty rows and **Show 50 more**. A click on a row goes a level in,
+  to the thing's own page at an address of its own, `/tokens/<id>` say; **New …** opens a form
+  the same way. The crumbs and the browser's Back lead out again, to the list as it was left:
+  its words typed, its chips, where it was scrolled. On a phone each row is a card. **Addresses** lists every name that reaches a service, with who opens it and
   whether it does.
 - **The head** — under the crumbs, every category's page opens with its icon, its name and
   count, one line of what it is, and its buttons on the right, the main one last. **How it

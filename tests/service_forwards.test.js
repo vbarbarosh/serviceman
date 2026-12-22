@@ -1,5 +1,6 @@
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
+const component_drive = require('./component_drive');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const fetch_host = require('./fetch_host');
 const fs = require('fs');
@@ -138,19 +139,18 @@ test('a token neither reads nor writes a forward that is part of a service', asy
     }
 });
 
-// Changed on Forwards, a forward that is part of a program stays its part: the section keeps
-// the tie it does not show in its form. The section is driven as vue drives it, its data and its
-// methods on one object.
+// Changed on its page, a forward that is part of a program stays its part: the form keeps the
+// tie it does not show
 test('a forward changed on Forwards stays part of its program', async function () {
-    const forwards_section = (await import('../src/main/public/forwards_section.js')).default;
     const tied = Object.assign({}, TO_LAPTOP, {service: 'llm'});
     const running = await control_start([LLM], [LOKI, tied]);
     const page_fetch_end = page_fetch_begin(running.port);
     try {
-        const fresh = {label: 'llm → laptop', from_remote: 'server', from: '8080', to_remote: 'laptop', to: '~/.sockets/qwen.sock'};
-        const form = Object.assign(forwards_section.data(), forwards_section.methods, {ready: true, making: true, editing: {label: 'llm → laptop'}, fresh});
+        const form = await forward_form_of(running, 'llm → laptop');
+        assert.deepStrictEqual(form.fresh, {label: 'llm → laptop', from_remote: 'server', from: '8080', to_remote: 'laptop', to: '~/.sockets/llm.sock'}, 'its page opens with it as it is');
+        form.fresh.to = '~/.sockets/qwen.sock';
         await form.write();
-        assert.deepStrictEqual([form.note, form.making], ['', false]);
+        assert.deepStrictEqual([form.note, form.bad, form.emitted], ['saved', false, [['saved', 'llm → laptop']]]);
         assert.deepStrictEqual(running.file().forwards, [LOKI, {label: 'llm → laptop', service: 'llm', from: {remote: 'server', port: 8080}, to: {remote: 'laptop', socket: '~/.sockets/qwen.sock'}}]);
     }
     finally {
@@ -170,10 +170,10 @@ test('a forward changed on Forwards stays part of its database server', async fu
         const lines = Object.assign(forwards_section.data(), forwards_section.methods, {wrong_text: () => ''});
         assert.strictEqual(lines.line_of({by: null, service: null, database: 'mongodb-1', to: {host: null}}), 'part of mongodb-1, on Databases');
         assert.strictEqual(lines.line_of({by: null, service: null, database: 'mongodb-1', to: {host: '0.0.0.0'}, tls: true}), 'its public port, TLS, part of mongodb-1, on Databases');
-        const fresh = {label: 'mongodb-1 → laptop', from_remote: 'server', from: '41337', to_remote: 'laptop', to: '27018'};
-        const form = Object.assign(forwards_section.data(), forwards_section.methods, {ready: true, making: true, editing: {label: 'mongodb-1 → laptop'}, fresh});
+        const form = await forward_form_of(running, 'mongodb-1 → laptop');
+        form.fresh.to = '27018';
         await form.write();
-        assert.deepStrictEqual([form.note, form.making], ['', false]);
+        assert.deepStrictEqual([form.note, form.bad, form.emitted], ['saved', false, [['saved', 'mongodb-1 → laptop']]]);
         assert.deepStrictEqual(running.file().forwards, [LOKI, {label: 'mongodb-1 → laptop', database: 'mongodb-1', from: {remote: 'server', port: 41337}, to: {remote: 'laptop', port: 27018}}]);
     }
     finally {
@@ -334,6 +334,14 @@ function target(remote, kind, socket, port)
 function config_of(services, forwards)
 {
     return config_from_json({listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: REMOTES, services, forwards}, __dirname);
+}
+
+// The form a forward's own page opens with, given what the page reads from serviceman
+async function forward_form_of(running, label)
+{
+    const forward_form = (await import('../src/main/public/forward_form.js')).default;
+    const state = JSON.parse((await running.call('GET', '/api/v1/status')).body);
+    return component_drive(forward_form, {state, forward: state.forwards.find(v => v.label === label)});
 }
 
 // serviceman on a config file of its own, its state beside it, with no machine dialled in

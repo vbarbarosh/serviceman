@@ -37,7 +37,7 @@ const updates_page = {
     <p v-else-if="((mode === 'pick') && (answering === false))" class="muted">serviceman is not answering: Install waits until it is back.</p>
     <p v-if="forgotten" class="muted">serviceman restarted during the install (an upgrade of Docker on its own machine restarts it), and keeps no install over a restart: each row is as it was last seen, and the machine's Configure tab says what it has now.</p>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
-    <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" :marks="false" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in; what apt has waiting on it shows up here." @selected="picked = $event">
+    <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in; what apt has waiting on it shows up here." @selected="picked = $event">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name or title" spellcheck="false">
             <span class="dt-chips">
@@ -60,7 +60,7 @@ const updates_page = {
             </template>
         </template>
     </data-table>
-    <data-table v-else class="updates-run" :columns="RUN_COLUMNS" :rows="run_rows" row_key="name" :on_row="(row => $emit('configure', row.name))" :marks="false" framed :total="run_rows.length" :foot="run_foot">
+    <data-table v-else class="updates-run" :columns="RUN_COLUMNS" :rows="run_rows" row_key="name" :on_row="(row => $emit('configure', row.name))" framed :total="run_rows.length" :foot="run_foot">
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <span v-else-if="(column.key === 'status')" class="updates-pills"><state-pill :tone="row.pill_tone" :text="row.pill"/><state-pill v-if="row.reboot" tone="busy" text="wants a restart"/></span>

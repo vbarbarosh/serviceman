@@ -4,15 +4,15 @@
 // on a phone, the step's name, Step n of m and a bar), one question a screen with one line under
 // it, and a bar at its foot: Back or Cancel on the left, Show serviceman.json and Next or Create
 // on the right, and beside a Next that waits, why. One page, the same steps as sections, each
-// under its question, and what Create makes beside them with Create under it. Both are drawn
-// from the one model of the form that holds the frame, so the switch keeps every answer. The
-// form gives each step its body as a slot named after the step's key, the summary as the slot
-// summary, a line for the foot as the slot note, and the link to what Create writes as the
-// slot json.
+// under its question, and what Create makes beside them with Create and the form's note under it.
+// Both are drawn from the one model of the form that holds the frame, so the switch keeps every
+// answer. The form gives each step its body as a slot named after the step's key, the summary as
+// the slot summary, a line for the foot, or for under Create, as the slot note, and the link to
+// what Create writes as the slot json.
 const step_frame = {
     template: `
 <div class="step-frame" :class="('sf-as-' + mode)">
-    <div class="sf-head">
+    <div v-if="(title !== '')" class="sf-head">
         <h1>{{ title }}</h1>
         <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown">
             <button type="button" :class="{on: (mode === 'steps')}" :aria-pressed="(mode === 'steps')" @click="$emit('mode', 'steps')">Step by step</button>
@@ -60,13 +60,14 @@ const step_frame = {
             <h3>{{ summary_title }}</h3>
             <div class="sf-sum-list"><slot name="summary"/></div>
             <button type="button" class="primary" :disabled="busy" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+            <span class="sf-note"><slot name="note"/></span>
             <span class="sf-json"><slot name="json"/></span>
         </aside>
     </div>
     <div class="sf-foot">
         <button v-if="((mode === 'steps') && (step_index > 0))" type="button" :disabled="busy" @click="$emit('step', step_index - 1)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
         <button v-else type="button" :disabled="busy" @click="$emit('cancel')">Cancel</button>
-        <span class="sf-note"><slot name="note"/></span>
+        <span class="sf-note"><slot v-if="(mode === 'steps')" name="note"/></span>
         <span v-if="((mode === 'page') && switchable)" class="muted sf-kept">Every answer is kept when you switch</span>
         <template v-if="(mode === 'steps')">
             <span class="sf-json"><slot name="json"/></span>
@@ -99,6 +100,7 @@ const step_frame = {
         },
     },
     props: {
+        // '' for a form on its thing's own page, which is named at its head
         title: {type: String, required: true},
         // [{key, name, question, says, answer}]: says is the one line under the question; answer
         // is what was picked, shown under a step done

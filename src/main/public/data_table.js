@@ -1,27 +1,29 @@
 import fold_table from './fold_table.js';
+import menu_pop from './menu_pop.js';
+import page_under from './page_under.js';
 import scroller_of from './scroller_of.js';
+import under_page from './under_page.js';
 
 import {Comment, Fragment} from 'vue';
 
 // The one table of every page: the same look and the same behaviour wherever a list of things
 // is shown. Columns that do not fit fold away, the least needed first (fold_table). A click on a
-// row that has more to show, anywhere but its links, buttons and boxes, shows it whole in a
-// window over the page: every column, what folded and what has more to say, and its actions at
-// its foot, so the rows stay where they were clicked; its head and its foot stay in view as what
-// is between them scrolls. Close, Esc or a click beside it puts the window away. No mark down
-// the left edge, no details opening under a row. Actions sit last, one style for all, and fold
-// into the window on a narrow screen.
+// row, anywhere but its links, buttons and boxes, goes a level in, to the thing's own page at
+// its own address (page_under): its name and its actions at its head, every column under them,
+// and what the page adds. The crumbs and the browser's Back lead out to the list as it was left.
+// No mark down the left edge, no details opening under a row, no window over the page. Actions
+// sit last, one style for all, and fold away on a narrow screen, where the thing's page has them.
 //
 // Props
 //     columns    [{key, label, fold, wraps, clip, align, sort, hide, spread}]: fold a number, the
 //                lowest folds first, or absent for a column that never folds; wraps for a name
-//                that may wrap; clip for one line cut with … (the whole text opens under the
-//                row); align 'right' for figures; sort for a header that sorts on a click;
-//                hide(row) for a cell with nothing to say, left out of the details when its
-//                column folds; a column with nothing to say in any row is left out, header
+//                that may wrap; clip for one line cut with … (whole on the thing's page);
+//                align 'right' for figures; sort for a header that sorts on a click;
+//                hide(row) for a cell with nothing to say, left out of the thing's page too;
+//                a column with nothing to say in any row is left out, header
 //                and all; spread(row) for the keys of the columns after it that the cell
 //                takes over in that row, the ones of them shown (fold_table): a note written
-//                across a row's empty cells, those cells left out and never in its details;
+//                across a row's empty cells, those cells left out and never on its page;
 //                'actions' among them takes the actions' cell too; with none of them left
 //                (no row has anything in them) the note wraps in its own cell
 //                phone: what the cell is when a phone draws the row as a card, the first
@@ -32,10 +34,18 @@ import {Comment, Fragment} from 'vue';
 //     rows       the things, one a row, already in their order (and by group, when grouped)
 //     row_key    the field that names a row, or a function of the row
 //     empty      the line shown in the table's place when there is no row (or slot empty)
-//     more       (row, key) => whether that cell has more to say in the details
-//     opens      (row) => whether the row has details of its own (slot details), in its bar
-//     acts       (row) => whether the row has actions, for a table where some rows have none:
-//                one whose actions folded away then has nothing to open
+//     under      where its things' pages are in the address, after the page's own: [] for a page
+//                of one list (/tokens/<key>), ['machines'] for one of several; null for a table
+//                whose rows open no page of their own
+//     name_of    (row) => what the crumbs call the thing; its first column's words when not said
+//     opens      (row) => whether the row opens a page, for a table where some do not
+//     rows_all   every row there is, for a table shown filtered: the one open stays open when a
+//                chip leaves it out of the rows
+//     known      false until the list is read: what the address names is waited for till then,
+//                and a note_bad said meanwhile is why it cannot be shown
+//     page_facts false for a page that says all of it in a form of its own (slot page): the
+//                columns are not said over it
+//     acts       (row) => whether the row has actions, for a table where some rows have none
 //     row_class  (row) => classes of the row, such as off
 //     chosen     (row) => whether the row is the one picked, drawn highlighted
 //     group      (row) => the group the row is in: a row of its own (slot group_head) begins
@@ -45,10 +55,8 @@ import {Comment, Fragment} from 'vue';
 //     branch     (row) => open | closed | null: a branch's mark in its first cell, emitting
 //                branch(row) on its click; the page opens and closes it
 //     limit      how many rows are shown before a button shows the other ones
-//     on_row     (row, event) => a click on the row is the page's too (a folder opened, a file
-//                ticked); the row is still shown whole when it has more to show
-//     marks      false for a table whose page shows a row whole its own way, picked by on_row:
-//                a click on a row opens no window (a framed card's ⋯ still does)
+//     on_row     (row, event) => a click on the row is the page's (a folder opened, a file
+//                ticked, a machine's page), for a table with no `under`
 //     actions_label, actions_fold   the actions column's header, and when it folds (0: first)
 //     sort       {key, down}: the column sorted by, emitting sort(key) on a header's click
 //     selected   the keys of the rows ticked, a box on each row, emitting selected(keys); a
@@ -60,24 +68,25 @@ import {Comment, Fragment} from 'vue';
 //                machine Install cannot take); tick_all false for no box in the header
 //                that ticks them all
 //     framed     the kit's table card: the tools on top (slot tools), a band of headers, a ⋯ at
-//                the end of each row that has more, opening it in the window with its actions,
-//                a footer of counts (foot), fifty rows and Show 50 more past them
+//                the end of each row, a menu of what the row can do (menu_pop), a footer of
+//                counts (foot), fifty rows and Show 50 more past them
 //     total      how many there are before the filter: none at all draws the empty state,
 //                empty_icon (the inside of a 24x24 svg), empty_title and empty, with slot
 //                empty_act, in place of the tools and the table
 //     foot       [{text, tone}] the footer's counts, tone '' or bad or warn
 //     title      a framed card's own title, in a band over its tools, with its count
+//     note       what the page says of the last thing done, note_bad when it went wrong: said on
+//                the thing's page too, which covers the page's own line
 //
 // Slots
-//     cell        {row, column, more}: a cell, more true when drawn in the details; an icon
+//     cell        {row, column, more}: a cell, more true when drawn on the thing's page; an icon
 //                 goes first in it as an element with class dt-icon
-//     details     {row}: more lines of the row's bar, as dt and dd
-//     actions     {row, ask, close}: the row's actions, buttons; ask(question, yes, action) puts
-//                 a question in their place, "Remove it?" with yes and Cancel, the same
-//                 everywhere; close() puts the row's window away, for an action that opens one
-//                 of its own (a form)
+//     details     {row}: more facts of the thing's page, a dt and a dd in a div each
+//     actions     {row, ask}: the row's actions, buttons; ask(question, yes, action) puts a
+//                 question in their place, "Remove it?" with yes and Cancel, the same everywhere
+//     page        {row}: the rest of the thing's page, under its head: cards, a form
 //     below       {row}: rows of the page's own under the row, full width, drawn when it renders
-//                 anything (a log, a form, a message)
+//                 anything (a log, a form, a message); under its head on the thing's page
 //     group_head  {group, rows}: the row that begins a group
 //     empty       the line shown when there is no row
 //     tools       the find box and the chips, inside a framed card's top
@@ -97,7 +106,7 @@ const data_table = {
         <slot name="empty_act"/>
     </div>
     <p v-else-if="(rows.length === 0)" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'Nothing matches.' : empty) }}</slot></p>
-    <fold-table v-else v-slot="fold" :order="fold_order" @folded="v => (folded = v)">
+    <fold-table v-else v-slot="fold" :order="fold_order">
         <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}">
             <thead>
                 <tr>
@@ -115,7 +124,7 @@ const data_table = {
                     <tr v-if="group_begins(index)" class="dt-group">
                         <td :colspan="span_of(fold.folded)"><slot name="group_head" :group="group(row)" :rows="rows.filter(v => (group(v) === group(row)))">{{ group(row) }}</slot></td>
                     </tr>
-                    <tr :class="row_classes(row, fold.folded)" :data-row="index" @click="row_click(row, fold.folded, $event)">
+                    <tr :class="row_classes(row)" :data-row="index" @click="row_click(row, $event)">
                         <td v-if="(selected !== undefined)" class="dt-tick"><input type="checkbox" :aria-label="(tickable_of(row) ? 'Tick this row' : 'Cannot be ticked')" :disabled="(tickable_of(row) === false)" :checked="(tickable_of(row) && selected.includes(key_of(row)))" @change="tick(row, $event.target.checked)"></td>
                         <template v-for="(column, i) of columns_shown" :key="column.key">
                         <td v-if="(spread_over(row).includes(column.key) === false)" :data-fold="fold_name(column)" :data-spread="spread_of(row, column)" :colspan="spread_span(row, column)" :class="[cell_classes(column, i), {'dt-note': note_of(row, column)}]" :style="((i === 0) ? indent_of(row) : null)">
@@ -130,9 +139,17 @@ const data_table = {
                         </template>
                         <td v-if="(has_actions && (framed === false) && (spread_over(row).includes('actions') === false))" data-fold="actions" class="dt-actions">
                             <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
-                            <slot v-else name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)" :close="() => (whole = null)"/>
+                            <slot v-else name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)"/>
                         </td>
-                        <td v-if="row_menu" class="dt-menu-cell"><button v-if="opens_now(row, fold.folded)" type="button" class="dt-menu" title="More: every column and what it can do" :aria-expanded="String(whole === key_of(row))" @click="whole = ((whole === key_of(row)) ? null : key_of(row))"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></td>
+                        <td v-if="row_menu" class="dt-menu-cell">
+                            <menu-pop v-if="acts_of(row)" :label="('What ' + name_said(row) + ' can do')" :asking="asking_of(row)" @closed="asking = null">
+                                <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
+                                <template v-else>
+                                    <button v-if="opens_of(row)" type="button" @click="row_open(row, $event)">Open</button>
+                                    <slot name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)"/>
+                                </template>
+                            </menu-pop>
+                        </td>
                     </tr>
                     <tr v-if="below_of(row)" class="dt-below">
                         <td :colspan="span_of(fold.folded)"><slot name="below" :row="row"/></td>
@@ -152,38 +169,42 @@ const data_table = {
             <button type="button" @click="all_shown = true">Show all {{ rows.length }}</button>
         </span>
     </div>
-    <div v-if="whole_shown(folded)" class="dt-window" @click.self="whole = null">
-    <div class="dt-whole" role="dialog" aria-modal="true" tabindex="-1">
-        <div class="dt-whole-head">
-            <b><slot name="cell" :row="whole_row" :column="columns[0]" :more="true">{{ whole_row[columns[0].key] }}</slot></b>
-            <button type="button" class="link" title="Close (Esc)" @click="whole = null">Close</button>
+    <under-page v-if="(row_now !== null)" :key="key_now" :at="at_of(row_now)" :name="name_said(row_now)">
+        <div class="item-card dt-page">
+            <div class="item-top">
+                <h1 class="item-what dt-page-name"><slot name="cell" :row="row_now" :column="columns[0]" :more="true">{{ row_now[columns[0].key] }}</slot></h1>
+                <slot v-if="(state_of(row_now) !== null)" name="cell" :row="row_now" :column="state_of(row_now)" :more="true">{{ row_now[state_of(row_now).key] }}</slot>
+                <span v-if="(has_actions && acts_of(row_now))" class="item-acts">
+                    <span v-if="asking_of(row_now)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
+                    <slot v-else name="actions" :row="row_now" :ask="(question, yes, action) => ask(row_now, question, yes, action)"/>
+                </span>
+            </div>
+            <dl v-if="page_facts" class="facts dt-page-facts">
+                <div v-for="column of columns_page" :key="column.key" :class="{wide: ((column.wraps === true) || (column.clip === true))}">
+                    <dt>{{ column.label }}</dt>
+                    <dd><slot name="cell" :row="row_now" :column="column" :more="true">{{ row_now[column.key] }}</slot></dd>
+                </div>
+                <slot name="details" :row="row_now"/>
+            </dl>
         </div>
-        <dl ref="whole_body" class="fold-details dt-whole-body" tabindex="-1">
-            <template v-for="column of whole_columns(whole_row)" :key="('whole-' + column.key)">
-                <dt>{{ column.label }}</dt>
-                <dd><slot name="cell" :row="whole_row" :column="column" :more="true">{{ whole_row[column.key] }}</slot></dd>
-            </template>
-            <slot name="details" :row="whole_row"/>
-        </dl>
-        <dl v-if="(has_actions && (framed || folded.includes('actions')) && ((acts === null) || acts(whole_row)))" class="fold-details dt-whole-foot">
-            <dt>{{ actions_label }}</dt>
-            <dd class="fold-actions dt-actions">
-                <span v-if="asking_of(whole_row)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
-                <slot v-else name="actions" :row="whole_row" :ask="(question, yes, action) => ask(whole_row, question, yes, action)" :close="() => (whole = null)"/>
-            </dd>
-        </dl>
-    </div>
-    </div>
+        <p v-if="(note !== '')" :class="(note_bad ? 'bad' : 'muted')">{{ note }}</p>
+        <slot name="page" :row="row_now"/>
+        <slot name="below" :row="row_now"/>
+    </under-page>
 </div>
 `,
-    components: {'fold-table': fold_table},
+    components: {'fold-table': fold_table, 'menu-pop': menu_pop, 'under-page': under_page},
     props: {
         columns: {type: Array, required: true},
         rows: {type: Array, required: true},
         row_key: {type: [String, Function], default: 'key'},
         empty: {type: String, default: 'Nothing here yet.'},
-        more: {type: Function, default: null},
+        under: {type: Array, default: null},
+        name_of: {type: Function, default: null},
         opens: {type: Function, default: null},
+        rows_all: {type: Array, default: null},
+        known: {type: Boolean, default: true},
+        page_facts: {type: Boolean, default: true},
         acts: {type: Function, default: null},
         row_class: {type: Function, default: null},
         chosen: {type: Function, default: null},
@@ -193,7 +214,6 @@ const data_table = {
         branch: {type: Function, default: null},
         limit: {type: Number, default: null},
         on_row: {type: Function, default: null},
-        marks: {type: Boolean, default: true},
         actions_label: {type: String, default: ''},
         actions_fold: {type: Number, default: 0},
         sort: {type: Object, default: null},
@@ -206,44 +226,62 @@ const data_table = {
         empty_icon: {type: String, default: ''},
         foot: {type: Array, default: null},
         title: {type: String, default: ''},
+        note: {type: String, default: ''},
+        note_bad: {type: Boolean, default: false},
     },
     emits: ['sort', 'selected', 'branch'],
     data: function () {
-        // The key of the row shown whole in the bar, or null; whether every row is shown past the
-        // limit; and the question standing in a row's actions, {key, question, yes, action}
-        // folded: the columns folded now, as fold_table last said, for the bar outside it
+        // all_shown: every row is shown past the limit
         // shown_more: the rows shown past a framed card's first fifty, fifty a click
+        // asking: the question standing in a row's actions, {key, question, yes, action}
+        // answered: the key of the row whose question was answered yes on its page
         // band: the rectangle being drawn over the rows, {left, top, width, height} in px from the
         // table's room, or null
-        return {whole: null, folded: [], all_shown: false, shown_more: 0, asking: null, band: null};
+        return {all_shown: false, shown_more: 0, asking: null, answered: null, band: null};
     },
     watch: {
-        // A window opened takes the keys in its body, which scrolls; Esc puts it away wherever
-        // the focus went since
-        whole: function (key) {
-            if (key !== null) {
-                this.$nextTick(function () {
-                    if (this.$refs.whole_body !== undefined) {
-                        this.$refs.whole_body.focus({preventScroll: true});
-                    }
-                });
-            }
+        // What the address names is not on the list: removed on its own page a moment ago, the
+        // list takes its place; else page_under says where it went, or that it is not there
+        missing: {
+            immediate: true,
+            handler: function (key, before) {
+                if ((key !== null) && (key === this.answered)) {
+                    page_under.leave();
+                }
+                else if (key !== null) {
+                    page_under.miss(this.under.concat([key]));
+                }
+                else if (typeof before === 'string') {
+                    page_under.lost = false;
+                }
+            },
+        },
+        // Said in place of what the address names (under_room), while there is no list to find it in
+        unread: {
+            immediate: true,
+            handler: function (text, before) {
+                if ((text !== '') || (typeof before === 'string')) {
+                    page_under.trouble = text;
+                }
+            },
+        },
+        // Another page than the one a question was asked on
+        key_now: function () {
+            this.asking = null;
+            this.answered = null;
         },
     },
     mounted: function () {
-        const self = this;
         // The drag that draws the rectangle, while the button is down: where it began and is
         // now, whether it moved enough to be one, and the ticks before it
         this.banding = null;
-        this.escape_listener = function (event) {
-            if ((event.key === 'Escape') && (self.whole !== null)) {
-                self.whole = null;
-            }
-        };
-        document.addEventListener('keydown', this.escape_listener);
+    },
+    beforeUnmount: function () {
+        if (this.unread !== '') {
+            page_under.trouble = '';
+        }
     },
     unmounted: function () {
-        document.removeEventListener('keydown', this.escape_listener);
         this.band_end(false);
     },
     computed: {
@@ -265,16 +303,16 @@ const data_table = {
             }
             return (this.total === null) ? (this.rows.length === 0) : (this.total === 0);
         },
-        // Whether a framed card's rows end in a ⋯ that opens them: they have actions, or more
+        // Whether a framed card's rows end in a ⋯, the menu of what they can do
         row_menu: function () {
-            return this.framed && (this.has_actions || (this.opens !== null) || (this.$slots.details !== undefined));
+            return this.framed && this.has_actions;
         },
-        // The columns with something to say in a row: one empty in every row, or taken over by a
-        // spread cell in every row, is left out, its header too, rather than stand as a bare header
         // The column a phone's card draws top right, as the row's state; null for none
         state_column: function () {
             return this.framed ? (this.columns_shown.find(v => v.phone === 'state') || null) : null;
         },
+        // The columns with something to say in a row: one empty in every row, or taken over by a
+        // spread cell in every row, is left out, its header too, rather than stand as a bare header
         columns_shown: function () {
             return this.columns.filter(v => this.rows.some(vv => said(v, vv) && (this.spread_over(vv).includes(v.key) === false)));
         },
@@ -288,9 +326,37 @@ const data_table = {
             }
             return out;
         },
-        // The row shown whole, while it is still among the rows
-        whole_row: function () {
-            return (this.whole === null) ? null : (this.rows.find(v => this.key_of(v) === this.whole) || null);
+        // The thing of this list the address names, as its step there; null for none, or for the
+        // form of a new one
+        key_now: function () {
+            if ((this.under === null) || (page_under.at.length <= this.under.length) || (page_under.holds(this.under) === false)) {
+                return null;
+            }
+            const key = page_under.at[this.under.length];
+            return (key === 'new') ? null : key;
+        },
+        // The row whose page is open
+        row_now: function () {
+            if (this.key_now === null) {
+                return null;
+            }
+            const rows = (this.rows_all === null) ? this.rows : this.rows_all;
+            return rows.find(v => (page_under.step_of(this.key_of(v)) === this.key_now)) || null;
+        },
+        // What the address names and the list, once read, has not; null when nothing is amiss
+        missing: function () {
+            return (this.known && (this.row_now === null)) ? this.key_now : null;
+        },
+        // Why the list was not read, while the address names a thing of it
+        unread: function () {
+            return ((this.known === false) && (this.key_now !== null) && this.note_bad) ? this.note : '';
+        },
+        // What the page says of the row: every column after its name and its state that has
+        // anything to say for it, never one a spread cell took over
+        columns_page: function () {
+            const row = this.row_now;
+            const taken = this.spread_over(row).concat([this.columns[0].key]);
+            return this.columns.filter(v => (taken.includes(v.key) === false) && (v !== this.state_of(row)) && said(v, row));
         },
         band_style: function () {
             return {left: `${this.band.left}px`, top: `${this.band.top}px`, width: `${this.band.width}px`, height: `${this.band.height}px`};
@@ -321,18 +387,13 @@ const data_table = {
         indent_of: function (row) {
             return (this.depth === null) ? null : {paddingLeft: `calc(${this.depth(row)*1.1}rem + var(--dt-first, .6rem))`};
         },
-        // Whether the page has rows of its own under this one: its slot renders something
+        // Whether the page has rows of its own under this one: its slot renders something. The
+        // row whose page is open has them there
         below_of: function (row) {
-            if (this.$slots.below === undefined) {
+            if ((this.$slots.below === undefined) || (row === this.row_now)) {
                 return false;
             }
             return nodes_drawn(this.$slots.below({row}));
-        },
-        // What makes a row worth a bar: every column folded away, and every one with more to say;
-        // never a column a spread cell took over in this row
-        details_of: function (row, folded) {
-            const taken = this.spread_over(row);
-            return this.columns.filter(v => (taken.includes(v.key) === false) && ((folded.includes(v.key) && said(v, row)) || ((this.more !== null) && this.more(row, v.key))));
         },
         // The keys of the columns a spread cell takes over in this row
         spread_over: function (row) {
@@ -360,40 +421,38 @@ const data_table = {
             const keys = (column.spread === undefined) ? [] : (column.spread(row) || []);
             return (keys.length > 0) && (this.spread_keys(row, column).length === 0);
         },
-        opens_now: function (row, folded) {
-            if ((this.details_of(row, folded).length > 0) || ((this.opens !== null) && this.opens(row))) {
-                return true;
+        // Whether a click on the row opens something: its own page, or the page's own answer
+        opens_of: function (row) {
+            return (this.on_row !== null) || ((this.under !== null) && ((this.opens === null) || this.opens(row)));
+        },
+        acts_of: function (row) {
+            return (this.acts === null) || this.acts(row);
+        },
+        at_of: function (row) {
+            return this.under.concat([page_under.step_of(this.key_of(row))]);
+        },
+        name_said: function (row) {
+            return (this.name_of === null) ? String(row[this.columns[0].key]) : this.name_of(row);
+        },
+        // The column whose cell is the row's state, said beside the name on its page
+        state_of: function (row) {
+            return this.columns.find(v => (v.phone === 'state') && said(v, row)) || null;
+        },
+        // A click on the row; one on a link, a button or a box inside it is theirs
+        row_click: function (row, event) {
+            if (this.opens_of(row) && (event.target.closest('a, button, input, select, label, textarea') === null)) {
+                this.row_open(row, event);
             }
-            return this.has_actions && (this.framed || folded.includes('actions')) && ((this.acts === null) || this.acts(row));
         },
-        // Whether the bar is drawn: a row is shown whole, and it still has more to show at this
-        // width; a framed card's ⋯ opens it even where a click on the row is the page's
-        whole_shown: function (folded) {
-            return (this.marks || this.framed) && (this.whole_row !== null) && this.opens_now(this.whole_row, folded);
-        },
-        // The row whole: every column after its name that has anything to say for it
-        whole_columns: function (row) {
-            const taken = this.spread_over(row);
-            return this.columns.slice(1).filter(v => (taken.includes(v.key) === false) && said(v, row));
-        },
-        // A click on the row is the page's when it takes them, and shows the row whole when it
-        // has more to show, or puts the bar away when it is the row shown; a click on a link, a
-        // button or a box inside it is theirs
-        row_click: function (row, folded, event) {
-            if (event.target.closest('a, button, input, select, label, textarea') !== null) {
-                return;
-            }
+        row_open: function (row, event) {
             if (this.on_row !== null) {
                 this.on_row(row, event);
+                return;
             }
-            if (this.marks && this.opens_now(row, folded)) {
-                const key = this.key_of(row);
-                this.whole = (this.whole === key) ? null : key;
-            }
+            page_under.open(this.at_of(row), this.name_said(row));
         },
-        row_classes: function (row, folded) {
-            const whole = (this.whole !== null) && (this.whole === this.key_of(row));
-            const out = {foldable: (this.on_row !== null) || (this.marks && this.opens_now(row, folded)), open: whole, chosen: whole || ((this.chosen !== null) && this.chosen(row))};
+        row_classes: function (row) {
+            const out = {foldable: this.opens_of(row), chosen: (this.chosen !== null) && this.chosen(row)};
             if (this.row_class !== null) {
                 for (const name of [].concat(this.row_class(row) || [])) {
                     out[name] = true;
@@ -561,6 +620,7 @@ const data_table = {
         },
         ask_yes: function () {
             const action = this.asking.action;
+            this.answered = this.key_now;
             this.asking = null;
             action();
         },

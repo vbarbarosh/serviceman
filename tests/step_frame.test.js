@@ -4,14 +4,25 @@ const path = require('path');
 const test = require('node:test');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
+const MODULES = path.join(__dirname, '..', 'modules');
 const GB = 1024*1024*1024;
 
-// Every form that makes something, by its file
-const FORMS = ['service_form', 'remote_form', 'database_new', 'secrets_form', 'tokens_form', 'shared_folders_pane', 'mounts_section', 'forwards_section', 'load_tests_pane'];
+// A step of a form is an object with a name and a question; its line, says, is in the same one
+const RE_STEP = /name: [^,]+, question: /;
+// A form that asks for one machine, in a step of its own or beside what it will run
+const RE_MACHINE_ASKED = /question: '(?:Which machine|Where will it run)|>Run from</;
 
-function source_of(name)
+function source_of(file)
 {
-    return fs.readFileSync(path.join(PUBLIC, `${name}.js`), 'utf8');
+    return fs.readFileSync(file, 'utf8');
+}
+
+// Every form that makes something, by its file, the page's own and the modules'
+function forms_of()
+{
+    const dirs = [PUBLIC].concat(fs.readdirSync(MODULES).map(v => path.join(MODULES, v, 'ui')).filter(v => fs.existsSync(v)));
+    const files = dirs.flatMap(v => fs.readdirSync(v).filter(vv => vv.endsWith('.js')).map(vv => path.join(v, vv)));
+    return files.filter(v => RE_STEP.test(source_of(v)));
 }
 
 async function machine_card_of()
@@ -22,20 +33,20 @@ async function machine_card_of()
 // The kit frames every form the same way: a card, its steps in a band, one question with a line
 // under it; a form drawn bare would fall out of the kit
 test('every create form stands in the step frame, a line under each question', function () {
-    for (const name of FORMS) {
-        const text = source_of(name);
+    const forms = forms_of();
+    assert.ok(forms.length > 8, `${forms.length} forms were found`);
+    for (const file of forms) {
+        const name = path.basename(file);
+        const text = source_of(file);
         assert.match(text, /<step-frame /, `${name} stands in the frame`);
-        // A step is an object with a name and a question; its line, says, is in the same one
-        const steps = text.split('\n').filter(v => /name: [^,]+, question: /.test(v));
-        assert.ok(steps.length > 0, `${name} asks its questions`);
-        for (const line of steps) {
+        for (const line of text.split('\n').filter(v => RE_STEP.test(v))) {
             assert.match(line, /\bsays\b/, `${name}: ${line.trim().slice(0, 60)} has its line`);
         }
     }
 });
 
 test('the frame draws its band of steps, Step n of m on a phone, and its foot bar', function () {
-    const text = source_of('step_frame');
+    const text = source_of(path.join(PUBLIC, 'step_frame.js'));
     for (const part of ['sf-head', 'sf-band', 'sf-phone-steps', 'sf-body', 'sf-says', 'sf-foot', 'sf-summary']) {
         assert.ok(text.includes(`class="${part}"`) || text.includes(`class="${part} `), `the frame has ${part}`);
     }
@@ -43,8 +54,10 @@ test('the frame draws its band of steps, Step n of m on a phone, and its foot ba
 
 // A machine is picked from its tile wherever a form asks for one, never from a list
 test('a form that asks for a machine draws the machines as tiles', function () {
-    for (const name of ['service_form', 'database_new', 'shared_folders_pane', 'load_tests_pane']) {
-        assert.match(source_of(name), /<machine-tile /, `${name} draws machine tiles`);
+    const asking = forms_of().filter(v => RE_MACHINE_ASKED.test(source_of(v)));
+    assert.ok(asking.length > 3, `${asking.length} forms ask for a machine`);
+    for (const file of asking) {
+        assert.match(source_of(file), /<machine-tile /, `${path.basename(file)} draws machine tiles`);
     }
 });
 

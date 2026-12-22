@@ -239,6 +239,35 @@ const CONTROL_SITE = {name: 'serviceman', type: 'static', root: path.join(__dirn
 const PAGE_PANES = ['canvas', 'categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
 const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'shell'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
+// What opens under a page's list, in the address after the page's own, * being a thing of the
+// list, whatever its name: its page at /tokens/<id>, the form of a new one at /tokens/new; a
+// page of several lists says which one, as /health/machines/<name> does
+const PANE_UNDER = {
+    addresses: ['*'],
+    apps: ['*'],
+    boards: ['*'],
+    forwards: ['*'],
+    health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'services/*'],
+    'load-tests': ['*', '*/*'],
+    logline: ['days/*'],
+    mounts: ['*'],
+    networking: ['*'],
+    secrets: ['*'],
+    security: ['*'],
+    'shared-folders': ['*', '*/*'],
+    storage: ['folders/*', 'volumes/*'],
+    tailscale: ['*'],
+    tokens: ['*'],
+};
+// The same under a machine's tab: /remotes/<name>/processes/<pid>
+const REMOTE_TAB_UNDER = {
+    disks: ['*'],
+    docker: ['containers/*', 'containers/*/files', 'containers/*/shell', 'images/*', 'networks/*', 'volumes/*', 'volumes/*/files', 'volumes/*/shell'],
+    firewall: ['ports/*', 'rules/*'],
+    packages: ['*'],
+    processes: ['*'],
+    vulnerabilities: ['*'],
+};
 const SKINS_ROOT = path.join(__dirname, '..', '..', 'skins');
 const SKINS_SITE = {name: 'serviceman-skins', type: 'static', root: SKINS_ROOT, fresh: true};
 // The page halves of the modules, each served from the ui folder of its own module
@@ -785,7 +814,12 @@ async function control_answer(app, req, res)
         await serve_static_file(app, MODULE_SITES[module_name[1]], {url: req.url.slice(mount.length), method: req.method}, res, mount);
         return;
     }
-    if ((path.extname(url.pathname) === '') && (page_known(app, url.pathname) === false)) {
+    // An address of the page's is the page, dots in it and all: /networking/echo.example.com
+    if (page_known(app, url.pathname)) {
+        await serve_static_file(app, CONTROL_SITE, {url: '/', method: req.method}, res);
+        return;
+    }
+    if (path.extname(url.pathname) === '') {
         render_error_page(res, 404, 'No such page', url.pathname);
         return;
     }
@@ -808,6 +842,12 @@ function page_known(app, pathname)
     }
     if (parts.length === 1) {
         return PAGE_PANES.includes(parts[0]);
+    }
+    if (Object.hasOwn(PANE_UNDER, parts[0])) {
+        return under_known(PANE_UNDER[parts[0]], parts.slice(1));
+    }
+    if ((parts[0] === 'remotes') && (parts.length > 3) && Object.hasOwn(REMOTE_TAB_UNDER, parts[2])) {
+        return (app.remote_by_name[parts[1]] !== undefined) && under_known(REMOTE_TAB_UNDER[parts[2]], parts.slice(3));
     }
     // A machine's Shell tab names the terminal open in it: /remotes/<name>/shell/<terminal>; a
     // database's data, browsed: /databases/<server>/<database>/browse; a SQLite file's of a
@@ -843,6 +883,12 @@ function page_known(app, pathname)
         return named && ((parts[2] === undefined) || RE_DATABASE_SHOWN.test(parts[2]));
     }
     return false;
+}
+
+// Whether these parts of an address, after the page's own, are one of the shapes that page has
+function under_known(shapes, parts)
+{
+    return shapes.map(v => v.split('/')).some(v => (v.length === parts.length) && v.every((step, i) => (step === '*') || (step === parts[i])));
 }
 
 // A stranger hears what a stranger hears anywhere else: nothing answers on that address

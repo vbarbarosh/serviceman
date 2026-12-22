@@ -224,7 +224,72 @@ section {
 
 /* The page under the header: the crumbs on top, the open page under them */
 main > section {
+    position: relative;
     grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* What is open under a page's list, a thing's page or a form, in the list's place (page_under).
+   The list waits out of sight as it was left: its words typed, its chips, where it was scrolled.
+   A window one of its parts opens still shows. */
+#page-under {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+}
+
+.has-under > :not(.crumbs-bar, #page-under, .dt-window) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
+.has-under .dt-window {
+    visibility: visible;
+}
+
+/* A machine's page scrolls as one, and so does what is open under one of its lists */
+main > section:has(> #page:not(.fills)) > #page-under > article {
+    overflow: visible;
+    scrollbar-gutter: auto;
+}
+
+/* One thing at a time: the page a level up waits behind the one open, and what is being read is
+   said only while there is nothing to show, after a moment */
+.under-page:not(.here),
+#page-under:has(> .under-page.here) > .under-wait {
+    display: none;
+}
+
+.under-page:focus {
+    outline: none;
+}
+
+.under-reading {
+    animation: under-reading 0s .4s both;
+}
+
+@keyframes under-reading {
+    from {
+        visibility: hidden;
+    }
+}
+
+.under-lost {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+}
+
+.under-lost > p {
+    margin: 0;
 }
 
 /* Where you are, on top of every page: Home and the category, two buttons, then each step
@@ -765,6 +830,103 @@ button.dt-menu[aria-expanded="true"] {
     color: var(--fg);
 }
 
+/* A thing's own page, opened from its row: the kit's item head, the row's first cell in it at a
+   head's size, its actions at its right end, and its other columns as facts under them */
+.item-card.dt-page {
+    margin: 0;
+}
+
+.dt-page > .item-top {
+    flex-wrap: wrap;
+}
+
+.dt-page-name {
+    margin: 0;
+    font-size: 26px;
+    overflow-wrap: anywhere;
+}
+
+.dt-page-name .dt-name {
+    gap: 16px;
+}
+
+.dt-page-name .dt-name-tile {
+    width: 56px;
+    height: 56px;
+    border-color: var(--accent-edge);
+    border-radius: 6px;
+    background: var(--sel);
+}
+
+.dt-page-name .dt-name-tile > svg {
+    width: 28px;
+    height: 28px;
+}
+
+.dt-page-name .dt-name-main,
+.dt-page-name .dt-name-line {
+    max-width: none;
+    white-space: normal;
+}
+
+.dt-page-name .dt-name-main {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.dt-page-name .dt-name-main.mono {
+    font-size: 22px;
+}
+
+.dt-page-name .dt-name-line {
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+/* A forward's last ten minutes, wide enough on its page to read */
+.dt-page-facts .fwd-spark {
+    width: 160px;
+    height: 24px;
+}
+
+.dt-page-facts {
+    padding: 18px 24px 20px;
+    border-top: 1px solid var(--line);
+}
+
+.dt-page-facts:empty {
+    display: none;
+}
+
+.dt-page-facts > .wide {
+    grid-column: 1 / -1;
+}
+
+/* A form on its thing's own page is as wide as the head over it, its fields no wider than what is
+   typed in them */
+.dt-page ~ .step-frame {
+    max-width: none;
+}
+
+.dt-page ~ .step-frame .sf-field > input:not([type=checkbox]):not([type=radio]) {
+    max-width: 40rem;
+}
+
+/* A question in the head takes a row of its own under the name */
+.dt-page .item-acts:has(> .dt-confirm) {
+    flex: 1 0 100%;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.dt-page .dt-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 8px;
+    align-items: center;
+}
+
 .dt-foot {
     display: flex;
     flex-wrap: wrap;
@@ -1039,11 +1201,6 @@ a.dt-address + .tag {
 /* A cell's own label, for the phone's card alone: Memory, Disk */
 .dt-ph-label {
     display: none;
-}
-
-/* What is wrong with a machine, whole, in its row's window */
-.machine-note {
-    margin: 0 0 .3rem;
 }
 
 /* On a phone each row is a card: its name and line, the state top right, then the rest on a
@@ -1398,9 +1555,7 @@ a.dt-address + .tag {
     overflow-wrap: anywhere;
 }
 
-/* A row clicked, whole, in a window over the page, so the rows stay where they were clicked:
-   the same window for every table, the process tree's included, and for a form that opens over
-   its list (a forward's) */
+/* A window over the page: what a restart or a removal asks before it goes on */
 .dt-window {
     position: fixed;
     inset: 0;
@@ -1433,14 +1588,6 @@ a.dt-address + .tag {
 .dt-whole:focus,
 .dt-whole-body:focus {
     outline: none;
-}
-
-.dt-window > .fwd-make {
-    width: min(60rem, 100%);
-    max-height: calc(100vh - 2rem);
-    margin-top: 0;
-    overflow: auto;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
 }
 
 .dt-whole-head {
@@ -2120,6 +2267,7 @@ main > section:has(> #page > #detail.fm) {
     }
 }
 
+.item-acts > a.button,
 .item-acts > button,
 .item-dots {
     display: inline-flex;
@@ -2226,8 +2374,38 @@ main > section:has(> #page > #detail.fm) {
     background: var(--hover);
 }
 
+.item-menu > button.danger,
 .item-menu > button.danger-item {
+    background: none;
     color: var(--bad);
+}
+
+.item-menu > button.danger:hover {
+    background: var(--hover);
+}
+
+/* A row's menu (menu_pop) stands over the page, beside its ⋯, where no card cuts it: its place is
+   written on it as it opens. A question an action asks stands in it, in place of its lines. */
+.menu-pop-list {
+    position: fixed;
+    inset: auto;
+    width: max-content;
+    min-width: 11rem;
+    max-width: calc(100vw - 16px);
+    margin: 0;
+    color: var(--fg);
+    font-size: 15px;
+    text-align: left;
+    white-space: normal;
+}
+
+.menu-pop-list > .dt-confirm {
+    max-width: 23rem;
+    padding: 10px 12px;
+}
+
+.menu-pop-list > .dt-confirm > button {
+    margin: 10px 8px 0 0;
 }
 
 .item-menu > button:disabled {
@@ -2375,9 +2553,16 @@ main > section:has(> #page > #detail.fm) {
         width: 100%;
     }
 
+    .item-acts > a.button,
     .item-acts > button {
         flex: 1;
         justify-content: center;
+    }
+
+    /* A thing's actions share a row by their words, so the longest keeps its on one line */
+    .dt-page .item-acts > a.button,
+    .dt-page .item-acts > button {
+        flex: 1 0 auto;
     }
 
     .item-acts > button.sec {
@@ -3774,7 +3959,6 @@ pre.line-body.stderr {
 }
 
 .tk-made {
-    margin-top: 1rem;
     padding: .75rem 1rem;
     border: 1px solid var(--accent);
     border-radius: 6px;
@@ -5697,6 +5881,14 @@ button.link.page-head-how {
         border-radius: 0;
     }
 
+    /* On its thing's own page it is a card in line with the head over it */
+    .dt-page ~ .step-frame {
+        margin: 0;
+        border-right: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+        border-radius: 6px;
+    }
+
     .sf-head {
         padding: 14px 16px;
     }
@@ -7239,6 +7431,29 @@ button.palette-hit.on {
     .crumb-step:has(> .crumb-pick),
     .crumb-step:last-child {
         flex: none;
+    }
+
+    /* A level deeper, a thing of a machine's or a page under it, the category is its icon alone,
+       the names on the way keep enough to be told by, and the thing's own, whole in the head
+       under it, is the one that is cut */
+    .crumbs-bar:has(> :nth-child(5)) .crumb-pick {
+        justify-content: center;
+        width: 34px;
+        padding: 0;
+    }
+
+    .crumbs-bar:has(> :nth-child(5)) .crumb-pick .crumb-name {
+        display: none;
+    }
+
+    .crumbs-bar:has(> :nth-child(5)) > .crumb-step {
+        flex: none;
+        max-width: 28vw;
+    }
+
+    .crumbs-bar:has(> :nth-child(5)) > .crumb-step:nth-child(5) {
+        flex: 0 1 auto;
+        max-width: none;
     }
 
     #find {

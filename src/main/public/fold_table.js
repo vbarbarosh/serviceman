@@ -8,11 +8,9 @@
 // column with no `data-fold` (what a row is, its state) never folds. The slot is given:
 //   folded         the names folded now, in `order`'s order
 //   span           the columns shown now, for a full-width cell's colspan
-// and the names folded are told as `folded` each time they change, for what the page draws
-// outside the table.
-// A cell that spreads
-// over the columns after it carries `data-spread` with their names: its colspan is set here, to
-// those shown now, and what it says is left out of the measure, so it wraps in the room it gets.
+// A cell that spreads over the columns after it carries `data-spread` with their names: its
+// colspan is set here, to those shown now, and what it says is left out of the measure, so it
+// wraps in the room it gets.
 const fold_table = {
     template: `
 <div ref="room" class="fold-room">
@@ -20,7 +18,6 @@ const fold_table = {
 </div>
 `,
     props: ['order'],
-    emits: ['folded'],
     data: function () {
         return {folded: [], span: 0};
     },
@@ -76,7 +73,6 @@ const fold_table = {
             const span = (head.children.length - head.querySelectorAll('[hidden]').length);
             if (folded.join(' ') !== this.folded.join(' ')) {
                 this.folded = folded;
-                this.$emit('folded', folded);
             }
             if (span !== this.span) {
                 this.span = span;

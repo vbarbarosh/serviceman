@@ -38,14 +38,22 @@ const SHARED = [
     '/format_ms_ago.js',
     '/items_rows.js',
     '/items_view.js',
+    '/machine_icons.js',
+    '/machine_tile.js',
+    '/menu_pop.js',
     '/module_kind.js',
+    '/page_under.js',
     '/press_keep.js',
     '/scroller_of.js',
     '/sqlite_browse.js',
     '/state_pill.js',
+    '/step_frame.js',
     '/storage_get.js',
     '/storage_set.js',
     '/to_clipboard.js',
+    '/under_crumbs.js',
+    '/under_page.js',
+    '/under_room.js',
 ];
 
 // GET /                         the page

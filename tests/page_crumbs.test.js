@@ -86,3 +86,43 @@ test('the categories: seven in the menu, each with its name, words, icon and gro
     }
     assert.strictEqual(categories.every(v => v.group !== ''), true);
 });
+
+// Home › Tokens › Laptop: the category, a button of the bar, is the way back to its list
+test('a thing open under a category\'s list is a crumb of its own, where you are', async function () {
+    const under_crumbs = await under_crumbs_of();
+    assert.deepStrictEqual(under_crumbs([], under_of({k3v9: 'Laptop'}, ['k3v9'])), [{label: 'Laptop', to: null}]);
+    assert.deepStrictEqual(under_crumbs([], under_of({}, [])), [], 'and none on the list itself');
+});
+
+// Home › Remotes › vps1 › Docker › web › Files: each step leads back to where it says, and the
+// word of a list in the address (containers) is no crumb
+test('a page under a thing leads back to it, to its list and to its machine', async function () {
+    const under_crumbs = await under_crumbs_of();
+    const trail = [{label: 'vps1', to: {page: 'remote', name: 'vps1', tab: 'overview'}}, {label: 'Docker', to: null}];
+    const under = under_of({'containers/web': 'web', 'containers/web/files': 'Files'}, ['containers', 'web', 'files']);
+    assert.deepStrictEqual(under_crumbs(trail, under), [
+        {label: 'vps1', to: {page: 'remote', name: 'vps1', tab: 'overview'}},
+        {label: 'Docker', to: {page: 'under', at: []}},
+        {label: 'web', to: {page: 'under', at: ['containers', 'web']}},
+        {label: 'Files', to: null},
+    ]);
+});
+
+// A link to a thing: its name is not known until its list is read, and one that is not on it has
+// only its address to be called by
+test('a thing being read is an ellipsis, one that is not there its address', async function () {
+    const under_crumbs = await under_crumbs_of();
+    assert.deepStrictEqual(under_crumbs([], under_of({}, ['k3v9'])), [{label: '…', to: null}]);
+    assert.deepStrictEqual(under_crumbs([], Object.assign(under_of({}, ['k3v9']), {lost: true})), [{label: 'k3v9', to: null}]);
+});
+
+async function under_crumbs_of()
+{
+    return (await import(path.join(PUBLIC, 'under_crumbs.js'))).default;
+}
+
+// What is open under a list, as page_under keeps it: names by the address of each step
+function under_of(names, at)
+{
+    return {at, lost: false, name_of: v => (names[v.join('/')] || '')};
+}

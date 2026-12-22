@@ -58,7 +58,7 @@ const authwall_pane = {
             <span :class="(bad ? 'bad' : 'muted')" role="status">{{ note }}</span>
         </div>
     </form>
-    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" :marks="false" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No wall yet" empty="A wall is a service, authwall, asked before a name is answered. Add a service called authwall; an app then picks it in its Settings, on Apps, and a name in its row on Addresses.">
+    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No wall yet" empty="A wall is a service, authwall, asked before a name is answered. Add a service called authwall; an app then picks it in its Settings, on Apps, and a name in its row on Addresses.">
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add service</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="LOCK_ICON" :name="row.name" :line="row.line" :tone="row.tone"/>

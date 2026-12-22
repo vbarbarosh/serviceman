@@ -6,6 +6,7 @@ import format_ms from './format_ms.js';
 import format_ms_ago from './format_ms_ago.js';
 import items_rows from './items_rows.js';
 import module_kind from './module_kind.js';
+import page_under from './page_under.js';
 
 // One kind of a module's items, as its manifest says they are: the list read from the module's
 // GET, which answers {items, commands, at}, drawn in the page's data-table. The manifest's kind
@@ -16,13 +17,15 @@ import module_kind from './module_kind.js';
 // page has: a find box, the chips, Refresh and the commands to copy in its top, a band of headers
 // that sort, a tree that folds, the rest asked for past a screenful, a footer of counts. Its
 // actions stay in their own column, where a module's rows are changed one click at a time, not
-// behind a ⋯.
+// behind a ⋯. A click on a row goes a level in, to the item's own page at its own address.
 //
 // Props
 //     base           the module's GET for the items
 //     items          the items, for a module that reads them and changes them itself (a
 //                    command's row shown at once, before the machine has done it): then this
 //                    reads nothing, and the module has its own Refresh
+//     known          false until the module has read the items it gives: till then none are said
+//                    to be missing
 //     module, kind   whose manifest says what they are, and which of its kinds
 //     offline        the machine is away: nothing to read
 //     connected_at   changes each time the machine dials back in: a read that failed is tried
@@ -35,7 +38,15 @@ import module_kind from './module_kind.js';
 //     columns_added  columns of the module's own, beside the manifest's: {at, key, label, …},
 //                    `at` the place among them (the machine a volume is on)
 //     row_class      (item) => classes of its row, such as dim
-//     more           (item, key) => whether that cell has more to say in the row's bar
+//     under          where its items' pages are in the address, after the page's own: [] where
+//                    the list is the page's one, ['images'] for one of several
+//     name_of        (item) => what the crumbs call it; its first column's words when not said
+//     step           (item) => what the address calls it, where its key reads badly there; two
+//                    items it calls the same keep their keys
+//     opens          (item) => whether it has a page, where some have none (one being made)
+//     state          the key of the column that says how it stands, beside its name on its page
+//     said, said_bad  what the module says of the last thing done, bad when it went wrong: said
+//                    on the item's page too, which covers the module's own line
 //     reading        what is said while the list is read, when it takes a while
 //     empty          what is said when there is no item at all; with empty_title, the card
 //                    says it as the kit's empty state: empty_icon (the inside of a 24x24 svg),
@@ -45,9 +56,6 @@ import module_kind from './module_kind.js';
 //     none_shown     what is said when the module's filter leaves none
 //     head           false for a table with no row of column headers
 //     actions_label  the header of the actions' column
-//     pick           (item) => the page shows the item whole, its own way: a click on its row
-//                    picks it, and opens or closes the branch it heads; no mark down the left
-//                    edge, no details under a row. picked is the key of the one picked
 //     title          the card's own title, in a band over its tools, with its count
 //     group_cells    the last columns a group's own row keeps as cells of its own, in line with
 //                    its items' ('actions' among them for its actions), drawn by the slots
@@ -62,15 +70,17 @@ import module_kind from './module_kind.js';
 //                    (a bar of what a disk holds); matches is how many the filter typed lets
 //                    through, null with none typed
 //     foot           {items, matches, answer}: the card's footer, its counts in a line
-//     cell-<key>     {item, row, more}: a cell the module draws itself, in place of its `as`
+//     cell-<key>     {item, row, more}: a cell the module draws itself, in place of its `as`;
+//                    more is true on the item's page, where there is room for the whole of it
 //     head_acts      what the band of the card's title holds at its end: New volume
 //     empty_act      the primary action of the card's empty state
 //     group_head     {group}: a group's own row, across the table, its items under it
 //     group-<key>    {group}: a cell of a group's own row, for a column of group_cells
 //     group_actions  {group, ask}: a group's actions, where group_cells names them
-//     actions        {item, ask}, details {item}, below {item}: as data-table's
+//     actions        {item, ask}, details {item}, page {item}, below {item}: as data-table's
 //
 // Emits: answer(outcome), each time the list is read, for what else the module shows of it
+// Method: item_open(item), a level in to its page, for a button of the module's own
 
 // A list this long is read at a glance; a longer one gets a find box
 const SEARCH_FROM = 10;
@@ -105,7 +115,7 @@ const items_view = {
         <slot name="empty_act"/>
     </div>
     <p v-else-if="none_at_all" class="muted list-empty"><span v-if="empty_busy" class="spin"/>{{ empty }}</p>
-    <data-table v-if="((kind_now !== null) && (all.length > 0))" :key="list_key" class="dt-banded" :columns="table_columns" :rows="rows" :row_key="v => v.key" :more="cell_more" :row_class="row_classes" :depth="(is_tree ? (v => v.depth) : null)" :branch="(is_tree ? branch_of : null)" :acts="v => ((v.group === null) || group_cells.includes('actions'))" :limit="AT_ONCE" :sort="sort" :head="head" :actions_label="actions_label" :empty="matches_none" :on_row="((pick === null) ? null : row_pick)" :marks="(pick === null)" :chosen="((pick === null) ? null : (v => ((picked !== null) && (String(v.key) === String(picked)))))" @sort="sort_by" @branch="branch_toggle">
+    <data-table v-if="(kind_now !== null)" v-show="(all.length > 0)" :key="list_key" class="dt-banded" :columns="table_columns" :rows="rows" :rows_all="rows_all" :known="known_now" :row_key="row_key" :under="under" :name_of="row_name" :opens="row_opens" :note="note_said" :note_bad="(bad || said_bad)" :row_class="row_classes" :depth="(is_tree ? (v => v.depth) : null)" :branch="(is_tree ? branch_of : null)" :acts="v => ((v.group === null) || group_cells.includes('actions'))" :limit="AT_ONCE" :sort="sort" :head="head" :actions_label="actions_label" :empty="matches_none" @sort="sort_by" @branch="branch_toggle">
         <template #cell="{row, column, more}">
             <template v-if="(row.group !== null)">
                 <div v-if="(column === table_columns[0])" class="iv-group-head"><slot name="group_head" :group="row.group">{{ row.group }}</slot></div>
@@ -135,7 +145,8 @@ const items_view = {
             <span v-if="((row.group === null) && (column === table_columns[0]) && (row.hidden > 0))" class="muted"> +{{ row.hidden }}</span>
         </template>
         <template v-if="($slots.actions !== undefined)" #actions="{row, ask}"><slot v-if="(row.group === null)" name="actions" :item="row.item" :ask="ask"/><slot v-else name="group_actions" :group="row.group" :ask="ask"/></template>
-        <template v-if="($slots.details !== undefined)" #details="{row}"><slot v-if="(row.group === null)" name="details" :item="row.item"/></template>
+        <template v-if="($slots.details !== undefined)" #details="{row}"><slot name="details" :item="row.item"/></template>
+        <template v-if="($slots.page !== undefined)" #page="{row}"><slot name="page" :item="row.item"/></template>
         <template v-if="($slots.below !== undefined)" #below="{row}"><slot v-if="(row.group === null)" name="below" :item="row.item"/></template>
     </data-table>
     <div class="dt-foot list-foot"><slot name="foot" :items="all" :matches="matches" :answer="answer"/></div>
@@ -145,6 +156,7 @@ const items_view = {
     props: {
         base: {type: String, default: ''},
         items: {type: Array, default: null},
+        known: {type: Boolean, default: true},
         module: {type: String, required: true},
         kind: {type: String, default: ''},
         offline: {type: Boolean, default: false},
@@ -154,15 +166,19 @@ const items_view = {
         item_key: {type: String, default: null},
         columns_added: {type: Array, default: () => []},
         row_class: {type: Function, default: null},
-        more: {type: Function, default: null},
+        under: {type: Array, default: () => []},
+        name_of: {type: Function, default: null},
+        step: {type: Function, default: null},
+        opens: {type: Function, default: null},
+        state: {type: String, default: ''},
+        said: {type: String, default: ''},
+        said_bad: {type: Boolean, default: false},
         reading: {type: String, default: 'reading…'},
         empty: {type: String, default: 'Nothing here.'},
         empty_busy: {type: Boolean, default: false},
         none_shown: {type: String, default: 'Nothing here matches.'},
         head: {type: Boolean, default: true},
         actions_label: {type: String, default: ''},
-        pick: {type: Function, default: null},
-        picked: {default: null},
         group_cells: {type: Array, default: () => []},
         title: {type: String, default: ''},
         empty_icon: {type: String, default: ''},
@@ -180,12 +196,42 @@ const items_view = {
         },
         // Read, and nothing at all there, not nothing that matches
         none_at_all: function () {
-            return (this.kind_now !== null) && this.read_once && (this.all.length === 0) && (this.bad === false);
+            return (this.kind_now !== null) && this.read_once && this.known && (this.all.length === 0) && (this.bad === false);
         },
         // The tools of a list it reads, or of one given that has something to offer: a find box,
         // a tree's folds beside it, the module's own buttons
         tools_shown: function () {
             return (this.items === null) || this.searched || (this.$slots.tools !== undefined) || (this.note !== '');
+        },
+        // Whether what the address names can be looked for in it: read, and not being read for
+        // the first time
+        known_now: function () {
+            return this.read_once && this.known && (this.empty_busy === false);
+        },
+        // Every item as a row, whatever is typed, folded or filtered away, for the one whose page
+        // is open: it stays open. Made only then.
+        rows_all: function () {
+            if ((this.kind_now === null) || (page_under.at.length <= this.under.length) || (page_under.holds(this.under) === false)) {
+                return null;
+            }
+            return items_rows(this.all, this.kind_here, {query: '', sort: null, closed: {}});
+        },
+        // The words two items share in the address: those keep their keys there
+        steps_shared: function () {
+            const seen = new Set();
+            const out = new Set();
+            for (const item of ((this.step === null) ? [] : this.all)) {
+                const step = this.step(item);
+                if (seen.has(step)) {
+                    out.add(step);
+                }
+                seen.add(step);
+            }
+            return out;
+        },
+        // What an item's page says under its head: why the list was not read, or the module's word
+        note_said: function () {
+            return this.bad ? this.note : this.said;
         },
         // The kind as this list stands: keyed as the module says, with the module's own columns
         kind_here: function () {
@@ -195,10 +241,9 @@ const items_view = {
             }
             return Object.assign({}, this.kind_now, {columns}, (this.item_key === null) ? {} : {key: this.item_key});
         },
-        // A cell with nothing to say is left out of the row's bar, unless its column says
-        // what nothing is
-        // A group's row is its first cell across the table, the actions' cell too, but for the
-        // cells it keeps of its own (group_cells)
+        // A cell with nothing to say is left out of the item's page, unless its column says what
+        // nothing is. A group's row is its first cell across the table, the actions' cell too,
+        // but for the cells it keeps of its own (group_cells)
         table_columns: function () {
             const view = this;
             const keys = this.kind_here.columns.map(v => v.key).concat((this.$slots.actions === undefined) ? [] : ['actions']);
@@ -208,7 +253,8 @@ const items_view = {
             return this.kind_here.columns.map(function (column, i) {
                 const as = module_kind.AS.includes(column.as) ? column.as : 'text';
                 const spread = (i === 0) ? group_spread : undefined;
-                return Object.assign({}, column, {as, spread, hide: v => ((v.group !== null) || (view.none_of(v.item, column) && (column.none === undefined)))});
+                const phone = (column.key === view.state) ? 'state' : undefined;
+                return Object.assign({}, column, {as, spread, phone, hide: v => ((v.group !== null) || (view.none_of(v.item, column) && (column.none === undefined)))});
             });
         },
         // A tree of its own items, or of the groups they stand in
@@ -349,14 +395,21 @@ const items_view = {
         unit_text: function (value, column) {
             return (column.unit === 'count') ? format_count(value) : format_bytes(value);
         },
-        // A cell cut to its row reads whole in the row's bar, when it is long enough to
-        // have been cut
-        cell_more: function (row, key) {
-            if ((this.more !== null) && this.more(row.item, key)) {
-                return true;
-            }
-            const column = this.table_columns.find(v => (v.key === key));
-            return (column.clip === true) && (String(row.item[key]).length > 40);
+        // What the address and the table know a row by
+        row_key: function (row) {
+            const step = ((this.step === null) || (row.group !== null)) ? '' : this.step(row.item);
+            return ((step === '') || this.steps_shared.has(step)) ? row.key : step;
+        },
+        row_name: function (row) {
+            return (this.name_of === null) ? String(row.item[this.table_columns[0].key]) : this.name_of(row.item);
+        },
+        item_open: function (item) {
+            const row = {item, key: [].concat(this.kind_here.key).map(v => String(item[v])).join(' '), group: null};
+            page_under.open(this.under.concat([page_under.step_of(this.row_key(row))]), this.row_name(row));
+        },
+        // A group's row heads its items, and has no page
+        row_opens: function (row) {
+            return (row.group === null) && ((this.opens === null) || this.opens(row.item));
         },
         row_classes: function (row) {
             if (row.group !== null) {
@@ -393,14 +446,6 @@ const items_view = {
                 return null;
             }
             return (this.closed[row.key] === true) ? 'closed' : 'open';
-        },
-        // A click on a row picks it for the page, and opens what it heads, or closes it
-        row_pick: function (row) {
-            if (row.group !== null) {
-                return;
-            }
-            this.branch_toggle(row);
-            this.pick(row.item);
         },
         branch_toggle: function (row) {
             if ((row.children === 0) || (this.foldable === false)) {

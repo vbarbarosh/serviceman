@@ -9,9 +9,9 @@ The page is **Mounts**, on Home beside Shared folders. **New mount** asks step b
 page: **From**, the machine the folder is on and the folder; **To**, the machine it is mounted on
 and where, the two drawn as cards joined by an arrow, and the mode, read and write or read only;
 **Check**, with a label of its own. Each mount is a row: where it stands, what is wrong with it, what went through it.
-A row's actions (a click on a row opens them where the table has no room) set it aside and back
-without retyping it, **edit** it, or **forget it**, which takes it out of the config and
-unmounts it.
+A click on a row opens the mount's own page, where both ends, the mode and the label are changed;
+**⋯** at its end sets it aside and back without retyping it, or **forgets it**, which takes it
+out of the config and unmounts it.
 
 ## How it works
 
