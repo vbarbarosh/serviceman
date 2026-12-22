@@ -1,4 +1,5 @@
 import CATEGORIES from './categories.js';
+import machine_bars_of from './machine_bars_of.js';
 import machine_drawing from './machine_drawing.js';
 import name_hue from './name_hue.js';
 import remote_state_text from './remote_state_text.js';
@@ -14,10 +15,15 @@ import service_trouble_said from './service_trouble_said.js';
 const SERVICES_MAX = 40;
 const REMOTES_MAX = 24;
 
+// A machine's three numbers in the order its cell has them, under the words the narrow cell has
+// room for, as a machine's slim row says them
+const BARS = [{key: 'cpu', label: 'CPU'}, {key: 'memory', label: 'Mem'}, {key: 'disk', label: 'Disk'}];
+
 // Home, the first page: everything there is, by name, each a click away. On the left every page
 // in one list, with its count or the word of how it stands; on the right every service and every
-// machine, a cell each. A name opens its page here, an address opens the app. What does not work
-// is red, the reason in place of its address: trouble is said once, where the thing itself is.
+// machine, a cell each, a machine with how much of its CPU, memory and disk is taken. A name
+// opens its page here, an address opens the app. What does not work is red, the reason in place
+// of its address: trouble is said once, where the thing itself is.
 // It comes first in its card as Home opens; what breaks while Home is open turns red where it
 // stands, for a machine is often away for a few seconds and nothing may move under the pointer.
 const home_pane = {
@@ -46,10 +52,13 @@ const home_pane = {
                 <li v-for="item of card.cells" :key="item.name" class="home-cell" :class="item.tone" @click.exact="$emit(card.open, item.name)">
                     <svg v-if="(card.key === 'remotes')" class="home-machine" viewBox="0 0 100 100" width="38" height="38" aria-hidden="true"><machine-drawing :kind="item.kind" :light="item.light" :work="item.work"/></svg>
                     <span v-else class="home-tile" :style="{'--hue': item.hue}" aria-hidden="true">{{ item.letter }}<i class="dot" :class="item.dot"/></span>
-                    <span class="home-cell-text">
+                    <span class="home-cell-text" :class="{barred: (item.bars.length > 0)}">
                         <a class="home-cell-name" :href="item.path" :title="item.title" @click.exact.prevent>{{ item.text }}</a>
                         <a v-if="(item.url !== '')" class="home-cell-address" :href="item.url" :title="item.line" target="_blank" rel="noopener" @click.stop>{{ item.line }}</a>
                         <span v-else-if="(item.line !== '')" class="home-cell-line" :title="item.line">{{ item.line }}</span>
+                        <span v-if="(item.bars.length > 0)" class="home-bars">
+                            <span v-for="bar of item.bars" :key="bar.key" class="home-bar" :class="bar.level" :title="bar.title">{{ bar.label }}<b :class="{muted: (bar.percent === null)}">{{ bar.text }}</b><span class="meter" :class="bar.level"><i :style="{width: ((bar.percent || 0) + '%')}"/></span></span>
+                        </span>
                     </span>
                 </li>
             </ul>
@@ -132,6 +141,7 @@ const home_pane = {
                 tone: (trouble !== '') ? 'bad' : ((doing !== '') ? 'warn' : ''),
                 line: said || address.host || 'no address',
                 url: (said === '') ? address.url : '',
+                bars: [],
             };
         },
         machine_cell: function (remote) {
@@ -154,7 +164,23 @@ const home_pane = {
                 tone: (trouble !== '') ? 'bad' : ((waiting !== '') ? 'warn' : ''),
                 line: trouble || waiting || title || system,
                 url: '',
+                bars: this.bars_of(remote),
             };
+        },
+        // The three of a machine that is online, one it says no number for as —; none while it
+        // is away, for its line says since when instead
+        bars_of: function (remote) {
+            if (remote.phase !== 'online') {
+                return [];
+            }
+            const bars = machine_bars_of(remote);
+            return BARS.map(function ({key, label}) {
+                const bar = bars.find(v => v.key === key);
+                if (bar === undefined) {
+                    return {key, label, percent: null, level: '', text: '—', title: `${label}: the machine says no number`};
+                }
+                return {key, label, percent: bar.percent, level: bar.level, text: `${bar.percent}%`, title: `${bar.label}: ${bar.text}`};
+            });
         },
     },
     created: function () {

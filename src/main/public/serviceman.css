@@ -6286,7 +6286,8 @@ button.link.page-head-how {
 }
 
 /* Home: every page in one list on the left, every service and every machine on the right, a
-   cell each. The cells touch, square, a line between them; the cards stand alone, 6 px */
+   cell each, a machine's with its CPU, memory and disk. The cells touch, square, a line between
+   them; the cards stand alone, 6 px */
 article.home {
     display: grid;
     grid-template-columns: 236px minmax(0, 1fr);
@@ -6385,10 +6386,11 @@ button.link.home-head {
     font: inherit;
 }
 
-/* The last cell of a row and the last row lose their line under the card's own */
+/* The last cell of a row and the last row lose their line under the card's own. A cell is no
+   narrower than a machine's three numbers need */
 .home-cells {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     margin: 0 -1px -1px 0;
     padding: 0;
     list-style: none;
@@ -6429,7 +6431,23 @@ button.link.home-head {
     min-width: 0;
 }
 
-.home-cell-text > * {
+/* A machine's: what is said of it goes up beside its name, its three numbers under both. A long
+   name leaves a title no room, but what is wrong always has its share */
+.home-cell-text.barred {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: fit-content(calc(100% - 8px)) minmax(0, 1fr);
+    gap: 0 8px;
+    align-items: baseline;
+}
+
+.home-cell:is(.bad, .warn) > .barred {
+    grid-template-columns: fit-content(55%) minmax(0, 1fr);
+}
+
+.home-cell-name,
+.home-cell-line,
+.home-cell-address {
     max-width: 100%;
     overflow: hidden;
     line-height: 19px;
@@ -6467,6 +6485,47 @@ button.link.home-head {
 .home-cell-name:hover,
 .home-cell-address:hover {
     text-decoration: underline;
+}
+
+/* A machine's CPU, memory and disk: a word, its number, and under them a bar of how much is
+   taken. Three equal columns, so one machine reads against the next */
+.home-bars {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.home-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 16px;
+}
+
+.home-bar b {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.home-bar b:not(.muted) {
+    color: var(--fg);
+}
+
+.home-bar.filling > b {
+    color: var(--busy-text);
+}
+
+.home-bar.full > b {
+    color: var(--bad);
+}
+
+.home-bar .meter {
+    flex: 1 0 100%;
+    max-width: none;
+    margin: 0;
 }
 
 /* An app's letter on its own colour, as on Apps, with the light of its state at the corner */

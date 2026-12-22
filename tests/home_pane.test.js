@@ -7,6 +7,7 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const AT_10_20 = new Date(2026, 10, 20, 10, 20).getTime();
 const NOON = new Date(2026, 10, 20, 12, 0).getTime();
 const NOON_NEXT_DAY = new Date(2026, 10, 21, 12, 0).getTime();
+const GB = 1024*1024*1024;
 
 test('Home lists every page once, in the order of its groups, and says nothing where there is none', async function () {
     const {default: categories} = await import(path.join(PUBLIC, 'categories.js'));
@@ -84,6 +85,24 @@ test('a machine on Home is red for its own checks, orange while it does not answ
     assert.deepStrictEqual([cells.laptop.tone, cells.laptop.light], ['warn', 'amber']);
     assert.match(cells.laptop.line, /^Not answering for 12s/);
     assert.deepStrictEqual([cells.vps1.tone, cells.vps1.light, cells.vps1.line], ['', 'green', 'Debian 12'], 'a warning is Health\'s, and a machine with no title says its system');
+});
+
+// How full each machine is, seen with no click
+test('a machine on Home shows how much of its CPU, memory and disk is taken', async function () {
+    const busy = {cpu_busy: 0.97, mem: {total: 8*GB, free: 1.2*GB}, disks: {count: 2, total: 100*GB, used: 40*GB}};
+    const silent = {cpu_busy: null, load: null, mem: {total: 8*GB, free: null}};
+    const {cards} = await home_of(state_of({
+        services: [service('atlas')],
+        remotes: [remote('server', {machine: machine(busy)}), remote('laptop', {machine: machine(silent)}), remote('new', {machine: null}), remote('vps1', {phase: 'offline', left_at: AT_10_20})],
+    }));
+    const cells = Object.fromEntries(cards[1].cells.map(v => [v.name, v]));
+    assert.deepStrictEqual(cells.server.bars.map(v => [v.label, v.text, v.percent, v.level]), [['CPU', '97%', 97, 'full'], ['Mem', '85%', 85, 'filling'], ['Disk', '40%', 40, '']]);
+    assert.strictEqual(cells.server.bars[1].title, 'Memory: 6.8GB of 8.0GB used');
+    assert.strictEqual(cells.server.line, 'Title of server', 'and says what it is, as before');
+    assert.deepStrictEqual(cells.laptop.bars.map(v => [v.text, v.percent]), [['—', null], ['—', null], ['50%', 50]], 'a number it does not say keeps its place');
+    assert.deepStrictEqual(cells.new.bars.map(v => v.text), ['—', '—', '—'], 'one that has only just come');
+    assert.deepStrictEqual(cells.vps1.bars, [], 'one that is away says since when instead');
+    assert.deepStrictEqual(cards[0].cells[0].bars, [], 'a service has none');
 });
 
 test('a large fleet: a card holds its first cells, by name as a person counts, and knows them all', async function () {
@@ -189,5 +208,10 @@ function service(name, more)
 
 function remote(name, more)
 {
-    return Object.assign({name, title: `Title of ${name}`, phase: 'online', left_at: null, latency_ms: 4, unanswered: null, machine: {os: 'Debian 12', platform: 'linux'}}, more);
+    return Object.assign({name, title: `Title of ${name}`, phase: 'online', left_at: null, latency_ms: 4, unanswered: null, machine: machine()}, more);
+}
+
+function machine(more)
+{
+    return Object.assign({os: 'Debian 12', platform: 'linux', cpu: {count: 4}, cpu_busy: 0.23, load: 0.9, mem: {total: 8*GB, free: 4*GB}, disk: {path: '/', total: 100*GB, free: 50*GB}, disks: null}, more);
 }

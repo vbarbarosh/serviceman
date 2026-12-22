@@ -2,15 +2,14 @@ import CATEGORIES from './categories.js';
 import agent_current from './agent_current.js';
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
-import format_bytes from './format_bytes.js';
 import format_ms from './format_ms.js';
+import machine_bars_of from './machine_bars_of.js';
 import machine_icons from './machine_icons.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
-import share_level from './share_level.js';
 import state_pill from './state_pill.js';
 import tailnet_name_of from './tailnet_name_of.js';
 
@@ -45,7 +44,7 @@ const remotes_pane = {
             <span v-else-if="(bar_of(row, column.key) !== null)" class="load" :title="bar_of(row, column.key).text">
                 <span class="dt-ph-label">{{ bar_of(row, column.key).label }}</span>
                 <span class="meter" :class="bar_of(row, column.key).level"><i :style="{width: (Math.max(2, bar_of(row, column.key).percent) + '%')}"/></span>
-                <button v-if="bar_of(row, column.key).disks" type="button" class="link" title="Every disk of this machine, with its inodes" @click="$emit('disks', row.name)">{{ bar_of(row, column.key).percent }}%</button>
+                <button v-if="(column.key === 'disk')" type="button" class="link" title="Every disk of this machine, with its inodes" @click="$emit('disks', row.name)">{{ bar_of(row, column.key).percent }}%</button>
                 <span v-else>{{ bar_of(row, column.key).percent }}%</span>
             </span>
             <span v-else-if="((column.key === 'cpu') || (column.key === 'memory') || (column.key === 'disk'))" class="muted"><span class="dt-ph-label">{{ ((column.key === 'cpu') ? 'CPU' : ((column.key === 'memory') ? 'Memory' : 'Disk')) }}</span>—</span>
@@ -166,7 +165,7 @@ const remotes_pane = {
             if (unanswered !== '') {
                 troubles.push(unanswered);
             }
-            const bars = (online && (machine !== null)) ? this.bars_of(machine) : [];
+            const bars = machine_bars_of(remote);
             const said = this.said_of(remote, troubles, unanswered, bars, services);
             return Object.assign({
                 name: remote.name,
@@ -217,32 +216,6 @@ const remotes_pane = {
         update_waits: function (remote) {
             return (remote.phase === 'online') && (agent_current(remote, this.state.agent_built) === false);
         },
-        bars_of: function (machine) {
-            const out = [];
-            // How busy the cores are, as the machine measures it: the percent alone in the cell,
-            // and how many cores on hover; the load average is beside it, for it counts what
-            // waits on disk too and is not a share of the cores
-            if ((machine.cpu_busy !== undefined) && (machine.cpu_busy !== null)) {
-                const busy = Math.round(machine.cpu_busy*100);
-                const cores = ((machine.cpu === undefined) || (machine.cpu === null) || (machine.cpu.count === undefined)) ? '' : ` of ${machine.cpu.count} ${(machine.cpu.count === 1) ? 'core' : 'cores'}`;
-                const load = (machine.load === null) ? '' : ` · load ${machine.load.toFixed(2)}`;
-                out.push({key: 'cpu', label: 'CPU', percent: busy, level: share_level(busy/100), text: `${busy}% busy${cores}${load}`});
-            }
-            // Free memory it does not say (no stats yet, servermon silent) is no bar, as with CPU
-            if ((machine.mem.total > 0) && (machine.mem.free !== null)) {
-                const used = Math.round((1 - machine.mem.free/machine.mem.total)*100);
-                out.push({key: 'memory', label: 'Memory', percent: used, level: share_level(used/100), text: `${format_bytes(machine.mem.free)} of ${format_bytes(machine.mem.total)} free`});
-            }
-            // Every disk together, the way CPU is every core: used over what there is. An agent
-            // that does not count its disks yet is the one it lives on.
-            const disks = ((machine.disks === undefined) || (machine.disks === null)) ? disks_from_disk(machine.disk) : machine.disks;
-            if ((disks !== null) && (disks.total > 0)) {
-                const percent = Math.round(disks.used/disks.total*100);
-                const over = (disks.count > 1) ? ` · ${disks.count} disks` : '';
-                out.push({key: 'disk', label: 'Disk', percent, level: share_level(percent/100), text: `${format_bytes(disks.used)} of ${format_bytes(disks.total)} used${over}`, disks: true});
-            }
-            return out;
-        },
         // A service names a machine, or a kind of machine: #gpu is every machine with the tag
         services_of: function (remote) {
             return this.state.services.filter(v => v.remotes.some(vv => vv.startsWith('#') ? remote.tags.includes(vv.slice(1)) : vv === remote.name));
@@ -258,13 +231,5 @@ const remotes_pane = {
         },
     },
 };
-
-function disks_from_disk(disk)
-{
-    if ((disk.total === null) || (disk.free === null)) {
-        return null;
-    }
-    return {count: 1, total: disk.total, used: disk.total - disk.free};
-}
 
 export default remotes_pane;
