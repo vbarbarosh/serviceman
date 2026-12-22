@@ -439,7 +439,7 @@ const docker = {
         // A tab that failed while the machine was away is read again once it is back
         offline: function (value) {
             if ((value === false) && this.bad) {
-                this.tab_read();
+                this.tabs_read();
             }
         },
     },
@@ -628,6 +628,25 @@ const docker = {
             this.pruning = '';
             this.report('', false);
             this.tab_read();
+        },
+        // The tab shown, then the lists of the others not read yet: each tab has its count from
+        // the start, and its list is there when it is opened
+        tabs_read: async function () {
+            await this.tab_read();
+            if (this.bad) {
+                return;
+            }
+            for (const tab of TABS.map(v => v.value).filter(v => (this[v] === null))) {
+                try {
+                    const answer = await fetch(`${this.base}/${tab}`, {cache: 'no-store'});
+                    if (answer.ok && (this[tab] === null)) {
+                        this[tab] = (await answer.json()).items;
+                    }
+                }
+                catch {
+                    // Its tab reads it again when it is opened, and says what went wrong
+                }
+            }
         },
         // What the tab shown lists, read again; the containers and the volumes with the disk
         tab_read: async function () {
@@ -954,7 +973,7 @@ const docker = {
         },
     },
     mounted: function () {
-        this.tab_read();
+        this.tabs_read();
         this.run_find();
     },
     // A helper container is not left behind by a page that goes elsewhere
