@@ -679,8 +679,9 @@ The **Security** page, on Home beside Health, says what each machine leaves open
 It opens with its table card: a row per machine, a column per check, each cell a pill, red
 where something is to be mended, orange where it wants a look, grey where there is nothing to
 say; a find box and the chips All, To mend and To look at narrow it. A click on a row
-shows what stands behind each check, and mends it with a click where the machine's root half
-can (below), else opens the tab of the machine's page that mends it.
+opens a page of what was found on that machine, `/security/<name>`: what stands behind each
+check, and a button that mends it where the machine's root half can (below), else one that opens
+the tab of the machine's page that does.
 Each machine is looked over once an hour, as soon as it connects, and on **Refresh**, which
 looks at every connected machine at once. A machine that is away keeps its last look, faded.
 Health has a Security column that leads there; nothing here counts as a problem.
@@ -829,8 +830,8 @@ lines reach Logline and the forwards that listen, each of how many, with the fir
 (`POST /api/v1/health/check`, the owner's alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Machines and Services side by side,
 what is wrong first. Machines show their link, agent and room; Services their state and
-answers, five and then the rest on a click. A row's **⋯** shows every check and its detail in a
-window over the page. Logline's store counts as
+answers, five and then the rest on a click. A click on a row opens its own page, with every check
+and its detail. Logline's store counts as
 working while the machines' lines are taken: its address is theirs to reach, and serviceman may
 not be able to look it up.
 

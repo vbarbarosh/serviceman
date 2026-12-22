@@ -1,6 +1,8 @@
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
+import machine_icon_of from './machine_icon_of.js';
+import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import state_pill from './state_pill.js';
 
@@ -22,10 +24,10 @@ const COLUMNS = [
 ];
 
 // What each machine leaves open to harm, worst first: a row per machine, a column per check,
-// as the last look at it found. A click on a row shows what stands behind each check at the foot
-// of the view, and mends it with a click where its root half can (ssh's passwords, automatic
-// updates), else opens the tab of the machine's page that mends it. Each machine is looked at
-// once an hour and when it connects; Refresh looks at every one now.
+// as the last look at it found. A click on a row opens its page, /security/<name>: what stands
+// behind each check, and what mends it, a click where the machine's root half can (ssh's
+// passwords, automatic updates), else the tab of the machine's page that does. Each machine is
+// looked at once an hour and when it connects; Refresh looks at every one now.
 const security_pane = {
     template: `
 <article id="detail" class="list security">
@@ -40,7 +42,7 @@ const security_pane = {
         </template>
     </page-head>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
-    <data-table :columns="COLUMNS" :rows="rows_shown" row_key="remote" :row_class="row_class" :more="more" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines yet" empty="A machine is looked at once its agent dials in.">
+    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines yet" empty="A machine is looked at once its agent dials in.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name" spellcheck="false">
             <span class="dt-chips">
@@ -52,33 +54,27 @@ const security_pane = {
             </span>
         </template>
         <template #cell="{row, column, more}">
-            <template v-if="(column.key === 'name')">
-                <span class="dt-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg></span>
-                <!-- The name is the machine's title already: the line under it is for a machine
-                     away, or one being looked at, alone -->
-                <span class="dt-name">
-                    <button type="button" class="link" :title="('The page of ' + row.name)" @click="$emit('remote', row.remote)">{{ row.name }}</button>
-                    <small v-if="(row.phase !== 'online')" class="bad">{{ away_of(row) }}</small>
-                    <small v-else-if="row.checking"><span class="spin"/>looking now</small>
-                </span>
-                <span v-if="(more && (row.at !== null))" class="dt-detail">looked at {{ format_ms(Math.max(0, state.now - row.at)) }} ago</span>
-            </template>
+            <name-cell v-if="(column.key === 'name')" :icon="machine_icon_of(state, row.remote)" :name="row.name" :line="line_of(row, more)" :tone="((row.phase === 'online') ? '' : 'bad')"/>
             <span v-else-if="(row.checks.length === 0)" class="muted"><span v-if="((row.error === null) && row.checking)" class="spin"/>{{ note_of(row) }}</span>
             <template v-else>
                 <small v-if="(more === false)" class="security-label">{{ column.label }}</small>
                 <div v-for="check of checks_in(row, column.key)" :key="check.key" class="security-check" :title="((more || (check.detail === null)) ? '' : check.detail)">
                     <state-pill :tone="tone_of(check.state)" :text="check.text"/>
                     <span v-if="(more && (check.detail !== null))" class="dt-detail">{{ check.detail }}</span>
-                    <button v-if="(more && (check.mend !== null) && (row.phase === 'online'))" type="button" class="security-mend primary" :disabled="(mending_of(row) !== null)" @click="mend(row, check)"><span v-if="(mending_of(row) === check.mend.key)" class="spin"/>{{ ((mending_of(row) === check.mend.key) ? check.mend.doing : check.mend.label) }}</button>
+                    <span v-if="(more && (asking_mend === mend_key(row, check)))" class="dt-confirm">{{ check.mend.confirm }} <button type="button" class="danger" @click="mend(row, check)">{{ check.mend.label }}</button><button type="button" @click="asking_mend = null">Cancel</button></span>
+                    <button v-else-if="(more && (check.mend !== null) && (row.phase === 'online'))" type="button" class="security-mend primary" :disabled="(mending_of(row) !== null)" @click="mend_ask(row, check)"><span v-if="(mending_of(row) === check.mend.key)" class="spin"/>{{ ((mending_of(row) === check.mend.key) ? check.mend.doing : check.mend.label) }}</button>
                     <button v-else-if="(more && (check.tab !== null) && (check.state !== 'ok') && (row.phase === 'online'))" type="button" class="security-mend" @click="$emit('tab', {remote: row.remote, tab: check.tab})">Open {{ TAB_NAMES[check.tab] }}</button>
-                    <span v-if="(more && (mend_errors[row.remote + ' ' + check.key] !== undefined))" class="dt-detail bad">{{ mend_errors[row.remote + ' ' + check.key] }}</span>
+                    <span v-if="(more && (mend_errors[mend_key(row, check)] !== undefined))" class="dt-detail bad">{{ mend_errors[mend_key(row, check)] }}</span>
                 </div>
             </template>
+        </template>
+        <template #actions="{row}">
+            <button type="button" @click="$emit('remote', row.remote)">The machine's page</button>
         </template>
     </data-table>
 </article>
 `,
-    components: {'data-table': data_table, 'page-head': page_head, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
     props: ['state'],
     emits: ['remote', 'tab'],
     data: function () {
@@ -86,9 +82,10 @@ const security_pane = {
         // button says Checking from the click on, not a second later
         // mends: the mend a click started on each machine, until a look after it shows; the
         // status says it too, for a page opened meanwhile. mend_errors: why one failed, by
-        // machine and check, under that check.
+        // machine and check, under that check; asking_mend: the one whose question stands in
+        // its button's place, by machine and check
         // filter, show: the find box and the chip picked, all, bad or warn
-        return {COLUMNS, TAB_NAMES, asking: false, asked: false, error: null, mends: {}, mend_errors: {}, filter: '', show: 'all'};
+        return {COLUMNS, TAB_NAMES, asking: false, asked: false, error: null, mends: {}, mend_errors: {}, asking_mend: null, filter: '', show: 'all'};
     },
     computed: {
         security: function () {
@@ -169,6 +166,7 @@ const security_pane = {
     },
     methods: {
         format_ms,
+        machine_icon_of,
         tone_of: function (state) {
             return TONES[state];
         },
@@ -181,12 +179,17 @@ const security_pane = {
             const found = this.state.remotes.find(v => v.name === row.remote);
             return ((found === undefined) || (found.left_at === null) || (found.left_at === undefined)) ? 'offline' : `offline since ${clock_of(found.left_at)}`;
         },
+        // The line under a machine's name: that it is away, or being looked at; on its page, when
+        // it was looked at as well
+        line_of: function (row, more) {
+            const parts = [(row.phase === 'online') ? '' : this.away_of(row), row.checking ? 'looking now' : ''];
+            if (more && (row.checking === false) && (row.at !== null)) {
+                parts.push(`looked at ${format_ms(Math.max(0, this.state.now - row.at))} ago`);
+            }
+            return parts.filter(v => v !== '').join(' · ');
+        },
         checks_in: function (row, key) {
             return row.checks.filter(v => v.key === key);
-        },
-        // A check has more to say when it has a detail
-        more: function (row, key) {
-            return this.checks_in(row, key).some(v => v.detail !== null);
         },
         // A machine away is shown for its last look, faded; one with something to mend or to look
         // at has its edge
@@ -218,15 +221,23 @@ const security_pane = {
             }
             return (row.mending === undefined) ? null : row.mending;
         },
-        // A check mended by the machine's root half. Where it may shut someone out, it asks
-        // first. The button says it is at work from the click on; the check changes with the
-        // look that follows, and a failure is said under it.
-        mend: async function (row, check) {
-            if ((check.mend.confirm !== null) && (window.confirm(check.mend.confirm) === false)) {
+        mend_key: function (row, check) {
+            return `${row.remote} ${check.key}`;
+        },
+        // Where a mend may shut someone out, its question takes its button's place first
+        mend_ask: function (row, check) {
+            if (check.mend.confirm === null) {
+                this.mend(row, check);
                 return;
             }
+            this.asking_mend = this.mend_key(row, check);
+        },
+        // A check mended by the machine's root half. The button says it is at work from the click
+        // on; the check changes with the look that follows, and a failure is said under it.
+        mend: async function (row, check) {
             const at = Date.now();
-            const said = `${row.remote} ${check.key}`;
+            const said = this.mend_key(row, check);
+            this.asking_mend = null;
             this.mends = Object.assign({}, this.mends, {[row.remote]: {key: check.mend.key, at}});
             this.mend_errors = Object.fromEntries(Object.entries(this.mend_errors).filter(v => v[0] !== said));
             let failed = null;

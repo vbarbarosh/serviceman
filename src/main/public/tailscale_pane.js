@@ -23,8 +23,8 @@ const WHAT_FOR = 'It is for https on the apps\' tailnet links: only over https d
 // The calls to tailscale as the table shows them: the result takes the room, the time and how
 // long fold away on a narrow screen
 const COLUMNS = [
-    {key: 'at', label: 'When', fold: 2},
     {key: 'command', label: 'Call', wraps: true},
+    {key: 'at', label: 'When', fold: 2},
     {key: 'ms', label: 'Took', align: 'right', fold: 1},
     {key: 'error', label: 'What came back', wraps: true},
 ];
@@ -80,11 +80,12 @@ const tailscale_pane = {
                 </div>
             </div>
         </div>
-        <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :total="calls_total" :row_key="key_of" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (calls_total + ' ' + ((calls_total === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
-            <template #cell="{row, column}">
+        <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :total="calls_total" :row_key="key_of" :under="[]" :name_of="(row => row.command)" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (calls_total + ' ' + ((calls_total === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
+            <template #cell="{row, column, more}">
                 <template v-if="(column.key === 'at')">{{ time_of(row.at) }}</template>
                 <template v-else-if="(column.key === 'command')"><code>{{ row.command }}</code><small v-if="(row.times > 1)" class="muted"> · {{ row.times }} times since {{ time_of(row.first_at) }}</small></template>
                 <template v-else-if="(column.key === 'ms')">{{ format_ms(row.ms) }}</template>
+                <span v-else-if="(more && (row.error !== null))" class="bad">{{ row.error }}</span>
                 <state-pill v-else :tone="((row.error === null) ? 'run' : 'bad')" :text="((row.error === null) ? 'ok' : row.error)"/>
             </template>
         </data-table>
@@ -218,8 +219,9 @@ const tailscale_pane = {
                 this.http_busy = false;
             }
         },
+        // A call's step in its page's address: when it was first made, and what it was
         key_of: function (row) {
-            return row.at + ' ' + row.command;
+            return `${row.first_at}-${row.command.replace(/[^a-zA-Z0-9]+/g, '-')}`;
         },
         // To the second today, for the calls of one minute to be told apart
         time_of: function (ms) {

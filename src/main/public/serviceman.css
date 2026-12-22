@@ -9252,25 +9252,6 @@ button.st-pill.problem-where {
     grid-column: 1 / -1;
 }
 
-/* The name over its line, touching: the shared .dt-name's gap is for a tile beside the text */
-.health-tables .dt-name {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 0;
-    align-items: flex-start;
-    min-width: 0;
-    vertical-align: middle;
-}
-
-.health-tables .dt-name small {
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.health-tables .dt-name small.bad {
-    color: var(--bad);
-}
-
 .health-check .warn {
     color: var(--busy-text);
 }
@@ -9296,25 +9277,6 @@ button.st-pill.problem-where {
 }
 
 /* Security, as drawn: a pill in every cell */
-/* The name over its line, touching, as on Health */
-.security .dt-name {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 0;
-    align-items: flex-start;
-    min-width: 0;
-    vertical-align: middle;
-}
-
-.security .dt-name small {
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.security .dt-name small.bad {
-    color: var(--bad);
-}
-
 .security-check + .security-check {
     margin-top: 4px;
 }

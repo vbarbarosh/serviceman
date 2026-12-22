@@ -34,7 +34,11 @@ const logline_days = {
                 <span v-for="day of chart" :key="day.day" class="ld-day" :class="{gone: day.gone, today: (day.day === said.today)}" :title="day.title"><i :style="{height: (day.share*100).toFixed(1) + '%'}"></i></span>
             </div>
             <div class="ld-axis muted"><span>{{ chart[0].day }}</span><span>{{ biggest_text }}</span><span>today</span></div>
-            <data-table :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" empty="No day kept."/>
+            <data-table :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" empty="No day kept.">
+                <template v-if="viewer" #page="{row}">
+                    <p><a :href="day_link(row.day)" target="_blank" rel="noopener">The lines of {{ row.day }} in Logline ↗</a></p>
+                </template>
+            </data-table>
             <div class="actions ld-forget">
                 <span>Delete older than</span>
                 <span class="seg" role="group" aria-label="Delete the days older than">
@@ -52,6 +56,10 @@ const logline_days = {
 </div>
 `,
     components: {'data-table': data_table},
+    props: {
+        // Where Logline's viewer opens, or null while nobody said
+        viewer: {type: String, default: null},
+    },
     data: function () {
         // said: Logline's /days, {today, ttl, days, undated}, or {error}; null while asked
         // keep: the days a delete keeps, as picked; null until one is
@@ -135,6 +143,13 @@ const logline_days = {
     methods: {
         format_bytes: function (bytes) {
             return format_bytes(bytes);
+        },
+        // The viewer on one day's lines: Logline keeps its days by UTC
+        day_link: function (day) {
+            const url = new URL(this.viewer, window.location.href);
+            url.searchParams.set('since', `${day}T00:00:00.000Z`);
+            url.searchParams.set('until', `${day_add(day, 1)}T00:00:00.000Z`);
+            return url.toString();
         },
         // The period picked again is put down: nothing red, nothing to delete
         keep_pick: function (days) {

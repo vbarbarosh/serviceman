@@ -44,12 +44,12 @@ const logline_pane = {
         <pre v-if="((run !== null) && (run.text !== ''))" class="logline-run">{{ run.text }}</pre>
         <p v-if="((run !== null) && (updating === false))" :class="((run.phase === 'done') ? 'muted' : 'bad')">{{ run.said }}</p>
     </div>
-    <logline-days v-if="(logline !== null)"/>
+    <logline-days v-if="(logline !== null)" :viewer="logline.viewer"/>
     <!-- Each remote, how its sending stands, in a card: its title, the table, and what a remote's
          own Logs tab does at its foot -->
     <div class="card list-card">
         <div class="card-head"><h2>Remotes <span class="muted">{{ rows.length }}</span></h2></div>
-        <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" actions_label="Change" empty="No remotes yet. Logs come from remotes, where an agent runs: add a remote first.">
+        <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" :on_row="(row => $emit('remote', row.name))" actions_label="Change" empty="No remotes yet. Logs come from remotes, where an agent runs: add a remote first.">
             <template #cell="{row, column}">
                 <button v-if="(column.key === 'name')" type="button" class="link" :title="('The Logs tab of ' + row.title)" @click="$emit('remote', row.name)">{{ row.title }}</button>
                 <span v-else-if="(column.key === 'stage')" class="pill" :class="row.stage.pill" :title="row.stage.detail">{{ row.stage.text }}</span>

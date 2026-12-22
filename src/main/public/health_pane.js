@@ -1,6 +1,8 @@
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
+import machine_icon_of from './machine_icon_of.js';
+import name_cell from './name_cell.js';
 import overview_tile from './overview_tile.js';
 import page_head from './page_head.js';
 import restart_said from './restart_said.js';
@@ -8,8 +10,8 @@ import restart_window from './restart_window.js';
 import service_kind from './service_kind.js';
 import state_pill from './state_pill.js';
 
-// The columns a table card shows of each kind, as drawn; a machine's other checks are in its
-// row's ⋯, and a kind not named here shows every check it has
+// The columns a table card shows of each kind, as drawn; a machine's other checks are on its
+// row's page, and a kind not named here shows every check it has
 const SHOWN = {machines: ['Link', 'Agent', 'Disk'], services: ['State', 'Answers']};
 
 // How a column is headed when its check's own label is not the drawn one
@@ -22,9 +24,9 @@ const PILLS = ['Link', 'State', 'Status'];
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
 
 // How everything is: what is wrong first, as cards that say why and what mends it, then a table
-// per kind of thing, a row per thing and a column per check. A click on a row shows it whole in
-// a window over the page: what stands behind each check, and what a narrow screen folded away.
-// Nothing here is changed by hand, it follows the checks.
+// per kind of thing, a row per thing and a column per check. A click on a row opens its page,
+// /health/machines/<name>: every check it has and what stands behind each. Nothing here is
+// changed by hand, it follows the checks.
 const health_pane = {
     template: `
 <article id="detail" class="list health">
@@ -65,40 +67,36 @@ const health_pane = {
         </div>
     </section>
     <restart-window v-if="(restart_open !== null)" :remote="restart_open.remote" :title="restart_open.remote" :why="restart_open.cause" :now="state.now" @close="restart_open = null"/>
-    <!-- Each kind as a table card, Machines and Services side by side; a row's ⋯ shows every check -->
+    <!-- Each kind as a table card, Machines and Services side by side; a row's page has every check -->
     <div class="health-tables">
-        <data-table v-for="area of areas" :key="area.key" framed :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)" :more="more" :opens="row_opens(area)">
+        <data-table v-for="area of areas" :key="area.key" framed :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
             <template #cell="{row, column, more}">
-                <template v-if="(column.key === 'name')">
-                    <span class="dt-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="icon_of(area.key, row)"/></span>
-                    <span class="dt-name">
-                        <button v-if="(row.service !== null)" type="button" class="link" :title="('The page of ' + row.service)" @click="$emit('select', row.service)">{{ row.name }}</button>
-                        <button v-else-if="(row.remote !== null)" type="button" class="link" :title="('The page of ' + row.remote)" @click="$emit('remote', row.remote)">{{ row.name }}</button>
-                        <b v-else>{{ row.name }}</b>
-                        <small v-if="(line_of(area.key, row) !== '')" :class="{bad: (row.state === 'bad')}">{{ line_of(area.key, row) }}</small>
-                    </span>
-                </template>
+                <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
                 <template v-else>
                     <span v-if="(checks_in(row, column.key).length === 0)" class="muted">—</span>
                     <div v-for="check of checks_in(row, column.key)" :key="check.key" class="health-check" :title="((more || (check.detail === null)) ? '' : check.detail)">
                         <state-pill v-if="pill_of(column.key)" :tone="tone_of(check.state)" :text="check.text"/>
                         <button v-else-if="(check.key === 'security')" type="button" class="link" :class="check.state" title="The Security page" @click="$emit('security')">{{ check.text }}</button>
                         <span v-else :class="check.state">{{ check.text }}</span>
-                        <span v-if="(more && (check.detail !== null))" class="dt-detail">{{ check.detail }}</span>
+                        <span v-if="(more && (check.detail !== null) && (pill_of(column.key) === false))" class="dt-detail">{{ check.detail }}</span>
                     </div>
                 </template>
             </template>
             <template #details="{row}">
-                <template v-for="check of rest_of(area.key, row)" :key="check.key">
+                <div v-for="check of rest_of(area.key, row)" :key="check.key">
                     <dt>{{ check.label }}</dt>
-                    <dd><span :class="check.state">{{ check.text }}</span><span v-if="(check.detail !== null)" class="dt-detail">{{ check.detail }}</span></dd>
-                </template>
+                    <dd class="health-check"><span :class="check.state">{{ check.text }}</span><span v-if="(check.detail !== null)" class="dt-detail">{{ check.detail }}</span></dd>
+                </div>
+            </template>
+            <template #actions="{row}">
+                <button v-if="(row.service !== null)" type="button" @click="$emit('select', row.service)">The service's page</button>
+                <button v-else type="button" @click="$emit('remote', row.remote)">The machine's page</button>
             </template>
         </data-table>
     </div>
 </article>
 `,
-    components: {'data-table': data_table, 'overview-tile': overview_tile, 'page-head': page_head, 'restart-window': restart_window, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'overview-tile': overview_tile, 'page-head': page_head, 'restart-window': restart_window, 'state-pill': state_pill},
     props: ['state'],
     emits: ['remote', 'security', 'select'],
     data: function () {
@@ -209,8 +207,10 @@ const health_pane = {
             const rank = {bad: 0, warn: 1, none: 2, ok: 3};
             return area.rows.map((v, i) => ({row: v, i})).sort((a, b) => ((rank[a.row.state] - rank[b.row.state]) || (a.i - b.i))).map(v => v.row);
         },
+        // A row's step in its page's address: the key without the kind it begins with, the table's
+        // own (machines/vps1, not machines/remote:vps1)
         row_key: function (row) {
-            return row.key;
+            return row.key.replace(/^[a-z]+:/, '');
         },
         // A row that is wrong, or to look at, has its edge
         row_class: function (row) {
@@ -230,14 +230,7 @@ const health_pane = {
             // One Logline, or none at all: nothing to count
             return ((area.rows.length === 0) || (area.key === 'logline')) ? null : counts;
         },
-        // Whether a row has checks its table card does not show, for its ⋯
-        row_opens: function (area) {
-            const self = this;
-            return function (row) {
-                return self.rest_of(area.key, row).length > 0;
-            };
-        },
-        // The checks of a row its table card does not show: they are said in its window
+        // The checks of a row its table card does not show: they are said on its page
         rest_of: function (key, row) {
             const shown = SHOWN[key];
             return (shown === undefined) ? [] : row.checks.filter(v => shown.includes(v.label) === false);
@@ -254,9 +247,8 @@ const health_pane = {
             if (key === 'logline') {
                 return '<path d="M4 6h16M4 12h10M4 18h13"/>';
             }
-            return '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/>';
+            return machine_icon_of(this.state, row.remote);
         },
-        // The line under a row's name: since when a machine is not linked, and nothing else
         // A problem's machine's restart, as its card says it, or null
         restart_line: function (item) {
             const found = (item.remote === null) ? undefined : (this.state.remotes || []).find(v => v.name === item.remote);
@@ -266,6 +258,7 @@ const health_pane = {
             const line = this.restart_line(item);
             return (line !== null) && line.underway;
         },
+        // The line under a row's name: since when a machine is not linked, and nothing else
         line_of: function (key, row) {
             if ((key !== 'machines') || (row.remote === null)) {
                 return '';
@@ -279,6 +272,11 @@ const health_pane = {
                 return `not linked since ${clock_of(found.left_at)}`;
             }
             return '';
+        },
+        // The line on its page: what stands behind its status as well
+        line_said: function (key, row) {
+            const status = row.checks.find(v => this.pill_of(v.label) && (v.detail !== null));
+            return [this.line_of(key, row), (status === undefined) ? '' : status.detail].filter(v => v !== '').join(' · ');
         },
         pill_of: function (label) {
             return PILLS.includes(label);
@@ -320,10 +318,6 @@ const health_pane = {
         },
         checks_in: function (row, label) {
             return row.checks.filter(v => v.label === label);
-        },
-        // A check has more to say when it has a detail: its row's bar says it
-        more: function (row, label) {
-            return this.checks_in(row, label).some(v => v.detail !== null);
         },
     },
 };
