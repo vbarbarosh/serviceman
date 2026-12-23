@@ -91,7 +91,7 @@ services:
   # authenticated all-in-one image. This edge agent tails our files and sends
   # standard OTLP logs to ClickStack's bundled collector.
   log-agent:
-    image: otel/opentelemetry-collector-contrib:0.153.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     restart: unless-stopped
     # Docker's container log directory is normally readable only by root.
     user: "0:0"
