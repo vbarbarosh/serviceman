@@ -14,11 +14,7 @@ import under_page from './under_page.js';
 const logline_pane = {
     template: `
 <article id="detail" class="logline">
-    <page-head category="logline">
-        <template #how>
-            <p>Where every line of every remote flows. Each remote sends its own lines straight to Logline and keeps them while it cannot; serviceman only says where Logline is and hands each remote its token.</p>
-        </template>
-    </page-head>
+    <page-head category="logline"/>
     <!-- How it stands, in one band: its pill, what that means, and the ways to it at the right end -->
     <div class="card ll-state">
         <span class="pill" :class="head.pill">{{ head.text }}</span>

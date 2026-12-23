@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="20" width="640" height="134" rx="8" fill="none" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="34" y="41" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">vps1</text>
+    <rect x="44" y="56" width="160" height="72" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="124" y="88" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">shop</text>
+    <text x="124" y="106" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">DATABASE_URL</text>
+    <rect x="294" y="56" width="160" height="72" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="374" y="88" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">postgresql-1</text>
+    <text x="374" y="106" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">a server in docker</text>
+    <rect x="516" y="56" width="120" height="72" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="576" y="88" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A volume</text>
+    <text x="576" y="106" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its data</text>
+    <path d="M204 92L287 92" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M294 92L286 96.5L286 87.5z" fill="var(--muted, #5f6773)"/>
+    <text x="249" y="82" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its own user</text>
+    <path d="M454 92L509 92" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M516 92L508 96.5L508 87.5z" fill="var(--muted, #5f6773)"/>
+    <text x="340" y="184" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">Nothing outside vps1 reaches it until you say so.</text>
+</svg>

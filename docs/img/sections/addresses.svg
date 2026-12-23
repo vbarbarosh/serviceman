@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 212" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="211" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="20" width="220" height="48" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="130" y="49" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">shop.example.com</text>
+    <rect x="312" y="20" width="140" height="48" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="382" y="49" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">shop</text>
+    <path d="M240 44L305 44" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M312 44L304 48.5L304 39.5z" fill="var(--muted, #5f6773)"/>
+    <text x="476" y="49" font-size="12.5" fill="var(--muted, #5f6773)">the exact name first</text>
+    <rect x="20" y="82" width="220" height="48" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="130" y="111" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">tools.example.com/pdf</text>
+    <rect x="312" y="82" width="140" height="48" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="382" y="111" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">pdf</text>
+    <path d="M240 106L305 106" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M312 106L304 110.5L304 101.5z" fill="var(--muted, #5f6773)"/>
+    <text x="476" y="111" font-size="12.5" fill="var(--muted, #5f6773)">the longest path next</text>
+    <rect x="20" y="144" width="220" height="48" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="130" y="173" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">*.example.com</text>
+    <rect x="312" y="144" width="140" height="48" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="382" y="173" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">site</text>
+    <path d="M240 168L305 168" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M312 168L304 172.5L304 163.5z" fill="var(--muted, #5f6773)"/>
+    <text x="476" y="173" font-size="12.5" fill="var(--muted, #5f6773)">the star last</text>
+</svg>

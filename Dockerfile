@@ -36,6 +36,9 @@ COPY src ./src
 COPY modules ./modules
 # Logline as serviceman puts it on the machine that runs it (Update Logline on its page)
 COPY logline ./logline
+# What the control page's Documentation shows; README.md lists it, the modules' own are above
+COPY README.md ./README.md
+COPY docs ./docs
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 # On the volume, not in the image: it holds tokens, .dockerignore keeps it out of the build, and
 # what the control page writes into it has to outlive a --rm container

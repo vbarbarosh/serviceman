@@ -412,6 +412,38 @@ img {
     max-width: 100%;
 }
 
+/* a picture drawn in the page: the colours it names are the control page's, here the site's */
+.picture {
+    --panel: var(--surface);
+    --panel-2: var(--surface-2);
+    --fg: var(--ink);
+    --line-strong: var(--muted);
+    --sel: var(--accent-soft);
+    --run: var(--ok);
+    --run-soft: var(--surface);
+    --run-edge: var(--ok);
+    --busy: var(--warn);
+    --busy-text: var(--warn);
+    --busy-soft: var(--surface);
+    --busy-edge: var(--warn);
+    --bad: #b3362a;
+    --bad-soft: var(--surface);
+    --bad-edge: #b3362a;
+    display: block;
+    overflow-x: auto;
+}
+
+:root[data-theme="dark"] .picture {
+    --bad: #f08a7e;
+    --bad-edge: #f08a7e;
+}
+
+.picture svg {
+    display: block;
+    width: 100%;
+    font-family: var(--sans);
+}
+
 .foot {
     margin-top: 48px;
     padding-top: 16px;
@@ -668,6 +700,10 @@ img {
         max-width: none;
     }
 
+    .picture svg {
+        width: 600px;
+    }
+
     .anchor {
         display: none;
     }
@@ -687,6 +723,7 @@ img {
 <h2>Docs</h2>
 <ul>
 <li><a href="overview.html">Overview</a></li>
+<li><a href="sections.html">Sections</a></li>
 <li><a href="philosophy.html">Philosophy</a></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>
@@ -820,6 +857,7 @@ bin/run</code></pre>
 <h2 id="docs">Docs</h2>
 <div class="cards">
 <a class="card" href="overview.html"><strong>Overview</strong><span>what serviceman is, what it serves, what it is not</span></a>
+<a class="card" href="sections.html"><strong>Sections</strong><span>what each section of the control page is, how it works and how to use it</span></a>
 <a class="card" href="philosophy.html"><strong>Philosophy</strong><span>nothing you could not do by hand, no magic, and the command on every part of the page</span></a>
 <a class="card" href="usecases.html"><strong>Use cases</strong><span>the situations it is used in, as configs you can copy</span></a>
 <a class="card" href="config.html"><strong>Config</strong><span>every field of serviceman.json, the three kinds of service, the policies</span></a>

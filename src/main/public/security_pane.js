@@ -37,9 +37,6 @@ const security_pane = {
             <span class="page-head-when" :title="checked_title"><span v-if="(looking > 0)" class="spin"/>{{ checked_text }}</span>
             <button type="button" :disabled="(asking || checking)" @click="check_again"><span v-if="(asking || checking)" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ ((asking || checking) ? 'Checking…' : 'Refresh') }}</button>
         </template>
-        <template #how>
-            <p>Each machine is looked over once an hour, when it connects and on Refresh: what the internet gets to, each port knocked from here; its firewall; whether ssh takes passwords; updates, and whether they install themselves; how long its release is supported; the critical CVEs that hit it, as Ubuntu's own list says them. A click on a row says what stands behind each check, and mends it there where the machine's root half can (ssh's passwords, automatic updates), or opens the tab that does.</p>
-        </template>
     </page-head>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
     <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines yet" empty="A machine is looked at once its agent dials in.">

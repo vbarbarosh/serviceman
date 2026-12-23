@@ -412,6 +412,38 @@ img {
     max-width: 100%;
 }
 
+/* a picture drawn in the page: the colours it names are the control page's, here the site's */
+.picture {
+    --panel: var(--surface);
+    --panel-2: var(--surface-2);
+    --fg: var(--ink);
+    --line-strong: var(--muted);
+    --sel: var(--accent-soft);
+    --run: var(--ok);
+    --run-soft: var(--surface);
+    --run-edge: var(--ok);
+    --busy: var(--warn);
+    --busy-text: var(--warn);
+    --busy-soft: var(--surface);
+    --busy-edge: var(--warn);
+    --bad: #b3362a;
+    --bad-soft: var(--surface);
+    --bad-edge: #b3362a;
+    display: block;
+    overflow-x: auto;
+}
+
+:root[data-theme="dark"] .picture {
+    --bad: #f08a7e;
+    --bad-edge: #f08a7e;
+}
+
+.picture svg {
+    display: block;
+    width: 100%;
+    font-family: var(--sans);
+}
+
 .foot {
     margin-top: 48px;
     padding-top: 16px;
@@ -668,6 +700,10 @@ img {
         max-width: none;
     }
 
+    .picture svg {
+        width: 600px;
+    }
+
     .anchor {
         display: none;
     }
@@ -687,6 +723,7 @@ img {
 <h2>Docs</h2>
 <ul>
 <li class="current"><a href="overview.html" aria-current="page">Overview</a><ul class="toc"><li><a href="#what-it-serves">What it serves</a></li><li><a href="#what-a-request-meets">What a request meets</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#policy">Policy</a></li><li><a href="#the-control-page">The control page</a></li><li><a href="#the-log">The log</a></li><li><a href="#what-it-is-not">What it is not</a></li><li><a href="#the-shape-of-the-code">The shape of the code</a></li></ul></li>
+<li><a href="sections.html">Sections</a></li>
 <li><a href="philosophy.html">Philosophy</a></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>
@@ -928,8 +965,13 @@ the same way. The crumbs and the browser&#39;s Back lead out again, to the list 
 its words typed, its chips, where it was scrolled. On a phone each row is a card. <strong>Addresses</strong> lists every name that reaches a service, with who opens it and
 whether it does.</li>
 <li><strong>The head</strong> — under the crumbs, every category&#39;s page opens with its icon, its name and
-count, one line of what it is, and its buttons on the right, the main one last. <strong>How it
-works</strong> opens the rest of what the page has to say, in a card under the head.</li>
+count, one line of what it is, and its buttons on the right, the main one last. The book after
+the name opens the page&#39;s topic in <strong>Documentation</strong>, and the browser&#39;s Back leads out of it.</li>
+<li><strong>Documentation</strong> — what each section is, how it works and how to use it: a topic for each,
+with a picture, the text of <a href="sections.html">Sections</a>; then every longer doc of this folder, to
+read on the page. The list stands on the left, the open one marked, and a topic&#39;s button opens
+its section. It is at <code>/docs</code>, a topic at <code>/docs/tokens</code> say, a longer doc at
+<code>/docs/reference/config</code>, and a part of either at its own <code>#…</code>.</li>
 <li><strong>The crumbs</strong> — on top of every page, where you are: <code>Home › Remotes › vps1 › Settings</code>. The
 first two are buttons, with no menu: the category opens its list, and <strong>Home</strong> the first page
 (its icon alone on a phone). Every other crumb goes back up to it; the address follows them,

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 236" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="235" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <text x="95" y="32" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">Addresses</text>
+    <text x="285" y="32" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">Services</text>
+    <text x="450" y="32" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">Remotes</text>
+    <text x="605" y="32" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">Logs</text>
+    <rect x="20" y="46" width="150" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">shop.example.com</text>
+    <rect x="20" y="98" width="150" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="122" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">blog.example.com</text>
+    <rect x="20" y="150" width="150" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="174" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">notes.localhost</text>
+    <rect x="230" y="46" width="110" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="285" y="70" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">shop</text>
+    <rect x="230" y="98" width="110" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="285" y="122" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">blog</text>
+    <rect x="230" y="150" width="110" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="285" y="174" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">notes</text>
+    <rect x="395" y="60" width="110" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="450" y="84" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">vps1</text>
+    <rect x="395" y="136" width="110" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="450" y="160" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">laptop</text>
+    <rect x="555" y="98" width="105" height="38" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="607.5" y="122" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Logline</text>
+    <path d="M170 65L230 65" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M170 117L230 117" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M170 169L230 169" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M340 65L395 79" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M340 117L395 79" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M340 117L395 155" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="M340 169L395 155" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M505 79L555 117" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M505 155L555 117" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M196 214L226 214" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <text x="236" y="218" font-size="12.5" fill="var(--muted, #5f6773)">runs there now</text>
+    <path d="M362 214L392 214" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="402" y="218" font-size="12.5" fill="var(--muted, #5f6773)">may run there</text>
+</svg>

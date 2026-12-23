@@ -1,8 +1,9 @@
+const doc_render = require('../helpers/doc_render');
 const fs = require('fs');
-const marked = require('marked');
+const github_url = require('../helpers/github_url');
 const path = require('path');
+const readme_list = require('../helpers/readme_list');
 
-const GITHUB_URL = 'https://github.com/vbarbarosh/serviceman';
 const GROUPS = ['Docs', 'Tutorials', 'Modules'];
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 
@@ -20,14 +21,17 @@ function build_pages()
     });
     const template = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8');
     const out = pages.map(function (page) {
-        const {html, title, lede, sections} = markdown_render(page, pages);
+        const {html, title, lede, parts} = doc_render(page.markdown, {
+            href_of: v => href_resolve(v, page, pages),
+            picture_of: v => picture_read(v, page),
+        });
         const text = template_fill(template, {
-            title: `${title} · serviceman`,
+            title: `${title || page.md} · serviceman`,
             description: lede,
             root: root_prefix(page.html_path),
-            nav: nav_html(groups, pages, page, sections),
+            nav: nav_html(groups, pages, page, parts),
             content: html,
-            source: `${GITHUB_URL}/blob/main/${page.md}`,
+            source: github_url(page.md),
             body_class: 'doc',
         });
         return {path: page.html_path, text};
@@ -39,32 +43,10 @@ function build_pages()
         root: '',
         nav: nav_html(groups, pages, null, []),
         content: template_fill(front, {docs: cards_html(groups[0], pages), tutorials: cards_html(groups[1], pages), modules: cards_html(groups[2], pages)}),
-        source: GITHUB_URL,
+        source: github_url(),
         body_class: 'front',
     })});
     out.push({path: '.nojekyll', text: ''});
-    return out;
-}
-
-// "- [Overview](docs/overview.md) — what serviceman is…" under "## <heading>", lines
-// indented below an item continuing its words
-function readme_list(readme, heading)
-{
-    const out = [];
-    const lines = readme.split('\n');
-    const start = lines.indexOf(`## ${heading}`);
-    if (start === -1) {
-        throw new Error(`README.md has no "## ${heading}"`);
-    }
-    for (let i = start + 1; (i < lines.length) && !lines[i].startsWith('## '); i++) {
-        const match = lines[i].match(/^- \[(.+?)\]\(([^)]+\.md)\)\s*[—-]\s*(.*)$/);
-        if (match) {
-            out.push({label: match[1], md: match[2], about: match[3]});
-        }
-        else if (out.length && /^\s+\S/.test(lines[i])) {
-            out[out.length - 1].about += ` ${lines[i].trim()}`;
-        }
-    }
     return out;
 }
 
@@ -78,49 +60,6 @@ function html_path_from_md(md)
         return `${path.posix.dirname(md)}.html`;
     }
     return md.replace(/\.md$/, '.html');
-}
-
-function markdown_render(page, pages)
-{
-    let title = null;
-    let lede = '';
-    const sections = [];
-    const slugs = new Map();
-    const renderer = {
-        heading({tokens, depth}) {
-            const inner = this.parser.parseInline(tokens);
-            const slug = slug_unique(slugs, slug_from_text(html_text(inner)));
-            if ((depth === 1) && (title === null)) {
-                title = html_text(inner);
-            }
-            if (depth === 2) {
-                sections.push({slug, html: inner});
-            }
-            return `<h${depth} id="${slug}"><a class="anchor" href="#${slug}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>\n`;
-        },
-        paragraph({tokens}) {
-            const inner = this.parser.parseInline(tokens);
-            if (!lede) {
-                lede = html_text(inner).replace(/\s+/g, ' ').trim();
-            }
-            return `<p>${inner}</p>\n`;
-        },
-        link({href, title: link_title, tokens}) {
-            const inner = this.parser.parseInline(tokens);
-            const title_attr = link_title ? ` title="${html_escape(link_title)}"` : '';
-            return `<a href="${html_escape(href_resolve(href, page, pages))}"${title_attr}>${inner}</a>`;
-        },
-        image({href, title: image_title, text}) {
-            const title_attr = image_title ? ` title="${html_escape(image_title)}"` : '';
-            return `<img src="${html_escape(href_resolve(href, page, pages))}" alt="${html_escape(text)}"${title_attr}>`;
-        },
-        table(token) {
-            return `<div class="table-wrap">${marked.Renderer.prototype.table.call(this, token)}</div>\n`;
-        },
-    };
-    const parser = new marked.Marked({gfm: true, renderer});
-    const html = parser.parse(page.markdown);
-    return {html, title: title || page.md, lede, sections};
 }
 
 // A link of a doc, as the site needs it: a page of the site becomes its .html beside this
@@ -149,10 +88,19 @@ function href_resolve(href, page, pages)
         throw new Error(`${page.md}: the link ${href} names ${repo_path}, which is not there`);
     }
     const kind = fs.statSync(full).isDirectory() ? 'tree' : 'blob';
-    return `${GITHUB_URL}/${kind}/main/${repo_path.replace(/\/$/, '')}${suffix}`;
+    return `${github_url(repo_path, kind)}${suffix}`;
 }
 
-function nav_html(groups, pages, current, sections)
+// An .svg of the docs is drawn right in the page, so that it is dark on a dark one
+function picture_read(href, page)
+{
+    if (href.endsWith('.svg') === false) {
+        return null;
+    }
+    return fs.readFileSync(path.join(ROOT_DIR, path.dirname(page.md), href), 'utf8');
+}
+
+function nav_html(groups, pages, current, parts)
 {
     const from = current ? current.html_path : 'index.html';
     return groups.map(function (group, index) {
@@ -162,7 +110,7 @@ function nav_html(groups, pages, current, sections)
             if (page !== current) {
                 return `<li><a href="${href}">${html_escape(item.label)}</a></li>`;
             }
-            const toc = sections.map(v => `<li><a href="#${v.slug}">${v.html}</a></li>`).join('');
+            const toc = parts.map(v => `<li><a href="#${v.slug}">${v.html}</a></li>`).join('');
             return `<li class="current"><a href="${href}" aria-current="page">${html_escape(item.label)}</a>${toc ? `<ul class="toc">${toc}</ul>` : ''}</li>`;
         }).join('\n');
         return `<h2>${GROUPS[index]}</h2>\n<ul>\n${items}\n</ul>`;
@@ -191,24 +139,6 @@ function template_fill(template, values)
         }
         return values[key];
     });
-}
-
-// GitHub's anchors: lowercase, punctuation dropped, spaces to hyphens
-function slug_from_text(text)
-{
-    return text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
-}
-
-function slug_unique(slugs, slug)
-{
-    const n = slugs.get(slug) || 0;
-    slugs.set(slug, n + 1);
-    return (n === 0) ? slug : `${slug}-${n}`;
-}
-
-function html_text(html)
-{
-    return html.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/&amp;/g, '&');
 }
 
 function html_escape(text)

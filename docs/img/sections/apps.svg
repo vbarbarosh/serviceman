@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="24" width="170" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="105" y="50" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A page</text>
+    <text x="105" y="68" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">.zip, folder or .html</text>
+    <rect x="20" y="124" width="170" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="105" y="150" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A .php file</text>
+    <text x="105" y="168" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">adminer.php, say</text>
+    <rect x="262" y="24" width="160" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="342" y="50" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
+    <text x="342" y="68" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">serves its files</text>
+    <rect x="262" y="124" width="160" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="342" y="150" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A machine</text>
+    <text x="342" y="168" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">runs it in PHP</text>
+    <rect x="494" y="64" width="166" height="80" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="577" y="91" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">An address</text>
+    <text x="577" y="109" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">notes.localhost</text>
+    <text x="577" y="127" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">at once</text>
+    <path d="M190 54L255 54" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M262 54L254 58.5L254 49.5z" fill="var(--muted, #5f6773)"/>
+    <text x="226" y="46" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dropped</text>
+    <path d="M190 154L255 154" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M262 154L254 158.5L254 149.5z" fill="var(--muted, #5f6773)"/>
+    <text x="226" y="146" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dropped</text>
+    <path d="M422 54L458 54L458 92L487 92" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M494 92L486 96.5L486 87.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M422 154L458 154L458 116L487 116" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M494 116L486 120.5L486 111.5z" fill="var(--muted, #5f6773)"/>
+</svg>

@@ -26,9 +26,6 @@ const shared_folders_pane = {
         <template #acts>
             <button type="button" class="primary" :disabled="(home_ready === false)" :title="(home_ready ? '' : 'A shared folder needs its home first: set it up below')" @click="click_new_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared folder</button>
         </template>
-        <template #how>
-            <p>A folder that is the same on every machine that mounts it, each at a path of its own, read-write or read-only. The files are encrypted on each machine before they leave it; their names stay in Redis on the home.</p>
-        </template>
     </page-head>
     <!-- With no home yet, a band of its own over the empty list: what a home is, and the pick
          that sets one up -->

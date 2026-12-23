@@ -30,6 +30,8 @@ import crumbs_bar from './crumbs_bar.js';
 import data_table from './data_table.js';
 import database_browse from './database_browse.js';
 import databases_pane from './databases_pane.js';
+import docs_follow from './docs_follow.js';
+import docs_pane from './docs_pane.js';
 import file_manager from 'file_manager/file_manager.js';
 import find_palette from './find_palette.js';
 import fold_table from './fold_table.js';
@@ -148,6 +150,7 @@ const CATEGORY_SHOW = {
     'canvas': 'canvas_show',
     'map': 'map_show',
     'config': 'editor_show',
+    'docs': 'docs_show',
     'home': 'home_show',
 };
 
@@ -479,7 +482,7 @@ const service_logs = {
 const config_editor = {
     template: `
 <div id="editor">
-    <page-head category="config" more="Tokens show as dots; type over them to change one."/>
+    <page-head category="config" more="Tokens show as dots; type over them to change one." :doc_apart="changed"/>
     <section class="card editor-card">
         <div class="card-head">
             <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="CONFIG_ICON"/><code class="editor-path" :title="path"><bdi>{{ (path === '') ? 'serviceman.json' : path }}</bdi></code></h2>
@@ -2460,6 +2463,7 @@ const app = {
         <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
         <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @close="editor_open = false" @saved="poll"/>
         <home-pane v-else-if="home_open" :from="home_from" :state="state" :tallies="tallies" @create="create" @pick="category_show" @remote="remote_select_named" @remote_new="remote_new" @select="select_named"/>
+        <docs-pane v-else-if="docs_open" @pick="category_show"/>
         <shared-folders-pane v-else-if="shared_open" :state="state" @changed="shared_count_read" @remote="remote_select_named"/>
         <database-browse v-else-if="(databases_open && (database_place !== null) && (database_place.page === 'browse'))" :place="database_place" :state="state" @place="database_place = $event" @remote="remote_select_named"/>
         <databases-pane v-else-if="databases_open" :place="database_place" :state="state" @changed="databases_count_read" @select="select_named" @place="database_place = $event" @machine="machine_add" @remote="remote_select_named"/>
@@ -2493,7 +2497,7 @@ const app = {
     <find-palette v-if="find_open" :state="state" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
-    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'canvas-pane': canvas_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
+    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'canvas-pane': canvas_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
             state: null,
@@ -2569,6 +2573,7 @@ const app = {
             addresses_open: false,
             map_open: false,
             canvas_open: false,
+            docs_open: false,
             home_open: false,
             // The category Home was opened from, marked in its list of pages
             home_from: '',
@@ -2691,6 +2696,9 @@ const app = {
             if (this.home_open) {
                 return '/';
             }
+            if (this.docs_open) {
+                return '/docs';
+            }
             const only = (this.list_remote === null) ? '' : `?remote=${encodeURIComponent(this.list_remote)}`;
             if (this.volumes_open) {
                 return `/storage${only}`;
@@ -2789,6 +2797,9 @@ const app = {
             }
             if (this.home_open) {
                 return 'home';
+            }
+            if (this.docs_open) {
+                return 'docs';
             }
             if (this.volumes_open) {
                 return 'storage';
@@ -3168,6 +3179,10 @@ const app = {
             }
             if (route.kind === 'config') {
                 this.editor_open = true;
+                return;
+            }
+            if (route.kind === 'docs') {
+                this.docs_open = true;
                 return;
             }
             if (route.kind === 'storage') {
@@ -3610,6 +3625,7 @@ const app = {
             this.addresses_open = false;
             this.map_open = false;
             this.canvas_open = false;
+            this.docs_open = false;
             this.home_open = false;
             this.list_remote = null;
             page_under.back_to([]);
@@ -3644,6 +3660,10 @@ const app = {
         editor_show: function () {
             this.panes_close();
             this.editor_open = true;
+        },
+        docs_show: function () {
+            this.panes_close();
+            this.docs_open = true;
         },
         // The config with the cursor on one setting: '"apps"' for the apps domain
         editor_seek_show: function (seek) {
@@ -3948,6 +3968,8 @@ document.addEventListener('dragstart', function (event) {
 // The control the reader presses stays where it is, whatever its press changes around it
 press_keep(document);
 chips_follow(document);
+// A link to Documentation opens it in this page
+docs_follow(document);
 
 page.mount('#app');
 

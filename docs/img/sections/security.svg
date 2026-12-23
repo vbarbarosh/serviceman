@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="195" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="66" width="150" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="92" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
+    <text x="95" y="110" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">knocks from outside</text>
+    <rect x="250" y="38" width="180" height="116" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="340" y="74" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">vps1</text>
+    <text x="340" y="92" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent reads:</text>
+    <text x="340" y="110" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">firewall, ssh, updates,</text>
+    <text x="340" y="128" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its release, known holes</text>
+    <rect x="518" y="24" width="142" height="40" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
+    <text x="589" y="49" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">To mend</text>
+    <rect x="518" y="76" width="142" height="40" rx="6" fill="var(--busy-soft, #fbeed6)" stroke="var(--busy-edge, #e0b566)"/>
+    <text x="589" y="101" text-anchor="middle" font-weight="600" fill="var(--busy-text, #9a5b00)">To look at</text>
+    <rect x="518" y="128" width="142" height="40" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
+    <text x="589" y="153" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Fine</text>
+    <path d="M170 96L243 96" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M250 96L242 100.5L242 91.5z" fill="var(--muted, #5f6773)"/>
+    <text x="210" y="86" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">each port</text>
+    <path d="M430 96L474 96L474 44L511 44" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M518 44L510 48.5L510 39.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M430 96L474 96L474 96L511 96" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M518 96L510 100.5L510 91.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M430 96L474 96L474 148L511 148" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M518 148L510 152.5L510 143.5z" fill="var(--muted, #5f6773)"/>
+</svg>

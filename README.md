@@ -51,6 +51,7 @@ Also as a site: https://vbarbarosh.github.io/serviceman/, built from these files
 modules' by `bin/build-pages`.
 
 - [Overview](docs/overview.md) — what serviceman is, what it serves, what it is not
+- [Sections](docs/sections.md) — what each section of the control page is, how it works and how to use it
 - [Philosophy](docs/philosophy.md) — nothing you could not do by hand, no magic, and the command on every part of the page
 - [Use cases](docs/usecases.md) — the situations it is used in, as configs you can copy
 - [Config](docs/config.md) — every field of serviceman.json, the three kinds of service, the policies

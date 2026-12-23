@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="187" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="58" width="170" height="72" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="105" y="90" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">k6, on laptop</text>
+    <text x="105" y="108" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">20 users for 30 s</text>
+    <rect x="262" y="58" width="150" height="72" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="337" y="90" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">whoami</text>
+    <text x="337" y="108" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">woken first</text>
+    <rect x="490" y="24" width="170" height="56" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
+    <text x="575" y="48" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Passed</text>
+    <text x="575" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">95% under 500 ms</text>
+    <rect x="490" y="108" width="170" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
+    <text x="575" y="132" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">Failed</text>
+    <text x="575" y="150" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">slower, or with errors</text>
+    <path d="M190 94L255 94" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M262 94L254 98.5L254 89.5z" fill="var(--muted, #5f6773)"/>
+    <text x="226" y="86" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">asks</text>
+    <path d="M412 82L450 82L450 52L483 52" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M490 52L482 56.5L482 47.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M412 106L450 106L450 136L483 136" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M490 136L482 140.5L482 131.5z" fill="var(--muted, #5f6773)"/>
+</svg>

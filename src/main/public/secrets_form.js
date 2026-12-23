@@ -20,9 +20,6 @@ const secrets_form = {
         <template #acts>
             <button type="button" class="primary" @click="click_new_secret"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New secret</button>
         </template>
-        <template #how>
-            <p>Kept beside what serviceman writes about itself, readable by nobody else, and never in the config. A program asks for one by name — <code>secrets credentials</code> — and gets the one its own service holds. The library is written down once, to be copied into the services that need it; a service's own is made on its page, and private to it.</p>
-        </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
     <data-table :columns="columns" :rows="rows_shown" :rows_all="rows" :known="known" :row_key="row_key" :under="[]" :note="note" :note_bad="bad" framed :total="(global.length + services.length)" :foot="foot" :empty_icon="SECRETS_ICON" empty_title="No secrets yet" empty="A secret is written down once into the library and copied into the services given it; a service's own is made on its page.">

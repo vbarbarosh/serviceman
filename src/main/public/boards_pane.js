@@ -31,9 +31,6 @@ export default {
         <template #acts>
             <button type="button" class="primary" :disabled="busy" @click="board_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New board</button>
         </template>
-        <template #how>
-            <p>A page of apps you put together, published on a machine: there its agent answers it on 127.0.0.1 and nowhere else, at the board's name under .localhost, and each app on it at its own, straight to where the app runs. Drag an app from the palette onto a board's row; a click on the row opens the board's page, where its apps are moved and taken off, its machines picked and its name changed.</p>
-        </template>
     </page-head>
     <p v-if="(note !== '')" class="boards-note" :class="{bad: bad}" role="status">{{ note }}</p>
     <div class="boards-layout">

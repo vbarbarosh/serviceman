@@ -26,7 +26,18 @@ test('every category has its page head, by its own key', async function () {
     }
 });
 
-// The head ends the line with a full stop of its own, and How it works comes after it
+// How a section works and how to use it is said in Documentation, one press away: the book stands
+// beside every name, at the same place, and no page folds out words of its own under its head
+test('every section\'s head has the book that opens its topic, and nothing else explains it', async function () {
+    const page_head = (await import(path.join(PUBLIC, 'page_head.js'))).default;
+    assert.match(page_head.template, /<\/h1>\n {12}<doc-link v-if="\(category !== 'docs'\)" :topic="category" :apart="doc_apart"\/>\n {8}<\/div>/, 'right after the name');
+    assert.deepStrictEqual(Object.keys(page_head.components), ['doc-link']);
+    assert.doesNotMatch(page_text(), /<template #how>|how_label/, 'no text folds out on a page');
+    // Nothing else keeps what is typed in the config from a press that leads away
+    assert.match(page_text(), /<page-head category="config" [^\n]*:doc_apart="changed"/, 'the config\'s book takes a tab of its own while there are edits');
+});
+
+// The head ends the line with a full stop of its own
 test('a category\'s line is one sentence with no full stop of its own', async function () {
     const {default: categories, HOME} = await categories_of();
     for (const item of [...categories, HOME]) {

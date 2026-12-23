@@ -35,11 +35,13 @@ const control_token_status = require('../helpers/control_token_status');
 const crypto = require('crypto');
 const databases_read = require('../helpers/databases_read');
 const disks_serve = require('../../../../modules/disks/server/disks_serve');
+const doc_read = require('../helpers/doc_read');
 const docker_exec_connect = require('../helpers/docker_exec_connect');
 const docker_folder_override_refusal = require('../helpers/docker_folder_override_refusal');
 const docker_serve = require('../../../../modules/docker/server/docker_serve');
 const docker_shell = require('../helpers/docker_shell');
 const docker_shell_said = require('../helpers/docker_shell_said');
+const docs_list = require('../helpers/docs_list');
 const file_manager_serve = require('../../../../modules/file_manager/server/file_manager_serve');
 const file_manager_transfers_serve = require('../../../../modules/file_manager/server/file_manager_transfers_serve');
 const firewall_serve = require('../../../../modules/firewall/server/firewall_serve');
@@ -223,6 +225,7 @@ const RE_LINES_LABEL = /^([A-Za-z0-9_.-]{1,64}):(.*)$/s;
 const RE_LINES_AROUND = /^[0-9]{1,15}$/;
 // More labels than a line has are not asked of Logline
 const LINES_LABELS_MAX = 16;
+const RE_DOC = /^\/api\/v1\/docs\/(.+)$/;
 const RE_CANVAS_MACHINE = /^\/api\/v1\/canvas\/machines\/([^/]+)$/;
 const RE_LOAD_TEST = /^\/api\/v1\/load-tests\/([^/]+)$/;
 const RE_LOAD_TEST_DO = /^\/api\/v1\/load-tests\/([^/]+)\/(run|stop)$/;
@@ -242,7 +245,7 @@ const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fre
 // The addresses the control page has, besides the front: a pane with a word of its own, and a
 // page per service and per machine with its tabs. Anything else is a mistyped address, and gets
 // a 404 rather than the front page — which opens whatever it opens first, and looks like an answer.
-const PAGE_PANES = ['canvas', 'categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
+const PAGE_PANES = ['canvas', 'categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
 const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'shell'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
 // What opens under a page's list, in the address after the page's own, * being a thing of the
@@ -254,6 +257,7 @@ const PANE_UNDER = {
     apps: ['*', '*/data', 'new/file-browser', 'new/php', 'new/socket'],
     authwall: ['new'],
     boards: ['*'],
+    docs: ['*', '*/*'],
     forwards: ['*'],
     health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'restart/*', 'services/*'],
     'load-tests': ['*', '*/*'],
@@ -431,6 +435,15 @@ async function control_answer(app, req, res)
     }
     if ((url.pathname === '/api/v1/modules') && (req.method === 'GET')) {
         modules_send(res);
+        return;
+    }
+    if ((url.pathname === '/api/v1/docs') && (req.method === 'GET')) {
+        send_json(res, 200, {groups: await docs_list()});
+        return;
+    }
+    const doc_asked = RE_DOC.exec(url.pathname);
+    if ((doc_asked !== null) && (req.method === 'GET')) {
+        await doc_send(res, route_param(doc_asked[1]));
         return;
     }
     if ((url.pathname === '/api/v1/streams') && (req.method === 'GET')) {
@@ -1037,6 +1050,18 @@ async function handle_agent_update(app, res, name)
 function modules_send(res)
 {
     send_json(res, 200, {modules: module_mount_of.MODULE_MOUNTS.map(v => Object.assign({base: v.base}, v.manifest))});
+}
+
+// GET /api/v1/docs/<at>
+// One doc of the page's Documentation, drawn: the topic of a section or a doc README.md lists
+async function doc_send(res, at)
+{
+    const doc = await doc_read(at);
+    if (doc === null) {
+        send_json(res, 404, {error: `no doc is at ${at}`});
+        return;
+    }
+    send_json(res, 200, doc);
 }
 
 // GET /api/v1/streams (query: base)

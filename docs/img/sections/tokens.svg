@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="187" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="64" width="150" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="90" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A coding agent</text>
+    <text x="95" y="108" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">with its token</text>
+    <rect x="248" y="42" width="170" height="104" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="333" y="81" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
+    <text x="333" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its machines?</text>
+    <text x="333" y="117" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its rights?</text>
+    <rect x="510" y="24" width="150" height="56" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
+    <text x="585" y="48" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Done</text>
+    <text x="585" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on that machine</text>
+    <rect x="510" y="108" width="150" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
+    <text x="585" y="132" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">Refused</text>
+    <text x="585" y="150" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nothing is touched</text>
+    <path d="M170 94L241 94" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M248 94L240 98.5L240 89.5z" fill="var(--muted, #5f6773)"/>
+    <text x="209" y="86" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">asks</text>
+    <path d="M418 78L464 78L464 52L503 52" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M510 52L502 56.5L502 47.5z" fill="var(--muted, #5f6773)"/>
+    <text x="441" y="70" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">both</text>
+    <path d="M418 112L464 112L464 136L503 136" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M510 136L502 140.5L502 131.5z" fill="var(--muted, #5f6773)"/>
+    <text x="441" y="129" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">else</text>
+</svg>

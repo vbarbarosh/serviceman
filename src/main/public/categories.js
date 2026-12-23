@@ -1,6 +1,7 @@
 // Every kind of thing the page shows, a page each, in the groups Home lists them in. `menu` is a
 // place in the first crumb's menu, the seven it lists in that order. `icon` is the inside of a
-// 24x24 stroked svg.
+// 24x24 stroked svg. Each but Documentation itself has its topic there, at /docs/<key>, which the
+// book in its head opens (doc_link): `## <name>` in docs/sections.md.
 const CATEGORIES = [
     {key: 'services', name: 'Services', group: 'What runs', menu: 1, says: 'What serviceman runs, where it runs and how it stands', icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
     {key: 'apps', name: 'Apps', group: 'What runs', menu: 0, says: 'Every service as a card that opens it; drop a page or a folder to make one', icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'},
@@ -24,6 +25,7 @@ const CATEGORIES = [
     {key: 'canvas', name: 'Canvas', group: 'How it stands', menu: 0, says: 'Every machine drawn as what it is, with one light: how it stands', icon: '<rect x="3" y="4" width="11" height="8" rx="1.5"/><path d="M7 12v3M5 15h5"/><rect x="16" y="6" width="5" height="12" rx="1.2"/><circle cx="18.5" cy="9" r="0.8" fill="currentColor"/>'},
     {key: 'map', name: 'Map', group: 'How it stands', menu: 0, says: 'From what a visitor types to what answers it, and where that runs', icon: '<circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6.5c5 .5 5 4.5 9.6 5.2M7.2 17.5c5-.5 5-4.5 9.6-5.2"/>'},
     {key: 'config', name: 'Config', group: 'serviceman itself', menu: 0, says: 'serviceman.json as it is, to read and to change by hand', icon: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/>'},
+    {key: 'docs', name: 'Documentation', group: 'serviceman itself', menu: 0, says: 'What each section is, how it works and how to use it', icon: '<path d="M12 7C10 5.3 7.3 4.5 3 4.5V18c4.3 0 7 .8 9 2.5 2-1.7 4.7-2.5 9-2.5V4.5c-4.3 0-7 .8-9 2.5z"/><path d="M12 7v13.5"/>'},
 ];
 
 // Home itself: the first page, and the first crumb of every other one

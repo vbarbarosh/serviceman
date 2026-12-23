@@ -4,7 +4,8 @@ data
 serviceman.json
 tests
 demos
-docs
+docs/**/*.html
+docs/**/*.png
 *.log
 *.png
 *.zip

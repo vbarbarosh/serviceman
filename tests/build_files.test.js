@@ -1,4 +1,5 @@
 const assert = require('assert');
+const docs_list = require('../src/main/src/helpers/docs_list');
 const fs = require('fs');
 const module_builtin = require('module');
 const path = require('path');
@@ -41,7 +42,7 @@ test('bin/run hands the two secrets to docker by name, not on its command line',
 // requires that is in none of them ends the container at its first line, or the build at its
 // bundler: the Terminal module came to require a helper of src/helpers that web-terminal's
 // image was not given, and the agent a file of the File Manager module that the agent's was not.
-test('every image is given each file its program requires, and web-terminal\'s each package', function () {
+test('every image is given each file its program requires, and each package', function () {
     const images = [
         {image: 'Dockerfile', entry: 'src/main/index.js', base: ''},
         {image: 'Dockerfile.agent', entry: 'src/agent/index.js', base: ''},
@@ -55,12 +56,26 @@ test('every image is given each file its program requires, and web-terminal\'s e
         const files = [...required.files].map(v => path.relative(path.join(ROOT, item.base), v));
         assert.ok(files.length > 10, `${item.image}: the walk follows the program's requires`);
         assert.deepStrictEqual(files.filter(v => copied.some(vv => (v === vv) || v.startsWith(`${vv}/`)) === false), [], item.image);
-        // web-terminal's image installs with --omit=dev: what its program requires is a
-        // dependency proper
-        if (item.image === 'src/web-terminal/Dockerfile') {
-            const installed = Object.keys(JSON.parse(read('package.json')).dependencies);
-            assert.deepStrictEqual([...required.packages].filter(v => installed.includes(v) === false), []);
-        }
+        // Every image installs with --omit=dev: what its program requires is a dependency proper
+        const installed = Object.keys(JSON.parse(read(path.join(item.base, 'package.json'))).dependencies);
+        assert.match(read(item.image), /^RUN npm (ci|install) --omit=dev/m, item.image);
+        assert.deepStrictEqual([...required.packages].filter(v => installed.includes(v) === false), [], item.image);
+    }
+});
+
+// The page's Documentation is drawn from the files as they are: one left out of the image is a
+// book that opens nothing, on the image alone
+test('the image is given every doc its page shows, and the pictures in them', async function () {
+    const copied = [...read('Dockerfile').matchAll(/^COPY (?!--from)(.+) \S+$/gm)].flatMap(v => v[1].split(/\s+/));
+    const ignored = read('.dockerignore').split('\n').filter(v => (v !== ''));
+    const docs = (await docs_list()).flatMap(v => v.docs).map(v => v.md).concat('README.md', docs_list.SECTIONS_MD);
+    const pictures = docs.flatMap(v => [...read(v).matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map(vv => path.posix.join(path.posix.dirname(v), vv[1])));
+    assert.ok((docs.length > 20) && (pictures.length > 20), `${docs.length} docs, ${pictures.length} pictures`);
+    for (const file of docs.concat(pictures)) {
+        assert.ok(copied.some(v => (file === v) || file.startsWith(`${v}/`)), `${file} is in no COPY`);
+        // A pattern of .dockerignore leaves out what it names and all under it
+        const steps = file.split('/').map((v, i, all) => all.slice(0, i + 1).join('/'));
+        assert.deepStrictEqual(ignored.filter(v => steps.some(vv => path.matchesGlob(vv, v))), [], file);
     }
 });
 
@@ -85,7 +100,8 @@ function requires_walk(file, required)
     if (file.endsWith('.js') === false) {
         return;
     }
-    for (const found of fs.readFileSync(file, 'utf8').matchAll(/require\('([^']+)'\)/g)) {
+    // With a ${…} in it, it is a line the program writes into a bundle
+    for (const found of fs.readFileSync(file, 'utf8').matchAll(/require\('([^'$]+)'\)/g)) {
         const name = found[1];
         if (name.startsWith('.')) {
             requires_walk(require.resolve(path.resolve(path.dirname(file), name)), required);

@@ -76,9 +76,6 @@ const apps_pane = {
             <button type="button" :aria-expanded="String(every_open)" title="The page of every app, the wall in front of them, their ports on the tailnet" @click="every_open = !every_open"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/></svg>Settings</button>
             <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New service</button>
         </template>
-        <template #how>
-            <p>Every service, a card each that opens it: a page serviceman serves, an app folder, a program on a socket file, a docker image, a program, something already running. A page goes in here: drop its zip, its folder or one .html page, and it answers at an address of its own at once; one .php file runs on a machine you pick. An app folder is made with + New service; dropped on the card of a page or an app folder, a zip or a folder is its new version.</p>
-        </template>
     </page-head>
     <https-off-note v-if="https_off_shown" :https_off="https_off"/>
     <section v-if="every_open" class="card apps-every">

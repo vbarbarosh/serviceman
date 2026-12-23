@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 192" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="191" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="28" width="170" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="105" y="52" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Every form here</text>
+    <text x="105" y="70" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">New service, Settings…</text>
+    <rect x="20" y="108" width="170" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="105" y="132" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">This editor</text>
+    <text x="105" y="150" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">the file by hand</text>
+    <rect x="262" y="62" width="160" height="68" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="342" y="92" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" fill="var(--fg, #1b1d21)">serviceman.json</text>
+    <text x="342" y="110" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">the one file</text>
+    <rect x="500" y="56" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="580" y="83" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Applied at once</text>
+    <text x="580" y="101" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">what did not change</text>
+    <text x="580" y="119" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">goes on running</text>
+    <path d="M190 56L226 56L226 86L255 86" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M262 86L254 90.5L254 81.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M190 136L226 136L226 106L255 106" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M262 106L254 110.5L254 101.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M422 96L493 96" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M500 96L492 100.5L492 91.5z" fill="var(--muted, #5f6773)"/>
+    <text x="461" y="88" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">checked</text>
+</svg>

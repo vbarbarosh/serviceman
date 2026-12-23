@@ -412,6 +412,38 @@ img {
     max-width: 100%;
 }
 
+/* a picture drawn in the page: the colours it names are the control page's, here the site's */
+.picture {
+    --panel: var(--surface);
+    --panel-2: var(--surface-2);
+    --fg: var(--ink);
+    --line-strong: var(--muted);
+    --sel: var(--accent-soft);
+    --run: var(--ok);
+    --run-soft: var(--surface);
+    --run-edge: var(--ok);
+    --busy: var(--warn);
+    --busy-text: var(--warn);
+    --busy-soft: var(--surface);
+    --busy-edge: var(--warn);
+    --bad: #b3362a;
+    --bad-soft: var(--surface);
+    --bad-edge: #b3362a;
+    display: block;
+    overflow-x: auto;
+}
+
+:root[data-theme="dark"] .picture {
+    --bad: #f08a7e;
+    --bad-edge: #f08a7e;
+}
+
+.picture svg {
+    display: block;
+    width: 100%;
+    font-family: var(--sans);
+}
+
 .foot {
     margin-top: 48px;
     padding-top: 16px;
@@ -666,6 +698,10 @@ img {
     .flow svg {
         width: 640px;
         max-width: none;
+    }
+
+    .picture svg {
+        width: 600px;
     }
 
     .anchor {

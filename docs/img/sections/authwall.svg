@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="249" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="97" width="122" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="81" y="121" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A visitor</text>
+    <text x="81" y="139" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">asks for notes</text>
+    <rect x="212" y="97" width="136" height="56" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="280" y="121" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">The door</text>
+    <text x="280" y="139" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">waits for a word</text>
+    <rect x="212" y="16" width="136" height="46" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="280" y="35" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">authwall</text>
+    <text x="280" y="53" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">knows its users</text>
+    <rect x="432" y="16" width="228" height="56" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
+    <text x="546" y="40" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Yes</text>
+    <text x="546" y="58" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on to notes, with who it is</text>
+    <rect x="432" y="97" width="228" height="56" rx="6" fill="var(--busy-soft, #fbeed6)" stroke="var(--busy-edge, #e0b566)"/>
+    <text x="546" y="121" text-anchor="middle" font-weight="600" fill="var(--busy-text, #9a5b00)">No</text>
+    <text x="546" y="139" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">to the sign-in page, then back</text>
+    <rect x="432" y="178" width="228" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
+    <text x="546" y="202" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">No answer</text>
+    <text x="546" y="220" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">502: nothing behind it is reached</text>
+    <path d="M142 125L205 125" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M212 125L204 129.5L204 120.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M280 90L280 69" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M280 62L284.5 70L275.5 70z" fill="var(--muted, #5f6773)"/>
+    <path d="M280 97L275.5 89L284.5 89z" fill="var(--muted, #5f6773)"/>
+    <text x="292" y="84" font-size="12.5" fill="var(--muted, #5f6773)">may they?</text>
+    <path d="M348 125L425 125" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M432 125L424 129.5L424 120.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M390 125L390 44L425 44" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M432 44L424 48.5L424 39.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M390 125L390 206L425 206" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M432 206L424 210.5L424 201.5z" fill="var(--muted, #5f6773)"/>
+</svg>

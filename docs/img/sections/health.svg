@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="222" y="70" width="166" height="66" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="305" y="99" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman looks</text>
+    <text x="305" y="117" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">every minute</text>
+    <rect x="20" y="20" width="120" height="34" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="80" y="42" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Machines</text>
+    <path d="M222 103L181 103L181 37L147 37" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M140 37L148 32.5L148 41.5z" fill="var(--muted, #5f6773)"/>
+    <rect x="20" y="64" width="120" height="34" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="80" y="86" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Services</text>
+    <path d="M222 103L181 103L181 81L147 81" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M140 81L148 76.5L148 85.5z" fill="var(--muted, #5f6773)"/>
+    <rect x="20" y="108" width="120" height="34" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="80" y="130" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Logs</text>
+    <path d="M222 103L181 103L181 125L147 125" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M140 125L148 120.5L148 129.5z" fill="var(--muted, #5f6773)"/>
+    <rect x="20" y="152" width="120" height="34" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="80" y="174" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Forwards</text>
+    <path d="M222 103L181 103L181 169L147 169" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M140 169L148 164.5L148 173.5z" fill="var(--muted, #5f6773)"/>
+    <rect x="452" y="28" width="208" height="56" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
+    <text x="556" y="52" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">All well</text>
+    <text x="556" y="70" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nothing to say</text>
+    <rect x="452" y="122" width="208" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
+    <text x="556" y="146" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">Wrong twice in a row</text>
+    <text x="556" y="164" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">a card, and a bar on top</text>
+    <path d="M388 92L420 92L420 56L445 56" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M452 56L444 60.5L444 51.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M388 114L420 114L420 150L445 150" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M452 150L444 154.5L444 145.5z" fill="var(--muted, #5f6773)"/>
+</svg>

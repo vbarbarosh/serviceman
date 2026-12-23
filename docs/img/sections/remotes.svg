@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="185" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="100" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">laptop</text>
+    <text x="100" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent</text>
+    <text x="100" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">opens no port</text>
+    <rect x="260" y="36" width="160" height="80" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="340" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
+    <text x="340" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">tells each of them</text>
+    <text x="340" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">what to run</text>
+    <rect x="500" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="580" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">vps1</text>
+    <text x="580" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent</text>
+    <text x="580" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">opens no port</text>
+    <path d="M180 76L253 76" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M260 76L252 80.5L252 71.5z" fill="var(--muted, #5f6773)"/>
+    <text x="220" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dials out</text>
+    <path d="M500 76L427 76" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M420 76L428 71.5L428 80.5z" fill="var(--muted, #5f6773)"/>
+    <text x="460" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dials out</text>
+    <text x="340" y="156" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">Orders, files and numbers ride that one link, both ways.</text>
+</svg>

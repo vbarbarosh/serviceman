@@ -22,9 +22,6 @@ const load_tests_pane = {
         <template #acts>
             <button type="button" class="primary" @click="click_new_test"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New test</button>
         </template>
-        <template #how>
-            <p>A test sends <a href="https://k6.io/" target="_blank" rel="noopener">k6</a> at a service: a number of users asking for one address for a while. k6 runs once, as the <code>grafana/k6</code> container on the remote you pick, and is removed afterwards. A sleeping service is woken first, so its start is not counted as a slow answer.</p>
-        </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
     <data-table :columns="test_columns" :rows="tests" row_key="name" :row_class="test_class" :under="[]" :note="note" :note_bad="bad" framed :foot="test_foot" :empty_icon="TESTS_ICON" empty_title="No load tests yet" empty="Send many users at a service for a while, and see how fast it answers and how often it fails.">

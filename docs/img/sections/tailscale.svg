@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="187" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="28" width="150" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="52" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Your phone</text>
+    <text x="95" y="70" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on the tailnet</text>
+    <rect x="20" y="104" width="150" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="95" y="128" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Your laptop</text>
+    <text x="95" y="146" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on the tailnet</text>
+    <rect x="232" y="50" width="216" height="88" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="340" y="81" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
+    <text x="340" y="99" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">serviceman.tail1234.ts.net</text>
+    <text x="340" y="117" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its name on the tailnet</text>
+    <rect x="520" y="28" width="140" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="590" y="52" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">notes</text>
+    <text x="590" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">port 3400</text>
+    <rect x="520" y="104" width="140" height="56" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="590" y="128" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">board</text>
+    <text x="590" y="146" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">port 3401</text>
+    <path d="M170 56L200 56L200 80L225 80" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M232 80L224 84.5L224 75.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M170 132L200 132L200 108L225 108" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M232 108L224 112.5L224 103.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M448 80L484 80L484 56L513 56" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M520 56L512 60.5L512 51.5z" fill="var(--muted, #5f6773)"/>
+    <path d="M448 108L484 108L484 132L513 132" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M520 132L512 136.5L512 127.5z" fill="var(--muted, #5f6773)"/>
+</svg>

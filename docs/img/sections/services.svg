@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 172" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="171" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="36" width="150" height="60" rx="6" fill="none" stroke="var(--line-strong, #b7bfc8)" stroke-dasharray="5 4"/>
+    <text x="95" y="62" text-anchor="middle" font-weight="600" fill="var(--muted, #5f6773)">Asleep</text>
+    <text x="95" y="80" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">no CPU, no memory</text>
+    <rect x="265" y="36" width="150" height="60" rx="6" fill="var(--busy-soft, #fbeed6)" stroke="var(--busy-edge, #e0b566)"/>
+    <text x="340" y="62" text-anchor="middle" font-weight="600" fill="var(--busy-text, #9a5b00)">Starting</text>
+    <text x="340" y="80" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">a page says so</text>
+    <rect x="510" y="36" width="150" height="60" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
+    <text x="585" y="62" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Running</text>
+    <text x="585" y="80" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">requests pass</text>
+    <path d="M170 66L258 66" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M265 66L257 70.5L257 61.5z" fill="var(--muted, #5f6773)"/>
+    <text x="217" y="58" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">first request</text>
+    <path d="M415 66L503 66" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M510 66L502 70.5L502 61.5z" fill="var(--muted, #5f6773)"/>
+    <text x="462" y="58" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">it answers</text>
+    <path d="M585 96L585 140L95 140L95 103" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M95 96L99.5 104L90.5 104z" fill="var(--muted, #5f6773)"/>
+    <text x="340" y="132" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nobody has asked for a while</text>
+</svg>

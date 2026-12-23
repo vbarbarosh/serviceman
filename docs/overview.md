@@ -151,8 +151,13 @@ service, its state, its addresses, its policy and its instances, and it does the
   its words typed, its chips, where it was scrolled. On a phone each row is a card. **Addresses** lists every name that reaches a service, with who opens it and
   whether it does.
 - **The head** — under the crumbs, every category's page opens with its icon, its name and
-  count, one line of what it is, and its buttons on the right, the main one last. **How it
-  works** opens the rest of what the page has to say, in a card under the head.
+  count, one line of what it is, and its buttons on the right, the main one last. The book after
+  the name opens the page's topic in **Documentation**, and the browser's Back leads out of it.
+- **Documentation** — what each section is, how it works and how to use it: a topic for each,
+  with a picture, the text of [Sections](sections.md); then every longer doc of this folder, to
+  read on the page. The list stands on the left, the open one marked, and a topic's button opens
+  its section. It is at `/docs`, a topic at `/docs/tokens` say, a longer doc at
+  `/docs/reference/config`, and a part of either at its own `#…`.
 - **The crumbs** — on top of every page, where you are: `Home › Remotes › vps1 › Settings`. The
   first two are buttons, with no menu: the category opens its list, and **Home** the first page
   (its icon alone on a phone). Every other crumb goes back up to it; the address follows them,

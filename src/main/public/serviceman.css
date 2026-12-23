@@ -4688,8 +4688,9 @@ article.list > p {
     padding: 18px;
 }
 
-/* A page's head: the category's icon in a tile, its name 26 px with a count chip, one line of
-   what the page is, the actions on the right, the primary last */
+/* A page's head: the category's icon in a tile, its name 26 px with a count chip and the book
+   that opens its topic in Documentation, one line of what the page is, the actions on the right,
+   the primary last */
 .page-head {
     display: flex;
     gap: 16px;
@@ -4697,14 +4698,8 @@ article.list > p {
     margin: 0 0 24px;
 }
 
-.page-how {
-    margin-bottom: 24px;
-}
-
 article.list > .page-head,
-article.list > .page-how,
-article.logline > .page-head,
-article.logline > .page-how {
+article.logline > .page-head {
     margin-bottom: 6px;
 }
 
@@ -4722,6 +4717,12 @@ article.logline > .page-how {
 
 .page-head-text {
     min-width: 0;
+}
+
+.page-head-name {
+    display: flex;
+    gap: 10px;
+    align-items: center;
 }
 
 .page-head h1 {
@@ -4810,17 +4811,30 @@ article.logline > .page-how {
     white-space: nowrap;
 }
 
-/* What How it works opens: the page's longer words, in a card under the head */
-.page-how-body {
-    color: var(--muted);
+/* The book: as tall as the count beside it, room around it for a finger */
+.doc-link {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 26px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--link);
+    transition: background .12s ease, border-color .12s ease;
 }
 
-.page-how-body > p:first-child {
-    margin-top: 0;
+.doc-link::after {
+    position: absolute;
+    inset: -8px -5px;
+    content: '';
 }
 
-.page-how-body > p:last-child {
-    margin-bottom: 0;
+.doc-link:hover {
+    border-color: var(--accent);
+    background: var(--hover);
 }
 
 @media (max-width: 600px) {
@@ -7100,6 +7114,320 @@ button.link.home-head {
     .home-cells {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Documentation: every doc on its shelf, a cell each, what it says under its name */
+.docs > .card {
+    overflow: hidden;
+}
+
+.docs-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    margin: 0 -1px -1px 0;
+}
+
+.docs-cell {
+    display: flex;
+    gap: 11px;
+    min-width: 0;
+    padding: 11px 14px 13px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.docs-cell:hover {
+    background: var(--hover);
+}
+
+.docs-cell > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--link);
+}
+
+.docs-cell-text {
+    display: grid;
+    gap: 2px;
+    align-content: start;
+    min-width: 0;
+    font-size: 14.5px;
+    line-height: 20px;
+}
+
+.docs-cell-says {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+/* One doc: every other one on its left, as Home lists the pages, and its parts on its right, both
+   in view while the text scrolls, each scrolling by itself where the window is lower than it is */
+.under-page:has(> .doc) {
+    container-type: size;
+}
+
+.doc {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 752px) minmax(0, 200px);
+    grid-template-rows: auto 1fr;
+    gap: 20px 24px;
+    align-items: start;
+}
+
+.doc-list,
+.doc-parts {
+    position: sticky;
+    top: 0;
+    max-height: 100cqh;
+    overflow-y: auto;
+}
+
+.doc-list {
+    grid-row: 1 / span 2;
+}
+
+.doc-list-name {
+    display: block;
+    padding: 4px 12px 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.doc-list .home-page {
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.doc > .page-head {
+    margin: 0;
+}
+
+.doc-card {
+    grid-row: 2;
+    grid-column: 2;
+    padding: 24px 28px 28px;
+}
+
+.doc-parts {
+    display: grid;
+    grid-row: 2;
+    grid-column: 3;
+    gap: 7px;
+    font-size: 13.5px;
+    line-height: 1.4;
+}
+
+.doc-parts > b {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.doc-parts > a {
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.doc-parts > a:hover {
+    color: var(--link);
+    text-decoration: underline;
+}
+
+/* The doc before, still there while the one asked for takes its time */
+.doc.old > :not(.doc-list) {
+    opacity: .5;
+    transition: opacity .15s ease .4s;
+}
+
+/* No room for the parts beside the text: they are a row over it, which scrolls sideways */
+@media (max-width: 1290px) {
+    .doc {
+        grid-template-columns: 236px minmax(0, 752px);
+        grid-template-rows: auto auto 1fr;
+    }
+
+    .doc-list {
+        grid-row: 1 / span 3;
+    }
+
+    .doc-card {
+        grid-row: 3;
+    }
+
+    .doc-parts {
+        position: static;
+        display: flex;
+        grid-column: 2;
+        gap: 18px;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+}
+
+/* Nor for the list: the crumb over the page leads to it */
+@media (max-width: 860px) {
+    .doc {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .doc-list,
+    .doc-parts > b {
+        display: none;
+    }
+
+    .doc-parts {
+        grid-column: 1;
+    }
+
+    .doc-card {
+        grid-column: 1;
+        padding: 18px 16px 20px;
+    }
+}
+
+/* A doc's text: a line of some ninety letters, each kind of block with its room under it, and
+   what is wider than the text, a table, a command, a picture on a phone, scrolling by itself */
+.doc-text {
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+}
+
+.doc-text > :first-child {
+    margin-top: 0;
+}
+
+.doc-text > :last-child {
+    margin-bottom: 0;
+}
+
+.doc-text p,
+.doc-text ul,
+.doc-text ol,
+.doc-text pre,
+.doc-text blockquote,
+.doc-text .table-wrap {
+    margin: 0 0 14px;
+}
+
+.doc-text ul,
+.doc-text ol {
+    padding-left: 24px;
+}
+
+.doc-text li + li {
+    margin-top: 5px;
+}
+
+.doc-text li > ul,
+.doc-text li > ol {
+    margin: 5px 0 0;
+}
+
+.doc-text h2,
+.doc-text h3,
+.doc-text h4 {
+    position: relative;
+    margin: 30px 0 10px;
+    line-height: 1.3;
+    scroll-margin-top: 20px;
+}
+
+.doc-text h2 {
+    font-size: 20px;
+}
+
+.doc-text h3 {
+    font-size: 17px;
+}
+
+.doc-text h4 {
+    font-size: 15px;
+}
+
+/* A heading's own address, beside it as the pointer comes */
+.doc-text .anchor {
+    position: absolute;
+    left: -18px;
+    color: var(--muted);
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0;
+}
+
+.doc-text :hover > .anchor {
+    opacity: 1;
+}
+
+.doc-text code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--hover);
+    font-size: .9em;
+}
+
+.doc-text pre {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 13px;
+    white-space: pre;
+}
+
+.doc-text pre > code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+}
+
+.doc-text blockquote {
+    padding-left: 14px;
+    border-left: 3px solid var(--line-strong);
+    color: var(--muted);
+}
+
+.doc-text .table-wrap {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow-x: auto;
+}
+
+.doc-text table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.doc-text th,
+.doc-text td {
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.doc-text th {
+    border-top: 0;
+    background: var(--panel-2);
+    white-space: nowrap;
+}
+
+/* A picture is drawn in the page's own colours; its words stay as large as the text's */
+.doc-text .picture {
+    display: block;
+    overflow-x: auto;
+}
+
+.doc-text .picture > svg {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
 }
 
 .list-acts {
@@ -9446,18 +9774,6 @@ button.st-pill.problem-where {
 
 .health-check .bad {
     color: var(--bad);
-}
-
-/* Doors: How doors work folded under the names */
-.doors-how-body {
-    padding: 0 18px 16px;
-}
-
-@media (max-width: 600px) {
-    .doors-how > summary .muted {
-        margin-left: 0;
-        flex-basis: 100%;
-    }
 }
 
 /* Security, as drawn: a pill in every cell */

@@ -25,9 +25,6 @@ const authwall_pane = {
     template: `
 <article id="detail" class="list authwall">
     <page-head category="authwall">
-        <template #how>
-            <p>How visitors sign in. An app behind a wall (its Settings, on Apps) asks it at every address it has; a door asks the wall <code>/auth/sidecar</code> before anything behind a name is touched: a yes carries the request on with <code>X-Auth-User</code>, a no sends the visitor to <code>/auth/sign-in</code>, and a wall that cannot be asked lets nothing through. Each team may have a wall of its own, with its own users. Who may pass is the wall's own business; serviceman writes nothing into it.</p>
-        </template>
         <template v-if="(walls.length > 0)" #acts>
             <button type="button" class="primary" @click="click_new_wall"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New wall</button>
         </template>

@@ -984,7 +984,7 @@ is keeping busy.
 peers on its tailnet addresses, port `7303` (`--peer-port`, `SERVICEMAN_PEER_PORT`; `0` turns it
 off), and answers only a caller holding the token serviceman gave it, and only for the services
 that run on it. The **Doors** page says, for each machine, whether it routes by itself and holds
-the latest table, under **How doors work** at its foot.
+the latest table, under **Each machine's door** at its foot.
 
 **A board's port is a door of its own,** on `127.0.0.1` alone, at each board published on the
 machine ([App boards](config.md#app-boards)): it routes by the same table, the board's names in

@@ -23,10 +23,10 @@ function door_rule_state(rule, remote, names)
     }
     const door = door_of(remote);
     if (door === null) {
-        return {tone: 'busy', text: 'no door yet', hint: 'Its agent has no door: How doors work, on Doors, says how to ask for one'};
+        return {tone: 'busy', text: 'no door yet', hint: 'Its agent has no door: Doors, in Documentation, says how to open one'};
     }
     if (door.mode === '0600') {
-        return {tone: 'busy', text: 'door not open', hint: 'Its door is for the agent\'s own user alone (0600), so its web server cannot reach it: How doors work, on Doors, says how to open it'};
+        return {tone: 'busy', text: 'door not open', hint: 'Its door is for the agent\'s own user alone (0600), so its web server cannot reach it: Doors, in Documentation, says how to open it'};
     }
     const routes = door_routes_said(remote);
     if (routes.tone === 'bad') {

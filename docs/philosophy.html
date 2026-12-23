@@ -412,6 +412,38 @@ img {
     max-width: 100%;
 }
 
+/* a picture drawn in the page: the colours it names are the control page's, here the site's */
+.picture {
+    --panel: var(--surface);
+    --panel-2: var(--surface-2);
+    --fg: var(--ink);
+    --line-strong: var(--muted);
+    --sel: var(--accent-soft);
+    --run: var(--ok);
+    --run-soft: var(--surface);
+    --run-edge: var(--ok);
+    --busy: var(--warn);
+    --busy-text: var(--warn);
+    --busy-soft: var(--surface);
+    --busy-edge: var(--warn);
+    --bad: #b3362a;
+    --bad-soft: var(--surface);
+    --bad-edge: #b3362a;
+    display: block;
+    overflow-x: auto;
+}
+
+:root[data-theme="dark"] .picture {
+    --bad: #f08a7e;
+    --bad-edge: #f08a7e;
+}
+
+.picture svg {
+    display: block;
+    width: 100%;
+    font-family: var(--sans);
+}
+
 .foot {
     margin-top: 48px;
     padding-top: 16px;
@@ -668,6 +700,10 @@ img {
         max-width: none;
     }
 
+    .picture svg {
+        width: 600px;
+    }
+
     .anchor {
         display: none;
     }
@@ -687,6 +723,7 @@ img {
 <h2>Docs</h2>
 <ul>
 <li><a href="overview.html">Overview</a></li>
+<li><a href="sections.html">Sections</a></li>
 <li class="current"><a href="philosophy.html" aria-current="page">Philosophy</a><ul class="toc"><li><a href="#nothing-you-could-not-do-by-hand">Nothing you could not do by hand</a></li><li><a href="#no-magic">No magic</a></li><li><a href="#serviceman-sets-the-machines-up-they-carry-the-traffic">serviceman sets the machines up; they carry the traffic</a></li><li><a href="#the-page-shows-the-command">The page shows the command</a></li></ul></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>

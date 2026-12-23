@@ -27,12 +27,9 @@ const DOOR_ICON = '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d=
 const networking_pane = {
     template: `
 <article id="detail" class="list doors">
-    <page-head category="doors" :count="rules.length" how_label="How doors work">
+    <page-head category="doors" :count="rules.length">
         <template #acts>
             <button type="button" class="primary" @click="click_new_door_name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New door name</button>
-        </template>
-        <template #how>
-            <p>Whatever connects to <code>http.sock</code> beside a machine's agent is answered by that agent: it asks the wall in front of the name, and only on a yes carries the request to the service — on its own machine, or through the agent of the machine the service runs on, over the tailnet. serviceman writes each machine the table it routes by and is in none of it: with serviceman down, the doors go on answering. Only what a table cannot route — a service serviceman answers itself — still goes through serviceman.</p>
         </template>
     </page-head>
     <!-- The names the doors answer, what needs you first -->
@@ -68,29 +65,17 @@ const networking_pane = {
     <under-page :at="['new']" name="New door name">
         <door-form :state="state" @cancel="leave" @saved="made"/>
     </under-page>
-    <!-- How doors work, folded: what a name and a wall are, the socket and its mode, and each
-         machine's door -->
-    <details class="card doors-how">
-        <summary><svg class="fold-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>How doors work</b><span class="muted">a machine's web server, the socket, its mode</span></summary>
-        <div class="doors-how-body">
-            <p class="muted">A name, and the service that takes it. The service keeps its own address as well — this is a name it also answers to, on that machine's front. <code>*.example.com</code> stands for every name under it, and answered by <code>*</code> each of those names is answered by the app whose own address it is: one rule for every app under a domain. A machine with no rule serves nothing, and the control page is not reachable through a door at all.</p>
-            <p class="muted"><b>In front</b> is a service asked before anything else is touched — an authwall. The door asks it <code>/auth/sidecar</code>, carries its <code>X-Auth-User</code> to the service on a yes, and on a no sends the visitor to <code>/auth/sign-in</code> on the name they asked for; a wall that cannot be asked lets nothing through. One wall stands in front of as many names as point at it, and serviceman writes nothing into it: whose email may pass is the wall's own business.</p>
-            <p class="muted">A machine has no door until one is asked for. The mode is the asking, and it is also the whole of who may knock: <code>0660</code> and a group lets that machine's web server in, <code>0600</code> nobody but the user the agent runs as. Add the line to the agent's <code>env</code> and start it again:</p>
-            <pre class="tail">SERVICEMAN_HTTP_SOCKET_MODE=0660
-
-bin/restart</pre>
-            <data-table :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No machines yet. A door is a machine's own — add a remote first.">
-                <template #cell="{row, column}">
-                    <span v-if="(column.key === 'name')" class="dt-state"><span class="dot" :class="((row.phase === 'online') ? 'running' : '')"/><span class="name">{{ row.title || row.name }}</span></span>
-                    <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_said(row) }}</span>
-                    <span v-else-if="(column.key === 'routes')" :class="door_routes_said(row).tone" :title="door_routes_said(row).hint">{{ door_routes_said(row).text }}</span>
-                    <span v-else-if="(column.key === 'streams')" class="muted">{{ streams_text(row) }}</span>
-                    <code v-else-if="(column.key === 'path')" class="muted">{{ door_path(row) }}</code>
-                </template>
-            </data-table>
-            <p class="muted">Then point that machine's web server at the file, keeping the <code>Host</code> header as it came — the door answers by that name and nothing else.</p>
-        </div>
-    </details>
+    <!-- Whether each machine has a door at all, and whether it holds the latest table -->
+    <data-table framed title="Each machine's door" :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No machines yet. A door is a machine's own — add a remote first.">
+        <template #head_acts><a href="/docs/doors#open-a-machines-door">How to open one</a></template>
+        <template #cell="{row, column}">
+            <span v-if="(column.key === 'name')" class="dt-state"><span class="dot" :class="((row.phase === 'online') ? 'running' : '')"/><span class="name">{{ row.title || row.name }}</span></span>
+            <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_said(row) }}</span>
+            <span v-else-if="(column.key === 'routes')" :class="door_routes_said(row).tone" :title="door_routes_said(row).hint">{{ door_routes_said(row).text }}</span>
+            <span v-else-if="(column.key === 'streams')" class="muted">{{ streams_text(row) }}</span>
+            <code v-else-if="(column.key === 'path')" class="muted">{{ door_path(row) }}</code>
+        </template>
+    </data-table>
 </article>
 `,
     components: {'data-table': data_table, 'door-form': door_form, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page},
@@ -116,7 +101,7 @@ bin/restart</pre>
                 {key: 'name', label: 'Remote', wraps: true},
                 {key: 'door', label: 'Door', fold: 3},
                 {key: 'routes', label: 'Routes'},
-                {key: 'streams', label: 'Riding now', fold: 2},
+                {key: 'streams', label: 'Riding now', fold: 2, hide: v => (v.streams === 0)},
                 {key: 'path', label: 'Where it is', fold: 1, hide: v => (this.door_path(v) === '')},
             ];
         },

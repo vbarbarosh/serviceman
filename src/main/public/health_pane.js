@@ -40,9 +40,6 @@ const health_pane = {
             <span class="page-head-when" :title="checked_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ checked_text }}</span>
             <button type="button" :disabled="checking" @click="check_now"><span v-if="checking" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ checking ? 'Checking…' : 'Check now' }}</button>
         </template>
-        <template #how>
-            <p>Looked at every minute: whether each machine is here and has room, its agent, updates, Docker and firewall, and what the Security page last found there; whether each service answers the way a visitor's request reaches it; whether Logline takes every machine's lines; whether each forward listens. A problem shows once it is seen twice in a row, and goes once it is mended.</p>
-        </template>
     </page-head>
     <!-- How each kind stands, at a glance: how many are well of how many, and the first that is not -->
     <div v-if="(health !== null)" class="ov-tiles health-tiles">

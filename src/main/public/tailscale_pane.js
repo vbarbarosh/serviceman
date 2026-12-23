@@ -43,9 +43,6 @@ const tailscale_pane = {
         <template #acts>
             <button type="button" :disabled="loading" @click="load">{{ (loading ? 'Asking…' : 'Refresh') }}</button>
         </template>
-        <template #how>
-            <p>What serviceman does with tailscale in its image: its name and address on the tailnet, the certificate for https on the apps' own ports, the apps' names it answers on the tailnet, the way out to the tailnet, and each call it made to tailscale.</p>
-        </template>
     </page-head>
     <p v-if="(error !== '')" class="bad">{{ error }}</p>
     <template v-if="(view !== null)">
