@@ -1,6 +1,8 @@
 import data_table from './data_table.js';
 import door_form from './door_form.js';
 import door_of from './door_of.js';
+import door_routes_said from './door_routes_said.js';
+import door_rule_state from './door_rule_state.js';
 import door_rule_value from './door_rule_value.js';
 import door_rules_write from './door_rules_write.js';
 import door_said from './door_said.js';
@@ -51,7 +53,7 @@ const networking_pane = {
             <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="(((more || need(row)) ? row.state.hint : ''))" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
             <template v-else-if="(column.key === 'machine')">{{ row.title }}</template>
             <template v-else-if="(column.key === 'service')"><span v-if="(row.service === '*')">the app whose address it is</span><template v-else>{{ row.service }}</template></template>
-            <template v-else-if="(column.key === 'behind')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else class="muted">{{ more ? 'nothing — anyone may reach it' : 'nothing' }}</span></template>
+            <template v-else-if="(column.key === 'behind')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else-if="more" class="muted">nothing — anyone may reach it</span><span v-else class="muted">nothing<span class="dt-ph-words"> in front</span></span></template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.state.tone" :text="row.state.text" :title="row.state.hint"/>
         </template>
         <template #actions="{row, ask}">
@@ -81,7 +83,7 @@ bin/restart</pre>
                 <template #cell="{row, column}">
                     <span v-if="(column.key === 'name')" class="dt-state"><span class="dot" :class="((row.phase === 'online') ? 'running' : '')"/><span class="name">{{ row.title || row.name }}</span></span>
                     <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_said(row) }}</span>
-                    <span v-else-if="(column.key === 'routes')" :class="routes_of(row).tone" :title="routes_of(row).hint">{{ routes_of(row).text }}</span>
+                    <span v-else-if="(column.key === 'routes')" :class="door_routes_said(row).tone" :title="door_routes_said(row).hint">{{ door_routes_said(row).text }}</span>
                     <span v-else-if="(column.key === 'streams')" class="muted">{{ streams_text(row) }}</span>
                     <code v-else-if="(column.key === 'path')" class="muted">{{ door_path(row) }}</code>
                 </template>
@@ -127,6 +129,7 @@ bin/restart</pre>
         // Every rule in the fleet as one list, because that is the question this page answers:
         // which name, on which machine's front, is taken by what
         rules: function () {
+            const names = this.services.map(v => v.name);
             const written = [];
             for (const item of this.machines) {
                 const inbound = (item.inbound === undefined) ? {} : item.inbound;
@@ -135,7 +138,7 @@ bin/restart</pre>
                     const own = this.state.services.find(v => v.name === inbound[host].service);
                     const auth = ((own !== undefined) && (own.auth !== null)) ? own.auth : ((inbound[host].auth === undefined) ? null : inbound[host].auth);
                     const rule = {machine: item.name, title: item.title || item.name, host, service: inbound[host].service, off: (inbound[host].off === true), auth, said: (inbound[host].auth === undefined) ? null : inbound[host].auth};
-                    written.push(Object.assign(rule, {state: this.state_of(rule, item)}));
+                    written.push(Object.assign(rule, {state: door_rule_state(rule, item, names)}));
                 }
             }
             // What needs you first, then the rest as they were written
@@ -161,6 +164,7 @@ bin/restart</pre>
         },
     },
     methods: {
+        door_routes_said,
         door_said,
         click_new_door_name: function () {
             page_under.open(['new'], 'New door name');
@@ -177,9 +181,6 @@ bin/restart</pre>
             page_under.rename(this.rule_key(rule));
             this.$emit('saved');
         },
-        known: function (name) {
-            return (name === '*') || this.services.some(v => v.name === name);
-        },
         rule_key: function (rule) {
             return `${rule.host}@${rule.machine}`;
         },
@@ -193,27 +194,6 @@ bin/restart</pre>
             }
             return {bad: 'dt-bad', busy: 'dt-warn'}[rule.state.tone] || '';
         },
-        // How a name stands, from what serviceman knows: set aside, answered by no service, its
-        // machine away, no door asked for there, its table not sent, or answering
-        state_of: function (rule, machine) {
-            if (rule.off) {
-                return {tone: 'idle', text: 'set aside', hint: 'Not answered for now: Answer again takes it back'};
-            }
-            if (this.known(rule.service) === false) {
-                return {tone: 'bad', text: 'no such service', hint: `No service is named ${rule.service}`};
-            }
-            if (machine.phase !== 'online') {
-                return {tone: 'bad', text: 'machine offline', hint: 'Its door goes on with the table it holds; serviceman cannot tell how it answers'};
-            }
-            if (door_of(machine) === null) {
-                return {tone: 'busy', text: 'no door yet', hint: 'Its agent has no door: How doors work says how to ask for one'};
-            }
-            const routes = this.routes_of(machine);
-            if (routes.tone === 'bad') {
-                return {tone: 'bad', text: 'its table not sent', hint: routes.hint};
-            }
-            return {tone: 'run', text: 'answers', hint: routes.text};
-        },
         streams_text: function (item) {
             if (item.streams === 0) {
                 return '';
@@ -223,24 +203,6 @@ bin/restart</pre>
         door_open: function (item) {
             const door = door_of(item);
             return (door !== null) && (door.mode !== '0600');
-        },
-        // Whether its door routes by a table of its own, and whether it holds the latest one
-        routes_of: function (item) {
-            const doors = (item.doors === undefined) ? null : item.doors;
-            if (doors === null) {
-                return {text: 'through serviceman', tone: 'muted', hint: 'An agent from before doors routed by themselves: every request goes through serviceman, and stops when it does'};
-            }
-            if (doors.error !== null) {
-                return {text: 'its table could not be sent', tone: 'bad', hint: doors.error};
-            }
-            if ((doors.wanted !== null) && (doors.told === doors.wanted)) {
-                const peer = (doors.peer === null) ? 'no peer port' : `peers reach it at ${doors.peer.addresses.join(', ')}:${doors.peer.port}`;
-                return {text: 'by itself · latest table', tone: '', hint: `table ${doors.told} · ${peer}`};
-            }
-            if (item.phase !== 'online') {
-                return {text: `by itself · ${(doors.told === null) ? 'no table yet' : 'last table it had'}`, tone: 'muted', hint: 'Not connected: it goes on routing by the table it holds, and is sent the latest when it dials in'};
-            }
-            return {text: 'by itself · waiting for its table', tone: 'muted', hint: 'The latest table is on its way'};
         },
         door_path: function (item) {
             const door = door_of(item);

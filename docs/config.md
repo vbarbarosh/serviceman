@@ -576,10 +576,10 @@ the machine it runs on, and how it stands.
 ### A wall per team
 
 Each team may have a wall of its own, with its own users: the **Authwall** page lists the walls,
-and **+ A wall for another team** makes one, a copy of `authwall` under a new name
-(`authwall-team-a`, its title the team's). The last option of every **Sign-in** list opens that
-form. A wall is a service called `authwall`, one whose name starts with `authwall-`, or any service
-something stands behind.
+and **New wall** makes one, a copy of `authwall` under a new name (`authwall-team-a`, its title
+the team's): the team first, then the first of its users, or none. The last option of every
+**Sign-in** list opens that form. A wall is a service called `authwall`, one whose name starts
+with `authwall-`, or any service something stands behind.
 
 The copy runs as `authwall` does: the same image, port, machines and environment, who may sign
 in among them. It is a wall of its own: its address is made of its name
@@ -1545,13 +1545,15 @@ zip…** puts it, its `data/` kept as it is on its machine, and the cell says on
 **Settings**, or a click on its row where Apps is shown as a table, opens the app's own page,
 `/apps/<name>`, with its name, its **Sign-in**, one of the walls or none
 ([behind a wall at every address](#behind-a-wall-at-every-address)), and its public addresses,
-the names a machine's door answers for it, and nothing more; one Save writes them all, and Back
-or **Apps** over it leaves them as they were. The rest of the service is on the service's page,
-linked at its head. A new address goes through the door that answers most names already, behind
-`authwall` where there is one.
+the names a machine's door answers for it, and nothing more; one Save, beside what it writes,
+writes them all, and Back or **Apps** over it leaves them as they were. The rest of the service is
+on the service's page, linked at its head. A new address goes through the door that answers most
+names already, behind `authwall` where there is one; one that door answers with another service
+is refused.
 
-Its **Data** tab, beside **Settings**, is what the app is given, a row each, every row one
-variable of its env. **+ Database** picks a database of the [Databases](databases.md) page on the
+Its **Data** tab, `/apps/<name>/data`, is what the app is given, a row each, every row one
+variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
+cannot. **+ Database** picks a database of the [Databases](databases.md) page on the
 app's own machine, or, for a program, one [brought to it](databases.md#its-port-on-another-machine), `DATABASE_URL` unless renamed (a MongoDB's `MONGODB_URL`): it is written into
 the app's config as `databases` and handed to it at every start as its own user's URL, an Adminer
 opening on it logged in ([an app picks one](databases.md#an-app-picks-one)); a CouchDB comes as its admin,

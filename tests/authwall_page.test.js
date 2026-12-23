@@ -1,6 +1,9 @@
 const assert = require('assert');
+const component_drive = require('./component_drive');
+const component_live = require('../modules/data_browser/tests/component_live');
 const path = require('path');
 const test = require('node:test');
+const {nextTick} = require('vue');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
@@ -58,23 +61,100 @@ test('Authwall with no wall: no rows, and nothing to copy', async function () {
     assert.strictEqual(page.base, null);
 });
 
+test('New wall: its name follows the team until it is typed, and no service has it', async function (t) {
+    const {vm: form} = await form_live(t);
+    assert.deepStrictEqual([form.name, form.step_ok], ['authwall-', {ok: false, why: 'A team or a name first'}]);
+    const named = [];
+    for (const team of ['Team A', '  the family! ', 'Ünï', '2', '---', 'a'.repeat(60), '']) {
+        form.team = team;
+        await nextTick();
+        named.push([form.name, form.step_ok.ok]);
+    }
+    assert.deepStrictEqual(named, [
+        ['authwall-team-a', true],
+        ['authwall-the-family', true],
+        ['authwall-n', true],
+        ['authwall-2', true],
+        ['authwall-', false],
+        [`authwall-${'a'.repeat(54)}`, true],
+        ['authwall-', false],
+    ]);
+
+    form.name = 'authwall-ops';
+    form.named = true;
+    form.team = 'team B';
+    await nextTick();
+    assert.strictEqual(form.name, 'authwall-ops');
+    for (const [name, why] of [['authwall', 'A service is called authwall already'], ['Authwall', /^Small letters/], ['authwall-', 'A team or a name first'], ['team b', /^Small letters/], ['-team', /^Small letters/], ['', 'A team or a name first']]) {
+        form.name = name;
+        assert.strictEqual(form.step_ok.ok, false, name);
+        assert.match(form.step_ok.why, (typeof why === 'string') ? new RegExp(`^${why}$`) : why);
+    }
+});
+
+test('New wall: a first user has a name or an email and a password, or there is none', async function (t) {
+    const asks = [];
+    const answers = [[409, {error: 'a service named "authwall-team-a" already exists'}], [200, {}], [200, {}]];
+    t.mock.method(globalThis, 'fetch', async function (url, options) {
+        asks.push([options.method, url, JSON.parse(options.body)]);
+        const [status, body] = answers.shift();
+        return new Response(JSON.stringify(body), {status});
+    });
+    const {vm: form, emitted} = await form_live(t);
+    form.team = 'team A';
+    await nextTick();
+    form.keydown_enter();
+    assert.strictEqual(form.step, 1);
+    const said = [];
+    for (const [username, email, password] of [['ann', '', ''], ['', 'ann', 'secret'], ['', '', 'secret'], ['', 'ann@example.com', ''], ['ann', '', 'secret'], ['', '', '']]) {
+        Object.assign(form, {username, email, password});
+        said.push([form.step_ok.why, form.steps[1].answer]);
+    }
+    assert.deepStrictEqual(said, [
+        ['A password for ann first', ''],
+        ['An email as ann@example.com', ''],
+        ['A name or an email for that password first', ''],
+        ['A password for ann@example.com first', ''],
+        ['', 'ann'],
+        ['', ''],
+    ]);
+
+    // Nothing goes out while something is missing; what serviceman refuses is said, and stays typed
+    form.username = 'ann';
+    await form.save();
+    assert.deepStrictEqual([form.note, asks.length], ['A password for ann first', 0]);
+    form.password = 'secret';
+    await form.save();
+    assert.deepStrictEqual([form.note, form.busy, emitted], ['a service named "authwall-team-a" already exists', false, []]);
+    await form.save();
+    Object.assign(form, {username: '', password: ''});
+    await form.save();
+    const wall = {from: 'authwall', name: 'authwall-team-a', title: 'team A'};
+    assert.deepStrictEqual(asks.slice(1), [
+        ['POST', '/api/v1/walls', Object.assign({}, wall, {user: {username: 'ann', password: 'secret', email: ''}})],
+        ['POST', '/api/v1/walls', Object.assign({}, wall, {user: null})],
+    ]);
+    assert.deepStrictEqual(emitted, [['made', 'authwall-team-a'], ['made', 'authwall-team-a']]);
+});
+
+// The form of a new wall, a copy of authwall, its watchers running
+async function form_live(t)
+{
+    const wall_form = (await import(path.join(PUBLIC, 'wall_form.js'))).default;
+    const out = component_live(Object.assign({}, wall_form, {mounted: undefined}), {base: 'authwall', names: ['authwall', 'notes']});
+    t.after(out.close);
+    return out;
+}
+
 function service(name, more)
 {
     return Object.assign({name, title: name, type: 'docker', phase: 'running', doing: null, auth: null, remotes: [], policy: {start: 'on_demand'}, publish: {hosts: []}}, more);
 }
 
-// The page's component with its state, its computed values read as fields
 async function page_of(state)
 {
-    const page = (await import(path.join(PUBLIC, 'authwall_pane.js'))).default;
-    const out = Object.assign(page.data.call({creating: false}), {state, creating: false, $emit: function () {}});
-    for (const [name, method] of Object.entries(page.methods)) {
-        out[name] = method.bind(out);
-    }
-    for (const [name, compute] of Object.entries(page.computed)) {
-        Object.defineProperty(out, name, {get: compute.bind(out)});
-    }
-    return out;
+    const authwall_pane = (await import(path.join(PUBLIC, 'authwall_pane.js'))).default;
+    return component_drive(authwall_pane, {state});
 }
 
 // A name's wall is set in its row on Addresses: each door's row knows the wall its own rule names

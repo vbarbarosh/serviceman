@@ -1439,10 +1439,10 @@ page is one table of the walls: each wall, what it guards (every app, its servic
 the machine it runs on, and how it stands.</p>
 <h3 id="a-wall-per-team"><a class="anchor" href="#a-wall-per-team" aria-hidden="true" tabindex="-1">#</a>A wall per team</h3>
 <p>Each team may have a wall of its own, with its own users: the <strong>Authwall</strong> page lists the walls,
-and <strong>+ A wall for another team</strong> makes one, a copy of <code>authwall</code> under a new name
-(<code>authwall-team-a</code>, its title the team&#39;s). The last option of every <strong>Sign-in</strong> list opens that
-form. A wall is a service called <code>authwall</code>, one whose name starts with <code>authwall-</code>, or any service
-something stands behind.</p>
+and <strong>New wall</strong> makes one, a copy of <code>authwall</code> under a new name (<code>authwall-team-a</code>, its title
+the team&#39;s): the team first, then the first of its users, or none. The last option of every
+<strong>Sign-in</strong> list opens that form. A wall is a service called <code>authwall</code>, one whose name starts
+with <code>authwall-</code>, or any service something stands behind.</p>
 <p>The copy runs as <code>authwall</code> does: the same image, port, machines and environment, who may sign
 in among them. It is a wall of its own: its address is made of its name
 (<code>authwall-team-a.localhost</code>, and a setting naming <code>authwall.localhost</code> names the new one), every
@@ -2414,12 +2414,14 @@ zip…</strong> puts it, its <code>data/</code> kept as it is on its machine, an
 <strong>Settings</strong>, or a click on its row where Apps is shown as a table, opens the app&#39;s own page,
 <code>/apps/&lt;name&gt;</code>, with its name, its <strong>Sign-in</strong>, one of the walls or none
 (<a href="#behind-a-wall-at-every-address">behind a wall at every address</a>), and its public addresses,
-the names a machine&#39;s door answers for it, and nothing more; one Save writes them all, and Back
-or <strong>Apps</strong> over it leaves them as they were. The rest of the service is on the service&#39;s page,
-linked at its head. A new address goes through the door that answers most names already, behind
-<code>authwall</code> where there is one.</p>
-<p>Its <strong>Data</strong> tab, beside <strong>Settings</strong>, is what the app is given, a row each, every row one
-variable of its env. <strong>+ Database</strong> picks a database of the <a href="databases.html">Databases</a> page on the
+the names a machine&#39;s door answers for it, and nothing more; one Save, beside what it writes,
+writes them all, and Back or <strong>Apps</strong> over it leaves them as they were. The rest of the service is
+on the service&#39;s page, linked at its head. A new address goes through the door that answers most
+names already, behind <code>authwall</code> where there is one; one that door answers with another service
+is refused.</p>
+<p>Its <strong>Data</strong> tab, <code>/apps/&lt;name&gt;/data</code>, is what the app is given, a row each, every row one
+variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
+cannot. <strong>+ Database</strong> picks a database of the <a href="databases.html">Databases</a> page on the
 app&#39;s own machine, or, for a program, one <a href="databases.html#its-port-on-another-machine">brought to it</a>, <code>DATABASE_URL</code> unless renamed (a MongoDB&#39;s <code>MONGODB_URL</code>): it is written into
 the app&#39;s config as <code>databases</code> and handed to it at every start as its own user&#39;s URL, an Adminer
 opening on it logged in (<a href="databases.html#an-app-picks-one">an app picks one</a>); a CouchDB comes as its admin,

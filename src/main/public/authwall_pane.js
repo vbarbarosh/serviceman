@@ -2,11 +2,14 @@ import CATEGORIES from './categories.js';
 import data_table from './data_table.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
 import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
+import under_page from './under_page.js';
+import wall_form from './wall_form.js';
 import walls_of from './walls_of.js';
 
-// The wall a fleet starts with, and the first word of the name of a wall made for a team
+// The wall a fleet starts with
 const WALL_NAME = 'authwall';
 
 // A wall's lock, the inside of a 24x24 svg
@@ -15,9 +18,9 @@ const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8
 // Authwall: how visitors sign in. Not a service like the rest — the thing a door asks before
 // anything behind a name is touched — so it has a page of its own: one table of the walls, one
 // per team, each an authwall of its own with its own users: what it guards, where it runs, how it
-// stands. A wall for another team is made here, as a copy of the wall that runs as a docker image
-// (wall_copy on the server); an app picks its wall in its Settings, on Apps, and a name in its
-// row on Addresses.
+// stands. A wall for another team is made on a page of its own, /authwall/new, as a copy of the
+// wall that runs as a docker image (wall_form); an app picks its wall in its Settings, on Apps,
+// and a name in its row on Addresses.
 const authwall_pane = {
     template: `
 <article id="detail" class="list authwall">
@@ -25,39 +28,11 @@ const authwall_pane = {
         <template #how>
             <p>How visitors sign in. An app behind a wall (its Settings, on Apps) asks it at every address it has; a door asks the wall <code>/auth/sidecar</code> before anything behind a name is touched: a yes carries the request on with <code>X-Auth-User</code>, a no sends the visitor to <code>/auth/sign-in</code>, and a wall that cannot be asked lets nothing through. Each team may have a wall of its own, with its own users. Who may pass is the wall's own business; serviceman writes nothing into it.</p>
         </template>
-        <template v-if="((walls.length > 0) && (form === null))" #acts>
-            <button type="button" @click="click_a_wall_for_another_team"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>A wall for another team</button>
+        <template v-if="(walls.length > 0)" #acts>
+            <button type="button" class="primary" @click="click_new_wall"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New wall</button>
         </template>
     </page-head>
-    <form v-if="(form !== null)" class="card wall-new form" @submit.prevent="submit_make_the_wall">
-        <h2>A wall for another team</h2>
-        <p v-if="(base === null)" class="muted">{{ wall_default }} is not a docker image serviceman runs, so there is no wall to copy: a team's wall is added as a service of its own.</p>
-        <p v-else class="muted">A copy of <code>{{ base }}</code>: the same image, machines and settings, who may sign in among them; its own address, storage and secret, and the first user below. Its users are its own.</p>
-        <label class="wall-new-row">
-            <span class="wall-new-label">Team</span>
-            <input ref="team" v-model.trim="form.team" placeholder="team A" maxlength="60" autocomplete="off" :disabled="busy">
-        </label>
-        <label class="wall-new-row">
-            <span class="wall-new-label">Name</span>
-            <input v-model.trim="form.name" spellcheck="false" autocomplete="off" maxlength="63" aria-describedby="wall-new-name-says" :disabled="busy" @input="form.named = true">
-        </label>
-        <p id="wall-new-name-says" class="muted wall-new-says">a service called so; a name that starts with <code>{{ WALL_NAME }}-</code> is listed here from the start</p>
-        <div class="wall-new-row">
-            <span class="wall-new-label">First user</span>
-            <div class="wall-new-user">
-                <input v-model.trim="form.username" placeholder="name" spellcheck="false" autocomplete="off" aria-label="Its first user's name" :disabled="busy">
-                <input v-model="form.password" type="password" placeholder="password" autocomplete="new-password" aria-label="Its first user's password" :disabled="busy">
-                <input v-model.trim="form.email" type="email" placeholder="user@example.com" spellcheck="false" autocomplete="off" aria-label="Its first user's email" :disabled="busy">
-            </div>
-        </div>
-        <p class="muted wall-new-says">optional: a wall with no user lets nobody in until one signs up, if its settings let them</p>
-        <div class="actions">
-            <button v-if="(base === null)" type="button" class="primary" @click="$emit('create')">Add service</button>
-            <button v-else type="submit" class="primary" :disabled="busy">{{ (busy ? 'Making…' : 'Make the wall') }}</button>
-            <button type="button" :disabled="busy" @click="click_cancel">Cancel</button>
-            <span :class="(bad ? 'bad' : 'muted')" role="status">{{ note }}</span>
-        </div>
-    </form>
+    <p v-if="(note !== '')" class="muted">{{ note }}</p>
     <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No wall yet" empty="A wall is a service, authwall, asked before a name is answered. Add a service called authwall; an app then picks it in its Settings, on Apps, and a name in its row on Addresses.">
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add service</button></template>
         <template #cell="{row, column}">
@@ -73,19 +48,26 @@ const authwall_pane = {
             <button v-else type="button" @click="$emit('create')">Add service</button>
         </template>
     </data-table>
-    <p v-if="(note_below !== '')" :class="(bad ? 'bad' : 'muted')">{{ note_below }}</p>
+    <under-page :at="['new']" name="New wall">
+        <wall-form v-if="(base !== null)" :base="base" :names="names" @made="made" @cancel="leave"/>
+        <div v-else class="card wall-none">
+            <h1>New wall</h1>
+            <p>{{ wall_default }} is not a docker image serviceman runs, so there is no wall to copy: a team's wall is added as a service of its own.</p>
+            <div class="row-of">
+                <button type="button" class="primary" @click="$emit('create')">Add service</button>
+                <button type="button" @click="leave">Cancel</button>
+            </div>
+        </div>
+    </under-page>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page, 'wall-form': wall_form},
     props: {
         state: {type: Object, required: true},
-        // Opened from a list of walls, its last option: the form for a new wall is open at once
-        creating: {type: Boolean, default: false},
     },
     emits: ['create', 'remote', 'select', 'saved'],
     data: function () {
-        // form: the new wall's, while open
-        return {form: (this.creating ? form_new() : null), busy: false, note: '', bad: false, WALL_NAME, LOCK_ICON, ICON: CATEGORIES.find(v => v.key === 'authwall').icon};
+        return {note: '', LOCK_ICON, ICON: CATEGORIES.find(v => v.key === 'authwall').icon};
     },
     computed: {
         walls: function () {
@@ -118,23 +100,13 @@ const authwall_pane = {
             }
             return null;
         },
-        // The wall a fleet starts with, or else the first wall there is: what the form says has
+        // The wall a fleet starts with, or else the first wall there is: what New wall says has
         // no copy when no wall runs as a docker image
         wall_default: function () {
             return (this.walls.length === 0) ? WALL_NAME : this.walls[0].name;
         },
-        // What was said, under the page; while the form is open it is said beside its buttons,
-        // where it was asked
-        note_below: function () {
-            return (this.form === null) ? this.note : '';
-        },
-    },
-    watch: {
-        // The name follows the team until it is typed by hand: team A is authwall-team-a
-        'form.team': function (team) {
-            if ((this.form !== null) && (this.form.named === false)) {
-                this.form.name = name_of_team(team);
-            }
+        names: function () {
+            return this.state.services.map(v => v.name);
         },
     },
     methods: {
@@ -180,83 +152,20 @@ const authwall_pane = {
             }
             this.$emit('create');
         },
-        click_a_wall_for_another_team: function () {
-            this.form = form_new();
-            this.report('', false);
-            this.$nextTick(() => this.$refs.team.focus());
+        click_new_wall: function () {
+            page_under.open(['new'], 'New wall');
         },
-        click_cancel: function () {
-            this.form = null;
-            this.report('', false);
+        leave: function () {
+            page_under.leave();
         },
-        // A copy of the base wall under the new name; once it is in, it is a row of the table
-        submit_make_the_wall: async function () {
-            const form = this.form;
-            if ((form === null) || this.busy || (this.base === null)) {
-                return;
-            }
-            const problem = form_problem(form, this.walls);
-            if (problem !== null) {
-                this.report(problem, true);
-                return;
-            }
-            const user = ((form.username === '') && (form.email === '') && (form.password === '')) ? null : {username: form.username, password: form.password, email: form.email};
-            this.busy = true;
-            this.report('', false);
-            try {
-                const answer = await fetch('/api/v1/walls', {method: 'POST', body: JSON.stringify({from: this.base, name: form.name, title: form.team, user})});
-                if (answer.ok === false) {
-                    throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
-                }
-                this.form = null;
-                this.report(`${form.name} is made, a copy of ${this.base}: it starts on its first visit. An app picks it in its Settings, on Apps; who may sign in is in its settings, on its service page.`, false);
-                this.$emit('saved');
-            }
-            catch (error) {
-                this.report(error.message, true);
-            }
-            this.busy = false;
-        },
-        report: function (note, bad) {
-            this.note = note;
-            this.bad = bad;
+        // Once it is in, it is a row of the table
+        made: function (name) {
+            this.note = `${name} is made, a copy of ${this.base}: it starts on its first visit. An app picks it in its Settings, on Apps; who may sign in is in its settings, on its service page.`;
+            page_under.leave();
+            this.$emit('saved');
         },
     },
 };
-
-function form_new()
-{
-    return {team: '', name: `${WALL_NAME}-`, named: false, username: '', password: '', email: ''};
-}
-
-// team A is authwall-team-a: lowercase letters, digits and dashes, as a service is named
-function name_of_team(team)
-{
-    const slug = team.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 63 - WALL_NAME.length - 1);
-    return `${WALL_NAME}-${slug}`;
-}
-
-// What stops a new wall before it is sent, or null
-function form_problem(form, walls)
-{
-    if (/^[a-z0-9][a-z0-9_-]*$/.test(form.name) === false) {
-        return 'A name of lowercase letters, digits, - and _: authwall-team-a.';
-    }
-    if ((form.name === `${WALL_NAME}-`) || form.name.endsWith('-')) {
-        return 'Name the team, or the wall: authwall-team-a.';
-    }
-    if (walls.some(v => v.name === form.name)) {
-        return `${form.name} is a wall already.`;
-    }
-    const user = (form.username !== '') || (form.email !== '') || (form.password !== '');
-    if (user && (form.password === '')) {
-        return 'Its first user needs a password.';
-    }
-    if (user && (form.username === '') && (form.email === '')) {
-        return 'Its first user needs a name or an email.';
-    }
-    return null;
-}
 
 // What a wall stands in front of: every app, services at every address, names of doors;
 // every app · 2 names, or nothing yet

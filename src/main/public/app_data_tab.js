@@ -1,3 +1,4 @@
+import CATEGORIES from './categories.js';
 import app_data_env_free from './app_data_env_free.js';
 import app_data_value from './app_data_value.js';
 import app_kind_of from './app_kind_of.js';
@@ -8,6 +9,15 @@ import to_clipboard from './to_clipboard.js';
 
 // What each kind of row is called on its card
 const KIND_WORDS = {database: 'Database', folder: 'Folder', rest: 'REST'};
+
+// What each thing it can be given is drawn with
+const ICONS = {
+    database: CATEGORIES.find(v => v.key === 'databases').icon,
+    folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    rest: '<path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c1.8.8 3 2.6 3 5.5"/>',
+};
 
 // The kinds of app serviceman starts itself, and so puts the variables in the env of
 const KINDS_STARTED = ['app folder', 'docker image', 'program'];
@@ -27,11 +37,12 @@ const ENGINES = {
     mongodb: {label: 'MongoDB', scheme: 'mongodb', port: 27017},
 };
 
-// An app's Data tab, on its page: what the app is given, a row each, every row filling
-// one variable of its env. A database and a folder are real, kept in the app's config and handed
-// to it at every start: a database of the Databases page, picked from a list, as its own user's
-// URL, which this page never sees whole; a folder kept for it on its machine or one of that
-// machine, as its path (FILES_DIR), mounted at /data/files in a container. REST (REST_URL) is a
+// An app's Data tab, on its page (/apps/<name>/data): what the app is given, a row each, every
+// row filling one variable of its env; with nothing yet, a tile for each thing it can be given.
+// A database and a folder are real, kept in the app's config and handed to it at every start: a
+// database of the Databases page, picked from a list, as its own user's URL, which this page
+// never sees whole; a folder kept for it on its machine or one of that machine, as its path
+// (FILES_DIR), mounted at /data/files in a container. REST (REST_URL) is a
 // sketch for now, kept in this browser under the app's name. A store for each user is real too: a
 // CouchDB of the Databases page, at /_couch on the app's own address, a database of their own for
 // each user its wall signs in, which the agent at that CouchDB's machine's door answers; it is
@@ -39,92 +50,93 @@ const ENGINES = {
 // has no program to read a variable, takes REST and a store, at its own address.
 const app_data_tab = {
     template: `
-<div class="app-data">
-    <div class="app-data-adds">
-        <button type="button" class="add" :disabled="((pick_free === null) || saving)" :title="pick_title" @click="click_database"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Database</button>
-        <button type="button" :disabled="((takes_databases === false) || (machine === null) || saving)" :title="(takes_databases ? ('New database, on ' + (machine || 'its machine') + ', given to ' + app.name) : database_none)" @click="$emit('new_database', {given: [app.name], remote: machine})">New database…</button>
-        <button type="button" class="add" :disabled="((started === false) || saving)" :title="(started ? 'A folder kept for it, or one of its machine, at every start' : folder_none)" @click="click_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Folder</button>
-        <button type="button" class="add" :disabled="((store !== null) || (store_free === null) || saving)" :title="store_title" @click="click_store"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Store for each user</button>
-        <button type="button" class="add" :disabled="has_rest" :title="(has_rest ? 'It has REST already' : '')" @click="click_rest"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>REST</button>
+<section class="card app-data" :aria-label="('What ' + app.name + ' is given')">
+    <div class="card-head app-data-head">
+        <h2>Data <span class="muted">{{ count }}</span></h2>
+        <span v-if="(count > 0)" class="app-data-adds">
+            <button v-for="item of adds" :key="item.key" type="button" class="link dt-head-act" :disabled="(item.off || saving)" :title="(item.off ? item.why : item.says)" @click="click_add(item.key)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ item.name }}</button>
+        </span>
     </div>
-    <p class="muted app-settings-says">{{ how }}</p>
-    <p v-if="(error !== '')" class="bad app-data-error">{{ error }}</p>
-    <p v-if="(removed !== null)" class="app-data-removed">Removed {{ removed_title }} · <button type="button" class="link" :disabled="saving" @click="click_undo">Undo</button></p>
-    <p v-if="((picks.length === 0) && (folders.length === 0) && (items.length === 0) && (store === null))" class="muted app-data-none">Nothing yet: each row fills one variable of {{ app.name }}.</p>
+    <p v-if="(error !== '')" class="app-data-line"><span class="bad">{{ error }}</span></p>
+    <p v-if="(removed !== null)" class="app-data-line">Removed {{ removed_title }} · <button type="button" class="link" :disabled="saving" @click="click_undo">Undo</button></p>
+    <!-- With nothing yet: what it can be given, a tile each, and why not where it cannot -->
+    <div v-if="(count === 0)" class="app-data-none">
+        <p class="muted">{{ (runs ? ('Nothing yet. What ' + app.name + ' is given here fills one variable of it each.') : 'Nothing yet.') }}</p>
+        <div class="kind-tiles app-data-tiles">
+            <button v-for="item of adds" :key="item.key" type="button" class="kind-tile" :disabled="(item.off || saving)" @click="click_add(item.key)">
+                <span class="kt-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="item.icon"/></span>
+                <b>{{ item.name }}</b>
+                <span class="muted">{{ (item.off ? item.why : item.says) }}</span>
+            </button>
+        </div>
+    </div>
     <ul v-else class="app-data-list">
         <li v-for="(pick, index) of picks" :key="('pick-' + index)" class="app-data-item">
+            <span class="app-data-kind">Database</span>
             <div class="app-data-what">
-                <span class="app-data-kind">Database</span>
                 <select :value="key_of(pick)" :disabled="saving" aria-label="Which database" @change="change_pick(pick, $event.target.value)">
                     <option v-if="(option_of(pick) === null)" :value="key_of(pick)">{{ pick.database }} on {{ pick.server }}, not there now</option>
                     <optgroup v-for="group of groups" :key="group.server" :label="group.label">
                         <option v-for="option of group.options" :key="option.key" :value="option.key" :disabled="option.disabled">{{ option.label }}</option>
                     </optgroup>
                 </select>
-                <button type="button" class="app-data-remove" :disabled="saving" :title="('Remove ' + pick.database + '; Undo brings it back')" @click="click_remove_pick(index)">Remove</button>
             </div>
             <div class="app-data-var">
-                <input :value="pick.env" class="app-data-env" :class="{bad: (env_taken(pick.env, pick) || (pick.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env" @change="change_env(pick, $event.target.value)">
+                <input :value="pick.env" class="app-data-env" :class="{wrong: (env_taken(pick.env, pick) || (pick.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env" @change="change_env(pick, $event.target.value)">
                 <code class="app-data-value"><span class="muted">=&nbsp;</span>{{ url_of(pick) }}</code>
             </div>
-            <div class="app-data-acts">
-                <span class="app-data-says" :class="(pick_problem(pick) === '') ? 'muted' : 'bad'">{{ pick_says(pick) }}</span>
-            </div>
+            <button type="button" class="link app-data-remove" :disabled="saving" :title="('Remove ' + pick.database + '; Undo brings it back')" @click="click_remove_pick(index)">Remove</button>
+            <p class="app-data-says" :class="(pick_problem(pick) === '') ? 'muted' : 'bad'">{{ pick_says(pick) }}</p>
         </li>
         <li v-if="(store !== null)" key="store" class="app-data-item">
+            <span class="app-data-kind">Store</span>
             <div class="app-data-what">
-                <span class="app-data-kind">Store</span>
                 <select :value="store.server" :disabled="saving" aria-label="Which CouchDB" @change="change_store($event.target.value)">
                     <option v-if="(couch_of(store.server) === null)" :value="store.server">each user · {{ store.server }}, not there now</option>
                     <option v-for="server of couches" :key="server.name" :value="server.name">each user · {{ server.name }} on {{ server.title }}</option>
                 </select>
-                <button type="button" class="app-data-remove" :disabled="saving" title="Remove the store; Undo brings it back" @click="click_remove_store">Remove</button>
             </div>
             <div class="app-data-var">
                 <code class="app-data-value">{{ host }}/_couch</code>
             </div>
-            <div class="app-data-acts">
-                <span class="app-data-says" :class="(store_problem === '') ? 'muted' : 'bad'">{{ store_says }}</span>
-            </div>
+            <button type="button" class="link app-data-remove" :disabled="saving" title="Remove the store; Undo brings it back" @click="click_remove_store">Remove</button>
+            <p class="app-data-says" :class="(store_problem === '') ? 'muted' : 'bad'">{{ store_says }}</p>
         </li>
         <li v-for="(folder, index) of folders" :key="('folder-' + index)" class="app-data-item">
+            <span class="app-data-kind">Folder</span>
             <div class="app-data-what">
-                <span class="app-data-kind">Folder</span>
                 <select :value="((folder.path === null) ? 'kept' : 'machine')" :disabled="saving" aria-label="Which folder" @change="change_from(folder, $event.target.value)">
                     <option value="kept">a folder kept for it</option>
                     <option value="machine">a folder of its machine</option>
                 </select>
                 <input v-if="(folder.path !== null)" :value="folder.path" class="app-data-path" placeholder="/srv/photos" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The folder on its machine" @change="change_path(folder, $event.target.value.trim())">
-                <button type="button" class="app-data-remove" :disabled="saving" title="Remove the folder; Undo brings it back" @click="click_remove_folder(index)">Remove</button>
             </div>
             <div class="app-data-var">
-                <input :value="folder.env" class="app-data-env" :class="{bad: (env_taken(folder.env, folder) || (folder.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env" @change="change_env(folder, $event.target.value)">
+                <input :value="folder.env" class="app-data-env" :class="{wrong: (env_taken(folder.env, folder) || (folder.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env" @change="change_env(folder, $event.target.value)">
                 <code class="app-data-value"><span class="muted">=&nbsp;</span>{{ folder_value(folder, index) }}</code>
             </div>
-            <div class="app-data-acts">
-                <span class="app-data-says" :class="(folder_problem(folder) === '') ? 'muted' : 'bad'">{{ folder_says(folder) }}</span>
-            </div>
+            <button type="button" class="link app-data-remove" :disabled="saving" title="Remove the folder; Undo brings it back" @click="click_remove_folder(index)">Remove</button>
+            <p class="app-data-says" :class="(folder_problem(folder) === '') ? 'muted' : 'bad'">{{ folder_says(folder) }}</p>
         </li>
         <li v-for="(item, index) of items" :key="item.id" class="app-data-item">
+            <span class="app-data-kind">{{ KIND_WORDS[item.kind] }}</span>
             <div class="app-data-what">
-                <span class="app-data-kind">{{ KIND_WORDS[item.kind] }}</span>
-                <span class="pill app-data-sketch-tag" title="Kept in this browser; nothing is made behind it yet">sketch</span>
                 <select v-model="item.keep" aria-label="Where its documents are kept" @change="keep">
                     <option value="serviceman">documents kept by serviceman</option>
                 </select>
-                <button type="button" class="app-data-remove" :title="('Remove ' + title_of(item) + '; Undo brings it back')" @click="click_remove(index)">Remove</button>
+                <span class="pill" title="Kept in this browser; nothing is made behind it yet">sketch</span>
             </div>
             <div class="app-data-var">
-                <input v-if="runs" :value="item.env" class="app-data-env" :class="{bad: (env_taken(item.env, item) || (item.env === ''))}" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env_item(item, $event)" @change="keep">
+                <input v-if="runs" :value="item.env" class="app-data-env" :class="{wrong: (env_taken(item.env, item) || (item.env === ''))}" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env_item(item, $event)" @change="keep">
                 <code class="app-data-value"><span v-if="runs" class="muted">=&nbsp;</span>{{ value_of(item) }}</code>
+                <button type="button" class="link" @click="click_copy(item)">{{ ((copied === item.id) ? 'Copied' : 'Copy') }}</button>
             </div>
-            <div class="app-data-acts">
-                <button type="button" @click="click_copy(item)">{{ ((copied === item.id) ? 'Copied' : 'Copy') }}</button>
-                <span class="app-data-says" :class="((env_taken(item.env, item) || (item.env === '')) ? 'bad' : 'muted')">{{ says_of(item) }}</span>
-            </div>
+            <button type="button" class="link app-data-remove" :title="('Remove ' + title_of(item) + '; Undo brings it back')" @click="click_remove(index)">Remove</button>
+            <p v-if="(says_of(item) !== '')" class="app-data-says bad">{{ says_of(item) }}</p>
         </li>
     </ul>
-</div>
+    <div class="dt-foot">{{ how }}</div>
+</section>
 `,
     props: {
         app: {type: Object, required: true},
@@ -149,6 +161,21 @@ const app_data_tab = {
         // It has a program to read a variable: every kind but a page
         runs: function () {
             return (this.kind !== 'page');
+        },
+        count: function () {
+            return this.picks.length + this.folders.length + this.items.length + ((this.store === null) ? 0 : 1);
+        },
+        // What it can be given: a tile each while it has nothing, a button each at the head after;
+        // says what it is, or why it cannot be had where it is off
+        adds: function () {
+            const machine = this.machine || 'its machine';
+            return [
+                {key: 'database', name: 'Database', icon: ICONS.database, off: (this.pick_free === null), says: 'one of the Databases page, handed to it at every start', why: this.pick_title},
+                {key: 'new_database', name: 'New database…', icon: ICONS.plus, off: (this.takes_databases === false) || (this.machine === null), says: `made on ${machine} and given to it`, why: this.takes_databases ? 'it has no machine yet to make one on' : this.database_none},
+                {key: 'folder', name: 'Folder', icon: ICONS.folder, off: (this.started === false), says: 'kept for it, or one of its machine, at every start', why: this.folder_none},
+                {key: 'store', name: 'Store for each user', icon: ICONS.users, off: (this.store !== null) || (this.store_free === null), says: 'a database of their own for each user its wall signs in', why: this.store_title},
+                {key: 'rest', name: 'REST', icon: ICONS.rest, off: this.has_rest, says: 'documents over http; a sketch for now, kept in this browser', why: 'It has REST already'},
+            ];
         },
         started: function () {
             return KINDS_STARTED.includes(this.kind);
@@ -324,6 +351,13 @@ const app_data_tab = {
             catch {
                 this.servers = [];
             }
+        },
+        click_add: function (key) {
+            if (key === 'new_database') {
+                this.$emit('new_database', {given: [this.app.name], remote: this.machine});
+                return;
+            }
+            ({database: this.click_database, folder: this.click_folder, store: this.click_store, rest: this.click_rest})[key]();
         },
         click_database: function () {
             const free = this.pick_free;

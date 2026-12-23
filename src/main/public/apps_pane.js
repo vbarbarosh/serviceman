@@ -1,4 +1,5 @@
 import CATEGORIES from './categories.js';
+import app_data_tab from './app_data_tab.js';
 import app_file_browser_add from './app_file_browser_add.js';
 import app_files_pick from './app_files_pick.js';
 import app_kind_of from './app_kind_of.js';
@@ -18,6 +19,7 @@ import page_under from './page_under.js';
 import service_address from './service_address.js';
 import service_kind from './service_kind.js';
 import state_pill from './state_pill.js';
+import tab_ink from './tab_ink.js';
 import to_clipboard from './to_clipboard.js';
 import under_page from './under_page.js';
 import wall_select from './wall_select.js';
@@ -39,6 +41,12 @@ const FORMS = {
 
 // What a cell says of its app's state, in a visitor's words
 const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'its machine went', stopped: 'asleep'};
+
+// An app's page here has two tabs: Settings at /apps/<name>, Data at /apps/<name>/data
+const APP_TABS = [
+    {key: 'settings', label: 'Settings', icon: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/>'},
+    {key: 'data', label: 'Data', icon: CATEGORIES.find(v => v.key === 'databases').icon},
+];
 
 // The apps as a table: the name, the address, the state
 const APP_COLUMNS = [
@@ -198,7 +206,7 @@ const apps_pane = {
         <app-php-add :given="php_given" :remotes="state.remotes" :tiles="tiles" :names="names" :suffix="suffix" @cancel="leave" @made="app_made"/>
     </under-page>
     <!-- An app's own page here: how it stands, its settings and what it is given -->
-    <under-page v-if="(settings !== null)" :at="settings_at" :name="(settings.title || settings.name)">
+    <under-page v-if="(settings !== null)" :at="settings_at" :name="((app_tab === 'data') ? 'Data' : app_crumb.name)">
         <div class="item-card dt-page">
             <div class="item-top">
                 <h1 class="item-what dt-page-name"><name-cell :icon="kind_icon(settings)" :name="(settings.title || settings.name)" :line="line_of(settings)"/></h1>
@@ -208,12 +216,23 @@ const apps_pane = {
                     <button type="button" title="Its logs, its files, and every setting it has" @click="$emit('select', settings.name)">Its service page</button>
                 </span>
             </div>
+            <div class="tabbar">
+                <nav class="tabs">
+                    <button v-for="item of APP_TABS" :key="item.key" type="button" class="tab" :class="{on: (item.key === app_tab)}" @click="click_tab(item.key)">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>
+                        {{ item.label }}
+                    </button>
+                    <ink :mark="(settings.name + ':' + app_tab)"/>
+                </nav>
+            </div>
         </div>
-        <app-settings :folder="state_folder" :app="settings" :host="host_of(settings)" :tailnet="tailnet_of(settings.name)" :https_off="https_off" :remotes="state.remotes" :names="names" :walls="walls" @saved="settings_saved" @new_database="$emit('new_database', $event)" @walls="$emit('walls')"/>
+        <!-- What is typed in Settings waits there while Data is looked at -->
+        <app-settings v-show="(app_tab === 'settings')" :folder="state_folder" :app="settings" :host="host_of(settings)" :tailnet="tailnet_of(settings.name)" :https_off="https_off" :remotes="state.remotes" :names="names" :walls="walls" @cancel="leave" @saved="settings_saved" @walls="$emit('walls')"/>
+        <app-data-tab v-if="(app_tab === 'data')" :key="settings.name" :app="settings" :host="host_of(settings)" @saved="$emit('saved')" @new_database="$emit('new_database', $event)"/>
     </under-page>
 </section>
 `,
-    components: {'app-file-browser-add': app_file_browser_add, 'app-php-add': app_php_add, 'app-settings': app_settings, 'app-socket-add': app_socket_add, 'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page, 'wall-select': wall_select},
+    components: {'app-data-tab': app_data_tab, 'app-file-browser-add': app_file_browser_add, 'app-php-add': app_php_add, 'app-settings': app_settings, 'app-socket-add': app_socket_add, 'data-table': data_table, 'https-off-note': https_off_note, ink: tab_ink, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page, 'wall-select': wall_select},
     emits: ['create', 'new_database', 'select', 'saved', 'walls'],
     props: {
         state: {type: Object, required: true},
@@ -228,7 +247,7 @@ const apps_pane = {
         // query: the search box's text; current: the cell among those shown that Enter opens
         // every_open: the card of every app's settings is open; view_as: cards or table; show:
         // the chip picked
-        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
+        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, APP_TABS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
     },
     computed: {
         // What An app on a socket does, in its title
@@ -252,8 +271,15 @@ const apps_pane = {
         settings: function () {
             return (page_under.at.length === 0) ? null : (this.apps.find(v => page_under.step_of(v.name) === page_under.at[0]) || null);
         },
+        app_tab: function () {
+            return (page_under.at[1] === 'data') ? 'data' : 'settings';
+        },
         settings_at: function () {
-            return [page_under.step_of(this.settings.name)];
+            return (this.app_tab === 'data') ? this.app_crumb.at.concat(['data']) : this.app_crumb.at;
+        },
+        // The app's own step in the crumbs, {at, name}; null for none open
+        app_crumb: function () {
+            return (this.settings === null) ? null : {at: [page_under.step_of(this.settings.name)], name: this.settings.title || this.settings.name};
         },
         // What the address names that is no app and no form of a new one; null when nothing is amiss
         missing: function () {
@@ -354,6 +380,16 @@ const apps_pane = {
         },
     },
     watch: {
+        // Its Data is a step under the app: opened by its address alone, the crumbs still go
+        // through the app
+        app_crumb: {
+            immediate: true,
+            handler: function (crumb) {
+                if (crumb !== null) {
+                    page_under.name_set(crumb.at, crumb.name);
+                }
+            },
+        },
         missing: {
             immediate: true,
             handler: function (step, before) {
@@ -375,6 +411,13 @@ const apps_pane = {
         },
         click_settings: function (app) {
             page_under.open([page_under.step_of(app.name)], app.title || app.name);
+        },
+        click_tab: function (tab) {
+            if (tab === 'data') {
+                page_under.open(this.app_crumb.at.concat(['data']), 'Data');
+                return;
+            }
+            page_under.open(this.app_crumb.at, this.app_crumb.name);
         },
         // Saved: its page stays, at its new address when its name was changed
         settings_saved: function (name) {

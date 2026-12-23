@@ -1025,11 +1025,13 @@ server {
 ```
 
 **A door answers the names it was given, and none at all by default.** A rule is a name and
-the service that takes it, written on the machine's own entry. A service's page lists its
-public addresses and adds, switches and removes them; the **Doors** page has every machine's,
-a table card of names with the machine, the service, the wall in front and how each stands (it
-answers, its machine is offline, the machine has no door yet, or it is set aside), what needs
-you first, and the row that adds one at its foot:
+the service that takes it, written on the machine's own entry. A service's **Settings** list its
+**Public addresses**: **New address** asks for one, a page of its own, and a row's ⋯ sets one
+aside, puts it back or forgets it. The **Doors** page has every machine's, a table card of names
+with the machine, the service, the wall in front and how each stands (it answers, its machine is
+offline, the machine has no door yet or one its web server cannot reach, or it is set aside),
+what needs you first; **New door name** asks for one there, and a name's row opens its own page,
+where it is changed:
 
 ```json
 {"name": "laptop", "token": "0c0f…a91b", "inbound": {"echo.example.com": "echo", "*.example.com": "site"}}

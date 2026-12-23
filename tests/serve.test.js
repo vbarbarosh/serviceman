@@ -303,8 +303,8 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
     const running = await serviceman_start([{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}]);
     const KNOWN = [
         '/tokens/k3v9', '/tokens/new', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
-        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/boards/apps',
-        '/apps/new/file-browser', '/apps/new/php', '/apps/new/socket',
+        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/apps/notes/data', '/boards/apps',
+        '/apps/new/file-browser', '/apps/new/php', '/apps/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
         '/health/machines/vps1', '/logline/days/2026-12-22',
@@ -316,7 +316,8 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/remotes/vps1/docker/run', '/remotes/vps1/docker/free/notes',
     ];
     const WRONG = [
-        '/tokens/k3v9/more', '/apps/new/zip', '/apps/notes/data', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
+        '/tokens/k3v9/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
+        '/services/site/settings/addresses', '/services/ghost/settings/addresses/new', '/services/site/logs/addresses/new',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/remotes/vps1/docker/images/9f1c2/files', '/remotes/vps1/docker/containers/web/logs',
         '/health/restart', '/remotes/updates/restart', '/remotes/updates/restart/ghost', '/remotes/vps1/configure/x', '/remotes/vps1/docker/free',

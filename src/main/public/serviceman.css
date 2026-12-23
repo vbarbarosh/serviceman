@@ -636,9 +636,10 @@ button:disabled:hover {
     white-space: nowrap;
 }
 
-/* A service's public addresses sit tight in their card, little room around the cells */
-.svc-doors .fold-room {
-    margin: 0;
+/* An address says most at its end: in a service's list it takes the room its row has */
+.svc-doors .dt-name-main,
+.svc-doors .dt-name-line {
+    max-width: 30rem;
 }
 
 /* The one table of every page (data_table.js): no frame and no rounding, hairline rows, small
@@ -1241,8 +1242,10 @@ a.dt-address + .tag {
     margin-left: .35rem;
 }
 
-/* A cell's own label, for the phone's card alone: Memory, Disk */
-.dt-ph-label {
+/* A cell's own label, for the phone's card alone: Memory, Disk; or the words its column's head
+   says elsewhere: 3 held back */
+.dt-ph-label,
+.dt-ph-words {
     display: none;
 }
 
@@ -1253,6 +1256,10 @@ a.dt-address + .tag {
         display: inline-block;
         width: 64px;
         color: var(--muted);
+    }
+
+    .dt-ph-words {
+        display: inline;
     }
 
     .dt-tools > input[type=search] {
@@ -8942,31 +8949,6 @@ button.icon-button:hover {
     margin: 0;
 }
 
-.door-problem {
-    white-space: nowrap;
-}
-
-.door-add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-}
-
-.door-add input,
-.door-add select {
-    padding: .3rem .6rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background: var(--panel);
-    color: var(--fg);
-    font: inherit;
-}
-
-.door-add input {
-    width: 16rem;
-}
-
 /* What a run of a load test said, and its log */
 .lt-notes {
     padding: 14px 20px;
@@ -10886,8 +10868,7 @@ section.apps-pane {
 
 /* Over http while the tailnet gives no certificate: why is in its title, and in the note on top */
 .apps-pane .app-tailnet.http,
-.apps-pane .app-http-why,
-.app-settings-says .app-http-why {
+.app-http-why {
     color: var(--busy-text);
 }
 
@@ -10952,7 +10933,6 @@ section.apps-pane {
     flex-direction: column;
     align-items: flex-start;
     gap: .35rem;
-    margin: .6rem 0 0;
 }
 
 .apps-pane .app-page-link {
@@ -10999,226 +10979,164 @@ section.apps-pane {
     padding: .1rem .55rem;
 }
 
-/* An app's page: its two tabs under its head, then the card of the one open, its fields no wider
-   than what is typed in them */
-.under-page > .app-settings-tabs {
-    margin: 0 0 -4px;
-}
-
-.app-settings-page {
-    padding: 4px 24px 20px;
-}
-
-.app-settings-body {
-    max-width: 44rem;
-}
-
-.app-settings-row {
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
-    margin-top: .9rem;
-}
-
-.app-settings-label {
-    font-weight: 600;
-}
-
-.app-settings-says {
-    margin: .3rem 0 0;
-    overflow-wrap: anywhere;
-}
-
+/* An app's public addresses, on its Settings: an address and how it is reached, Remove at its
+   right; a long one wraps in its own column */
 .app-pub {
-    display: flex;
-    flex-direction: column;
-    gap: .45rem;
-    min-width: 0;
-}
-
-.app-pub-list {
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* An address and how it is reached, remove at its right; a long one wraps in its own column */
-.app-pub-list li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: .6rem;
-    padding: .4rem .6rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+.app-pub > .sf-li > .link {
+    flex: none;
 }
 
-.app-pub-what {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.app-pub-list .app-pub-drop {
-    padding: .1rem .55rem;
-    color: var(--bad);
-}
-
-.app-pub-also {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.app-pub-how {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .45rem;
-}
-
-.app-pub-how select {
-    flex: 1 1 10rem;
-    width: auto;
-    min-width: 0;
-}
-
-/* The wall an app is behind: the list, then its words under it */
-.app-wall-pick {
-    display: grid;
-    gap: .25rem;
-    min-width: 0;
-}
-
-/* An app's socket: where it is, then its file, each a line of its own */
-.app-socket-how {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: .45rem;
-}
-
-.app-settings-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem .6rem;
-    margin-top: 1.2rem;
-}
-
-/* What Save ran into, on a line of its own under the buttons */
-.app-settings-note {
-    flex: 1 1 100%;
-    order: 3;
-    overflow-wrap: anywhere;
-}
-
-.app-settings-note:empty {
-    display: none;
-}
-
-/* An app's Data tab: the buttons that add a row, then a card a row: what it is, the variable
-   and its value, its buttons and what becomes of it; a long value wraps in its own place */
-.app-data-sketch-tag {
-    font-size: .8rem;
-}
-
-.app-data-error {
-    margin: .5rem 0 0;
-    overflow-wrap: anywhere;
-}
-
+/* An app's Data: a card, what adds a row at its head, and a row for each thing it is given: what
+   it is, which one, the variable and its value, Remove; under them what becomes of it */
 .app-data-adds {
     display: flex;
     flex-wrap: wrap;
-    gap: .45rem;
-    margin-top: .75rem;
+    gap: 6px 18px;
+    margin-left: auto;
 }
 
-.app-data-removed,
+.app-data-line {
+    margin: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
 .app-data-none {
-    margin: .75rem 0 0;
+    padding: 18px 18px 22px;
+}
+
+.app-data-none > p {
+    margin: 0 0 14px;
+}
+
+.app-data-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* One that cannot be had says why, and that is read as well as the rest */
+.app-data-tiles > .kind-tile:disabled {
+    opacity: 1;
+}
+
+.app-data-tiles > .kind-tile:disabled > b,
+.app-data-tiles > .kind-tile:disabled > .kt-icon {
+    opacity: .5;
 }
 
 .app-data-list {
-    display: flex;
-    flex-direction: column;
-    gap: .6rem;
-    margin: .75rem 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .app-data-item {
     display: grid;
-    gap: .5rem;
-    min-width: 0;
-    padding: .6rem .7rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1.6fr) auto;
+    gap: 6px 16px;
+    align-items: baseline;
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
 }
 
-.app-data-what,
-.app-data-var,
-.app-data-acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .45rem;
-    min-width: 0;
+.app-data-item:first-child {
+    border-top: 0;
 }
 
 .app-data-kind {
     font-weight: 600;
 }
 
-.app-data-what select {
-    flex: 0 1 auto;
-    width: auto;
+.app-data-what,
+.app-data-var {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.app-data-what > select {
+    flex: 1 1 10rem;
     min-width: 0;
 }
 
 .app-data-path {
-    flex: 1 1 10rem;
-    width: auto;
+    flex: 1 1 8rem;
     min-width: 0;
 }
 
-.app-data-remove {
-    margin-left: auto;
-    padding: .1rem .55rem;
-    color: var(--bad);
-}
-
-.app-data-env {
-    flex: 0 1 13rem;
+/* As wide as the variable's name, where a browser can measure it */
+.app-data .app-data-env {
+    flex: none;
+    field-sizing: content;
     width: auto;
-    min-width: 8rem;
+    min-width: 11.5rem;
+    max-width: 100%;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.app-data-env.bad {
+.app-data .app-data-env.wrong {
     border-color: var(--bad);
 }
 
 /* Beside its variable while it fits, else on a line of its own, broken only when longer than that */
 .app-data-value {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
-}
-
-.app-data-acts button {
-    padding: .1rem .55rem;
 }
 
 .app-data-says {
-    flex: 1 1 12rem;
-    min-width: 0;
+    grid-column: 2 / 4;
+    margin: 0;
+    font-size: 13.5px;
     overflow-wrap: anywhere;
 }
 
-.app-data-says:empty {
-    display: none;
+/* On a phone each part of a row takes its line, Remove beside what it is */
+@media (max-width: 600px) {
+    .app-data-head {
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .app-data-adds {
+        width: 100%;
+        margin: 0;
+    }
+
+    .app-data-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .app-data-tiles > .kind-tile > b {
+        white-space: normal;
+    }
+
+    .app-data-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 12px 14px;
+    }
+
+    .app-data-what,
+    .app-data-var,
+    .app-data-says {
+        grid-row: auto;
+        grid-column: 1 / -1;
+    }
+
+    .app-data-remove {
+        grid-row: 1;
+        grid-column: 2;
+    }
 }
 
 /* A list of walls: as wide as its longest wall, never wider than its column */
@@ -11241,61 +11159,16 @@ section.apps-pane {
     font: inherit;
 }
 
-/* A wall for another team: a label column beside its fields, one column on a phone */
-.wall-new {
-    margin: 1rem 0;
-    padding: .9rem 1rem;
+/* New wall where no wall can be copied: why, and the way there is */
+.wall-none {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 20px;
 }
 
-.wall-new h2 {
-    margin: 0 0 .4rem;
-}
-
-.wall-new-row {
-    display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    align-items: center;
-    gap: .6rem;
-    margin-top: .6rem;
-}
-
-.wall-new-row input {
-    max-width: 24rem;
-}
-
-.wall-new-user {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: .5rem;
-    max-width: 36rem;
-}
-
-.wall-new-user input {
-    max-width: none;
-}
-
-.wall-new-says {
-    margin: .25rem 0 0 7.6rem;
-}
-
-/* Its buttons inside the card, not in the footer bar a page's form pins them to */
-.wall-new.form .actions {
-    position: static;
-    margin: 1rem 0 0;
-    padding: 0;
-    border-top: 0;
-    background: none;
-}
-
-@media (max-width: 560px) {
-    .wall-new-row {
-        grid-template-columns: minmax(0, 1fr);
-        gap: .25rem;
-    }
-
-    .wall-new-says {
-        margin-left: 0;
-    }
+.wall-none h1 {
+    margin: 0;
+    font-size: 20px;
 }
 
 /* The app boards: the palette of every app on the left, the boards on the right; a cell is

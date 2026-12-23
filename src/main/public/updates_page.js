@@ -54,7 +54,7 @@ const updates_page = {
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <state-pill v-else-if="(column.key === 'waiting')" :tone="row.pill_tone" :text="row.pill"/>
             <span v-else-if="(column.key === 'system')" class="muted">{{ row.system }}</span>
-            <span v-else-if="((column.key === 'held') && (row.held !== null))" class="muted">{{ row.held }}<span class="dt-ph-label"> held back</span></span>
+            <span v-else-if="((column.key === 'held') && (row.held !== null))" class="muted">{{ row.held }}<span class="dt-ph-words"> held back</span></span>
             <span v-else-if="(column.key === 'lists')" :class="(row.lists_old ? 'updates-old' : 'muted')">{{ row.lists }}</span>
             <template v-else-if="(column.key === 'act')">
                 <button v-if="(row.act === 'restart')" type="button" class="link" @click.stop="click_restart(row.name)">Restart {{ row.name }}…</button>

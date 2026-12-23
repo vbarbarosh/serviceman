@@ -1,16 +1,17 @@
-import app_data_tab from './app_data_tab.js';
+import door_name_taken from './door_name_taken.js';
 import door_rule_value from './door_rule_value.js';
+import door_rule_written from './door_rule_written.js';
 import door_rules_write from './door_rules_write.js';
+import step_frame from './step_frame.js';
 import wall_select from './wall_select.js';
 
 // The service a new public address is protected with unless another is picked: one called this
 const WALL_NAME = 'authwall';
 
-// An app's settings, the rest of its page on Apps (/apps/<name>), on two tabs. Settings: its name,
-// its socket for an app on one, the wall it is behind, and its public addresses, and nothing more.
-// One Save writes them: the name and the wall first, in one change of its service, so the
-// addresses are written for the name it has now (serviceman moves the ones it had with it). Data:
-// what the app is given, each row one variable of its env, kept as it changes (app_data_tab.js).
+// An app's Settings, on its page on Apps (/apps/<name>): its name, its socket for an app on one,
+// the wall it is behind, and its public addresses, and nothing more. One Save writes them, and
+// what it writes stands beside it: the name and the wall first, in one change of its service, so
+// the addresses are written for the name it has now (serviceman moves the ones it had with it).
 // The rest of the service is on its own page.
 //
 // Behind a wall, every visitor signs in before anything of the app answers, at every address it
@@ -18,71 +19,86 @@ const WALL_NAME = 'authwall';
 // a wall of its own; the list's last option opens the Authwall page to make one.
 const app_settings = {
     template: `
-<div class="tabs app-settings-tabs">
-    <button type="button" class="tab" :class="{on: (tab === 'settings')}" @click="click_settings">Settings</button>
-    <button type="button" class="tab" :class="{on: (tab === 'data')}" @click="click_data">Data</button>
-</div>
-<section class="card app-settings-page" :aria-label="('Settings of ' + app.name)">
-    <div class="app-settings-body">
-        <template v-if="(tab === 'settings')">
-            <label class="app-settings-row">
-                <span class="app-settings-label">Name</span>
-                <input v-model.trim="name" spellcheck="false" autocomplete="off" maxlength="63" :disabled="busy" @keyup.enter="save">
-            </label>
-            <p class="muted app-settings-says">opens at <code>{{ host_after }}</code></p>
-            <p v-if="(tailnet !== '')" class="muted app-settings-says">on every device of your tailnet at <a :href="tailnet" target="_blank" rel="noopener"><code>{{ tailnet }}</code></a><span v-if="(https_off !== null)" class="app-http-why"> · http only: {{ https_off.why }}</span></p>
-            <div v-if="(app.socket !== null)" class="app-settings-row">
-                <span class="app-settings-label">Socket</span>
-                <div class="app-socket-how">
-                    <select v-model="where" aria-label="Where its socket is" :disabled="busy">
-                        <option value="">in serviceman's own {{ folder }}/ folder</option>
-                        <option v-for="item of machines" :key="item.value" :value="item.value">on {{ item.label }}</option>
+<step-frame title="" :steps="steps" :step="0" mode="page" :switchable="false" :busy="busy" busy_label="Saving…" create_label="Save" :can_create="changed" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
+    <template #name>
+        <div class="sf-field">
+            <label for="app-name">Name</label>
+            <input id="app-name" v-model.trim="name" class="sf-mono" maxlength="63" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" :disabled="busy" aria-describedby="app-name-says" @keydown.enter.prevent="save">
+            <p id="app-name-says" class="sf-hint">opens at <code>{{ host_after }}</code></p>
+            <p v-if="(tailnet !== '')" class="sf-hint">on every device of your tailnet at <a :href="tailnet" target="_blank" rel="noopener"><code>{{ tailnet }}</code></a><span v-if="(https_off !== null)" class="app-http-why"> · http only: {{ https_off.why }}</span></p>
+        </div>
+    </template>
+    <template #socket>
+        <div class="sf-fields">
+            <div class="sf-field">
+                <label for="app-where">Where its socket is</label>
+                <select id="app-where" v-model="where" :disabled="busy">
+                    <option value="">in serviceman's own {{ folder }}/ folder</option>
+                    <option v-for="item of machines" :key="item.value" :value="item.value">on {{ item.label }}</option>
+                </select>
+            </div>
+            <div class="sf-field">
+                <label for="app-socket">The file its app listens on</label>
+                <input id="app-socket" v-model.trim="socket" class="sf-mono" :placeholder="socket_default" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" :disabled="busy" @keydown.enter.prevent="save">
+            </div>
+        </div>
+    </template>
+    <template #wall>
+        <div class="sf-field">
+            <label for="app-wall">Sign-in</label>
+            <wall-select id="app-wall" v-model="pick" :walls="walls" :none="(from_apps ? ('as every app: behind ' + app.auth) : 'open: no sign-in')" :self="app.name" :disabled="busy" @create="$emit('walls')"/>
+            <p class="sf-hint">{{ ((wall === null) ? 'anyone may open it' : 'every visitor signs in first, at every address') }}</p>
+        </div>
+    </template>
+    <template #addresses>
+        <div class="sf-fields">
+            <ul v-if="((rules.length > 0) || (by_domain.length > 0))" class="sf-list app-pub">
+                <li v-for="row of rules" :key="(row.machine + ' ' + row.host)" class="sf-li" :class="{off: is_gone(row)}">
+                    <span class="cr-text"><a :href="('https://' + row.host)" target="_blank" rel="noopener"><code>{{ row.host }}</code></a> <span class="muted">{{ says_of(row) }}</span></span>
+                    <button v-if="is_gone(row)" type="button" class="link" :disabled="busy" @click="keep(row)">Keep it</button>
+                    <button v-else type="button" class="link" :disabled="busy" :title="('Take ' + row.host + ' away when you save')" @click="drop(row)">Remove</button>
+                </li>
+                <li v-for="row of by_domain" :key="(row.machine + ' ' + row.host)" class="sf-li">
+                    <span class="cr-text"><a :href="('https://' + row.host)" target="_blank" rel="noopener"><code>{{ row.host }}</code></a> <span class="muted">through {{ row.title }}, as every app under {{ row.pattern }}</span></span>
+                </li>
+            </ul>
+            <div class="sf-field">
+                <label for="app-pub-host">A new one</label>
+                <input id="app-pub-host" v-model.trim="fresh.host" class="sf-mono" :class="{wrong: (fresh_wrong !== '')}" inputmode="url" placeholder="name.example.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" :disabled="busy" aria-describedby="app-pub-says" @keydown.enter.prevent="save">
+                <p v-if="(fresh_wrong !== '')" id="app-pub-says" class="sf-hint bad">{{ fresh_wrong }}</p>
+                <p v-else id="app-pub-says" class="sf-hint">a name that points at a machine of yours: its door answers it with this app</p>
+            </div>
+            <template v-if="(fresh.host !== '')">
+                <div class="sf-field">
+                    <label for="app-pub-machine">Through the door of</label>
+                    <select id="app-pub-machine" v-model="fresh.machine" :disabled="busy">
+                        <option value="">a machine…</option>
+                        <option v-for="item of machines" :key="item.value" :value="item.value">{{ item.label }}</option>
                     </select>
-                    <input v-model.trim="socket" class="app-socket-path" :placeholder="socket_default" spellcheck="false" autocomplete="off" aria-label="The file its app listens on" :disabled="busy" @keyup.enter="save">
                 </div>
-            </div>
-            <div class="app-settings-row">
-                <span class="app-settings-label">Sign-in</span>
-                <div class="app-wall-pick">
-                    <wall-select v-model="pick" :walls="walls" :none="(from_apps ? ('as every app: behind ' + app.auth) : 'open: no sign-in')" :self="app.name" :disabled="busy" @create="$emit('walls')"/>
-                    <p class="muted app-settings-says">{{ ((wall === null) ? 'anyone may open it' : 'every visitor signs in first, at every address') }}</p>
+                <div v-if="(wall === null)" class="sf-field">
+                    <label for="app-pub-auth">Protected by</label>
+                    <select id="app-pub-auth" v-model="fresh.auth" :disabled="busy">
+                        <option value="">nothing: anyone may reach it</option>
+                        <option v-for="item of guards" :key="item" :value="item">{{ item }}</option>
+                    </select>
                 </div>
-            </div>
-            <div class="app-settings-row">
-                <span class="app-settings-label">Public address</span>
-                <div class="app-pub">
-                    <ul v-if="(kept.length > 0)" class="app-pub-list">
-                        <li v-for="row of kept" :key="(row.machine + ' ' + row.host)">
-                            <span class="app-pub-what"><a :href="('https://' + row.host)" target="_blank" rel="noopener"><code>{{ row.host }}</code></a> <span class="muted">through {{ row.title }}{{ (behind_of(row) === null ? '' : ' · behind ' + behind_of(row)) }}{{ (row.off ? ' · set aside' : '') }}</span></span>
-                            <button type="button" class="app-pub-drop" :disabled="busy" :title="('Take ' + row.host + ' away when you save')" @click="drop(row)">remove</button>
-                        </li>
-                    </ul>
-                    <p v-for="row of by_domain" :key="(row.machine + ' ' + row.host)" class="muted app-pub-also">also <code>{{ row.host }}</code> through {{ row.title }}, as every app under <code>{{ row.pattern }}</code></p>
-                    <input v-model.trim="fresh.host" class="app-pub-host" placeholder="name.example.com" spellcheck="false" autocomplete="off" aria-label="A new public address" :disabled="busy" @keyup.enter="save">
-                    <div v-if="(fresh.host !== '')" class="app-pub-how">
-                        <select v-model="fresh.machine" aria-label="Through the door of" :disabled="busy">
-                            <option value="">through the door of…</option>
-                            <option v-for="item of machines" :key="item.value" :value="item.value">through {{ item.label }}</option>
-                        </select>
-                        <select v-if="(wall === null)" v-model="fresh.auth" aria-label="Protected by" :disabled="busy">
-                            <option value="">protected by nothing</option>
-                            <option v-for="item of guards" :key="item" :value="item">protected by {{ item }}</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </template>
-        <app-data-tab v-else :app="app" :host="host" @new_database="$emit('new_database', $event)"/>
-    </div>
-    <div v-if="(tab === 'settings')" class="app-settings-foot">
-        <button type="button" class="primary" :disabled="(busy || (changed === false))" @click="save">{{ (busy ? 'Saving…' : 'Save') }}</button>
-        <span class="app-settings-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
-    </div>
-</section>
+            </template>
+        </div>
+    </template>
+    <template #summary>
+        <p class="sum-line"><span class="mono">{{ name || 'no name yet' }}</span></p>
+        <p class="sum-line"><span>opens at <code>{{ host_after }}</code></span></p>
+        <p v-if="(app.socket !== null)" class="sum-line"><span>listens on <code>{{ socket || socket_default }}</code>{{ ((where === '') ? '' : (' on ' + where)) }}</span></p>
+        <p class="sum-line"><span>{{ ((wall === null) ? 'no sign-in: anyone may open it' : ('behind ' + wall)) }}</span></p>
+        <p v-for="row of written" :key="row.key" class="sum-line"><span><code>{{ row.host }}</code> <span class="muted">{{ row.says }}</span></span></p>
+    </template>
+    <template #note><span v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</span></template>
+</step-frame>
 `,
-    components: {'app-data-tab': app_data_tab, 'wall-select': wall_select},
+    components: {'step-frame': step_frame, 'wall-select': wall_select},
     // saved: with the name it has now, once something was written
-    emits: ['new_database', 'saved', 'walls'],
+    emits: ['cancel', 'saved', 'walls'],
     props: {
         app: {type: Object, required: true},
         // Every machine, with the door rules of each (inbound); the names of every service
@@ -99,9 +115,27 @@ const app_settings = {
         walls: {type: Array, required: true},
     },
     data: function () {
-        return Object.assign({tab: 'settings', busy: false, note: '', bad: false}, form_from(this.app));
+        return Object.assign({busy: false, note: '', bad: false}, form_from(this.app));
     },
     computed: {
+        steps: function () {
+            const out = [{key: 'name', name: 'Name', question: 'What is it called?', says: '', answer: this.name}];
+            if (this.app.socket !== null) {
+                out.push({key: 'socket', name: 'Socket', question: 'Where does it listen?', says: '', answer: this.socket || this.socket_default});
+            }
+            out.push({key: 'wall', name: 'Sign-in', question: 'Who may open it?', says: '', answer: this.wall || 'anyone'});
+            out.push({key: 'addresses', name: 'Public addresses', question: 'Which public addresses does it have?', says: '', answer: (this.fresh_wrong === '') ? 'said' : ''});
+            return out;
+        },
+        // Its public addresses as Save leaves them, and the ones it takes away
+        written: function () {
+            const out = this.rules.map(v => ({key: `${v.machine} ${v.host}`, host: v.host, says: this.is_gone(v) ? 'taken away' : `through ${v.title}`}));
+            if (this.fresh_host !== '') {
+                const machine = this.machines.find(v => v.value === this.fresh.machine);
+                out.push({key: 'new', host: this.fresh_host, says: (machine === undefined) ? 'new' : `new, through ${machine.label}`});
+            }
+            return out;
+        },
         // Every name a machine's door answers for this app, by a rule of its own
         rules: function () {
             const out = [];
@@ -116,9 +150,6 @@ const app_settings = {
             }
             return out;
         },
-        kept: function () {
-            return this.rules.filter(v => this.gone.includes(v) === false);
-        },
         // The names a door's rule of "*" gives this app: its own addresses under that rule's
         // pattern. That rule is every app's, so it is said here and changed on Doors.
         by_domain: function () {
@@ -131,7 +162,7 @@ const app_settings = {
                     if (rule.service !== '*') {
                         continue;
                     }
-                    for (const host of own.filter(v => (v === pattern) || (pattern.startsWith('*.') && v.endsWith(pattern.slice(1)) && (v.length > pattern.length - 1)))) {
+                    for (const host of own.filter(v => (door_rule_written(inbound, v) === pattern))) {
                         out.push({machine: item.name, title: item.title || item.name, pattern, host});
                     }
                 }
@@ -155,6 +186,21 @@ const app_settings = {
         },
         fresh_host: function () {
             return this.fresh.host.toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/\/.*$/, '');
+        },
+        // Why the new address cannot be written as it stands, '' while it can or none is typed; one
+        // taken away here may be given again
+        fresh_wrong: function () {
+            const host = this.fresh_host;
+            if (host === '') {
+                return '';
+            }
+            if (/^[a-z0-9*][a-z0-9.-]*\.[a-z0-9-]+$/.test(host) === false) {
+                return `${host} is no address: a name such as notes.example.com`;
+            }
+            if (this.fresh.machine === '') {
+                return 'Pick the machine whose door answers it';
+            }
+            return this.is_gone({machine: this.fresh.machine, host}) ? '' : door_name_taken(this.remotes, this.fresh.machine, host);
         },
         socket_default: function () {
             return (this.where === '') ? `${this.folder}/sockets/${this.current}.sock` : `~/${this.current}.sock`;
@@ -195,14 +241,24 @@ const app_settings = {
         },
     },
     methods: {
-        click_settings: function () {
-            this.tab = 'settings';
-        },
-        click_data: function () {
-            this.tab = 'data';
+        // Whether Save takes an address away: the rows are made anew each time the page hears how
+        // everything stands, so one is known by its machine and its name
+        is_gone: function (row) {
+            return this.gone.some(v => (v.machine === row.machine) && (v.host === row.host));
         },
         drop: function (row) {
-            this.gone.push(row);
+            this.gone.push({machine: row.machine, host: row.host});
+        },
+        keep: function (row) {
+            this.gone = this.gone.filter(v => (v.machine !== row.machine) || (v.host !== row.host));
+        },
+        // How an address is reached, or that Save takes it away
+        says_of: function (row) {
+            if (this.is_gone(row)) {
+                return 'goes when you save';
+            }
+            const behind = this.behind_of(row);
+            return `through ${row.title}${(behind === null) ? '' : ` · behind ${behind}`}${row.off ? ' · set aside' : ''}`;
         },
         // The wall an address is behind as it will be: the app's own, or the one Apps puts in
         // front of every app, or else the address's own
@@ -218,8 +274,8 @@ const app_settings = {
                 return;
             }
             const host = this.fresh_host;
-            if ((host !== '') && ((/^[a-z0-9*][a-z0-9.-]*\.[a-z0-9-]+$/.test(host) === false) || (this.fresh.machine === ''))) {
-                this.report((this.fresh.machine === '') ? 'Pick the machine whose door answers the address.' : `${host} is no address: a name such as notes.example.com`, true);
+            if (this.fresh_wrong !== '') {
+                this.report(this.fresh_wrong, true);
                 return;
             }
             this.busy = true;
@@ -307,7 +363,7 @@ const app_settings = {
 // What the page starts from, as the app is now
 //     current   its name in the config, the new one once a rename is in: a Save that stopped after
 //               it does not rename twice
-//     gone      the public addresses taken away, written on Save
+//     gone      the public addresses taken away, [{machine, host}], written on Save
 //     fresh     the one being added
 //     where     an app on a socket's place, and socket its file, as its card says them
 //     pick      the wall of its own, as the list says it now, '' for none; one Apps puts in front

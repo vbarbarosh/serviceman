@@ -251,7 +251,8 @@ const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 
 // it acts what it asks, /health/restart/<name>
 const PANE_UNDER = {
     addresses: ['*'],
-    apps: ['*', 'new/file-browser', 'new/php', 'new/socket'],
+    apps: ['*', '*/data', 'new/file-browser', 'new/php', 'new/socket'],
+    authwall: ['new'],
     boards: ['*'],
     forwards: ['*'],
     health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'restart/*', 'services/*'],
@@ -279,6 +280,11 @@ const REMOTE_TAB_UNDER = {
     packages: ['*'],
     processes: ['*'],
     vulnerabilities: ['*'],
+};
+
+// The same under a service's tab: /services/<name>/settings/addresses/new
+const SERVICE_TAB_UNDER = {
+    settings: ['addresses/new'],
 };
 const SKINS_ROOT = path.join(__dirname, '..', '..', 'skins');
 const SKINS_SITE = {name: 'serviceman-skins', type: 'static', root: SKINS_ROOT, fresh: true};
@@ -849,6 +855,9 @@ function page_known(app, pathname)
     }
     if ((parts[0] === 'remotes') && (parts.length > 3) && Object.hasOwn(REMOTE_TAB_UNDER, parts[2])) {
         return (app.remote_by_name[parts[1]] !== undefined) && under_known(REMOTE_TAB_UNDER[parts[2]], parts.slice(3));
+    }
+    if ((parts[0] === 'services') && (parts.length > 3) && Object.hasOwn(SERVICE_TAB_UNDER, parts[2])) {
+        return (app.service_by_name[parts[1]] !== undefined) && under_known(SERVICE_TAB_UNDER[parts[2]], parts.slice(3));
     }
 
     // A database's data, browsed, /databases/<server>/<database>/browse, and a SQLite file's of a
