@@ -58,7 +58,9 @@ test('a list still being read knows nothing of what is gone', async function () 
 test('a group\'s row heads its things and opens nothing', async function () {
     const list = await list_drive({items: DISKS, opens: v => (v.size > 1)});
     assert.deepStrictEqual(list.rows.map(v => list.row_opens(v)), [false, true], 'a thing the module has no page for');
-    assert.strictEqual(list.row_opens({group: 'a project', item: {items: DISKS}, key: 'a project'}), false);
+    const project = {group: 'a project', item: {items: DISKS}, key: 'a project'};
+    assert.strictEqual(list.row_opens(project), false);
+    assert.strictEqual(list.row_name(project), 'a project', 'what its ⋯ says it is of');
 });
 
 async function list_drive(props)

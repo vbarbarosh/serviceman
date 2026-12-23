@@ -2,6 +2,7 @@ const assert = require('assert');
 const component_drive = require('./component_drive');
 const path = require('path');
 const test = require('node:test');
+const {Comment, h} = require('vue');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const COLUMNS = [{key: 'name', label: 'Name'}, {key: 'machine', label: 'Machine'}, {key: 'said', label: 'Said', hide: v => (v.said === '')}, {key: 'state', label: 'State', phone: 'state'}];
@@ -99,6 +100,28 @@ test('a thing removed on its page gives way to its list', async function () {
     table.rows = [ROWS[1]];
     await missing_seen(table);
     assert.deepStrictEqual({at: page_under.at, lost: page_under.lost, replaces: page_under.replaces}, {at: [], lost: false, replaces: true});
+});
+
+// A compose project's row opens no page, so what it can do has no other place on a narrow screen
+test('actions with no room for a column of their own are behind a ⋯ at the row\'s end', async function () {
+    const acts = {loki: [h('button', 'Update')], new: [h(Comment)]};
+    const slots = {actions: v => acts[v.row.name]};
+    const table = await table_drive({rows: ROWS, opens: () => false, $slots: slots});
+    assert.deepStrictEqual([table.menu_shown([]), table.menu_shown(['machine'])], [false, false], 'they fit');
+    assert.strictEqual(table.menu_shown(['actions', 'machine']), true);
+    assert.deepStrictEqual(ROWS.map(v => table.menu_of(v)), [true, false], 'a row that can do nothing has no empty menu');
+    assert.strictEqual(table.span_of([]), 5, 'four columns and the actions');
+    assert.strictEqual(table.span_of(['actions', 'machine']), 4, 'three columns and the ⋯');
+
+    // One with a page has Open in it at least
+    const opens = await table_drive({rows: ROWS, $slots: slots});
+    assert.deepStrictEqual(ROWS.map(v => opens.menu_of(v)), [true, true]);
+
+    // A framed card's rows end in it at any width, and a table with no actions never
+    const framed = await table_drive({rows: ROWS, framed: true, $slots: slots});
+    assert.strictEqual(framed.menu_shown([]), true);
+    const bare = await table_drive({rows: ROWS, $slots: {}});
+    assert.strictEqual(bare.menu_shown(['machine']), false);
 });
 
 async function page_under_of()

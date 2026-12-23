@@ -12,7 +12,7 @@ import {Comment, Fragment} from 'vue';
 // its own address (page_under): its name and its actions at its head, every column under them,
 // and what the page adds. The crumbs and the browser's Back lead out to the list as it was left.
 // No mark down the left edge, no details opening under a row, no window over the page. Actions
-// sit last, one style for all, and fold away on a narrow screen, where the thing's page has them.
+// sit last, one style for all; where they do not fit, a ⋯ at the row's end is the menu of them.
 //
 // Props
 //     columns    [{key, label, fold, wraps, clip, align, sort, hide, spread}]: fold a number, the
@@ -116,7 +116,7 @@ const data_table = {
                         <template v-else>{{ column.label }}</template>
                     </th>
                     <th v-if="(has_actions && (framed === false))" data-fold="actions" class="dt-actions">{{ actions_label }}</th>
-                    <th v-if="row_menu" class="dt-menu-cell"></th>
+                    <th v-if="menu_shown(fold.folded)" class="dt-menu-cell"></th>
                 </tr>
             </thead>
             <tbody ref="body" @mousedown="band_down">
@@ -141,9 +141,9 @@ const data_table = {
                             <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
                             <slot v-else name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)"/>
                         </td>
-                        <td v-if="row_menu" class="dt-menu-cell">
-                            <menu-pop v-if="acts_of(row)" :label="('What ' + name_said(row) + ' can do')" :asking="asking_of(row)" @closed="asking = null">
-                                <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
+                        <td v-if="menu_shown(fold.folded)" class="dt-menu-cell">
+                            <menu-pop v-if="menu_of(row)" :label="('What ' + name_said(row) + ' can do')" :asking="asking_of(row)" @closed="asking = null">
+                                <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }}<span class="dt-confirm-acts"><button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span></span>
                                 <template v-else>
                                     <button v-if="opens_of(row)" type="button" @click="row_open(row, $event)">Open</button>
                                     <slot name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)"/>
@@ -303,10 +303,6 @@ const data_table = {
             }
             return (this.total === null) ? (this.rows.length === 0) : (this.total === 0);
         },
-        // Whether a framed card's rows end in a ⋯, the menu of what they can do
-        row_menu: function () {
-            return this.framed && this.has_actions;
-        },
         // The column a phone's card draws top right, as the row's state; null for none
         state_column: function () {
             return this.framed ? (this.columns_shown.find(v => v.phone === 'state') || null) : null;
@@ -428,6 +424,15 @@ const data_table = {
         acts_of: function (row) {
             return (this.acts === null) || this.acts(row);
         },
+        // Whether the rows end in a ⋯: a framed card's always, others where their actions' own
+        // column is folded away
+        menu_shown: function (folded) {
+            return this.has_actions && (this.framed || folded.includes('actions'));
+        },
+        // Whether a row's menu has a line in it: Open, or something the row can do now
+        menu_of: function (row) {
+            return this.acts_of(row) && (this.opens_of(row) || nodes_drawn(this.$slots.actions({row, ask: this.ask})));
+        },
         at_of: function (row) {
             return this.under.concat([page_under.step_of(this.key_of(row))]);
         },
@@ -472,7 +477,7 @@ const data_table = {
         span_of: function (folded) {
             const shown = this.columns_shown.filter(v => (folded.includes(v.key) === false)).length;
             const actions = (this.has_actions && (this.framed === false) && (folded.includes('actions') === false)) ? 1 : 0;
-            return (shown + ((this.selected !== undefined) ? 1 : 0) + actions + (this.row_menu ? 1 : 0));
+            return (shown + ((this.selected !== undefined) ? 1 : 0) + actions + (this.menu_shown(folded) ? 1 : 0));
         },
         tick: function (row, on) {
             const key = this.key_of(row);

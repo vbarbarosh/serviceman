@@ -16,8 +16,9 @@ import page_under from './page_under.js';
 // List). The page draws every module's lists the same way, as the kit's table card every other
 // page has: a find box, the chips, Refresh and the commands to copy in its top, a band of headers
 // that sort, a tree that folds, the rest asked for past a screenful, a footer of counts. Its
-// actions stay in their own column, where a module's rows are changed one click at a time, not
-// behind a ⋯. A click on a row goes a level in, to the item's own page at its own address.
+// actions stay in their own column, where a module's rows are changed one click at a time, and go
+// behind a ⋯ only where they do not fit. A click on a row goes a level in, to the item's own page
+// at its own address.
 //
 // Props
 //     base           the module's GET for the items
@@ -401,6 +402,9 @@ const items_view = {
             return ((step === '') || this.steps_shared.has(step)) ? row.key : step;
         },
         row_name: function (row) {
+            if (row.group !== null) {
+                return String(row.group);
+            }
             return (this.name_of === null) ? String(row.item[this.table_columns[0].key]) : this.name_of(row.item);
         },
         item_open: function (item) {

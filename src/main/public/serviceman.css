@@ -789,7 +789,7 @@ button:disabled:hover {
     box-shadow: inset 3px 0 0 var(--busy);
 }
 
-.fold-room > table.dt-framed > * > tr > .dt-menu-cell {
+.fold-room > table.data-table > * > tr > .dt-menu-cell {
     width: 44px;
     padding: 0 8px;
     text-align: right;
@@ -2386,8 +2386,15 @@ main > section:has(> #page > #detail.fm) {
     padding: 10px 12px;
 }
 
-.menu-pop-list > .dt-confirm > button {
-    margin: 10px 8px 0 0;
+/* Yes and Cancel side by side under it, however wide it is */
+.menu-pop-list > .dt-confirm > .dt-confirm-acts {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.menu-pop-list > .dt-confirm > .dt-confirm-acts > button {
+    margin: 0;
 }
 
 .item-menu > button:disabled {
