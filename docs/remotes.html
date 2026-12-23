@@ -1258,20 +1258,23 @@ and answers the stream of its lines, <code>{stream, url}</code>, read at <code>u
 same address is where it stands, and <code>POST …/packages/cancel</code> stops it.</p>
 <h2 id="a-restart-from-the-page"><a class="anchor" href="#a-restart-from-the-page" aria-hidden="true" tabindex="-1">#</a>A restart from the page</h2>
 <p>A machine whose fixed kernel waits for a restart is a red card on Health, and one whose installed
-update wants a restart says so in its Configure tab: both offer <strong>Restart <name>…</strong>. It asks
-first, in a window, with what serviceman reads of the machine as it opens: why, how long its last
-restart kept it away (its uptime), what comes back by itself (its agent, the containers whose
-restart policy is <code>always</code> or <code>unless-stopped</code>, the ones of serviceman&#39;s services), what ends
-(containers with no policy, <code>on-failure</code> ones unless they ended with an error, kept terminals,
-whatever nothing starts at boot), and whether serviceman itself runs there, which then goes away
-with it. <strong>Restart now</strong> asks the machine&#39;s root half, which answers, then runs <code>systemctl reboot</code> (or <code>shutdown -r now</code>) a second later; a machine with no root half, or an agent from
-before it, is refused with how to do it by hand.</p>
+update wants a restart says so on Updates and in its Configure tab: each offers
+<strong>Restart <name>…</strong>. It asks first, on a page under the one it was pressed on
+(<code>/health/restart/&lt;name&gt;</code>, <code>/remotes/updates/restart/&lt;name&gt;</code>,
+<code>/remotes/&lt;name&gt;/configure/restart</code>), with what serviceman reads of the machine as the page
+opens: why, how long its last restart kept it away (its uptime), what comes back by itself (its
+agent, the containers whose restart policy is <code>always</code> or <code>unless-stopped</code>, the ones of
+serviceman&#39;s services), what ends (containers with no policy, <code>on-failure</code> ones unless they
+ended with an error, kept terminals, whatever nothing starts at boot), and whether serviceman
+itself runs there, which then goes away with it. <strong>Restart now</strong> asks the machine&#39;s root half,
+which answers, then runs <code>systemctl reboot</code> (or <code>shutdown -r now</code>) a second later; a machine with
+no root half, or an agent from before it, is refused with how to do it by hand.</p>
 <p>The card follows it: going down, restarting, back after how long, then a Security look at once,
 so the card goes as soon as the fixed kernel runs. One machine restarts at a time, the next button
 greyed until the last machine is back, so two that serve the same thing are never down together. A
 machine still up on the same boot three minutes on, or not back in ten, is said so on the card,
 in red; a link that drops on its own is no restart.</p>
-<p><code>GET /api/v1/remotes/&lt;name&gt;/restart</code> is what the window says, with <code>refused</code> the reason a restart
+<p><code>GET /api/v1/remotes/&lt;name&gt;/restart</code> is what that page says, with <code>refused</code> the reason a restart
 cannot be asked now; <code>POST</code> at the same address asks for it and answers once the machine said it
 is going down. Where the restart stands is the status&#39;s <code>remotes[].restart</code>, <code>{phase, asked_at, by, down_at, back_at, ended_at, error}</code>, <code>phase</code> one of <code>asking</code>, <code>going</code>, <code>down</code>, <code>back</code>, <code>done</code>
 and <code>error</code>. The owner&#39;s token alone may ask it.</p>

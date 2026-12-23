@@ -77,8 +77,9 @@ import remote_unanswered_said from './remote_unanswered_said.js';
 import remote_uptime from './remote_uptime.js';
 import remote_vulnerabilities from './remote_vulnerabilities.js';
 import remotes_pane from './remotes_pane.js';
+import restart_page from './restart_page.js';
 import restart_said from './restart_said.js';
-import restart_window from './restart_window.js';
+import restart_why from './restart_why.js';
 import secrets_form from './secrets_form.js';
 import security_pane from './security_pane.js';
 import service_doors from './service_doors.js';
@@ -689,9 +690,8 @@ const remote_configure = {
                 <p v-else-if="(updates.pending === null)" class="muted">How many updates wait is not known: apt on this machine did not say.<template v-if="(lists !== null)"> It fetched its package lists {{ lists.ago }}.</template></p>
                 <p v-else-if="(updates.pending === 0)" class="muted">Everything apt knows of is installed{{ held_said }}.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted: Fetch the lists and install fetches them first</template>.</template></p>
                 <p v-else class="muted">{{ updates.pending }} to install<span v-if="(updates.security > 0)">, {{ updates.security }} of them security</span>{{ held_said }}. <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where the machine has snap, answering apt's questions as a person would and keeping every config file you changed.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted yet</template>.</template></p>
-                <p v-if="((updates !== null) && updates.reboot && ((restart_line() === null) || (restart_line().underway === false)))" class="muted">An installed update wants the machine restarted. <button type="button" class="cfg-act" :disabled="offline" @click="restart_open = true">Restart {{ view.name }}…</button></p>
+                <p v-if="((updates !== null) && updates.reboot && ((restart_line() === null) || (restart_line().underway === false)))" class="muted">An installed update wants the machine restarted. <button type="button" class="cfg-act" :disabled="offline" @click="click_restart">Restart {{ view.name }}…</button></p>
                 <p v-if="(restart_line() !== null)" :class="((restart_line().tone === '') ? 'muted' : restart_line().tone)"><span v-if="restart_line().underway" class="spin"/>{{ restart_line().text }}</p>
-                <restart-window v-if="restart_open" :remote="view.name" :title="view.name" why="an installed update wants the machine restarted" :now="Date.now()" @close="restart_open = false"/>
                 <p v-if="(apt.phase === 'looking')" class="muted"><span class="spin"/>No answer from serviceman: looking whether the install began…</p>
                 <p v-else-if="(answering === false && apt.phase !== 'running')" class="muted">serviceman is not answering: Install them waits until it is back.</p>
                 <p v-if="(apt.phase === 'waiting')" class="muted">Waiting for its turn: the other machines asked from Remotes go first, for serviceman runs on this one and an upgrade of Docker restarts it.</p>
@@ -738,9 +738,10 @@ const remote_configure = {
             <img v-if="(shot !== null)" :src="shot" class="shot" alt="">
         </template>
     </section>
+    <restart-page :at="['restart']" :remote="view.name" :why="restart_why" :now="Date.now()"/>
 </article>
 `,
-    components: {'link-test-panel': link_test_panel, 'restart-window': restart_window, snip: snippet},
+    components: {'link-test-panel': link_test_panel, 'restart-page': restart_page, snip: snippet},
     props: ['view', 'served', 'answering'],
     data: function () {
         return {
@@ -750,8 +751,6 @@ const remote_configure = {
             shooting: false,
             shot_tried: [],
             apt: {phase: 'idle', lines: [], error: null},
-            // Whether the window that asks before a restart is open
-            restart_open: false,
             cancelling: false,
             apt_timer: null,
             // The stream of the run being followed, and what lets it go when the page does
@@ -823,6 +822,9 @@ const remote_configure = {
         lists_old: function () {
             return (this.lists !== null) && this.lists.old;
         },
+        restart_why: function () {
+            return restart_why(this.view);
+        },
         // What apt keeps back, phased updates above all, as a clause after the count: they come
         // when Ubuntu hands them out
         held_said: function () {
@@ -865,6 +867,10 @@ const remote_configure = {
         },
     },
     methods: {
+        // To the page that says first what a restart ends: /remotes/<name>/configure/restart
+        click_restart: function () {
+            page_under.open(['restart'], `Restart ${this.view.name}`);
+        },
         // The machine's restart, as the Updates part says it, or null
         restart_line: function () {
             return restart_said((this.view.restart === undefined) ? null : this.view.restart, Date.now());
@@ -2473,13 +2479,30 @@ function route_from_path(pathname, search)
         return {kind: 'home', name: '', tab: '', item: '', remote: null, under: []};
     }
     if (((parts[0] === 'services') || (parts[0] === 'remotes') || (parts[0] === 'databases')) && (parts.length > 1)) {
-        // A terminal, a SQLite file browsed and a database are pages the app itself opens; the
-        // data browsed has a list of its own, its rows' pages under it
-        const is_item = (parts[0] === 'databases') || (parts[2] === 'files') || (parts[2] === 'shell');
-        const under = is_item ? ((parts[3] === 'browse') ? parts.slice(4) : []) : parts.slice(3);
-        return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection'), under};
+        return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection'), under: under_from_parts(parts)};
     }
     return {kind: parts[0], name: '', tab: '', item: '', remote, under: parts.slice(1)};
+}
+
+// What is open under a service's, a machine's or a database's page, from the parts of its address
+function under_from_parts(parts)
+{
+    // The data browsed has a list of its own, its rows' pages under it
+    const is_file = (parts[0] === 'remotes') && (parts[2] === 'files');
+    if ((is_file || (parts[0] === 'databases')) && (parts[3] === 'browse')) {
+        return parts.slice(4);
+    }
+
+    // Updates is a page with no tabs
+    if ((parts[0] === 'remotes') && (parts[1] === 'updates')) {
+        return parts.slice(2);
+    }
+
+    // A SQLite file and a terminal are in their tab's own address
+    if (is_file || (parts[2] === 'shell')) {
+        return [];
+    }
+    return parts.slice(3);
 }
 
 const app = {

@@ -1,12 +1,13 @@
 const assert = require('assert');
+const component_live = require('../modules/data_browser/tests/component_live');
 const test = require('node:test');
+const {nextTick} = require('vue');
 
-// A database's page as the design draws it, read through its own computed parts: who Give it to
-// an app offers it to and why not the others, those that have it ticked and fixed, a forward's
+// A database's page as the design draws it, read through its own computed parts: a forward's
 // state as its pill under Reached from, what How an app reaches it says (a URL breaking only
 // after its @ and before its /<database>), a CouchDB's store apps among Given to, what Remove says,
 // and the steps of one coming up.
-test('a database\'s page offers it to the apps that reach it, and says each part as drawn', async function () {
+test('a database\'s page says each part as drawn', async function () {
     const pane = (await import('../src/main/public/databases_pane.js')).default;
     const engines = [
         {value: 'mongodb', label: 'MongoDB', port: 27017, scheme: 'mongodb', versions: ['8.0'], samples: []},
@@ -19,55 +20,8 @@ test('a database\'s page offers it to the apps that reach it, and says each part
             {name: 'orders', bytes: 1024, tables: 3, apps: ['shop'], envs: {shop: 'MONGODB_URL'}, user: 'orders'},
             {name: 'orders_test', bytes: 2048, tables: 0, apps: [], envs: {}, user: 'orders_test'},
         ]};
-    const services = [
-        service('shop', 'shell', 'vps2', 'machine'),
-        service('thumbs', 'shell', 'vps2', 'machine'),
-        service('box', 'docker', 'vps2', 'container'),
-        service('reports', 'docker', 'vps1', 'container'),
-        service('mail', 'shell', 'laptop', 'machine'),
-        Object.assign(service('docs', 'files', '', null), {remotes: []}),
-        Object.assign(service('wiki', 'external', '', null), {remotes: []}),
-    ];
+    const services = [service('shop', 'shell', 'vps2', 'machine'), Object.assign(service('docs', 'files', '', null), {remotes: []})];
     const vm = vm_of(pane, {view: {engines, machines: [{remote: 'vps1', title: 'vps1', online: true}, {remote: 'vps2', title: 'vps2', online: true}], servers: [server]}, state: {services}, place: {page: 'database', server: 'mongodb-1', database: 'orders'}});
-
-    // Give it to an app: those that reach it to tick, the others saying why not
-    assert.deepStrictEqual(vm.give_cards.map(v => `${v.name}: ${v.disabled ? v.why : 'tick'} ${v.env}`), [
-        'thumbs: tick MONGODB_URL',
-        'reports: tick MONGODB_URL',
-        'shop: has it already MONGODB_URL',
-        'box: on vps2, in a container: a forward there is out of its reach MONGODB_URL',
-        'mail: on laptop: its port is not brought there; + a machine under Reached from brings it MONGODB_URL',
-        'docs: a page: nothing serviceman starts MONGODB_URL',
-        'wiki: already running elsewhere: nothing serviceman starts MONGODB_URL',
-    ]);
-    server.forwards[0].off = true;
-    assert.strictEqual(vm.give_cards.find(v => v.name === 'thumbs').why, 'on vps2: its forward there is set aside');
-    server.forwards[0].off = false;
-    vm.giving = {picked: ['thumbs', 'reports'], busy: false, error: ''};
-    assert.deepStrictEqual([vm.give_said, vm.give_button], ['thumbs, reports have it from their next start', 'Give it to 2 apps']);
-
-    // An app that has it already: ticked and fixed, after those to tick and before those that
-    // cannot be given it, wherever the status lists it; the others ticked as picked
-    vm.giving = {picked: [], busy: false, error: ''};
-    server.databases[0].envs.mail = 'ORDERS_URL';
-    assert.deepStrictEqual(vm.give_cards.map(v => `${v.name}: ${v.ticked ? 'ticked' : 'unticked'}${v.disabled ? ' fixed' : ''} ${v.env}`), [
-        'thumbs: unticked MONGODB_URL',
-        'reports: unticked MONGODB_URL',
-        'shop: ticked fixed MONGODB_URL',
-        'mail: ticked fixed ORDERS_URL',
-        'box: unticked fixed MONGODB_URL',
-        'docs: unticked fixed MONGODB_URL',
-        'wiki: unticked fixed MONGODB_URL',
-    ]);
-    delete server.databases[0].envs.mail;
-    vm.give_tick('thumbs');
-    vm.give_tick('reports');
-    vm.give_tick('reports');
-    assert.deepStrictEqual(vm.giving.picked, ['thumbs']);
-    assert.deepStrictEqual(vm.give_cards.filter(v => v.ticked).map(v => v.name), ['thumbs', 'shop']);
-    assert.deepStrictEqual([vm.give_said, vm.give_button], ['thumbs has it from its next start', 'Give it to thumbs']);
-    vm.giving = null;
-    assert.deepStrictEqual(vm.give_cards.filter(v => v.ticked).map(v => v.name), ['shop']);
 
     // A forward's state as its pill says it: active green, its machine offline red, set aside
     // grey, starting amber; what stands in its way said beside it when the word does not say it
@@ -139,6 +93,92 @@ test('a database\'s page offers it to the apps that reach it, and says each part
     assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 0', 'Reached from 2 machines']);
     assert.strictEqual(vm.remove_said, 'Removes its container and its volume on vps1.');
 });
+
+// /databases/<server>/<database>/give, a link kept or a reload: the page of the apps to give it to,
+// or why there is none
+test('the apps to give a database to are shown once it can be given, and why not until then', async function (t) {
+    const server = {name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', title: 'vps1', online: true, phase: 'up', port: 5432, forwards: [], databases: [{name: 'shop', bytes: 1, tables: 1, apps: [], envs: {}, user: 'shop'}, {name: 'theirs', bytes: 1, tables: 1, apps: [], envs: {}, user: null}]};
+    const page = await pane_live(t, {page: 'database', server: 'postgresql-1', database: 'shop'}, [server]);
+    function said() {
+        return {known: page.vm.give_known, lost: page.vm.give_lost, trouble: page.vm.give_trouble};
+    }
+    assert.deepStrictEqual(said(), {known: true, lost: false, trouble: ''});
+
+    // Not read yet: nothing is said of it; not readable: why
+    page.vm.view = null;
+    assert.strictEqual(page.vm.give_known, false);
+    page.vm.load_error = 'the databases could not be read: 500';
+    assert.deepStrictEqual(said(), {known: true, lost: false, trouble: 'the databases could not be read: 500'});
+    await page.vm.read();
+    assert.deepStrictEqual(said(), {known: true, lost: false, trouble: ''});
+
+    page.props.place = {page: 'database', server: 'postgresql-1', database: 'theirs'};
+    await nextTick();
+    assert.deepStrictEqual(said(), {known: true, lost: true, trouble: 'No app can be given it. It was made outside serviceman: serviceman has no user of its own for it.'});
+    page.props.place = {page: 'database', server: 'postgresql-1', database: 'gone'};
+    await nextTick();
+    assert.deepStrictEqual(said(), {known: true, lost: true, trouble: 'There is no gone in postgresql-1 now.'});
+
+    // Lost with words of its own is nothing to give and nothing wrong; not lost, a fault (under_room)
+    for (const [change, lost, trouble] of [[{phase: 'starting'}, true, 'Its databases show once it is up'], [{phase: 'failed'}, false, 'Nothing to give yet. It did not come up: Bring it up again once what it says is fixed.'], [{online: false}, false, 'vps1 is offline: its databases show once it is back.']]) {
+        page.vm.view = Object.assign({}, page.vm.view, {servers: [Object.assign({}, server, {databases: []}, change)]});
+        assert.deepStrictEqual(said(), {known: true, lost, trouble});
+    }
+    page.vm.view = Object.assign({}, page.vm.view, {servers: []});
+    assert.deepStrictEqual(said(), {known: true, lost: true, trouble: 'There is no gone in postgresql-1 now.'});
+});
+
+// Asked at the page's foot, no window over it. Its server's name typed whole is what lets it go;
+// refused, it says why where it was asked, with what was typed kept
+test('Remove asks for the server\'s name where it stands', async function (t) {
+    const server = {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'vps1', title: 'vps1', online: true, phase: 'up', port: 3306, forwards: [], databases: [{name: 'shop', bytes: 1, tables: 1, apps: [], envs: {}, user: 'shop'}]};
+    const removed = [];
+    let refusal = 'vps1 did not answer';
+    const page = await pane_live(t, {page: 'database', server: 'mysql-1', database: 'shop'}, [server], function (url) {
+        removed.push(url);
+        return (refusal === '') ? answer_make(200, {}) : answer_make(409, {error: refusal});
+    });
+    page.vm.click_remove();
+    page.vm.removing.typed = 'mysql';
+    await page.vm.click_remove_yes();
+    assert.deepStrictEqual(removed, [], 'half its name');
+    await page.vm.click_remove_no();
+    assert.strictEqual(page.vm.removing, null);
+
+    page.vm.click_remove();
+    assert.deepStrictEqual(page.vm.removing, {typed: '', busy: false, error: ''}, 'asked anew, nothing left typed');
+    page.vm.removing.typed = 'mysql-1';
+    await page.vm.click_remove_yes();
+    assert.deepStrictEqual(page.vm.removing, {typed: 'mysql-1', busy: false, error: 'vps1 did not answer'});
+    refusal = '';
+    page.emitted.length = 0;
+    await page.vm.click_remove_yes();
+    assert.deepStrictEqual(removed, ['/api/v1/databases/mysql-1', '/api/v1/databases/mysql-1']);
+    assert.deepStrictEqual(page.emitted, [['changed'], ['place', null]], 'out to the list, which says so');
+    assert.strictEqual(page.vm.note, 'mysql-1 is removed.');
+});
+
+// The pane alive on a database's page, the databases answered with these servers, and a removal
+// by `remove`
+async function pane_live(t, place, servers, remove)
+{
+    const pane = (await import('../src/main/public/databases_pane.js')).default;
+    globalThis.fetch = async function (url, options) {
+        return (options.method === 'DELETE') ? remove(url) : answer_make(200, {engines: [], machines: [], servers});
+    };
+    const page = component_live(pane, {place, state: {services: []}});
+    t.after(function () {
+        page.close();
+        delete globalThis.fetch;
+    });
+    await page.vm.read();
+    return page;
+}
+
+function answer_make(status, body)
+{
+    return {ok: (status < 300), status, json: async () => body};
+}
 
 // An app as the status says it: a program on a machine, a container, a page, an address running
 function service(name, type, machine, runs_in)

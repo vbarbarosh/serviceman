@@ -5,7 +5,9 @@ import data_table from './data_table.js';
 import machine_icons from './machine_icons.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
-import restart_window from './restart_window.js';
+import page_under from './page_under.js';
+import restart_page from './restart_page.js';
+import restart_why from './restart_why.js';
 import state_pill from './state_pill.js';
 import updates_lists from './updates_lists.js';
 
@@ -55,7 +57,7 @@ const updates_page = {
             <span v-else-if="((column.key === 'held') && (row.held !== null))" class="muted">{{ row.held }}<span class="dt-ph-label"> held back</span></span>
             <span v-else-if="(column.key === 'lists')" :class="(row.lists_old ? 'updates-old' : 'muted')">{{ row.lists }}</span>
             <template v-else-if="(column.key === 'act')">
-                <button v-if="(row.act === 'restart')" type="button" class="link" @click.stop="restart_of = row.name">Restart {{ row.name }}…</button>
+                <button v-if="(row.act === 'restart')" type="button" class="link" @click.stop="click_restart(row.name)">Restart {{ row.name }}…</button>
                 <button v-else-if="(row.act === 'fetch')" type="button" class="link" title="Its Configure tab fetches the lists and installs" @click.stop="$emit('configure', row.name)">Fetch and install</button>
             </template>
         </template>
@@ -72,14 +74,14 @@ const updates_page = {
                 <span v-if="((row.containers !== null) && (row.containers.down.length > 0))" class="bad">Cannot start again: {{ row.containers.down.join(', ') }}</span>
                 <span v-if="((row.containers !== null) && (row.containers.started.length > 0))" class="muted">Started again: {{ row.containers.started.join(', ') }}</span>
             </span>
-            <button v-else-if="((column.key === 'act') && row.reboot)" type="button" class="link" @click.stop="restart_of = row.name">Restart {{ row.name }}…</button>
+            <button v-else-if="((column.key === 'act') && row.reboot)" type="button" class="link" @click.stop="click_restart(row.name)">Restart {{ row.name }}…</button>
         </template>
     </data-table>
     <p v-for="item of skipped" :key="item.name" class="muted">Left out: {{ item.reason }}.</p>
-    <restart-window v-if="(restart_of !== null)" :remote="restart_of" :title="restart_of" why="an installed update wants the machine restarted" :now="Date.now()" @close="restart_of = null"/>
+    <restart-page v-if="(restart_of !== null)" :key="restart_of" :at="['restart', restart_of]" :remote="restart_of" :why="restart_why" :now="Date.now()"/>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'restart-window': restart_window, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'restart-page': restart_page, 'state-pill': state_pill},
     props: {
         state: {type: Object, required: true},
         // Whether serviceman answered the page's last look; while it does not, the rows are as
@@ -90,14 +92,21 @@ const updates_page = {
     data: function () {
         // mode: pick, the machines to install on; run, the install as serviceman has it.
         // picked: the names ticked, null until the first rows come, which tick every one with
-        // something to install. restart_of: the machine whose restart window is open.
-        return {mode: 'pick', filter: '', show: 'all', picked: null, batch: null, known: false, skipped: [], error: null, sending: false, looking: false, cancelling: false, forgotten: false, closed: false, timer: null, restart_of: null, UPDATES_ICON, PICK_COLUMNS, RUN_COLUMNS};
+        // something to install
+        return {mode: 'pick', filter: '', show: 'all', picked: null, batch: null, known: false, skipped: [], error: null, sending: false, looking: false, cancelling: false, forgotten: false, closed: false, timer: null, UPDATES_ICON, PICK_COLUMNS, RUN_COLUMNS};
     },
     computed: {
         // How the Canvas draws each machine, by its name
         kind_by_name: function () {
             const machines = ((this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
             return Object.fromEntries(machines.map(v => [v.name, v.kind]));
+        },
+        // The machine whose restart is asked about, /remotes/updates/restart/<name>, or null
+        restart_of: function () {
+            return ((page_under.at.length === 2) && (page_under.at[0] === 'restart')) ? page_under.at[1] : null;
+        },
+        restart_why: function () {
+            return restart_why(this.state.remotes.find(v => (v.name === this.restart_of)));
         },
         rows: function () {
             return this.state.remotes.map(v => updates_row(v, this.state.agent_built, this.kind_by_name[v.name], Date.now()));
@@ -261,6 +270,9 @@ const updates_page = {
             finally {
                 this.cancelling = false;
             }
+        },
+        click_restart: function (name) {
+            page_under.open(['restart', name], `Restart ${name}`);
         },
         // The run over, the page as it opens: every machine with something to install ticked
         back: function () {

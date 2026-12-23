@@ -1,7 +1,7 @@
-import app_database_give from './app_database_give.js';
 import browsed_engines from './browsed_engines.js';
 import clock_of from './clock_of.js';
 import database_env_given from './database_env_given.js';
+import database_give from './database_give.js';
 import database_new from './database_new.js';
 import database_rows from './database_rows.js';
 import database_state from './database_state.js';
@@ -9,10 +9,12 @@ import databases_table from './databases_table.js';
 import forward_now_said from './forward_now_said.js';
 import item_facts from './item_facts.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
 import service_kind from './service_kind.js';
 import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
 import to_clipboard from './to_clipboard.js';
+import under_page from './under_page.js';
 
 // How often an open pane asks how the servers stand: one coming up says each step within seconds
 const REFRESH_MS = 3000;
@@ -106,7 +108,7 @@ const databases_pane = {
             <section class="card db-given">
                 <div class="card-head">
                     <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.given"/>Given to</h2>
-                    <button v-if="((given_rows.length > 0) && give_able)" type="button" class="link" @click="give_open"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Give it to an app</button>
+                    <button v-if="((given_rows.length > 0) && give_able)" type="button" class="link" @click="click_give"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Give it to an app</button>
                 </div>
                 <template v-if="(given_rows.length > 0)">
                     <table class="db-table">
@@ -125,7 +127,7 @@ const databases_pane = {
                     <span class="db-empty-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.given"/></span>
                     <b>{{ given_empty.title }}</b>
                     <p v-if="(given_empty.text !== '')" class="muted" v-html="given_empty.text"/>
-                    <button v-if="give_able" type="button" class="primary" @click="give_open"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Give it to an app</button>
+                    <button v-if="give_able" type="button" class="primary" @click="click_give"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Give it to an app</button>
                 </div>
             </section>
             <section class="card db-reach">
@@ -225,61 +227,23 @@ const databases_pane = {
             </table>
             <p class="db-foot muted">{{ (others.length === 1) ? '1 database' : (others.length + ' databases') }} · Remove takes {{ (others.length === 1) ? 'it' : 'them' }} too</p>
         </section>
-        <div class="card db-remove">
-            <b>Remove {{ open_title }}</b>
+        <!-- Remove at the foot, asked in place: what goes, and the server's name typed again -->
+        <form ref="remove" class="card db-remove" @submit.prevent="click_remove_yes" @keydown.esc="click_remove_no">
+            <b>Remove {{ open_title }}{{ (removing === null) ? '' : '?' }}</b>
             <span class="muted">{{ remove_said }}</span>
-            <button type="button" class="danger" :disabled="((removing !== null) || (open_server.phase === 'removing') || (open_server.online === false))" :title="((open_server.online === false) ? (open_server.title + ' is offline: removed once it is back') : '')" @click="remove_begin(open_server)">Remove…</button>
-        </div>
-        <!-- Give it to an app: every app, those that reach it to tick -->
-        <div v-if="(giving !== null)" class="dt-window" @click.self="give_close" @keydown.esc="give_close">
-            <div class="dt-whole db-window" role="dialog" aria-modal="true" :aria-label="('Give ' + open_title + ' to an app')">
-                <div class="db-window-head">
-                    <span class="db-window-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.given"/></span>
-                    <span><b>Give {{ open_title }} to an app</b><small>{{ engine_text(open_server) }} in {{ open_server.name }} on {{ open_server.title }}</small></span>
-                    <button type="button" class="db-window-x" title="Close (Esc)" aria-label="Close" @click="give_close">×</button>
-                </div>
-                <div class="db-window-body">
-                    <p>Each one ticked finds it in its variable at every start, signed in as <code>{{ open_user }}</code>.</p>
-                    <div class="db-give-list" role="group" aria-label="The apps">
-                        <label v-for="item of give_cards" :key="item.name" class="db-give" :class="{on: (item.ticked && (item.has === false)), off: item.disabled}" :title="item.why">
-                            <input type="checkbox" :checked="item.ticked" :disabled="item.disabled" :aria-label="('Give it to ' + item.name)" @change="give_tick(item.name)">
-                            <b>{{ item.name }}</b>
-                            <span class="muted">{{ item.line }}</span>
-                            <span v-if="item.ticked" class="db-give-end"><code>{{ item.env }}</code></span>
-                            <span v-else-if="item.disabled" class="db-give-end"><span class="muted">{{ item.why }}</span></span>
-                        </label>
-                    </div>
-                    <p v-if="(giving.error !== '')" class="bad">{{ giving.error }}</p>
-                </div>
-                <div class="db-window-foot">
-                    <span class="muted">{{ give_said }}</span>
-                    <button type="button" :disabled="giving.busy" @click="give_close">Cancel</button>
-                    <button type="button" class="primary" :disabled="(giving.busy || (giving.picked.length === 0))" @click="give_save">{{ give_button }}</button>
+            <button v-if="(removing === null)" ref="remove_ask" type="button" class="danger" :disabled="((open_server.phase === 'removing') || (open_server.online === false))" :title="remove_away" @click="click_remove">Remove…</button>
+            <div v-else class="db-remove-asks">
+                <dl class="ask-rows">
+                    <template v-for="row of remove_rows" :key="row.label"><dt>{{ row.label }}</dt><dd><code v-if="(row.code !== '')">{{ row.code }}</code>{{ row.text }}</dd></template>
+                </dl>
+                <label class="db-remove-type"><b>Type {{ open_server.name }} to remove it</b><input ref="remove_name" v-model.trim="removing.typed" :placeholder="open_server.name" :disabled="removing.busy" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></label>
+                <p v-if="(removing.error !== '')" class="bad" role="alert">{{ removing.error }}</p>
+                <div class="db-remove-acts">
+                    <button type="submit" class="danger" :disabled="((removing.typed !== open_server.name) || removing.busy || (open_server.online === false))" :title="remove_away">{{ removing.busy ? 'Removing…' : ('Remove ' + open_server.name) }}</button>
+                    <button type="button" :disabled="removing.busy" @click="click_remove_no">Cancel</button>
                 </div>
             </div>
-        </div>
-        <!-- Remove…: what goes, the server's name typed again -->
-        <div v-if="(removing !== null)" class="dt-window" @click.self="removing = null" @keydown.esc="removing = null">
-            <div class="dt-whole db-window" role="dialog" aria-modal="true" :aria-label="('Remove ' + open_title)">
-                <div class="db-window-head">
-                    <span class="db-window-tile bad"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>
-                    <span><b>Remove {{ open_title }}?</b><small>it goes with its server, {{ open_server.name }}, on {{ open_server.title }}</small></span>
-                    <button type="button" class="db-window-x" title="Close (Esc)" aria-label="Close" @click="removing = null">×</button>
-                </div>
-                <div class="db-window-body">
-                    <dl class="db-window-rows">
-                        <template v-for="row of remove_rows" :key="row.label"><dt>{{ row.label }}</dt><dd><code v-if="(row.code !== '')">{{ row.code }}</code>{{ row.text }}</dd></template>
-                    </dl>
-                    <p v-if="(removing.error !== '')" class="bad">{{ removing.error }}</p>
-                    <label class="db-window-type"><b>Type {{ open_server.name }} to remove it</b><input ref="remove_name" v-model.trim="removing.typed" :placeholder="open_server.name" spellcheck="false" autocomplete="off" @keydown.enter="remove_save"></label>
-                </div>
-                <div class="db-window-foot">
-                    <span/>
-                    <button type="button" :disabled="busy" @click="removing = null">Cancel</button>
-                    <button type="button" class="danger" :disabled="((removing.typed !== open_server.name) || busy)" @click="remove_save">Remove {{ open_server.name }}</button>
-                </div>
-            </div>
-        </div>
+        </form>
     </template>
     <template v-else>
         <page-head category="databases" :count="databases_count">
@@ -292,14 +256,19 @@ const databases_pane = {
             <template #empty_act><button type="button" class="primary" @click="$emit('place', {page: 'new'})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database</button></template>
         </databases-table>
     </template>
+    <under-page v-if="give_known" :at="['give']" name="Give it to an app" :lost="give_lost" :trouble="give_trouble">
+        <database-give :server="open_server" :database="open_database" :engine="engine_text(open_server)" :env="open_env" :services="((state === null) ? [] : state.services)" @cancel="give_leave" @changed="give_changed" @given="given"/>
+    </under-page>
 </article>
 `,
     components: {
+        'database-give': database_give,
         'database-new': database_new,
         'databases-table': databases_table,
         'item-facts': item_facts,
         'page-head': page_head,
         'state-pill': state_pill,
+        'under-page': under_page,
     },
     // place: what is open, null for the table; {page: 'new', restore, given, remote} for New
     // database; {page: 'database', server, database} for a database's page, database '' for a
@@ -311,13 +280,13 @@ const databases_pane = {
     },
     emits: ['changed', 'machine', 'place', 'remote', 'select'],
     data: function () {
-        // removing: Remove's typed confirmation on a database's page; adding: a machine its port
+        // removing: Remove asked at the foot of a database's page, {typed, busy, error}, typed its
+        // server's name again; adding: a machine its port
         // is brought to, being picked, {remote, port}; opening: its public port being opened or
         // changed, {port, tls, allow}, allow as typed; forward_note what a write of them, or a
         // Copy URL, said; copied: the machine whose URL Copy URL put on the clipboard last, PUBLIC
         // for its public port's
-        // giving: Give it to an app's window, {picked, busy, error}
-        return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, giving: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null};
+        return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null};
     },
     computed: {
         // The page open: a database that is not there any more shows the table
@@ -508,6 +477,37 @@ const databases_pane = {
         give_able: function () {
             return (this.open_server.phase === 'up') && (this.open_server.online !== false) && (this.open_database !== null) && (this.open_database.user !== null);
         },
+        // Whether it is known that the apps to give it to can be shown, or why not: a database is
+        // open, and the databases are read, or could not be
+        give_known: function () {
+            return (this.place !== null) && (this.place.page === 'database') && ((this.view !== null) || (this.load_error !== ''));
+        },
+        // The databases are read, and there is none of that name to give
+        give_gone: function () {
+            return (this.view !== null) && ((this.open_server === null) || this.server_only);
+        },
+        // Nothing to give there, and nothing wrong: none of that name, one with no user of its
+        // own, or its server still coming up
+        give_lost: function () {
+            return this.give_gone || ((this.view !== null) && (this.give_trouble !== '') && (this.open_server.online !== false) && (this.open_server.phase !== 'failed'));
+        },
+        // Why the apps to give it to cannot be shown now, or '': none of that name, one with no
+        // user of its own, its server coming up, failed or away, or the databases not read
+        give_trouble: function () {
+            if (this.view === null) {
+                return this.load_error;
+            }
+            if (this.give_gone) {
+                return `There is no ${this.place.database} in ${this.place.server} now.`;
+            }
+            if ((this.open_database !== null) && (this.open_database.user !== null)) {
+                return '';
+            }
+            if (this.open_server.online === false) {
+                return `${this.open_server.title} is offline: its databases show once it is back.`;
+            }
+            return [this.given_empty.title, this.given_empty.text].filter(v => (v !== '')).join('. ');
+        },
         open_env: function () {
             return database_env_given(this.open_server.engine);
         },
@@ -569,7 +569,11 @@ const databases_pane = {
             const left = (apps.length === 0) ? '' : `; ${apps.join(' and ')} ${(apps.length === 1) ? 'finds' : 'find'} no database at ${(apps.length === 1) ? 'its' : 'their'} next start`;
             return `Removes its server, ${server.name}${with_it}${when}: ${where} and ${data}${left}.`;
         },
-        // What goes, a row each, in Remove's window
+        // Why it cannot be removed now, or null
+        remove_away: function () {
+            return (this.open_server.online === false) ? `${this.open_server.title} is offline: removed once it is back` : null;
+        },
+        // What goes, a row each, as Remove asks
         remove_rows: function () {
             const server = this.open_server;
             const apps = [...new Set(server.databases.flatMap(v => v.apps))];
@@ -583,62 +587,6 @@ const databases_pane = {
             }
             out.push({label: 'Apps given it', code: '', text: (apps.length === 0) ? 'none' : `${apps.join(', ')}: no database at the next start`});
             return out;
-        },
-        // Give it to an app's list: every app, those that reach it to tick (its machine, or a
-        // program on a machine its port is brought to, as the Data tab offers them), then those
-        // that have it already, ticked and fixed, then the others saying why not; ticked, those
-        // that have it and those picked in the window
-        give_cards: function () {
-            const server = this.open_server;
-            const database = this.open_database;
-            const services = (this.state === null) ? [] : this.state.services;
-            const forwards = server.forwards.filter(v => v.to.host === null);
-            const has = (database === null) ? {} : database.envs;
-            const env = this.open_env;
-            const picked = (this.giving === null) ? [] : this.giving.picked;
-            return services.map(function (service) {
-                const kind = service_kind(service);
-                const machine = ((service.remotes === undefined) || (service.remotes.length === 0)) ? '' : service.remotes[0];
-                const line = `${kind.word} · ${machine || 'serviceman'}`;
-                const out = {name: service.name, line, env: (has[service.name] === undefined) ? env : has[service.name], has: (has[service.name] !== undefined), ticked: false, disabled: false, why: ''};
-                if (out.has) {
-                    Object.assign(out, {ticked: true, disabled: true, why: 'has it already'});
-                    return out;
-                }
-                const forward = forwards.find(v => (v.to.remote === machine) && (v.to.port !== null));
-                let why = '';
-                if (service.type === 'files') {
-                    why = 'a page: nothing serviceman starts';
-                }
-                else if (service.runs_in === null) {
-                    why = 'already running elsewhere: nothing serviceman starts';
-                }
-                else if ((machine !== server.remote) && (forward === undefined)) {
-                    why = `on ${machine}: its port is not brought there; + a machine under Reached from brings it`;
-                }
-                else if ((machine !== server.remote) && (service.runs_in === 'container')) {
-                    why = `on ${machine}, in a container: a forward there is out of its reach`;
-                }
-                else if ((machine !== server.remote) && forward.off) {
-                    why = `on ${machine}: its forward there is set aside`;
-                }
-                Object.assign(out, {ticked: (why === '') && picked.includes(service.name), disabled: (why !== ''), why});
-                return out;
-            }).sort((a, b) => give_rank(a) - give_rank(b));
-        },
-        give_said: function () {
-            const picked = this.giving.picked;
-            if (picked.length === 0) {
-                return 'Tick the apps to give it to';
-            }
-            return `${picked.join(', ')} ${(picked.length === 1) ? 'has' : 'have'} it from ${(picked.length === 1) ? 'its' : 'their'} next start`;
-        },
-        give_button: function () {
-            const picked = this.giving.picked;
-            if (picked.length === 0) {
-                return 'Give it';
-            }
-            return (picked.length === 1) ? `Give it to ${picked[0]}` : `Give it to ${picked.length} apps`;
         },
         // Its port brought to other machines, and its public port, apart
         machine_forwards: function () {
@@ -744,70 +692,68 @@ const databases_pane = {
                 this.busy = false;
             }
         },
-        remove_begin: function (server) {
-            this.removing = {server: server.name, typed: '', error: ''};
-            this.$nextTick(() => this.$refs.remove_name.focus());
-        },
         // New database, its engine, version and machine those of this server
         new_in_it: function () {
             const server = this.open_server;
             this.$emit('place', {page: 'new', restore: {model: {engine: server.engine, version: server.version, remote: server.remote}, step: 0, mode: 'steps'}});
         },
-        give_open: function () {
-            this.giving = {picked: [], busy: false, error: ''};
+        click_give: function () {
+            page_under.open(['give'], 'Give it to an app');
         },
-        give_close: function () {
-            if ((this.giving !== null) && (this.giving.busy === false)) {
-                this.giving = null;
-            }
+        give_leave: function () {
+            page_under.leave();
         },
-        // An app's box ticked or unticked in Give it to an app: picked, or picked no more
-        give_tick: function (name) {
-            const picked = this.giving.picked;
-            this.giving.picked = picked.includes(name) ? picked.filter(v => v !== name) : picked.concat([name]);
+        // Some of the apps ticked have it: the page shows them so
+        give_changed: async function () {
+            await this.read();
+            this.$emit('changed');
         },
-        // Each app ticked given it, one after the other, as its Data tab gives one; the page
-        // read again after, and what was done said on it
-        give_save: async function () {
-            const giving = this.giving;
-            if ((giving === null) || giving.busy || (giving.picked.length === 0)) {
-                return;
-            }
-            giving.busy = true;
-            giving.error = '';
-            const done = [];
-            try {
-                for (const app of giving.picked) {
-                    const env = await app_database_give(app, this.open_server.name, this.open_database.name, this.open_env);
-                    done.push(`${app} finds it in ${env}`);
-                }
-                this.giving = null;
-                await this.read();
-                this.$emit('changed');
-                this.note = `${done.join('; ')}, from ${(done.length === 1) ? 'its' : 'their'} next start.`;
-                this.bad = false;
-            }
-            catch (error) {
-                giving.error = (done.length === 0) ? error.message : `${done.join('; ')}; then: ${error.message}`;
-                giving.busy = false;
-            }
+        // All of them have it: back on its page, which says so
+        given: async function (said) {
+            page_under.leave();
+            await this.give_changed();
+            this.note = said;
+            this.bad = false;
         },
         size_text: function (bytes) {
             return database_rows.size(bytes);
         },
-        remove_save: async function () {
-            if ((this.removing.typed !== this.removing.server) || this.busy) {
+        // Asked where it is: the card opens whole in view, the keys in the box of the name, and
+        // Cancel gives them back to the button
+        click_remove: function () {
+            this.removing = {typed: '', busy: false, error: ''};
+            this.remove_show();
+        },
+        remove_show: async function () {
+            await this.$nextTick();
+            if (this.$refs.remove_name) {
+                this.$refs.remove_name.focus({preventScroll: true});
+                this.$refs.remove.scrollIntoView({block: 'nearest'});
+            }
+        },
+        click_remove_no: async function () {
+            if ((this.removing === null) || this.removing.busy) {
                 return;
             }
-            const name = this.removing.server;
-            this.busy = true;
-            this.note = '';
+            this.removing = null;
+            await this.$nextTick();
+            if (this.$refs.remove_ask) {
+                this.$refs.remove_ask.focus({preventScroll: true});
+            }
+        },
+        click_remove_yes: async function () {
+            const removing = this.removing;
+            const name = this.open_server.name;
+            if ((removing === null) || (removing.typed !== name) || removing.busy) {
+                return;
+            }
+            removing.busy = true;
+            removing.error = '';
             try {
                 const answer = await fetch(`/api/v1/databases/${encodeURIComponent(name)}`, {method: 'DELETE'});
                 if (answer.ok === false) {
                     throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
                 }
-                this.removing = null;
                 await this.read();
                 this.$emit('changed');
                 this.$emit('place', null);
@@ -816,16 +762,9 @@ const databases_pane = {
                 this.bad = false;
             }
             catch (error) {
-                if (this.removing !== null) {
-                    this.removing.error = error.message;
-                }
-                else {
-                    this.note = error.message;
-                    this.bad = true;
-                }
-            }
-            finally {
-                this.busy = false;
+                removing.busy = false;
+                removing.error = error.message;
+                this.remove_show();
             }
         },
         forward_add: function () {
@@ -995,16 +934,6 @@ const databases_pane = {
 function secret_of(env)
 {
     return (/_URL(_\d+)?$/.test(env)) ? env.replace(/_URL(_\d+)?$/, '_SECRET$1') : `${env}_SECRET`;
-}
-
-// Where an app stands in Give it to an app's list: those to tick first, then those that have it
-// already, then those that cannot be given it
-function give_rank(card)
-{
-    if (card.has) {
-        return 1;
-    }
-    return card.disabled ? 2 : 0;
 }
 
 // Text as HTML: what a database's page writes with v-html, a name from a row, never trusted as markup

@@ -308,15 +308,18 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
         '/health/machines/vps1', '/logline/days/2026-12-22',
+        '/health/restart/vps1', '/remotes/updates/restart/vps1', '/remotes/vps1/configure/restart',
         '/remotes/vps1/processes/231', '/remotes/vps1/disks/sda1', '/remotes/vps1/packages/libc6:i386', '/remotes/vps1/vulnerabilities/CVE-2026-1',
         '/remotes/vps1/firewall/ports/22-tcp', '/remotes/vps1/firewall/rules/allow-22-tcp', '/remotes/vps1/docker/containers/web',
         '/remotes/vps1/docker/containers/web/files', '/remotes/vps1/docker/containers/web/shell', '/remotes/vps1/docker/images/9f1c2',
         '/remotes/vps1/docker/volumes/data', '/remotes/vps1/docker/volumes/data/files', '/remotes/vps1/docker/networks/bridge',
+        '/remotes/vps1/docker/run', '/remotes/vps1/docker/free/notes',
     ];
     const WRONG = [
         '/tokens/k3v9/more', '/apps/new/zip', '/apps/notes/data', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/remotes/vps1/docker/images/9f1c2/files', '/remotes/vps1/docker/containers/web/logs',
+        '/health/restart', '/remotes/updates/restart', '/remotes/updates/restart/ghost', '/remotes/vps1/configure/x', '/remotes/vps1/docker/free',
     ];
     try {
         for (const known of KNOWN) {
@@ -382,11 +385,11 @@ test('the control page lists the services and starts and stops them', async func
         // could say: serviceman does not keep them
         databases_write(running.app, {servers: [{name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', sample: '', root: 'x', users: {}, phase: 'up', said: '', error: null, port: null, made: '2026-11-19T00:00:00.000Z'}]});
         const browse = '/databases/postgresql-1/shop/browse';
-        for (const known of ['/databases/postgresql-1', '/databases/postgresql-1/orders', '/databases/postgresql-1/Chinook', browse, `${browse}/id=7?collection=orders`, `${browse}/order_id=1,line_no=2/edit`, `${browse}/new`, `${browse}/${encodeURIComponent('path="a/b?c#d"')}`]) {
+        for (const known of ['/databases/postgresql-1', '/databases/postgresql-1/orders', '/databases/postgresql-1/Chinook', browse, `${browse}/id=7?collection=orders`, `${browse}/order_id=1,line_no=2/edit`, `${browse}/new`, '/databases/postgresql-1/shop/give', `${browse}/${encodeURIComponent('path="a/b?c#d"')}`]) {
             const opened = await fetch_host({port: running.control_port, host: '127.0.0.1', path: known});
             assert.strictEqual(opened.status, 200, known);
         }
-        for (const wrong of ['/databases/ghost', '/databases/ghost/orders', '/databases/new/more', '/databases/postgresql-1/a.b', '/databases/postgresql-1/orders/more', `${browse}/id=7/more`, `${browse}/id=7/edit/more`, '/databases/ghost/shop/browse/id=7']) {
+        for (const wrong of ['/databases/ghost', '/databases/ghost/orders', '/databases/new/more', '/databases/postgresql-1/a.b', '/databases/postgresql-1/orders/more', `${browse}/id=7/more`, `${browse}/id=7/edit/more`, '/databases/ghost/shop/browse/id=7', '/databases/postgresql-1/shop/give/more', '/databases/ghost/shop/give']) {
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: wrong});
             assert.strictEqual(missing.status, 404, wrong);
         }

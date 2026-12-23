@@ -67,11 +67,12 @@ where it is reached from. Under it, two cards side by side, one above the other 
 
 - **Given to**: the apps given it, each with its kind and machine, the variable it finds it in
   and how it stands; a CouchDB's lists the apps whose store for each user it is too, finding it
-  at `/_couch`. **Give it to an app** opens a window of every app: those that reach it to tick,
-  on its own machine or, for a program, on a machine its port is
-  [brought to](#its-port-on-another-machine), then those given it already, ticked and greyed,
-  with their variable, then the others greyed, saying why; each one ticked is given it as its
-  Data tab gives one ([below](#an-app-picks-one)), from its next start.
+  at `/_couch`. **Give it to an app** opens a page of its own,
+  `/databases/<server>/<database>/give`, with every app: those that reach it to tick, on its own
+  machine or, for a program, on a machine its port is [brought to](#its-port-on-another-machine),
+  then those given it already, ticked and greyed, with their variable, then the others greyed,
+  saying why; each one ticked is given it as its Data tab gives one
+  ([below](#an-app-picks-one)), from its next start.
 - **How an app reaches it**: the variable it is found in, its user, its URL from a container and
   from its machine (the password as dots), its volume and where in the container it is, and that
   the password stays with serviceman.
@@ -528,12 +529,12 @@ database's page: an edit on **Forwards** keeps its TLS and who it lets in, and t
 
 ## Remove
 
-**Remove…**, at the foot of a database's page, removes its server: its window names the
-container and the volume that go, the databases beside it that go too and the apps given them,
-asks for the server's name typed again, then takes its container and
-its volume away, with every database in it, and the unnamed volumes its image declares (a
-MongoDB's `/data/configdb`). An app that picked one of them stops at its next start, saying
-so. A machine that is offline keeps them: Remove is refused until it is back.
+**Remove…**, at the foot of a database's page, removes its server. It asks where it stands: it
+names the container and the volume that go, the databases beside it that go too and the apps
+given them, asks for the server's name typed again, then takes its container and its volume
+away, with every database in it, and the unnamed volumes its image declares (a MongoDB's
+`/data/configdb`). An app that picked one of them stops at its next start, saying so. A machine
+that is offline keeps them: Remove is refused until it is back.
 
 ## For whoever runs it
 

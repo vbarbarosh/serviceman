@@ -229,8 +229,7 @@ main > section {
 }
 
 /* What is open under a page's list, a thing's page or a form, in the list's place (page_under).
-   The list waits out of sight as it was left: its words typed, its chips, where it was scrolled.
-   A window one of its parts opens still shows. */
+   The list waits out of sight as it was left: its words typed, its chips, where it was scrolled */
 #page-under {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -238,7 +237,7 @@ main > section {
     min-height: 0;
 }
 
-.has-under > :not(.crumbs-bar, #page-under, .dt-window) {
+.has-under > :not(.crumbs-bar, #page-under) {
     position: absolute;
     top: 0;
     left: 0;
@@ -246,10 +245,6 @@ main > section {
     height: 0;
     overflow: hidden;
     visibility: hidden;
-}
-
-.has-under .dt-window {
-    visibility: visible;
 }
 
 /* A machine's page scrolls as one, and so does what is open under one of its lists */
@@ -895,6 +890,72 @@ button.dt-menu[aria-expanded="true"] {
     max-width: 40rem;
 }
 
+/* What a page or a card asks before what cannot be undone: a label, then its words, a row each,
+   a line under every one */
+.ask-rows {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+}
+
+.ask-rows > dt,
+.ask-rows > dd {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+/* On a page of its own the rows go from edge to edge, the last with no line under it */
+.dt-page > .ask-rows {
+    border-top: 1px solid var(--line);
+}
+
+.dt-page > .ask-rows > dt {
+    padding-left: 24px;
+}
+
+.dt-page > .ask-rows > dd {
+    padding-right: 24px;
+}
+
+.dt-page > .ask-rows > dt:last-of-type,
+.dt-page > .ask-rows > dd:last-of-type {
+    border-bottom: 0;
+}
+
+/* Why it cannot be done now, or that it is being looked at, between the head and the rows */
+.ask-note {
+    margin: 0;
+    padding: 0 24px 16px;
+    overflow-wrap: anywhere;
+}
+
+/* On a phone each label stands above what it says */
+@media (max-width: 600px) {
+    .ask-rows {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ask-rows > dt {
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    .ask-rows > dd {
+        padding-top: 2px;
+    }
+
+    .dt-page > .ask-rows > dt,
+    .dt-page > .ask-rows > dd {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .ask-note {
+        padding: 0 16px 14px;
+    }
+}
+
 /* A question in the head takes a row of its own under the name */
 .dt-page .item-acts:has(> .dt-confirm) {
     flex: 1 0 100%;
@@ -1495,8 +1556,7 @@ a.dt-address + .tag {
     opacity: .55;
 }
 
-.data-table .dt-icon,
-.dt-whole .dt-icon {
+.data-table .dt-icon {
     margin-right: .4rem;
     vertical-align: -.15em;
 }
@@ -1506,8 +1566,7 @@ a.dt-address + .tag {
     color: var(--fg);
 }
 
-.data-table .dt-confirm button,
-.dt-whole .dt-confirm button {
+.data-table .dt-confirm button {
     margin-left: .4rem;
 }
 
@@ -1537,118 +1596,9 @@ a.dt-address + .tag {
     overflow-wrap: anywhere;
 }
 
-/* A window over the page: what a restart or a removal asks before it goes on */
-.dt-window {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: grid;
-    place-items: center;
-    padding: 1rem;
-    background: rgba(0, 0, 0, .45);
-}
-
-/* The window: its head, its body and its foot in a column (dt-whole-head, dt-whole-body,
-   dt-whole-foot). The head and the foot stay where they are and only the body scrolls, so Close
-   and the buttons are in view however long it is; a short one is as tall as what it holds. The
-   window itself scrolls only when its head and foot alone are taller than it. */
-.dt-whole {
-    display: flex;
-    flex-direction: column;
-    width: min(42rem, 100%);
-    max-height: calc(100vh - 2rem);
-    overflow: auto;
-    padding: 1rem 1.2rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--panel);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
-}
-
-/* The window's body takes the keys as it opens, so the arrows and Page Down scroll it; neither it
-   nor a window focused whole draws a ring */
-.dt-whole:focus,
-.dt-whole-body:focus {
-    outline: none;
-}
-
-.dt-whole-head {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .2rem .75rem;
-    margin-bottom: .4rem;
-    overflow-wrap: anywhere;
-}
-
-.dt-whole-head .link {
-    margin-left: auto;
-}
-
-.dt-whole-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-}
-
-/* The window's actions under its body, as far under it as a row is under the one before */
-.dt-whole > .dt-whole-foot {
-    flex: none;
-    margin-top: .3rem;
-}
-
-/* What a row says, in its bar: one line each, its label and its value */
-.fold-details {
-    display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
-    gap: .3rem 1rem;
-    margin: 0;
-}
-
-.fold-details dt {
-    color: var(--muted);
-}
-
-.fold-details dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.fold-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem 1rem;
-}
-
-/* A box to tick beside its word, not a field as wide as the form's */
-.fold-actions label {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-}
-
-.form .fold-actions input[type=checkbox],
+/* A row's box to tick, not a field as wide as the form's */
 .form .fold-room input[type=checkbox] {
     width: auto;
-}
-
-/* On a phone the labels take less room; a window's foot with no label of its own has its
-   buttons from the left edge, as the label column above it is as wide as its own labels */
-@media (max-width: 560px) {
-    .fold-details {
-        grid-template-columns: max-content minmax(0, 1fr);
-        gap: .3rem .6rem;
-    }
-
-    .dt-whole-foot > dt:empty {
-        display: none;
-    }
-
-    .dt-whole-foot > dt:empty + dd {
-        grid-column: 1 / -1;
-    }
 }
 
 /* A run that prints hundreds of lines gets a window of its own inside the page */
@@ -4055,6 +4005,12 @@ button.danger:hover {
     background: var(--bad);
     border-color: var(--bad);
     color: var(--panel);
+}
+
+button.danger:disabled:hover {
+    background: var(--panel);
+    border-color: var(--bad);
+    color: var(--bad);
 }
 
 .row.add .name {
@@ -9249,36 +9205,6 @@ button.st-pill.problem-where {
     margin-right: 8px;
 }
 
-/* The window that asks before a machine is restarted: wider than a row's, its labels wider too */
-.dt-whole.restart-window {
-    width: min(46rem, 100%);
-}
-
-.restart-window .restart-facts {
-    grid-template-columns: 8rem minmax(0, 1fr);
-}
-
-/* On a phone each label stands above what it says */
-@media (max-width: 600px) {
-    .restart-window .restart-facts {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-    }
-
-    .restart-window .restart-facts > dd {
-        margin-bottom: .55rem;
-    }
-
-    /* The space under the last fact is the foot's, so it stays as the facts scroll */
-    .restart-window .dt-whole-body > dd:last-child {
-        margin-bottom: 0;
-    }
-
-    .restart-window .dt-whole-foot {
-        margin-top: .55rem;
-    }
-}
-
 .health-tables {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9677,7 +9603,7 @@ button.st-pill.problem-where {
 
 /* A database's page, as the design draws it: the kit's item head, then Given to beside How an app
    reaches it, two columns that stack on a narrow page; Reached from and the others in its server
-   as cards under them; Remove as a strip at the foot; its windows over the page */
+   as cards under them; Remove as a strip at the foot, which opens where it is to ask */
 /* The head inside the page's article: its edges are the cards' under it, not a page's of its own */
 .databases .db-head {
     margin: 0 0 18px;
@@ -9688,8 +9614,9 @@ button.st-pill.problem-where {
     margin: 0 0 18px;
 }
 
-.databases .db-window-type input {
+.databases .db-remove-type > input {
     width: 100%;
+    max-width: 24rem;
     padding: .55rem .7rem;
     border: 1px solid var(--line-strong);
     border-radius: 4px;
@@ -9699,7 +9626,7 @@ button.st-pill.problem-where {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.databases .db-window-type input:focus {
+.databases .db-remove-type > input:focus {
     border-color: var(--accent);
     outline: 0;
 }
@@ -9889,8 +9816,7 @@ button.st-pill.problem-where {
 }
 
 .databases .db-app-tile,
-.databases .db-empty-tile,
-.databases .db-window-tile {
+.databases .db-empty-tile {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -10032,205 +9958,108 @@ button.st-pill.problem-where {
     margin-left: auto;
 }
 
-/* Its windows: a head with a tile, a title and a line under it, and ×; rows or a list; a foot
-   with what it does and its buttons. The head and the foot stay where they are, and only what is
-   between them scrolls (dt-whole is the column). */
-.databases .db-window {
-    width: min(720px, calc(100vw - 32px));
-    max-height: calc(100vh - 64px);
-    padding: 0;
-    overflow: auto;
-}
-
-.databases .db-window-head {
+/* Asked: what goes, a row each, the server's name to type, then its buttons */
+.databases .db-remove > .db-remove-asks {
     display: flex;
-    flex: none;
-    gap: 12px;
-    align-items: center;
-    padding: 16px 18px;
-    border-bottom: 1px solid var(--line);
-}
-
-.databases .db-window-head > span:nth-child(2) {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.databases .db-window-head b {
-    font-size: 1.15rem;
-}
-
-.databases .db-window-head small {
-    color: var(--muted);
-}
-
-.databases .db-window-tile {
-    width: 36px;
-    height: 36px;
-}
-
-.databases .db-window-tile.bad {
-    border-color: var(--bad);
-    background: var(--bad-soft);
-    color: var(--bad);
-}
-
-.databases .db-window-x {
-    flex: none;
-    align-self: flex-start;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-}
-
-.databases .db-window-body {
-    display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     flex-direction: column;
     gap: 14px;
-    min-height: 0;
-    padding: 18px;
-    overflow: auto;
+    min-width: 0;
+    padding-top: 8px;
 }
 
-/* Each part of it keeps its height, the list of apps too (its corners clip it): the body scrolls */
-.databases .db-window-body > * {
-    flex: none;
+.databases .db-remove-asks > .ask-rows {
+    border-top: 1px solid var(--line);
 }
 
-.databases .db-window-body p {
-    margin: 0;
-}
-
-/* What Give or Remove ran into stays in view above the buttons, over the list scrolled under it:
-   10px over the body's edge (its padding is 18px), in a band of the window's colour */
-.databases .db-window-body > p.bad {
-    position: sticky;
-    bottom: -8px;
-    background: var(--panel);
-    box-shadow: 0 0 0 10px var(--panel);
-}
-
-.databases .db-window-rows {
-    grid-template-columns: 9rem minmax(0, 1fr);
-    gap: 0 16px;
-    margin: 0;
-}
-
-.databases .db-window-rows dt,
-.databases .db-window-rows dd {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-    overflow-wrap: anywhere;
-}
-
-.databases .db-window-type {
+.databases .db-remove-type {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.databases .db-window-foot {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    padding: 14px 18px;
-    border-top: 1px solid var(--line);
+.databases .db-remove-asks > .bad {
+    margin: 0;
+    overflow-wrap: anywhere;
 }
 
-.databases .db-window-foot > :first-child {
-    flex: 1 1 12rem;
-    min-width: 0;
+.databases .db-remove-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 /* Give it to an app: a row an app, ticked ones lit, greyed ones saying why at the right; one that
    has it already ticked and greyed, its variable too, unlit */
-.databases .db-give-list {
+.db-give-list {
     display: flex;
     flex-direction: column;
     border: 1px solid var(--line);
     border-radius: 6px;
-    overflow: hidden;
+    overflow: auto;
 }
 
-.databases .db-give {
+/* The box hangs in the row's padding (its 16px and the row's 12px gap), so every line of a row
+   that wraps starts under the name */
+.db-give {
     display: flex;
+    flex: none;
     flex-wrap: wrap;
     gap: 6px 12px;
     align-items: center;
-    padding: 12px 14px;
+    padding: 12px 14px 12px 42px;
     border-top: 1px solid var(--line);
     cursor: pointer;
 }
 
-.databases .db-give:first-child {
+.db-give:first-child {
     border-top: 0;
 }
 
-.databases .db-give.on {
+.db-give.on {
     background: var(--sel);
 }
 
-.databases .db-give.off {
+.db-give.off {
     cursor: default;
 }
 
-.databases .db-give.off > b,
-.databases .db-give.off > .muted,
-.databases .db-give.off code {
+.db-give.off > b,
+.db-give.off > .muted,
+.db-give.off code {
     opacity: .7;
 }
 
-.databases .db-give input {
+.db-give input {
     width: auto;
-    margin: 0;
+    margin: 0 0 0 -28px;
 }
 
-.databases .db-give-end {
+.db-give > b {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.db-give-end {
     flex: 1 1 10rem;
     min-width: 0;
     text-align: right;
     overflow-wrap: anywhere;
 }
 
-/* A phone: a row's variable or why not on a line of its own, left-aligned under the name. The box
-   hangs in the row's padding (its 13px and the row's 12px gap), so every line of the row starts
-   under the name, a long name's own too; the foot's sentence a line of its own, its buttons at the
-   right under it */
+/* Beside its button, which a long list would take out of view: the list scrolls in its frame */
+@media (min-width: 861px) {
+    .db-give-list {
+        max-height: max(14rem, calc(100vh - 25rem));
+    }
+}
+
+/* A phone: a row's variable, or why not, on a line of its own, under the name */
 @media (max-width: 640px) {
-    .databases .db-give {
-        padding-left: 39px;
-    }
-
-    .databases .db-give input {
-        margin-left: -25px;
-    }
-
-    .databases .db-give > b {
-        max-width: 100%;
-        overflow-wrap: anywhere;
-    }
-
-    .databases .db-give-end {
+    .db-give-end {
         flex-basis: 100%;
         text-align: left;
-    }
-
-    .databases .db-window-foot {
-        justify-content: flex-end;
-    }
-
-    .databases .db-window-foot > :first-child {
-        flex-basis: 100%;
-    }
-
-    .databases .db-window-foot > :first-child:empty {
-        display: none;
     }
 }
 

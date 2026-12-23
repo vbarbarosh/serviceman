@@ -5,8 +5,9 @@ import machine_icon_of from './machine_icon_of.js';
 import name_cell from './name_cell.js';
 import overview_tile from './overview_tile.js';
 import page_head from './page_head.js';
+import page_under from './page_under.js';
+import restart_page from './restart_page.js';
 import restart_said from './restart_said.js';
-import restart_window from './restart_window.js';
 import service_kind from './service_kind.js';
 import state_pill from './state_pill.js';
 
@@ -58,15 +59,15 @@ const health_pane = {
             <p class="problem-fix">
                 <span v-if="restart_underway(item)" class="problem-restart"><span class="spin"/><b>{{ restart_line(item).text }}</b></span>
                 <template v-else>{{ item.fix }}</template>
-                <!-- A restart mends it: the button asks first, in a window, what goes down -->
-                <button v-if="((item.mend === 'restart') && (restart_underway(item) === false))" type="button" class="primary problem-act" :disabled="(restart_busy !== null)" :title="((restart_busy === null) ? '' : (restart_busy + ' is restarting: one machine at a time'))" @click="restart_open = item">Restart {{ item.remote }}…</button>
+                <!-- A restart mends it: the button opens the page that says first what goes down -->
+                <button v-if="((item.mend === 'restart') && (restart_underway(item) === false))" type="button" class="primary problem-act" :disabled="(restart_busy !== null)" :title="((restart_busy === null) ? '' : (restart_busy + ' is restarting: one machine at a time'))" @click="click_restart(item.remote)">Restart {{ item.remote }}…</button>
                 <button v-if="(item.service !== null)" type="button" class="link" @click="$emit('select', item.service)">Open {{ item.service }} →</button><button v-else-if="(item.remote !== null)" type="button" class="link" @click="$emit('remote', item.remote)">Open {{ item.remote }} →</button>
             </p>
             <p v-if="((item.mend === 'restart') && (restart_line(item) !== null) && (restart_underway(item) === false))" class="problem-link"><span :class="restart_line(item).tone">{{ restart_line(item).text }}</span></p>
             <p v-if="(item.link !== null)" class="problem-link"><a :href="item.link.href" target="_blank" rel="noopener">{{ item.link.text }} ↗</a></p>
         </div>
     </section>
-    <restart-window v-if="(restart_open !== null)" :remote="restart_open.remote" :title="restart_open.remote" :why="restart_open.cause" :now="state.now" @close="restart_open = null"/>
+    <restart-page v-if="(restart_of !== null)" :key="restart_of" :at="['restart', restart_of]" :remote="restart_of" :why="restart_why" :now="state.now"/>
     <!-- Each kind as a table card, Machines and Services side by side; a row's page has every check -->
     <div class="health-tables">
         <data-table v-for="area of areas" :key="area.key" framed :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
@@ -96,16 +97,24 @@ const health_pane = {
     </div>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'overview-tile': overview_tile, 'page-head': page_head, 'restart-window': restart_window, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'overview-tile': overview_tile, 'page-head': page_head, 'restart-page': restart_page, 'state-pill': state_pill},
     props: ['state'],
     emits: ['remote', 'security', 'select'],
     data: function () {
-        // restart_open: the problem whose Restart window is open, or null
-        return {checking: false, restart_open: null};
+        return {checking: false};
     },
     computed: {
         problems: function () {
             return (this.state.problems === undefined) ? [] : this.state.problems;
+        },
+        // The machine whose restart is asked about, /health/restart/<name>, or null
+        restart_of: function () {
+            return ((page_under.at.length === 2) && (page_under.at[0] === 'restart')) ? page_under.at[1] : null;
+        },
+        // What a restart of it mends, or null while nothing here wants one
+        restart_why: function () {
+            const found = this.problems.find(v => (v.mend === 'restart') && (v.remote === this.restart_of));
+            return (found === undefined) ? null : found.cause;
         },
         // The machine whose restart is under way, by name, or null: the others wait for it
         restart_busy: function () {
@@ -186,6 +195,9 @@ const health_pane = {
         },
         when: function (ms) {
             return `since ${new Date(ms).toLocaleString()}`;
+        },
+        click_restart: function (remote) {
+            page_under.open(['restart', remote], `Restart ${remote}`);
         },
         // Check now: the look of each minute, at once; the status the page polls shows it
         check_now: async function () {

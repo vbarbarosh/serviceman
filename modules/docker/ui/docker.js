@@ -10,7 +10,8 @@ import under_page from '../../under_page.js';
 // updated the way it is by hand in its folder, its output shown as it comes. A click on a
 // container, an image, a volume or a network goes to its own page; a container's files, in the
 // File Manager, and a shell in it, in the Terminal, are pages under its own, each at its own
-// address. The host page gives the API, the colours and its usual classes: card, list-head, dot,
+// address, and so are a long action (run) and what Free space asks (free/<project>). The host
+// page gives the API, the colours and its usual classes: card, list-head, dot,
 // link, muted, bad; its lists are the page's items-view, drawn as the manifest's columns say,
 // imported from the page beside it.
 const docker = {
@@ -40,7 +41,7 @@ const docker = {
             <span class="dt-chips">
                 <button v-for="item of TABS" :key="item.value" type="button" class="chip" :class="{on: (tab === item.value)}" @click="tab_open(item.value)">{{ item.label }} <span class="muted">{{ count_of(item.value) }}</span></button>
             </span>
-            <button v-if="((run !== null) && (window_open === false))" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" title="Show its window again" @click="window_show"><span v-if="(run.phase === 'running')" class="spin"/>{{ run.title }}: {{ (run.phase === 'running' ? 'running' : run.phase) }}</button>
+            <button v-if="(run !== null)" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" title="Its steps and what it printed" @click="run_open"><span v-if="(run.phase === 'running')" class="spin"/>{{ run.title }}: {{ (run.phase === 'running' ? 'running' : run.phase) }}</button>
             <span v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</span>
             <span v-else-if="(tab === 'containers' && containers !== null)" class="muted">{{ summary }}</span>
             <div class="list-acts">
@@ -100,7 +101,7 @@ const docker = {
             <template v-if="(group_of(group).dir !== null)">
                 <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose pull, then up -d: only what changed is made again" @click="project_act(group, 'update')">Update</button>
                 <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose pull, down, up -d: every container is made again" @click="ask('Every container down and up?', 'Down and up', () => project_act(group, 'recreate'))">Down and up…</button>
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="down, its old images removed, up -d: what it no longer needs, taken off the disk" @click="free_ask(group)">Free space…</button>
+                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="down, its old images removed, up -d: what it no longer needs, taken off the disk" @click="click_free_space(group)">Free space…</button>
             </template>
         </template>
         <template #cell-name="{item, more}">
@@ -203,16 +204,38 @@ const docker = {
             <button v-else type="button" class="danger" :disabled="(item.used_by.length > 0 || acting !== '' || running_now || offline)" :title="(item.used_by.length > 0 ? 'A container is on it' : 'Take it off the machine')" @click="ask('Remove it?', 'Remove', () => remove('networks', item.id))">Remove…</button>
         </template>
     </items-view>
-    <!-- A long action in a window over the tab: that it runs and for how long, which step, how far,
+    <!-- A long action, on a page of its own: that it runs and for how long, which step, how far,
          and every line it printed as it printed it, as a terminal shows them. It goes on when the
-         window is hidden, the tab's head saying so. Free space opens it first on what it would
-         take away, and runs on the click. -->
-    <dialog ref="run_window" class="dk-window" :aria-label="window_title" @cancel.prevent="window_x">
-        <template v-if="(freeing !== null)">
-            <div class="dk-window-head">
-                <b>Free space: {{ freeing.project }}</b>
-                <button type="button" class="dk-window-x" aria-label="Close" @click="window_x">×</button>
+         page is left, the tab's head saying so and leading back -->
+    <under-page v-if="((run !== null) || run_looked)" :at="RUN_AT" :name="run_title" :lost="(run === null)" :trouble="run_none_said" @open="output_end">
+        <div class="item-card dt-page dk-run">
+            <div class="item-top">
+                <div class="item-what">
+                    <h1 class="dt-page-name"><span v-if="running_now" class="spin" aria-label="running"/>{{ run.title }}</h1>
+                    <div class="item-line"><span :class="{bad: (run.phase === 'failed')}">{{ run_said }}</span><span v-if="running_now">it goes on when this page is left</span></div>
+                </div>
+                <span v-if="(running_now === false)" class="st-pill" :class="((run.phase === 'failed') ? 'bad' : 'run')"><i aria-hidden="true"/><span>{{ run.phase }}</span></span>
+                <span class="item-acts"><button type="button" @click="click_back_to_docker">Back to Docker</button></span>
             </div>
+            <div v-if="((run.progress !== null) && (run.progress.total > 0))" class="dk-progress">
+                <span class="meter"><i :style="{width: (Math.max(1, Math.round(run_ratio * 100)) + '%')}"/></span>
+                <span class="muted">{{ run_progress_text }}</span>
+            </div>
+            <div ref="output" class="dk-output" role="log"><div v-for="(line, i) of run.lines" :key="i" :class="{'dk-command': line.startsWith('$ ')}">{{ line }}</div><span v-if="running_now" class="dk-caret">▍</span></div>
+        </div>
+    </under-page>
+    <!-- What Free space would take away, by the last count, before it runs; its run then takes
+         this page's place -->
+    <under-page v-if="((free_step !== '') && ((containers !== null) || bad))" :key="free_step" :at="['free', free_step]" :name="free_title" :lost="(freeing === null)" :trouble="((containers === null) ? note : '')">
+        <div class="item-card dt-page">
+            <div class="item-top">
+                <h1 class="item-what dt-page-name">{{ free_title }}</h1>
+                <span class="item-acts">
+                    <button type="button" class="primary" :disabled="(free_waits !== '')" @click="click_free_space_yes">Free space</button>
+                    <button type="button" @click="click_free_space_no">Cancel</button>
+                </span>
+            </div>
+            <p v-if="(free_waits !== '')" class="ask-note muted">{{ free_waits }}</p>
             <ol class="dk-free-steps">
                 <li>
                     <code>down</code>
@@ -221,10 +244,10 @@ const docker = {
                 </li>
                 <li>
                     <code>remove its old images</code>
-                    <span>{{ (freeing.old.length === 0 ? 'none: every image of its repositories is one a container runs' : (freeing.old.length + ' ' + plural(freeing.old.length, 'version', 'versions') + ' of its images no container runs')) }}</span>
+                    <span>{{ free_old_said }}</span>
                     <b>{{ freeing_size('old') }}</b>
                     <ul v-if="(freeing.old.length > 0)" class="dk-free-images">
-                        <li v-for="item of freeing.old" :key="item.id"><span class="dk-cut" :title="item.name">{{ image_short(item.name) }}</span> <span class="muted">{{ format_bytes(item.size) }}{{ shared_said(item.shared) }}</span></li>
+                        <li v-for="item of freeing.old" :key="item.id"><span :title="item.name">{{ image_short(item.name) }}</span> <span class="muted">{{ format_bytes(item.size) }}{{ shared_said(item.shared) }}</span></li>
                     </ul>
                 </li>
                 <li>
@@ -232,28 +255,9 @@ const docker = {
                     <span>from the images it runs now: nothing is pulled</span>
                 </li>
             </ol>
-            <p class="dk-free-sum">Frees about <b>{{ freeing_size('all') }}</b>. Its volumes and its folder stay; it is down for the seconds between.</p>
-            <div class="dk-window-acts">
-                <button type="button" class="primary" :disabled="(running_now || offline)" @click="free_run">Free space</button>
-                <button type="button" @click="window_x">Cancel</button>
-            </div>
-        </template>
-        <template v-else-if="(run !== null)">
-            <div class="dk-window-head">
-                <b><span v-if="(run.phase === 'running')" class="spin" aria-label="running"/>{{ run.title }}</b>
-                <span :class="(run.phase === 'failed' ? 'bad' : 'muted')">{{ run_said }}</span>
-                <button type="button" class="dk-window-x" :aria-label="(run.phase === 'running' ? 'Hide; it goes on' : 'Close')" :title="(run.phase === 'running' ? 'Hide; it goes on' : 'Close')" @click="window_x">×</button>
-            </div>
-            <div v-if="((run.progress !== null) && (run.progress.total > 0))" class="dk-progress">
-                <span class="meter"><i :style="{width: (Math.max(1, Math.round(run_ratio * 100)) + '%')}"/></span>
-                <span class="muted">{{ run_progress_text }}</span>
-            </div>
-            <div ref="output" class="dk-output" role="log"><div v-for="(line, i) of run.lines" :key="i" :class="{'dk-command': line.startsWith('$ ')}">{{ line }}</div><span v-if="(run.phase === 'running')" class="dk-caret">▍</span></div>
-            <div class="dk-window-acts">
-                <button type="button" @click="window_x">{{ (run.phase === 'running' ? 'Hide; it goes on' : 'Close') }}</button>
-            </div>
-        </template>
-    </dialog>
+            <p class="dk-free-sum"><template v-if="freeing.counted">Frees about <b>{{ freeing_size('all') }}</b>.</template><template v-else>{{ (disk_reading ? 'What it frees is being counted.' : 'What it frees could not be counted.') }}</template> Its volumes and its folder stay; it is down for the seconds between.</p>
+        </div>
+    </under-page>
 </article>
 `,
     components: {'docker-users': docker_users, 'file-manager': file_manager, 'items-view': items_view, terminal, 'under-page': under_page},
@@ -270,6 +274,7 @@ const docker = {
             TABS,
             VIEWS,
             PRUNE_ASKS,
+            RUN_AT,
             DISK_COLUMNS,
             SIZE_COLUMNS,
             tab: tab_named() || tab_kept(),
@@ -294,11 +299,9 @@ const docker = {
             // The long action under way or last done: {title, phase, said, lines, progress, step,
             // began, ms}
             run: null,
-            // Whether its window is open; hidden, it goes on, and the tab's head says so
-            window_open: false,
-            // Free space asked about, in the window before it runs: {project, old, containers}
-            freeing: null,
-            // Ticks once a second while something runs, for the panel's clock
+            // Whether the host was asked for the runs it keeps: until then none is not said
+            run_looked: false,
+            // Ticks once a second while something runs, for its clock
             now: Date.now(),
             // The container or the volume whose files or shell are open: {key, at, title, subtitle,
             // files, start, home_title, shell, helper, views, what: files | shell}; `at` is its
@@ -332,8 +335,18 @@ const docker = {
         networks_sorted: function () {
             return (this.networks === null) ? [] : this.networks.slice().sort((a, b) => a.name.localeCompare(b.name));
         },
-        // What the panel says beside its title: the step it is on and the time so far while it
-        // runs, then how it ended
+        // Whether the page of the run is the one open
+        run_asked: function () {
+            return page_under.is_open(RUN_AT);
+        },
+        run_title: function () {
+            return (this.run === null) ? 'Run' : this.run.title;
+        },
+        run_none_said: function () {
+            return (this.run === null) ? 'Nothing is under way here now.' : '';
+        },
+        // What is said under its title: the step it is on and the time so far while it runs,
+        // then how it ended
         run_said: function () {
             const run = this.run;
             if (run.phase !== 'running') {
@@ -370,11 +383,38 @@ const docker = {
             }
             return said.join(' · ');
         },
-        window_title: function () {
-            if (this.freeing !== null) {
-                return `Free space: ${this.freeing.project}`;
+        // The project the address asks to free space of, as its step has it, '' for none
+        free_step: function () {
+            return ((page_under.at.length === 2) && (page_under.at[0] === 'free')) ? page_under.at[1] : '';
+        },
+        // What it would take away, by the last count: {project, old, containers, counted}; null
+        // for a project that is not here, or that is not run from a folder
+        freeing: function () {
+            const group = this.groups.find(v => ((v.dir !== null) && (page_under.step_of(v.project) === this.free_step)));
+            if (group === undefined) {
+                return null;
             }
-            return (this.run === null) ? '' : this.run.title;
+            const disk = this.disk_of(group.project);
+            const containers = (disk === null) ? null : [disk.parts.written, disk.parts.logs].filter(v => (typeof v === 'number')).reduce((total, v) => total + v, 0);
+            return {project: group.project, old: (disk === null) ? [] : disk.old, containers, counted: (disk !== null)};
+        },
+        free_title: function () {
+            return `Free space: ${(this.freeing === null) ? this.free_step : this.freeing.project}`;
+        },
+        // What its old images are, as the step that removes them says
+        free_old_said: function () {
+            const count = this.freeing.old.length;
+            if (this.freeing.counted === false) {
+                return 'the versions of its images no container runs';
+            }
+            return (count === 0) ? 'none: every image of its repositories is one a container runs' : `${count} ${plural(count, 'version', 'versions')} of its images no container runs`;
+        },
+        // Why it cannot run now, '' when it can
+        free_waits: function () {
+            if (this.running_now) {
+                return `${this.run.title} is running: this can once it is over.`;
+            }
+            return this.offline ? 'The machine is offline: this can once it is back.' : '';
         },
         // The list of what is open under the tab, '' with nothing open
         tab_under: function () {
@@ -511,6 +551,16 @@ const docker = {
         view_what: function () {
             this.view_follow();
         },
+        // Its page opened with no run held, by Forward or its address: the host may keep one.
+        // Left once it is over, the run is put away; one still going stays in the tab's head
+        run_asked: function (asked) {
+            if (asked && (this.run === null)) {
+                this.run_find();
+            }
+            else if ((asked === false) && (this.run !== null) && (this.run.phase !== 'running')) {
+                this.run = null;
+            }
+        },
     },
     methods: {
         read: async function () {
@@ -566,6 +616,7 @@ const docker = {
         // answers with the lines themselves.
         run_stream: async function (title, url) {
             const run = this.run_begin(title, Date.now());
+            this.run_open();
             try {
                 const asked = await fetch(url, {method: 'POST'});
                 if (asked.ok === false) {
@@ -581,43 +632,62 @@ const docker = {
                 run.said = 'the answer never came back';
             }
             finally {
-                await this.run_over(run);
+                await this.run_over(run, Date.now());
             }
         },
-        // A long action asked for before this page opened, still running: shown again, from its
-        // first line
+        // A long action asked for before this page opened, from its first line: one still running
+        // is said in the tab's head; the run's own page has the last one over too
         run_find: async function () {
-            if ((this.streams === undefined) || (this.streams === null)) {
+            this.run_looked = false;
+            const found = await this.run_kept();
+            this.run_looked = true;
+            if ((found === null) || (this.run !== null)) {
                 return;
             }
+            const run = this.run_begin(found.title, found.started_at);
             try {
-                const listed = await fetch(`${this.streams}?base=${encodeURIComponent(this.base)}`, {cache: 'no-store'});
-                const found = listed.ok ? (await listed.json()).items.find(v => v.ended_at === null) : undefined;
-                if ((found === undefined) || (this.run !== null)) {
-                    return;
+                await this.run_follow(run, await fetch(found.url, {cache: 'no-store'}));
+            }
+            catch {
+                run.phase = 'failed';
+                run.said = 'the answer never came back';
+            }
+            finally {
+                await this.run_over(run, (found.ended_at === null) ? Date.now() : found.ended_at);
+            }
+        },
+        // The run of this machine the host has to show, as it lists it, or null: it keeps one for
+        // a while after its end
+        run_kept: async function () {
+            if ((this.streams === undefined) || (this.streams === null)) {
+                return null;
+            }
+            try {
+                const answer = await fetch(`${this.streams}?base=${encodeURIComponent(this.base)}`, {cache: 'no-store'});
+                const items = answer.ok ? (await answer.json()).items : [];
+                const running = items.find(v => (v.ended_at === null));
+                if (running !== undefined) {
+                    return running;
                 }
-                const run = this.run_begin(found.title, found.started_at);
-                try {
-                    await this.run_follow(run, await fetch(found.url, {cache: 'no-store'}));
-                }
-                catch {
-                    run.phase = 'failed';
-                    run.said = 'the answer never came back';
-                }
-                finally {
-                    await this.run_over(run);
-                }
+                return (this.run_asked && (items.length > 0)) ? items[items.length - 1] : null;
             }
             catch {
                 // Nothing found is nothing shown
+                return null;
             }
         },
         run_begin: function (title, began) {
-            this.freeing = null;
             this.run = {title, phase: 'running', said: '', lines: [], progress: null, step: null, began};
             this.clock_start();
-            this.window_show();
             return this.run;
+        },
+        // To the run's page; what Free space asked is answered, so its page is not gone back to
+        run_open: function () {
+            if (this.free_step === '') {
+                page_under.open(RUN_AT, this.run.title);
+                return;
+            }
+            page_under.replace(RUN_AT);
         },
         run_follow: async function (run, answer) {
             if (answer.ok === false) {
@@ -646,8 +716,8 @@ const docker = {
                 run.said = 'the answer stopped before the end';
             }
         },
-        run_over: async function (run) {
-            run.ms = Date.now() - run.began;
+        run_over: async function (run, ended_at) {
+            run.ms = ended_at - run.began;
             this.clock_stop();
             await this.tab_read();
         },
@@ -672,7 +742,7 @@ const docker = {
                 run.said = item.said;
             }
         },
-        // A clock for the panel while something runs: the time so far, and what is left
+        // A clock for the run's page while it goes: the time so far, and what is left
         clock_start: function () {
             this.clock_stop();
             const self = this;
@@ -759,7 +829,7 @@ const docker = {
             }
             await this.tab_read();
         },
-        // One thing at a time on the machine, so the panel can say how far it is
+        // One thing at a time on the machine, so its page can say how far it is
         prune: function (asked) {
             this.pruning = '';
             const kind = asked.replace(/-all$/, '');
@@ -956,54 +1026,23 @@ const docker = {
         volume_label: function (name) {
             return /^[0-9a-f]{64}$/.test(name) ? `${name.slice(0, 12)}…` : name;
         },
-        // The window of a long action, over the tab; it goes on whether it is shown or not
-        window_show: function () {
-            this.window_open = true;
-            const self = this;
-            this.$nextTick(function () {
-                const panel = self.$refs.run_window;
-                if ((panel !== undefined) && (panel.open === false)) {
-                    panel.showModal();
-                }
-                self.output_end();
-            });
+        click_back_to_docker: function () {
+            page_under.leave();
         },
-        window_hide: function () {
-            this.window_open = false;
-            const panel = this.$refs.run_window;
-            if ((panel !== undefined) && panel.open) {
-                panel.close();
-            }
+        click_free_space: function (project) {
+            page_under.open(['free', page_under.step_of(project)], `Free space: ${project}`);
         },
-        // Its × and Escape: a question is let go, a run still going is hidden, one over is put away
-        window_x: function () {
-            if (this.freeing !== null) {
-                this.freeing = null;
-                this.window_hide();
-                return;
-            }
-            if ((this.run !== null) && (this.run.phase !== 'running')) {
-                this.run = null;
-            }
-            this.window_hide();
+        click_free_space_yes: function () {
+            this.project_act(this.freeing.project, 'free');
         },
-        // Free space asked about: the window says first what it would take away, by the last count
-        free_ask: function (project) {
-            const disk = this.disk_of(project);
-            const containers = (disk === null) ? null : [disk.parts.written, disk.parts.logs].filter(v => (typeof v === 'number')).reduce((total, v) => total + v, 0);
-            this.freeing = {project, old: (disk === null) ? [] : disk.old, containers, counted: (disk !== null)};
-            this.window_show();
-        },
-        free_run: function () {
-            const project = this.freeing.project;
-            this.freeing = null;
-            return this.project_act(project, 'free');
+        click_free_space_no: function () {
+            page_under.leave();
         },
         // What a step of Free space would take away, by the last count
         freeing_size: function (part) {
             const freeing = this.freeing;
             if (freeing.counted === false) {
-                return 'not counted yet';
+                return this.disk_reading ? 'counting…' : 'not counted';
             }
             const old = freeing.old.reduce((total, v) => total + v.size, 0);
             const sizes = {containers: freeing.containers, old, all: old + (freeing.containers || 0)};
@@ -1124,6 +1163,9 @@ const ACTION_LABELS = {update: 'update', recreate: 'down and up', free: 'free sp
 // What opens of a container, or of a volume through one, by its word in the address
 const VIEWS = {files: 'Files', shell: 'Shell'};
 
+// The address of a long action's page, one of them at a time
+const RUN_AT = ['run'];
+
 // The four lists of a machine's docker, as the tabs show them
 const TABS = [
     {value: 'containers', label: 'Containers'},
@@ -1140,7 +1182,7 @@ const SIZE_COLUMNS = [{at: 1, key: 'size', label: 'Size', align: 'right', sort: 
 // What the bar says while a container's action is under way
 const CONTAINER_DOING = {start: 'starting', stop: 'stopping', restart: 'restarting', remove: 'removing'};
 
-// What each prune is called in the panel while it runs
+// What each prune is called on its page while it runs
 const PRUNE_TITLES = {
     'images': 'Removing dangling images',
     'images-all': 'Removing unused images',
@@ -1156,10 +1198,12 @@ const PRUNE_ASKS = {
     'networks': 'Remove every network no container is on?',
 };
 
-// The list the address names a thing of; '' when it names none
+// The list the address names a thing of; '' when it names none. A project's Free space is asked
+// from the containers
 function tab_named()
 {
-    return TABS.some(v => v.value === page_under.at[0]) ? page_under.at[0] : '';
+    const name = (page_under.at[0] === 'free') ? 'containers' : page_under.at[0];
+    return TABS.some(v => (v.value === name)) ? name : '';
 }
 
 function tab_kept()

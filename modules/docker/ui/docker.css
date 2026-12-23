@@ -1,6 +1,7 @@
 /* The Docker module's own rules. The host page gives the colours (--panel, --line, --muted)
    and the classes the module shares with it: card, list-head, list-acts, list-table, dt-chips,
-   icon-button, st-pill, dot, muted, bad, primary, danger. */
+   icon-button, st-pill, dot, muted, bad, primary, danger, and a thing's own page: item-card,
+   dt-page, item-top, item-what, item-line, item-acts, ask-note. */
 
 /* The parts one under another, each keeping its own height */
 .dk {
@@ -36,71 +37,30 @@
     margin-left: .45rem;
 }
 
-/* A long action's window, over the tab: its head, how far it is, and its lines as a terminal
-   shows them, the newest in view */
-.dk-window {
-    width: min(60rem, calc(100vw - 2rem));
-    max-height: calc(100vh - 3rem);
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--fg);
-    box-shadow: 0 18px 50px rgb(0 0 0 / .35);
-}
-
-.dk-window[open] {
-    display: flex;
-    flex-direction: column;
-}
-
-.dk-window::backdrop {
-    background: rgb(0 0 0 / .45);
-}
-
-.dk-window-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .3rem .9rem;
-    padding: .8rem 1rem .6rem;
-}
-
-.dk-window-head > b {
-    font-size: 1.05rem;
-}
-
-.dk-window-head .spin {
+/* A long action's page: its head, how far it is, and its lines as a terminal shows them, the
+   newest in view */
+.dk-run .dt-page-name .spin {
     margin-right: .45rem;
 }
 
-.dk-window-x {
-    margin-left: auto;
-    padding: 0 .55rem;
-    font-size: 1.2rem;
-    line-height: 1.6;
+/* How a run ended may be as long as an engine's error */
+.dk-run .item-line > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-.dk-window .dk-progress {
-    padding: 0 1rem .6rem;
-}
-
-.dk-window-acts {
-    display: flex;
-    gap: .5rem;
-    justify-content: flex-end;
-    padding: .7rem 1rem .9rem;
+.dk-run > .dk-progress {
+    padding: 0 24px 16px;
 }
 
 /* The lines as a terminal shows them, whatever the page's theme: the commands bright, what they
    printed under them (in the dark theme, Olive 3's terminal colours, at the end of this file) */
 .dk-output {
-    flex: 1 1 auto;
     min-height: 12rem;
-    max-height: 60vh;
-    margin: 0 1rem;
-    padding: .7rem .9rem;
-    border-radius: 6px;
+    max-height: max(16rem, calc(100vh - 19rem));
+    padding: .7rem 24px;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 6px 6px;
     background: #16150f;
     color: #d9d4c7;
     overflow: auto;
@@ -136,21 +96,19 @@
     }
 }
 
-/* A run hidden, in the tab's head: what it is and where it stands, a click from its window */
+/* A run whose page was left, in the tab's head: what it is and where it stands, a click away */
 .dk-run-chip .spin {
     margin-right: .35rem;
 }
 
-/* Free space, before it runs: the three steps, what each takes away, the old images by name;
-   they scroll when the old images are many, its head, what it frees and its buttons in view */
+/* Free space, before it runs: the three steps, what each takes away, the old images by name */
 .dk-free-steps {
     display: flex;
     flex-direction: column;
     gap: .7rem;
-    min-height: 0;
-    margin: .2rem 1rem 0;
-    padding-left: 1.4rem;
-    overflow: auto;
+    margin: 0;
+    padding: 18px 24px 0 44px;
+    border-top: 1px solid var(--line);
 }
 
 .dk-free-steps > li > code {
@@ -170,10 +128,12 @@
     margin: .35rem 0 0;
     padding-left: 1.1rem;
     color: var(--fg);
+    overflow-wrap: anywhere;
 }
 
 .dk-free-sum {
-    margin: .9rem 1rem 0;
+    margin: 0;
+    padding: 14px 24px 18px;
 }
 
 /* A container's files or its shell: its name, where it is seen, and the switch between the two,
@@ -509,15 +469,27 @@
     }
 }
 
-/* Olive 3: its large shadow and its overlay, and the lines in its terminal colours */
-:root[data-theme="dark"] .dk-window {
-    box-shadow: var(--shadow-dialog);
+/* A page's edges, from the width its head's change at (serviceman.css) */
+@media (max-width: 600px) {
+    .dk-run > .dk-progress {
+        padding: 0 16px 14px;
+    }
+
+    .dk-output {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .dk-free-steps {
+        padding: 16px 16px 0 36px;
+    }
+
+    .dk-free-sum {
+        padding: 14px 16px 16px;
+    }
 }
 
-:root[data-theme="dark"] .dk-window::backdrop {
-    background: var(--overlay);
-}
-
+/* Olive 3: the lines in its terminal colours */
 :root[data-theme="dark"] .dk-output,
 :root[data-theme="dark"] .dk-caret {
     background: var(--code);

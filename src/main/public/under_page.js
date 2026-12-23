@@ -2,10 +2,14 @@ import page_under from './page_under.js';
 
 // What is open under a page's list, drawn in its place: the slot stands in #page-under while
 // page_under is at `at`, and the list waits under it as it was left, its find box, its chips,
-// where it was scrolled. Something open under this one covers it the same way.
+// where it was scrolled. Something open under this one covers it the same way. With nothing to
+// show there, its address says so in its place, with the way back (under_room).
 //
-//     at      the steps to it: ['new'], ['<id>']
-//     name    what the crumbs call it
+//     at        the steps to it: ['new'], ['<id>']
+//     name      what the crumbs call it
+//     lost      there is nothing to show there, and nothing is wrong: it went, or it is not yet
+//     trouble   why it cannot be shown now, or ''; with lost, what is said of it, where "It is
+//               not in Tokens any more, or never was." says too little
 //
 // Emits: open, each time it comes into view from the list, by a click or by its address
 const under_page = {
@@ -17,22 +21,35 @@ const under_page = {
     props: {
         at: {type: Array, required: true},
         name: {type: String, required: true},
+        lost: {type: Boolean, default: false},
+        trouble: {type: String, default: ''},
     },
     emits: ['open'],
     computed: {
-        holds: function () {
+        // Whether the address is its own, or of something under it
+        is_asked: function () {
             return page_under.holds(this.at);
+        },
+        is_missing: function () {
+            return this.is_asked && (this.lost || (this.trouble !== ''));
+        },
+        holds: function () {
+            return this.is_asked && (this.is_missing === false);
         },
         is_open: function () {
             return page_under.is_open(this.at);
         },
+        // What stands in its place, null for nothing
+        missing: function () {
+            return this.is_missing ? {lost: this.lost, trouble: this.trouble} : null;
+        },
     },
     watch: {
-        holds: {
+        is_asked: {
             immediate: true,
-            handler: function (holds) {
-                if (holds) {
-                    this.arrive();
+            handler: function (is_asked) {
+                if (is_asked) {
+                    page_under.name_set(this.at, this.name);
                 }
                 else {
                     page_under.name_drop(this.at);
@@ -40,15 +57,35 @@ const under_page = {
             },
         },
         name: function (name) {
-            if (this.holds) {
+            if (this.is_asked) {
                 page_under.name_set(this.at, name);
             }
+        },
+        // At once, not with the next draw: a page opened after this one may have its own to say
+        missing: {
+            immediate: true,
+            flush: 'sync',
+            handler: function (missing, before) {
+                if (missing !== null) {
+                    Object.assign(page_under, missing);
+                }
+                else if (before) {
+                    this.missing_clear();
+                }
+            },
+        },
+        holds: {
+            immediate: true,
+            handler: function (holds) {
+                if (holds) {
+                    this.arrive();
+                }
+            },
         },
     },
     methods: {
         // The keys go to what opened: Page Down scrolls it, Tab reaches its first field
         arrive: async function () {
-            page_under.name_set(this.at, this.name);
             this.$emit('open');
             await this.$nextTick();
             const room = this.$refs.room;
@@ -56,9 +93,15 @@ const under_page = {
                 room.focus({preventScroll: true});
             }
         },
+        missing_clear: function () {
+            Object.assign(page_under, {lost: false, trouble: ''});
+        },
     },
     beforeUnmount: function () {
-        if (this.holds) {
+        if (this.is_missing) {
+            this.missing_clear();
+        }
+        if (this.is_asked) {
             page_under.name_drop(this.at);
         }
     },

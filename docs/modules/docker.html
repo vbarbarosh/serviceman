@@ -854,11 +854,12 @@ is each line compose prints as it prints it, where the host&#39;s <code>run</cod
 come (<code>run(argv, said)</code>); otherwise all of them when the step ends. After a project&#39;s last
 step, each of its containers that ran before runs again, or the action ends <code>failed</code> naming the
 ones that do not, whatever compose answered (podman-compose answers 0 when its <code>podman run</code>
-fails). The page draws it in a window over the tab: a ring and the time so far, the step, a bar
-with its percent and the time left at the rate so far, and every line as a terminal shows it,
-the commands bright, the newest in view; every other button is greyed until it ends. Hidden, it
-goes on, and the tab&#39;s head says so and opens it again. An engine that cannot be reached, or
-refuses, is a 502 with <code>{error}</code>.</p>
+fails). It is drawn on a page of its own, <code>run</code> under the tab&#39;s address: a ring and the time so
+far, the step, a bar with its percent and the time left at the rate so far, and every line as a
+terminal shows it, the commands bright, the newest in view; every other button is greyed until
+it ends. Left, it goes on, and the tab&#39;s head says so and leads back; opened by its address, the
+page has the one still going, or the last one over for as long as the host keeps it. An engine
+that cannot be reached, or refuses, is a 502 with <code>{error}</code>.</p>
 <h2 id="free-space"><a class="anchor" href="#free-space" aria-hidden="true" tabindex="-1">#</a>Free space</h2>
 <p>A project&#39;s <strong>Free space…</strong> takes away what it holds and no longer needs: <code>docker compose down</code>
 (its containers go, and what they wrote over their image and logged with them), its old images
@@ -873,8 +874,9 @@ the compose file gives, a pull that up has not used yet. Each is sized as removi
 layers it shares with other images left out (docker&#39;s <code>/system/df</code>), and removed by its id, forced
 (no container was made from it; one that runs is refused, forced or not). They are found before
 <code>down</code>, while its containers still say which images they run.</p>
-<p>The page asks first, in the window: the three steps, what each takes away by the last count (the
-old images by name), and about how much it frees; the run follows in the same window.</p>
+<p>It asks first, on a page of its own, <code>free/&lt;project&gt;</code> under the tab&#39;s address: the three steps,
+what each takes away by the last count (the old images by name), and about how much it frees; the
+run then takes that page&#39;s place.</p>
 <h2 id="what-each-project-holds-on-the-disk"><a class="anchor" href="#what-each-project-holds-on-the-disk" aria-hidden="true" tabindex="-1">#</a>What each project holds on the disk</h2>
 <p><code>GET &lt;base&gt;/disk</code> adds up, for each compose project, what it keeps on the machine&#39;s disk, in six
 parts that never overlap:</p>

@@ -76,11 +76,12 @@ is each line compose prints as it prints it, where the host's `run` hands them o
 come (`run(argv, said)`); otherwise all of them when the step ends. After a project's last
 step, each of its containers that ran before runs again, or the action ends `failed` naming the
 ones that do not, whatever compose answered (podman-compose answers 0 when its `podman run`
-fails). The page draws it in a window over the tab: a ring and the time so far, the step, a bar
-with its percent and the time left at the rate so far, and every line as a terminal shows it,
-the commands bright, the newest in view; every other button is greyed until it ends. Hidden, it
-goes on, and the tab's head says so and opens it again. An engine that cannot be reached, or
-refuses, is a 502 with `{error}`.
+fails). It is drawn on a page of its own, `run` under the tab's address: a ring and the time so
+far, the step, a bar with its percent and the time left at the rate so far, and every line as a
+terminal shows it, the commands bright, the newest in view; every other button is greyed until
+it ends. Left, it goes on, and the tab's head says so and leads back; opened by its address, the
+page has the one still going, or the last one over for as long as the host keeps it. An engine
+that cannot be reached, or refuses, is a 502 with `{error}`.
 
 ## Free space
 
@@ -99,8 +100,9 @@ layers it shares with other images left out (docker's `/system/df`), and removed
 (no container was made from it; one that runs is refused, forced or not). They are found before
 `down`, while its containers still say which images they run.
 
-The page asks first, in the window: the three steps, what each takes away by the last count (the
-old images by name), and about how much it frees; the run follows in the same window.
+It asks first, on a page of its own, `free/<project>` under the tab's address: the three steps,
+what each takes away by the last count (the old images by name), and about how much it frees; the
+run then takes that page's place.
 
 ## What each project holds on the disk
 

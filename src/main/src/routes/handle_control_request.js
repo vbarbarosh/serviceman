@@ -247,13 +247,14 @@ const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'shell'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
 // What opens under a page's list, in the address after the page's own, * being a thing of the
 // list, whatever its name: its page at /tokens/<id>, the form of a new one at /tokens/new; a
-// page of several lists says which one, as /health/machines/<name> does
+// page of several lists says which one, as /health/machines/<name> does, and one that asks before
+// it acts what it asks, /health/restart/<name>
 const PANE_UNDER = {
     addresses: ['*'],
     apps: ['*', 'new/file-browser', 'new/php', 'new/socket'],
     boards: ['*'],
     forwards: ['*'],
-    health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'services/*'],
+    health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'restart/*', 'services/*'],
     'load-tests': ['*', '*/*'],
     logline: ['days/*'],
     mounts: ['*'],
@@ -271,8 +272,9 @@ const BROWSE_UNDER = ['*', '*/edit'];
 
 // The same under a machine's tab: /remotes/<name>/processes/<pid>
 const REMOTE_TAB_UNDER = {
+    configure: ['restart'],
     disks: ['*'],
-    docker: ['containers/*', 'containers/*/files', 'containers/*/shell', 'images/*', 'networks/*', 'volumes/*', 'volumes/*/files', 'volumes/*/shell'],
+    docker: ['containers/*', 'containers/*/files', 'containers/*/shell', 'free/*', 'images/*', 'networks/*', 'run', 'volumes/*', 'volumes/*/files', 'volumes/*/shell'],
     firewall: ['ports/*', 'rules/*'],
     packages: ['*'],
     processes: ['*'],
@@ -855,6 +857,16 @@ function page_known(app, pathname)
     const file = (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'files');
     if ((database || file) && (parts[3] === 'browse')) {
         return (parts.length === 4) || under_known(BROWSE_UNDER, parts.slice(4));
+    }
+
+    // What a database's page opens: /databases/<server>/<database>/give, the apps to give it to
+    if (database && (parts[3] === 'give')) {
+        return (parts.length === 4);
+    }
+
+    // A machine asked to restart from Updates, which has no tabs: /remotes/updates/restart/<name>
+    if ((parts[0] === 'remotes') && (parts[1] === 'updates') && (parts[2] === 'restart')) {
+        return (parts.length === 4) && (app.remote_by_name[parts[3]] !== undefined);
     }
 
     // A machine's Shell tab names the terminal open in it: /remotes/<name>/shell/<terminal>
@@ -1825,7 +1837,7 @@ async function handle_remote_restart(app, res, name)
     }
 }
 
-// What a restart of the machine would touch, for the window that asks first, and why it would
+// What a restart of the machine would touch, for the page that asks first, and why it would
 // be refused now, or null
 async function handle_remote_restart_facts(app, res, name)
 {

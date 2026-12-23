@@ -10,7 +10,8 @@ import {reactive} from 'vue';
 //     names     what each of them is called in the crumbs, by its address (key_of): one with no
 //               name is the word of a list between, or is still being read
 //     lost      what the address names is not on its list: it went, or the address is wrong
-//     trouble   why the list of what the address names could not be read; '' while it can
+//     trouble   why the list of what the address names could not be read; '' while it can. With
+//               lost, what is said of the one lost
 //     replaces  true while the address changes in place of the one open, no step to go back
 //               through: a form done with, a thing removed or renamed on its own page
 //     moved     where each thing renamed on its page is now, by the address it had
@@ -30,11 +31,12 @@ const page_under = reactive({
         page_under.name_set(at, name);
         page_under.back_to(at);
     },
-    // Out to a step before, [] for the list, as a crumb goes, or to what an address says
+    // Out to a step before, [] for the list, as a crumb goes, or to what an address says. The
+    // address last: what it names may say at once that it is lost (under_page)
     back_to: function (at) {
-        page_under.at = at;
         page_under.lost = false;
         page_under.replaces = false;
+        page_under.at = at;
     },
     // Out to the page whose list it is on, done with: Back does not come in again
     leave: function () {

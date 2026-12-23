@@ -57,7 +57,7 @@ const step_frame = {
             </div>
         </div>
         <aside class="sf-summary">
-            <h3>{{ summary_title }}</h3>
+            <h3>{{ summary_said }}</h3>
             <div class="sf-sum-list"><slot name="summary"/></div>
             <button type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
             <span class="sf-note"><slot name="note"/></span>
@@ -89,9 +89,15 @@ const step_frame = {
         step_now: function () {
             return this.steps[this.step_index];
         },
-        // An edit on one page saves what is there; a new one is made
-        summary_title: function () {
-            return this.create_label.startsWith('Save') ? 'What Save writes' : 'What Create makes';
+        // An edit on one page saves what is there; a new one is made, whatever its button calls it
+        summary_said: function () {
+            if (this.summary_title !== '') {
+                return this.summary_title;
+            }
+            if (this.create_label.startsWith('Save')) {
+                return 'What Save writes';
+            }
+            return this.create_label.startsWith('Create') ? 'What Create makes' : 'What it makes';
         },
     },
     methods: {
@@ -117,6 +123,8 @@ const step_frame = {
         can_create: {type: Boolean, default: true},
         // What the primary says while Create is under way
         busy_label: {type: String, default: 'Creating…'},
+        // What the summary beside one page is headed with, for a form that neither makes nor saves
+        summary_title: {type: String, default: ''},
         // false for a form that is shown one way only: an edit on one page
         switchable: {type: Boolean, default: true},
         busy: {type: Boolean, default: false},
