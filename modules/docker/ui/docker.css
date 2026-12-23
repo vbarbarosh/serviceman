@@ -457,13 +457,6 @@
         display: none;
     }
 
-    /* The four lists are what the tab shows: past the screen's edge they scroll into view under
-       the kit's fade, never cut off as a filter's chips may be */
-    .dk-tabs .dt-chips {
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
     .dk-size b {
         min-width: 0;
     }

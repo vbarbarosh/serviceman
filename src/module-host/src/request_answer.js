@@ -28,6 +28,7 @@ const TYPES = {
 // The control page's files every module's tables are drawn with, and what they import: a
 // module asks for them beside itself, as they are served on the control page
 const SHARED = [
+    '/chips_follow.js',
     '/command_copy.js',
     '/remote_shell.js',
     '/data_table.js',

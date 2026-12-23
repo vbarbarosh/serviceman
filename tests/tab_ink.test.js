@@ -19,8 +19,10 @@ test('a tab\'s underline follows its tab when the row changes under it', async f
         }
     }
 
-    // Overview, Databases and Files, Files open; the line is the row's last element
-    const row = {children: [], querySelector: () => row.children.flatMap(v => [v].concat(v.children || [])).find(v => v.on) || null};
+    // Overview, Databases and Files, Files open; the line is the row's last element. The row has
+    // room for them all: it is asked to move, and has nowhere to go
+    const bar = {clientWidth: 900, scrollTo: () => {}, scrollBy: () => {}};
+    const row = {parentElement: bar, children: [], querySelectorAll: () => row.children.flatMap(v => [v].concat(v.children || [])).filter(v => v.on)};
     const overview = {offsetParent: row, offsetLeft: 49, offsetTop: 0, offsetHeight: 40, offsetWidth: 112, on: false};
     const databases = {offsetParent: row, offsetLeft: 184, offsetTop: 0, offsetHeight: 40, offsetWidth: 120, on: false};
     const files = {offsetParent: row, offsetLeft: 327, offsetTop: 0, offsetHeight: 40, offsetWidth: 76, on: true};
@@ -89,6 +91,59 @@ test('a tab\'s underline follows its tab when the row changes under it', async f
 
     tab_ink.unmounted.call(vm);
     assert.deepStrictEqual([observers.sizes.watched, observers.tabs.watched], [[], []]);
+});
+
+// On a phone every tab stands in one row that scrolls, those under More ▾ too, with the button
+// that says their name hidden. The row is moved so that the open tab stands in its middle, and
+// what changes in it later leaves the open tab where it was seen.
+test('a row that scrolls is moved with its open tab', async function (t) {
+    const tab_ink = (await import('../src/main/public/tab_ink.js')).default;
+    const observers = fake_observers(t);
+    globalThis.requestAnimationFrame = function (fn) {
+        fn();
+    };
+    t.after(() => delete globalThis.requestAnimationFrame);
+
+    // The bar shows 360 px of a row of 1000
+    const moves = [];
+    const bar = {
+        clientWidth: 360,
+        scrollTo: v => moves.push(['to', v.left, v.behavior]),
+        scrollBy: v => moves.push(['by', v.left, v.behavior]),
+    };
+    const row = {parentElement: bar, children: [], querySelectorAll: () => row.children.filter(v => v.on)};
+    const databases = {offsetParent: row, offsetLeft: 200, offsetTop: 0, offsetHeight: 40, offsetWidth: 120, on: false};
+    const disks = {offsetParent: row, offsetLeft: 600, offsetTop: 0, offsetHeight: 40, offsetWidth: 80, on: true};
+
+    // The button of More ▾, named for the tab open under it, is not drawn on a phone
+    const more = {offsetParent: null, offsetLeft: 0, offsetTop: 0, offsetHeight: 0, offsetWidth: 0, on: true};
+    const ink = {parentElement: row};
+    row.children.push(databases, more, disks, ink);
+    const vm = Object.assign(tab_ink.data(), {$el: ink, $nextTick: v => v()});
+    for (const [key, method] of Object.entries(tab_ink.methods)) {
+        vm[key] = method.bind(vm);
+    }
+
+    tab_ink.mounted.call(vm);
+    assert.deepStrictEqual([vm.left, vm.width], [600, 80], 'under the tab that shows');
+    assert.deepStrictEqual(moves.splice(0), [['to', 460, 'instant']], 'opened with its tab in the middle, with no slide');
+
+    // Databases' count arrives before it: the row goes on by as much
+    databases.offsetWidth = 148;
+    disks.offsetLeft = 628;
+    observers.sizes.fire();
+    assert.deepStrictEqual([vm.left, moves.splice(0)], [628, [['by', 28, 'instant']]]);
+
+    // Another tab picked slides into the middle
+    disks.on = false;
+    databases.on = true;
+    tab_ink.watch.mark.call(vm);
+    assert.deepStrictEqual([vm.left, moves.splice(0)], [200, [['to', 94, 'auto']]]);
+
+    // The phone on its side: the open tab is brought in anew
+    bar.clientWidth = 560;
+    observers.sizes.fire();
+    assert.deepStrictEqual(moves.splice(0), [['to', -6, 'instant']]);
 });
 
 // ResizeObserver and MutationObserver as the test drives them: what each watches now, and its

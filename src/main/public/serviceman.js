@@ -19,6 +19,7 @@ import charts_range_of from './charts_range_of.js';
 import charts_rate_switch from './charts_rate_switch.js';
 import charts_read from './charts_read.js';
 import charts_shown_of from './charts_shown_of.js';
+import chips_follow from './chips_follow.js';
 import clock_of from './clock_of.js';
 import config_read from './config_read.js';
 import config_tokens_back from './config_tokens_back.js';
@@ -1430,7 +1431,8 @@ const remote_page = {
         </div>
         <div class="tabbar">
             <nav class="tabs">
-                <button v-for="item of tabs_shown" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key)}" @click="$emit('tab', item.key)">
+                <!-- The six, then the ones under More ▾, which a phone has in the row too -->
+                <button v-for="item of tabs_shown.concat(tabs_more)" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key), 'tab-more': (item.main === false)}" @click="more_pick(item.key)">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>
                     {{ item.label }}<span v-if="((item.count !== null) && (item.count !== undefined))" class="tab-count">{{ item.count }}</span>
                 </button>
@@ -3944,6 +3946,7 @@ document.addEventListener('dragstart', function (event) {
 
 // The control the reader presses stays where it is, whatever its press changes around it
 press_keep(document);
+chips_follow(document);
 
 page.mount('#app');
 

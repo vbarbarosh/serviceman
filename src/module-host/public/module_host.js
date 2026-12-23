@@ -1,3 +1,4 @@
+import chips_follow from '/chips_follow.js';
 import page_under from '/page_under.js';
 import press_keep from '/press_keep.js';
 import sqlite_file_act from 'data_browser/sqlite_file_act.js';
@@ -305,5 +306,6 @@ async function answer_read(url)
 
 // The control the reader presses stays where it is, whatever its press changes around it
 press_keep(document);
+chips_follow(document);
 
 createApp(module_host).mount('#app');

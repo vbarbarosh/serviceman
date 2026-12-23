@@ -1284,12 +1284,11 @@ a.dt-address + .tag {
     }
 
     .dt-chips {
-        overflow: hidden;
         width: 100%;
-        mask-image: linear-gradient(90deg, #000 85%, transparent);
     }
 
     .dt-chips > button.chip {
+        flex: none;
         height: 34px;
         padding: 0 11px;
         font-size: 13.5px;
@@ -2426,6 +2425,11 @@ main > section:has(> #page > #detail.fm) {
     font-weight: 600;
 }
 
+/* A tab under More ▾, in the row itself: on a phone alone, where the row scrolls */
+.item-card .tabbar button.tab.tab-more {
+    display: none;
+}
+
 .tab-count {
     padding: 0 6px;
     border: 1px solid var(--line-strong);
@@ -2563,19 +2567,28 @@ main > section:has(> #page > #detail.fm) {
         padding-left: 0;
     }
 
+    /* Every tab in one row, More ▾'s too; tab_ink brings the open one into it. A pixel under the
+       tabs is where the line of the open one ends. */
     .item-card .tabbar {
-        overflow: hidden;
-        padding: 0 6px;
-        -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-        mask-image: linear-gradient(90deg, #000 85%, transparent);
+        padding: 0 6px 1px;
     }
 
     .item-card .tabbar .tabs {
+        flex: none;
         flex-wrap: nowrap;
     }
 
     .item-card .tabbar button.tab {
+        flex: none;
         white-space: nowrap;
+    }
+
+    .item-card .tabbar button.tab.tab-more {
+        display: inline-flex;
+    }
+
+    .item-card .tabbar .item-menu-wrap {
+        display: none;
     }
 
     .item-note {
@@ -2586,6 +2599,84 @@ main > section:has(> #page > #detail.fm) {
     .item-note > button {
         flex-basis: 100%;
         justify-content: center;
+    }
+}
+
+/* A row too long for a phone, the tabs of a head or a table's chips, is moved by a finger, with
+   no scrollbar drawn: an end of it fades while there is more past it */
+@property --row-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --row-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes row-fade-start {
+    to {
+        --row-fade-start: 3rem;
+    }
+}
+
+@keyframes row-fade-end {
+    from {
+        --row-fade-end: 3rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .item-card .tabbar,
+    .dt-chips {
+        overflow: auto hidden;
+        overscroll-behavior-x: contain;
+        scroll-padding-inline: 3rem;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+        mask-image: linear-gradient(90deg, #000 85%, transparent);
+    }
+
+    /* A right end that always fades: room past the last one, to move it clear of that */
+    .item-card .tabbar .tabs::after,
+    .dt-chips::after {
+        content: "";
+        flex: none;
+        width: 3rem;
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .item-card .tabbar,
+        .dt-chips {
+            --row-fade-top: 0px;
+            -webkit-mask-image: none;
+            mask:
+                linear-gradient(#000, #000) no-clip subtract,
+                linear-gradient(to right, #000, transparent) 0 var(--row-fade-top) / var(--row-fade-start) 100% no-repeat no-clip,
+                linear-gradient(to right, transparent, #000) 100% var(--row-fade-top) / var(--row-fade-end) 100% no-repeat no-clip;
+            animation: row-fade-start linear both, row-fade-end linear both;
+            animation-timeline: scroll(self inline);
+            animation-range: 0 3rem, calc(100% - 3rem) 100%;
+        }
+
+        /* The line over the tabs stays whole */
+        .item-card .tabbar {
+            --row-fade-top: 1px;
+        }
+
+        .item-card .tabbar .tabs::after,
+        .dt-chips::after {
+            content: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .item-card .tabbar,
+        .dt-chips {
+            scroll-behavior: smooth;
+        }
     }
 }
 

@@ -341,7 +341,8 @@ foot, six of them: **Overview**, **Services** (what it carries, the table of the
 a row each that opens the service), **Databases** (the databases on it, a row each that opens its
 page, and **+ New database here**), **Files**, **Logs**, **Settings**; the rest of what can be
 done on it is under **More ▾**: **Configure**, **Docker**, **Firewall**, **Processes**, **Disks**,
-**Packages**, **Vulnerabilities**, and **Install** while it is away. While it is away, a red note
+**Packages**, **Vulnerabilities**, and **Install** while it is away. On a phone all of them stand
+in one row that a finger moves, with no **More ▾**. While it is away, a red note
 under the head says since when, which services wait for it, and the line to run there to see
 why (`systemctl status serviceman-agent`).
 

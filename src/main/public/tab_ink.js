@@ -1,5 +1,6 @@
 // The underline of the open tab, as one element for the whole row: when the pick changes it
-// slides from where it was to where it belongs, instead of appearing there
+// slides from where it was to where it belongs, instead of appearing there. A row that scrolls
+// sideways, as a phone's does, is moved with it, so that the open tab stands in what shows
 const tab_ink = {
     template: `<span class="tabink" :class="{still}" :style="{transform: 'translate(' + left + 'px, ' + top + 'px)', width: width + 'px'}"/>`,
     // The pick goes in the mark, and a changed mark slides the line to the tab picked. Whatever
@@ -12,21 +13,39 @@ const tab_ink = {
     },
     watch: {
         mark: function () {
-            this.$nextTick(() => this.place());
+            this.$nextTick(() => this.move());
         },
     },
     methods: {
         allow_slides: function () {
             this.still = false;
         },
-        // The row changed under the line: it goes straight to the tab's new place
+        // The row changed under the line: it goes straight to the tab's new place, and a row that
+        // scrolls goes by as much, so the open tab stays where it was seen. A row of another
+        // width, a phone turned on its side, brings it in anew.
         follow: function () {
             const was = this.still;
+            const left = this.left;
+            const bar = this.$el.parentElement.parentElement;
             this.still = true;
-            this.place();
+            if (bar.clientWidth === this.bar_width) {
+                this.place();
+                bar.scrollBy({left: this.left - left, behavior: 'instant'});
+            }
+            else {
+                this.move();
+            }
             if (was === false) {
                 requestAnimationFrame(() => requestAnimationFrame(this.allow_slides));
             }
+        },
+        // Another tab is open: the line goes under it, and a row that scrolls brings it to its
+        // middle. The row alone is moved, never the page, as scrollIntoView would move it.
+        move: function () {
+            const bar = this.$el.parentElement.parentElement;
+            this.place();
+            this.bar_width = bar.clientWidth;
+            bar.scrollTo({left: this.left - (bar.clientWidth - this.width)/2, behavior: this.still ? 'instant' : 'auto'});
         },
         // Every tab of the row and the row itself, the line's own element left out
         watch_row: function () {
@@ -41,8 +60,10 @@ const tab_ink = {
         },
         place: function () {
             const row = this.$el.parentElement;
-            const on = row.querySelector('.tab.on');
-            if (on === null) {
+            // A tab under More ▾ is in the row twice, itself and the button that says its name:
+            // one of the two shows
+            const on = [...row.querySelectorAll('.tab.on')].find(v => (v.offsetParent !== null));
+            if (on === undefined) {
                 this.width = 0;
                 return;
             }
@@ -62,7 +83,7 @@ const tab_ink = {
     mounted: function () {
         // A page opened anew draws the line under its tab at once; only a move after that
         // slides, rather than the line flying in from the corner
-        this.place();
+        this.move();
         requestAnimationFrame(() => requestAnimationFrame(this.allow_slides));
         // A narrower window wraps the row; web fonts landing after the first paint, a count, a
         // skin picked make a tab wider; a tab shown or gone moves the ones after it
