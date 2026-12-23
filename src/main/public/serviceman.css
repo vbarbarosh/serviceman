@@ -4373,6 +4373,11 @@ article.ins {
     gap: 16px;
 }
 
+/* On a page longer than the window it scrolls: no card gives up its height for it */
+article.ins > * {
+    flex: none;
+}
+
 .ins-card {
     display: flex;
     flex-direction: column;
@@ -4424,6 +4429,11 @@ article.ins {
     font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* With one way in there is no switch beside it, and its field goes on to the card's edge */
+.ins-dials > input:not(:has(+ .ins-doors)) {
+    grid-column: 2 / -1;
+}
+
 .ins-dials input:focus {
     outline: none;
     border-color: var(--accent);
@@ -4471,6 +4481,16 @@ article.ins {
 .ins-facts svg {
     flex: none;
     color: var(--run);
+}
+
+/* Machines let join: the keys go to the command's card once they are, with no line around it */
+.join-command:focus {
+    outline: 0;
+}
+
+.join-token-acts {
+    display: flex;
+    gap: 16px;
 }
 
 .ins-tabs {
@@ -4563,6 +4583,7 @@ article.ins {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .ins-dials > input:not(:has(+ .ins-doors)),
     .ins-hint,
     .ins-root {
         grid-column: 1;

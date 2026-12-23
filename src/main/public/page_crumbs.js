@@ -2,7 +2,7 @@
 const SERVICE_TABS = {overview: 'Overview', settings: 'Settings', logs: 'Logs', files: 'Files', shell: 'Shell'};
 const REMOTE_TABS = {overview: 'Overview', services: 'Services', databases: 'Databases', configure: 'Configure', settings: 'Settings', logs: 'Logs', files: 'Files', docker: 'Docker', firewall: 'Firewall', processes: 'Processes', disks: 'Disks', packages: 'Packages', vulnerabilities: 'Vulnerabilities', shell: 'Shell', install: 'Install'};
 // A form that opens over a category, or a page under it, by the page it is
-const FORMS = {'new-service': 'New service', 'new-remote': 'New remote', 'new-database': 'New database', join: 'Machines that join by themselves', updates: 'Updates'};
+const FORMS = {'new-service': 'New service', 'new-remote': 'New remote', 'new-database': 'New database', join: 'Let machines join', updates: 'Updates'};
 
 // The crumbs after the first one for what the page shows: each step down from the category to
 // where you are. A step's `to` is what a click on it opens; the last one is where you are, and
