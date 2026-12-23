@@ -50,7 +50,7 @@ async function handle_logline_viewer(app, req, res, url)
     }
     const name = url.pathname.slice(BASE.length);
     if (Object.hasOwn(FILES, name) === false) {
-        render_error_page(res, 404, 'No such page', url.pathname);
+        render_error_page(res, 404, 'No such page', url.pathname, {home: true});
         return true;
     }
     if ((req.method !== 'GET') && (req.method !== 'HEAD')) {

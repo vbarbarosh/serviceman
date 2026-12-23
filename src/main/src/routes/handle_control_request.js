@@ -237,7 +237,7 @@ const MODULE_NAMES = ['docker', 'file_manager', 'terminal', 'firewall', 'data_br
 // Where the page's files import from besides their own folder, by how the import begins: a
 // module's files by its name, as the import map has it, and the page's own from a module's
 const IMPORT_ROOTS = Object.assign({'../../': PUBLIC_ROOT}, Object.fromEntries(MODULE_NAMES.map(v => [`${v}/`, path.join(MODULES_ROOT, v, 'ui')])));
-const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fresh: true, imports: IMPORT_ROOTS, one_page: true};
+const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fresh: true, imports: IMPORT_ROOTS, one_page: true, home: true};
 
 // The addresses the control page has, besides the front: a pane with a word of its own, and a
 // page per service and per machine with its tabs. Anything else is a mistyped address, and gets
@@ -828,7 +828,7 @@ async function control_answer(app, req, res)
         return;
     }
     if (path.extname(url.pathname) === '') {
-        render_error_page(res, 404, 'No such page', url.pathname);
+        render_error_page(res, 404, 'No such page', url.pathname, {home: true});
         return;
     }
     await serve_static_file(app, CONTROL_SITE, req, res);

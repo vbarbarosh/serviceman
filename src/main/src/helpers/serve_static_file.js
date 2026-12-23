@@ -46,7 +46,9 @@ async function serve_static_file(app, service, req, res, prefix)
             await send_file(res, path.join(service.root, 'index.html'), req.method, folders_of(service));
             return;
         }
-        render_error_page(res, 404, 'No such page', pathname);
+
+        // serviceman's own page has a Home to go to; what a service has at / is its own business
+        render_error_page(res, 404, 'No such page', pathname, {home: (service.home === true)});
         return;
     }
     await send_file(res, target, req.method, folders_of(service));

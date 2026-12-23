@@ -48,6 +48,10 @@ async function ask() {
 `;
 
 // The only other page serviceman serves in its own name
+//
+//     options    {retry: true where asking again may help, said: the lines the machine said while
+//                it was trying, home: true for an address of serviceman's own page, which has a
+//                Home to go to}
 function render_error_page(res, status, title, detail, options)
 {
     const asked = (options === undefined) ? {} : options;
@@ -56,7 +60,7 @@ function render_error_page(res, status, title, detail, options)
     // produced it, and it is the difference between "it did not start" and knowing why.
     const said = (Array.isArray(asked.said) && (asked.said.length > 0)) ? `<pre id="said">${html_escape(asked.said.join('\n'))}</pre>` : '';
     const body = `<h1>${html_escape(title)}</h1>
-<p class="error">${html_escape(detail)}</p>${said}${retry ? RETRY_BODY : ''}`;
+<p class="error">${html_escape(detail)}</p>${said}${retry ? RETRY_BODY : ''}${(asked.home === true) ? '<p class="home"><a href="/">Home</a></p>' : ''}`;
     const html = render_page({title, body, script: retry ? RETRY_SCRIPT : ''});
     if (res.headersSent) {
         res.destroy();

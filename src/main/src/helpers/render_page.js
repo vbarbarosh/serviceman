@@ -108,6 +108,9 @@ button:hover {
     white-space: pre-wrap;
     word-break: break-word;
 }
+.home a {
+    color: var(--accent);
+}
 `;
 
 // Every page serviceman serves itself: one card, light and dark, and the switch between them

@@ -383,6 +383,7 @@ test('the control page lists the services and starts and stops them', async func
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: wrong});
             assert.strictEqual(missing.status, 404, wrong);
             assert.match(missing.body, /No such page/, wrong);
+            assert.match(missing.body, /<a href="\/">Home<\/a>/, `${wrong}: the way out`);
         }
         // A database's page answers once its server is kept, a database by any name its server
         // could say: serviceman does not keep them
