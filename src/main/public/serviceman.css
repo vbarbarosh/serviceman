@@ -4020,7 +4020,7 @@ pre.line-body.stderr {
     border-top-style: dashed;
 }
 
-@media (max-width: 600px) {
+@container form-room (max-width: 44rem) {
     .sf-rights .sf-li.tk-under {
         padding-left: 14px;
     }
@@ -5147,7 +5147,7 @@ article.logline > .page-head {
 /* One page: every step a section under its question, what Create makes beside them */
 .sf-page {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 36%, 320px);
 }
 
 .sf-sections {
@@ -6113,8 +6113,7 @@ main > section:has(.sf-side) {
     font-size: 13.5px;
 }
 
-/* A phone: the frame from edge to edge, Step n of m with a bar, tiles two a row, the summary
-   under the sections, the ends of a flow one above the other */
+/* A phone: the frame from edge to edge, Step n of m with a bar, the summary under the sections */
 @media (max-width: 600px) {
     .step-frame {
         width: auto;
@@ -6185,7 +6184,19 @@ main > section:has(.sf-side) {
     .sf-summary {
         border-top: 1px solid var(--line);
     }
+}
 
+/* What a question is answered in folds by the room it has, not by the window: on one page the side
+   takes its part of that */
+.sf-body,
+.sf-sections,
+.app-data {
+    container: form-room / inline-size;
+}
+
+/* A narrow room, a phone's or half a window's: tiles two a row, the ends of a flow one above the
+   other */
+@container form-room (max-width: 35.5rem) {
     .kind-tiles,
     .kind-tiles.three,
     .machine-cards {
@@ -6236,7 +6247,11 @@ main > section:has(.sf-side) {
         flex-basis: 100%;
         margin-left: 32px;
     }
+}
 
+/* A right's words beside its switch ask for more room than that: short of it they take a line of
+   their own under it */
+@container form-room (max-width: 44rem) {
     .sf-rights .sf-li {
         flex-wrap: wrap;
         gap: 8px;
@@ -6450,6 +6465,7 @@ main > section:has(.sf-side) {
 @media (max-width: 600px) {
     .rf-cards .kind-tiles.three {
         grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
     }
 }
 

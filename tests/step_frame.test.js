@@ -184,3 +184,20 @@ test('a machine that never connected says so, its title the same as its name lef
     const card = machine_card({name: 'vps2', title: 'vps2', phase: 'offline', left_at: null, machine: null}, undefined, 0);
     assert.deepStrictEqual(card.lines, ['0 services', 'not connected yet']);
 });
+
+// Half a window wide, one page left the questions a column narrower than a phone, and they were
+// still laid out for the whole window: tiles read D…, A…, P…, a right's Write stood out of its row
+test('what a question is answered in folds by the room it has, not by the window', function () {
+    const css = source_of(path.join(PUBLIC, 'serviceman.css'));
+    assert.match(css, /\n\.sf-body,\n\.sf-sections,\n\.app-data \{\n    container: form-room \/ inline-size;\n\}/, 'the box the questions stand in is what they are measured by');
+    const blocks = [...css.matchAll(/\n@(container|media) ([^{]*) \{\n([\s\S]*?)\n\}/g)].map(v => ({by: `${v[1]} ${v[2]}`, text: v[3]}));
+    const rules = {
+        '    .machine-cards {\n        grid-template-columns: repeat(2, minmax(0, 1fr));': 'container form-room (max-width: 35.5rem)',
+        '    .sf-counts {\n        grid-template-columns: minmax(0, 1fr);': 'container form-room (max-width: 35.5rem)',
+        '    .sf-rights .sf-li {\n        flex-wrap: wrap;': 'container form-room (max-width: 44rem)',
+        '    .sf-rights .sf-li.tk-under {\n        padding-left: 14px;': 'container form-room (max-width: 44rem)',
+    };
+    for (const [rule, by] of Object.entries(rules)) {
+        assert.deepStrictEqual(blocks.filter(v => v.text.includes(rule)).map(v => v.by), [by], rule.trim().split(' {')[0]);
+    }
+});
