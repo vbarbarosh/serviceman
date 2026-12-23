@@ -19,7 +19,8 @@ its own, as every form that makes something does: one question a screen with a l
 steps in a band above keeping each answer, a click on one going back to it, and **Back**, **Show
 serviceman.json** and **Next** in a bar at its foot, with why **Next** waits beside it. **One
 page** beside **Step by step** puts every question on one page with what **Create** makes beside
-them; the switch keeps every answer. **What** is a tile each: Docker image, App folder, Program,
+them, **Cancel** and **Create** right under it: that side stays in view however long the questions
+are; the switch keeps every answer. **What** is a tile each: Docker image, App folder, Program,
 Folder of files, Database (which opens [Databases](databases.md)), App on a socket, Already
 running. Then where it comes from (the image, the folder, the line that runs it, the socket, or
 where it answers already), the **Machine** for what runs on one, a tile each with whether it is

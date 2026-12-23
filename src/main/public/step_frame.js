@@ -4,11 +4,12 @@
 // on a phone, the step's name, Step n of m and a bar), one question a screen with one line under
 // it, and a bar at its foot: Back or Cancel on the left, Show serviceman.json and Next or Create
 // on the right, and beside a Next that waits, why. One page, the same steps as sections, each
-// under its question, and what Create makes beside them with Create and the form's note under it.
-// Both are drawn from the one model of the form that holds the frame, so the switch keeps every
-// answer. The form gives each step its body as a slot named after the step's key, the summary as
-// the slot summary, a line for the foot, or for under Create, as the slot note, and the link to
-// what Create writes as the slot json.
+// under its question, and beside them what Create makes, with Cancel and Create side by side under
+// it and the form's note under them: that side stays in view however long the sections are, so
+// neither button is ever looked for. Both are drawn from the one model of the form that holds the
+// frame, so the switch keeps every answer. The form gives each step its body as a slot named after
+// the step's key, the summary as the slot summary, a line for the foot, or for under Create, as
+// the slot note, and the link to what Create writes as the slot json.
 //
 // Emits: step, mode, cancel, create; typed, an answer typed or picked anew: what the note said of
 // the ones before is old
@@ -17,7 +18,7 @@ const step_frame = {
 <div class="step-frame" :class="('sf-as-' + mode)" @input="typed" @change="typed" @click="click_tile">
     <div v-if="(title !== '')" class="sf-head">
         <h1>{{ title }}</h1>
-        <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown">
+        <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown" title="Every answer is kept when you switch">
             <button type="button" :class="{on: (mode === 'steps')}" :aria-pressed="(mode === 'steps')" @click="$emit('mode', 'steps')">Step by step</button>
             <button type="button" :class="{on: (mode === 'page')}" :aria-pressed="(mode === 'page')" @click="$emit('mode', 'page')">One page</button>
         </span>
@@ -60,26 +61,28 @@ const step_frame = {
             </div>
         </div>
         <aside class="sf-summary">
-            <h3>{{ summary_said }}</h3>
-            <div class="sf-sum-list"><slot name="summary"/></div>
-            <button type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
-            <span class="sf-note"><slot name="note"/></span>
-            <span class="sf-json"><slot name="json"/></span>
+            <div class="sf-side">
+                <h3>{{ summary_said }}</h3>
+                <div class="sf-sum-list"><slot name="summary"/></div>
+                <div class="sf-acts">
+                    <button type="button" :disabled="busy" @click="$emit('cancel')">Cancel</button>
+                    <button type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+                </div>
+                <span class="sf-note"><slot name="note"/></span>
+                <span class="sf-json"><slot name="json"/></span>
+            </div>
         </aside>
     </div>
-    <div class="sf-foot">
-        <button v-if="((mode === 'steps') && (step_index > 0))" type="button" :disabled="busy" @click="$emit('step', step_index - 1)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+    <div v-if="(mode === 'steps')" class="sf-foot">
+        <button v-if="(step_index > 0)" type="button" :disabled="busy" @click="$emit('step', step_index - 1)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
         <button v-else type="button" :disabled="busy" @click="$emit('cancel')">Cancel</button>
-        <span class="sf-note"><slot v-if="(mode === 'steps')" name="note"/></span>
-        <span v-if="((mode === 'page') && switchable)" class="muted sf-kept">Every answer is kept when you switch</span>
-        <template v-if="(mode === 'steps')">
-            <span class="sf-json"><slot name="json"/></span>
-            <template v-if="(step_index < (steps.length - 1))">
-                <span v-if="((can_next === false) && (next_title !== ''))" class="muted sf-waits">{{ next_title }}</span>
-                <button type="button" class="primary" :disabled="(can_next === false)" :title="next_title" @click="$emit('step', step_index + 1)">Next<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-            </template>
-            <button v-else type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+        <span class="sf-note"><slot name="note"/></span>
+        <span class="sf-json"><slot name="json"/></span>
+        <template v-if="(step_index < (steps.length - 1))">
+            <span v-if="((can_next === false) && (next_title !== ''))" class="muted sf-waits">{{ next_title }}</span>
+            <button type="button" class="primary" :disabled="(can_next === false)" :title="next_title" @click="$emit('step', step_index + 1)">Next<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </template>
+        <button v-else type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
     </div>
 </div>
 `,

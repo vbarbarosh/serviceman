@@ -4878,7 +4878,8 @@ article.logline > .page-head {
 /* The step frame: a card of its own, centred, at most 980 px. Its head holds the title and Step
    by step | One page; the steps sit in a band under it, joined by a line; one question with a
    line under it; a bar at its foot. Tiles, cards and the frame stand alone, 6 px; step numbers,
-   fields and buttons 4 px; rows that touch, square */
+   fields and buttons 4 px; rows that touch, square. It is cut to its round corners, while the
+   side of one page still sticks to what scrolls the page */
 .step-frame {
     display: flex;
     flex-direction: column;
@@ -4888,7 +4889,7 @@ article.logline > .page-head {
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
-    overflow: hidden;
+    overflow: clip;
 }
 
 .sf-head {
@@ -5105,7 +5106,7 @@ article.logline > .page-head {
 }
 
 .sf-foot > button,
-.sf-summary > button {
+.sf-acts > button {
     display: inline-flex;
     gap: 6px;
     align-items: center;
@@ -5186,12 +5187,49 @@ article.logline > .page-head {
 }
 
 .sf-summary {
+    min-width: 0;
+    background: var(--panel-2);
+}
+
+/* In view while the sections scroll by it: what Create makes, then Cancel and Create. A window
+   lower than it is keeps the two buttons and lets the lines over them scroll by themselves: it is
+   as tall as the page under serviceman's bar, less the crumbs and the head over it, so the
+   buttons are there before anything is scrolled too */
+main > section:has(.sf-side) {
+    container-type: size;
+}
+
+.sf-side {
+    position: sticky;
+    top: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-width: 0;
+    box-sizing: border-box;
+    max-height: calc(100cqh - 11rem);
     padding: 22px 20px;
-    background: var(--panel-2);
+}
+
+/* On a phone it stands under the sections, with nothing to stay beside */
+@media (max-width: 600px) {
+    .sf-side {
+        position: static;
+        max-height: none;
+    }
+}
+
+.sf-side > * {
+    flex: none;
+}
+
+/* A line of it at the least, however low the window; nothing to say, no list */
+.sf-side > .sf-sum-list {
+    flex: 0 1 auto;
+    min-height: 3.2rem;
+}
+
+.sf-sum-list:empty {
+    display: none;
 }
 
 .sf-summary h3 {
@@ -5203,12 +5241,10 @@ article.logline > .page-head {
 }
 
 .sf-sum-list {
-    display: flex;
-    flex-direction: column;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
-    overflow: hidden;
+    overflow-y: auto;
 }
 
 .sum-head,
@@ -5234,13 +5270,26 @@ article.logline > .page-head {
     color: var(--link);
 }
 
-.sf-summary > .primary {
-    width: 100%;
-    height: 42px;
-    font-size: 15.5px;
+/* Cancel, then what makes or saves, as an open card of settings has them, the second taking the
+   room left. A label too long for the row goes over Cancel, each as wide as the side */
+.sf-acts {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 10px;
 }
 
-.sf-summary > .sf-json {
+.sf-acts > button {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 42px;
+    font-size: 15px;
+}
+
+.sf-acts > .primary {
+    flex-grow: 999;
+}
+
+.sf-side > .sf-json {
     text-align: center;
 }
 
@@ -6110,8 +6159,7 @@ article.logline > .page-head {
         padding: 12px 16px;
     }
 
-    .sf-foot .sf-json,
-    .sf-foot .sf-kept {
+    .sf-foot .sf-json {
         display: none;
     }
 

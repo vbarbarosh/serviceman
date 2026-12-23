@@ -29,6 +29,12 @@ function forms_of()
     return files.filter(v => RE_STEP.test(source_of(v)));
 }
 
+// What each button of a drawn piece says, in order
+function button_labels(html)
+{
+    return [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map(v => v[1].replace(/<[^>]*>/g, '').trim());
+}
+
 async function machine_card_of()
 {
     return (await import(path.join(PUBLIC, 'machine_card.js'))).default;
@@ -51,9 +57,35 @@ test('every create form stands in the step frame, a line under each question', f
 
 test('the frame draws its band of steps, Step n of m on a phone, and its foot bar', function () {
     const text = source_of(path.join(PUBLIC, 'step_frame.js'));
-    for (const part of ['sf-head', 'sf-band', 'sf-phone-steps', 'sf-body', 'sf-says', 'sf-foot', 'sf-summary']) {
+    for (const part of ['sf-head', 'sf-band', 'sf-phone-steps', 'sf-body', 'sf-says', 'sf-foot', 'sf-summary', 'sf-side', 'sf-acts']) {
         assert.ok(text.includes(`class="${part}"`) || text.includes(`class="${part} `), `the frame has ${part}`);
     }
+});
+
+// On one page the questions may be five windows long: the button that saves scrolled away to the
+// top of them, and Cancel alone waited under the last one
+test('on one page Cancel stands beside the button that makes or saves, in the side that stays in view', async function () {
+    const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
+    const props = {title: 'Edit id = 7', steps: [{key: 'text', name: 'Row', question: 'What does it hold?', says: '', answer: ''}], step: 0, create_label: 'Save'};
+    const drawn = {};
+    for (const mode of ['page', 'steps']) {
+        const html = await renderToString(createSSRApp(step_frame, Object.assign({mode}, props)));
+        const [side, foot] = ['sf-side', 'sf-foot'].map(v => html.split(`<div class="${v}">`)[1]);
+        drawn[mode] = {
+            side: (side === undefined) ? null : button_labels(side),
+            foot: (foot === undefined) ? null : button_labels(foot),
+        };
+    }
+    assert.deepStrictEqual(drawn.page, {side: ['Cancel', 'Save'], foot: null}, 'both in the side, and no bar under the questions');
+    assert.deepStrictEqual(drawn.steps, {side: null, foot: ['Cancel', 'Save']}, 'a step has them at its foot');
+
+    // A box with its overflow hidden is what a sticky one in it sticks to, and that box never
+    // scrolls: the frame clips instead
+    const css = source_of(path.join(PUBLIC, 'serviceman.css'));
+    assert.match(css, /\n\.step-frame \{\n[^}]*\n    overflow: clip;\n\}/, 'the frame lets its side stick');
+    assert.match(css, /\n\.sf-side \{\n    position: sticky;\n    top: 0;\n[^}]*\n    max-height: calc\(100cqh - [^}]*\}/, 'the side stays, no taller than the window');
+    assert.match(css, /\nmain > section:has\(\.sf-side\) \{\n    container-type: size;\n\}/, 'the window is what it is measured by');
+    assert.match(css, /\n    \.sf-side \{\n        position: static;\n        max-height: none;\n    \}/, 'on a phone it stands under the questions');
 });
 
 // What an edit starts from is read first: until it is, there is nothing to save, and the button
