@@ -75,17 +75,20 @@ const volumes = {
         </template>
         <!-- Under a volume: the form that grows or opens it, and what the machine said -->
         <template #below="{item: row}">
-            <form v-if="(grow_key === row.key)" class="vol-grow" @submit.prevent="grow(row)">
-                <span class="muted">Now {{ bytes_text(row.size) }}. New size:</span>
-                <input v-model.trim="grow_size" placeholder="40G" aria-label="New size" required>
+            <form v-if="(grow_key === row.key)" class="vol-ask" @submit.prevent="grow(row)" @keydown.esc="grow_hide">
+                <label for="vol-size">Now {{ bytes_text(row.size) }}. New size</label>
+                <input id="vol-size" ref="size" v-model.trim="grow_size" class="vol-size" placeholder="40G" autocomplete="off" spellcheck="false" required>
                 <button type="submit" class="primary" :disabled="(grow_size === '')">Grow</button>
-                <button type="button" class="link" @click="grow_key = null">Cancel</button>
+                <button type="button" @click="grow_hide">Cancel</button>
             </form>
-            <form v-if="(open_key === row.key)" class="vol-grow" @submit.prevent="open_volume(row)">
-                <span class="muted">Passphrase of {{ row.name }}:</span>
-                <input v-model="open_passphrase" class="vol-pass" type="password" autocomplete="current-password" aria-label="Passphrase" required>
+            <form v-if="(open_key === row.key)" class="vol-ask" @submit.prevent="open_volume(row)" @keydown.esc="open_hide">
+                <label for="vol-pass">Passphrase of {{ row.name }}</label>
+                <span class="vol-pass">
+                    <input id="vol-pass" ref="passphrase" v-model="open_passphrase" :type="(open_shown ? 'text' : 'password')" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+                    <button type="button" class="link" :aria-pressed="open_shown" aria-label="Show the passphrase" @click="open_shown = (open_shown === false)">{{ open_shown ? 'Hide' : 'Show' }}</button>
+                </span>
                 <button type="submit" class="primary" :disabled="((open_passphrase === '') || (key_safe_here === false))">Open</button>
-                <button type="button" class="link" @click="open_key = null">Cancel</button>
+                <button type="button" @click="open_hide">Cancel</button>
                 <span v-if="(key_safe_here === false)" class="bad">Only over https or from a page on this machine.</span>
             </form>
             <template v-if="(said[row.key] !== undefined)">
@@ -135,6 +138,7 @@ const volumes = {
             grow_size: '',
             open_key: null,
             open_passphrase: '',
+            open_shown: false,
             // What New volume asked for and the machine refused, for its form to come back as it
             // was: {model, said}
             refused: null,
@@ -208,24 +212,45 @@ const volumes = {
         close: async function (item) {
             await this.ask(item, 'close', {}, 'closing…');
         },
-        grow_show: function (item) {
+        grow_show: async function (item) {
             this.grow_key = item.key;
             this.grow_size = '';
+            await this.$nextTick();
+            this.$refs.size.focus();
         },
+        grow_hide: function () {
+            this.grow_key = null;
+        },
+        // A size the machine refused comes back in its box, to be typed right, unless another
+        // volume is asked about by then; so does a passphrase below
         grow: async function (item) {
             const size = this.grow_size;
             this.grow_key = null;
-            await this.ask(item, 'grow', {size}, `growing to ${size}…`);
+            const taken = await this.ask(item, 'grow', {size}, `growing to ${size}…`);
+            if ((taken === false) && (this.grow_key === null)) {
+                this.grow_key = item.key;
+                this.grow_size = size;
+            }
         },
-        open_show: function (item) {
+        open_show: async function (item) {
             this.open_key = item.key;
+            this.open_passphrase = '';
+            this.open_shown = false;
+            await this.$nextTick();
+            this.$refs.passphrase.focus();
+        },
+        open_hide: function () {
+            this.open_key = null;
             this.open_passphrase = '';
         },
         open_volume: async function (item) {
             const key = this.open_passphrase;
-            this.open_key = null;
-            this.open_passphrase = '';
-            await this.ask(item, 'open', {key}, 'opening…');
+            this.open_hide();
+            const taken = await this.ask(item, 'open', {key}, 'opening…');
+            if ((taken === false) && (this.open_key === null)) {
+                this.open_key = item.key;
+                this.open_passphrase = key;
+            }
         },
         // notes@vps1: two machines may each have one called notes
         step_of: function (item) {
@@ -346,7 +371,8 @@ const volumes = {
         said_clear: function (item) {
             delete this.said[item.key];
         },
-        // One call for one row: its answer is the volume as it is now, put in the row's place
+        // One call for one row: its answer is the volume as it is now, put in the row's place;
+        // false when it was refused, and what was said stands under the row
         ask: async function (item, action, body, doing) {
             this.pending[item.key] = doing;
             delete this.said[item.key];
@@ -355,15 +381,17 @@ const volumes = {
                 const reply = await answer.json();
                 if (answer.ok === false) {
                     this.said[item.key] = reply;
-                    return;
+                    return false;
                 }
                 const at = this.items.findIndex(v => v.key === item.key);
                 if (at !== -1) {
                     this.items.splice(at, 1, Object.assign({}, item, reply));
                 }
+                return true;
             }
             catch (error) {
                 this.said[item.key] = {error: error.message};
+                return false;
             }
             finally {
                 delete this.pending[item.key];

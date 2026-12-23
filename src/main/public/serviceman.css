@@ -406,6 +406,23 @@ button:disabled:hover {
     border-color: var(--line);
 }
 
+/* A box to type in or pick from, where nothing else says how it looks: the page's own, never the
+   browser's grey. It weighs nothing, so any rule of a place wins over it */
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), select, textarea) {
+    padding: .35rem .55rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--code);
+    color: var(--fg);
+    font: inherit;
+}
+
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), select, textarea):where(:focus) {
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+}
+
 #theme {
     display: flex;
     padding: .35rem;
@@ -550,8 +567,8 @@ button:disabled:hover {
     padding-left: .6rem;
 }
 
-/* .bad lets its text wrap everywhere else */
-.fold-room > table > * > tr > :not(.wraps, [data-spread], .dt-note) .bad {
+/* .bad lets its text wrap everywhere else, and under a row */
+.fold-room > table > * > tr:where(:not(.dt-below, .dt-more)) > :not(.wraps, [data-spread], .dt-note) .bad {
     white-space: nowrap;
 }
 
@@ -7311,6 +7328,7 @@ button.tag:hover {
 
 .palette-q input {
     flex: 1;
+    padding: 1px 2px;
     border: 0;
     background: none;
     color: var(--fg);

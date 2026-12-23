@@ -49,7 +49,7 @@
     contain: inline-size;
 }
 
-.vol-grow,
+.vol-ask,
 .vol-said {
     display: flex;
     flex-wrap: wrap;
@@ -57,13 +57,45 @@
     align-items: center;
 }
 
-.vol-grow input {
+/* What the machine said stands under the box it is about */
+.vol-ask + .vol-said {
+    margin-top: .6rem;
+}
+
+.vol-ask > label {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.vol-size {
     width: 7rem;
 }
 
-.vol-grow input.vol-pass {
-    width: 16rem;
+/* A passphrase's box with Show in its right end */
+.vol-pass {
+    display: flex;
+    position: relative;
+    width: 18rem;
     max-width: 100%;
+}
+
+.vol-pass > input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 3.6rem;
+}
+
+.vol-pass > button {
+    position: absolute;
+    inset: 0 .55rem 0 auto;
+}
+
+/* On a phone what is asked stands over its box, and the box and its two buttons share a line */
+@media (max-width: 600px) {
+    .vol-ask > label,
+    .vol-pass {
+        width: 100%;
+    }
 }
 
 .vol-said .bad,
