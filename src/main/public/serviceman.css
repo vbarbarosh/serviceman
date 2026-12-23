@@ -714,9 +714,14 @@ button:disabled:hover {
     outline: 0;
 }
 
-/* The chips joined in one row, the picked one lit above its neighbours' edges */
+/* The chips joined in one row, the picked one lit above its neighbours' edges; a list with
+   nothing to pick from keeps no room for them */
 .dt-chips {
     display: flex;
+}
+
+.dt-chips:empty {
+    display: none;
 }
 
 .dt-chips > button.chip {
@@ -4659,11 +4664,17 @@ article.list > p {
     display: flex;
     gap: 16px;
     align-items: center;
-    margin: 0 0 20px;
+    margin: 0 0 24px;
+}
+
+.page-how {
+    margin-bottom: 24px;
 }
 
 article.list > .page-head,
-article.list > .page-how {
+article.list > .page-how,
+article.logline > .page-head,
+article.logline > .page-how {
     margin-bottom: 6px;
 }
 
@@ -4791,7 +4802,6 @@ article.list > .page-how {
         flex-wrap: wrap;
         gap: 12px;
         align-items: flex-start;
-        margin-bottom: 14px;
     }
 
     .page-head-icon {
@@ -9234,10 +9244,6 @@ button.icon-button:hover {
 
 /* The Health page, as drawn: four tiles, then what is wrong as red cards, its icon, what and
    where, for how long, why in mono and the way to mend it; then a table card per kind, two a row */
-.health-tiles {
-    margin-bottom: 18px;
-}
-
 .health-tiles .ov-tile b small {
     margin-left: 4px;
     color: var(--muted);
@@ -9259,7 +9265,6 @@ button.icon-button:hover {
     display: flex;
     gap: 14px;
     align-items: flex-start;
-    margin-bottom: 14px;
     padding: 16px 18px 16px 21px;
     border-color: var(--bad-edge);
     border-radius: 0;
@@ -9385,10 +9390,6 @@ button.st-pill.problem-where {
 }
 
 /* Doors: How doors work folded under the names */
-.doors-how {
-    margin-top: 18px;
-}
-
 .doors-how-body {
     padding: 0 18px 16px;
 }
@@ -9439,7 +9440,6 @@ button.st-pill.problem-where {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
-    margin-bottom: 18px;
 }
 
 .ts-card,
@@ -9449,10 +9449,6 @@ button.st-pill.problem-where {
     align-items: flex-start;
     min-width: 0;
     padding: 18px;
-}
-
-.ts-state {
-    margin-bottom: 18px;
 }
 
 .ts-tile {
@@ -10914,11 +10910,6 @@ section.apps-pane {
     padding: .8rem 1rem;
 }
 
-.tailscale h2 {
-    margin: 1.4rem 0 .5rem;
-    font-size: 1.05rem;
-}
-
 /* The switch that says the apps' tailnet links are http everywhere or here alone: its label,
    the list and the line on why they are http wrap as the width asks */
 .tailscale .tailscale-http {
@@ -11149,6 +11140,10 @@ section.apps-pane {
     margin: .7rem 0 0;
 }
 
+.apps-pane .apps-wall:first-child {
+    margin-top: 0;
+}
+
 .apps-pane .apps-wall-label {
     font-weight: 600;
 }
@@ -11367,11 +11362,10 @@ section.apps-pane {
     grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
     gap: 1.2rem;
     align-items: start;
-    margin-top: 1rem;
 }
 
 .boards-pane .boards-note {
-    margin: .6rem 0 0;
+    margin: 0 0 18px;
 }
 
 .boards-pane .boards-palette {
@@ -11542,10 +11536,6 @@ section.apps-pane {
     flex-direction: column;
     gap: 16px;
     min-width: 0;
-}
-
-.under-page > .boards-pane > .boards-layout {
-    margin-top: 0;
 }
 
 .boards-pane .board-rename {
