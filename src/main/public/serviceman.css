@@ -6286,14 +6286,23 @@ article.logline > .page-how {
     grid-column: 1 / -1;
 }
 
-/* A machine's Settings, as drawn: Name, Title and Drawn as in a row, Access over two under
-   them; the card opened stays where it stands, across the row, its field under its head */
-.svc-cards.grid.rf-cards .svc-sec.open {
-    order: 0;
+/* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, so
+   no place is left empty beside them; the card opened stays where it stands, across the row, its
+   field under its head */
+@media (min-width: 601px) {
+    .svc-cards.grid.rf-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
-.svc-cards.grid #rf-access:not(.open) {
-    grid-column: span 2;
+@media (min-width: 1500px) {
+    .svc-cards.grid.rf-cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.svc-cards.grid.rf-cards .svc-sec.open {
+    order: 0;
 }
 
 .rf-cards .svc-sec:not(.open) .list-right button,
@@ -6371,10 +6380,6 @@ article.logline > .page-how {
 }
 
 @media (max-width: 600px) {
-    .svc-cards.grid #rf-access:not(.open) {
-        grid-column: auto;
-    }
-
     .rf-cards .kind-tiles.three {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -6386,6 +6391,11 @@ article.logline > .page-how {
 
 .svc-remove {
     margin-top: .25rem;
+}
+
+/* One row of words and a button: all on its middle */
+.svc-remove .svc-head {
+    align-items: center;
 }
 
 .svc-sec.changed {
@@ -8648,11 +8658,12 @@ details.card > pre {
 
 /* A remote's Configure tab: one card per thing it looks after, its head the kit's band saying
    where it stands beside its title, with the one button that changes it at its right end; the
-   agent and the updates side by side while there is room */
+   agent beside the updates and the screen while there is room */
 article.cfg {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    container: cfg / inline-size;
 }
 
 /* The pane scrolls; its cards keep their height rather than shrink into it */
@@ -8672,6 +8683,22 @@ article.cfg > p {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
     gap: 1rem;
+}
+
+/* The agent's card, the tallest, at the left of the other two */
+@container cfg (min-width: 54rem) {
+    .cfg-pair {
+        grid-template-rows: auto 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cfg-pair:not(:has(> .cfg-pictured)) > .cfg-card:first-child {
+        grid-row: span 2;
+    }
+
+    .cfg-pair > .cfg-pictured {
+        grid-column: 1 / -1;
+    }
 }
 
 .cfg-card {
@@ -8695,6 +8722,8 @@ article.cfg > p {
 .cfg-head {
     flex-wrap: wrap;
     margin-bottom: 4px;
+    padding-top: 8px;
+    padding-bottom: 8px;
 }
 
 /* Where it stands, beside its title; the button alone goes to the right end */

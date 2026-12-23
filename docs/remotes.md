@@ -346,9 +346,9 @@ in one row that a finger moves, with no **More ▾**. While it is away, a red no
 under the head says since when, which services wait for it, and the line to run there to see
 why (`systemctl status serviceman-agent`).
 
-**Settings** is a card a setting, each read until its **Edit**: **Name** (how the services name
-it; its agent dials in under it), **Title** (shown on its page and the Canvas) and **Drawn as**
-(a server, a laptop or a home computer, on the Canvas) in a row, **Access** under them, its token
+**Settings** is a card a setting, two a row, each read until its **Edit**: **Name** (how the
+services name it; its agent dials in under it), **Title** (shown on its page and the Canvas),
+**Drawn as** (a server, a laptop or a home computer, on the Canvas) and **Access**, its token
 as dots with **Copy** and **Another one**. **Edit** opens the card across its row, where it
 stands, the others' Edit greyed; its foot says the change (`a server → a laptop`) and what Save
 does, with a **Cancel** and a **Save** of its own, which save that setting alone: the rest of the

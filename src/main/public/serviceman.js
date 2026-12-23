@@ -633,7 +633,8 @@ const remote_configure = {
 <article id="detail" class="cfg">
     <p class="muted">The agent, the updates and the screen of {{ view.name }}. Nothing runs by itself: every change is a button here.</p>
     <p v-if="offline" class="alert">This machine is not connected. What is below is what it last said; nothing can be asked of it until its agent dials in again.</p>
-    <!-- The agent and the updates side by side while there is room, the screen under them -->
+    <!-- The agent beside the updates and the screen while there is room; a picture of the screen
+         takes a row of its own, to be read -->
     <div class="cfg-pair">
         <section class="card cfg-card">
             <div class="card-head cfg-head">
@@ -711,35 +712,35 @@ const remote_configure = {
                 <pre v-if="(apt.lines.length > 0)" class="tail" ref="apt_tail">{{ apt.lines.join('\\n') }}</pre>
             </template>
         </section>
+        <section class="card cfg-card" :class="{'cfg-pictured': (shot !== null)}">
+            <div class="card-head cfg-head">
+                <h2><span class="cfg-icon" v-html="icon('monitor')"></span>Its screen</h2>
+                <button v-if="(known && shot_able)" type="button" class="cfg-act" :disabled="(shooting || offline)" @click="shoot"><span v-if="shooting" class="spin"/>{{ (shooting ? 'asking…' : 'Take a picture') }}</button>
+            </div>
+            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
+            <p v-else-if="(shot_able === false)" class="muted">The agent on this machine is from before screenshots.</p>
+            <template v-else>
+                <p v-if="(shot === null && shot_note === '')" class="muted">A picture of what this machine's screen shows right now, taken when you press the button. It is shown on this page only and is not saved.</p>
+                <p v-if="(shot_note !== '')" :class="(shot_bad ? 'bad' : 'muted')">{{ shot_note }}</p>
+                <ul v-if="(shot_tried.length > 0)" class="tried">
+                    <li v-for="line of shot_tried" :key="line" class="muted">{{ line }}</li>
+                </ul>
+                <template v-if="shot_wants_gnome">
+                    <p class="muted">Wayland lets one caller take a picture of the screen: the one gnome itself trusts. <code>gnome-screenshot</code> is that one, and it is not on this machine.</p>
+                    <snip text="sudo apt install -y gnome-screenshot"/>
+                    <p class="muted">Then press the button again. A machine whose screen is served by X11 instead wants <code>imagemagick</code>, and one running sway or hyprland wants <code>grim</code>.</p>
+                </template>
+                <template v-else-if="shot_refused">
+                    <p class="muted">This machine has the tool and gnome will not let it work: newer gnome answers a screenshot only for somebody sitting at the machine, so <code>gnome-screenshot</code> ends without a word and writes nothing, and the shell's own door says <em>Screenshot is not allowed</em>. Nothing installable changes that.</p>
+                    <p class="muted">Two ways round it, both of them things you do once on that machine: give it a line of its own that can take the picture — a gnome shell extension that answers on the session bus is the usual one — and name it when the agent starts:</p>
+                    <snip text="SERVICEMAN_SCREENSHOT='my-capture-line %f' # %f is the file to write"/>
+                    <p class="muted">Or turn on gnome's own Remote Desktop in Settings and look at the screen that way. serviceman asks the machine and shows what comes back; it cannot talk gnome out of its mind.</p>
+                </template>
+                <img v-if="(shot !== null)" :src="shot" class="shot" alt="">
+            </template>
+        </section>
     </div>
     <link-test-panel v-if="(known && link_test_open)" :view="view" @close="link_test_open = false"/>
-    <section class="card cfg-card">
-        <div class="card-head cfg-head">
-            <h2><span class="cfg-icon" v-html="icon('monitor')"></span>Its screen</h2>
-            <button v-if="(known && shot_able)" type="button" class="cfg-act" :disabled="(shooting || offline)" @click="shoot"><span v-if="shooting" class="spin"/>{{ (shooting ? 'asking…' : 'Take a picture') }}</button>
-        </div>
-        <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
-        <p v-else-if="(shot_able === false)" class="muted">The agent on this machine is from before screenshots.</p>
-        <template v-else>
-            <p v-if="(shot === null && shot_note === '')" class="muted">A picture of what this machine's screen shows right now, taken when you press the button. It is shown on this page only and is not saved.</p>
-            <p v-if="(shot_note !== '')" :class="(shot_bad ? 'bad' : 'muted')">{{ shot_note }}</p>
-            <ul v-if="(shot_tried.length > 0)" class="tried">
-                <li v-for="line of shot_tried" :key="line" class="muted">{{ line }}</li>
-            </ul>
-            <template v-if="shot_wants_gnome">
-                <p class="muted">Wayland lets one caller take a picture of the screen: the one gnome itself trusts. <code>gnome-screenshot</code> is that one, and it is not on this machine.</p>
-                <snip text="sudo apt install -y gnome-screenshot"/>
-                <p class="muted">Then press the button again. A machine whose screen is served by X11 instead wants <code>imagemagick</code>, and one running sway or hyprland wants <code>grim</code>.</p>
-            </template>
-            <template v-else-if="shot_refused">
-                <p class="muted">This machine has the tool and gnome will not let it work: newer gnome answers a screenshot only for somebody sitting at the machine, so <code>gnome-screenshot</code> ends without a word and writes nothing, and the shell's own door says <em>Screenshot is not allowed</em>. Nothing installable changes that.</p>
-                <p class="muted">Two ways round it, both of them things you do once on that machine: give it a line of its own that can take the picture — a gnome shell extension that answers on the session bus is the usual one — and name it when the agent starts:</p>
-                <snip text="SERVICEMAN_SCREENSHOT='my-capture-line %f' # %f is the file to write"/>
-                <p class="muted">Or turn on gnome's own Remote Desktop in Settings and look at the screen that way. serviceman asks the machine and shows what comes back; it cannot talk gnome out of its mind.</p>
-            </template>
-            <img v-if="(shot !== null)" :src="shot" class="shot" alt="">
-        </template>
-    </section>
     <restart-page :at="['restart']" :remote="view.name" :why="restart_why" :now="Date.now()"/>
 </article>
 `,
