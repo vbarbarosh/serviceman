@@ -12,7 +12,7 @@
 // The node a machine without one is told to fetch: the same as the install page shows. The
 // newest 24, not 26: from 26 on node also needs libatomic1, which a bare machine may lack, and
 // this one file is meant to run with nothing beside it
-const NODE_VERSION = 'v24.22.3';
+const NODE_VERSION = 'v24.24.0';
 
 function agent_install_sh(url)
 {

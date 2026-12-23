@@ -8,7 +8,7 @@ const INSTALL_WAYS = [{key: 'node', label: 'No node'}, {key: 'hand', label: 'By 
 // The archive is unpacked as it arrives and only bin/node is kept, in ~/bin; the install line
 // prints the same command, for the machine's own processor, when it finds no node. Node 24, as
 // agent_install_sh.js says why.
-const NODE_TEXT = 'mkdir -p ~/bin && v=v24.22.3 && curl -fsSL https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz | tar -xJ -C ~/bin --strip-components=2 node-$v-linux-x64/bin/node';
+const NODE_TEXT = 'mkdir -p ~/bin && v=v24.24.0 && curl -fsSL https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz | tar -xJ -C ~/bin --strip-components=2 node-$v-linux-x64/bin/node';
 
 // The one command that puts the agent on the machine, written with the address this page was
 // opened on and the token from the config, in a card of its own: where it dials, its root half,
