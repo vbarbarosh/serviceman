@@ -516,6 +516,8 @@ name, the rights you give, and nothing else.
 - The program sends its token with every request, as `Authorization: Bearer <token>`.
 - A request passes when the machine is one of the token's and the right is one it has. Anything else
   is refused.
+- Every use is kept in the token's history, the refused ones too: when, the command, the answer, how
+  long it took and where it came from.
 - No token reaches a secret, another machine or the config, but for the forwards and the apps its
   rights let it write.
 
@@ -530,14 +532,18 @@ name, the rights you give, and nothing else.
 
 - The right to terminals is a shell on each of those machines. Keep such a token as you keep an ssh
   key.
-- A click on its row opens it, to change what it may do. The token itself stays the same.
-- **Rotate…** gives it a new value, and the old one is refused at once. **Revoke…** ends it.
+- A click on its row opens its page: what it may do, and its **History**, a bar a day and a row a
+  use. A click on a use says all there is of it.
+- **Change…** there changes what it may do. The token itself stays the same.
+- **Rotate…** gives it a new value, and the old one is refused at once. **Revoke…** ends it, and its
+  history stays under **Revoked** for 90 days.
 - Your own token, the owner's, may do everything. `bin/owner-token` prints it. If it leaks, delete
   `data/owner.token` and restart serviceman: a new one is made.
 
 ### Read more
 
 - In full: [A token for every caller](deploy.md#a-token-for-every-caller),
+  [What each token did](deploy.md#what-each-token-did),
   [The control API](deploy.md#the-control-api), [Apps from a coding agent](mcp.md).
 - See also: [Secrets](#secrets), [Remotes](#remotes).
 

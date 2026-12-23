@@ -581,12 +581,14 @@ list, in a bar under its header and first on its Health page.
 | `control_cross_site_refused` | A change sent from a page on another site was turned away.                |
 | `control_error`              | An action asked from the page failed.                                     |
 | `control_token_refused`      | A request with no token, one nobody holds, or one asking past its rights, an app it did not make among them. |
-| `control_token_used`         | An agent's token was used, by its label, and for what.                    |
+| `control_token_used`         | An agent's token was used, by its label, and for what. How it went is in [its history](deploy.md#what-each-token-did). |
 | `control_token_made`         | An agent's token was made: its label, machines, rights, folders and apps, and whether it is kept to the apps it makes (`apps_own`). |
 | `control_token_changed`      | Its label, machines, rights, folders, apps or `apps_own` were changed; the token stayed. |
 | `control_token_rotated`      | It was given a new value; the old one is refused from then on.            |
 | `control_token_revoked`      | One was revoked.                                                          |
 | `control_token_cut`          | A connection a token held open was cut, as it was revoked, rotated or changed: the right it was let in with, the machine, and why. |
+| `token_uses_error`           | A token's history was not written, its disk full or read-only, and why: `lines=` how many uses are missing from it. The requests went on. |
+| `token_uses_dropped`         | The history of a token revoked 90 days before was taken off the disk.     |
 | `control_signed_in`          | The page was signed in with the owner's token.                            |
 | `control_sign_in_refused`    | A token that is not the owner's was tried at the sign-in.                 |
 | `config_saved`               | The config was written, with the hash of what went in.                    |
@@ -612,6 +614,8 @@ list, in a bar under its header and first on its Health page.
   `control_change` keep theirs: they are calls to serviceman's own API by the owner or a token
   let in, whose query is a folder or a machine (`path=/home/user/navplace`), never a secret.
 - **No bodies and no headers.** What a service and its visitor say to each other is theirs.
+  [A token's history](deploy.md#what-each-token-did), which is no log and stays on this machine,
+  has what a call asked for in its body and the program that made it, with every secret left out.
 - **No reads of the control page.** It polls every second; only what it *changes* is written.
   A service's **Logs** tab, which reads its lines from Logline every 3 seconds, writes none either,
   nor does Logline's viewer on the control page: its queries are POSTs, but reads, and a line

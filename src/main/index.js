@@ -43,6 +43,8 @@ const shared_tell = require('./src/helpers/shared_tell');
 const tailnet_cert_read = require('./src/helpers/tailnet_cert_read');
 const tailnet_ip_read = require('./src/helpers/tailnet_ip_read');
 const tailnet_name_read = require('./src/helpers/tailnet_name_read');
+const token_uses_close = require('./src/helpers/token_uses_close');
+const token_uses_sweep = require('./src/helpers/token_uses_sweep');
 
 const UPDATE_INTERVAL_MS = 60000;
 // Every machine's last ten minutes and hour, read and kept for when it goes away
@@ -64,6 +66,8 @@ const LOGLINE_INTERVAL_MS = 60000;
 // look is: by then the machines that are up have dialled in
 const PROBLEMS_INTERVAL_MS = 60000;
 const PROBLEMS_FIRST_MS = 15000;
+// How often the histories of tokens revoked long ago are looked for, to be dropped
+const TOKEN_USES_INTERVAL_MS = 24*3600*1000;
 
 const USAGE = `serviceman [serviceman.json] [--check]
 
@@ -162,6 +166,10 @@ async function main()
         tailnet_ip_read();
         // And the tailnet's certificate, for each app's own port to answer https with
         tailnet_cert_read(app);
+        token_uses_tick(app);
+        setInterval(function () {
+            token_uses_tick(app);
+        }, TOKEN_USES_INTERVAL_MS);
         setTimeout(function () {
             problems_tick(app);
         }, PROBLEMS_FIRST_MS);
@@ -185,6 +193,13 @@ function problems_tick(app)
     tailnet_cert_read(app);
     // The Security page's looks keep their own hour; the minute only sees which are due
     security_check(app, false);
+}
+
+function token_uses_tick(app)
+{
+    token_uses_sweep(app).catch(function (error) {
+        log_event(app, 'token_uses_error', {reason: error.message});
+    });
 }
 
 function db_path_from_argv(argv)
@@ -362,6 +377,7 @@ function forward_totals_save(app)
 // The last thing this process does: what was written is on disk before it goes
 async function leave(app)
 {
+    await token_uses_close(app);
     await log_close(app);
     process.exit(0);
 }

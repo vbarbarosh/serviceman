@@ -52,3 +52,7 @@ of its own, and a change to how serviceman works is weighed against them.
   on that topic, what a token is, a picture and the steps to make one, and every other section
   has its own; all of it comes from the serviceman he runs, with nothing fetched from anywhere →
   `book_beside_a_section_opens_its_topic_in_documentation.md`, `book_beside_a_section_opens_its_topic_in_documentation.test.js`
+- Mia reads what her coding agent did in the night with the token she gave it: its page has every
+  use, in words and as it was asked, what was refused with the reason, and it is all still there
+  once the token is revoked, on the page and in files `zcat` reads →
+  `token_tells_what_an_agent_did_with_it_even_once_revoked.md`, `token_tells_what_an_agent_did_with_it_even_once_revoked.test.js`

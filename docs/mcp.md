@@ -97,8 +97,9 @@ An `apps` token sends an app of files, a new one or a new version, adds an app o
 (`PUT /api/v1/apps/<name>/socket`) on a machine it sees alone and at the socket named after the
 app, and lists the apps it may send to (`GET /api/v1/apps`). An app of files touches no machine,
 and the token no secret and no other kind of service. Give each box a token of its own:
-the log names the token of every send (`control_token_used token="the box of the notes
-project"`), and one box is stopped without the others.
+[its history](deploy.md#what-each-token-did) has every send with how it was answered, the log names
+the token of each (`control_token_used token="the box of the notes project"`), and one box is
+stopped without the others.
 
 **Only the apps it makes** keeps the token to its own. A name serviceman has not seen makes the
 app, an app of files or one on a socket, and goes on the token's list; a name on that list takes
@@ -111,7 +112,7 @@ and the same name made again later is its new maker's. The token's row says it:
 
 Without the tick, as a token made before it was there, an `apps` token sends under any name: a
 name serviceman has for an app of files is that app, and the send replaces it, whoever made it.
-What it makes goes on its list all the same, so the tick given later on **Edit…** keeps it to
+What it makes goes on its list all the same, so the tick given later on **Change…** keeps it to
 the apps it made.
 
 ## In a box

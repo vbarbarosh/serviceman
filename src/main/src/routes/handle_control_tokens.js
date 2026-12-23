@@ -11,6 +11,9 @@ const log_event = require('../helpers/log_event');
 const path = require('path');
 const send_json = require('../helpers/send_json');
 const service_version_folder = require('../helpers/service_version_folder');
+const token_uses_of = require('../helpers/token_uses_of');
+const token_uses_retire = require('../helpers/token_uses_retire');
+const token_uses_retired = require('../helpers/token_uses_retired');
 
 const BODY_LIMIT_BYTES = 16*1024;
 const LABEL_MAX = 100;
@@ -24,7 +27,8 @@ const RE_TOKEN_ROTATE = /^\/api\/v1\/tokens\/([0-9a-f]+)\/rotate$/;
 
 // POST /api/v1/session (body)        the owner signs the page in: {token}
 // DELETE /api/v1/session             and out
-// GET /api/v1/tokens                 the tokens made; the rights there are, the machines and the app folders
+// GET /api/v1/tokens                 the tokens made, and those revoked whose history is kept; the
+//                                    rights there are, the machines and the app folders
 // POST /api/v1/tokens (body)         one more: {label, remotes, rights, folders, services, apps_own}, said once
 // PUT /api/v1/tokens/<id> (body)     the same fields, changed; the token itself stays
 // POST /api/v1/tokens/<id>/rotate    a new value, said once; the old one is refused at once
@@ -50,7 +54,7 @@ async function handle_control_tokens(app, req, res, url)
         }
     }
     if ((url.pathname === '/api/v1/tokens') && (req.method === 'GET')) {
-        send_json(res, 200, {tokens: control_tokens_read(app).map(token_view), rights: control_route_right.RIGHTS, remotes: app.remotes.map(v => v.name), services: app_folders(app), socket: socket_shown(app), port: control_port(app), owner_token_file: (String(process.env.SERVICEMAN_OWNER_TOKEN || '').trim() === '') ? 'data/owner.token' : null});
+        send_json(res, 200, {tokens: control_tokens_read(app).map(v => token_view(app, v)), revoked: (await token_uses_retired(app)).map(v => token_view(app, v)), rights: control_route_right.RIGHTS, remotes: app.remotes.map(v => v.name), services: app_folders(app), socket: socket_shown(app), port: control_port(app), owner_token_file: (String(process.env.SERVICEMAN_OWNER_TOKEN || '').trim() === '') ? 'data/owner.token' : null});
         return true;
     }
     if ((url.pathname === '/api/v1/tokens') && (req.method === 'POST')) {
@@ -76,7 +80,9 @@ async function handle_control_tokens(app, req, res, url)
         }
         control_tokens_write(app, tokens.filter(v => v !== found));
         log_event(app, 'control_token_revoked', {id: found.id, label: found.label});
-        send_json(res, 200, {forwards_set_aside: await control_token_sweep(app, found.id)});
+        const forwards_set_aside = await control_token_sweep(app, found.id);
+        await token_uses_retire(app, found);
+        send_json(res, 200, {forwards_set_aside});
         return true;
     }
     return false;
@@ -114,7 +120,7 @@ async function token_make(app, req, res)
     const item = Object.assign({id: crypto.randomBytes(8).toString('hex'), sha256: control_token_hash(token)}, fields, {made_at: new Date().toISOString()});
     control_tokens_write(app, control_tokens_read(app).concat([item]));
     log_event(app, 'control_token_made', fields_logged(item));
-    send_json(res, 200, {token, item: token_view(item)});
+    send_json(res, 200, {token, item: token_view(app, item)});
 }
 
 // What the token may do, changed; the token itself stays, so whoever holds it goes on with it
@@ -132,7 +138,7 @@ async function token_change(app, req, res, id)
     const item = Object.assign({}, found, fields);
     control_tokens_write(app, control_tokens_read(app).map(v => (v.id === id) ? item : v));
     log_event(app, 'control_token_changed', fields_logged(item));
-    send_json(res, 200, {item: token_view(item), forwards_set_aside: await control_token_sweep(app, id)});
+    send_json(res, 200, {item: token_view(app, item), forwards_set_aside: await control_token_sweep(app, id)});
 }
 
 // A token rotated, for one that was lost or seen: a new value with the same rights, said once,
@@ -149,7 +155,7 @@ async function token_rotate(app, res, id)
     delete item.used_at;
     control_tokens_write(app, control_tokens_read(app).map(v => (v.id === id) ? item : v));
     log_event(app, 'control_token_rotated', {id: item.id, label: item.label});
-    send_json(res, 200, {token, item: token_view(item), forwards_set_aside: await control_token_sweep(app, id)});
+    send_json(res, 200, {token, item: token_view(app, item), forwards_set_aside: await control_token_sweep(app, id)});
 }
 
 // The label, machines, rights, folders and apps a request asks a token to have, checked, or
@@ -244,9 +250,20 @@ function control_port(app)
 }
 
 // A token as the page sees it: everything but its hash
-function token_view(token)
+function token_view(app, token)
 {
-    return {id: token.id, label: token.label, remotes: token.remotes, rights: token.rights, folders: Array.isArray(token.folders) ? token.folders : [], services: Array.isArray(token.services) ? token.services : [], apps_own: (token.apps_own === true), apps: Array.isArray(token.apps) ? token.apps : [], made_at: token.made_at, rotated_at: (token.rotated_at === undefined) ? null : token.rotated_at, used_at: (token.used_at === undefined) ? null : token.used_at};
+    return {id: token.id, label: token.label, remotes: token.remotes, rights: token.rights, folders: Array.isArray(token.folders) ? token.folders : [], services: Array.isArray(token.services) ? token.services : [], apps_own: (token.apps_own === true), apps: Array.isArray(token.apps) ? token.apps : [], made_at: token.made_at, rotated_at: (token.rotated_at === undefined) ? null : token.rotated_at, revoked_at: (token.revoked_at === undefined) ? null : token.revoked_at, used_at: used_at_of(app, token)};
+}
+
+// When the value it has now was last used, null when never: as its history counted it, or, from
+// before there was one, as the tokens' own file kept it
+function used_at_of(app, token)
+{
+    const counted = token_uses_of(app, token.id).counts.used_at;
+    if ((counted !== null) && ((token.rotated_at === undefined) || (counted >= token.rotated_at))) {
+        return counted;
+    }
+    return (token.used_at === undefined) ? null : token.used_at;
 }
 
 // The page's cookie: for this page alone and its machine-files addresses under the same name,

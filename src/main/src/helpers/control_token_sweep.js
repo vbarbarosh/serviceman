@@ -24,6 +24,7 @@ async function control_token_sweep(app, id)
         if (reason !== null) {
             app.control_token_live.delete(item);
             log_event(app, 'control_token_cut', {token: item.label, right: item.right.right, remote: item.right.remote, reason});
+            item.live.use.cut = ((reason === 'revoked') || (reason === 'rotated')) ? `the token was ${reason}` : `the token ${reason}`;
             item.socket.destroy();
         }
     }

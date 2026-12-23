@@ -15,10 +15,12 @@ import {Comment, Fragment} from 'vue';
 // sit last, one style for all; where they do not fit, a ⋯ at the row's end is the menu of them.
 //
 // Props
-//     columns    [{key, label, fold, wraps, clip, align, sort, hide, spread}]: fold a number, the
+//     columns    [{key, label, fold, wraps, clip, align, sort, wide, hide, spread}]: fold a number, the
 //                lowest folds first, or absent for a column that never folds; wraps for a name
 //                that may wrap; clip for one line cut with … (whole on the thing's page);
 //                align 'right' for figures; sort for a header that sorts on a click;
+//                wide false for one that wraps and yet takes no row of its own among the facts
+//                of the thing's page;
 //                hide(row) for a cell with nothing to say, left out of the thing's page too;
 //                a column with nothing to say in any row is left out, header
 //                and all; spread(row) for the keys of the columns after it that the cell
@@ -92,12 +94,13 @@ import {Comment, Fragment} from 'vue';
 //     tools       the find box and the chips, inside a framed card's top
 //     head_acts   what the band of a framed card's title holds at its end: Service here
 //     empty_act   the primary action of a framed card's empty state
+//     foot_acts   what the footer holds at its end, for a list read a page at a time: Show older
 //
 // Emits: sort(key), selected(keys), branch(row)
 const data_table = {
     template: `
 <div class="data-table-room" :class="{'card dt-card': framed}">
-    <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span v-if="((total !== null) || (rows.length > 0))" class="muted">{{ ((total === null) ? rows.length : total) }}</span></h2><slot name="head_acts"/></div>
+    <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span v-if="((total !== null) || (rows.length > 0))" class="muted">{{ ((total === null) ? rows.length : total).toLocaleString('en-US') }}</span></h2><slot name="head_acts"/></div>
     <div v-if="(framed && ($slots.tools !== undefined) && (empty_big === false))" class="dt-tools"><slot name="tools"/></div>
     <div v-if="empty_big" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>
@@ -168,6 +171,7 @@ const data_table = {
             <button type="button" @click="shown_more += 50">Show {{ Math.min(50, rows.length - rows_shown.length) }} more</button>
             <button type="button" @click="all_shown = true">Show all {{ rows.length }}</button>
         </span>
+        <span v-if="($slots.foot_acts !== undefined)" class="dt-foot-more"><slot name="foot_acts"/></span>
     </div>
     <under-page v-if="(row_now !== null)" :key="key_now" :at="at_of(row_now)" :name="name_said(row_now)">
         <div class="item-card dt-page">
@@ -180,7 +184,7 @@ const data_table = {
                 </span>
             </div>
             <dl v-if="page_facts" class="facts dt-page-facts">
-                <div v-for="column of columns_page" :key="column.key" :class="{wide: ((column.wraps === true) || (column.clip === true))}">
+                <div v-for="column of columns_page" :key="column.key" :class="{wide: ((column.wide !== false) && ((column.wraps === true) || (column.clip === true)))}">
                     <dt>{{ column.label }}</dt>
                     <dd><slot name="cell" :row="row_now" :column="column" :more="true">{{ row_now[column.key] }}</slot></dd>
                 </div>

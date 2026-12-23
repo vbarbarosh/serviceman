@@ -1021,7 +1021,8 @@ other forward as it was: a way to whatever listens on their loopback and in thei
 copied once, drawn as dots even then, and only its hash is kept, in
 <code>data/control_tokens.json</code>. It never touches a secret, another machine, the config but the
 forwards between its machines, or a service but the one it sends a new version to, and opens
-no other shell. <strong>Edit…</strong> changes its label, machines (<strong>every machine</strong>, those added later
+no other shell. A click on its row opens its page, with <a href="#what-each-token-did">what it did</a>.
+<strong>Change…</strong> there changes its label, machines (<strong>every machine</strong>, those added later
 too, is one tick), rights, folders and apps in place, the token staying the same;
 <strong>Rotate…</strong> gives it a new value, copied once, the old one refused at once; <strong>Revoke…</strong> ends
 it. What a revoked or rotated token holds open is cut at once (an open shell, a folder watch,
@@ -1092,6 +1093,77 @@ hostname pointed at 127.0.0.1 by someone else&#39;s DNS gets nowhere either: the
 answers its own names only.</p>
 <p>Set <code>&quot;control&quot;: {&quot;host&quot;: null, &quot;port&quot;: null}</code> to switch it off completely, or
 <code>&quot;control&quot;: {&quot;shell&quot;: false}</code> to keep the page and close the shell door alone.</p>
+<h3 id="what-each-token-did"><a class="anchor" href="#what-each-token-did" aria-hidden="true" tabindex="-1">#</a>What each token did</h3>
+<p>A token&#39;s page has its <strong>History</strong>: every use of it, the newest first, those it was refused among
+them. The chart over it has a bar a day, and a day opens into its hours; the chips, the find box
+and what is picked in the chart leave a part of it, and a click on a use says all there is of it.
+The same command again within ten minutes is added to the row it has, <code>×1,440</code>, so a program that
+polls does not hide what it did besides.</p>
+<ul>
+<li><strong>Kept of each use:</strong> when, the request as it was sent and what it did in words (<code>Make the folder ~/notes/2026</code>), what was asked for in its body, the right and the machine, the answer with
+the words of an error, how long it took, the bytes each way, the address it came from, the program
+that asked (its <code>User-Agent</code>), and the group its lines have in <a href="logs.html">serviceman&#39;s log</a>. What
+stays open, a terminal, a folder watched, a big file, is there while it lasts, and says why when
+it was cut.</li>
+<li><strong>Never kept:</strong> the token itself, the files it brought and took, the answers, and what was typed
+or shown in a terminal: how many bytes, no more. An env is kept by its names, and a value under a
+name such as <code>password</code>, <code>token</code> or <code>key</code> as <code>***</code>.</li>
+<li><strong>For how long:</strong> as long as a token&#39;s history takes less than 256 MB, some millions of uses;
+past that the oldest go. A token revoked leaves its history for 90 days, under <strong>Revoked</strong> on
+<strong>Tokens</strong>: what a leaked one did can still be read. Uses before serviceman kept a history are
+not in it.</li>
+</ul>
+<p>It is files, in a folder a token, <code>data/token_uses/&lt;id&gt;/</code>, readable by you alone: <code>&lt;time&gt;.jsonl</code>, a
+line of JSON a use, packed as <code>&lt;time&gt;.jsonl.gz</code> once it is 2 MB and the next one is begun; and
+<code>counts.json</code>, how many there were in each hour of the last 400 days, written once a minute and
+as serviceman stops. The id is in the address of the token&#39;s page. They can be read without
+serviceman:</p>
+<pre><code>zcat -f data/token_uses/&lt;id&gt;/*.jsonl* | grep mkdir
+</code></pre>
+<p>A line has these, without those there is nothing to say of; one open longer than a second has a line
+as it opens too, <code>&quot;open&quot;: true</code>, with the same <code>id</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code>, <code>at</code></td>
+<td>The use, and when it was asked, in UTC.</td>
+</tr>
+<tr>
+<td><code>method</code>, <code>path</code>, <code>upgrade</code></td>
+<td>The request; <code>upgrade</code> is <code>websocket</code> for a terminal joined.</td>
+</tr>
+<tr>
+<td><code>asked</code></td>
+<td>What its body asked for: the fields the route takes, no others.</td>
+</tr>
+<tr>
+<td><code>right</code>, <code>remote</code></td>
+<td>The right it needed and the machine it was for.</td>
+</tr>
+<tr>
+<td><code>status</code>, <code>error</code></td>
+<td>The answer, and what an error said.</td>
+</tr>
+<tr>
+<td><code>refused</code>, <code>cut</code></td>
+<td><code>true</code> when it was past the token&#39;s rights; why it ended before it was done.</td>
+</tr>
+<tr>
+<td><code>ms</code>, <code>in</code>, <code>out</code></td>
+<td>How long it took, the bytes that came and the bytes that went.</td>
+</tr>
+<tr>
+<td><code>from</code>, <code>agent</code>, <code>group</code></td>
+<td>The caller&#39;s address, its program, and the group in serviceman&#39;s log.</td>
+</tr>
+</tbody></table>
+</div>
+<p>A history is the owner&#39;s to read: no token reads one, its own among them.</p>
 <h2 id="the-control-api"><a class="anchor" href="#the-control-api" aria-hidden="true" tabindex="-1">#</a>The control API</h2>
 <p>Everything the control page does, it does through these. They all answer this machine only,
 they all want a token (above), and they all live under <code>/api/v1/</code> — on the control port, or on
@@ -1178,6 +1250,18 @@ the control hostname over the service port.</p>
 <tr>
 <td><code>DELETE /api/v1/remotes/&lt;name&gt;</code></td>
 <td>Take one away, unless a service names it.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/tokens</code></td>
+<td>The agents&#39; tokens, what each may do and when it was last used; those revoked whose history is kept.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/tokens/&lt;id&gt;/uses</code></td>
+<td><a href="#what-each-token-did">What a token did</a>, the newest first, and its uses by hour. <code>show</code> is <code>all</code>, <code>changes</code>, <code>refused</code> or <code>failed</code>, <code>find</code> some words, <code>from</code> and <code>to</code> times in ms, <code>limit</code> how many, <code>hours_from</code> a time in ms to count the hours from; <code>before</code>, as the last answer gave it, is the next page.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/tokens/&lt;id&gt;/uses/&lt;use&gt;</code></td>
+<td>One use of it, by its <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/shell?service=&amp;slot=</code></td>

@@ -1587,6 +1587,8 @@ name, the rights you give, and nothing else.</p>
 <li>The program sends its token with every request, as <code>Authorization: Bearer &lt;token&gt;</code>.</li>
 <li>A request passes when the machine is one of the token&#39;s and the right is one it has. Anything else
 is refused.</li>
+<li>Every use is kept in the token&#39;s history, the refused ones too: when, the command, the answer, how
+long it took and where it came from.</li>
 <li>No token reaches a secret, another machine or the config, but for the forwards and the apps its
 rights let it write.</li>
 </ul>
@@ -1601,14 +1603,18 @@ rights let it write.</li>
 <ul>
 <li>The right to terminals is a shell on each of those machines. Keep such a token as you keep an ssh
 key.</li>
-<li>A click on its row opens it, to change what it may do. The token itself stays the same.</li>
-<li><strong>Rotate…</strong> gives it a new value, and the old one is refused at once. <strong>Revoke…</strong> ends it.</li>
+<li>A click on its row opens its page: what it may do, and its <strong>History</strong>, a bar a day and a row a
+use. A click on a use says all there is of it.</li>
+<li><strong>Change…</strong> there changes what it may do. The token itself stays the same.</li>
+<li><strong>Rotate…</strong> gives it a new value, and the old one is refused at once. <strong>Revoke…</strong> ends it, and its
+history stays under <strong>Revoked</strong> for 90 days.</li>
 <li>Your own token, the owner&#39;s, may do everything. <code>bin/owner-token</code> prints it. If it leaks, delete
 <code>data/owner.token</code> and restart serviceman: a new one is made.</li>
 </ul>
 <h3 id="read-more-14"><a class="anchor" href="#read-more-14" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="deploy.html#a-token-for-every-caller">A token for every caller</a>,
+<a href="deploy.html#what-each-token-did">What each token did</a>,
 <a href="deploy.html#the-control-api">The control API</a>, <a href="mcp.html">Apps from a coding agent</a>.</li>
 <li>See also: <a href="#secrets">Secrets</a>, <a href="#remotes">Remotes</a>.</li>
 </ul>

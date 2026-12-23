@@ -62,6 +62,7 @@ const handle_databases = require('./handle_databases');
 const handle_logline_viewer = require('./handle_logline_viewer');
 const handle_shared_folders = require('./handle_shared_folders');
 const handle_sqlite_browse = require('./handle_sqlite_browse');
+const handle_token_uses = require('./handle_token_uses');
 const health_from_views = require('../helpers/health_from_views');
 const link_test = require('../helpers/link_test');
 const load_test_log_path = require('../helpers/load_test_log_path');
@@ -132,6 +133,7 @@ const tailscale_view = require('../helpers/tailscale_view');
 const term_create_refusal = require('../../../helpers/term_create_refusal');
 const term_name_valid = require('../../../helpers/term_name_valid');
 const terminal_serve = require('../../../../modules/terminal/server/terminal_serve');
+const token_use_request = require('../helpers/token_use_request');
 const transfer_queue = require('../../../../modules/file_manager/server/transfer_queue');
 const url_logged = require('../helpers/url_logged');
 const view_from_forward = require('../helpers/view_from_forward');
@@ -269,7 +271,7 @@ const PANE_UNDER = {
     'shared-folders': ['*', '*/*'],
     storage: ['folders/*', 'volumes/*'],
     tailscale: ['*'],
-    tokens: ['*'],
+    tokens: ['*', '*/*'],
 };
 
 // The same under a table browsed: a row's page or a new one's form, and the form a row is edited in
@@ -413,6 +415,9 @@ async function control_answer(app, req, res)
         return;
     }
     if (await handle_control_tokens(app, req, res, url)) {
+        return;
+    }
+    if (await handle_token_uses(app, req, res, url)) {
         return;
     }
     if (await handle_shared_folders(app, req, res, url)) {
@@ -3578,16 +3583,18 @@ function token_allowed(app, req, res, url, token)
 {
     const right = control_route_right(req.method, url.pathname);
     const refused = control_token_refusal(right, token);
+
+    // Refused or not, what it asked and how that went is in the token's history
+    const live = token_use_request(app, token, req, res, right, (refused !== null));
     if (refused !== null) {
         log_event(app, 'control_token_refused', {client: req.socket.remoteAddress, token: token.label, method: req.method, path: url_logged(req.url), reason: refused});
         send_json(res, 403, {error: `the token ${JSON.stringify(token.label)} ${refused}`});
         return false;
     }
-    token.used_at = new Date().toISOString();
     // The routes it goes on to keep it within what it may: the file manager within its folder
     req.control_token = token;
     // Revoked or changed while this is open, it is cut (control_token_sweep)
-    control_token_live(app, token, right, req.socket, res);
+    control_token_live(app, token, right, req.socket, res, live);
     // A token let in asks serviceman's own API, whose query is a folder or a machine, never a
     // secret: the line keeps it, since what was read is what the line is for
     log_event(app, 'control_token_used', {token: token.label, method: req.method, path: req.url});

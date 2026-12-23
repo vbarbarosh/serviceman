@@ -302,7 +302,7 @@ test('a slow start answers with the waiting page, then with the service', async 
 test('the page answers on a thing of a list, and on a form of a new one, by its address', async function () {
     const running = await serviceman_start([{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}]);
     const KNOWN = [
-        '/tokens/k3v9', '/tokens/new', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
+        '/tokens/k3v9', '/tokens/new', '/tokens/k3v9/change', '/tokens/k3v9/20260102_030405_123_0k3f', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
         '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/apps/notes/data', '/boards/apps',
         '/apps/new/file-browser', '/apps/new/php', '/apps/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
@@ -317,7 +317,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/remotes/vps1/docker/run', '/remotes/vps1/docker/free/notes',
     ];
     const WRONG = [
-        '/tokens/k3v9/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
+        '/tokens/k3v9/change/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
         '/services/site/settings/addresses', '/services/ghost/settings/addresses/new', '/services/site/logs/addresses/new',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/logline/where/x', '/remotes/vps1/logs/folders',

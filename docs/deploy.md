@@ -234,7 +234,8 @@ Even on this machine, and through the control socket, nothing gets in without a 
   copied once, drawn as dots even then, and only its hash is kept, in
   `data/control_tokens.json`. It never touches a secret, another machine, the config but the
   forwards between its machines, or a service but the one it sends a new version to, and opens
-  no other shell. **Edit…** changes its label, machines (**every machine**, those added later
+  no other shell. A click on its row opens its page, with [what it did](#what-each-token-did).
+  **Change…** there changes its label, machines (**every machine**, those added later
   too, is one tick), rights, folders and apps in place, the token staying the same;
   **Rotate…** gives it a new value, copied once, the old one refused at once; **Revoke…** ends
   it. What a revoked or rotated token holds open is cut at once (an open shell, a folder watch,
@@ -288,6 +289,52 @@ answers its own names only.
 Set `"control": {"host": null, "port": null}` to switch it off completely, or
 `"control": {"shell": false}` to keep the page and close the shell door alone.
 
+### What each token did
+
+A token's page has its **History**: every use of it, the newest first, those it was refused among
+them. The chart over it has a bar a day, and a day opens into its hours; the chips, the find box
+and what is picked in the chart leave a part of it, and a click on a use says all there is of it.
+The same command again within ten minutes is added to the row it has, `×1,440`, so a program that
+polls does not hide what it did besides.
+
+- **Kept of each use:** when, the request as it was sent and what it did in words (`Make the
+  folder ~/notes/2026`), what was asked for in its body, the right and the machine, the answer with
+  the words of an error, how long it took, the bytes each way, the address it came from, the program
+  that asked (its `User-Agent`), and the group its lines have in [serviceman's log](logs.md). What
+  stays open, a terminal, a folder watched, a big file, is there while it lasts, and says why when
+  it was cut.
+- **Never kept:** the token itself, the files it brought and took, the answers, and what was typed
+  or shown in a terminal: how many bytes, no more. An env is kept by its names, and a value under a
+  name such as `password`, `token` or `key` as `***`.
+- **For how long:** as long as a token's history takes less than 256 MB, some millions of uses;
+  past that the oldest go. A token revoked leaves its history for 90 days, under **Revoked** on
+  **Tokens**: what a leaked one did can still be read. Uses before serviceman kept a history are
+  not in it.
+
+It is files, in a folder a token, `data/token_uses/<id>/`, readable by you alone: `<time>.jsonl`, a
+line of JSON a use, packed as `<time>.jsonl.gz` once it is 2 MB and the next one is begun; and
+`counts.json`, how many there were in each hour of the last 400 days, written once a minute and
+as serviceman stops. The id is in the address of the token's page. They can be read without
+serviceman:
+
+    zcat -f data/token_uses/<id>/*.jsonl* | grep mkdir
+
+A line has these, without those there is nothing to say of; one open longer than a second has a line
+as it opens too, `"open": true`, with the same `id`:
+
+| Field                          | What it is                                                                    |
+|--------------------------------|-------------------------------------------------------------------------------|
+| `id`, `at`                     | The use, and when it was asked, in UTC.                                       |
+| `method`, `path`, `upgrade`    | The request; `upgrade` is `websocket` for a terminal joined.                  |
+| `asked`                        | What its body asked for: the fields the route takes, no others.               |
+| `right`, `remote`              | The right it needed and the machine it was for.                               |
+| `status`, `error`              | The answer, and what an error said.                                           |
+| `refused`, `cut`               | `true` when it was past the token's rights; why it ended before it was done.  |
+| `ms`, `in`, `out`              | How long it took, the bytes that came and the bytes that went.                |
+| `from`, `agent`, `group`       | The caller's address, its program, and the group in serviceman's log.         |
+
+A history is the owner's to read: no token reads one, its own among them.
+
 ## The control API
 
 Everything the control page does, it does through these. They all answer this machine only,
@@ -315,6 +362,9 @@ the control hostname over the service port.
 | `POST /api/v1/remotes`                   | Add a remote.                                   |
 | `PUT /api/v1/remotes/<name>`             | Reshape one.                                    |
 | `DELETE /api/v1/remotes/<name>`          | Take one away, unless a service names it.       |
+| `GET /api/v1/tokens`                     | The agents' tokens, what each may do and when it was last used; those revoked whose history is kept. |
+| `GET /api/v1/tokens/<id>/uses`           | [What a token did](#what-each-token-did), the newest first, and its uses by hour. `show` is `all`, `changes`, `refused` or `failed`, `find` some words, `from` and `to` times in ms, `limit` how many, `hours_from` a time in ms to count the hours from; `before`, as the last answer gave it, is the next page. |
+| `GET /api/v1/tokens/<id>/uses/<use>`     | One use of it, by its `id`.                     |
 | `GET /api/v1/shell?service=&slot=`       | A websocket into a container.                   |
 
 Three doors under the same prefix are not part of it: `GET /api/v1/agent.js` hands the agent to

@@ -1153,6 +1153,10 @@ button.dt-menu[aria-expanded="true"] {
     font-weight: 400;
 }
 
+.dt-name-what {
+    font-weight: 400;
+}
+
 .dt-name-line {
     color: var(--muted);
     font-size: 13px;
@@ -1407,6 +1411,7 @@ a.dt-address + .tag {
     }
 
     .fold-room > table.dt-framed > tbody > tr > td.dt-ph-row {
+        max-width: none;
         margin-top: 3px;
         font-size: 13.5px;
     }
@@ -4073,6 +4078,130 @@ pre.line-body.stderr {
 .tk-owner > button {
     flex: none;
     margin-left: auto;
+}
+
+/* A token's history: how much it was used, a bar a day or an hour, over the tools of its table.
+   A bar is as high as its room, so a day used little is a click as easy as a busy one; what the
+   chart takes is the same whatever is picked, so the table under it stays where it is. */
+.tu-chart {
+    flex: 1 0 100%;
+    min-width: 0;
+}
+
+.tu-chart-head {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    margin: 0 0 8px;
+    font-size: 13.5px;
+}
+
+.tu-chart-head > span {
+    flex: 1 1 auto;
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tu-chart-head > button {
+    flex: none;
+}
+
+.tu-bars {
+    position: relative;
+    display: flex;
+    height: 64px;
+    border-bottom: 1px solid var(--line-strong);
+}
+
+.tu-bar {
+    display: flex;
+    flex: 1 1 0;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0 1px;
+    border: 0;
+    border-radius: 2px 2px 0 0;
+    background: none;
+    cursor: pointer;
+}
+
+.tu-bar:hover,
+.tu-bar:active {
+    border: 0;
+    background: var(--hover);
+    box-shadow: none;
+}
+
+.tu-bar.none {
+    cursor: default;
+}
+
+.tu-bar > i {
+    display: block;
+    width: 100%;
+    max-width: 24px;
+    min-height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--accent);
+    transition: opacity .12s ease;
+}
+
+.tu-bar.none > i {
+    min-height: 0;
+}
+
+.tu-bar.dim > i {
+    opacity: .4;
+}
+
+.tu-axis {
+    display: flex;
+    justify-content: space-between;
+    margin: 4px 0 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The command has all the room its row leaves it, and some to be read in whatever else is
+   there: the other columns fold for that much, and a machine or an address as long as they come
+   takes none of it. On a phone's card it has a line of its own. */
+@media (min-width: 601px) {
+    .tu-history .fold-room > table.dt-framed > tbody > tr > td.dt-clip {
+        min-width: 24rem;
+    }
+
+    .tu-short {
+        display: block;
+        max-width: 10rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.tu-history .dt-name-main,
+.tu-history .dt-name-line {
+    max-width: none;
+}
+
+/* How many times the same came, under the time of the last of them */
+.tu-times {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.tu-use > .ask-rows {
+    border-top: 0;
+}
+
+.tu-use dd.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    white-space: pre-wrap;
 }
 
 .tk-made {
@@ -8893,7 +9022,8 @@ article.ov-pane {
     box-shadow: var(--focus-ring);
 }
 
-.ov-uptime-tip {
+.ov-uptime-tip,
+.tu-tip {
     position: absolute;
     top: calc(100% + .5rem);
     z-index: 3;
@@ -8916,12 +9046,14 @@ article.ov-pane {
     max-width: min(24rem, calc(100vw - 32px));
 }
 
-.ov-uptime-tip.open {
+.ov-uptime-tip.open,
+.tu-tip.open {
     opacity: 1;
     visibility: visible;
 }
 
-.ov-uptime-tip p {
+.ov-uptime-tip p,
+.tu-tip p {
     margin: 0;
 }
 
@@ -8977,7 +9109,8 @@ article.ov-pane {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ov-uptime-tip {
+    .ov-uptime-tip,
+    .tu-tip {
         transition: opacity .12s ease, visibility .12s ease;
     }
 }

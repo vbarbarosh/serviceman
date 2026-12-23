@@ -2088,7 +2088,7 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>control_token_used</code></td>
-<td>An agent&#39;s token was used, by its label, and for what.</td>
+<td>An agent&#39;s token was used, by its label, and for what. How it went is in <a href="deploy.html#what-each-token-did">its history</a>.</td>
 </tr>
 <tr>
 <td><code>control_token_made</code></td>
@@ -2109,6 +2109,14 @@ list, in a bar under its header and first on its Health page.</p>
 <tr>
 <td><code>control_token_cut</code></td>
 <td>A connection a token held open was cut, as it was revoked, rotated or changed: the right it was let in with, the machine, and why.</td>
+</tr>
+<tr>
+<td><code>token_uses_error</code></td>
+<td>A token&#39;s history was not written, its disk full or read-only, and why: <code>lines=</code> how many uses are missing from it. The requests went on.</td>
+</tr>
+<tr>
+<td><code>token_uses_dropped</code></td>
+<td>The history of a token revoked 90 days before was taken off the disk.</td>
 </tr>
 <tr>
 <td><code>control_signed_in</code></td>
@@ -2180,7 +2188,9 @@ wrong one somebody tried.</li>
 was in it, because a query can carry a visitor&#39;s password. <code>control_token_used</code> and
 <code>control_change</code> keep theirs: they are calls to serviceman&#39;s own API by the owner or a token
 let in, whose query is a folder or a machine (<code>path=/home/user/navplace</code>), never a secret.</li>
-<li><strong>No bodies and no headers.</strong> What a service and its visitor say to each other is theirs.</li>
+<li><strong>No bodies and no headers.</strong> What a service and its visitor say to each other is theirs.
+<a href="deploy.html#what-each-token-did">A token&#39;s history</a>, which is no log and stays on this machine,
+has what a call asked for in its body and the program that made it, with every secret left out.</li>
 <li><strong>No reads of the control page.</strong> It polls every second; only what it <em>changes</em> is written.
 A service&#39;s <strong>Logs</strong> tab, which reads its lines from Logline every 3 seconds, writes none either,
 nor does Logline&#39;s viewer on the control page: its queries are POSTs, but reads, and a line

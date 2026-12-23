@@ -1,0 +1,20 @@
+// How a use of a token was answered, as its pill says it: {tone, text}. An answer is its status,
+// as serviceman gave it; a terminal joined has none, and one cut short or refused says that.
+function token_use_answer(use)
+{
+    if (use.outcome === 'open') {
+        return {tone: 'acc', text: 'open'};
+    }
+    if (use.outcome === 'refused') {
+        return {tone: 'bad', text: 'refused'};
+    }
+    if (use.outcome === 'ok') {
+        return {tone: 'run', text: (use.upgrade === null) ? String(use.status) : 'joined'};
+    }
+    if (use.status === null) {
+        return {tone: 'busy', text: 'no answer'};
+    }
+    return {tone: 'busy', text: (use.upgrade === null) ? String(use.status) : 'not joined'};
+}
+
+export default token_use_answer;

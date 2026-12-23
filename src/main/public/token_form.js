@@ -5,7 +5,6 @@ import token_machines_said from './token_machines_said.js';
 import token_section_set from './token_section_set.js';
 import token_sections from './token_sections.js';
 import token_sections_said from './token_sections_said.js';
-import tokens_aside_said from './tokens_aside_said.js';
 
 // What each right lets a token do, in a few words
 const RIGHTS_SAID = {
@@ -40,7 +39,7 @@ const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: []
 // Emits: made(answer), saved(answer): what the door answered; cancel
 const token_form = {
     template: `
-<step-frame :title="((token === null) ? 'New token' : '')" :steps="steps" :step="step" :mode="((token === null) ? mode : 'page')" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
+<step-frame :title="((token === null) ? 'New token' : ('Change ' + token.label))" :steps="steps" :step="step" :mode="((token === null) ? mode : 'page')" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
     <template #who>
         <div class="sf-field">
             <label for="tk-label">Label</label>
@@ -261,9 +260,7 @@ const token_form = {
                     this.$emit('made', await control_call('/api/v1/tokens', 'POST', body));
                     return;
                 }
-                const loaded = await control_call(`/api/v1/tokens/${this.token.id}`, 'PUT', body);
-                this.note = `${loaded.item.label} is saved${tokens_aside_said(loaded)}`;
-                this.$emit('saved', loaded);
+                this.$emit('saved', await control_call(`/api/v1/tokens/${this.token.id}`, 'PUT', body));
             }
             catch (error) {
                 this.bad = true;

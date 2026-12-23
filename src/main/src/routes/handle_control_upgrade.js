@@ -21,12 +21,18 @@ const term_size_valid = require('../../../helpers/term_size_valid');
 const terminal_attach = require('../../../../modules/terminal/server/terminal_attach');
 const terminal_guard = require('../../../../modules/terminal/server/terminal_guard');
 const terminal_refuse = require('../../../../modules/terminal/server/terminal_refuse');
+const token_use_shell = require('../helpers/token_use_shell');
 const tunnel_open = require('../helpers/tunnel_open');
 const ws = require('ws');
 
 const REMOTE_PATH = '/api/v1/remote';
 const SHELL_PATH = '/api/v1/shell';
 const RE_STREAM = /^\/api\/v1\/streams\/([^/]+)$/;
+// Why a stream was not joined, in the words of the token's history
+const JOIN_REFUSED_SAID = {
+    no_such_stream: 'no such stream: joined already, or gone a minute after it was made',
+    not_its_stream: 'the stream was made for another caller',
+};
 
 const sockets = new ws.WebSocketServer({noServer: true});
 
@@ -69,26 +75,40 @@ function handle_control_upgrade(app, req, socket, head)
     const caller = control_caller(app, req);
     const joined = (stream_asked === null) ? null : stream_join(app, caller, stream_asked[1]);
     const refused = (joined === null) ? shell_refusal(caller, url) : joined.refused;
+    const token = ((caller === null) || caller.owner) ? null : caller.token;
+    const asked = ((joined === null) || (joined.join === null)) ? {term: url.searchParams.get('term'), remote: url.searchParams.get('remote')} : {term: joined.join.term, remote: joined.join.remote};
     if (refused !== null) {
         log_group_from(socket.log_group, function () {
-            log_event(app, 'shell_refused', {from: socket.remoteAddress, token: ((caller === null) || caller.owner) ? null : caller.token.label, reason: refused});
+            log_event(app, 'shell_refused', {from: socket.remoteAddress, token: (token === null) ? null : token.label, reason: refused});
+            if (token !== null) {
+                const said = Object.hasOwn(JOIN_REFUSED_SAID, refused) ? JOIN_REFUSED_SAID[refused] : `the token ${JSON.stringify(token.label)} ${refused}`;
+                token_use_shell(app, token, req, socket, Object.assign({refused: said}, asked));
+            }
         });
         socket.destroy();
         return;
     }
-    if (caller.owner === false) {
-        caller.token.used_at = new Date().toISOString();
+
+    // The shell as the token's history has it, null for the owner's
+    const use = (token === null) ? null : log_group_from(socket.log_group, function () {
+        log_event(app, 'control_token_used', {token: token.label, method: 'GET', path: (joined === null) ? `/api/v1/shell?remote=${asked.remote}&term=${asked.term}` : url.pathname});
+        const live = token_use_shell(app, token, req, socket, Object.assign({refused: null}, asked));
+
         // Revoked or changed while it is open, the shell is cut (control_token_sweep)
-        control_token_live(app, caller.token, {right: 'terminals', said: 'use the terminals', remote: (joined === null) ? url.searchParams.get('remote') : joined.join.remote}, socket, socket);
-        log_group_from(socket.log_group, function () {
-            log_event(app, 'control_token_used', {token: caller.token.label, method: 'GET', path: (joined === null) ? `/api/v1/shell?remote=${url.searchParams.get('remote')}&term=${url.searchParams.get('term')}` : url.pathname});
-        });
-    }
+        control_token_live(app, token, {right: 'terminals', said: 'use the terminals', remote: asked.remote}, socket, socket, live);
+        return live.use;
+    });
     if (app.config.control.shell === false) {
+        if (use !== null) {
+            use.error = 'shells are off here: control.shell is false in the config';
+        }
         socket.destroy();
         return;
     }
     sockets.handleUpgrade(req, socket, head, function (client) {
+        if (use !== null) {
+            use.status = 101;
+        }
         terminal_guard(client);
         log_group_from(socket.log_group, function () {
             const machine = url.searchParams.get('remote');
@@ -107,6 +127,9 @@ function handle_control_upgrade(app, req, socket, head)
                 promise = container_join(app, client, machine, container);
             }
             promise.catch(function (error) {
+                if (use !== null) {
+                    use.error = error.message;
+                }
                 terminal_refuse(client, error.message);
             });
         });

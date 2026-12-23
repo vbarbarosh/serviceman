@@ -53,6 +53,8 @@ function app_from_config(config)
         database_firewall: new Map(),
         // The connections agents' tokens hold open now (control_token_live)
         control_token_live: new Set(),
+        // What is held of the history of each token's uses, by its id (token_uses_of)
+        token_uses: new Map(),
         // Machines taken out of the config while they were away. A laptop that was asleep when
         // it was removed dials in with a token nothing holds any more, and it is owed the
         // reason: it was taken away, so it can stop and take itself off that machine.
