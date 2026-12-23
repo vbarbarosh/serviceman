@@ -45,6 +45,7 @@ import join_form from './join_form.js';
 import line_row from './line_row.js';
 import link_test_panel from './link_test_panel.js';
 import load_tests_pane from './load_tests_pane.js';
+import log_folders from './log_folders.js';
 import logline_link from './logline_link.js';
 import logline_pane from './logline_pane.js';
 import logline_stage from './logline_stage.js';
@@ -1180,7 +1181,7 @@ const remote_files = {
 const remote_logline = {
     template: `
 <article id="detail" class="logline">
-    <p class="muted">Every container's output on this machine, the files of the folders below, and its agent's own log, sent to <button type="button" class="link" :title="(view.logline.viewer === null ? 'Where Logline is is not set: the Logline page has the form for it' : 'Its lines in Logline’s viewer')" @click="logline_open">Logline</button> from the moment it is switched on. Nothing from before that moment is sent.</p>
+    <p class="muted">Every container's output here, the files of the folders below and the agent's own log go to <button type="button" class="link" :title="(view.logline.viewer === null ? 'Nobody has said where Logline is: the Logline page asks it' : 'Its lines in Logline’s viewer')" @click="logline_open">Logline</button> from the moment it is switched on, and nothing from before.</p>
     <!-- How it stands, as the card's head: its pill, what that means, and Off or All containers
          at the right end; what it sends and since when under it -->
     <div class="card">
@@ -1202,10 +1203,10 @@ const remote_logline = {
                 </template>
                 <span :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             </div>
-            <dl v-if="(view.logline.logs === 'all')" class="facts">
+            <dl v-if="(view.logline.logs === 'all')" class="facts ll-sends">
                 <div>
                     <dt>Sends to</dt>
-                    <dd><code v-if="(view.logline.endpoint !== null)">{{ view.logline.endpoint }}</code><span v-else class="bad">nowhere — Logline's address is not set</span></dd>
+                    <dd><code v-if="(view.logline.endpoint !== null)">{{ view.logline.endpoint }}</code><span v-else class="bad">nowhere — Logline's address is not set</span> · <button type="button" class="link" title="Where every remote sends its lines is said on the Logline page" @click="$emit('logline')">Logline page</button></dd>
                 </div>
                 <div>
                     <dt>Since</dt>
@@ -1225,10 +1226,6 @@ const remote_logline = {
                     <dt>Containers</dt>
                     <dd>{{ (status === null || status.collecting === false ? '—' : status.containers + ' followed') }}</dd>
                 </div>
-                <div v-if="(view.logline.dirs.length > 0)">
-                    <dt>Files</dt>
-                    <dd>{{ (status === null || status.collecting === false || status.files === undefined ? '—' : status.files + ' read, in ' + plural(view.logline.dirs.length, 'a folder', view.logline.dirs.length + ' folders')) }}</dd>
-                </div>
             </dl>
         </div>
     </div>
@@ -1239,57 +1236,10 @@ const remote_logline = {
             <span class="muted logline-note" :title="tile.note">{{ tile.note }}</span>
         </div>
     </div>
-    <!-- The folders read besides the containers, and where Logline is, side by side -->
-    <div class="cfg-pair">
-        <div v-if="(view.logline.logs === 'all')" class="card">
-            <div class="card-head">
-                <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Folders</h2>
-                <button v-if="(dirs_editing === false)" type="button" @click="dirs_edit">{{ (view.logline.dirs.length === 0 ? 'Add a folder' : 'Change') }}</button>
-            </div>
-            <div class="card-body">
-                <template v-if="(dirs_editing === false)">
-                    <p v-if="(view.logline.dirs.length === 0)" class="muted">None. A folder here has every file in it read a line at a time, from the moment it is added — a folder, <code>/var/log/nginx</code>, or a folder and a pattern, <code>~/app/logs/*.log</code>.</p>
-                    <div v-else class="logline-dirs">
-                        <div v-for="dir of view.logline.dirs" :key="dir.path">
-                            <code>{{ dir.path }}</code>
-                            <span class="muted"> · service </span><code>{{ dir.service || dir_default(dir.path) }}</code>
-                            <span v-if="dir_error(dir.path) !== null" class="bad"> · cannot be read: {{ dir_error(dir.path) }}</span>
-                        </div>
-                    </div>
-                </template>
-                <div v-else class="form">
-                    <div class="grid">
-                        <template v-for="(row, i) of dirs_form" :key="row.key">
-                            <label>{{ i === 0 ? 'Folders' : '' }}</label>
-                            <div class="line">
-                                <input v-model.trim="row.path" placeholder="/var/log/nginx/*.log" spellcheck="false">
-                                <input v-model.trim="row.service" :placeholder="('service: ' + (dir_default(row.path) || 'the folder’s name'))" class="dir-service" spellcheck="false">
-                                <button type="button" title="Stop reading this folder" aria-label="Stop reading this folder" @click="dirs_form.splice(i, 1)">×</button>
-                            </div>
-                        </template>
-                        <label>{{ dirs_form.length === 0 ? 'Folders' : '' }}</label>
-                        <div>
-                            <button type="button" class="add" @click="dirs_form.push({key: Math.random(), path: '', service: ''})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>folder</button>
-                            <p class="muted">A path from <code>/</code> or <code>~/</code> on this machine. Files already there are read from where they end now; new ones from their start. Compressed and hidden files are left alone.</p>
-                        </div>
-                    </div>
-                    <div class="actions">
-                        <button type="button" :disabled="saving" @click="dirs_save">Save</button>
-                        <button type="button" @click="dirs_editing = false">Cancel</button>
-                        <span :class="(form_bad ? 'bad' : 'muted')"><span v-if="saving" class="spin"/>{{ form_note }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-head">
-                <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>Where Logline is</h2>
-            </div>
-            <p class="card-body muted">The same for every remote, set on the <button type="button" class="link" @click="$emit('logline')">Logline page</button>.</p>
-        </div>
-    </div>
+    <log-folders :view="view"/>
 </article>
 `,
+    components: {'log-folders': log_folders},
     props: ['view'],
     emits: ['logline'],
     data: function () {
@@ -1300,11 +1250,6 @@ const remote_logline = {
             asking_off: false,
             now: Date.now(),
             timer: null,
-            dirs_editing: false,
-            dirs_form: [],
-            saving: false,
-            form_note: '',
-            form_bad: false,
         };
     },
     computed: {
@@ -1364,58 +1309,11 @@ const remote_logline = {
             this.note = note;
             this.bad = bad;
         },
-        plural,
-        dirs_edit: function () {
-            this.dirs_form = this.view.logline.dirs.map(v => ({key: Math.random(), path: v.path, service: v.service || ''}));
-            if (this.dirs_form.length === 0) {
-                this.dirs_form.push({key: Math.random(), path: '', service: ''});
-            }
-            this.form_note = '';
-            this.dirs_editing = true;
-        },
-        dirs_save: async function () {
-            this.saving = true;
-            this.form_note = 'saving…';
-            this.form_bad = false;
-            try {
-                const dirs = this.dirs_form.filter(v => v.path !== '').map(v => ({path: v.path, service: v.service}));
-                const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/logs`, {method: 'PUT', body: JSON.stringify({dirs})});
-                const outcome = await answer.json();
-                if (answer.ok === false) {
-                    this.form_note = outcome.error;
-                    this.form_bad = true;
-                    return;
-                }
-                this.form_note = '';
-                this.dirs_editing = false;
-            }
-            catch {
-                this.form_note = 'the answer never came back — the page says what landed within a second';
-                this.form_bad = true;
-            }
-            finally {
-                this.saving = false;
-            }
-        },
-        // The service a folder's lines are about when none is named: the folder's own name
-        dir_default: function (text) {
-            const parts = String(text || '').replace(/\/+$/, '').split('/').filter(v => (v !== '') && (v !== '~'));
-            const last = parts[parts.length - 1] || '';
-            return last.includes('*') ? parts[parts.length - 2] || '' : last;
-        },
-        // Why the machine cannot read a folder, as it last said; null when it can
-        dir_error: function (text) {
-            const status = this.status;
-            if ((status === null) || (status.dir_errors === undefined) || (status.dir_errors[text] === undefined)) {
-                return null;
-            }
-            return status.dir_errors[text];
-        },
         // Logline's viewer in a tab of its own, following new lines as they come
         logline_open: function () {
             const viewer = this.view.logline.viewer;
             if (viewer === null) {
-                this.report('Where Logline is is not set — it is set on the Logline page', true);
+                this.$emit('logline');
                 return;
             }
             // This machine's lines, not every machine's: the tab is about this one

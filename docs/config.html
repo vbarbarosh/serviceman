@@ -1198,8 +1198,10 @@ alone: no token&#39;s right reaches them.</p>
 <h3 id="logline"><a class="anchor" href="#logline" aria-hidden="true" tabindex="-1">#</a>Logline</h3>
 <p><a href="https://github.com/vbarbarosh/serviceman/tree/main/logline">Logline</a> is where the remotes&#39; logs go: one endpoint, and ClickHouse behind it.
 serviceman says where it is, and asks it for the token each machine sends its lines with.</p>
-<p>It is typed in on the <strong>Logline</strong> page, under <strong>Where Logline is</strong> — the endpoint, the admin
-token and the viewer — and written here; the admin token goes to the Secrets library.</p>
+<p>It is said on the <strong>Logline</strong> page: <strong>Say where it is</strong>, or <strong>Change</strong> once it is said, opens a page
+of its own, <code>/logline/where</code>, for the endpoint, the admin token and the viewer. They are written
+here, and the admin token goes to the Secrets library. <strong>Take it away…</strong> on the same page takes
+<code>logline</code> out of this file: no remote sends a line until it is back.</p>
 <pre><code class="language-json">&quot;logline&quot;: {&quot;endpoint&quot;: &quot;http://logline:3000/lines&quot;, &quot;admin&quot;: &quot;logline&quot;}
 </code></pre>
 <div class="table-wrap"><table>
@@ -1248,8 +1250,9 @@ put (a file is replaced whole, and a container keeps the old one until it starts
 machine is the one the service named <code>logline</code> is on, and the folder is the one its containers
 were started from; <code>.env</code> and what Logline keeps are the machine&#39;s and stay. Logline has to be
 started there once by hand, the first time.</p>
-<p><strong>Space</strong> on Logline&#39;s page says what its lines take, day by day: a bar a day from the oldest to
-today, and the days in a table with their size, their lines and their size before compression.
+<p><strong>Space</strong> on Logline&#39;s page says what its lines take, day by day: a bar a day up to today, a month
+of them at least, and the days in a table with their size, their lines and their size before
+compression.
 <strong>Delete older than</strong> a week, 2 weeks or a month drops the days before that whole: Logline keeps
 a day as one piece of its table, so a day goes at once and its space with it, and today never
 goes. Picking a period turns the days it would delete red before anything goes, and the delete
@@ -1297,14 +1300,15 @@ wrote just before that included. What a program prints is not the agent&#39;s: i
 service&#39;s name, with its stream, as it printed it, the way a container&#39;s lines do, so a
 service&#39;s Logs tab finds it. How it is kept from losing or repeating a line is in
 <code>notes/logline.md</code>.</p>
-<p>Folders go besides the containers, set on the same tab: a folder — every file in it — or a
-folder and a pattern, <code>/var/log/nginx/*.log</code>, from <code>/</code> or <code>~/</code>. Files already there when a folder
-is added are read from where they end then; files that appear later are read from their start,
-a line at a time as they are written. A file is known by its inode, so logrotate&#39;s rename keeps
-it, and one truncated in place is read again from its start. Compressed and hidden files are
-left alone. Each line is labelled <code>host</code>, <code>service</code> — the name given, or the folder&#39;s own — and
-<code>file</code>. serviceman&#39;s own log is one such folder: its <code>data/logs</code>, read by the agent on the
-machine serviceman runs on.</p>
+<p>Folders go besides the containers, on the same tab: <strong>Add a folder</strong> opens a page that asks which
+one and what its lines are about, and a folder&#39;s row opens its own page, where it is changed or
+read no more. It is a folder — every file in it — or a folder and a pattern,
+<code>/var/log/nginx/*.log</code>, from <code>/</code> or <code>~/</code>. Files already there when a folder is added are read from
+where they end then; files that appear later are read from their start, a line at a time as they
+are written. A file is known by its inode, so logrotate&#39;s rename keeps it, and one truncated in
+place is read again from its start. Compressed and hidden files are left alone. Each line is
+labelled <code>host</code>, <code>service</code> — the name given, or the folder&#39;s own — and <code>file</code>. serviceman&#39;s own
+log is one such folder: its <code>data/logs</code>, read by the agent on the machine serviceman runs on.</p>
 <h2 id="a-service-on-a-remote"><a class="anchor" href="#a-service-on-a-remote" aria-hidden="true" tabindex="-1">#</a>A service on a remote</h2>
 <pre><code class="language-json">{
     &quot;name&quot;: &quot;grafana&quot;,

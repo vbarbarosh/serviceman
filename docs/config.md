@@ -337,8 +337,10 @@ alone: no token's right reaches them.
 [Logline](../logline/) is where the remotes' logs go: one endpoint, and ClickHouse behind it.
 serviceman says where it is, and asks it for the token each machine sends its lines with.
 
-It is typed in on the **Logline** page, under **Where Logline is** — the endpoint, the admin
-token and the viewer — and written here; the admin token goes to the Secrets library.
+It is said on the **Logline** page: **Say where it is**, or **Change** once it is said, opens a page
+of its own, `/logline/where`, for the endpoint, the admin token and the viewer. They are written
+here, and the admin token goes to the Secrets library. **Take it away…** on the same page takes
+`logline` out of this file: no remote sends a line until it is back.
 
 ```json
 "logline": {"endpoint": "http://logline:3000/lines", "admin": "logline"}
@@ -377,8 +379,9 @@ machine is the one the service named `logline` is on, and the folder is the one 
 were started from; `.env` and what Logline keeps are the machine's and stay. Logline has to be
 started there once by hand, the first time.
 
-**Space** on Logline's page says what its lines take, day by day: a bar a day from the oldest to
-today, and the days in a table with their size, their lines and their size before compression.
+**Space** on Logline's page says what its lines take, day by day: a bar a day up to today, a month
+of them at least, and the days in a table with their size, their lines and their size before
+compression.
 **Delete older than** a week, 2 weeks or a month drops the days before that whole: Logline keeps
 a day as one piece of its table, so a day goes at once and its space with it, and today never
 goes. Picking a period turns the days it would delete red before anything goes, and the delete
@@ -431,14 +434,15 @@ service's name, with its stream, as it printed it, the way a container's lines d
 service's Logs tab finds it. How it is kept from losing or repeating a line is in
 `notes/logline.md`.
 
-Folders go besides the containers, set on the same tab: a folder — every file in it — or a
-folder and a pattern, `/var/log/nginx/*.log`, from `/` or `~/`. Files already there when a folder
-is added are read from where they end then; files that appear later are read from their start,
-a line at a time as they are written. A file is known by its inode, so logrotate's rename keeps
-it, and one truncated in place is read again from its start. Compressed and hidden files are
-left alone. Each line is labelled `host`, `service` — the name given, or the folder's own — and
-`file`. serviceman's own log is one such folder: its `data/logs`, read by the agent on the
-machine serviceman runs on.
+Folders go besides the containers, on the same tab: **Add a folder** opens a page that asks which
+one and what its lines are about, and a folder's row opens its own page, where it is changed or
+read no more. It is a folder — every file in it — or a folder and a pattern,
+`/var/log/nginx/*.log`, from `/` or `~/`. Files already there when a folder is added are read from
+where they end then; files that appear later are read from their start, a line at a time as they
+are written. A file is known by its inode, so logrotate's rename keeps it, and one truncated in
+place is read again from its start. Compressed and hidden files are left alone. Each line is
+labelled `host`, `service` — the name given, or the folder's own — and `file`. serviceman's own
+log is one such folder: its `data/logs`, read by the agent on the machine serviceman runs on.
 
 ## A service on a remote
 

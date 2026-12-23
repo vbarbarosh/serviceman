@@ -1,11 +1,11 @@
 import data_table from './data_table.js';
 import format_bytes from './format_bytes.js';
 
-// What Logline's lines take, day by day: a bar a day from the oldest to today, the days as a
-// table with their sizes, and the days older than a week, two weeks or a month dropped for
-// good. Logline keeps a day as one piece, so a day goes whole and at once. Nothing is picked at
-// first; once a period is, the bars and the rows that would go turn red, and the button says how
-// many days and how much; a click asks once more. serviceman asks Logline with the admin token, so nobody who only
+// What Logline's lines take, day by day: a bar a day up to today, the days as a table with their
+// sizes, and the days older than a week, two weeks or a month dropped for good. Logline keeps a
+// day as one piece, so a day goes whole and at once. Nothing is picked at first; once a period
+// is, the bars and the rows that would go turn red, and the button says how many days and how
+// much; a click asks once more. serviceman asks Logline with the admin token, so nobody who only
 // opens the viewer can delete.
 const KEEPS = [
     {days: 7, label: 'a week'},
@@ -14,44 +14,52 @@ const KEEPS = [
 ];
 const DAY_MS = 86400000;
 const ROWS_SHOWN = 14;
+// The fewest days the bars stand for: with one day kept its bar is today's, not the whole chart
+const CHART_DAYS = 30;
 
 const logline_days = {
     template: `
-<h2>Space</h2>
-<div class="card logline-days">
-    <p v-if="(said === null)" class="muted">Asking Logline what each day of lines takes…</p>
-    <p v-else-if="(said.error !== undefined)" class="bad">{{ said.error }}</p>
+<div class="card list-card">
+    <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M20 20H3"/></svg>Space</h2></div>
+    <p v-if="(said === null)" class="card-body muted"><span class="spin"/>Asking Logline what each day of lines takes…</p>
+    <div v-else-if="(said.error !== undefined)" class="card-body">
+        <p class="bad">{{ said.error }}</p>
+    </div>
     <template v-else>
-        <div class="row-of ld-total">
-            <b>{{ format_bytes(total.bytes) }}</b>
-            <span v-if="(said.days.length === 0)" class="muted">no lines kept yet</span>
-            <span v-else class="muted">{{ total.rows.toLocaleString('en-US') }} lines over {{ said.days.length }} {{ (said.days.length === 1) ? 'day' : 'days' }}, since {{ said.days[0].day }} · {{ format_bytes(total.raw) }} before compression</span>
+        <div class="card-body ll-body">
+            <div class="row-of ld-total">
+                <b>{{ format_bytes(total.bytes) }}</b>
+                <span v-if="(said.days.length === 0)" class="muted">no lines kept yet</span>
+                <span v-else class="muted">{{ total.rows.toLocaleString('en-US') }} lines over {{ said.days.length }} {{ (said.days.length === 1) ? 'day' : 'days' }}, since {{ said.days[0].day }} · {{ format_bytes(total.raw) }} before compression</span>
+            </div>
+            <p v-if="(said.ttl !== null)" class="muted">{{ ttl_text }} <code>TTL {{ said.ttl }}</code></p>
+            <p v-if="(said.undated.bytes > 0)" class="muted">{{ format_bytes(said.undated.bytes) }} of the table is kept in no day: it is not counted here, and never deleted from here.</p>
+            <div v-if="(said.days.length > 0)">
+                <div class="ld-chart" role="img" :aria-label="chart_label">
+                    <span v-for="day of chart" :key="day.day" class="ld-day" :class="{gone: day.gone, today: (day.day === said.today)}" :title="day.title"><i :style="{height: (day.share*100).toFixed(1) + '%'}"></i></span>
+                </div>
+                <div class="ld-axis muted"><span>{{ chart[0].day }}</span><span>{{ biggest_text }}</span><span>today</span></div>
+            </div>
         </div>
-        <p v-if="(said.ttl !== null)" class="muted">{{ ttl_text }} <code>TTL {{ said.ttl }}</code></p>
-        <p v-if="(said.undated.bytes > 0)" class="muted">{{ format_bytes(said.undated.bytes) }} of the table is kept in no day: it is not counted here, and never deleted from here.</p>
-        <template v-if="(said.days.length > 0)">
-            <div class="ld-chart" role="img" :aria-label="chart_label">
-                <span v-for="day of chart" :key="day.day" class="ld-day" :class="{gone: day.gone, today: (day.day === said.today)}" :title="day.title"><i :style="{height: (day.share*100).toFixed(1) + '%'}"></i></span>
-            </div>
-            <div class="ld-axis muted"><span>{{ chart[0].day }}</span><span>{{ biggest_text }}</span><span>today</span></div>
-            <data-table :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" empty="No day kept.">
-                <template v-if="viewer" #page="{row}">
-                    <p><a :href="day_link(row.day)" target="_blank" rel="noopener">The lines of {{ row.day }} in Logline ↗</a></p>
-                </template>
-            </data-table>
-            <div class="actions ld-forget">
-                <span>Delete older than</span>
-                <span class="seg" role="group" aria-label="Delete the days older than">
-                    <button v-for="item of keeps" :key="item.days" type="button" :class="{on: (keep === item.days)}" :aria-pressed="(keep === item.days)" :disabled="busy" @click="keep_pick(item.days)">{{ item.label }}</button>
-                </span>
-                <template v-if="(keep !== null)">
-                    <button v-if="(asking === false)" type="button" class="danger" :disabled="(busy || (gone.length === 0))" @click="asking = true">{{ (gone.length === 0) ? 'Nothing that old' : ('Delete ' + gone_text) }}</button>
-                    <span v-else class="ld-ask">Delete {{ gone_text }} for good? <button type="button" class="danger" :disabled="busy" @click="forget">Delete</button><button type="button" :disabled="busy" @click="asking = false">Cancel</button></span>
-                </template>
-            </div>
-            <p class="muted">{{ keep_text }}</p>
-        </template>
-        <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</p>
+        <data-table v-if="(said.days.length > 0)" class="dt-banded" :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" empty="No day kept.">
+            <template v-if="viewer" #page="{row}">
+                <p><a :href="day_link(row.day)" target="_blank" rel="noopener">The lines of {{ row.day }} in Logline ↗</a></p>
+            </template>
+        </data-table>
+        <div v-if="(said.days.length > 0)" class="dt-foot ld-forget">
+            <span>Delete older than</span>
+            <span class="seg" role="group" aria-label="Delete the days older than">
+                <button v-for="item of keeps" :key="item.days" type="button" :class="{on: (keep === item.days)}" :aria-pressed="(keep === item.days)" :disabled="busy" @click="keep_pick(item.days)">{{ item.label }}</button>
+            </span>
+            <template v-if="(keep !== null)">
+                <button v-if="(asking === false)" type="button" class="danger" :disabled="(busy || (gone.length === 0))" @click="asking = true">{{ (gone.length === 0) ? 'Nothing that old' : ('Delete ' + gone_text) }}</button>
+                <span v-else class="ld-ask">Delete {{ gone_text }} for good? <button type="button" class="danger" :disabled="busy" @click="forget">Delete</button><button type="button" :disabled="busy" @click="asking = false">Cancel</button></span>
+            </template>
+            <span class="muted">{{ keep_text }}</span>
+        </div>
+        <div v-if="(note !== '')" class="card-body">
+            <p :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</p>
+        </div>
     </template>
 </div>
 `,
@@ -103,13 +111,14 @@ const logline_days = {
             const last = this.gone[this.gone.length - 1].day;
             return `Deletes ${this.gone[0].day} to ${last}; keeps ${this.before} to today.`;
         },
-        // Every day from the oldest to today, a day with no lines an empty bar, so the bars
-        // stand where the days are
+        // Every day from the oldest to today, a month of them at least, a day with no lines an
+        // empty bar, so the bars stand where the days are
         chart: function () {
             const by_day = new Map(this.said.days.map(v => [v.day, v]));
             const biggest = Math.max(1, ...this.said.days.map(v => v.bytes));
             const out = [];
-            for (let day = this.said.days[0].day; day <= this.said.today; day = day_add(day, 1)) {
+            const [oldest, month_ago] = [this.said.days[0].day, day_add(this.said.today, 1 - CHART_DAYS)];
+            for (let day = (oldest < month_ago) ? oldest : month_ago; day <= this.said.today; day = day_add(day, 1)) {
                 const kept = by_day.get(day);
                 const bytes = (kept === undefined) ? 0 : kept.bytes;
                 const lines = (kept === undefined) ? 0 : kept.rows;

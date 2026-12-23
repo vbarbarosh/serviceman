@@ -7487,12 +7487,11 @@ a.button:hover {
 }
 
 /* A machine's Logs tab: how its sending stands as a card's head, Off or All containers at its
-   right end, where its lines go under it; the numbers its sending moves; then the folders read
-   and where Logline is, side by side */
+   right end, where its lines go under it; the numbers its sending moves; then the folders read */
 article.logline {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 18px;
 }
 
 article.logline > p {
@@ -7501,6 +7500,8 @@ article.logline > p {
 
 .ll-head {
     flex-wrap: wrap;
+    padding-top: 8px;
+    padding-bottom: 8px;
 }
 
 .ll-head > .seg {
@@ -7519,14 +7520,23 @@ article.logline .card-body > p {
     margin: 0;
 }
 
+/* Where its lines go: the address and the token's machines are long, and take the width */
+@media (min-width: 1100px) {
+    .facts.ll-sends {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) minmax(0, .7fr);
+    }
+}
+
+/* As many a row as fit, the last row's wide enough to fill it */
 .logline-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: .75rem;
 }
 
 .logline-tile {
     display: flex;
+    flex: 1 1 10rem;
     flex-direction: column;
     gap: .2rem;
     padding: .8rem 1rem;
@@ -7570,45 +7580,48 @@ article.logline .card-body > p {
     margin-left: auto;
 }
 
-/* Logline on its machine: the card's head says how it stands beside its title, its files and
-   Update under it */
-.logline-place {
-    padding: 0 0 14px;
+/* Where it is: two facts a row at most, so an address stands in one line */
+.facts.ll-where {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, (100% - 24px)/2)), 1fr));
 }
 
-.logline-place > .card-head {
-    flex-wrap: wrap;
-    margin-bottom: 12px;
+/* Under the form that changes where it is, as wide as the form: taking it away */
+.ll-away {
+    width: 100%;
+    max-width: 980px;
+    margin: 16px auto 0;
+    padding: 18px 20px;
 }
 
-.logline-place > .card-head > h2 + * {
-    margin-left: 0;
+.ll-away h2 {
+    margin: 0;
+    font-size: 16px;
 }
 
-.logline-place > :not(.card-head) {
-    margin-right: 18px;
-    margin-left: 18px;
-}
-
+/* Its files that differ on its machine: a path breaks anywhere rather than leave the card */
 .logline-files {
-    margin: .5rem 0 0;
     padding-left: 1.25rem;
+    overflow-wrap: anywhere;
 }
 
 .logline-run {
     max-height: 16rem;
-    margin: .75rem 0 0;
+    margin: 0;
+    border-top: 0;
+    border-radius: 4px;
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-all;
 }
 
-/* What Logline's lines take: a bar a day from the oldest to today, red for the days a delete
-   would take; the bars share the card's width, however many days there are */
-.logline-days {
-    padding: .75rem 1rem;
+/* A folder's path says most at its end: it takes the room its row has */
+.log-folders .dt-name-main,
+.log-folders .dt-name-line {
+    max-width: 30rem;
 }
 
+/* What Logline's lines take: a bar a day up to today, red for the days a delete would take; the
+   bars share the card's width, however many days there are */
 .ld-total {
     flex-wrap: wrap;
 }
@@ -7631,7 +7644,6 @@ article.logline .card-body > p {
     flex: 1 1 0;
     align-items: flex-end;
     min-width: 1px;
-    max-width: 1.5rem;
     height: 100%;
 }
 
@@ -7656,7 +7668,6 @@ article.logline .card-body > p {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: .25rem 1rem;
-    margin-bottom: .75rem;
     font-size: .85rem;
 }
 
@@ -7667,28 +7678,6 @@ article.logline .card-body > p {
 .ld-forget {
     flex-wrap: wrap;
     align-items: center;
-}
-
-/* The folders read, a line each: the path breaks anywhere rather than a column of it */
-.logline-dirs {
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
-    overflow-wrap: anywhere;
-}
-
-/* A folder and the service its lines are about, on one line */
-article.logline .form .line .dir-service {
-    max-width: 14rem;
-}
-
-/* Where Logline is: a small form inside its card, so its buttons stay in the card too */
-article.logline .form .actions {
-    position: static;
-    margin: .6rem 0 0;
-    padding: 0;
-    border-top: 0;
-    background: none;
 }
 
 /* A remote's overview: its state beside the title, the numbers that move as tiles, and what

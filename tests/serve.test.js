@@ -311,6 +311,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/health/restart/vps1', '/remotes/updates/restart/vps1', '/remotes/vps1/configure/restart',
         '/remotes/vps1/processes/231', '/remotes/vps1/disks/sda1', '/remotes/vps1/packages/libc6:i386', '/remotes/vps1/vulnerabilities/CVE-2026-1',
         '/remotes/vps1/firewall/ports/22-tcp', '/remotes/vps1/firewall/rules/allow-22-tcp', '/remotes/vps1/docker/containers/web',
+        '/logline/where', '/remotes/vps1/logs/folders/new', `/remotes/vps1/logs/folders/${encodeURIComponent('/var/log/nginx/*.log')}`,
         '/remotes/vps1/docker/containers/web/files', '/remotes/vps1/docker/containers/web/shell', '/remotes/vps1/docker/images/9f1c2',
         '/remotes/vps1/docker/volumes/data', '/remotes/vps1/docker/volumes/data/files', '/remotes/vps1/docker/networks/bridge',
         '/remotes/vps1/docker/run', '/remotes/vps1/docker/free/notes',
@@ -319,6 +320,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/tokens/k3v9/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
         '/services/site/settings/addresses', '/services/ghost/settings/addresses/new', '/services/site/logs/addresses/new',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
+        '/logline/where/x', '/remotes/vps1/logs/folders',
         '/remotes/vps1/docker/images/9f1c2/files', '/remotes/vps1/docker/containers/web/logs',
         '/health/restart', '/remotes/updates/restart', '/remotes/updates/restart/ghost', '/remotes/vps1/configure/x', '/remotes/vps1/docker/free',
     ];
