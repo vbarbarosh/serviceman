@@ -218,7 +218,7 @@ test('the home runs Redis and Garage on its tailnet address, makes the volume on
     assert.ok(redis.includes('100.64.0.20:16379:6379'));
     assert.ok(garage.includes('100.64.0.20:13900:3900'));
     assert.ok(redis.includes('unless-stopped') && garage.includes('unless-stopped'));
-    assert.ok(redis.includes('redis:7.4.12') && garage.includes('dxflrs/garage:v2.5.0'));
+    assert.ok(redis.includes('redis:7.4.12') && garage.includes('dxflrs/garage:v2.6.0'));
     // The keys go to Garage by name, their values through the environment
     const garage_run = machine.ran.find(v => (v.argv[1] === 'run') && v.argv.includes('serviceman-shared-garage'));
     assert.deepStrictEqual(garage_run.env, {GARAGE_DEFAULT_ACCESS_KEY: HOME.secrets.access_key, GARAGE_DEFAULT_SECRET_KEY: HOME.secrets.secret_key, GARAGE_DEFAULT_BUCKET: 'shared'});

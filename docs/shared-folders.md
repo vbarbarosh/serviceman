@@ -23,7 +23,7 @@ half and a tailnet address. serviceman makes every password and key itself and k
 
 1. writes the configs under `/var/lib/serviceman/shared/home/`, root's alone;
 2. starts `serviceman-shared-redis` (`redis:7.4.12`) and `serviceman-shared-garage`
-   (`dxflrs/garage:v2.5.0`), each published on the machine's tailnet address only, on ports
+   (`dxflrs/garage:v2.6.0`), each published on the machine's tailnet address only, on ports
    16379 and 13900, with `--restart unless-stopped`;
 3. fetches juicefs 1.4.2 from its release on GitHub and runs it only when its sha256 is the one
    the release published;

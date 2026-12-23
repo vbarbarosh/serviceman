@@ -13,7 +13,7 @@ const JUICEFS_SHA256 = {
 };
 const JUICEFS_ARCHES = {x64: 'amd64', arm64: 'arm64'};
 const IMAGE_REDIS = 'redis:7.4.12';
-const IMAGE_GARAGE = 'dxflrs/garage:v2.5.0';
+const IMAGE_GARAGE = 'dxflrs/garage:v2.6.0';
 const CONTAINER_REDIS = 'serviceman-shared-redis';
 const CONTAINER_GARAGE = 'serviceman-shared-garage';
 // The one volume every shared folder is a part of, and the bucket that holds its bytes
