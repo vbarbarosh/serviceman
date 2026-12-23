@@ -14,7 +14,7 @@ const page_head = {
     <span class="page-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="((icon === '') ? item.icon : icon)"/></span>
     <div class="page-head-text">
         <h1>{{ ((title === '') ? item.name : title) }}<span v-if="(count !== null)" class="page-head-count">{{ count }}</span><slot name="state"/></h1>
-        <p class="page-head-says"><slot name="says">{{ says }}</slot><button v-if="$slots.how" type="button" class="link page-head-how" :aria-expanded="String(how_open)" @click="how_open = !how_open">{{ how_label }}</button></p>
+        <p class="page-head-says"><slot name="says">{{ says }}</slot> <button v-if="$slots.how" type="button" class="link" :aria-expanded="String(how_open)" @click="how_open = !how_open">{{ how_label }}</button></p>
     </div>
     <div v-if="$slots.acts" class="page-head-acts"><slot name="acts"/></div>
 </div>

@@ -2199,6 +2199,12 @@ main > section:has(> #page > #detail.fm) {
     .item-facts .spark {
         width: 100%;
     }
+
+    /* The chart is as wide as its fact, which is as wide as what it says: three fit on a phone */
+    .item-facts .spark svg {
+        position: absolute;
+        inset: 0;
+    }
 }
 
 /* A head too narrow for its rates above its buttons, the name squeezed: the rates take a row of
@@ -2516,8 +2522,34 @@ main > section:has(> #page > #detail.fm) {
         flex-basis: 100%;
     }
 
-    .item-name h1 {
+    /* Beside its icon, not under it */
+    .item-tile + .item-what {
+        flex-basis: 0;
+    }
+
+    /* A page under a list has its first cell for a head: as big as the other heads' */
+    .item-name h1,
+    .dt-page-name,
+    .dt-page-name .dt-name-main {
         font-size: 22px;
+    }
+
+    .dt-page-name .dt-name-main.mono {
+        font-size: 19px;
+    }
+
+    .dt-page-name .dt-name-tile {
+        width: 44px;
+        height: 44px;
+    }
+
+    /* Its state is beside it while the two fit in a row */
+    .item-what:has(+ .st-pill) {
+        flex: 0 1 auto;
+    }
+
+    .item-what + .st-pill {
+        align-self: center;
     }
 
     .item-acts {
@@ -4668,6 +4700,11 @@ article.list > .page-how {
     line-height: 1.4;
 }
 
+/* The gap alone parts its dot from its words */
+.page-head-count > .dot {
+    margin-right: 0;
+}
+
 .page-head-count.bad {
     border-color: var(--bad-edge);
     background: var(--bad-soft);
@@ -4690,10 +4727,6 @@ article.list > .page-how {
     margin: 4px 0 0;
     color: var(--muted);
     font-size: 15px;
-}
-
-button.link.page-head-how {
-    margin-left: 6px;
 }
 
 .page-head-acts {
@@ -4778,11 +4811,6 @@ button.link.page-head-how {
 
     .page-head-acts > button {
         flex: 1;
-    }
-
-    /* As drawn: the primary alone, full width; a page with no primary keeps what it has */
-    .page-head-acts:has(> .primary) > button:not(.primary) {
-        display: none;
     }
 }
 
@@ -8726,6 +8754,17 @@ input.find-box {
 
 @media (max-width: 600px) {
     .list-card > .list-tools > .list-right:has(> .seg) > :is(.muted, .bad) {
+        order: 1;
+    }
+
+    /* A bar whose right end is one button has it beside the find box, the chips under both */
+    .list-card > .list-tools:has(> .list-right > button:only-child) > .find-box {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+
+    .list-card > .list-tools:has(> .list-right > button:only-child) > .dt-chips {
         order: 1;
     }
 }
