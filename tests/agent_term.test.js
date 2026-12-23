@@ -3,6 +3,7 @@ const agent_machine_shell = require('../src/agent/src/agent_machine_shell');
 const agent_term_end = require('../src/agent/src/agent_term_end');
 const agent_term_join = require('../src/agent/src/agent_term_join');
 const agent_term_keeper_start = require('../src/agent/src/agent_term_keeper_start');
+const agent_term_list = require('../src/agent/src/agent_term_list');
 const agent_term_read = require('../src/agent/src/agent_term_read');
 const agent_term_signal = require('../src/agent/src/agent_term_signal');
 const agent_term_start = require('../src/agent/src/agent_term_start');
@@ -70,7 +71,6 @@ time.sleep(60)
 test('a join that names no size leaves a running terminal at its own size', async function (t) {
     const dir = agent_dir(t);
     await agent_term_start('sized', 120, 40, {}, dir);
-    t.after(() => agent_term_end({name: 'sized'}));
     const first = join_reading(t, {name: 'sized'});
     first.join.write('stty size\n');
     await until(() => (sizes_said(first.heard).length === 1), 5000, 'the size it started at');
@@ -105,7 +105,6 @@ function sizes_said(heard)
 test('a join is handed the screen as it stands, drawn by the machine\'s keeper', async function (t) {
     const dir = agent_dir(t);
     await agent_term_start('drawn', 80, 24, {}, dir);
-    t.after(() => agent_term_end({name: 'drawn'}));
     const first = await frames_drawn(t, 'drawn');
     const later = join_reading(t, {name: 'drawn'});
     await until(() => later.heard.includes('frame 5'), 5000, 'the screen of a later join');
@@ -119,7 +118,6 @@ test('a join is handed the screen as it stands, drawn by the machine\'s keeper',
 test('a holder whose keeper is gone hands a join the history as printed, as before', async function (t) {
     const dir = agent_dir(t);
     await agent_term_start('alone', 80, 24, {}, dir);
-    t.after(() => agent_term_end({name: 'alone'}));
     const first = await frames_drawn(t, 'alone');
     process.kill(keeper_pid(agent_term_keeper_start.socket_path()), 'SIGKILL');
     await until(() => (keeper_pid(agent_term_keeper_start.socket_path()) === null), 5000, 'the end of the keeper');
@@ -376,13 +374,23 @@ test('a signal goes to the shell, the foreground or the session, and nowhere els
     await assert.rejects(agent_term_signal({name: 'work', signal: 'SIGHUP', to: 'everyone'}), /shell, foreground or session/);
 });
 
-// SERVICEMAN_AGENT_DIR, a new folder for this test only, put back after it
+// SERVICEMAN_AGENT_DIR, a new folder for this test only: after it the terminals kept there are
+// ended, the folder is gone and the one before it is put back
 function agent_dir(t)
 {
     const before = process.env.SERVICEMAN_AGENT_DIR;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-term-'));
     process.env.SERVICEMAN_AGENT_DIR = dir;
-    t.after(function () {
+    t.after(async function () {
+        // While the folder still says which they are: with it gone no one could end them, and
+        // each ran on after the tests, its shell with it
+        for (const item of (await agent_term_list()).items) {
+            const found = agent_term_read(item.name);
+            if (found !== null) {
+                await agent_term_end({name: item.name});
+                await until(() => process_gone(found.pid), 5000, `the end of ${item.name}`);
+            }
+        }
         if (before === undefined) {
             delete process.env.SERVICEMAN_AGENT_DIR;
         }
