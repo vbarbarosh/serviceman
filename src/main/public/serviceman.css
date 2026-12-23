@@ -206,8 +206,14 @@ header .brand {
     text-overflow: ellipsis;
 }
 
+/* How the fleet stands, in one line: what has no room ends in an ellipsis, whole in its tooltip,
+   so the header is a row tall at any width */
 header .muted {
-    flex: 1;
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 main {

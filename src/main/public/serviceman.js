@@ -2419,7 +2419,7 @@ const app = {
         <span>Find a service, remote, address or folder</span>
         <kbd>Ctrl K</kbd>
     </button>
-    <span class="muted" id="summary">{{ summary }}</span>
+    <span class="muted" id="summary" :title="summary">{{ summary }}</span>
     <div v-if="(skins.length > 0)" id="skin-pick">
         <button type="button" title="How the page looks" @click="skin_menu = !skin_menu">
             {{ skin_title }}

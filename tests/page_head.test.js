@@ -16,6 +16,14 @@ function page_text()
     return fs.readdirSync(PUBLIC).filter(v => v.endsWith('.js')).map(v => fs.readFileSync(path.join(PUBLIC, v), 'utf8')).join('\n');
 }
 
+// In a window 800 px wide the words on how the fleet stands wrapped into seven lines, and the bar
+// grew from 53 px to 167 over every page
+test('serviceman\'s bar is a row tall at any width, its words whole in their tooltip', function () {
+    assert.match(page_text(), /<span class="muted" id="summary" :title="summary">\{\{ summary \}\}<\/span>/);
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    assert.match(css, /\nheader \.muted \{\n    flex: 1 1 10rem;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n\}/);
+});
+
 // The kit draws every category's page with one head, its icon, name and line from CATEGORIES;
 // Home has none, its crumb names it
 test('every category has its page head, by its own key', async function () {
