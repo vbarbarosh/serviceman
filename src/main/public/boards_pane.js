@@ -53,8 +53,8 @@ export default {
             <template #cell="{row, column}">
                 <span v-if="(column.key === 'name')" class="board-row-mark" :data-board="row.name" :data-index="row.board.apps.length"><name-cell :icon="BOARDS_ICON" :name="row.name" :line="row.line" :tone="row.tone"/></span>
                 <template v-else-if="(column.key === 'apps')">{{ row.apps_said }}</template>
-                <span v-else-if="(column.key === 'machines')" :class="{muted: (row.board.machines.length === 0)}">{{ (row.board.machines.length === 0) ? '—' : row.board.machines.join(', ') }}</span>
-                <span v-else-if="(column.key === 'address')" :class="(row.board.machines.length === 0) ? 'muted' : 'dt-address'" :title="row.address_title">{{ (row.board.machines.length === 0) ? '—' : (row.name + '.localhost') }}</span>
+                <span v-else-if="(column.key === 'machines')" :class="{'muted dt-none': (row.board.machines.length === 0)}">{{ (row.board.machines.length === 0) ? '—' : row.board.machines.join(', ') }}</span>
+                <span v-else-if="(column.key === 'address')" :class="(row.board.machines.length === 0) ? 'muted dt-none' : 'dt-address'" :title="row.address_title">{{ (row.board.machines.length === 0) ? '—' : (row.name + '.localhost') }}</span>
                 <state-pill v-else-if="(column.key === 'state')" :tone="row.pill.tone" :text="row.pill.text"/>
             </template>
             <template #page="{row}">

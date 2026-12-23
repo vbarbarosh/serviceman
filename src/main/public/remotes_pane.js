@@ -46,7 +46,7 @@ const remotes_pane = {
                 <button v-if="(column.key === 'disk')" type="button" class="link" title="Every disk of this machine, with its inodes" @click="$emit('disks', row.name)">{{ bar_of(row, column.key).percent }}%</button>
                 <span v-else>{{ bar_of(row, column.key).percent }}%</span>
             </span>
-            <span v-else-if="((column.key === 'cpu') || (column.key === 'memory') || (column.key === 'disk'))" class="muted"><span class="dt-ph-label">{{ ((column.key === 'cpu') ? 'CPU' : ((column.key === 'memory') ? 'Memory' : 'Disk')) }}</span>—</span>
+            <span v-else-if="((column.key === 'cpu') || (column.key === 'memory') || (column.key === 'disk'))" class="muted dt-none">—</span>
             <!-- Its services open their own list, holding only what this machine carries -->
             <template v-else-if="(column.key === 'services')">
                 <button v-if="(row.services > 0)" type="button" class="link" title="Only the services on this machine" @click="$emit('services', row.name)">{{ row.services }}</button>

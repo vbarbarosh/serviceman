@@ -11,7 +11,7 @@ const database_cell = {
 <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="(row.bad ? row.detail : row.aside)" :tone="(row.bad ? 'bad' : '')"/>
 <template v-else-if="(column.key === 'engine')">{{ row.engine }}</template>
 <template v-else-if="(column.key === 'machine')">{{ row.machine }}</template>
-<span v-else-if="(column.key === 'size')" :class="{muted: (row.size === '—')}">{{ row.size }}</span>
+<span v-else-if="(column.key === 'size')" :class="{'muted dt-none': (row.size === '—')}">{{ row.size }}</span>
 <span v-else-if="(column.key === 'apps')" class="db-apps">
     <span v-if="(row.apps.length === 0)" class="muted">{{ row.no_apps }}</span>
     <template v-for="(name, index) of row.apps" v-else :key="name"><button type="button" class="link" @click.stop="$emit('select', name)">{{ name }}<span v-if="(index < (row.apps.length - 1))" class="db-comma">,</span></button></template>

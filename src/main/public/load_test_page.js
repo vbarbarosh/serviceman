@@ -41,7 +41,7 @@ const load_test_page = {
         <template v-else-if="(column.key === 'med')">{{ answer_ms_said(row.result.med_ms) }}</template>
         <span v-else-if="(column.key === 'p95')" :class="{bad: (row.result.p95_passed === false)}">{{ answer_ms_said(row.result.p95_ms) }}</span>
         <template v-else-if="(column.key === 'max')">{{ answer_ms_said(row.result.max_ms) }}</template>
-        <span v-else-if="(column.key === 'errors')" :class="{bad: (row.result.errors_passed === false)}">{{ (row.result.errors === null) ? '—' : ((Math.round(row.result.errors*1000)/10) + '%') }}</span>
+        <span v-else-if="(column.key === 'errors')" :class="{bad: (row.result.errors_passed === false), 'dt-none': (row.result.errors === null)}">{{ (row.result.errors === null) ? '—' : ((Math.round(row.result.errors*1000)/10) + '%') }}</span>
     </template>
     <template #page="{row}">
         <load-run-page :key="row.id" :run="row"/>

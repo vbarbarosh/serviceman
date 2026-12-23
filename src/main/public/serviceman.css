@@ -1362,6 +1362,11 @@ a.dt-address + .tag {
         width: auto;
     }
 
+    /* Nothing under its name: no room is kept for it */
+    .fold-room > table.dt-framed > tbody > tr > td.dt-ph-name:not(:has(~ :is(.dt-ph-line:not(:empty), .dt-ph-row))) {
+        margin-bottom: 0;
+    }
+
     /* A row's box at the card's bottom right, under its state */
     .fold-room > table.dt-framed > tbody > tr > td.dt-tick {
         position: absolute;
@@ -1376,11 +1381,12 @@ a.dt-address + .tag {
         font-size: 13.5px;
     }
 
-    .fold-room > table.dt-framed > tbody > tr > td.dt-ph-line + td.dt-ph-line::before {
+    .fold-room > table.dt-framed > tbody > tr > td.dt-ph-line:not(:empty, :has(> .dt-none)) ~ td.dt-ph-line::before {
         content: ' · ';
     }
 
-    /* A cell with nothing to say takes no place on the card, nor a ' · ' before it */
+    /* A cell with nothing to say, or a dash for it, takes no place on the card, nor a ' · '
+       before it */
     .fold-room > table.dt-framed > tbody > tr > td.dt-ph-line:empty {
         display: none;
     }
@@ -1395,7 +1401,8 @@ a.dt-address + .tag {
     }
 
     .fold-room > table.dt-framed > tbody > tr > td.dt-ph-hide,
-    .fold-room > table.dt-framed > tbody > tr > td.dt-menu-cell {
+    .fold-room > table.dt-framed > tbody > tr > td.dt-menu-cell,
+    .fold-room > table.dt-framed > tbody > tr > td:has(> .dt-none) {
         display: none;
     }
 
@@ -9487,6 +9494,13 @@ button.st-pill.problem-where {
 
 .ts-card-body .bad {
     color: var(--bad);
+}
+
+/* On a phone a call is said on one line: since when it was asked again is on its page */
+@media (max-width: 600px) {
+    .ts-call-since {
+        display: none;
+    }
 }
 
 @media (max-width: 900px) {

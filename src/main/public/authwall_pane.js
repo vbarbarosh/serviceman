@@ -39,7 +39,7 @@ const authwall_pane = {
             <name-cell v-if="(column.key === 'name')" :icon="LOCK_ICON" :name="row.name" :line="row.line" :tone="row.tone"/>
             <span v-else-if="(column.key === 'guards')" :class="{muted: (row.guards === 'nothing yet')}">{{ row.guards }}</span>
             <template v-else-if="(column.key === 'machine')">
-                <button v-if="(row.machine !== null)" type="button" class="link" @click="$emit('remote', row.machine)">{{ row.machine_title }}</button><span v-else :class="{muted: (row.machine_title === '—')}">{{ row.machine_title }}</span>
+                <button v-if="(row.machine !== null)" type="button" class="link" @click="$emit('remote', row.machine)">{{ row.machine_title }}</button><span v-else :class="{'muted dt-none': (row.machine_title === '—')}">{{ row.machine_title }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.pill_tone" :text="row.pill"/>
         </template>

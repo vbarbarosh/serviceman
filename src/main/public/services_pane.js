@@ -36,7 +36,7 @@ const services_pane = {
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <template v-else-if="(column.key === 'what')">{{ row.what }}</template>
-            <span v-else-if="(column.key === 'machine')" :class="{muted: (row.machine === '—')}">{{ row.machine }}</span>
+            <span v-else-if="(column.key === 'machine')" :class="{'muted dt-none': (row.machine === '—')}">{{ row.machine }}</span>
             <template v-else-if="(column.key === 'address')">
                 <a v-if="(row.host !== '')" class="dt-address" :href="row.url" target="_blank" rel="noopener">{{ row.host }}</a>
                 <span v-else-if="(row.brought !== '')" class="muted" title="Its port, brought to these machines">→ {{ row.brought }}</span>

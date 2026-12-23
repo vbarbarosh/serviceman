@@ -83,7 +83,7 @@ const tailscale_pane = {
         <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :total="calls_total" :row_key="key_of" :under="[]" :name_of="(row => row.command)" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (calls_total + ' ' + ((calls_total === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
             <template #cell="{row, column, more}">
                 <template v-if="(column.key === 'at')">{{ time_of(row.at) }}</template>
-                <template v-else-if="(column.key === 'command')"><code>{{ row.command }}</code><small v-if="(row.times > 1)" class="muted"> · {{ row.times }} times since {{ time_of(row.first_at) }}</small></template>
+                <span v-else-if="(column.key === 'command')"><code>{{ row.command }}</code><small v-if="(row.times > 1)" class="muted"> · {{ row.times }} times<span :class="{'ts-call-since': (more === false)}"> since {{ time_of(row.first_at) }}</span></small></span>
                 <template v-else-if="(column.key === 'ms')">{{ format_ms(row.ms) }}</template>
                 <span v-else-if="(more && (row.error !== null))" class="bad">{{ row.error }}</span>
                 <state-pill v-else :tone="((row.error === null) ? 'run' : 'bad')" :text="((row.error === null) ? 'ok' : row.error)"/>
