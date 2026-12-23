@@ -3,6 +3,7 @@ const assert = require('assert');
 const child_process = require('child_process');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const fetch_host = require('./fetch_host');
+const free_port = require('./free_port');
 const fs = require('fs');
 const http = require('http');
 const link_read = require('../src/helpers/link_read');
@@ -163,7 +164,7 @@ test('a knock says answered where something listens, refused where nothing does'
     const server = net.createServer(v => v.destroy());
     await new Promise(v => server.listen(0, '127.0.0.1', v));
     const open = server.address().port;
-    const closed = await port_free();
+    const closed = await free_port();
     try {
         assert.strictEqual(await security_knock('127.0.0.1', open), 'answered');
         assert.strictEqual(await security_knock('127.0.0.1', closed), 'refused');
@@ -473,16 +474,6 @@ function row(port, proto, parts)
 function verdict(kind, text)
 {
     return {kind, text, rule: null, now: true, docker: false};
-}
-
-// A port nothing listens on: one the system handed out and took back
-async function port_free()
-{
-    const server = net.createServer();
-    await new Promise(v => server.listen(0, '127.0.0.1', v));
-    const port = server.address().port;
-    await new Promise(v => server.close(v));
-    return port;
 }
 
 async function control(port, method, pathname, body)

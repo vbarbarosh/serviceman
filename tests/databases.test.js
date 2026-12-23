@@ -8,9 +8,9 @@ const database_samples = require('../src/main/src/helpers/database_samples');
 const fake_database_engine = require('./fake_database_engine');
 const fetch_host = require('./fetch_host');
 const forwards_tell = require('../src/main/src/helpers/forwards_tell');
+const free_port = require('./free_port');
 const fs = require('fs');
 const http = require('http');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const php_image_make = require('../src/main/src/helpers/php_image_make');
@@ -405,7 +405,7 @@ test('a MongoDB\'s public port listens on every address, with TLS a setting and 
     await view_until(world, v => (v.servers[0].phase === 'up'));
     assert.strictEqual((await control(world, 'POST', '/api/v1/databases/mongodb-1/databases', {name: 'orders'})).status, 201);
     const laptop = world.app.remote_by_name.laptop;
-    const port = await port_free();
+    const port = await free_port();
     function file() {
         return JSON.parse(fs.readFileSync(world.config_path, 'utf8')).forwards;
     }
@@ -697,16 +697,4 @@ async function wait_until(ready, timeout_ms)
         }
         await timers.setTimeout(25);
     }
-}
-
-// A port nobody listens on now
-function port_free()
-{
-    return new Promise(function (resolve) {
-        const probe = net.createServer();
-        probe.listen(0, '127.0.0.1', function () {
-            const port = probe.address().port;
-            probe.close(() => resolve(port));
-        });
-    });
 }

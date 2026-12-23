@@ -1,8 +1,8 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fetch_host = require('./fetch_host');
+const free_port = require('./free_port');
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
@@ -62,7 +62,7 @@ test('the agent goes on when whoever read its stdout is gone', async function (t
 // refused, and the refusal is a line of its log.
 test('Logline\'s lines server goes on answering when whoever read its stdout is gone', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-stdout-'));
-    const port = await port_free();
+    const port = await free_port();
     const env = Object.assign({}, process.env, {PORT: String(port), BIND: '127.0.0.1', CLICKHOUSE: 'http://127.0.0.1:9', DATA: dir, ADMIN_TOKEN: '', ADMIN_IPS: ''});
     const child = child_process.spawn(process.execPath, [LINES], {stdio: ['ignore', 'pipe', 'ignore'], env});
     t.after(function () {
@@ -78,18 +78,6 @@ test('Logline\'s lines server goes on answering when whoever read its stdout is 
     }
     assert.strictEqual(child.exitCode, null);
 });
-
-// A port nothing listens on, for a program that is told its port and cannot be asked for it
-function port_free()
-{
-    return new Promise(function (resolve) {
-        const server = net.createServer();
-        server.listen(0, '127.0.0.1', function () {
-            const port = server.address().port;
-            server.close(() => resolve(port));
-        });
-    });
-}
 
 // What the pattern found in what the child said so far; an error when the child ends first
 function stdout_wait(child, pattern)

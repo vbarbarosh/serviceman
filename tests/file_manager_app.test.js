@@ -1,7 +1,7 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const free_port = require('./free_port');
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
@@ -122,7 +122,7 @@ test('the File Manager app, unpacked from its zip, works on a folder of this com
 async function app_start(t, app_dir, env)
 {
     fs.mkdirSync(env.TMPDIR, {recursive: true});
-    const port = await port_free();
+    const port = await free_port();
     const child = child_process.spawn(path.join(app_dir, 'bin/run'), [], {
         cwd: os.tmpdir(),
         env: Object.assign({}, process.env, env, {PORT: String(port)}),
@@ -201,16 +201,4 @@ async function json_of(promise)
 {
     const answer = await promise;
     return [answer.status, await answer.json()];
-}
-
-function port_free()
-{
-    return new Promise(function (resolve, reject) {
-        const server = net.createServer();
-        server.once('error', reject);
-        server.listen(0, '127.0.0.1', function () {
-            const port = server.address().port;
-            server.close(() => resolve(port));
-        });
-    });
 }

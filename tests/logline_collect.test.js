@@ -2,6 +2,7 @@ const assert = require('assert');
 const child_process = require('child_process');
 const crypto = require('crypto');
 const fake_docker_engine = require('./fake_docker_engine');
+const free_port = require('./free_port');
 const fs = require('fs');
 const http = require('http');
 const lines_serve = require('../logline/lines/src/lines_serve');
@@ -200,7 +201,7 @@ async function world_make(t, env)
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logline-collect-'));
     const docker = await fake_docker_engine(path.join(dir, 'docker.sock'));
     const clickhouse = await clickhouse_fake(t);
-    const lines_port = await port_free();
+    const lines_port = await free_port();
     const tokens_file = path.join(dir, 'tokens.json');
     let lines = null;
     async function lines_up() {
@@ -321,14 +322,5 @@ async function clickhouse_fake(t)
         server.close();
     });
     out.port = server.address().port;
-    return out;
-}
-
-async function port_free()
-{
-    const server = http.createServer();
-    await new Promise(v => server.listen(0, '127.0.0.1', v));
-    const out = server.address().port;
-    await new Promise(v => server.close(v));
     return out;
 }

@@ -1,5 +1,6 @@
 const agent_forwards_set = require('../src/agent/src/agent_forwards_set');
 const assert = require('assert');
+const free_port = require('./free_port');
 const net = require('net');
 const test = require('node:test');
 const tls = require('tls');
@@ -13,7 +14,7 @@ test('a public port listens on every address, speaks TLS, and lets in its list a
     const echo = net.createServer(v => v.pipe(v));
     await new Promise(v => echo.listen(0, '127.0.0.1', v));
     t.after(() => echo.close());
-    const port = await port_free();
+    const port = await free_port();
     const made = tls_cert_make('mongodb-1', ['127.0.0.1']);
     const dial = {port: echo.address().port};
     t.after(() => agent_forwards_set([], 'test'));
@@ -37,18 +38,6 @@ test('a public port listens on every address, speaks TLS, and lets in its list a
     await agent_forwards_set([], 'test');
     await assert.rejects(plain(port, 'gone'), /ECONNREFUSED/);
 });
-
-// A port nobody listens on now
-function port_free()
-{
-    return new Promise(function (resolve) {
-        const probe = net.createServer();
-        probe.listen(0, '127.0.0.1', function () {
-            const port = probe.address().port;
-            probe.close(() => resolve(port));
-        });
-    });
-}
 
 // What the far end sends back, over TLS checked against `ca`
 function over_tls(port, ca, text)

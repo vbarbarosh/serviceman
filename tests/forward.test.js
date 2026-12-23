@@ -10,6 +10,7 @@ const doors_table = require('../src/main/src/helpers/doors_table');
 const fetch_host = require('./fetch_host');
 const forwards_here = require('../src/main/src/helpers/forwards_here');
 const forwards_tell = require('../src/main/src/helpers/forwards_tell');
+const free_port = require('./free_port');
 const fs = require('fs');
 const http = require('http');
 const link_read = require('../src/helpers/link_read');
@@ -68,7 +69,7 @@ test('a forward brings a socket file over there to a loopback port', async funct
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-'));
     const far = path.join(dir, 'far.sock');
     const echo = await echo_server({path: far});
-    const port = await port_free();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'back', from: {remote: 'laptop', socket: far}, to: {remote: 'vps1', port}},
     ]);
@@ -148,7 +149,7 @@ test('a forward from a machine that is away closes each connection at once and s
 // serviceman, which may even be away; the page still counts them, from what the agent tells.
 test('a forward with both ends on one machine is joined by its agent, not through serviceman', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
-    const port = await port_free();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'notes on the laptop', from: {remote: 'laptop', host: '127.0.0.1', port: echo.address().port}, to: {remote: 'laptop', port}},
     ]);
@@ -176,8 +177,8 @@ test('a forward with both ends on one machine is joined by its agent, not throug
 // The far end of a forward the agent joins itself refuses: the connection closes at once, and
 // the page says why, as for one serviceman carries
 test('a forward joined by its agent says why its far end refused', async function () {
-    const gone = await port_free();
-    const port = await port_free();
+    const gone = await free_port();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'nothing there', from: {remote: 'laptop', port: gone}, to: {remote: 'laptop', port}},
     ]);
@@ -261,7 +262,7 @@ test('a public port is told with where it listens, who it lets in and its certif
 // be away; the page counts it from what the laptop's agent tells
 test('a forward between two machines goes straight between their agents, not through serviceman', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
-    const port = await port_free();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'loki', from: {remote: 'vps1', port: echo.address().port}, to: {remote: 'laptop', port}},
     ]);
@@ -303,8 +304,8 @@ test('a forward between two machines goes straight between their agents, not thr
 // The service over there refuses: the connection closes at once, and the page says why, in the
 // words of the machine the service is on, as for one serviceman carries
 test('a forward between two machines says why the service over there refused', async function () {
-    const gone = await port_free();
-    const port = await port_free();
+    const gone = await free_port();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'nothing there', from: {remote: 'vps1', port: gone}, to: {remote: 'laptop', port}},
     ]);
@@ -326,8 +327,8 @@ test('a forward between two machines says why the service over there refused', a
 // the page says why it is not straight
 test('a forward whose peer does not answer goes through serviceman, and the page says why', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
-    const port = await port_free();
-    const nobody = await port_free();
+    const port = await free_port();
+    const nobody = await free_port();
     const running = await serviceman_start([
         {label: 'loki', from: {remote: 'vps1', port: echo.address().port}, to: {remote: 'laptop', port}},
     ]);
@@ -356,7 +357,7 @@ test('a forward whose peer does not answer goes through serviceman, and the page
 // stream, and only of a forward serviceman wrote into that machine's table
 test('the peer port opens a stream only with the token, and only one serviceman wrote', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
-    const port = await port_free();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'loki', from: {remote: 'vps1', port: echo.address().port}, to: {remote: 'laptop', port}},
     ]);
@@ -540,14 +541,11 @@ test('a forward\'s page stays, with what was typed on it, when the door does not
     const config = config_from_json(JSON.parse(fs.readFileSync(config_path, 'utf8')), dir);
     config.path = config_path;
     const servers = await server_start(app_from_config(config));
-    // A door that is away: the port of a server that has closed
-    const away = net.createServer().listen(0, '127.0.0.1');
-    await new Promise(v => away.once('listening', v));
-    const away_port = away.address().port;
-    await new Promise(v => away.close(v));
     const section = component_drive(forwards_section, {state: {forwards, remotes: []}});
     page_under.open(['loki'], 'loki');
-    let page_fetch_end = page_fetch_begin(away_port);
+
+    // A door that is away: a port nobody listens on
+    let page_fetch_end = page_fetch_begin(await free_port());
     try {
         await section.drop(forwards[0]);
         assert.deepStrictEqual({at: page_under.at, note: section.note, bad: section.bad, busy: section.busy}, {at: ['loki'], note: 'the answer never came back', bad: true, busy: false});
@@ -750,7 +748,7 @@ test('a token reads the sources of serviceman\'s own sockets on its machines, an
         {label: 'metrics on vps2', from: {remote: 'vps2', port: 9000}, to: {here: true, socket: 'sockets/metrics.sock'}},
         {label: 'a lan box', from: {remote: 'vps1', host: '10.0.0.5', port: 80}, to: {here: true, socket: 'sockets/lan.sock'}},
         {label: 'set aside', from: {remote: 'vps1', port: 8123}, to: {here: true, socket: 'sockets/aside.sock'}, off: true},
-        {label: 'docker', from: {remote: 'vps1', socket: '/run/docker.sock'}, to: {here: true, port: await port_free_found()}},
+        {label: 'docker', from: {remote: 'vps1', socket: '/run/docker.sock'}, to: {here: true, port: await free_port()}},
     ];
     fs.writeFileSync(config_path, JSON.stringify({listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: remotes_json().concat([{name: 'vps2', token: TOKEN_VPS2}]), forwards: before, services: []}));
     const config = config_from_json(JSON.parse(fs.readFileSync(config_path, 'utf8')), dir);
@@ -887,7 +885,7 @@ test('a forward shows up on serviceman itself, as a socket in its state dir and 
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-state-'));
     const sock = path.join(state_dir, 'sockets', 'loki.sock');
-    const port = await port_free();
+    const port = await free_port();
     const running = await serviceman_start([
         {label: 'loki', from: {remote: 'vps1', port: echo.address().port}, to: {here: true, socket: 'sockets/loki.sock'}},
         {label: 'loki-port', from: {remote: 'vps1', port: echo.address().port}, to: {here: true, port}},
@@ -1102,7 +1100,7 @@ function agents_start(running)
 // on the tailnet each listens at its own address
 async function agents_start_peers(running)
 {
-    const ports = [await port_free(), await port_free()];
+    const ports = [await free_port(), await free_port()];
     return {
         laptop: agent_start(running.control_port, TOKEN_LAPTOP, {SERVICEMAN_PEER_HOST: '127.0.0.1', SERVICEMAN_PEER_PORT: String(ports[0])}),
         vps1: agent_start(running.control_port, TOKEN_VPS, {SERVICEMAN_PEER_HOST: '127.0.0.1', SERVICEMAN_PEER_PORT: String(ports[1])}),
@@ -1190,20 +1188,6 @@ function say_through(where, text)
     });
 }
 
-// A port of the loopback nobody listens on now
-function port_free_found()
-{
-    return new Promise(function (resolve) {
-        const server = net.createServer();
-        server.listen(0, '127.0.0.1', function () {
-            const found = server.address().port;
-            server.close(function () {
-                resolve(found);
-            });
-        });
-    });
-}
-
 // Answers with `echo: ` and all it was sent, once the sender says it is done
 function echo_server(where)
 {
@@ -1233,19 +1217,6 @@ async function stale_socket(file)
     await wait_until(() => fs.existsSync(file));
     child.kill('SIGKILL');
     await new Promise(v => child.on('close', v));
-}
-
-function port_free()
-{
-    return new Promise(function (resolve) {
-        const server = net.createServer();
-        server.listen(0, '127.0.0.1', function () {
-            const port = server.address().port;
-            server.close(function () {
-                resolve(port);
-            });
-        });
-    });
 }
 
 // What the page counts for a forward, or nothing before its first connection

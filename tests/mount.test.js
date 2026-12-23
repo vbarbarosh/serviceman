@@ -7,6 +7,7 @@ const config_from_json = require('../src/main/src/helpers/config_from_json');
 const crypto = require('crypto');
 const doors_table = require('../src/main/src/helpers/doors_table');
 const fetch_host = require('./fetch_host');
+const free_port = require('./free_port');
 const fs = require('fs');
 const link_read = require('../src/helpers/link_read');
 const mount_join = require('../src/main/src/helpers/mount_join');
@@ -77,7 +78,7 @@ test('a folder of the laptop is mounted on vps1 straight between their agents, n
     ]);
     const root = await root_fake(t, base);
     const peers = {SERVICEMAN_PEER_HOST: '127.0.0.1'};
-    agents_start(t, running, base, root.file, [Object.assign({SERVICEMAN_PEER_PORT: String(await port_free())}, peers), Object.assign({SERVICEMAN_PEER_PORT: String(await port_free())}, peers)]);
+    agents_start(t, running, base, root.file, [Object.assign({SERVICEMAN_PEER_PORT: String(await free_port())}, peers), Object.assign({SERVICEMAN_PEER_PORT: String(await free_port())}, peers)]);
     const laptop = running.app.remote_by_name.laptop;
     const vps1 = running.app.remote_by_name.vps1;
     await wait_until(() => (root.tables.length > 0) && online(running) && (mounts_tell.mounts_of(running.app, vps1)[0].peer !== undefined) && (laptop.state.doors_told === doors_table(running.app, laptop).version) && (vps1.state.mounts_sending === null));
@@ -116,11 +117,11 @@ test('a mount whose peer does not answer goes through serviceman, and the page s
     ]);
     const root = await root_fake(t, base);
     const peers = {SERVICEMAN_PEER_HOST: '127.0.0.1'};
-    agents_start(t, running, base, root.file, [Object.assign({SERVICEMAN_PEER_PORT: String(await port_free())}, peers), Object.assign({SERVICEMAN_PEER_PORT: String(await port_free())}, peers)]);
+    agents_start(t, running, base, root.file, [Object.assign({SERVICEMAN_PEER_PORT: String(await free_port())}, peers), Object.assign({SERVICEMAN_PEER_PORT: String(await free_port())}, peers)]);
     const laptop = running.app.remote_by_name.laptop;
     const vps1 = running.app.remote_by_name.vps1;
     await wait_until(() => (root.tables.length > 0) && online(running) && (mounts_tell.mounts_of(running.app, vps1)[0].peer !== undefined) && (vps1.state.mounts_sending === null));
-    laptop.state.doors_peer = {addresses: ['127.0.0.1'], port: await port_free()};
+    laptop.state.doors_peer = {addresses: ['127.0.0.1'], port: await free_port()};
     await mounts_tell(running.app);
 
     const client = await pipe_open(t, root.tables[root.tables.length - 1].mounts[0].socket);
@@ -373,19 +374,6 @@ async function pipe_open(t, socket)
 function socket_of(base, machine, label)
 {
     return path.join(base, `agent-${machine}`, 'mounts', `${crypto.createHash('sha256').update(label).digest('hex').slice(0, 16)}.sock`);
-}
-
-function port_free()
-{
-    return new Promise(function (resolve) {
-        const server = net.createServer();
-        server.listen(0, '127.0.0.1', function () {
-            const port = server.address().port;
-            server.close(function () {
-                resolve(port);
-            });
-        });
-    });
 }
 
 function online(running)

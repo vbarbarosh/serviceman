@@ -58,7 +58,7 @@ test('a door routes through the wall to the service itself, and goes on with ser
         echoed.push({url: req.url, user: req.headers['x-auth-user'] || '', relay: req.headers['x-serviceman-relay'] || ''});
         res.end(`echo ${req.url} for ${req.headers['x-auth-user'] || 'nobody'}`);
     });
-    const peer_port = await port_free();
+    const peer_port = await free_port();
     const running = await serviceman_start({
         remotes: [
             {name: 'laptop', token: TOKEN_LAPTOP, inbound: {'echo.example.com': {service: 'echo', auth: 'authwall'}}},
@@ -352,7 +352,7 @@ test('a board published on a machine is answered on its loopback alone, its apps
         fs.mkdirSync(path.join(state_dir, 'apps', name), {recursive: true});
         fs.writeFileSync(path.join(state_dir, 'apps', name, 'index.html'), `<title>${name}</title>`);
     }
-    const port = await port_free();
+    const port = await free_port();
     // An app that takes a websocket, as Visual Agency does
     const chat = await server_of(function (req, res) {
         res.end('chat');
@@ -568,7 +568,7 @@ test('a door answers 502 for an answer no HTTP has, and carries the next one as 
 // agent's own.
 test('a handshake that is reset on the peer port costs its socket alone, and the agent goes on', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-server-'));
-    const peer_port = await port_free();
+    const peer_port = await free_port();
     const agent = agent_start(NOBODY_PORT, TOKEN_SERVER, {SERVICEMAN_AGENT_DIR: dir, SERVICEMAN_PEER_HOST: '127.0.0.1', SERVICEMAN_PEER_PORT: String(peer_port)});
     const lines = lines_of(agent);
     try {
@@ -590,7 +590,7 @@ test('a handshake that is reset on the peer port costs its socket alone, and the
 // node refuses to ask such an address at all, where an address nobody answers on is a 502.
 test('a service whose address cannot be asked is a 500 at the peer port and at the door, and the agent goes on', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-server-'));
-    const peer_port = await port_free();
+    const peer_port = await free_port();
     // The table an agent kept is the one it serves by when it starts with serviceman away
     fs.mkdirSync(path.join(dir, 'doors'));
     fs.writeFileSync(path.join(dir, 'doors', 'table.json'), JSON.stringify({
@@ -634,7 +634,7 @@ test('a service whose address cannot be asked is a 500 at the peer port and at t
 // a service that runs here past the wall in front of it
 test('a machine nobody asks lets no caller through its peer port, whatever token it sends', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-server-'));
-    const peer_port = await port_free();
+    const peer_port = await free_port();
     let reached = 0;
     const echo = http.createServer(function (req, res) {
         reached++;
@@ -961,19 +961,6 @@ function close_server(server)
     return new Promise(function (resolve) {
         server.close(resolve);
         server.closeAllConnections();
-    });
-}
-
-function port_free()
-{
-    return new Promise(function (resolve) {
-        const server = net.createServer();
-        server.listen(0, '127.0.0.1', function () {
-            const port = server.address().port;
-            server.close(function () {
-                resolve(port);
-            });
-        });
     });
 }
 

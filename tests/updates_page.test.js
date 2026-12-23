@@ -1,8 +1,8 @@
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
+const free_port = require('./free_port');
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const page_fetch_begin = require('./page_fetch_begin');
 const path = require('path');
@@ -18,7 +18,9 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 test('Install pressed while serviceman is away says, once it is back, that nothing began', async function () {
     const section = await section_of({answering: true});
     const running = await serviceman_start();
-    let page_fetch_end = page_fetch_begin(await port_away());
+
+    // serviceman away: a port nobody listens on
+    let page_fetch_end = page_fetch_begin(await free_port());
     try {
         const pressed = section.start();
         await timers.setTimeout(300);
@@ -42,7 +44,9 @@ test('Install pressed while serviceman is away says, once it is back, that nothi
 test('Install whose answer was lost, but which began, shows the install', async function () {
     const section = await section_of({answering: true});
     const running = await serviceman_start();
-    let page_fetch_end = page_fetch_begin(await port_away());
+
+    // serviceman away: a port nobody listens on
+    let page_fetch_end = page_fetch_begin(await free_port());
     try {
         const pressed = section.start();
         await timers.setTimeout(300);
@@ -155,16 +159,6 @@ async function serviceman_start()
             fs.rmSync(dir, {recursive: true, force: true});
         },
     };
-}
-
-// The port of a server that has closed: serviceman away
-async function port_away()
-{
-    const away = net.createServer().listen(0, '127.0.0.1');
-    await new Promise(v => away.once('listening', v));
-    const port = away.address().port;
-    await new Promise(v => away.close(v));
-    return port;
 }
 
 // Each machine as the list draws it: what waits, whether Install can take it, and what helps
