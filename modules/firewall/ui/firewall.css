@@ -19,8 +19,7 @@
 
 .fw-card,
 .fw-warn,
-.fw-undo,
-.fw-add {
+.fw-undo {
     padding: .7rem .9rem;
 }
 
@@ -91,10 +90,6 @@
     color: var(--bad, #c0392b);
 }
 
-.fw-rules tr.fw-pending td {
-    opacity: .55;
-}
-
 /* What a rule does, by its colour: let through, kept out, or let through slowly */
 .fw-action {
     display: inline-block;
@@ -117,41 +112,9 @@
     color: var(--busy-text, var(--busy, #d38b12));
 }
 
-/* The row that adds a rule: its fields side by side, wrapping on a narrow page */
-.fw-add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-}
-
-.fw-add input,
-.fw-add select {
-    padding: .35rem .55rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--panel);
-    color: var(--fg);
-    font: inherit;
-}
-
-.fw-add input:focus,
-.fw-add select:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-.fw-port {
-    width: 10rem;
-}
-
-.fw-from {
-    width: 13rem;
-}
-
-.fw-comment {
-    flex: 1;
-    min-width: 10rem;
+/* What a new rule would shut, said beside the command it comes to */
+.fw-closes {
+    color: var(--bad);
 }
 
 /* How many ports reach how far, the firewall counted in: the four across the page */
@@ -159,6 +122,13 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
     gap: .75rem;
+}
+
+/* Two a row on a phone */
+@media (max-width: 600px) {
+    .fw-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .fw-tile {
@@ -209,15 +179,6 @@
 
 .fw-ok {
     color: var(--run, #1e9e63);
-}
-
-.fw-how {
-    font-size: .85rem;
-}
-
-.fw-how code {
-    display: block;
-    margin-top: .3rem;
 }
 
 .fw-ports tr.fw-local td {

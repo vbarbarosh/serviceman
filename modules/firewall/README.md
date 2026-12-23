@@ -2,8 +2,9 @@
 
 What one machine listens on and what its firewall, ufw, lets through, for a web page. First the
 ports, each with how far its address reaches and what the firewall does to it, **Allow** or
-**Close** from its row; then ufw's rules, on or off, its defaults, a row to add one, and × to
-delete one with Undo. A change shows at once, marked while the machine makes it.
+**Close** from its row; then ufw's rules, on or off, its defaults, **New rule** to add one on a
+page of its own, step by step, and **Delete** to take one out, with Undo. A change from a row
+shows at once, marked while the machine makes it.
 
 It has two halves and knows nothing of where the machine is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request
@@ -21,9 +22,12 @@ ports are the list its agent reads with `ss`.
     server/firewall_manifest.js   its kinds of items and the commands on them
     ui/firewall.js                the component
     ui/firewall_ports.js          the ports as rows: how far each reaches, what the firewall does
+    ui/firewall_rule_form.js      the form of a new rule, with the ufw command it comes to
+    ui/firewall_undo.js           the bar that puts a rule taken out back
     ui/firewall.css               the component's rules
     tests/firewall_serve.test.js  the API over a fake ufw, or a real one (below)
     tests/firewall_ports.test.js  what each kind of port and rule comes to
+    tests/firewall_rule_form.test.js  the form: the command it shows is the one that is run
     tests/fake_ufw.js             ufw as far as the module asks it, saying what ufw 0.36 says
 
 ## The rules are the ones ufw lists as added
@@ -60,7 +64,9 @@ Every answer about the firewall that succeeds is the firewall as it is now:
 - **The form:** `action` is allow, deny, reject or limit; `direction` in or out; `port` a
   number, a range (`8000:8100`) or a list (`80,443`); `proto` tcp, udp or any (a range or a list
   needs one of the first two); `from` an address or a network, empty for anywhere; `comment`
-  one line, no `'`. It is checked before ufw is asked: a 400 says what is wrong.
+  one line, no `'`. It is checked before ufw is asked: a 400 says what is wrong. The page says
+  the same under the box as it is typed, and shows the command the fields come to
+  (`ufw allow from 10.0.0.0/8 to any port 5432 proto tcp`), which is the one that is run.
 - **ssh_open** says whether a rule lets ssh (22) in; the page warns before the firewall is
   turned on without one.
 - **Refusals:** a rule ufw has already, or one that is gone from the list since the page read

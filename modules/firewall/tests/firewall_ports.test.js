@@ -43,7 +43,7 @@ test('a port is judged by its address and by the first rule for it that holds fo
         '8050/udp': ['open', 'closed', 'kept out', 'deny 8000:8100/udp'],
         '8050/tcp': ['open', 'closed', 'kept out by the default', null],
         '2222/tcp': ['open', 'open', 'let in, slowed down', 'limit 2222/tcp'],
-        '6379/tcp': ['local', 'local', 'only this machine can reach it', null],
+        '6379/tcp': ['local', 'local', 'only from this machine', null],
         '9000/tcp': ['network', 'closed', 'kept out by the default', null],
     });
     assert.strictEqual(rows.filter(v => v.port === 22).length, 1, 'v4 and v6 of one program are one row');
@@ -95,7 +95,7 @@ test('a port Docker publishes is let in past the firewall, on or off', async fun
         22: ['open', 'closed', 'kept out by the default', false],
         5432: ['open', 'open', 'let in by Docker, past ufw', true],
         6379: ['open', 'open', 'let in by Docker, past ufw', true],
-        8080: ['local', 'local', 'only this machine can reach it', false],
+        8080: ['local', 'local', 'only from this machine', false],
     });
     assert.deepStrictEqual(rows.find(v => v.port === 6379).docker, {name: 'cache', image: 'redis:7'}, 'what Docker said of it is kept');
     const off = firewall_ports(items, PUBLIC, Object.assign({}, on, {active: false}));

@@ -1,17 +1,21 @@
+import command_copy from '../../command_copy.js';
 import data_table from '../../data_table.js';
 import firewall_ports from './firewall_ports.js';
+import firewall_rule_form from './firewall_rule_form.js';
 import firewall_undo from './firewall_undo.js';
 import items_view from '../../items_view.js';
 import page_under from '../../page_under.js';
+import under_page from '../../under_page.js';
 
 // The firewall of one machine, ufw, with the ports it listens on: first the ports, each with
 // how far its address reaches and what the firewall does to it, Allow or Close from its row;
-// then the rules as ufw keeps them, a row to add one and × to delete one, with Undo. A click on
-// a port or on a rule goes to its own page. A change shows at once, marked while the machine
-// makes it. The host page gives the API, the colours
-// and its usual classes: card, list-card, list-acts, st-pill, pill, muted, bad, primary, link; its
-// rules are the page's items-view, drawn as the manifest's columns say, and its ports the page's
-// data-table, both imported from the page beside it.
+// then the rules as ufw keeps them, New rule in their head and Delete in a row, with Undo. A
+// click on a port or on a rule goes to its own page, and so does New rule, step by step. A change
+// from a row shows at once, marked while the machine makes it. The host page gives the API, the
+// colours and its usual classes: card, list-card, list-acts, st-pill, pill, muted, bad, primary,
+// link; its rules are the page's items-view, drawn as the manifest's columns say, and its ports
+// the page's data-table, both imported from the page beside it, as the frame of its form is and
+// the button that copies the command the ports were read with.
 
 // The columns of the ports' list, the first to fold the lowest; the actions fold before them
 // all. A row is a port joined with what the firewall does to it (firewall_ports), not a socket
@@ -21,21 +25,6 @@ const PORT_COLUMNS = [
     {key: 'reach', label: 'Reachable from · address', fold: 2},
     {key: 'firewall', label: 'Firewall', wraps: true},
     {key: 'held', label: 'Held by', fold: 1, hide: v => (v.held === '')},
-];
-const ACTIONS = [
-    {value: 'allow', label: 'Allow'},
-    {value: 'deny', label: 'Deny'},
-    {value: 'reject', label: 'Reject'},
-    {value: 'limit', label: 'Limit'},
-];
-const DIRECTIONS = [
-    {value: 'in', label: 'In'},
-    {value: 'out', label: 'Out'},
-];
-const PROTOS = [
-    {value: 'tcp', label: 'tcp'},
-    {value: 'udp', label: 'udp'},
-    {value: 'any', label: 'tcp and udp'},
 ];
 
 // Which ports the list shows: all of them, those others can reach, or those only this machine can
@@ -113,6 +102,7 @@ const firewall = {
                     <span class="dt-chips">
                         <button v-for="option of SHOWS" :key="option.value" type="button" class="chip" :class="{on: (show === option.value)}" @click="show = option.value">{{ option.label }} <span class="muted">{{ show_count(option.value) }}</span></button>
                     </span>
+                    <span class="list-right"><command-copy :commands="ports.commands"/></span>
                 </div>
                 <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" :rows_all="port_rows" :row_key="port_step" :under="['ports']" :name_of="port_name" :note="note" :note_bad="bad" :row_class="port_class" :empty="(port_rows.length === 0 ? 'This machine listens on no port.' : 'No port matches.')" actions_label="Change">
                     <template #cell="{row, column}">
@@ -143,11 +133,8 @@ const firewall = {
                 <div v-if="(addresses !== null && addresses.length > 0)" class="dt-foot list-foot fw-at">This machine is at <code v-for="address of addresses" :key="address">{{ address }}</code></div>
             </template>
         </div>
-        <details v-if="((ports !== null) && (ports.commands !== undefined) && (ports.commands.length > 0))" class="fw-how">
-            <summary class="muted">How the ports were read</summary>
-            <code v-for="command of ports.commands" :key="command">{{ command }}</code>
-        </details>
-        <items-view class="fw-rules" title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :step="rule_step" :opens="(rule => (rule.pending === undefined))" :said="note" :said_bad="bad" :row_class="rule_class" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one below, then turn the firewall on.'))" actions_label="Change">
+        <items-view title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :step="rule_step" :said="note" :said_bad="bad" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one, then turn the firewall on.'))" actions_label="Change">
+            <template #head_acts><button type="button" class="link dt-head-act" :disabled="offline" @click="click_new_rule"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New rule</button></template>
             <template #cell-action="{item, more}">
                 <code v-if="more">ufw {{ rule_name(item) }}</code>
                 <template v-else><span class="fw-action" :class="('fw-' + item.action)" :title="('ufw ' + item.command)">{{ item.action }}</span> <span v-if="(item.direction === 'out')" class="muted">out</span></template>
@@ -157,23 +144,16 @@ const firewall = {
             <template #cell-from="{item}">{{ from_text(item) }}</template>
             <template #cell-to="{item}"><span class="muted">{{ to_text(item) }}</span></template>
             <template #actions="{item: row}">
-                <span v-if="row.pending" class="muted"><span class="spin"/>{{ row.pending }}</span>
-                <button v-else type="button" class="danger" :aria-label="('Delete ' + row.command)" :title="('Delete ufw ' + row.command)" :disabled="(busy || offline)" @click="remove(row)">Delete</button>
+                <button type="button" class="danger" :aria-label="('Delete ' + row.command)" :title="('Delete ufw ' + row.command)" :disabled="(busy || offline)" @click="remove(row)">Delete</button>
             </template>
         </items-view>
-        <form class="card fw-add" @submit.prevent="add">
-            <select v-model="form.action" aria-label="Action"><option v-for="item of ACTIONS" :key="item.value" :value="item.value">{{ item.label }}</option></select>
-            <select v-model="form.direction" aria-label="Direction"><option v-for="item of DIRECTIONS" :key="item.value" :value="item.value">{{ item.label }}</option></select>
-            <input v-model="form.port" class="fw-port" placeholder="Port: 22, 8000:8100" aria-label="Port" required>
-            <select v-model="form.proto" aria-label="Protocol"><option v-for="item of PROTOS" :key="item.value" :value="item.value">{{ item.label }}</option></select>
-            <input v-model="form.from" class="fw-from" placeholder="From: anywhere, or 10.0.0.0/8" aria-label="From">
-            <input v-model="form.comment" class="fw-comment" placeholder="Comment" aria-label="Comment" maxlength="200">
-            <button type="submit" class="primary" :disabled="(busy || offline || form.port.trim() === '')">Add</button>
-        </form>
+        <under-page :at="['rules', 'new']" name="New rule">
+            <firewall-rule-form :base="base" :active="state.active" :ports="port_rows" :stays="stays" @added="added" @cancel="leave"/>
+        </under-page>
     </template>
 </article>
 `,
-    components: {'data-table': data_table, 'firewall-undo': firewall_undo, 'items-view': items_view},
+    components: {'command-copy': command_copy, 'data-table': data_table, 'firewall-rule-form': firewall_rule_form, 'firewall-undo': firewall_undo, 'items-view': items_view, 'under-page': under_page},
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
@@ -186,9 +166,6 @@ const firewall = {
     data: function () {
         return {
             PORT_COLUMNS,
-            ACTIONS,
-            DIRECTIONS,
-            PROTOS,
             SHOWS,
             DOCKER_SAID,
             state: null,
@@ -200,14 +177,12 @@ const firewall = {
             show: 'all',
             // A port's row while its rule is being written: key → what is being done
             pending: {},
-            // Rules shown before the machine has them, and rules gone before it has let them go
-            adding: [],
+            // Rules gone from the list before the machine has let them go
             deleting: [],
             undo: null,
             busy: false,
             note: '',
             bad: false,
-            form: {action: 'allow', direction: 'in', port: '', proto: 'tcp', from: '', comment: ''},
         };
     },
     computed: {
@@ -253,8 +228,7 @@ const firewall = {
             return ((page_under.at[0] === 'ports') && (this.ports === null) && this.ports_bad) ? `The ports were not read: ${this.ports_note}` : '';
         },
         rules: function () {
-            const listed = (this.state === null) ? [] : this.state.rules.filter(v => this.deleting.includes(v.command) === false);
-            return listed.concat(this.adding);
+            return (this.state === null) ? [] : this.state.rules.filter(v => this.deleting.includes(v.command) === false);
         },
         defaults_text: function () {
             if ((this.state === null) || (this.state.defaults === null)) {
@@ -358,27 +332,24 @@ const firewall = {
         port_class: function (row) {
             return [`fw-${row.reach.exposure}`].concat(((row.verdict.kind === 'closed') && row.verdict.now) ? ['fw-shut'] : []);
         },
-        rule_class: function (rule) {
-            return rule.pending ? ['fw-pending'] : [];
-        },
         verdict_class: function (row) {
             if ((row.verdict.kind === 'open') && (row.reach.exposure === 'open')) {
                 return 'bad';
             }
             return ((row.verdict.kind === 'closed') && row.verdict.now) ? 'fw-ok' : 'muted';
         },
-        add: async function () {
-            const form = Object.assign({}, this.form);
-            // A key of its own: the list holds a reactive copy, never this object itself
-            const shown = {command: `adding ${form.port} #${Date.now()}`, action: form.action, direction: form.direction, port: form.port, proto: (form.proto === 'any') ? null : form.proto, from: (form.from.trim() === '') ? 'any' : form.from.trim(), to: 'any', on: null, app: null, comment: form.comment, pending: 'adding…'};
-            this.adding.push(shown);
-            const done = await this.ask('POST', '/rules', form, 'Added');
-            this.adding = this.adding.filter(v => v.command !== shown.command);
-            if (done) {
-                this.form.port = '';
-                this.form.from = '';
-                this.form.comment = '';
-            }
+        click_new_rule: function () {
+            page_under.open(['rules', 'new'], 'New rule');
+        },
+        leave: function () {
+            page_under.leave();
+        },
+        // The form's answer is the firewall as it is now: its rule is the last row
+        added: function (state, name) {
+            this.state = state;
+            this.note = `Added ${name}`;
+            this.bad = false;
+            page_under.leave();
         },
         ssh_allow: async function () {
             await this.ask('POST', '/rules', {action: 'allow', direction: 'in', port: '22', proto: 'tcp'}, 'Added 22/tcp');

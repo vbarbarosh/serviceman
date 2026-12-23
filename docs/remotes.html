@@ -1301,9 +1301,12 @@ person&#39;s session may read its own and no others — so the port list is aske
 root half where it has one, and every daemon on it is named. A machine with no root half, or
 one whose root half is older than this, answers as the session agent: the same ports, with the
 <strong>Held by</strong> column filled in for its own and empty for the rest.</p>
-<p><strong>The rules</strong> are ufw&#39;s own, on or off: its defaults, a row to add one, and × to delete one,
-with Undo that puts it back at its old place. A rule that lets ssh in is asked for before the
-firewall goes on without one; serviceman itself is never shut out, since its agent dials out.
+<p><strong>The rules</strong> are ufw&#39;s own, on or off: its defaults, <strong>New rule</strong> to add one, and <strong>Delete</strong> to
+take one out, with Undo that puts it back at its old place. A new rule is asked on a page of its
+own, <code>/remotes/&lt;name&gt;/firewall/rules/new</code>: what it does, which port, from where, with the ufw
+command it comes to under it, and a word in red when that shuts ssh. A rule that lets ssh in is
+asked for before the firewall goes on without one; serviceman itself is never shut out, since
+its agent dials out.
 ufw runs as root: in the machine&#39;s root half where it has one, else as <code>sudo -n ufw</code>, which
 needs a sudoers line naming ufw. A machine without ufw says so; a root half older than the
 firewall says it is updating. The module is <code>modules/firewall</code>, and its README has the API.</p>

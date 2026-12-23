@@ -52,7 +52,7 @@ function firewall_ports(items, addresses, firewall)
 function verdict(row, firewall)
 {
     if (row.reach.exposure === 'local') {
-        return {kind: 'local', text: 'only this machine can reach it', rule: null, now: true, docker: false};
+        return {kind: 'local', text: 'only from this machine', rule: null, now: true, docker: false};
     }
     // Docker lets in what it publishes by rules of its own, ahead of ufw's: no rule and no
     // default of the firewall has a say over it, on or off ("Docker and ufw" in Docker's docs)
