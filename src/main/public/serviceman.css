@@ -4050,13 +4050,22 @@ pre.line-body.stderr {
     overflow-wrap: anywhere;
 }
 
-/* The owner's notice on Tokens: a small note card, Sign out at its end */
+/* The owner's notice on Tokens: a small note card, Sign out at its end, beside however many lines
+   it says; on a phone under them */
 .tk-owner {
+    flex-wrap: nowrap;
     margin: 0;
     padding: 10px 14px;
 }
 
+@media (max-width: 40rem) {
+    .tk-owner {
+        flex-wrap: wrap;
+    }
+}
+
 .tk-owner > button {
+    flex: none;
     margin-left: auto;
 }
 
@@ -10788,8 +10797,10 @@ section.apps-pane {
     }
 
     section.apps-pane .app-drop-ways > button {
-        flex: 1;
+        flex: auto;
+        justify-content: center;
         font-size: 13px;
+        white-space: nowrap;
     }
 
     section.apps-pane .app-cells {

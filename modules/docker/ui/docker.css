@@ -232,6 +232,13 @@
     overflow-wrap: anywhere;
 }
 
+/* Its second line starts where its first does, right of its dot */
+.dk-table td.wraps > .dot + b {
+    display: inline-block;
+    max-width: calc(100% - 2.6rem);
+    vertical-align: top;
+}
+
 /* A quiet list: a row's buttons show where the pointer or the focus is, a ⋯ in their place until
    then, and their column's header is not drawn over it; a question asked of a row stays, and a
    screen with no pointer that hovers shows the buttons and the header, as before */

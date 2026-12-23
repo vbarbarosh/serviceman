@@ -14,7 +14,8 @@ const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1
 const volumes_pane = {
     template: `
 <article id="detail" class="list">
-    <page-head category="storage" :count="volumes.length">
+    <!-- No count here: the page has two lists, and each says its own -->
+    <page-head category="storage">
         <template #how>
             <p>Folders that survive a restart. A folder lives on one machine, so the service that keeps it runs there only. A service's own settings are where a path is added.</p>
         </template>

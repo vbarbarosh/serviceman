@@ -50,11 +50,11 @@ const board_page = {
                 <div class="card-head"><h2>Name</h2></div>
                 <div class="card-body">
                     <form class="board-rename" @submit.prevent="submit_rename">
-                        <input v-model.trim="name" class="mono" spellcheck="false" aria-label="The board's name under .localhost">
+                        <input v-model.trim="name" class="sf-mono" :class="{wrong: (name_problem !== '')}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="The board's name under .localhost" aria-describedby="board-name-says">
                         <span class="muted">.localhost:{{ board.port }}</span>
                         <button type="submit" :disabled="(busy || (name === board.name) || (name_problem !== ''))">Rename</button>
                     </form>
-                    <p v-if="(name_problem !== '')" class="bad board-says">{{ name_problem }}</p>
+                    <p v-if="(name_problem !== '')" id="board-name-says" class="sf-hint bad board-says">{{ name_problem }}</p>
                 </div>
             </section>
         </div>
@@ -79,9 +79,9 @@ const board_page = {
         // What is wrong with the name as typed, or ''
         name_problem: function () {
             if (RE_NAME.test(this.name) === false) {
-                return 'lowercase letters, digits and hyphens';
+                return 'Lowercase letters, digits and hyphens only';
             }
-            return this.boards.some(v => (v.name === this.name) && (v.name !== this.board.name)) ? 'another board has it' : '';
+            return this.boards.some(v => (v.name === this.name) && (v.name !== this.board.name)) ? 'Another board has it' : '';
         },
     },
     methods: {
