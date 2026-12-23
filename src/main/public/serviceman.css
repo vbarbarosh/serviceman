@@ -7550,15 +7550,23 @@ button.palette-hit.on {
         display: none;
     }
 
-    /* The trail keeps one line: the category and where you are stay whole, a name on the way
-       back up is cut with … (a long database's before its Browse) */
+    /* The trail keeps one line: the category stays whole, and a name longer than the room left is
+       cut with …. One on the way back up gives its room first (a long database's before its
+       Browse), and where you are is cut only once that one is down to a few letters */
     .crumbs-bar {
         flex-wrap: nowrap;
     }
 
-    .crumb-step:has(> .crumb-pick),
-    .crumb-step:last-child {
+    .crumb-step:has(> .crumb-pick) {
         flex: none;
+    }
+
+    /* min-width: auto is the lesser of the width here and the name's own: a short one takes no
+       more than its letters */
+    .crumb-step:nth-child(3):not(:last-child) {
+        flex: 0 10000 content;
+        width: 3.5rem;
+        min-width: auto;
     }
 
     /* A level deeper, a thing of a machine's or a page under it, the category is its icon alone,
@@ -7574,8 +7582,14 @@ button.palette-hit.on {
         display: none;
     }
 
+    .crumbs-bar:has(> :nth-child(5)) {
+        gap: .25rem;
+    }
+
     .crumbs-bar:has(> :nth-child(5)) > .crumb-step {
         flex: none;
+        gap: .25rem;
+        width: auto;
         max-width: 28vw;
     }
 
