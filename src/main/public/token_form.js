@@ -40,7 +40,7 @@ const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: []
 // Emits: made(answer), saved(answer): what the door answered; cancel
 const token_form = {
     template: `
-<step-frame :title="((token === null) ? 'New token' : '')" :steps="steps" :step="step" :mode="((token === null) ? mode : 'page')" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="create_click">
+<step-frame :title="((token === null) ? 'New token' : '')" :steps="steps" :step="step" :mode="((token === null) ? mode : 'page')" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
     <template #who>
         <div class="sf-field">
             <label for="tk-label">Label</label>

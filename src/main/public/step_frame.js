@@ -9,9 +9,12 @@
 // answer. The form gives each step its body as a slot named after the step's key, the summary as
 // the slot summary, a line for the foot, or for under Create, as the slot note, and the link to
 // what Create writes as the slot json.
+//
+// Emits: step, mode, cancel, create; typed, an answer typed or picked anew: what the note said of
+// the ones before is old
 const step_frame = {
     template: `
-<div class="step-frame" :class="('sf-as-' + mode)">
+<div class="step-frame" :class="('sf-as-' + mode)" @input="typed" @change="typed" @click="click_tile">
     <div v-if="(title !== '')" class="sf-head">
         <h1>{{ title }}</h1>
         <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown">
@@ -37,7 +40,7 @@ const step_frame = {
                 <span class="sf-bar"><i :style="{width: (((step_index + 1)*100/steps.length) + '%')}"/></span>
             </div>
         </div>
-        <div class="sf-body">
+        <div ref="body" class="sf-body" tabindex="-1">
             <h2>{{ step_now.question }}</h2>
             <p v-if="has_says(step_now)" class="sf-says">{{ step_now.says }}</p>
             <slot :name="step_now.key"/>
@@ -80,7 +83,7 @@ const step_frame = {
     </div>
 </div>
 `,
-    emits: ['cancel', 'create', 'mode', 'step'],
+    emits: ['cancel', 'create', 'mode', 'step', 'typed'],
     computed: {
         // The step open, never past the last: a form whose steps shrink keeps standing
         step_index: function () {
@@ -100,9 +103,40 @@ const step_frame = {
             return this.create_label.startsWith('Create') ? 'What Create makes' : 'What it makes';
         },
     },
+    watch: {
+        // The keys go on to the step opened
+        step_index: async function () {
+            await this.$nextTick();
+            this.keys_take();
+        },
+    },
     methods: {
         has_says: function (item) {
             return (typeof item.says === 'string') && (item.says !== '');
+        },
+        // To its first box, or to the tile picked of the first there are; with nothing to answer,
+        // to the step itself, for Tab and Page Down
+        keys_take: function () {
+            const body = this.$refs.body;
+            // Drawn on one page by now, or gone
+            if ((body === undefined) || (body === null)) {
+                return;
+            }
+            const first = body.querySelector('input:enabled:not([type=file]), select:enabled, textarea:enabled, [role=radio]:enabled');
+            const picked = ((first !== null) && first.matches('[role=radio]')) ? body.querySelector('[role=radio][aria-checked=true]:enabled') : null;
+            (picked || first || body).focus({preventScroll: true});
+        },
+        // While Create is under way its note says how it goes, whatever is typed
+        typed: function () {
+            if (this.busy === false) {
+                this.$emit('typed');
+            }
+        },
+        // A tile picked is an answer, as a box typed in is
+        click_tile: function (event) {
+            if (event.target.closest('[role=radio]') !== null) {
+                this.typed();
+            }
         },
     },
     props: {

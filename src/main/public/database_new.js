@@ -40,7 +40,7 @@ const ENGINE_SAYS = {
 // its next start, as its Data tab would give it.
 const database_new = {
     template: `
-<step-frame title="New database" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create database" @step="step_go" @mode="mode = $event" @cancel="$emit('close')" @create="create">
+<step-frame title="New database" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create database" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('close')" @create="create">
     <template #engine>
         <div class="kind-tiles" role="radiogroup" aria-label="Which database">
             <button v-for="item of engines" :key="item.value" type="button" role="radio" class="kind-tile" :class="{on: (item.value === m.engine)}" :aria-checked="(item.value === m.engine)" @click="engine_pick(item.value)">

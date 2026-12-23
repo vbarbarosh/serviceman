@@ -15,7 +15,7 @@ import step_frame from './step_frame.js';
 // Emits: saved(label), once it is written; cancel
 const forward_form = {
     template: `
-<step-frame :title="((forward === null) ? 'New forward' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(forward === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((forward === null) ? 'Add the forward' : 'Save')" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="write">
+<step-frame :title="((forward === null) ? 'New forward' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(forward === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((forward === null) ? 'Add the forward' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="write">
     <template #from>
         <div class="sf-end" :class="{on: (mode_now === 'steps')}">
             <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.from_remote)"/><select ref="first" v-model="fresh.from_remote" aria-label="The machine the service is on">

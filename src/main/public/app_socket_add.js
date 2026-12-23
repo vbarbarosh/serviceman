@@ -17,7 +17,7 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered, with the socket and the machine it was given; cancel
 const app_socket_add = {
     template: `
-<step-frame title="An app on a socket" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Add the app" busy_label="Adding…" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="add">
+<step-frame title="An app on a socket" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Add the app" busy_label="Adding…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">
     <template #name>
         <app-name-field ref="name" v-model="name" :wrong="name_wrong" :suffix="suffix" placeholder="agency" @enter="go_on"/>
     </template>

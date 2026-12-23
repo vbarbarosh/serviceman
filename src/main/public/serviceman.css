@@ -4899,6 +4899,11 @@ button.link.page-head-how {
     padding: 26px 28px 30px;
 }
 
+/* The keys come to it with nothing in it to answer; a ring round the whole step says nothing */
+.sf-body:focus {
+    outline: 0;
+}
+
 .sf-body h2 {
     margin: 0;
     font-size: 22px;
@@ -5277,6 +5282,7 @@ button.link.page-head-how {
 }
 
 .sf-field > label,
+.sf-label-row > label,
 .sf-label {
     color: var(--fg);
     font-weight: 650;

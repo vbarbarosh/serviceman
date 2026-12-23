@@ -22,7 +22,7 @@ const WALL_NAME = 'authwall';
 // Emits: saved({machine, host}), once it is written; cancel
 const door_form = {
     template: `
-<step-frame :title="((rule === null) ? 'New door name' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(rule === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((rule === null) ? 'Add the name' : 'Save')" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((rule === null) ? 'New door name' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(rule === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((rule === null) ? 'Add the name' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
     <template #name>
         <div class="sf-field">
             <label for="door-host">Name</label>

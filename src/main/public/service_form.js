@@ -252,7 +252,7 @@ const service_form = {
     <slot/>
     <!-- A new service in the step frame: one question a screen, or all of them on one page; All
          settings, from Check, is the whole form -->
-    <step-frame v-if="(creating && simple)" :title="heading" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @cancel="$emit('close')" @create="create">
+    <step-frame v-if="(creating && simple)" :title="heading" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
         <template #what>
             <div class="kind-tiles" role="radiogroup" aria-label="What it runs">
                 <button v-for="item of what_items" :key="item.key" type="button" role="radio" class="kind-tile" :class="{on: (item.key === what)}" :title="item.says" :aria-checked="(item.key === what)" @click="what_pick(item.key)">

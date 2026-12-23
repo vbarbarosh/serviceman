@@ -11,7 +11,7 @@ import step_frame from './step_frame.js';
 // words; cancel
 const secret_form = {
     template: `
-<step-frame title="New secret" :steps="steps" :step="step" :mode="mode" :can_next="value_ok.ok" :next_title="value_ok.why" :busy="busy" create_label="Create secret" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="save">
+<step-frame title="New secret" :steps="steps" :step="step" :mode="mode" :can_next="value_ok.ok" :next_title="value_ok.why" :busy="busy" create_label="Create secret" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #value>
         <div class="sf-field">
             <label for="secret-name">Name</label>

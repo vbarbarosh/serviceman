@@ -17,7 +17,7 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered; cancel
 const app_file_browser_add = {
     template: `
-<step-frame title="A file browser" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the file browser" busy_label="Making…" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="make">
+<step-frame title="A file browser" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the file browser" busy_label="Making…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #machine>
         <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine its files are on">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="(item.away ? 'offline' : '')" @click="remote = item.value"/>

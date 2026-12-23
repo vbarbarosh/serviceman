@@ -12,7 +12,7 @@ import step_frame from './step_frame.js';
 // cancel
 const shared_folder_form = {
     template: `
-<step-frame title="New shared folder" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create folder" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="create">
+<step-frame title="New shared folder" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create folder" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create">
     <template #name>
         <div class="sf-field">
             <label for="sf-name">Name</label>

@@ -13,7 +13,7 @@ import step_frame from './step_frame.js';
 // Emits: saved, once serviceman has it; cancel
 const shared_mount_form = {
     template: `
-<step-frame :title="((mount === null) ? ('Mount ' + folder) : '')" :steps="steps" :step="0" mode="page" :switchable="false" :busy="busy" busy_label="Saving…" :create_label="((mount === null) ? 'Mount it' : 'Save')" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((mount === null) ? ('Mount ' + folder) : '')" :steps="steps" :step="0" mode="page" :switchable="false" :busy="busy" busy_label="Saving…" :create_label="((mount === null) ? 'Mount it' : 'Save')" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #machine>
         <div class="machine-cards" role="radiogroup" aria-label="The machine">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="(item.why !== '')" :title="((item.away && (item.why === '')) ? 'offline: mounted once it is back' : item.why)" @click="remote = item.value"/>

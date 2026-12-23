@@ -30,7 +30,7 @@ const RE_PHP = /\.php$/i;
 // Emits: made(said), what was answered; cancel
 const app_php_add = {
     template: `
-<step-frame title="A PHP app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Sending…" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="make">
+<step-frame title="A PHP app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Sending…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #file>
         <div class="sf-drop" :class="{dropping: is_over}" @dragover.prevent="is_over = true" @dragleave="is_over = false" @drop.prevent="file_dropped">
             <button type="button" @click="$refs.file.click()">{{ (file === null) ? 'Pick a .php file…' : 'Another file…' }}</button>

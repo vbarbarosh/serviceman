@@ -24,7 +24,9 @@ function component_drive(component, props)
     for (const [name, method] of Object.entries(component.methods || {})) {
         out[name] = method.bind(out);
     }
-    Object.assign(out, component.data.call(out));
+    if (component.data !== undefined) {
+        Object.assign(out, component.data.call(out));
+    }
     return out;
 }
 

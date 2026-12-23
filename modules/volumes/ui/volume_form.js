@@ -16,7 +16,7 @@ const RE_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 // Emits: make({machine, name, target, size, passphrase}), cancel
 const volume_form = {
     template: `
-<step-frame title="New volume" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" create_label="Make the volume" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="make">
+<step-frame title="New volume" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" create_label="Make the volume" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #where>
         <div class="machine-cards" role="radiogroup" aria-label="The machine that keeps it">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === fresh.machine)" :disabled="item.away" :title="item.why" @click="fresh.machine = item.value"/>

@@ -12,7 +12,7 @@ import step_frame from './step_frame.js';
 // Emits: saved(name), once it is written; cancel
 const load_test_form = {
     template: `
-<step-frame :title="((test === null) ? 'New load test' : ('Change ' + test.name))" :steps="steps" :step="step" :mode="mode_now" :switchable="(test === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((test === null) ? 'Create test' : 'Save')" @step="step_go" @mode="mode = $event" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((test === null) ? 'New load test' : ('Change ' + test.name))" :steps="steps" :step="step" :mode="mode_now" :switchable="(test === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((test === null) ? 'Create test' : 'Save')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #target>
         <div class="sf-field">
             <label for="lt-service">Service</label>

@@ -1,8 +1,10 @@
 const assert = require('assert');
+const component_drive = require('./component_drive');
+const component_live = require('../modules/data_browser/tests/component_live');
 const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
-const {createSSRApp} = require('vue');
+const {createSSRApp, nextTick} = require('vue');
 const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
@@ -67,6 +69,40 @@ test('the button that makes or saves is off while there is nothing to', async fu
         }
     }
     assert.deepStrictEqual(drawn, [false, true, true, false, true, true]);
+});
+
+// "The name first" under a name typed since is wrong: what a press of Create said goes with the
+// next answer. How Create itself goes is said till it is done, whatever is typed
+test('what a form said of its answers is gone once one is typed in or picked', async function (t) {
+    const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
+    const frame = component_live(step_frame, {title: 'New door name', steps: [{key: 'name', name: 'Name', question: 'Which name?', says: '', answer: ''}], step: 0, mode: 'page', busy: false});
+    t.after(frame.close);
+    frame.vm.click_tile({target: {closest: () => null}});
+    assert.deepStrictEqual(frame.emitted, [], 'a click beside the tiles answers nothing');
+    frame.vm.click_tile({target: {closest: () => ({})}});
+    frame.vm.typed();
+    frame.props.busy = true;
+    await nextTick();
+    frame.vm.typed();
+    assert.deepStrictEqual(frame.emitted, [['typed'], ['typed']]);
+
+    const noting = forms_of().filter(v => / note: /.test(source_of(v)) && /this\.note = /.test(source_of(v)));
+    assert.ok(noting.length > 12, `${noting.length} forms say what is wrong at their foot`);
+    for (const file of noting) {
+        assert.match(source_of(file), /<step-frame [^\n]* @typed="/, `${path.basename(file)} lets go of what it said`);
+    }
+});
+
+// A form may turn to one page in the very moment its step changes, once what it makes is made
+test('the keys go to the step opened, and nowhere when no step is drawn', async function () {
+    const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
+    const frame = component_drive(step_frame, {title: 'New door name', steps: [], step: 0, mode: 'steps'});
+    const taken = [];
+    for (const body of [undefined, null, {querySelector: () => null, focus: () => taken.push('step')}]) {
+        frame.$refs = {body};
+        frame.keys_take();
+    }
+    assert.deepStrictEqual(taken, ['step']);
 });
 
 // A machine is picked from its tile wherever a form asks for one, never from a list
