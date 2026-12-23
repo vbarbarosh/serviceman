@@ -69,6 +69,7 @@ test('app_send puts a folder on serviceman at a link, and a new version at the s
     for (const sent of ['/.env', '/.git/config', '/guide/.env.local']) {
         assert.notStrictEqual((await fetch_host({port: running.port, host: 'notes.localhost', path: sent})).body, (sent === '/.git/config') ? '[core]' : 'TOKEN=secret', `${sent} never sent`);
     }
+    assert.deepStrictEqual(Array.from(new Set(running.callers)), [`serviceman-mcp/${package_json.version}`], 'every call says who asks');
     assert.strictEqual(await mcp.end(), 0, 'it ends with its client');
 });
 
@@ -138,6 +139,7 @@ test('serviceman-mcp is served as one file to anyone, and that file alone sends 
     assert.strictEqual((await fetch_host({port: running.port, host: 'site.localhost', path: '/'})).body, '<title>Site</title>');
     const listed = await mcp.call('tools/call', {name: 'app_list', arguments: {}});
     assert.ok(listed.result.content[0].text.includes(`\nsite: http://site.localhost:${running.port}/\n`), listed.result.content[0].text);
+    assert.strictEqual(running.callers[running.callers.length - 1], `serviceman-mcp/${package_json.version}`);
     assert.strictEqual(await mcp.end(), 0);
 });
 
@@ -188,7 +190,8 @@ test('app_list says the apps a box may send to, and app_send is refused another\
 
 // A serviceman of its own in a temp folder: its config file, which a new app is written into,
 // its state beside it, and its control door on a socket there, for the agent, and on a port,
-// for the test to make tokens with the owner's
+// for the test to make tokens with the owner's. `callers` is the program each request on the
+// socket came from, as its User-Agent says it.
 async function serviceman_start(t)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-mcp-'));
@@ -202,6 +205,8 @@ async function serviceman_start(t)
     const app = app_from_config(await profile_from_db(config_path));
     app.state_dir = path.join(dir, 'data');
     const servers = await server_start(app);
+    const callers = [];
+    servers.socket.on('request', v => callers.push(v.headers['user-agent']));
     t.after(function () {
         for (const door of [servers.server, servers.control, servers.socket]) {
             door.close();
@@ -209,7 +214,7 @@ async function serviceman_start(t)
         }
         fs.rmSync(dir, {recursive: true, force: true});
     });
-    return {app, dir, socket, port: servers.server.address().port, control: servers.control.address().port};
+    return {app, callers, dir, socket, port: servers.server.address().port, control: servers.control.address().port};
 }
 
 // A token for an agent, made by the owner as the Tokens page makes one: its value, said once.

@@ -1,4 +1,5 @@
 const http = require('http');
+const mcp_version = require('./mcp_version');
 
 // Where a box has serviceman's control socket, mounted
 const SOCKET_DEFAULT = '/sockets/serviceman.sock';
@@ -6,7 +7,8 @@ const SOCKET_DEFAULT = '/sockets/serviceman.sock';
 // One call to serviceman's control door, through its socket, with the token this box was
 // given. What serviceman answered comes back whatever its status, its JSON parsed; a socket
 // that is not there or that nobody answers on is thrown, with its path and the variable that
-// names another. The token is sent and never said.
+// names another. The token is sent and never said; that it is serviceman-mcp who asks is, for
+// the history of what the token did.
 //
 //     method    PUT, GET
 //     pathname  /api/v1/apps/notes
@@ -21,7 +23,7 @@ function control_request(method, pathname, body)
         return Promise.reject(new Error('SERVICEMAN_TOKEN is not set: serviceman\'s control door wants a token, and this box was given none'));
     }
     return new Promise(function (resolve, reject) {
-        const headers = {host: 'localhost', authorization: `Bearer ${token}`, 'content-length': body.length};
+        const headers = {host: 'localhost', authorization: `Bearer ${token}`, 'user-agent': `serviceman-mcp/${mcp_version}`, 'content-length': body.length};
         const request = http.request({socketPath: socket, method, path: pathname, headers}, function (answer) {
             const chunks = [];
             answer.on('data', function (chunk) {
