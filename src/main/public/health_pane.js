@@ -21,6 +21,9 @@ const HEADS = {Disk: 'Room', Link: 'Status', State: 'Status'};
 // The columns a state pill says, not a word: how a machine is linked, how a service stands
 const PILLS = ['Link', 'State', 'Status'];
 
+// What a table's foot counts, one of it and more; Lines per machine counts its machines
+const COUNTED = {machines: ['remote', 'remotes'], services: ['service', 'services'], lines: ['machine', 'machines'], forwards: ['forward', 'forwards']};
+
 // The tone of each state, as a pill draws it
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
 
@@ -70,30 +73,32 @@ const health_pane = {
     <restart-page v-if="(restart_of !== null)" :key="restart_of" :at="['restart', restart_of]" :remote="restart_of" :why="restart_why" :now="state.now"/>
     <!-- Each kind as a table card, Machines and Services side by side; a row's page has every check -->
     <div class="health-tables">
-        <data-table v-for="area of areas" :key="area.key" framed :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
-            <template #cell="{row, column, more}">
-                <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
-                <template v-else>
-                    <span v-if="(checks_in(row, column.key).length === 0)" class="muted">—</span>
-                    <div v-for="check of checks_in(row, column.key)" :key="check.key" class="health-check" :title="((more || (check.detail === null)) ? '' : check.detail)">
-                        <state-pill v-if="pill_of(column.key)" :tone="tone_of(check.state)" :text="check.text"/>
-                        <button v-else-if="(check.key === 'security')" type="button" class="link" :class="check.state" title="The Security page" @click="$emit('security')">{{ check.text }}</button>
-                        <span v-else :class="check.state">{{ check.text }}</span>
-                        <span v-if="(more && (check.detail !== null) && (pill_of(column.key) === false))" class="dt-detail">{{ check.detail }}</span>
+        <div v-for="(stack, i) of stacks" :key="i" class="health-stack">
+            <data-table v-for="area of stack" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
+                <template #cell="{row, column, more}">
+                    <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
+                    <template v-else>
+                        <span v-if="(checks_in(row, column.key).length === 0)" class="muted">—</span>
+                        <div v-for="check of checks_in(row, column.key)" :key="check.key" class="health-check" :title="((more || (check.detail === null)) ? '' : check.detail)">
+                            <state-pill v-if="pill_of(column.key)" :tone="tone_of(check.state)" :text="check.text"/>
+                            <button v-else-if="(check.key === 'security')" type="button" class="link" :class="check.state" title="The Security page" @click="$emit('security')">{{ check.text }}</button>
+                            <span v-else :class="check.state">{{ check.text }}</span>
+                            <span v-if="(more && (check.detail !== null) && (pill_of(column.key) === false))" class="dt-detail">{{ check.detail }}</span>
+                        </div>
+                    </template>
+                </template>
+                <template #details="{row}">
+                    <div v-for="check of rest_of(area.key, row)" :key="check.key">
+                        <dt>{{ check.label }}</dt>
+                        <dd class="health-check"><span :class="check.state">{{ check.text }}</span><span v-if="(check.detail !== null)" class="dt-detail">{{ check.detail }}</span></dd>
                     </div>
                 </template>
-            </template>
-            <template #details="{row}">
-                <div v-for="check of rest_of(area.key, row)" :key="check.key">
-                    <dt>{{ check.label }}</dt>
-                    <dd class="health-check"><span :class="check.state">{{ check.text }}</span><span v-if="(check.detail !== null)" class="dt-detail">{{ check.detail }}</span></dd>
-                </div>
-            </template>
-            <template #actions="{row}">
-                <button v-if="(row.service !== null)" type="button" @click="$emit('select', row.service)">The service's page</button>
-                <button v-else type="button" @click="$emit('remote', row.remote)">The machine's page</button>
-            </template>
-        </data-table>
+                <template #actions="{row}">
+                    <button v-if="(row.service !== null)" type="button" @click="$emit('select', row.service)">The service's page</button>
+                    <button v-else type="button" @click="$emit('remote', row.remote)">The machine's page</button>
+                </template>
+            </data-table>
+        </div>
     </div>
 </article>
 `,
@@ -126,6 +131,11 @@ const health_pane = {
         },
         areas: function () {
             return (this.health === null) ? [] : this.health.areas;
+        },
+        // The tables' two stacks, every other one in each; a narrow page lays them out as one, in
+        // the order of areas
+        stacks: function () {
+            return [this.areas.filter((v, i) => (i % 2 === 0)), this.areas.filter((v, i) => (i % 2 === 1))];
         },
         // The four tiles, as drawn: machines linked, services that answer, machines whose lines
         // reach Logline, forwards that listen; how many are well of how many, and the first that
@@ -232,7 +242,8 @@ const health_pane = {
         foot_of: function (area) {
             const bad = area.rows.filter(v => v.state === 'bad').length;
             const warn = area.rows.filter(v => v.state === 'warn').length;
-            const counts = [{text: `${area.rows.length} ${area.title.toLowerCase()}`, tone: ''}];
+            const [one, many] = COUNTED[area.key] || [area.title.toLowerCase(), area.title.toLowerCase()];
+            const counts = [{text: `${area.rows.length} ${(area.rows.length === 1) ? one : many}`, tone: ''}];
             if (bad > 0) {
                 counts.push({text: `${bad} not working`, tone: 'bad'});
             }
@@ -312,7 +323,7 @@ const health_pane = {
             return 'Nothing to look at.';
         },
         name_head: function (key) {
-            return {machines: 'Remote', services: 'Service', logline: '', lines: 'Remote', forwards: 'Forward'}[key] || '';
+            return {machines: 'Remote', services: 'Service', logline: 'Logline', lines: 'Remote', forwards: 'Forward'}[key] || '';
         },
         // The area's columns: the thing's name, then every check's label in the order the rows
         // first name them; the last folds first on a narrow screen

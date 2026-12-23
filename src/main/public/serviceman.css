@@ -9356,12 +9356,24 @@ button.st-pill.problem-where {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
     align-items: start;
-    margin-top: 4px;
 }
 
-/* A last card alone on its row (Forwards) takes the whole row */
-.health-tables > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+/* Two stacks side by side: a short table leaves no room empty under it */
+.health-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+
+/* On a phone's card a cell's checks read on in the row's line, joined as its cells are */
+@media (max-width: 600px) {
+    .dt-ph-line > .health-check {
+        display: inline;
+    }
+
+    .dt-ph-line > .health-check + .health-check::before {
+        content: ' · ';
+    }
 }
 
 .health-check .warn {
@@ -9510,9 +9522,14 @@ button.st-pill.problem-where {
     }
 }
 
+/* One stack on a narrow page, each table in the place its order says */
 @media (max-width: 900px) {
     .health-tables {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .health-stack {
+        display: contents;
     }
 }
 
