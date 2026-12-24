@@ -785,9 +785,9 @@ input[type="datetime-local"]:focus {
     background: var(--chart-bg);
 }
 
-.chart-heading { display: flex; justify-content: space-between; align-items: end; height: 28px; }
+.chart-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; height: 28px; }
 
-.chart-heading > div { display: flex; align-items: baseline; gap: 6px; }
+.chart-heading > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 
 .chart-heading .eyebrow { margin: 0 8px 0 0; }
 
@@ -795,7 +795,7 @@ input[type="datetime-local"]:focus {
 
 .chart-heading span:not(.eyebrow) { color: var(--muted); font-size: 11px; }
 
-.bucket-label { color: var(--faint) !important; }
+.bucket-label { flex: none; color: var(--faint) !important; }
 
 .histogram { position: relative; height: 92px; margin-top: 2px; }
 
