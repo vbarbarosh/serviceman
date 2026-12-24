@@ -5,7 +5,7 @@ import size_words from './size_words.js';
 // The share of memory used past which a machine's meter is orange
 const MEMORY_LOW = 0.85;
 
-// A machine as a step's tile draws it, from its remote in the status, how the Canvas draws it
+// A machine as a step's tile draws it, from its remote in the status, what it is drawn as
 // (server, laptop, home) and how many services it runs: {value, title, icon, dot, lines,
 // meter, away}. lines are what it is and its services, or its free disk for a step that keeps
 // files there (disk true), then its free memory of all, or since when it is offline; meter is

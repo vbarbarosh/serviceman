@@ -893,13 +893,13 @@ const service_form = {
     // forward_labels: the label of every forward of the config, for a new one's to be its own
     // restore: what a new service's form held when Add a machine left it, {model, what, step,
     // mode, app_files}, taken up again with the machine made
-    // kinds: how the Canvas draws each machine, by its name; counts: how many services each runs
+    // counts: how many services each machine runs, by its name
     // start: what a service's cards open at, when its head or its Overview led there: a card's
     // id ('name' for Rename, 'runs' for Edit of what runs, 'address' for Add), or 'remove'
     // stands: how a service that exists stands now, for what its card's Save does to it: up,
     // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
     // nobody says
-    props: ['remotes', 'names', 'walls', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'kinds', 'counts', 'start', 'stands'],
+    props: ['remotes', 'names', 'walls', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands'],
     emits: ['close', 'databases', 'machine', 'restart', 'saved', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
@@ -1072,9 +1072,8 @@ const service_form = {
         // A card for each machine, and for each tag, any machine with it: online or since when
         // it is away, its system and its free memory
         machine_cards: function () {
-            const kinds = this.kinds || {};
             const counts = this.counts || {};
-            const out = this.remotes.map(v => Object.assign(machine_card(v, kinds[v.name], counts[v.name] || 0), {disabled: false, why: ''}));
+            const out = this.remotes.map(v => Object.assign(machine_card(v, v.kind, counts[v.name] || 0), {disabled: false, why: ''}));
             for (const item of this.places.filter(v => v.value.startsWith('#'))) {
                 const one = (this.what === 'app');
                 out.push({value: item.value, title: item.value, icon: TAG_ICON, dot: '', away: false, lines: ['any machine with the tag'], meter: null, disabled: one, why: one ? 'An app folder is on one machine: pick that one' : ''});

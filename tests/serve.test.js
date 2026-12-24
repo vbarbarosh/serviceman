@@ -317,7 +317,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/remotes/vps1/docker/run', '/remotes/vps1/docker/free/notes',
     ];
     const WRONG = [
-        '/tokens/k3v9/change/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas/x',
+        '/tokens/k3v9/change/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas',
         '/services/site/settings/addresses', '/services/ghost/settings/addresses/new', '/services/site/logs/addresses/new',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/logline/where/x', '/remotes/vps1/logs/folders',

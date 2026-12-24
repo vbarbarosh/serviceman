@@ -15,7 +15,7 @@ const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 // How often the Connect step asks whether its agent has dialled in
 const JOIN_EVERY_MS = 2000;
 
-// How a machine may be drawn on the Canvas, and what each one is
+// What a machine may be drawn as, and what each one is
 const KINDS = [
     {kind: 'server', label: 'server', words: 'a rack box, on all day'},
     {kind: 'laptop', label: 'laptop', words: 'a lid that closes, away at times'},
@@ -183,7 +183,7 @@ const remote_form = {
         return {
             KINDS,
             MACHINE_ICONS: machine_icons,
-            // How the Canvas draws it, null until read; the one picked while Drawn as is open
+            // What it is drawn as, null until read; the one picked while Drawn as is open
             kind: null,
             kind_pick: null,
             // The card opened with its Edit: 'name', 'title', 'kind', 'access', or '' for none
@@ -297,13 +297,13 @@ const remote_form = {
             const kind = KINDS.find(v => (v.kind === this.kind));
             const says = {
                 name: 'how the services name it; its agent dials in under it',
-                title: 'shown on this page and the Canvas',
+                title: 'how the pages name it',
                 access: 'the token its agent proves itself with; keep it like an ssh key',
             };
             return [
                 {id: 'name', title: 'Name', value: name, mono: true, none: false, says: says.name, open_says: says.name},
                 {id: 'title', title: 'Title', value: (title === '') ? 'none' : title, mono: false, none: (title === ''), says: says.title, open_says: says.title},
-                {id: 'kind', title: 'Drawn as', value: (kind === undefined) ? 'reading…' : `a ${kind.label}`, mono: false, none: (kind === undefined), says: 'how the Canvas draws it', open_says: `how the Canvas draws ${name}`},
+                {id: 'kind', title: 'Drawn as', value: (kind === undefined) ? 'reading…' : `a ${kind.label}`, mono: false, none: (kind === undefined), says: 'how the pages draw it', open_says: `how the pages draw ${name}`},
                 {id: 'access', title: 'Access', value: '••••••••••••••••', mono: true, none: false, says: says.access, open_says: says.access},
             ];
         },
@@ -364,10 +364,10 @@ const remote_form = {
                 return {text: `Renames it here; its agent dials in again as ${this.model.name}. Nothing restarts.`, bad: false};
             }
             if (this.open === 'title') {
-                return {text: 'Only how this page and the Canvas name it: nothing restarts.', bad: false};
+                return {text: 'Only how the pages name it: nothing restarts.', bad: false};
             }
             if (this.open === 'kind') {
-                return {text: 'Only how the Canvas draws it: nothing restarts.', bad: false};
+                return {text: 'Only how the pages draw it: nothing restarts.', bad: false};
             }
             if (this.model.token === '') {
                 return {text: 'A token first: Another one makes one.', bad: true};
@@ -467,11 +467,10 @@ const remote_form = {
                 self.join_wait();
             }, JOIN_EVERY_MS);
         },
-        // How the Canvas draws it now
+        // What it is drawn as now
         kind_read: async function () {
             try {
-                const canvas = (await state_read()).canvas;
-                const found = canvas.machines.find(v => (v.name === this.original.name));
+                const found = (await state_read()).remotes.find(v => (v.name === this.original.name));
                 this.kind = (found === undefined) ? 'server' : found.kind;
             }
             catch {
@@ -525,13 +524,12 @@ const remote_form = {
             this.card_open('access');
             this.model.token = token_make();
         },
-        // Drawn as another kind: kept for the Canvas on every page; it is not the config's, so
-        // nothing reloads
+        // Drawn as another kind on every page; it is not the config's, so nothing reloads
         kind_save: async function () {
             this.busy = true;
             this.report('', false);
             try {
-                const answer = await fetch(`/api/v1/canvas/machines/${encodeURIComponent(this.original.name)}`, {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify({kind: this.kind_pick})});
+                const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.original.name)}/kind`, {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify({kind: this.kind_pick})});
                 if (answer.ok === false) {
                     this.report((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`, true);
                     return;

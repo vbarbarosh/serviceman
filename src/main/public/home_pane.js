@@ -71,7 +71,7 @@ const home_pane = {
     components: {'machine-drawing': machine_drawing},
     emits: ['create', 'pick', 'remote', 'remote_new', 'select'],
     props: {
-        // The page's state: its services, its machines and how Canvas draws them
+        // The page's state: its services and its machines
         state: {type: Object, required: true},
         // What each page says on its right, {key: {text, state, title}}; state bad or warn colours it
         tallies: {type: Object, required: true},
@@ -148,8 +148,6 @@ const home_pane = {
             };
         },
         machine_cell: function (remote) {
-            const machines = ((this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
-            const drawn = machines.find(v => v.name === remote.name);
             const machine = ((remote.machine === null) || (remote.machine === undefined)) ? null : remote.machine;
             const trouble = remote_trouble_said(remote, this.state.health, this.state.now);
             const waiting = remote_unanswered_said(remote);
@@ -164,9 +162,9 @@ const home_pane = {
                 text: remote.name,
                 title: `${remote.name}\n${[remote_state_text(remote), system].filter(v => v !== '').join(' · ')}`,
                 path: `/remotes/${encodeURIComponent(remote.name)}`,
-                kind: (drawn === undefined) ? 'server' : drawn.kind,
+                kind: remote.kind,
                 light: (remote.phase === 'online') ? light : 'dark',
-                work: (drawn !== undefined) && drawn.work,
+                work: remote.work,
                 tone: (trouble !== '') ? 'bad' : ((waiting !== '') ? 'warn' : ''),
                 line: trouble || waiting || ((high.length > 1) ? '' : (title || system)),
                 url: '',

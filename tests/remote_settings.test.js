@@ -38,7 +38,7 @@ test('what in the config names a machine: services, forwards, mounts, boards, lo
 });
 
 // A machine's Settings is a card a setting, each saved alone: Title writes the entry with its
-// title alone changed, its logs, log folders and door kept; Drawn as writes the Canvas alone; a new
+// title alone changed, its logs, log folders and door kept; Drawn as writes its kind alone; a new
 // token is said before it is saved; a name the services still use is not saved at all, and says
 // why; Cancel puts the card back as it was
 test('a machine\'s Settings: each card says its change and what Save does, and saves it alone', async function () {
@@ -49,7 +49,7 @@ test('a machine\'s Settings: each card says its change and what Save does, and s
     assert.deepStrictEqual([title.changes, title.save_ok, title.foot.text], [[], false, '']);
     title.model.title = 'Hetzner, Falkenstein, rack 2';
     assert.deepStrictEqual(title.changes, ['Hetzner, Falkenstein → Hetzner, Falkenstein, rack 2']);
-    assert.deepStrictEqual([title.save_ok, title.foot], [true, {text: 'Only how this page and the Canvas name it: nothing restarts.', bad: false}]);
+    assert.deepStrictEqual([title.save_ok, title.foot], [true, {text: 'Only how the pages name it: nothing restarts.', bad: false}]);
     const written = await saved(() => title.card_save());
     assert.deepStrictEqual(written, [{url: '/api/v1/remotes/vps1', method: 'PUT', body: {remote: Object.assign({}, VPS1, {title: 'Hetzner, Falkenstein, rack 2'})}}]);
 
@@ -57,8 +57,8 @@ test('a machine\'s Settings: each card says its change and what Save does, and s
     kind.kind = 'server';
     kind.card_open('kind');
     kind.kind_pick = 'laptop';
-    assert.deepStrictEqual([kind.changes, kind.foot.text], [['a server → a laptop'], 'Only how the Canvas draws it: nothing restarts.']);
-    assert.deepStrictEqual(await saved(() => kind.card_save()), [{url: '/api/v1/canvas/machines/vps1', method: 'PUT', body: {kind: 'laptop'}}]);
+    assert.deepStrictEqual([kind.changes, kind.foot.text], [['a server → a laptop'], 'Only how the pages draw it: nothing restarts.']);
+    assert.deepStrictEqual(await saved(() => kind.card_save()), [{url: '/api/v1/remotes/vps1/kind', method: 'PUT', body: {kind: 'laptop'}}]);
     assert.deepStrictEqual([kind.kind, kind.open], ['laptop', '']);
 
     const access = form_self(form, VPS1, []);

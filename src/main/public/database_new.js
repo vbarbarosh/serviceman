@@ -283,8 +283,7 @@ const database_new = {
             });
         },
         kinds: function () {
-            const machines = ((this.state === null) || (this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
-            return Object.fromEntries(machines.map(v => [v.name, v.kind]));
+            return (this.state === null) ? {} : Object.fromEntries(this.state.remotes.map(v => [v.name, v.kind]));
         },
         // Every service, those that can be given it first: a container or a program on that
         // machine. One elsewhere does not reach this machine's servers, and one serviceman does

@@ -10885,97 +10885,7 @@ button.st-pill.problem-where {
     white-space: pre-wrap;
 }
 
-/* The Canvas: every machine drawn as what it is, one light each, on a board that pans and zooms,
-   in a card that takes the rest of the page, what the lights mean in its head */
-/* The card takes what the page leaves, never what its drawing would want: the drawing is sized
-   from the board, and a board sized from the drawing would grow with every look */
-.canvas-pane > .canvas-card {
-    display: flex;
-    flex: 1 1 0;
-    flex-direction: column;
-    min-height: 26rem;
-    overflow: hidden;
-}
-
-.canvas-pane > .canvas-card.empty {
-    flex: none;
-    min-height: 0;
-}
-
-.card-head.canvas-legend {
-    flex-wrap: wrap;
-    gap: 6px 18px;
-    padding: 10px 18px;
-    font-size: 13.5px;
-}
-
-.canvas-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-}
-
-.canvas-board {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    background: var(--panel);
-    overflow: hidden;
-    touch-action: none;
-    cursor: grab;
-    user-select: none;
-}
-
-@media (max-width: 600px) {
-    .canvas-pane > .canvas-card {
-        min-height: 22rem;
-    }
-
-    .card-head.canvas-legend {
-        gap: 4px 14px;
-        padding: 9px 14px;
-    }
-}
-
-.canvas-board.panning {
-    cursor: grabbing;
-}
-
-.canvas-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: block;
-}
-
-.canvas-dot {
-    fill: var(--line);
-}
-
-.canvas-machine {
-    cursor: pointer;
-    outline: none;
-}
-
-.canvas-machine.dragged {
-    cursor: grabbing;
-}
-
-.canvas-hit {
-    fill: transparent;
-    stroke: none;
-}
-
-.canvas-machine:hover .canvas-hit {
-    fill: var(--hover);
-}
-
-.canvas-machine:focus-visible .canvas-hit {
-    stroke: var(--accent);
-    stroke-width: 2;
-}
-
-/* The drawings in the page's colours, worked out of its tokens so that a skin's colours reach
+/* The machines drawn in the page's colours, worked out of its tokens so that a skin's colours reach
    them too: the case a shade of the text over the panel, its units nearer the panel, a lit
    screen the accent's tint, an off one and a light that is out a deeper shade */
 :root[data-theme="light"] {
@@ -10996,96 +10906,71 @@ button.st-pill.problem-where {
     --device-off: color-mix(in srgb, #000 45%, var(--panel));
 }
 
-.canvas-body {
+.device-body {
     fill: var(--device);
     stroke: var(--device-edge);
     stroke-width: 2;
 }
 
-.canvas-unit {
+.device-unit {
     fill: var(--device-unit);
     stroke: var(--device-edge);
     stroke-width: .75;
 }
 
-.canvas-bay {
+.device-bay {
     fill: var(--device-bay);
 }
 
-.canvas-base {
+.device-base {
     fill: var(--device-bay);
     stroke: var(--device-edge);
     stroke-width: 2;
 }
 
-.canvas-stand {
+.device-stand {
     fill: var(--device-bay);
 }
 
-.canvas-screen {
+.device-screen {
     fill: var(--device-lit);
 }
 
-.canvas-screen.off {
+.device-screen.off {
     fill: var(--device-off);
 }
 
-.canvas-name {
-    fill: var(--fg);
-    font-size: 15px;
-    font-weight: 500;
-}
-
-/* How it stands, under the name, in its light's colour */
-.canvas-said {
-    fill: var(--muted);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.canvas-said.green {
-    fill: var(--run);
-}
-
-.canvas-said.amber {
-    fill: var(--busy-text);
-}
-
-.canvas-said.red {
-    fill: var(--bad);
-}
-
-/* The one light: green all is well, amber something to look at, red something failed, dark away */
-.canvas-light {
+/* The one light: green all is well, amber not answering, red something is wrong, dark away */
+.device-light {
     stroke: var(--device-edge);
     stroke-width: 1;
 }
 
-.canvas-light.green,
-.canvas-glow.green {
+.device-light.green,
+.device-glow.green {
     fill: var(--run);
 }
 
-.canvas-light.amber,
-.canvas-glow.amber {
+.device-light.amber,
+.device-glow.amber {
     fill: var(--busy);
 }
 
-.canvas-light.red,
-.canvas-glow.red {
+.device-light.red,
+.device-glow.red {
     fill: var(--bad);
 }
 
-.canvas-light.dark {
+.device-light.dark {
     fill: var(--device-off);
 }
 
-.canvas-glow {
+.device-glow {
     opacity: .28;
 }
 
 /* Work going on: a blue dashed ring turning around the light, still where motion is turned down */
-.canvas-ring {
+.device-ring {
     fill: none;
     stroke: #2f8fd8;
     stroke-width: 2.2;
@@ -11093,51 +10978,19 @@ button.st-pill.problem-where {
     stroke-linecap: round;
     transform-box: fill-box;
     transform-origin: center;
-    animation: canvas-turn 1.6s linear infinite;
+    animation: device-turn 1.6s linear infinite;
 }
 
-.canvas-ring.still {
-    stroke-width: 1.8;
-    animation: none;
-}
-
-@keyframes canvas-turn {
+@keyframes device-turn {
     to {
         transform: rotate(360deg);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .canvas-ring {
+    .device-ring {
         animation: none;
     }
-}
-
-/* Zoom: out, how far, in, every machine in view */
-.canvas-zoom {
-    position: absolute;
-    right: .75rem;
-    bottom: .75rem;
-    display: flex;
-    align-items: center;
-    gap: .35rem;
-    padding: .25rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-    cursor: default;
-}
-
-.canvas-zoom span {
-    min-width: 3.2rem;
-    color: var(--muted);
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
-.canvas-zoom button {
-    min-width: 2rem;
-    padding: .15rem .5rem;
 }
 
 /* Olive 3 has no white: the line of trouble is its danger tag across the page, and the ring of
@@ -11148,7 +11001,7 @@ button.st-pill.problem-where {
     color: var(--bad);
 }
 
-:root[data-theme="dark"] .canvas-ring {
+:root[data-theme="dark"] .device-ring {
     stroke: var(--accent);
 }
 

@@ -124,11 +124,6 @@ const remotes_pane = {
                 {key: 'state', label: 'Status', phone: 'state'},
             ];
         },
-        // How the Canvas draws each machine, by its name
-        kind_by_name: function () {
-            const machines = ((this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
-            return Object.fromEntries(machines.map(v => [v.name, v.kind]));
-        },
     },
     methods: {
         bar_of: function (card, key) {
@@ -156,7 +151,7 @@ const remotes_pane = {
             const said = this.said_of(remote, troubles, unanswered, bars, services);
             return Object.assign({
                 name: remote.name,
-                icon: machine_icons[this.kind_by_name[remote.name]] || machine_icons.server,
+                icon: machine_icons[remote.kind] || machine_icons.server,
                 bars,
                 services: services.length,
                 // What it is: its system, as it said it last

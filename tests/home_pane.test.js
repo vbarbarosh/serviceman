@@ -212,7 +212,6 @@ function state_of({services = [], remotes = [], checks = {}})
         apps: null,
         services,
         remotes,
-        canvas: {machines: remotes.map(v => ({name: v.name, kind: 'server', light: 'green', work: false}))},
         health: {areas: [{key: 'machines', rows: remotes.map(v => ({remote: v.name, checks: (checks[v.name] === undefined) ? [] : checks[v.name]}))}, {key: 'services', rows: []}]},
     };
 }
@@ -225,7 +224,7 @@ function service(name, more)
 
 function remote(name, more)
 {
-    return Object.assign({name, title: `Title of ${name}`, phase: 'online', left_at: null, latency_ms: 4, unanswered: null, machine: machine()}, more);
+    return Object.assign({name, title: `Title of ${name}`, phase: 'online', left_at: null, latency_ms: 4, unanswered: null, kind: 'server', work: false, machine: machine()}, more);
 }
 
 function machine(more)

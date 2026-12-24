@@ -304,7 +304,7 @@ test('a body that is null, a list, a word, a number or not JSON is a 400 at ever
         ['POST', '/api/v1/remotes'],
         ['PUT', '/api/v1/remotes/vps1'],
         ['PUT', '/api/v1/remotes/vps1/logs'],
-        ['PUT', '/api/v1/canvas/machines/vps1'],
+        ['PUT', '/api/v1/remotes/vps1/kind'],
         ['POST', '/api/v1/security/mend'],
         ['POST', '/api/v1/vulnerabilities/seen'],
         ['POST', '/api/v1/apt-upgrade'],

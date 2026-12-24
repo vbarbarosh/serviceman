@@ -93,10 +93,9 @@ const forward_form = {
         machines: function () {
             return this.state.remotes;
         },
-        // How the Canvas draws each machine, by its name
+        // What each machine is drawn as, by its name
         kinds: function () {
-            const machines = ((this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
-            return Object.fromEntries(machines.map(v => [v.name, v.kind]));
+            return Object.fromEntries(this.machines.map(v => [v.name, v.kind]));
         },
         machine_options: function () {
             return this.machines.map(v => ({value: v.name, label: (v.phase === 'online') ? v.name : `${v.name} · offline`}));
@@ -185,7 +184,7 @@ const forward_form = {
         },
     },
     methods: {
-        // A machine's icon as the Canvas draws it; serviceman's own host as a home computer
+        // A machine's icon, what it is drawn as; serviceman's own host as a home computer
         machine_icon: function (name) {
             if (name === this.here_value) {
                 return machine_icons.home;

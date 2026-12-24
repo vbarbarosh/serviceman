@@ -128,7 +128,7 @@ function said(row)
 async function section_of(props)
 {
     const section = (await import(path.join(PUBLIC, 'updates_page.js'))).default;
-    const out = Object.assign(section.data(), props, {state: {remotes: [], canvas: null, agent_built: null}, $emit: function () {}});
+    const out = Object.assign(section.data(), props, {state: {remotes: [], agent_built: null}, $emit: function () {}});
     for (const [name, method] of Object.entries(section.methods)) {
         out[name] = method.bind(out);
     }

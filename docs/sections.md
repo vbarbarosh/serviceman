@@ -183,6 +183,8 @@ there, the agent, dials serviceman and does what it is told.
 - Mounts, shared folders, encrypted volumes and a restart from here need the agent's root half:
   `sudo bin/install-root` in the agent's folder, once.
 - **Updates** says what apt has waiting on each machine and installs it on all you tick.
+- A machine's **Settings** has **Drawn as**: a server, a laptop or a home computer, its icon on
+  every page.
 - A restart of the agent touches nothing it started.
 
 ### Read more
@@ -677,31 +679,6 @@ Many visitors at once, to see how a service holds: how fast it answers, and how 
 - In full: [Load tests](config.md#load-tests).
 - See also: [Services](#services), [Remotes](#remotes).
 
-## Canvas
-
-Every machine as a drawing with a light on it: one look says which one needs you.
-
-![Four machines with their lights: green when all is well, amber when there is something to look at, red when something failed, dark when the machine is away.](img/sections/canvas.svg)
-
-### How it works
-
-- The light sums up what Health and Security say of the machine, and how its services stand. The words
-  under it say the one thing to look at, or how many there are.
-- A blue dashed ring turns around the light while something is being done there: a service starting,
-  an install, a mend.
-
-### Use it
-
-- Click a machine to open it.
-- Drag one to put it where you want: every browser shows it there.
-- Move around by dragging the ground. The wheel zooms, **Fit** brings every machine back into view.
-- A machine's **Settings** has **Drawn as**: a server, a laptop or a home computer.
-
-### Read more
-
-- In full: [The control page](overview.md#the-control-page).
-- See also: [Map](#map), [Health](#health), [Remotes](#remotes).
-
 ## Map
 
 How everything hangs together: each address, the service that answers it, the machine that runs it,
@@ -725,7 +702,7 @@ and where that machine sends its logs.
 ### Read more
 
 - In full: [The control page](overview.md#the-control-page).
-- See also: [Canvas](#canvas), [Addresses](#addresses), [Services](#services).
+- See also: [Addresses](#addresses), [Services](#services).
 
 ## Config
 

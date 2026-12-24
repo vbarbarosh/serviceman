@@ -96,10 +96,9 @@ const updates_page = {
         return {mode: 'pick', filter: '', show: 'all', picked: null, batch: null, known: false, skipped: [], error: null, sending: false, looking: false, cancelling: false, forgotten: false, closed: false, timer: null, UPDATES_ICON, PICK_COLUMNS, RUN_COLUMNS};
     },
     computed: {
-        // How the Canvas draws each machine, by its name
+        // What each machine is drawn as, by its name
         kind_by_name: function () {
-            const machines = ((this.state.canvas === undefined) || (this.state.canvas === null)) ? [] : this.state.canvas.machines;
-            return Object.fromEntries(machines.map(v => [v.name, v.kind]));
+            return Object.fromEntries(this.state.remotes.map(v => [v.name, v.kind]));
         },
         // The machine whose restart is asked about, /remotes/updates/restart/<name>, or null
         restart_of: function () {
@@ -318,7 +317,7 @@ const PHASE_WORDS = {waiting: 'waiting', running: 'installing', ok: 'done', erro
 //
 //     remote   a remote of the status
 //     built    the agent this host serves, to tell one behind it
-//     kind     how the Canvas draws it, for its icon
+//     kind     what it is drawn as, for its icon
 //     ->       {name, title, icon, line, tone, pill, pill_tone, group, able, own, pending,
 //               security, held, system, lists, lists_old, act}
 function updates_row(remote, built, kind, now)
@@ -386,7 +385,7 @@ function updates_row(remote, built, kind, now)
 //
 //     run      a machine of the batch: {name, title, phase, error, last_line, containers, reboot}
 //     remote   its remote in the status, or undefined for one removed since
-//     kind     how the Canvas draws it, for its icon
+//     kind     what it is drawn as, for its icon
 function run_row(run, remote, kind)
 {
     const title = ((remote === undefined) || (remote.title === null) || (remote.title === undefined) || (remote.title === remote.name)) ? '' : remote.title;

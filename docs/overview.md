@@ -131,9 +131,13 @@ service, its state, its addresses, its policy and its instances, and it does the
   list, with its count or the word of how it stands (`1 failed`, `2 to look at`), red or orange
   when it wants a look, and the page you came from marked. On the right every service and every
   machine, a cell each: a service is its letter in a colour of its own with the light of its
-  state, its name and its address; a machine is drawn as on **Canvas**, with three thin levels at
-  the end of its cell: how much of its CPU, memory and disk is taken, orange from 80% and red from
-  92%, as on **Remotes**. A high one is said in words beside them (`Memory 81%`), and the pointer
+  state, its name and its address; a machine is drawn as what it is, a server, a laptop or a home
+  computer, as its Settings' **Drawn as** says, with one light: green when all is well, amber
+  while it does not answer, red when something is wrong with it, dark while it is away. A blue
+  dashed ring turns around the light while work goes on there: a service starting, stopping or
+  pulling, apt installing, a Docker long action, a mend. Three thin levels stand at the end of its
+  cell: how much of its CPU, memory and disk is taken, orange from 80% and red from 92%, as on
+  **Remotes**. A high one is said in words beside them (`Memory 81%`), and the pointer
   on the levels says all three numbers. A name opens its page here, an address opens the app in a
   tab of its own. What does not work is red, with the reason in place of its address, and comes
   first in its card as Home opens; what breaks while it is open turns red where it stands, and
@@ -167,18 +171,6 @@ service, its state, its addresses, its policy and its instances, and it does the
   on (a solid line where it runs now, a dashed one where it may), and every machine to Logline
   where it sends its logs. Pointing at anything lights up what it is joined to; clicking opens
   it. On a phone the columns stand one under the other, without the lines. It is at `/map`.
-- **Canvas** — every machine on one canvas, drawn as what it is: a server, a laptop or a home
-  computer, as its Settings' **Drawn as** says (a server until set). Each has its name, a few
-  words under it (all is well, the one thing to look at or to mend, how many there are, or
-  away; every reason in its tooltip) and one light: green when all is well, amber when its row
-  on Health (Security's looks among them) has something to look at, red when something there or
-  a service on it failed, dark while it is away. A blue dashed ring turns around the light
-  while work runs on it: a service starting, stopping or pulling there, apt installing, a
-  Docker long action, a mend. On a phone the machines stand two to a row. Drag to move around,
-  the wheel, a pinch, **+** and **−** to zoom, **Fit** for every machine in view; a machine
-  dragged stays where it is put, for every page (`canvas.json` in the state folder, `PUT
-  /api/v1/canvas/machines/<name>` with `{x, y}` or `{kind}`); a click or Enter opens it. It is
-  at `/canvas`.
 - **Ctrl K** — finds anything by any word it carries: a service, a remote, an address, a
   folder.
 - **The pencil** — the config file in a code editor, for the edge cases the form leaves

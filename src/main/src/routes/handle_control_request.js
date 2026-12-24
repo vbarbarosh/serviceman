@@ -17,9 +17,6 @@ const apt_run = require('../helpers/apt_run');
 const body_bytes_read = require('../body_bytes_read');
 const body_fields = require('../body_fields');
 const body_file_write = require('../body_file_write');
-const canvas_of = require('../helpers/canvas_of');
-const canvas_view = require('../helpers/canvas_view');
-const canvas_write = require('../helpers/canvas_write');
 const config_file_save = require('../helpers/config_file_save');
 const config_from_file = require('../helpers/config_from_file');
 const config_locked = require('../helpers/config_locked');
@@ -94,6 +91,8 @@ const remote_can = require('../helpers/remote_can');
 const remote_containers_running = require('../helpers/remote_containers_running');
 const remote_disk = require('../helpers/remote_disk');
 const remote_file_read = require('../helpers/remote_file_read');
+const remote_is_busy = require('../helpers/remote_is_busy');
+const remote_kind_of = require('../helpers/remote_kind_of');
 const remote_metrics_read = require('../helpers/remote_metrics_read');
 const remote_removed_add = require('../helpers/remote_removed_add');
 const remote_tags = require('../helpers/remote_tags');
@@ -148,8 +147,6 @@ const vulnerabilities_view = require('../helpers/vulnerabilities_view');
 const wall_copy = require('../helpers/wall_copy');
 const wants_html = require('../wants_html');
 
-// How far from the middle of the Canvas a machine may be put
-const CANVAS_REACH = 100000;
 const BODY_LIMIT_BYTES = 1024*1024;
 // A zip of an app folder, written to a file while it comes and read from there a file at a
 // time: an app with its models and assets, not a disk image
@@ -165,6 +162,7 @@ const RE_APP_PHP = /^\/api\/v1\/apps\/([^/]+)\/php$/;
 const RE_APP_FILE_BROWSER = /^\/api\/v1\/apps\/([^/]+)\/file-browser$/;
 const RE_REMOTE = /^\/api\/v1\/remotes\/([^/]+)$/;
 const RE_REMOTE_SCREENSHOT = /^\/api\/v1\/remotes\/([^/]+)\/screenshot$/;
+const RE_REMOTE_KIND = /^\/api\/v1\/remotes\/([^/]+)\/kind$/;
 const RE_REMOTE_LOGS = /^\/api\/v1\/remotes\/([^/]+)\/logs$/;
 // A database's name on its page's address, as its server says it: MySQL's samples are capitalised
 const RE_DATABASE_SHOWN = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
@@ -228,7 +226,6 @@ const RE_LINES_AROUND = /^[0-9]{1,15}$/;
 // More labels than a line has are not asked of Logline
 const LINES_LABELS_MAX = 16;
 const RE_DOC = /^\/api\/v1\/docs\/(.+)$/;
-const RE_CANVAS_MACHINE = /^\/api\/v1\/canvas\/machines\/([^/]+)$/;
 const RE_LOAD_TEST = /^\/api\/v1\/load-tests\/([^/]+)$/;
 const RE_LOAD_TEST_DO = /^\/api\/v1\/load-tests\/([^/]+)\/(run|stop)$/;
 const RE_LOAD_TEST_LOG = /^\/api\/v1\/load-test-runs\/([0-9a-f]+)\/log$/;
@@ -247,7 +244,7 @@ const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fre
 // The addresses the control page has, besides the front: a pane with a word of its own, and a
 // page per service and per machine with its tabs. Anything else is a mistyped address, and gets
 // a 404 rather than the front page — which opens whatever it opens first, and looks like an answer.
-const PAGE_PANES = ['canvas', 'categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
+const PAGE_PANES = ['categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
 const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'shell'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
 // What opens under a page's list, in the address after the page's own, * being a thing of the
@@ -506,11 +503,6 @@ async function control_answer(app, req, res)
         send_json(res, 202, {checking: Array.from(app.security.running.keys())});
         return;
     }
-    const canvas_machine = RE_CANVAS_MACHINE.exec(url.pathname);
-    if ((canvas_machine !== null) && (req.method === 'PUT')) {
-        await handle_canvas_machine(app, req, res, route_param(canvas_machine[1]));
-        return;
-    }
     if ((url.pathname === '/api/v1/security/mend') && (req.method === 'POST')) {
         await handle_security_mend(app, req, res);
         return;
@@ -607,6 +599,11 @@ async function control_answer(app, req, res)
     const remote_link_test = RE_REMOTE_LINK_TEST.exec(url.pathname);
     if ((remote_link_test !== null) && (req.method === 'POST')) {
         await handle_link_test(app, res, route_param(remote_link_test[1]));
+        return;
+    }
+    const remote_kind_path = RE_REMOTE_KIND.exec(url.pathname);
+    if ((remote_kind_path !== null) && (req.method === 'PUT')) {
+        await remote_kind_put(app, req, res, route_param(remote_kind_path[1]));
         return;
     }
     const remote_logs = RE_REMOTE_LOGS.exec(url.pathname);
@@ -1630,36 +1627,6 @@ async function handle_vulnerabilities_seen(app, req, res)
 // passwords off, or on again where the page's own file turned them off, and automatic updates on.
 // One at a time a machine. The answer comes once it is done and the machine has been looked at
 // again, so the page shows the check as it now is; meanwhile its status says what is being mended.
-// PUT /api/v1/canvas/machines/<name> (body: {x, y} or {kind}, or both)
-// Where a machine stands on the Canvas, or how it is drawn: kept for every page and browser
-async function handle_canvas_machine(app, req, res, name)
-{
-    if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
-        return;
-    }
-    const body = await body_fields(req, BODY_LIMIT_BYTES);
-    const place = Object.assign({}, canvas_of(app).machines[name]);
-    if ((body.x !== undefined) || (body.y !== undefined)) {
-        if (![body.x, body.y].every(v => Number.isFinite(v) && (Math.abs(v) <= CANVAS_REACH))) {
-            send_json(res, 400, {error: `x and y are numbers within ${CANVAS_REACH} of the middle`});
-            return;
-        }
-        place.x = Math.round(body.x);
-        place.y = Math.round(body.y);
-    }
-    if (body.kind !== undefined) {
-        if (canvas_of.KINDS.includes(body.kind) === false) {
-            send_json(res, 400, {error: `kind is one of ${canvas_of.KINDS.join(', ')}`});
-            return;
-        }
-        place.kind = body.kind;
-    }
-    canvas_of(app).machines[name] = place;
-    canvas_write(app);
-    send_json(res, 200, {machine: Object.assign({name}, place)});
-}
-
 async function handle_security_mend(app, req, res)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -3201,6 +3168,23 @@ async function remote_update(app, req, res, name)
     }, 404);
 }
 
+// PUT /api/v1/remotes/<name>/kind {"kind": "laptop"}
+// What a machine is drawn as, for every page and browser; it is not the config's, so nothing reloads
+async function remote_kind_put(app, req, res, name)
+{
+    if (app.remote_by_name[name] === undefined) {
+        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        return;
+    }
+    const body = await body_fields(req, BODY_LIMIT_BYTES);
+    if (remote_kind_of.KINDS.includes(body.kind) === false) {
+        send_json(res, 400, {error: `kind is one of ${remote_kind_of.KINDS.join(', ')}`});
+        return;
+    }
+    remote_kind_of.set(app, name, body.kind);
+    send_json(res, 200, {name, kind: body.kind});
+}
+
 // PUT /api/v1/remotes/<name>/logs (body)
 // {"logs": "all"} sends every container's output on that machine to Logline, {"logs": "off"}
 // sends none; "dirs" is the list of folders read besides, [{path, service}]. Either may come
@@ -3758,7 +3742,7 @@ function state_from_app(app)
     // Updates page says before Install: that machine goes last, alone
     const remotes = [];
     for (const remote of app.remotes) {
-        remotes.push(Object.assign(view_from_remote(remote, now, app.config.logline), {serviceman_here: serviceman_here(app, remote)}));
+        remotes.push(Object.assign(view_from_remote(remote, now, app.config.logline), {serviceman_here: serviceman_here(app, remote), kind: remote_kind_of(app, remote.name), work: remote_is_busy(app, remote, services)}));
     }
     const logline = (app.config.logline === null) ? null : {
         endpoint: app.config.logline.endpoint,
@@ -3799,8 +3783,6 @@ function state_from_app(app)
         problems,
         // How everything is, the good with the bad: the Health page
         health,
-        // Every machine where it stands on the Canvas, how it is drawn, and its light
-        canvas: canvas_view(app, remotes, health, services),
         // What each machine leaves open to harm, as the last look at it found: the Security page
         security,
         forwards,
