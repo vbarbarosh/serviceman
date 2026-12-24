@@ -2883,6 +2883,30 @@ test('the restart policy decides what follows a program that stops by itself', a
     }
 });
 
+// A program that serves no port is up as soon as its agent answers, and one that ends at once
+// says so in one piece with that answer. One whose folder is not there never ran at all.
+test('a program that ends at once is not called running, and each restart of it waits twice as long', async function () {
+    const running = await serviceman_start([
+        {name: 'faller', type: 'shell', command: 'exit 3', policy: {start: 'always', restart: 'on_failure'}},
+        {name: 'quitter', type: 'shell', command: 'exit 0', policy: {start: 'always', restart: 'always'}},
+        {name: 'homeless', type: 'shell', cwd: '/nonexistent/homeless', command: 'exec sleep 60', policy: {start: 'always', restart: 'on_failure'}},
+    ]);
+    function waits_find(name) {
+        return running.app.log_lines.filter(v => v.includes(`[program_restart_wait] service=${name} `)).map(v => v.replace(/^.* in=/, ''));
+    }
+    try {
+        for (const [name, phase, exit] of [['faller', 'failed', 'code 3'], ['quitter', 'stopped', 'code 0'], ['homeless', 'failed', null]]) {
+            const service = running.app.service_by_name[name];
+            await wait_until(() => (waits_find(name).length >= 2) && (service_phase(service) === phase), 10000);
+            assert.deepStrictEqual(waits_find(name).slice(0, 2), ['1.000s restart=1', '2.000s restart=2'], name);
+            assert.strictEqual(service.state.instances[0].exit, exit, name);
+        }
+    }
+    finally {
+        await running.close();
+    }
+});
+
 // A program that fails on its way up fails its start at once, saying how it ended, and nothing
 // waits out start_timeout; the restart the log promises comes, a start like any other, until
 // start_tries of them have failed in a row
@@ -2894,15 +2918,46 @@ test('a program that fails before it answers fails its start at once, says how i
     fs.writeFileSync(path.join(dir, 'run'), '#!/bin/sh\nexec sleep 30\n', {mode: 0o644});
     const running = await serviceman_start([
         {name: 'broken', type: 'shell', publish: {host: 'broken.test', port}, command: path.join(dir, 'run'), policy: {start_timeout: '30s'}},
+        {name: 'homeless', type: 'shell', publish: {host: 'homeless.test', port: await free_port()}, cwd: path.join(dir, 'gone'), command: 'exec sleep 60', policy: {start_timeout: '30s'}},
     ]);
     const broken = running.app.service_by_name.broken;
     try {
+        await assert.rejects(service_ensure_running(running.app, running.app.service_by_name.homeless), /its program ended \(no exit code\) before anything answered on /);
         const time0 = Date.now();
         await assert.rejects(service_ensure_running(running.app, broken), /its program ended \(code 126\) before anything answered on .* is it executable\?/);
         assert.ok((Date.now() - time0) < 10000, `failed at once, not after start_timeout (${Date.now() - time0}ms)`);
         await wait_until(() => broken.state.gave_up_at !== null, 10000);
         assert.ok(running.app.log_lines.some(v => /\[program_restart_wait\] service=broken in=1\.000s restart=1/.test(v)));
         assert.strictEqual(running.app.log_lines.filter(v => /\[service_start_begin\] service=broken /.test(v)).length, 2, 'the restart came, and the second failure was the last');
+    }
+    finally {
+        await running.close();
+    }
+});
+
+// An agent that was itself restarted, as an update does, sees the end of a program it took back up
+// to half a second late, and a Restart is starting the next one by then
+test('Restart brings up a program whose agent was itself restarted', async function (t) {
+    const port = await free_port();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-taken-back-'));
+    t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+
+    // It listens only once the end of the one before it has been seen
+    fs.writeFileSync(path.join(dir, 'web.js'), `setTimeout(() => require('http').createServer((req, res) => res.end('up')).listen(${port}, '127.0.0.1'), 1000);`);
+    const running = await serviceman_start([
+        {name: 'web', type: 'shell', publish: {host: 'web.test', port}, command: `exec ${process.execPath} ${path.join(dir, 'web.js')}`},
+    ]);
+    const web = running.app.service_by_name.web;
+    const remote = running.app.remote_by_name.vps1;
+    try {
+        await service_ensure_running(running.app, web);
+        running.agent.kill('SIGKILL');
+        await wait_until(() => remote.state.phase !== 'online', 10000);
+        running.agent = agent_start(running);
+        await wait_until(() => (remote.state.phase === 'online') && (service_phase(web) === 'running'), 15000);
+        await service_restart(running.app, web);
+        assert.strictEqual(service_phase(web), 'running');
+        assert.ok(running.app.log_lines.every(v => /\[program_restart_wait\] service=web /.test(v) === false), 'the end of the one before it is not its own');
     }
     finally {
         await running.close();

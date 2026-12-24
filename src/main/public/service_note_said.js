@@ -38,7 +38,10 @@ function service_note_said(view, machine, now)
         const how = (first.exit === null) ? 'it stopped' : `it ended with ${first.exit}`;
         const ran = (first.ran_ms === null) ? '' : ` after ${format_ms(first.ran_ms)}`;
         const since = ((first.restarts_since === null) || (first.restarts_since === undefined)) ? 'a while' : clock_of(first.restarts_since, now);
-        return {tone: 'busy', icon: 'again', title: `It stopped badly ${first.restarts} times since ${since}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: 'logs'};
+
+        // A program always brought back may have ended well, only too soon
+        const badly = (first.exit === 'code 0') ? '' : ' badly';
+        return {tone: 'busy', icon: 'again', title: `It stopped${badly} ${first.restarts} times since ${since}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: 'logs'};
     }
     // A new version or an image on its way is said the same way, its copy shown in the note
     if ((view.phase === 'starting') || (view.doing !== null) || ((view.copy !== null) && (view.copy !== undefined))) {

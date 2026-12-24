@@ -4,7 +4,7 @@ const service_said = require('./service_said');
 // for its page, the ones not said yet. Why it ended is in them, and once it has ended nobody can
 // ask its agent for them any more: a program that ended on its way up left none to read.
 //
-//     message   {type: 'program_end', service, slot, code, signal, said: ['…']}
+//     message   {type: 'program_end', service, slot, pid, code, signal, said: ['…']}
 function program_said_last(app, remote, message)
 {
     const service = app.service_by_name[String(message.service)];

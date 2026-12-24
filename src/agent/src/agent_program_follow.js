@@ -74,10 +74,11 @@ function agent_program_follow(programs, record, child, group)
         });
         // A command that cannot be run at all — no such program, a folder that is not there —
         // ends here instead of exiting, and it ends the same way for the host: as a program
-        // that failed
+        // that failed. Node says so before the answer to its start is sent, and the host has to
+        // hear that it started before it hears that it ended.
         child.on('error', function (error) {
             output.push(error.message);
-            finish(null, null, error.message);
+            setImmediate(finish, null, null, error.message);
         });
     }
     programs[key] = out;
@@ -182,8 +183,9 @@ function file_size(file)
 }
 
 // The host holds the restart policy, so it is told the fact apart from the line: a line is for
-// reading, this is for acting on. A machine with no link says it to nobody, and the host finds
-// out the usual way when it asks again.
+// reading, this is for acting on. It names the program by its pid: one taken back is seen to
+// have ended up to half a second late, and the next one may be starting by then. A machine with
+// no link says it to nobody, and the host finds out the usual way when it asks again.
 function ended_told(record, code, signal, said)
 {
     const socket = agent_link();
@@ -191,7 +193,7 @@ function ended_told(record, code, signal, said)
         return;
     }
     try {
-        link_send_message(socket, {type: 'program_end', service: record.name, slot: record.slot, code, signal, said});
+        link_send_message(socket, {type: 'program_end', service: record.name, slot: record.slot, pid: record.pid, code, signal, said});
     }
     catch {
         // The link went while this was being written; the host will ask

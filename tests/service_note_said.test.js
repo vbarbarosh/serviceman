@@ -54,6 +54,8 @@ test('stopping badly over and over: how many times since when, the next try, how
     assert.strictEqual(note.tone, 'busy');
     assert.strictEqual(note.title, 'It stopped badly 3 times since 14:02; the next try in 20s');
     assert.strictEqual(note.text, 'The last time it ended with code 137 after 40s. Stop ends it now.');
+    const clean = await said(program({phase: 'stopped'}, {restarts: 3, restarts_since: new Date(2026, 10, 19, 14, 2).getTime(), next_try_ms: 4000, ran_ms: 1, exit: 'code 0'}));
+    assert.strictEqual(clean.title, 'It stopped 3 times since 14:02; the next try in 4s', 'a clean end is not a bad one');
 });
 
 test('its machine away: since when, and the way to the machine', async function () {
