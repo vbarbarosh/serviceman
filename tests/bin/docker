@@ -499,6 +499,8 @@ function compose_value(text, key)
     return (found === null) ? null : found[1];
 }
 
+// docker says a container is stopped once it has ended. Its port still answers for some
+// milliseconds after the signal, longer on a busy machine, so this waits for the end too.
 function kill_pid(pid)
 {
     if ((pid === null) || (pid === undefined)) {
@@ -510,6 +512,25 @@ function kill_pid(pid)
     catch {
         // already gone
     }
+    const pause = new Int32Array(new SharedArrayBuffer(4));
+    for (let waited = 0; (waited < 5000) && (is_ended(pid) === false); waited += 5) {
+        Atomics.wait(pause, 0, 0, 5);
+    }
+}
+
+// True when `pid` has ended: gone, or a zombie nobody has waited for yet
+function is_ended(pid)
+{
+    let text;
+    try {
+        text = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+    }
+    catch {
+        return true;
+    }
+
+    // The program's name stands in parentheses and may hold any of its own; its state follows
+    return text.slice(text.lastIndexOf(')') + 2).startsWith('Z');
 }
 
 function options_from_argv(argv)

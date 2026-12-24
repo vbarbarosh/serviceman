@@ -51,6 +51,8 @@ signal.signal(signal.SIGTERM, signal.SIG_IGN)
 pid = os.fork()
 if pid == 0:
     os._exit(0)
+# Waited for and left a zombie
+os.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT)
 server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 server.bind(base + '.sock')
 with open(base + '.json', 'w') as f:
@@ -91,10 +93,11 @@ test('a join that names no size leaves a running terminal at its own size', asyn
 
 // What `stty size` answered in a terminal's output, in order: "rows cols" each, on a line of its
 // own once the escapes are taken out (the shell's title, its bracketed paste, systemd's marks
-// around each command)
+// around each command). A screen handed to a join before the next prompt is drawn ends the
+// answer's line with a move down, not with a line feed.
 function sizes_said(heard)
 {
-    const text = heard.replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+    const text = heard.replace(/\x1b\[[0-9]*B/g, '\r\n').replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
     return [...text.matchAll(/(?:^|[\r\n])([0-9]+ [0-9]+)\r\n/g)].map(v => v[1]);
 }
 
@@ -327,8 +330,9 @@ if pid == 0:
     if job == 0:
         os.setpgid(0, 0)
         os.execvp('sleep', ['sleep', '600'])
-    with open(base + '.job', 'w') as f:
+    with open(base + '.job.new', 'w') as f:
         f.write(str(job))
+    os.rename(base + '.job.new', base + '.job')
     os._exit(0)
 server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 server.bind(base + '.sock')

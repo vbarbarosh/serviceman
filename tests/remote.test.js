@@ -1362,7 +1362,9 @@ test('a root half nobody keeps up is left alone, and said out loud', async funct
         await wait_until(() => remote.state.phase === 'online');
         await wait_until(() => running.app.log_lines.some(v => /root_update_by_hand/.test(v)), 15000);
         assert.strictEqual(root.exitCode, null, 'it is still running — nothing would start it again');
-        assert.strictEqual(remote.state.resources.can.includes('root'), true, 'and it still does the root work');
+
+        // And it still does the root work: the agent says so with its next report
+        await wait_until(() => remote.state.resources.can.includes('root'));
     }
     finally {
         agent.kill('SIGKILL');

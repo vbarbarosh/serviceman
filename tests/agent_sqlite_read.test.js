@@ -138,7 +138,9 @@ test('the reader ends with the agent that started it', {skip: SKIPPED}, async fu
     let reader = null;
     for (let waited = 0; (reader === null) && (waited < 5000); waited += 100) {
         await timers.setTimeout(100);
-        reader = child_process.execFileSync('ps', ['-o', 'pid=', '--ppid', String(agent.pid)], {encoding: 'utf8'}).trim().split('\n').find(v => v.trim() !== '') || null;
+
+        // Not started yet, ps says so with its exit status, which execFileSync would throw at
+        reader = child_process.spawnSync('ps', ['-o', 'pid=', '--ppid', String(agent.pid)], {encoding: 'utf8'}).stdout.trim().split('\n').find(v => v.trim() !== '') || null;
     }
     assert.notStrictEqual(reader, null, 'the reader started');
     agent.kill('SIGKILL');

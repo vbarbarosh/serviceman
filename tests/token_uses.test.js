@@ -232,6 +232,9 @@ test('what a token holds open is in its history while it lasts, and says why it 
     const [open] = (await uses_read(running, made)).rows;
     assert.deepStrictEqual([open.did, open.outcome, open.open, open.status], ['write the forwards', 'open', true, null]);
     assert.ok(open.ms >= 1000, 'it is a use that lasts');
+
+    // Two answers may come within one millisecond: the second is asked for once the clock moved on
+    await wait_until(async () => (Date.now() > (Date.parse(open.at) + open.ms)));
     const again = JSON.parse((await call(running, 'GET', `/api/v1/tokens/${made.item.id}/uses/${open.id}`, null, running.owner)).body).use;
     assert.ok((again.outcome === 'open') && (again.ms > open.ms), 'told as it is now');
 
