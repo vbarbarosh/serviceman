@@ -15,6 +15,7 @@ const BODY_BYTES = 8*1024*1024;
 const DEDUP_WINDOW = 10000;
 const DEDUP_RETRY_MS = 60000;
 const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
+const TIME_COLUMN_RETRY_MS = 60000;
 
 // Logline's one door. Machines POST their lines to /lines; serviceman asks /tokens for the
 // token each machine sends, /days for what each day of lines takes, and /days/forget to drop
@@ -36,6 +37,7 @@ function lines_serve(config)
     // The first batch waits for the first try, so it is not the one batch that could be stored
     // twice
     app.dedup_tried = dedup_ensure(app);
+    time_column_ensure(app);
     return server;
 }
 
@@ -328,6 +330,40 @@ function dedup_ensure(app)
         log_say(app.config.uid, 'lines_dedup_error', {table: app.config.table, reason: error.message, then: `tries again in ${DEDUP_RETRY_MS/1000}s`});
         setTimeout(dedup_ensure, DEDUP_RETRY_MS, app).unref();
     });
+}
+
+// The viewer and serviceman ask for a range by TimestampTime, the second of a line, which
+// otel_logs was split into days by. ClickStack now splits it by Timestamp and makes no such
+// column, so each of those queries would fail. It is added there as an alias of Timestamp, which
+// takes no room and still reads the days asked for alone; this tries again until the table is
+// there. A table that has the column is left as it is.
+async function time_column_ensure(app)
+{
+    const table = app.config.table;
+    try {
+        const count = await clickhouse_query(app.config.clickhouse, `
+            SELECT
+                count()
+            FROM
+                system.columns
+            WHERE
+                concat(database, '.', table) = {table:String}
+                AND name = 'TimestampTime'
+        `, undefined, {param_table: table});
+        if (count.trim() === '0') {
+            await clickhouse_query(app.config.clickhouse, `
+                ALTER TABLE
+                    ${table}
+                ADD COLUMN IF NOT EXISTS
+                    TimestampTime DateTime ALIAS toDateTime(Timestamp)
+            `);
+            log_say(app.config.uid, 'lines_time_column_ok', {table});
+        }
+    }
+    catch (error) {
+        log_say(app.config.uid, 'lines_time_column_error', {table, reason: error.message, then: `tries again in ${TIME_COLUMN_RETRY_MS/1000}s`});
+        setTimeout(time_column_ensure, TIME_COLUMN_RETRY_MS, app).unref();
+    }
 }
 
 module.exports = lines_serve;

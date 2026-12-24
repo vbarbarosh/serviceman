@@ -79,7 +79,7 @@ test('the days of lines are told with their sizes, to the admin alone', async fu
         ],
         undated: {rows: 7, bytes: 1000, raw: 2000},
     });
-    const reads = clickhouse.queries.filter(v => /^\s*SELECT/.test(v));
+    const reads = clickhouse.queries.filter(v => /^\s*SELECT/.test(v) && (/system\.columns/.test(v) === false));
     assert.strictEqual(reads.length, 2);
     assert.ok(reads.every(v => (/otel_logs/.test(v) === false) && /\{table:String\}/.test(v)), 'the table is a parameter, never pasted into a read');
 });

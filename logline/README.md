@@ -172,7 +172,8 @@ is the `remote`. A line in the rules' form, `[group_uid][sender] details`, also 
 `LogAttributes`.
 
 The endpoint writes as ClickHouse user `lines` ([`config/clickhouse.xml`](config/clickhouse.xml)):
-insert into `otel_logs`, the one setting that makes a resend harmless, and for the admin, the
+insert into `otel_logs`, the one setting that makes a resend harmless, the column `TimestampTime`
+the viewer asks by, added where ClickStack made the table without it, and for the admin, the
 sizes of its parts and dropping its days (`otel_logs` is partitioned by day, so a day goes whole,
 at once, with no rewrite of the rest) — nothing else.
 

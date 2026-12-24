@@ -6,6 +6,7 @@ const lines_serve = require('../src/lines_serve');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
+const timers = require('timers/promises');
 
 // Against a real ClickHouse: CLICKHOUSE=http://127.0.0.1:8123, as a user that may create and
 // drop a table of its own. Without it there is nothing real to test against, and this is skipped.
@@ -116,6 +117,49 @@ test('the days of lines are told, and the days before one are dropped', {skip: (
     assert.strictEqual(done.status, 200);
     assert.deepStrictEqual(done.body.dropped.map(v => v.day), ['2026-09-20', '2026-09-21']);
     assert.strictEqual((await clickhouse_query(CLICKHOUSE, `SELECT count() FROM ${table}`)).trim(), '1');
+});
+
+// The table as ClickStack makes it now, split into days by Timestamp, with no TimestampTime: what
+// the viewer and serviceman ask of it is answered, from the day asked for alone
+test('a range is asked by TimestampTime of a table made without it', {skip: (CLICKHOUSE === undefined) ? 'CLICKHOUSE is not set' : false}, async function (t) {
+    const table = `default.lines_test_${crypto.randomBytes(4).toString('hex')}`;
+    await clickhouse_query(CLICKHOUSE, `
+        CREATE TABLE ${table}
+        (
+            Timestamp DateTime64(9),
+            ServiceName LowCardinality(String),
+            Body String,
+            ResourceAttributes Map(LowCardinality(String), String),
+            LogAttributes Map(LowCardinality(String), String)
+        )
+        ENGINE = MergeTree
+        PARTITION BY toDate(Timestamp)
+        ORDER BY (toStartOfFiveMinutes(Timestamp), ServiceName, Timestamp)
+    `);
+    t.after(() => clickhouse_query(CLICKHOUSE, `DROP TABLE IF EXISTS ${table}`));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lines-'));
+    const running = await serve(t, {clickhouse: CLICKHOUSE, table, tokens_file: path.join(dir, 'tokens.json')});
+    const issued = await call(running, 'POST', '/tokens', ADMIN_TOKEN, {name: 'vps1', ips: ['127.0.0.1']});
+    const days = ['2026-09-20', '2026-09-21', '2026-09-22'].map(v => ({time: `${v}T10:00:00.5Z`, labels: {}, line: v}));
+    assert.strictEqual((await call(running, 'POST', '/lines', issued.body.token, days)).status, 200);
+    const columns = `
+        SELECT
+            count()
+        FROM
+            system.columns
+        WHERE
+            concat(database, '.', table) = '${table}'
+            AND name = 'TimestampTime'
+    `;
+    for (let i = 0; (i < 100) && ((await clickhouse_query(CLICKHOUSE, columns)).trim() === '0'); i++) {
+        await timers.setTimeout(50);
+    }
+    const where = 'TimestampTime >= toDateTime(\'2026-09-21 10:00:00\', \'UTC\') AND TimestampTime <= toDateTime(\'2026-09-21 10:00:01\', \'UTC\')';
+    assert.strictEqual((await clickhouse_query(CLICKHOUSE, `SELECT Body FROM ${table} WHERE ${where}`)).trim(), '2026-09-21');
+    assert.match(await clickhouse_query(CLICKHOUSE, `EXPLAIN indexes = 1 SELECT Body FROM ${table} WHERE ${where}`), /Parts: 1\/3/);
+
+    // Lines go in after it as before
+    assert.strictEqual((await call(running, 'POST', '/lines', issued.body.token, [{time: '2026-09-23T10:00:00Z', labels: {}, line: 'later'}])).status, 200);
 });
 
 test('what breaks inside is said in Logline’s own log, never to the machine', async function (t) {

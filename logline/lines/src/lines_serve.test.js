@@ -5,6 +5,7 @@ const lines_serve = require('./lines_serve');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
+const timers = require('timers/promises');
 
 test('without an admin token the endpoint runs, and says why it issues nothing', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lines-'));
@@ -74,17 +75,40 @@ test('what ClickHouse refuses about the lines themselves is a 422; a store that 
     assert.deepStrictEqual(await lines_post(), [200, undefined], 'and once the store takes lines again, they go in');
 });
 
+// The viewer asks for a range by TimestampTime, which the tables ClickStack makes now do not have
+test('a table with no TimestampTime gets it as an alias of Timestamp; one that has it is left as it is', async function (t) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lines-'));
+    const added = [];
+    for (const columns of [0, 1]) {
+        const store = await clickhouse_fake(t);
+        store.columns = columns;
+        lines_serve({admin_token: null, admin_off: 'ADMIN_TOKEN is not set', admin_ips: [], clickhouse: `http://127.0.0.1:${store.port}`, table: 'default.otel_logs', tokens_file: path.join(dir, 'tokens.json'), uid: 'ctest0000000'});
+        for (let i = 0; (i < 100) && (store.queries.length < 3 - columns); i++) {
+            await timers.setTimeout(20);
+        }
+
+        // One more query would be on its way by now
+        await timers.setTimeout(100);
+        added.push(store.queries.filter(v => v.includes('ADD COLUMN')).map(v => v.replace(/\s+/g, ' ').trim()));
+        assert.ok(store.queries.filter(v => /^\s*SELECT/.test(v)).every(v => v.includes('{table:String}')), 'the table is a parameter, never pasted into a read');
+    }
+    assert.deepStrictEqual(added, [['ALTER TABLE default.otel_logs ADD COLUMN IF NOT EXISTS TimestampTime DateTime ALIAS toDateTime(Timestamp)'], []]);
+});
+
 // ClickHouse as far as the endpoint asks it: it takes whatever comes, or refuses an INSERT with
-// what `answers` says, {status, code, text}: {port, answers}
+// what `answers` says, {status, code, text}. `columns` is what it answers to how many columns of
+// a name there are, `queries` what it was asked: {port, answers, columns, queries}
 async function clickhouse_fake(t)
 {
-    const out = {port: null, answers: null};
+    const out = {port: null, answers: null, columns: 1, queries: []};
     const server = http.createServer(function (req, res) {
         req.resume();
         req.on('end', function () {
-            const refused = new URL(req.url, 'http://clickhouse').searchParams.get('query').startsWith('INSERT') ? out.answers : null;
+            const query = new URL(req.url, 'http://clickhouse').searchParams.get('query');
+            const refused = query.startsWith('INSERT') ? out.answers : null;
+            out.queries.push(query);
             if (refused === null) {
-                res.end('');
+                res.end(query.includes('system.columns') ? `${out.columns}\n` : '');
                 return;
             }
             res.writeHead(refused.status, (refused.code === null) ? {} : {'x-clickhouse-exception-code': refused.code});
