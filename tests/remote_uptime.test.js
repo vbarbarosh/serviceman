@@ -18,6 +18,11 @@ test('the uptime in a machine\'s head says its days, its share and how long it w
     const old = words_of(remote_uptime, {old: true, error: 'the agent on vps1 is from before uptime'});
     assert.deepStrictEqual(old, ['Uptime', '—', 'agent too old']);
     assert.strictEqual(self_of(remote_uptime, {old: true}).title, 'Uptime needs agent 1.22 or newer; this machine runs 1.20.0: Configure updates it');
+
+    // A day's box is open: the browser's own tooltip would lie over its first line
+    const counted = {data: answer_of([DAY_MS], [0])};
+    assert.match(self_of(remote_uptime, counted).title, /^The last 30 days/);
+    assert.strictEqual(self_of(remote_uptime, Object.assign({hovered: 0}, counted)).title, null);
     assert.deepStrictEqual(words_of(remote_uptime, {error: 'vps1 is not connected, and its uptime is counted on it'}), ['Uptime', '—', 'not read']);
     assert.deepStrictEqual(words_of(remote_uptime, {data: answer_of([0, 0, 0], [0, 0, 0])}), ['Uptime', '—', 'nothing counted yet']);
     assert.deepStrictEqual(words_of(remote_uptime, {data: answer_of([0, DAY_MS], [0, 0])}), ['Uptime, 1 day', '100%', '']);

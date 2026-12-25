@@ -98,7 +98,11 @@ const remote_uptime = {
             }
             return (this.counted.down_ms === 0) ? '' : `down ${format_ms(this.counted.down_ms)}`;
         },
+        // None while a day's box is open: the browser's own tooltip would lie over its first line
         title: function () {
+            if (this.shown !== null) {
+                return null;
+            }
             if (this.old) {
                 return `Uptime needs agent 1.22 or newer; this machine runs ${this.view.agent_version || 'an older one'}: Configure updates it`;
             }
