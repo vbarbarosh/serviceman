@@ -433,6 +433,7 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 | `remote_reserved`      | The machine an instance will run on, chosen from its list.       |
 | `remote_joined`        | A machine added itself with the join token, and what it claimed. |
 | `remote_claimed`       | It dialled with its own token: the join token joins nothing under its name now. |
+| `remote_renamed`       | A machine took a new name, `name=`, on its Settings, and what is kept under the old one went with it. |
 | `remote_online`        | An agent dialled in, and what its machine is.                    |
 | `remote_offline`       | The link dropped, and how long it held.                          |
 | `remote_measure_ok`    | How far away it is and how fast the link runs.                   |

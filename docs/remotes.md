@@ -354,6 +354,8 @@ stands, the others' Edit greyed; its foot says the change (`a server → a lapto
 does, with a **Cancel** and a **Save** of its own, which save that setting alone: the rest of the
 machine's entry, its logs and its door among them, stays as it is. A new name is not saved while
 a service, a forward, a mount, a board or a load test names the machine, and the foot says which;
+saved, it takes along what the state folder keeps under the old one: what the machine is drawn as,
+its CVEs already seen, the tokens that see it, the databases and the shared folders on it.
 **Another one** opens Access with a new token and says that its agent keeps the old one until it
 is given the new one. **Remove**, apart at the end, forgets the machine; what still names it is
 said there, and keeps it until it moves. What a machine is drawn as, a server until set, is not in

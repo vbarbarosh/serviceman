@@ -60,4 +60,16 @@ vulnerabilities_kept.seen = function (app, remotes, now) {
     vulnerabilities_kept.write(app);
 };
 
+// A machine renamed: when its CVEs were found and seen goes with it
+vulnerabilities_kept.rename = function (app, from, to) {
+    const kept = vulnerabilities_kept(app);
+    for (const part of [kept.found, kept.seen]) {
+        if (part[from] !== undefined) {
+            part[to] = part[from];
+            delete part[from];
+        }
+    }
+    vulnerabilities_kept.write(app);
+};
+
 module.exports = vulnerabilities_kept;

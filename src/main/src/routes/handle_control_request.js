@@ -95,6 +95,7 @@ const remote_is_busy = require('../helpers/remote_is_busy');
 const remote_kind_of = require('../helpers/remote_kind_of');
 const remote_metrics_read = require('../helpers/remote_metrics_read');
 const remote_removed_add = require('../helpers/remote_removed_add');
+const remote_rename_ties = require('../helpers/remote_rename_ties');
 const remote_tags = require('../helpers/remote_tags');
 const remote_update_call = require('../helpers/remote_update_call');
 const remote_uptime_read = require('../helpers/remote_uptime_read');
@@ -3151,6 +3152,7 @@ async function remote_create(app, req, res)
 }
 
 // PUT /api/v1/remotes/<name> (body)
+// A new name takes along what the state folder keeps under the old one (remote_rename_ties)
 async function remote_update(app, req, res, name)
 {
     const remote = object_from_body(await body_fields(req, BODY_LIMIT_BYTES), 'remote');
@@ -3165,7 +3167,12 @@ async function remote_update(app, req, res, name)
         }
         json.remotes[at] = remote;
         return null;
-    }, 404);
+    }, 404, function () {
+        if (remote.name !== name) {
+            remote_rename_ties(app, name, remote.name);
+            log_event(app, 'remote_renamed', {remote: name, name: remote.name});
+        }
+    });
 }
 
 // PUT /api/v1/remotes/<name>/kind {"kind": "laptop"}
