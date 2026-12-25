@@ -1869,7 +1869,9 @@ the machines it is published on, its address and whether it is published, a draf
 that is away, and a palette of every app beside it. An app dragged onto a board's row is put on it,
 last. A click on the row opens the board's own page, `/boards/<name>`: its apps there are moved
 by dragging and taken off with ×, a machine clicked publishes it there, its name changes, and
-**Remove…** takes it away. Each change is saved at once. A program reads the list with
+**Remove…** takes it away. Each change is saved at once. A machine's **Settings** has them too:
+its **Boards** card ticks the ones published on it. **Ctrl K** finds a board by its name, its
+address or an app's on it. A program reads the list with
 `GET /api/v1/boards` and writes it back whole with `PUT /api/v1/boards`, the owner's token alone.
 
 - **Straight to the app.** A request on a board's port is routed by the machine's door table, as

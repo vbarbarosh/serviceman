@@ -171,8 +171,8 @@ service, its state, its addresses, its policy and its instances, and it does the
   on (a solid line where it runs now, a dashed one where it may), and every machine to Logline
   where it sends its logs. Pointing at anything lights up what it is joined to; clicking opens
   it. On a phone the columns stand one under the other, without the lines. It is at `/map`.
-- **Ctrl K** — finds anything by any word it carries: a service, a remote, an address, a
-  folder.
+- **Ctrl K** — finds anything by any word it carries: a service, a board, a remote, an address,
+  a folder.
 - **The pencil** — the config file in a code editor, for the edge cases the form leaves
   out.
 

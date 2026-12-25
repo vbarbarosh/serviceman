@@ -6498,12 +6498,31 @@ main > section:has(.sf-side) {
     grid-column: 1 / -1;
 }
 
-/* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, so
-   no place is left empty beside them; the card opened stays where it stands, across the row, its
-   field under its head */
+/* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
+   Boards in a row of its own, one line as Remove's under it, so no place is left empty beside
+   them; the card opened stays where it stands, across the row, its field under its head */
 @media (min-width: 601px) {
     .svc-cards.grid.rf-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .svc-cards.grid.rf-cards #rf-boards {
+        grid-column: 1 / -1;
+    }
+
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head {
+        flex-wrap: nowrap;
+    }
+
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head > b {
+        flex: none;
+        width: 10rem;
+    }
+
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-sum {
+        order: 0;
+        flex: 1;
+        margin-top: 0;
     }
 }
 

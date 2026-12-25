@@ -1,4 +1,6 @@
 import agent_url_of from './agent_url_of.js';
+import board_host from './board_host.js';
+import control_call from './control_call.js';
 import entry_from_form from './entry_from_form.js';
 import format_ms_ago from './format_ms_ago.js';
 import machine_icons from './machine_icons.js';
@@ -105,6 +107,7 @@ const remote_form = {
                         <button type="button" :disabled="(open !== '')" @click="click_copy"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg>{{ (copied ? 'Copied' : 'Copy') }}</button>
                         <button type="button" :disabled="(open !== '')" @click="access_another">Another one</button>
                     </template>
+                    <button v-else-if="((card.id === 'boards') && (boards.length === 0))" type="button" :disabled="(open !== '')" @click="$emit('boards')">Make one</button>
                     <button v-else type="button" :disabled="((open !== '') || ((card.id === 'kind') && (kind === null)))" @click="card_open(card.id)">Edit</button>
                 </span>
             </div>
@@ -125,6 +128,13 @@ const remote_form = {
                         <b>a {{ item.label }}</b>
                         <span class="muted">{{ item.words }}</span>
                     </button>
+                </div>
+                <div v-else-if="(card.id === 'boards')" class="rf-field sf-list" role="group" :aria-label="('The boards ' + original.name + ' opens')">
+                    <label v-for="board of boards" :key="board.name" class="sf-li" :class="{on: boards_pick.includes(board.name)}">
+                        <input v-model="boards_pick" type="checkbox" :value="board.name">
+                        <b>{{ board.name }}</b>
+                        <span class="muted">{{ board_host(board, board.name) }}</span>
+                    </label>
                 </div>
                 <div v-else class="rf-field">
                     <div class="line">
@@ -176,9 +186,10 @@ const remote_form = {
 `,
     components: {'state-pill': state_pill, 'step-frame': step_frame},
     // control, tailnet: where a new agent dials, for the lines a new machine is given; named_by:
-    // what in the config names a machine that exists, [{kind, name}] (remote_named_by)
-    props: ['original', 'control', 'tailnet', 'named_by'],
-    emits: ['close', 'saved', 'service', 'service_here'],
+    // what in the config names a machine that exists, [{kind, name}] (remote_named_by); boards:
+    // every app board, as the config file writes it
+    props: ['original', 'control', 'tailnet', 'named_by', 'boards'],
+    emits: ['boards', 'close', 'saved', 'service', 'service_here'],
     data: function () {
         return {
             KINDS,
@@ -186,7 +197,10 @@ const remote_form = {
             // What it is drawn as, null until read; the one picked while Drawn as is open
             kind: null,
             kind_pick: null,
-            // The card opened with its Edit: 'name', 'title', 'kind', 'access', or '' for none
+            // The boards ticked while Boards is open, by name
+            boards_pick: [],
+            // The card opened with its Edit: 'name', 'title', 'kind', 'access', 'boards', or ''
+            // for none
             open: '',
             model: {
                 name: (this.original === null) ? '' : this.original.name || '',
@@ -290,6 +304,13 @@ const remote_form = {
         lines_text: function () {
             return `curl -fsSL ${this.agent_url}/api/v1/agent.js -o serviceman-agent.js\nSERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url ${this.agent_url} --token ${this.model.token}`;
         },
+        // The boards it opens, in the config's order, and those ticked while Boards is open
+        boards_here: function () {
+            return this.boards.filter(v => (v.machines || []).includes(this.original.name)).map(v => v.name);
+        },
+        boards_picked: function () {
+            return this.boards.map(v => v.name).filter(v => this.boards_pick.includes(v));
+        },
         // A machine's cards: what each is set to, what it is for at rest, and once opened
         cards: function () {
             const name = this.original.name;
@@ -300,11 +321,13 @@ const remote_form = {
                 title: 'how the pages name it',
                 access: 'the token its agent proves itself with; keep it like an ssh key',
             };
+            const here = this.boards.filter(v => this.boards_here.includes(v.name));
             return [
                 {id: 'name', title: 'Name', value: name, mono: true, none: false, says: says.name, open_says: says.name},
                 {id: 'title', title: 'Title', value: (title === '') ? 'none' : title, mono: false, none: (title === ''), says: says.title, open_says: says.title},
                 {id: 'kind', title: 'Drawn as', value: (kind === undefined) ? 'reading…' : `a ${kind.label}`, mono: false, none: (kind === undefined), says: 'how the pages draw it', open_says: `how the pages draw ${name}`},
                 {id: 'access', title: 'Access', value: '••••••••••••••••', mono: true, none: false, says: says.access, open_says: says.access},
+                {id: 'boards', title: 'Boards', value: this.boards_here.join(', ') || 'none', mono: (here.length > 0), none: (here.length === 0), says: boards_said(name, this.boards, here), open_says: `your apps on one page; a browser on ${name} opens the ones ticked`},
             ];
         },
         // The change of the open card, as its foot says it: was → now; a token is never shown
@@ -322,6 +345,11 @@ const remote_form = {
             }
             if (this.open === 'access') {
                 return (this.model.token === (original.token || '')) ? [] : ['a new token'];
+            }
+            if (this.open === 'boards') {
+                const was = this.boards_here.join(', ');
+                const now = this.boards_picked.join(', ');
+                return (now === was) ? [] : [`${was || 'none'} → ${now || 'none'}`];
             }
             return [];
         },
@@ -369,6 +397,9 @@ const remote_form = {
             if (this.open === 'kind') {
                 return {text: 'Only how the pages draw it: nothing restarts.', bad: false};
             }
+            if (this.open === 'boards') {
+                return {text: `On ${this.original.name} alone: nobody else on its network reaches them. Nothing restarts.`, bad: false};
+            }
             if (this.model.token === '') {
                 return {text: 'A token first: Another one makes one.', bad: true};
             }
@@ -386,6 +417,7 @@ const remote_form = {
         },
     },
     methods: {
+        board_host,
         // Next from its name keeps it, with its token, so its agent can dial in; Connected is
         // reached once it has
         step_go: async function (index) {
@@ -482,6 +514,7 @@ const remote_form = {
             this.report('', false);
             this.removing = false;
             this.kind_pick = this.kind;
+            this.boards_pick = this.boards_here;
             this.open = id;
             this.$nextTick(function () {
                 const found = this.$el.querySelector(`#rf-${id} input, #rf-${id} [role="radio"][aria-checked="true"]`);
@@ -517,6 +550,10 @@ const remote_form = {
                 await this.kind_save();
                 return;
             }
+            if (this.open === 'boards') {
+                await this.boards_save();
+                return;
+            }
             await this.entry_save();
         },
         // Another one on the card at rest: Access opens with a new token, saved only by its Save
@@ -539,6 +576,34 @@ const remote_form = {
             }
             catch {
                 this.report('the answer never came back: Save again', true);
+            }
+            finally {
+                this.busy = false;
+            }
+        },
+        // Each board whose tick was changed is published on it or taken off it, in the list as the
+        // config has it now
+        boards_save: async function () {
+            const name = this.original.name;
+            const before = this.boards_here;
+            const picked = this.boards_picked;
+            this.busy = true;
+            this.report('', false);
+            try {
+                const {boards} = await control_call('/api/v1/boards', 'GET');
+                for (const board of boards) {
+                    const is_on = picked.includes(board.name);
+                    if (is_on === before.includes(board.name)) {
+                        continue;
+                    }
+                    const others = (board.machines || []).filter(v => (v !== name));
+                    board.machines = is_on ? others.concat([name]) : others;
+                }
+                await control_call('/api/v1/boards', 'PUT', {boards});
+                this.$emit('saved', name);
+            }
+            catch (error) {
+                this.report(error.message, true);
             }
             finally {
                 this.busy = false;
@@ -684,6 +749,17 @@ function kind_label(kind)
 {
     const found = KINDS.find(v => (v.kind === kind));
     return (found === undefined) ? kind : found.label;
+}
+
+// What the Boards card says at rest: where a browser on the machine opens the ones published
+// there, or would, once they are
+function boards_said(name, boards, here)
+{
+    if (boards.length === 0) {
+        return `your apps on one page, which a browser on ${name} opens at localhost`;
+    }
+    const hosts = ((here.length === 0) ? boards : here).map(v => board_host(v, v.name)).join(', ');
+    return `your apps on one page; ${(here.length === 0) ? 'once published here, ' : ''}a browser on ${name} opens ${hosts}`;
 }
 
 // The same thing openssl rand -hex 32 gives you, made here so the token never travels

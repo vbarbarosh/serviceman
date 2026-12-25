@@ -1,13 +1,17 @@
+import board_host from './board_host.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
+import remote_title_of from './remote_title_of.js';
 import tailnet_name_of from './tailnet_name_of.js';
 
 // Ctrl K: one box that finds anything on the page by any word it carries — a service by its
-// name, address or image, a machine by its hostname, a folder by its path — and says what kind
-// of thing each hit is. Enter opens the page the hit belongs to.
+// name, address or image, a machine by its hostname, a folder by its path, a board by its
+// address or an app on it — and says what kind of thing each hit is. Enter opens the page the
+// hit belongs to.
 const KINDS = [
     {value: 'remote', label: 'Remotes', title: 'Remotes'},
     {value: 'service', label: 'Services', title: 'Services'},
+    {value: 'board', label: 'Boards', title: 'Boards'},
     {value: 'address', label: 'Addresses', title: 'Addresses'},
     {value: 'folder', label: 'Storage', title: 'Storage'},
 ];
@@ -21,7 +25,7 @@ const find_palette = {
     <div class="palette" role="dialog" aria-label="Find">
         <div class="palette-q">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input ref="input" v-model="query" placeholder="Find a service, remote, address or folder" spellcheck="false" autocomplete="off" @keydown="key">
+            <input ref="input" v-model="query" placeholder="Find a service, board, remote, address or folder" spellcheck="false" autocomplete="off" @keydown="key">
         </div>
         <div class="palette-kinds">
             <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === kind)}" @click="kind_pick(chip.value)">
@@ -83,6 +87,19 @@ const find_palette = {
                 for (const host of Object.keys(rule_by_host)) {
                     const service = rule_by_host[host].service;
                     out.push({kind: 'address', key: `address ${remote.name} ${host}`, text: host, sub: `goes to ${service} · door of ${remote.title || remote.name}`, words: [service, remote.name], phase: null, target: {kind: 'service', name: service}});
+                }
+            }
+
+            // A board, and each address it opens on its machines: where it is published is on its
+            // own page
+            for (const board of this.state.boards) {
+                const target = {kind: 'board', name: board.name};
+                const machines = board.machines.map(v => remote_title_of(remotes, v));
+                const where = (machines.length === 0) ? 'not published yet' : `on ${machines.join(', ')}`;
+                const hosts = board.apps.map(v => board_host(board, v));
+                out.push({kind: 'board', key: `board ${board.name}`, text: board.name, sub: `${board_host(board, board.name)} · ${where}`, words: ['boards'].concat(board.machines, hosts), phase: null, target});
+                for (const name of board.apps) {
+                    out.push({kind: 'address', key: `address on ${board.name} ${name}`, text: board_host(board, name), sub: `goes to ${name} · board ${board.name}, ${where}`, words: board.machines, phase: null, target});
                 }
             }
             for (const volume of this.volumes) {

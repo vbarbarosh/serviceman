@@ -348,8 +348,10 @@ why (`systemctl status serviceman-agent`).
 
 **Settings** is a card a setting, two a row, each read until its **Edit**: **Name** (how the
 services name it; its agent dials in under it), **Title** (how the pages name it), **Drawn as**
-(how the pages draw it: a server, a laptop or a home computer) and **Access**, its token
-as dots with **Copy** and **Another one**. **Edit** opens the card across its row, where it
+(how the pages draw it: a server, a laptop or a home computer), **Access**, its token
+as dots with **Copy** and **Another one**, and **Boards**, a tick for each
+[app board](config.md#app-boards) a browser on it opens, at an address like
+`apps.localhost:3000`. **Edit** opens the card across its row, where it
 stands, the others' Edit greyed; its foot says the change (`a server → a laptop`) and what Save
 does, with a **Cancel** and a **Save** of its own, which save that setting alone: the rest of the
 machine's entry, its logs and its door among them, stays as it is. A new name is not saved while
