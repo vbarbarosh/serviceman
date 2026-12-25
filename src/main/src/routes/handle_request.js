@@ -242,7 +242,7 @@ async function request_answer(app, req, res, host, quiet, door)
         for (const instance of service.state.instances) {
             instance.last_activity_at = Date.now();
         }
-        await serve_static_file(app, {name: service.name, root: service_files_folder(app, service), one_page: true}, {url: (remainder || '/') + query, method: req.method}, res, route.path);
+        await serve_static_file(app, {name: service.name, root: service_files_folder(app, service), one_page: true}, {url: (remainder || '/') + query, method: req.method, headers: req.headers}, res, route.path);
         return;
     }
     if (service.strip_prefix) {

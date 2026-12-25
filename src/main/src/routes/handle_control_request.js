@@ -833,7 +833,7 @@ async function control_answer(app, req, res)
     // address is cut down to a path inside the skins folder; the folder guard of
     // serve_static_file keeps it there.
     if (url.pathname.startsWith('/skins/')) {
-        await serve_static_file(app, SKINS_SITE, {url: req.url.slice('/skins'.length), method: req.method}, res, '/skins');
+        await serve_static_file(app, SKINS_SITE, {url: req.url.slice('/skins'.length), method: req.method, headers: req.headers}, res, '/skins');
         return;
     }
     // A module's component and styles: /modules/<name>/<file>, from that module's own folder
@@ -842,12 +842,12 @@ async function control_answer(app, req, res)
     // for its own names alone
     if ((module_name !== null) && Object.hasOwn(MODULE_SITES, module_name[1])) {
         const mount = `/modules/${module_name[1]}`;
-        await serve_static_file(app, MODULE_SITES[module_name[1]], {url: req.url.slice(mount.length), method: req.method}, res, mount);
+        await serve_static_file(app, MODULE_SITES[module_name[1]], {url: req.url.slice(mount.length), method: req.method, headers: req.headers}, res, mount);
         return;
     }
     // An address of the page's is the page, dots in it and all: /networking/echo.example.com
     if (page_known(app, url.pathname)) {
-        await serve_static_file(app, CONTROL_SITE, {url: '/', method: req.method}, res);
+        await serve_static_file(app, CONTROL_SITE, {url: '/', method: req.method, headers: req.headers}, res);
         return;
     }
     if (path.extname(url.pathname) === '') {

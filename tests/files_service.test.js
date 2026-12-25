@@ -219,6 +219,54 @@ test('an app sent as a zip is made, served, and replaced whole by the next one',
     assert.strictEqual((await fetch_host({port: control, host: '127.0.0.1', path: '/api/v1/apps/notes'})).status, 405);
 });
 
+// A browser that is told nothing keeps a page for a tenth of its age: an app sent ten days ago went
+// on being shown for a day after its new version. It asks each time, and is sent the file again
+// only when it is another
+test('a browser asks for an app\'s file at each visit, and is sent it again once it is a new version', async function (t) {
+    const state = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-files-'));
+    const file = path.join(state, 'site', 'index.html');
+    const made = new Date('2026-01-01T00:00:00Z');
+    fs.mkdirSync(path.join(state, 'site'));
+    fs.writeFileSync(file, '<title>1</title>');
+    fs.utimesSync(file, made, made);
+    const app = app_from_config(config_from_json({
+        listen: {host: '127.0.0.1', port: 0},
+        control: {host: 'serviceman.localhost', port: 0},
+        services: [{name: 'site', type: 'files', publish: {host: 'site.test'}, folder: path.join(state, 'site')}],
+    }, state));
+    const servers = await server_start(app);
+    t.after(function () {
+        servers.server.close();
+        servers.control.close();
+        servers.server.closeAllConnections();
+        servers.control.closeAllConnections();
+        fs.rmSync(state, {recursive: true, force: true});
+    });
+    function visit(etag, method) {
+        return fetch_host({port: servers.server.address().port, host: 'site.test', path: '/', method, headers: (etag === undefined) ? {} : {'if-none-match': etag}});
+    }
+    const first = await visit();
+    assert.deepStrictEqual([first.status, first.body, first.headers['cache-control']], [200, '<title>1</title>', 'no-cache']);
+    const {etag} = first.headers;
+    for (const method of ['GET', 'HEAD']) {
+        const again = await visit(etag, method);
+        assert.deepStrictEqual([again.status, again.body, again.headers.etag, again.headers['content-length']], [304, '', etag, undefined], method);
+    }
+    assert.strictEqual((await visit('"another"')).status, 200);
+
+    // As long as the old one, and as old by its time: a new version is another file all the same
+    fs.writeFileSync(`${file}.new`, '<title>2</title>');
+    fs.utimesSync(`${file}.new`, made, made);
+    fs.renameSync(`${file}.new`, file);
+    const next = await visit(etag);
+    assert.deepStrictEqual([next.status, next.body], [200, '<title>2</title>']);
+
+    // And so is the same file, edited where it is
+    fs.writeFileSync(file, '<title>3</title>');
+    const edited = await visit(next.headers.etag);
+    assert.deepStrictEqual([edited.status, edited.body], [200, '<title>3</title>']);
+});
+
 // Who may send an app: the owner, and a token given the right to; and the domain an app is named under
 test('an app is sent with the apps right, and named under the apps domain', function () {
     assert.deepStrictEqual(control_route_right('PUT', '/api/v1/apps/notes'), {right: 'apps', said: 'send an app of files', under: null, remote: null});
