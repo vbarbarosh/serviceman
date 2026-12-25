@@ -2,12 +2,14 @@ import CATEGORIES from './categories.js';
 import app_data_tab from './app_data_tab.js';
 import app_file_browser_add from './app_file_browser_add.js';
 import app_files_pick from './app_files_pick.js';
+import app_github_add from './app_github_add.js';
 import app_kind_of from './app_kind_of.js';
 import app_name_of from './app_name_of.js';
 import app_php_add from './app_php_add.js';
 import app_settings from './app_settings.js';
 import app_socket_add from './app_socket_add.js';
 import apps_search from './apps_search.js';
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import format_bytes from './format_bytes.js';
 import https_off_note from './https_off_note.js';
@@ -35,6 +37,7 @@ const RE_PHP = /\.php$/i;
 // The forms of a new app that ask more than its files, each a page at /apps/new/<its key>
 const FORMS = {
     'file-browser': 'A file browser',
+    github: 'An app from GitHub',
     php: 'A PHP app',
     socket: 'An app on a socket',
 };
@@ -64,10 +67,11 @@ const APP_COLUMNS = [
 // version of it dropped on it or picked from it whatever the file is called (an app of its own
 // folder takes a zip or a folder, and keeps its data/), and opens its settings, a page of their
 // own (/apps/<name>): its name, the wall it is behind, and its public addresses. One behind a wall has
-// a lock before its address. An app on a socket, a file browser and a PHP file ask more, each on
-// a page of its own (/apps/new/socket). On top, the address of the page of every app, to type in a browser
-// here or on a phone of the tailnet, and one list that puts that page and every app, a new one
-// too, behind a wall (apps.auth); its last option opens the Authwall page to make one.
+// a lock before its address. An app on a socket, one from GitHub, a file browser and a PHP file ask
+// more, each on a page of its own (/apps/new/socket); one from GitHub is taken from there again
+// (Update), in place of a version picked. On top, the address of the page of every app, to type in
+// a browser here or on a phone of the tailnet, and one list that puts that page and every app, a
+// new one too, behind a wall (apps.auth); its last option opens the Authwall page to make one.
 const apps_pane = {
     template: `
 <section class="apps-pane">
@@ -117,6 +121,7 @@ const apps_pane = {
                 <span class="muted">or click to pick one; it answers at an address of its own at once</span>
             </span>
             <span class="app-drop-ways">
+                <button type="button" title="The pages of a public repository on GitHub, by its address" @click.stop="click_form('github')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>From GitHub</button>
                 <button type="button" :title="socket_way_title" @click.stop="click_form('socket')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>An app on a socket</button>
                 <button type="button" title="serviceman's File Manager over one folder of a machine of yours, opened on it" @click.stop="click_form('file-browser')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>A file browser</button>
             </span>
@@ -164,15 +169,17 @@ const apps_pane = {
                     <b>{{ app.title || app.name }}</b>
                     <span class="muted app-host"><svg v-if="(app.auth !== null)" class="app-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" role="img" :aria-label="('behind ' + app.auth)"><title>{{ ('Behind ' + app.auth + ': every visitor signs in first') }}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ host_of(app) }}</span>
                     <span v-if="(app.socket !== null)" class="muted app-host" :title="socket_place(app)">{{ socket_place(app) }}</span>
-                    <span v-else class="muted"><span class="dot" :class="app.phase"></span>{{ STATE_WORDS[app.phase] || app.phase }}</span>
+                    <span v-else class="muted"><span class="dot" :class="app.phase"></span>{{ update_of(app).said || STATE_WORDS[app.phase] || app.phase }}</span>
                 </a>
                 <a v-if="(tailnet_of(app.name) !== '')" class="app-tailnet" :class="{http: (https_off !== null)}" :href="tailnet_of(app.name)" target="_blank" rel="noopener" :title="tailnet_title(app.name)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>tailnet :{{ port_of(app.name).port }}<template v-if="(https_off !== null)"> · http</template></a>
                 <span v-else-if="((port_of(app.name) !== null) && (port_of(app.name).error !== null))" class="app-tailnet bad" :title="('Port ' + port_of(app.name).port + ' does not listen: ' + port_of(app.name).error + '. Tried again every minute.')">tailnet :{{ port_of(app.name).port }} {{ (/EADDRINUSE/.test(port_of(app.name).error) ? 'taken' : 'closed') }}</span>
                 <div class="app-acts">
                     <button v-if="(app.socket !== null)" type="button" :title="('Copy ' + app.socket_said + ', the file its app listens on')" @click="copy(app.socket_said)">{{ (copied === app.socket_said ? 'Copied' : 'Copy socket') }}</button>
+                    <button v-else-if="(app.github !== null)" type="button" :disabled="update_of(app).busy" :title="('What is at ' + app.github + ' now, in place of what ' + app.name + ' has')" @click="click_update(app)">Update</button>
                     <button v-else-if="takes_version(app)" type="button" :disabled="sending" :title="version_title(app)" @click="pick_for(app.name)">New version…</button>
                     <button type="button" :title="('The name, the sign-in, the public address and the data of ' + app.name)" @click="click_settings(app)">Settings</button>
                 </div>
+                <p v-if="(update_of(app).error !== '')" class="bad app-update-error">{{ update_of(app).error }}</p>
             </li>
         </ul>
         <data-table v-if="((shown.length > 0) && (view_as === 'table'))" :columns="APP_COLUMNS" :rows="shown" row_key="name" :on_row="click_settings" :row_class="(app => ((app_tone(app) === '') ? [] : ('dt-' + app_tone(app))))">
@@ -198,6 +205,9 @@ const apps_pane = {
     </under-page>
     <under-page :at="['new', 'file-browser']" :name="FORMS['file-browser']">
         <app-file-browser-add :tiles="tiles" :names="names" :suffix="suffix" @cancel="leave" @made="app_made"/>
+    </under-page>
+    <under-page :at="['new', 'github']" :name="FORMS.github">
+        <app-github-add :names="names" :suffix="suffix" @cancel="leave" @made="app_made"/>
     </under-page>
     <under-page :at="['new', 'php']" :name="FORMS.php">
         <app-php-add :given="php_given" :remotes="state.remotes" :tiles="tiles" :names="names" :suffix="suffix" @cancel="leave" @made="app_made"/>
@@ -229,7 +239,7 @@ const apps_pane = {
     </under-page>
 </section>
 `,
-    components: {'app-data-tab': app_data_tab, 'app-file-browser-add': app_file_browser_add, 'app-php-add': app_php_add, 'app-settings': app_settings, 'app-socket-add': app_socket_add, 'data-table': data_table, 'https-off-note': https_off_note, ink: tab_ink, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page, 'wall-select': wall_select},
+    components: {'app-data-tab': app_data_tab, 'app-file-browser-add': app_file_browser_add, 'app-github-add': app_github_add, 'app-php-add': app_php_add, 'app-settings': app_settings, 'app-socket-add': app_socket_add, 'data-table': data_table, 'https-off-note': https_off_note, ink: tab_ink, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page, 'wall-select': wall_select},
     emits: ['create', 'new_database', 'select', 'saved', 'walls'],
     props: {
         state: {type: Object, required: true},
@@ -239,12 +249,13 @@ const apps_pane = {
         // app a drop is over; target: the app a pick is for, null for a new one
         // php_given: the .php file dropped or picked, for its form; copied: the text the last Copy
         // put on the clipboard
+        // updates: how the last Update of each app from GitHub went, by its name, {busy, said, error}
         // wall_busy: the list on top is being saved; wall_error: why its last save was refused;
         // tailnet_busy and tailnet_error the same for the switch under it
         // query: the search box's text; current: the cell among those shown that Enter opens
         // every_open: the card of every app's settings is open; view_as: cards or table; show:
         // the chip picked
-        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, APP_TABS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
+        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, APP_TABS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, updates: new Map(), wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
     },
     computed: {
         // What An app on a socket does, in its title
@@ -416,6 +427,18 @@ const apps_pane = {
             }
             page_under.open(this.app_crumb.at, this.app_crumb.name);
         },
+        // An app from GitHub taken again, as it is there now. How it goes is said on its card, where
+        // the button is: a line over the cards would move it from under the pointer
+        click_update: async function (app) {
+            this.updates.set(app.name, {busy: true, said: 'updating…', error: ''});
+            try {
+                await control_call(`/api/v1/apps/${encodeURIComponent(app.name)}/github`, 'PUT', {address: app.github});
+                this.updates.set(app.name, {busy: false, said: 'updated', error: ''});
+            }
+            catch (error) {
+                this.updates.set(app.name, {busy: false, said: 'not updated', error: error.message});
+            }
+        },
         // Saved: its page stays, at its new address when its name was changed
         settings_saved: function (name) {
             page_under.rename(name);
@@ -563,7 +586,8 @@ const apps_pane = {
             page_under.leave();
             this.$emit('saved');
         },
-        // A new file browser, or a new PHP app: the card says where it answers, as for every app
+        // A new file browser, a new PHP app or one from GitHub: the card says where it answers, as for
+        // every app
         app_made: function (said) {
             const outside = ((said.public === null) || (said.public === undefined)) ? '' : said.public;
             const port = this.state.listen.port;
@@ -572,6 +596,10 @@ const apps_pane = {
             this.sent = {name: said.name, bytes: 0, busy: false, error: '', made: true, link: (tailnet === '') ? said.address : tailnet, other: (tailnet === '') ? outside : said.address};
             page_under.leave();
             this.$emit('saved');
+        },
+        // How its last Update went, all of it empty before one
+        update_of: function (app) {
+            return this.updates.get(app.name) || {busy: false, said: '', error: ''};
         },
         // The name it opens on, its path left out
         host_of: function (app) {

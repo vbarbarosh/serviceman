@@ -32,7 +32,13 @@ async function files_zip_items(label, source)
         const app = names.includes('bin/run') ? ' With its bin/run it is an app folder, made with + Add service.' : '';
         throw new Error(`${label} has no index.html, at its top or in its one folder: a page starts with it.${app}`);
     }
-    const out = {items: [], files: names.length, bytes: 0};
+    return items_read(label, entries, top);
+}
+
+// What is under the folder `top` of the zip, its files and folders as the app's
+async function items_read(label, entries, top)
+{
+    const out = {items: [], files: 0, bytes: 0};
     for (const entry of entries) {
         const path = entry.name.slice(top.length);
         if (path === '') {
@@ -48,9 +54,12 @@ async function files_zip_items(label, source)
         await app_zip_items.entry_check(label, entry);
         // Read, never run: a page's files are the visitor's to fetch
         out.items.push({path, mode: 0o644, mtime_s: entry.mtime_s, size: entry.size, stream: entry.stream});
+        out.files += 1;
         out.bytes += entry.size;
     }
     return out;
 }
+
+files_zip_items.items_read = items_read;
 
 module.exports = files_zip_items;

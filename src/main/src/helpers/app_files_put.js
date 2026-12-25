@@ -7,6 +7,7 @@ const config_locked = require('./config_locked');
 const control_token_app_made = require('./control_token_app_made');
 const files_zip_items = require('./files_zip_items');
 const fs = require('fs');
+const github_zip_items = require('./github_zip_items');
 const log_event = require('./log_event');
 const path = require('path');
 const service_files_folder = require('./service_files_folder');
@@ -29,12 +30,14 @@ const KIND_WORDS = {docker: 'a docker image', shell: 'a program', external: 'som
 //             apps it makes sends a new name, which goes on its list, and its own names alone
 //             (app_token_refusal)
 //     signal  aborts the writing when the sender hangs up
+//     github  for the zip GitHub made of a repository, what github_zip_items takes; a new app keeps
+//             its address in the config. undefined for any other zip
 //
 //     {service, made, files, bytes, address, public}
 //     made     true when the name was new
 //     address  where it answers here, http://notes.localhost:8080/; public its name under the
 //              apps domain, or null (app_address_of)
-async function app_files_put(app, name, zip, token, signal)
+async function app_files_put(app, name, zip, token, signal, github)
 {
     if (RE_NAME.test(name) === false) {
         throw failure(400, `${name}: an app's name is lowercase letters, digits, - and _`);
@@ -60,7 +63,7 @@ async function app_files_put(app, name, zip, token, signal)
     try {
         let items;
         try {
-            items = await files_zip_items(`${name}.zip`, zip);
+            items = (github === undefined) ? await files_zip_items(`${name}.zip`, zip) : await github_zip_items(zip, github);
         }
         catch (error) {
             throw failure(400, error.message);
@@ -70,7 +73,7 @@ async function app_files_put(app, name, zip, token, signal)
         await folder_swap(folder);
         // A new app is the token's that made it, from now on
         if (before === undefined) {
-            const added = await config_locked(app, () => config_add(app, name));
+            const added = await config_locked(app, () => config_add(app, name, github));
             if (added) {
                 control_token_app_made(app, token, name);
             }
@@ -122,7 +125,7 @@ async function folder_swap(folder)
 
 // The new app in the config file, as one more service, applied the way a Save applies one.
 // False when a service of that name got there first, written by another hand meanwhile.
-async function config_add(app, name)
+async function config_add(app, name, github)
 {
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     if ((json.services || []).some(v => v.name === name)) {
@@ -130,7 +133,7 @@ async function config_add(app, name)
     }
     const hosts = app_files_hosts(app, name);
     const publish = (hosts.length === 1) ? {host: hosts[0]} : {hosts};
-    json.services = (json.services || []).concat([{name, type: 'files', publish}]);
+    json.services = (json.services || []).concat([Object.assign({name, type: 'files', publish}, (github === undefined) ? {} : {github: github.address})]);
     const config = config_from_file(app, json);
     await config_file_save(app.config.path, `${JSON.stringify(json, null, 4)}\n`);
     await app_apply_config(app, config);

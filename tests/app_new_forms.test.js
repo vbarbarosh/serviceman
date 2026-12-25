@@ -117,6 +117,58 @@ test('a PHP app starts at its machine with a file, and at its file without', asy
     assert.deepStrictEqual([odd.step, odd.step_ok.why], [0, 'my page.php is not taken: one .php file, its name letters, digits, ., - and _']);
 });
 
+// The address is the one thing to paste: the name comes from it until another is typed, and Enter
+// makes the app
+test('an app from GitHub is asked its address and its name, and sent with both', async function (t) {
+    let answer = [404, {error: 'GitHub has no public repository you/gamse'}];
+
+    const asks = api_mocked(t, () => answer);
+    const form = await form_of('app_github_add.js', {});
+    assert.deepStrictEqual([form.step_ok, form.name, form.is_address_wrong], [{ok: false, why: 'A repository first'}, '', false], 'not in red until something is typed');
+    form.address = 'https://gitlab.com/you/games';
+    form.go_on();
+    assert.deepStrictEqual([form.step, form.is_address_wrong, form.step_ok.why], [0, true, 'An address on GitHub, like https://github.com/you/games']);
+    const names = [];
+    for (const address of ['https://github.com/you/My.Games', 'you/notes', 'https://github.com/you/games/tree/main', 'https://github.com/you/games/tree/main/arcade/snake', 'https://github.com/you/gamse']) {
+        form.address = address;
+        names.push(form.name);
+    }
+    assert.deepStrictEqual(names, ['my-games', 'notes-2', 'games', 'snake', 'gamse'], 'the last folder of the address, or the repository; the first number free when it is taken');
+    form.go_on();
+    assert.deepStrictEqual([form.step, form.step_ok.ok, asks], [1, true, []]);
+
+    // Refused, it is all there to be corrected, and the name still comes from the address
+    await form.make();
+    assert.deepStrictEqual([form.note, form.busy, form.address, form.emitted], ['GitHub has no public repository you/gamse', false, 'https://github.com/you/gamse', []]);
+    form.address = 'github.com/you/games/';
+    assert.deepStrictEqual(form.lines.map(v => [v.text, v.note]), [['you/games', ''], ['games', 'opens at games.localhost']]);
+    answer = [201, {name: 'games', made: true}];
+    const making = form.make();
+
+    // serviceman lists it before it answers: it is no other app of that name
+    form.names = TAKEN.concat(['games']);
+    assert.deepStrictEqual([form.busy, form.name, form.name_wrong], [true, 'games', '']);
+    await form.make();
+    await making;
+    assert.deepStrictEqual(asks, [
+        ['PUT', '/api/v1/apps/gamse/github', '{"address":"https://github.com/you/gamse"}'],
+        ['PUT', '/api/v1/apps/games/github', '{"address":"https://github.com/you/games"}'],
+    ], 'sent once, whoever presses twice');
+    assert.deepStrictEqual(form.emitted, [['made', {name: 'games', made: true}]]);
+
+    // A name typed is kept, whatever the address becomes; one that is taken is not sent
+    const typed = await form_of('app_github_add.js', {});
+    typed.address = 'you/games';
+    typed.name_typed = 'notes';
+    typed.mode = 'page';
+    typed.go_on();
+    assert.strictEqual(typed.note, 'notes is taken: pick another name');
+    typed.name_typed = 'play';
+    typed.address = 'you/other';
+    typed.go_on();
+    assert.deepStrictEqual(asks[2], ['PUT', '/api/v1/apps/play/github', '{"address":"https://github.com/you/other"}']);
+});
+
 // What serviceman refuses is said in the form, everything typed as it was, to be sent again
 test('a refusal is said in the form, which stays', async function (t) {
     api_mocked(t, () => [409, {error: 'laptop is offline'}]);
@@ -154,7 +206,7 @@ test('Apps knows its forms\' addresses from an app\'s', async function (t) {
     t.after(() => page_under.back_to([]));
     const pane = component_drive(apps_pane, {state: {services: [{name: 'new', title: 'New'}, {name: 'notes', title: 'Notes'}], remotes: []}});
     const said = [];
-    for (const at of [[], ['new', 'socket'], ['new', 'file-browser'], ['new', 'php'], ['new', 'toString'], ['new'], ['notes'], ['~new'], ['gone']]) {
+    for (const at of [[], ['new', 'socket'], ['new', 'file-browser'], ['new', 'github'], ['new', 'php'], ['new', 'toString'], ['new'], ['notes'], ['~new'], ['gone']]) {
         page_under.back_to(at);
         said.push([at.join('/'), pane.missing, (pane.settings === null) ? null : pane.settings.name]);
     }
@@ -162,6 +214,7 @@ test('Apps knows its forms\' addresses from an app\'s', async function (t) {
         ['', null, null],
         ['new/socket', null, null],
         ['new/file-browser', null, null],
+        ['new/github', null, null],
         ['new/php', null, null],
         ['new/toString', 'new', null],
         ['new', 'new', null],

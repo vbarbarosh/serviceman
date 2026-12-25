@@ -304,7 +304,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
     const KNOWN = [
         '/tokens/k3v9', '/tokens/new', '/tokens/k3v9/change', '/tokens/k3v9/20260102_030405_123_0k3f', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
         '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/apps/notes/data', '/boards/apps',
-        '/apps/new/file-browser', '/apps/new/php', '/apps/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
+        '/apps/new/file-browser', '/apps/new/github', '/apps/new/php', '/apps/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
         '/health/machines/vps1', '/logline/days/2026-12-22',

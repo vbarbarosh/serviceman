@@ -2,6 +2,7 @@ const assert_service_valid = require('./assert_service_valid');
 const boards_from_json = require('./boards_from_json');
 const duration_ms_from_text = require('./duration_ms_from_text');
 const forwards_from_json = require('./forwards_from_json');
+const github_address_parse = require('./github_address_parse');
 const join_from_json = require('./join_from_json');
 const lifecycle_from_json = require('./lifecycle_from_json');
 const load_tests_from_json = require('./load_tests_from_json');
@@ -488,6 +489,12 @@ function service_from_json(json, service_defaults, base_dir, label)
         // Where its files are, read from the config's own folder; null is apps/<name> in
         // serviceman's state folder, where an app sent to serviceman is kept
         out.folder = ((json.folder === undefined) || (json.folder === null)) ? null : path.resolve(base_dir, String(json.folder));
+
+        // The repository on GitHub they were taken from, and Update takes them from again
+        // (app_github_put); null for files that came another way, and for a folder the config
+        // names: it is the owner's own, and Update would put the repository in its place
+        out.github = (out.folder === null) ? github_from_json(json.github, `${label}.github`) : null;
+
         // Nothing runs: serviceman reads the files the moment they are asked for
         out.policy.start = 'always';
         out.policy.stop_after_idle_ms = null;
@@ -530,6 +537,20 @@ function docker_folder_from_json(json, out, publish, label)
     out.init = true;
     out.databases = databases_from_json(json.databases, `${label}.databases`);
     out.folders = [];
+}
+
+// The address of a public repository on GitHub, or of a folder in it, written one way whichever
+// way it was given; null for none
+function github_from_json(json, label)
+{
+    if ((json === undefined) || (json === null)) {
+        return null;
+    }
+    const given = github_address_parse(json);
+    if (given === null) {
+        throw new Error(`${label}: a repository on GitHub, like https://github.com/you/games (got ${JSON.stringify(json)})`);
+    }
+    return given.address;
 }
 
 // The store for each user an app picked in its Data tab: {server}, a CouchDB of the Databases

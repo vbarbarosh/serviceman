@@ -56,3 +56,7 @@ of its own, and a change to how serviceman works is weighed against them.
   use, in words and as it was asked, what was refused with the reason, and it is all still there
   once the token is revoked, on the page and in files `zcat` reads →
   `token_tells_what_an_agent_did_with_it_even_once_revoked.md`, `token_tells_what_an_agent_did_with_it_even_once_revoked.test.js`
+- Nora pastes the address of her public repository of games into **From GitHub** on Apps: it is
+  an app at `games.localhost`, opened on a list of the games, each a page served as it is there;
+  a week later **Update** on its card brings the one she pushed since →
+  `github_repository_of_games_is_an_app_by_its_address.md`, `github_repository_of_games_is_an_app_by_its_address.test.js`

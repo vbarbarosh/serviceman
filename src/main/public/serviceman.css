@@ -11121,7 +11121,7 @@ button.st-pill.problem-where {
     box-decoration-break: clone;
 }
 
-/* Apps: a card to drop an app's zip or folder on, its two other ways on its right, what came of
+/* Apps: a card to drop an app's zip or folder on, its three other ways on its right, what came of
    it, and the apps as cards in a card of their own */
 /* One column, as wide as the page and never wider, whatever a card's content would want */
 section.apps-pane {
@@ -11419,6 +11419,19 @@ section.apps-pane {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* Why its Update brought nothing, under the button that asked for it. The cards of a row are as tall
+   as the tallest, which would move the buttons of the others: while one says why, each is as tall as
+   its own words */
+.apps-pane .app-cells .app-update-error {
+    margin: 0 .8rem .8rem;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+
+.apps-pane .app-cells:has(.app-update-error) {
+    align-items: start;
 }
 
 .apps-pane .app-tile {

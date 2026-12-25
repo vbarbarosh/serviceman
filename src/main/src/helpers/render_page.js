@@ -113,7 +113,8 @@ button:hover {
 }
 `;
 
-// Every page serviceman serves itself: one card, light and dark, and the switch between them
+// Every page serviceman serves itself: one card, light and dark, and the switch between them;
+// `css` is what a page has of its own
 function render_page(page)
 {
     const theme = theme_switch();
@@ -123,7 +124,7 @@ function render_page(page)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${html_escape(page.title)}</title>
-<style>${PAGE_CSS}</style>
+<style>${PAGE_CSS}${page.css || ''}</style>
 <script>${theme.stamp}</script>
 <main>${page.body}</main>
 ${theme.button}

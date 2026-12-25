@@ -25,6 +25,7 @@ const app_settings = {
             <label for="app-name">Name</label>
             <input id="app-name" v-model.trim="name" class="sf-mono" maxlength="63" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" :disabled="busy" aria-describedby="app-name-says" @keydown.enter.prevent="save">
             <p id="app-name-says" class="sf-hint">opens at <code>{{ host_after }}</code></p>
+            <p v-if="(app.github !== null)" class="sf-hint">from <a :href="app.github" target="_blank" rel="noopener"><code>{{ app.github }}</code></a>: <b>Update</b>, on its card, takes what is there now</p>
             <p v-if="(tailnet !== '')" class="sf-hint">on every device of your tailnet at <a :href="tailnet" target="_blank" rel="noopener"><code>{{ tailnet }}</code></a><span v-if="(https_off !== null)" class="app-http-why"> · http only: {{ https_off.why }}</span></p>
         </div>
     </template>

@@ -56,6 +56,7 @@ online: drop it here, and it has an address.
 
 - A `.zip` with `index.html` at its top, a folder or one `.html` page is served by serviceman
   itself. Nothing runs, so it answers at once.
+- A public repository on GitHub with pages ready to open is served the same way, from its address.
 - One `.php` file runs in a PHP container on a machine you pick.
 - Its name becomes its address. `notes` answers at `notes.localhost` on the computer serviceman runs
   on, and at `notes.apps.example.com` too once the config has a domain for apps.
@@ -65,13 +66,15 @@ online: drop it here, and it has an address.
 1. Drop the file or the folder on the card at the top, or click the card and pick it. The app is
    named after the file: `My Notes.zip` is `my-notes`.
 2. The card answers with the link that opens the app.
-3. Anything else is not dropped: **New service** makes an app folder, a docker image or a program,
-   and **An app on a socket** adds a program that listens on a socket file.
+3. Anything else is not dropped: **From GitHub** takes the address of a repository, **New service**
+   makes an app folder, a docker image or a program, and **An app on a socket** adds a program that
+   listens on a socket file.
 
 ### Good to know
 
 - A new version goes on the app's own card: drop it there, or press **New version…**. It is swapped
   in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`.
+- An app from GitHub has **Update** there instead: it takes what is in the repository now.
 - **Settings**, at the top, has what holds for every app: the wall in front of them all, their ports
   on your tailnet, and the address of a page that lists them all, to keep open in a browser.
 - An app's own **Settings** has its name, its **Sign-in** and its public addresses.
@@ -80,7 +83,8 @@ online: drop it here, and it has an address.
 ### Read more
 
 - In full: [An app sent to serviceman](config.md#an-app-sent-to-serviceman),
-  [A PHP file](config.md#a-php-file), [Apps from a coding agent](mcp.md).
+  [An app from GitHub](config.md#an-app-from-github), [A PHP file](config.md#a-php-file),
+  [Apps from a coding agent](mcp.md).
 - See also: [Boards](#boards), [Authwall](#authwall), [Tokens](#tokens).
 
 ## Databases

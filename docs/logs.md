@@ -596,6 +596,7 @@ list, in a bar under its header and first on its Health page.
 | `config_change`              | What the new config did to the running services.                          |
 | `app_files_put`              | An app of files got a zip: its name, whether it was new, its files and bytes. |
 | `app_files_renamed`          | An app of files took a new name, its folder and its addresses with it.    |
+| `app_github_put`             | An app was taken from GitHub, a new one or its new version: its name and the repository's address. |
 | `app_php_put`                | A PHP file became an app on a machine: its name, the file, its bytes, the machine, and whether it is Adminer. |
 | `app_file_browser_put`       | A file browser was put on a machine: its name, the machine, its folder (`kept` or its path), its port and its files. |
 | `php_image_begin`            | serviceman's PHP image began to be made on a machine, for a PHP app's first start there. |

@@ -9,6 +9,7 @@ const app_domain_names = require('../helpers/app_domain_names');
 const app_file_browser_put = require('../helpers/app_file_browser_put');
 const app_files_put = require('../helpers/app_files_put');
 const app_files_rename = require('../helpers/app_files_rename');
+const app_github_put = require('../helpers/app_github_put');
 const app_php_put = require('../helpers/app_php_put');
 const app_socket_put = require('../helpers/app_socket_put');
 const app_token_refusal = require('../helpers/app_token_refusal');
@@ -161,6 +162,7 @@ const RE_APPS = /^\/api\/v1\/apps\/([^/]+)$/;
 const RE_APP_SOCKET = /^\/api\/v1\/apps\/([^/]+)\/socket$/;
 const RE_APP_PHP = /^\/api\/v1\/apps\/([^/]+)\/php$/;
 const RE_APP_FILE_BROWSER = /^\/api\/v1\/apps\/([^/]+)\/file-browser$/;
+const RE_APP_GITHUB = /^\/api\/v1\/apps\/([^/]+)\/github$/;
 const RE_REMOTE = /^\/api\/v1\/remotes\/([^/]+)$/;
 const RE_REMOTE_SCREENSHOT = /^\/api\/v1\/remotes\/([^/]+)\/screenshot$/;
 const RE_REMOTE_KIND = /^\/api\/v1\/remotes\/([^/]+)\/kind$/;
@@ -254,7 +256,7 @@ const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 
 // it acts what it asks, /health/restart/<name>
 const PANE_UNDER = {
     addresses: ['*'],
-    apps: ['*', '*/data', 'new/file-browser', 'new/php', 'new/socket'],
+    apps: ['*', '*/data', 'new/file-browser', 'new/github', 'new/php', 'new/socket'],
     authwall: ['new'],
     boards: ['*'],
     docs: ['*', '*/*'],
@@ -811,6 +813,11 @@ async function control_answer(app, req, res)
     const app_file_browser = RE_APP_FILE_BROWSER.exec(url.pathname);
     if (app_file_browser !== null) {
         await handle_app_file_browser(app, req, res, route_param(app_file_browser[1]));
+        return;
+    }
+    const app_github = RE_APP_GITHUB.exec(url.pathname);
+    if (app_github !== null) {
+        await handle_app_github(app, req, res, route_param(app_github[1]));
         return;
     }
     if (await handle_logline_viewer(app, req, res, url)) {
@@ -2211,6 +2218,32 @@ async function handle_app_file_browser(app, req, res, name)
     try {
         const done = await app_file_browser_put(app, name, await body_fields(req, BODY_LIMIT_BYTES));
         send_json(res, 201, {name, made: true, address: done.address, public: done.public, service: view_from_service(done.service)});
+    }
+    catch (error) {
+        log_event(app, 'control_error', {service: name, reason: error.message});
+        send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
+    }
+}
+
+// PUT /api/v1/apps/<name>/github (body)   {address}: a public repository on GitHub, or one folder
+// of it, as an app of files (app_github_put); sent again with the app's own address, what is there
+// now. The owner's alone; the answer says where it answers, as for an app of files.
+async function handle_app_github(app, req, res, name)
+{
+    if (req.method !== 'PUT') {
+        send_json(res, 405, {error: 'an app from GitHub is a PUT of {"address": "https://github.com/you/games"}'});
+        return;
+    }
+    const hang_up = new AbortController();
+    res.on('close', function () {
+        if (res.writableFinished === false) {
+            hang_up.abort();
+        }
+    });
+    try {
+        const given = await body_fields(req, BODY_LIMIT_BYTES);
+        const done = await app_github_put(app, name, given.address, ZIP_LIMIT_BYTES, hang_up.signal);
+        send_json(res, done.made ? 201 : 200, {name, made: done.made, address: done.address, public: done.public, files: done.files, bytes: done.bytes, service: view_from_service(done.service)});
     }
     catch (error) {
         log_event(app, 'control_error', {service: name, reason: error.message});

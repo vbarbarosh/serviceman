@@ -854,6 +854,7 @@ online: drop it here, and it has an address.</p>
 <ul>
 <li>A <code>.zip</code> with <code>index.html</code> at its top, a folder or one <code>.html</code> page is served by serviceman
 itself. Nothing runs, so it answers at once.</li>
+<li>A public repository on GitHub with pages ready to open is served the same way, from its address.</li>
 <li>One <code>.php</code> file runs in a PHP container on a machine you pick.</li>
 <li>Its name becomes its address. <code>notes</code> answers at <code>notes.localhost</code> on the computer serviceman runs
 on, and at <code>notes.apps.example.com</code> too once the config has a domain for apps.</li>
@@ -863,13 +864,15 @@ on, and at <code>notes.apps.example.com</code> too once the config has a domain 
 <li>Drop the file or the folder on the card at the top, or click the card and pick it. The app is
 named after the file: <code>My Notes.zip</code> is <code>my-notes</code>.</li>
 <li>The card answers with the link that opens the app.</li>
-<li>Anything else is not dropped: <strong>New service</strong> makes an app folder, a docker image or a program,
-and <strong>An app on a socket</strong> adds a program that listens on a socket file.</li>
+<li>Anything else is not dropped: <strong>From GitHub</strong> takes the address of a repository, <strong>New service</strong>
+makes an app folder, a docker image or a program, and <strong>An app on a socket</strong> adds a program that
+listens on a socket file.</li>
 </ol>
 <h3 id="good-to-know-1"><a class="anchor" href="#good-to-know-1" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>A new version goes on the app&#39;s own card: drop it there, or press <strong>New version…</strong>. It is swapped
 in whole, so a visitor meets the old one or the new one. An app folder keeps its <code>data/</code>.</li>
+<li>An app from GitHub has <strong>Update</strong> there instead: it takes what is in the repository now.</li>
 <li><strong>Settings</strong>, at the top, has what holds for every app: the wall in front of them all, their ports
 on your tailnet, and the address of a page that lists them all, to keep open in a browser.</li>
 <li>An app&#39;s own <strong>Settings</strong> has its name, its <strong>Sign-in</strong> and its public addresses.</li>
@@ -878,7 +881,8 @@ on your tailnet, and the address of a page that lists them all, to keep open in 
 <h3 id="read-more-1"><a class="anchor" href="#read-more-1" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#an-app-sent-to-serviceman">An app sent to serviceman</a>,
-<a href="config.html#a-php-file">A PHP file</a>, <a href="mcp.html">Apps from a coding agent</a>.</li>
+<a href="config.html#an-app-from-github">An app from GitHub</a>, <a href="config.html#a-php-file">A PHP file</a>,
+<a href="mcp.html">Apps from a coding agent</a>.</li>
 <li>See also: <a href="#boards">Boards</a>, <a href="#authwall">Authwall</a>, <a href="#tokens">Tokens</a>.</li>
 </ul>
 <h2 id="databases"><a class="anchor" href="#databases" aria-hidden="true" tabindex="-1">#</a>Databases</h2>

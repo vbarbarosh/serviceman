@@ -1494,6 +1494,7 @@ at its root.
 | Field    | What it is                                                                                  |
 |----------|---------------------------------------------------------------------------------------------|
 | `folder` | Where its files are, read from the config's own folder. Optional: without it they are kept by serviceman, in `apps/<name>` of its state folder. |
+| `github` | The repository on GitHub they were taken from, `https://github.com/you/games`, or a folder in it. Optional: **From GitHub** writes it, and **Update** takes them from there again ([An app from GitHub](#an-app-from-github)). Beside a `folder` it does nothing. |
 
 There is no machine, no port and no copies: it is served by serviceman itself. On a machine's
 door ([Remotes](remotes.md)) its name is handed to serviceman as any other. **Start** and
@@ -1758,6 +1759,45 @@ Every device of the tailnet then opens `http://notes.apps.example.com:3000/`, se
 port, which the tailnet reaches in its container, and the page of cells at
 `http://apps.example.com:3000/`; nothing of it is reached from outside the tailnet. **Apps**
 leads with that link once `dns` is set. A change of `dns` or `address` waits for a restart.
+
+### An app from GitHub
+
+**From GitHub**, in the drop card on **Apps**, makes an app of a public repository whose pages are
+ready to open: small games, say, each an HTML page in a folder of its own. Its page,
+`/apps/new/github`, asks the repository's address, as the browser shows it, and the app's name,
+filled in from the address. serviceman fetches the zip that **Download ZIP** gives there and keeps
+its files as those of [an app sent to it](#an-app-sent-to-serviceman), in `apps/<name>`. They are
+served as they are: nothing in the repository is built or run, so one with no `.html` file is
+refused, and links in it are left out.
+
+The app opens on the repository's `index.html`. A repository with none at its top gets one from
+serviceman, a file beside the others: it goes on to the one page there is, or lists them, each by
+the name of its folder. All that is under a folder with an `index.html` is one page.
+
+The address of a folder, `https://github.com/you/games/tree/main/arcade`, takes that folder alone,
+from that branch. A private repository is not taken: GitHub is asked as anybody may ask it, with
+no account.
+
+The address stays in the config:
+
+```json
+{
+    "name": "games",
+    "type": "files",
+    "publish": {"host": "games.localhost"},
+    "github": "https://github.com/you/games"
+}
+```
+
+**Update** on the app's card, there in place of **New version…**, takes what is on GitHub now, and
+it goes in whole, as every new version does. Until it is pressed the app stays as it is, whatever
+is pushed. The same through the control door, the owner's alone; sent again with the app's own
+address, it is **Update**:
+
+    curl -X PUT -d '{"address": "https://github.com/you/games"}' -H "Authorization: Bearer $TOKEN" --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
+
+An app given a `folder` of your own has no **Update**: it would put the repository in that folder's
+place.
 
 ### A PHP file
 

@@ -2407,6 +2407,10 @@ at its root.</p>
 <td><code>folder</code></td>
 <td>Where its files are, read from the config&#39;s own folder. Optional: without it they are kept by serviceman, in <code>apps/&lt;name&gt;</code> of its state folder.</td>
 </tr>
+<tr>
+<td><code>github</code></td>
+<td>The repository on GitHub they were taken from, <code>https://github.com/you/games</code>, or a folder in it. Optional: <strong>From GitHub</strong> writes it, and <strong>Update</strong> takes them from there again (<a href="#an-app-from-github">An app from GitHub</a>). Beside a <code>folder</code> it does nothing.</td>
+</tr>
 </tbody></table>
 </div>
 <p>There is no machine, no port and no copies: it is served by serviceman itself. On a machine&#39;s
@@ -2634,6 +2638,36 @@ Every device of the tailnet then opens <code>http://notes.apps.example.com:3000/
 port, which the tailnet reaches in its container, and the page of cells at
 <code>http://apps.example.com:3000/</code>; nothing of it is reached from outside the tailnet. <strong>Apps</strong>
 leads with that link once <code>dns</code> is set. A change of <code>dns</code> or <code>address</code> waits for a restart.</p>
+<h3 id="an-app-from-github"><a class="anchor" href="#an-app-from-github" aria-hidden="true" tabindex="-1">#</a>An app from GitHub</h3>
+<p><strong>From GitHub</strong>, in the drop card on <strong>Apps</strong>, makes an app of a public repository whose pages are
+ready to open: small games, say, each an HTML page in a folder of its own. Its page,
+<code>/apps/new/github</code>, asks the repository&#39;s address, as the browser shows it, and the app&#39;s name,
+filled in from the address. serviceman fetches the zip that <strong>Download ZIP</strong> gives there and keeps
+its files as those of <a href="#an-app-sent-to-serviceman">an app sent to it</a>, in <code>apps/&lt;name&gt;</code>. They are
+served as they are: nothing in the repository is built or run, so one with no <code>.html</code> file is
+refused, and links in it are left out.</p>
+<p>The app opens on the repository&#39;s <code>index.html</code>. A repository with none at its top gets one from
+serviceman, a file beside the others: it goes on to the one page there is, or lists them, each by
+the name of its folder. All that is under a folder with an <code>index.html</code> is one page.</p>
+<p>The address of a folder, <code>https://github.com/you/games/tree/main/arcade</code>, takes that folder alone,
+from that branch. A private repository is not taken: GitHub is asked as anybody may ask it, with
+no account.</p>
+<p>The address stays in the config:</p>
+<pre><code class="language-json">{
+    &quot;name&quot;: &quot;games&quot;,
+    &quot;type&quot;: &quot;files&quot;,
+    &quot;publish&quot;: {&quot;host&quot;: &quot;games.localhost&quot;},
+    &quot;github&quot;: &quot;https://github.com/you/games&quot;
+}
+</code></pre>
+<p><strong>Update</strong> on the app&#39;s card, there in place of <strong>New version…</strong>, takes what is on GitHub now, and
+it goes in whole, as every new version does. Until it is pressed the app stays as it is, whatever
+is pushed. The same through the control door, the owner&#39;s alone; sent again with the app&#39;s own
+address, it is <strong>Update</strong>:</p>
+<pre><code>curl -X PUT -d &#39;{&quot;address&quot;: &quot;https://github.com/you/games&quot;}&#39; -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
+</code></pre>
+<p>An app given a <code>folder</code> of your own has no <strong>Update</strong>: it would put the repository in that folder&#39;s
+place.</p>
 <h3 id="a-php-file"><a class="anchor" href="#a-php-file" aria-hidden="true" tabindex="-1">#</a>A PHP file</h3>
 <p>One <code>.php</code> file dropped on <strong>Apps</strong>, <code>adminer.php</code> say, is an app that runs on a machine of yours:
 a page of its own, <code>/apps/new/php</code>, asks which machine, one that is online with docker, and its
