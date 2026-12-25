@@ -1439,7 +1439,11 @@ const remote_page = {
                     {{ item.label }}<span v-if="((item.count !== null) && (item.count !== undefined))" class="tab-count">{{ item.count }}</span>
                 </button>
                 <span v-if="(tabs_more.length > 0)" class="item-menu-wrap">
-                    <button type="button" class="tab" :class="{on: (more_now !== null)}" :aria-expanded="more_open" @click="more_open = (more_open === false)">{{ (more_now === null) ? 'More' : more_now.label }} ▾</button>
+                    <button type="button" class="tab" :class="{on: (more_now !== null)}" :aria-expanded="more_open" @click="more_open = (more_open === false)">
+                        <svg v-if="(more_now !== null)" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="more_now.icon"/>
+                        {{ (more_now === null) ? 'More' : more_now.label }}
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
                     <span v-if="more_open" class="item-menu" role="menu">
                         <button v-for="item of tabs_more" :key="item.key" type="button" role="menuitem" :class="{on: (tab_now === item.key)}" @click="more_pick(item.key)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>{{ item.label }}</button>
                     </span>

@@ -24,6 +24,19 @@ test('serviceman\'s bar is a row tall at any width, its words whole in their too
     assert.match(css, /\nheader \.muted \{\n    flex: 1 1 10rem;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n\}/);
 });
 
+// The browser draws the arrow of a list to pick from against its edge, whatever room the list keeps:
+// every list has the page's own, and what a place says of its lists comes before it, so that a
+// padding or a background there leaves the arrow its room. A button that opens a list has the same
+test('every list to pick from has one arrow, with room beside it', function () {
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    const rule = 'select:not([multiple]):not([size]) {\n    padding-right: 34px;\n    background-image: var(--list-arrow);\n';
+    assert.ok(css.includes(rule), 'the list\'s own arrow');
+    assert.strictEqual(css.match(/\n {4}--list-arrow: url\("data:image\/svg\+xml,/g).length, 2, 'in each theme');
+    assert.match(css.slice(css.indexOf(rule)), /^[^}]*\n {4}background-position: right 10px center;\n[^}]*\n {4}appearance: none;\n\}/);
+    assert.doesNotMatch(css.slice(css.indexOf(rule) + 1), /\bselect\b[^{}]*\{/, 'no place\'s rule after it');
+    assert.doesNotMatch(page_text(), / ▾</, 'no arrow written as a letter');
+});
+
 // The kit draws every category's page with one head, its icon, name and line from CATEGORIES;
 // Home has none, its crumb names it
 test('every category has its page head, by its own key', async function () {

@@ -38,14 +38,14 @@ const item_slim = {
             <template v-if="(fold === false)">
                 <button v-for="item of tabs" :key="item.key" type="button" class="tab" :class="{on: (tab === item.key)}" @click="click_tab(item.key)">{{ item.label }}<span v-if="((item.count !== null) && (item.count !== undefined))" class="tab-count">{{ item.count }}</span></button>
                 <span v-if="(more.length > 0)" class="item-menu-wrap">
-                    <button type="button" class="tab" :class="{on: (more_now !== null)}" :aria-expanded="(menu === 'more')" @click="click_more">{{ (more_now === null) ? 'More' : more_now.label }} ▾</button>
+                    <button type="button" class="tab" :class="{on: (more_now !== null)}" :aria-expanded="(menu === 'more')" @click="click_more">{{ (more_now === null) ? 'More' : more_now.label }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                     <span v-if="(menu === 'more')" class="item-menu" role="menu">
                         <button v-for="item of more" :key="item.key" type="button" role="menuitem" :class="{on: (tab === item.key)}" @click="click_tab(item.key)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>{{ item.label }}</button>
                     </span>
                 </span>
             </template>
             <span v-else class="item-menu-wrap">
-                <button type="button" class="tab on" :aria-expanded="(menu === 'tabs')" title="Every tab of the page" @click="click_tabs">{{ (tab_now === null) ? 'Tabs' : tab_now.label }} ▾</button>
+                <button type="button" class="tab on" :aria-expanded="(menu === 'tabs')" title="Every tab of the page" @click="click_tabs">{{ (tab_now === null) ? 'Tabs' : tab_now.label }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                 <span v-if="(menu === 'tabs')" class="item-menu" role="menu">
                     <button v-for="item of tabs_all" :key="item.key" type="button" role="menuitem" :class="{on: (tab === item.key)}" @click="click_tab(item.key)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>{{ item.label }}</button>
                 </span>
@@ -53,7 +53,7 @@ const item_slim = {
             <!-- The tabs as they would stand unfolded, out of sight: the room they need -->
             <span class="item-slim-need" aria-hidden="true" inert><span ref="need">
                 <span v-for="item of tabs" :key="item.key" class="tab">{{ item.label }}<span v-if="((item.count !== null) && (item.count !== undefined))" class="tab-count">{{ item.count }}</span></span>
-                <span v-if="(more.length > 0)" class="tab">{{ (more_now === null) ? 'More' : more_now.label }} ▾</span>
+                <span v-if="(more.length > 0)" class="tab">{{ (more_now === null) ? 'More' : more_now.label }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
             </span></span>
         </nav>
         <slot/>
