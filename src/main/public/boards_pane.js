@@ -1,41 +1,48 @@
 import CATEGORIES from './categories.js';
+import board_cell from './board_cell.js';
 import board_page from './board_page.js';
 import board_palette from './board_palette.js';
-import board_tile from './board_tile.js';
+import board_sign from './board_sign.js';
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
+import drag_follow from './drag_follow.js';
+import machine_icon_of from './machine_icon_of.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
 import remote_dot from './remote_dot.js';
+import remote_state_text from './remote_state_text.js';
 import state_pill from './state_pill.js';
 
 const PORT_DEFAULT = 3000;
 // How many app names a board's row gives before "and N more"
 const NAMED_MAX = 3;
+// What a machine's cell says beside its name, by its dot (remote_dot): nothing while it answers
+const SAYS_BY_DOT = {
+    failed: {says: 'offline', tone: 'bad'},
+    starting: {says: 'not answering', tone: 'warn'},
+    running: {says: '', tone: ''},
+};
 
 // The app boards: a page of apps put together by dragging, published on machines. Every app is
-// a cell in the palette; dragged onto a board it is on it, dragged within it moves, dragged back
-// to the palette (or its ×) it comes off. The dragging is the pointer's, a mouse or a finger,
-// never the browser's own drag: the page stops that one everywhere (serviceman.js), since
-// Chrome on Wayland can hold it, and every click with it. A board's own page has its apps to
-// arrange, its machines and its name (board_page). A machine picked there publishes it: that
-// machine's agent answers it on 127.0.0.1 alone, the board at its name under .localhost and
-// each app on it at its own. Each change is saved at once, the whole list written back
-// (PUT /api/v1/boards); the page shows it before the answer, and takes it back with the reason
-// when serviceman refuses it.
+// a cell in the palette; dragged onto a board's row it is on that board. A board's own page has
+// its apps and its machines, each beside every one there is, and its name (board_page). A machine
+// put there publishes it: that machine's agent answers it on 127.0.0.1 alone, the board at its
+// name under .localhost and each app on it at its own. Each change is saved at once, the whole
+// list written back (PUT /api/v1/boards); the page shows it before the answer, and takes it back
+// with the reason when serviceman refuses it.
 export default {
     template: `
 <section class="boards-pane">
     <page-head category="boards" :count="boards.length">
         <template #acts>
+            <p class="boards-note" :class="{bad: bad}" role="status">{{ note }}</p>
             <button type="button" class="primary" :disabled="busy" @click="board_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New board</button>
         </template>
     </page-head>
-    <p v-if="(note !== '')" class="boards-note" :class="{bad: bad}" role="status">{{ note }}</p>
     <div class="boards-layout">
-        <board-palette :apps="apps" :lifted="(((dragged !== null) && (dragged.board === null)) ? dragged.name : null)" :over="((over !== null) && (over.board === null))" says="Drag an app onto a board's row; the board's page arranges them." @press="(event, name) => press(event, null, name)"/>
-        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" :page_facts="false" :note="note" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
+        <board-palette :apps="apps" :lifted="((ghost === null) ? null : ghost.name)" @press="press"/>
+        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" :page_facts="false" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
             <template #tools>
                 <input v-model.trim="filter" type="search" placeholder="Find a board" aria-label="Find a board by its name or an app on it" spellcheck="false">
                 <span class="dt-chips">
@@ -48,38 +55,42 @@ export default {
             </template>
             <template #empty_act><button type="button" class="primary" :disabled="busy" @click="board_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New board</button></template>
             <template #cell="{row, column}">
-                <span v-if="(column.key === 'name')" class="board-row-mark" :data-board="row.name" :data-index="row.board.apps.length"><name-cell :icon="BOARDS_ICON" :name="row.name" :line="row.line" :tone="row.tone"/></span>
+                <span v-if="(column.key === 'name')" class="board-row-mark" :data-board="row.name"><name-cell :icon="BOARDS_ICON" :name="row.name" :line="row.line" :tone="row.tone"/></span>
                 <template v-else-if="(column.key === 'apps')">{{ row.apps_said }}</template>
                 <span v-else-if="(column.key === 'machines')" :class="{'muted dt-none': (row.board.machines.length === 0)}">{{ (row.board.machines.length === 0) ? '—' : row.board.machines.join(', ') }}</span>
                 <span v-else-if="(column.key === 'address')" :class="(row.board.machines.length === 0) ? 'muted dt-none' : 'dt-address'" :title="row.address_title">{{ (row.board.machines.length === 0) ? '—' : (row.name + '.localhost') }}</span>
                 <state-pill v-else-if="(column.key === 'state')" :tone="row.pill.tone" :text="row.pill.text"/>
             </template>
             <template #page="{row}">
-                <board-page :key="row.name" :board="row.board" :boards="boards" :apps="apps" :machines="machines" :dragged="dragged" :over="over" :busy="busy" @app_off="app_off(row.board, $event)" @machine_toggle="machine_toggle(row.board, $event)" @press="press" @rename="rename(row.board, $event)"/>
+                <board-page :key="row.name" :board="row.board" :boards="boards" :apps="apps" :machines="machines" :said="(((said !== null) && (said.board === row.name)) ? said : null)" :busy="busy" @change="(part, names) => board_change(row.name, part, names)" @rename="rename(row.board, $event)"/>
             </template>
             <template #actions="{row, ask}">
                 <button type="button" class="danger" :disabled="busy" @click="ask(('Take ' + row.name + ' away, from every machine it is on?'), 'Remove it', () => board_remove(row.board))">Remove…</button>
             </template>
         </data-table>
     </div>
-    <div v-if="(dragged !== null)" class="board-ghost" :style="{left: (ghost.x + 'px'), top: (ghost.y + 'px')}" aria-hidden="true"><board-tile :app="app_of(dragged.name)"/><span>{{ title_of(dragged.name) }}</span></div>
+    <div v-if="(ghost !== null)" class="board-ghost" :style="{left: (ghost.left + 'px'), top: (ghost.top + 'px'), width: (ghost.width + 'px')}" aria-hidden="true"><span class="board-act"><board-sign of="grip"/></span><board-cell :item="app_of(ghost.name)"/></div>
 </section>
 `,
-    components: {'board-page': board_page, 'board-palette': board_palette, 'board-tile': board_tile, 'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
+    components: {'board-cell': board_cell, 'board-page': board_page, 'board-palette': board_palette, 'board-sign': board_sign, 'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
     emits: ['saved'],
     props: {
         state: {type: Object, required: true},
     },
     data: function () {
+        // said: what the last change of a board's page came to, {board, part, text, tone, why}
+        // (board_page), or null; note, bad: the same of a change made here; ghost: the app being
+        // dragged, {name, left, top, width}, or null, and over the board whose row it is over;
         // filter, show: the find box over the table and the chip picked
-        return {BOARDS_ICON: CATEGORIES.find(v => v.key === 'boards').icon, boards: copy_of(this.state.boards), busy: false, note: '', bad: false, pressed: null, dragged: null, ghost: {x: 0, y: 0}, over: null, filter: '', show: 'all'};
+        return {BOARDS_ICON: CATEGORIES.find(v => v.key === 'boards').icon, boards: copy_of(this.state.boards), busy: false, said: null, note: '', bad: false, ghost: null, over: null, filter: '', show: 'all'};
     },
     computed: {
         apps: function () {
-            return this.state.services.map(v => ({name: v.name, title: v.title || v.name})).sort((a, b) => a.title.localeCompare(b.title));
+            return this.state.services.map(v => this.app_item(v.name, v.title || v.name)).sort((a, b) => a.title.localeCompare(b.title));
         },
+        // By its name, as in the table; what is wrong with it is said beside it
         machines: function () {
-            return this.state.remotes.map(v => ({name: v.name, phase: remote_dot(v)}));
+            return this.state.remotes.map(v => Object.assign({name: v.name, title: v.name, hint: [v.name, v.title, remote_state_text(v)].filter(vv => vv).join(' · '), icon: machine_icon_of(this.state, v.name)}, SAYS_BY_DOT[remote_dot(v)]));
         },
         // The table's columns, as drawn: the board, how many apps, where, its address, its state
         columns: function () {
@@ -121,17 +132,24 @@ export default {
             return out;
         },
     },
-    beforeUnmount: function () {
-        this.drag_cancel();
-    },
     watch: {
         // What serviceman has, once it has it: a change made elsewhere shows here too, unless a
-        // drag or a save of this page is under way
+        // save of this page is under way. What was asked for before the last save ended knows
+        // nothing of it, and is passed over: the next, a second later, does
         'state.boards': function (value) {
-            if ((this.busy === false) && (this.dragged === null)) {
+            const is_older = (this.state.asked_at < this.saved_at);
+            if ((this.busy === false) && (is_older === false)) {
                 this.boards = copy_of(value);
             }
         },
+    },
+    created: function () {
+        // Ends the drag under way; when the last save ended, on the page's clock
+        this.drag_end = function () {};
+        this.saved_at = 0;
+    },
+    beforeUnmount: function () {
+        this.drag_end();
     },
     methods: {
         // A board as its row says it: its apps by name, or why it is not answered, its state
@@ -158,16 +176,19 @@ export default {
             const address_title = `On ${board.machines.join(', ')}, http://${board.name}.localhost:${board.port}/ answers it there, and nowhere else`;
             return {name: board.name, board, line, tone, kind, pill, apps_said, address_title};
         },
-        // A row an app is dragged over is lit, as the cell a dragged app would go before is
+        // A row an app is dragged over is lit
         row_class_of: function (row) {
             const out = (row.tone === 'bad') ? ['dt-bad'] : [];
-            if ((this.over !== null) && (this.over.board === row.name) && (this.dragged !== null) && (this.dragged.board === null)) {
+            if (this.over === row.name) {
                 out.push('board-row-over');
             }
             return out;
         },
+        app_item: function (name, title) {
+            return {name, title, hint: `${title} · ${this.label_of(name)}.localhost`, icon: '', says: '', tone: ''};
+        },
         app_of: function (name) {
-            return this.apps.find(v => v.name === name) || {name, title: name};
+            return this.apps.find(v => v.name === name) || this.app_item(name, name);
         },
         title_of: function (name) {
             return this.app_of(name).title;
@@ -175,41 +196,65 @@ export default {
         label_of: function (name) {
             return name.replace(/_/g, '-');
         },
-        // A change shown at once and saved: taken back with the reason if serviceman refuses it.
-        // Answers with whether it was saved
-        save: async function (next, done_words) {
-            const before = this.boards;
+        // A change shown at once, and saved. One made while another is being saved goes with the
+        // next write, the newest alone. Refused, the page goes back to what serviceman has, and
+        // says why
+        save: async function (next, about, words) {
+            let kept = this.boards;
+
             this.boards = next;
-            const is_saved = await this.write(next, done_words);
-            if (is_saved === false) {
-                this.boards = before;
+            this.changed = {about, words};
+            this.say(about, 'Saving…', '');
+            if (this.busy) {
+                return;
             }
-            return is_saved;
-        },
-        write: async function (next, done_words) {
             this.busy = true;
-            this.note = 'Saving…';
-            this.bad = false;
+            while (this.boards !== kept) {
+                const writing = this.boards;
+                const why = await this.write(writing);
+                if (why !== '') {
+                    const asked = this.changed.about;
+
+                    // A board that was only being made has no page to say it on: it is said here
+                    const has_page = (asked !== null) && kept.some(v => v.name === asked.board);
+                    this.boards = kept;
+                    this.busy = false;
+                    this.say(has_page ? asked : null, 'Not saved', why);
+                    return;
+                }
+                kept = writing;
+            }
+            this.busy = false;
+            this.say(this.changed.about, this.changed.words, '');
+        },
+        // The whole list written: '' once serviceman has it, or why it has not
+        write: async function (next) {
             try {
                 const answer = await fetch('/api/v1/boards', {method: 'PUT', body: JSON.stringify({boards: next.map(written_of)})});
                 if (answer.ok === false) {
                     const said = await answer.json().catch(() => ({error: `serviceman answered ${answer.status}`}));
-                    this.note = `Not saved: ${said.error}`;
-                    this.bad = true;
-                    return false;
+                    return said.error;
                 }
-                this.note = done_words;
+                this.saved_at = performance.now();
                 this.$emit('saved');
-                return true;
+                return '';
             }
             catch {
-                this.note = 'Not saved: the answer never came back';
-                this.bad = true;
-                return false;
+                return 'the answer never came back';
             }
-            finally {
-                this.busy = false;
+        },
+        // What a change came to, said where it was made: on a board's page beside what it was of,
+        // about {board, part}, or here, null
+        say: function (about, text, why) {
+            if (about === null) {
+                this.said = null;
+                this.note = (why === '') ? text : `${text}: ${why}`;
+                this.bad = (why !== '');
+                return;
             }
+            this.said = Object.assign({text, tone: ((why === '') ? 'muted' : 'bad'), why}, about);
+            this.note = '';
+            this.bad = false;
         },
         // A new board, empty: its page opens, where its apps are dragged onto it
         board_add: async function () {
@@ -219,144 +264,79 @@ export default {
                 name = `apps-${n}`;
             }
             page_under.open([name], name);
-            const is_made = await this.save(this.boards.concat([{name, machines: [], apps: [], port: PORT_DEFAULT}]), `${name} made: drag apps onto it, and pick its machine`);
-            if ((is_made === false) && page_under.is_open([name])) {
+            await this.save(this.boards.concat([{name, machines: [], apps: [], port: PORT_DEFAULT}]), null, `${name} made`);
+            if (this.bad && page_under.is_open([name])) {
                 page_under.leave();
             }
         },
         // By its name: the boards are read anew each second, while the question is thought over
         board_remove: function (board) {
-            this.save(this.boards.filter(v => v.name !== board.name), `${board.name} taken away`);
+            this.save(this.boards.filter(v => v.name !== board.name), null, `${board.name} taken away`);
+        },
+        // A board's apps or its machines, in the order its page has them now
+        board_change: function (name, part, names) {
+            this.save(this.boards.map(v => (v.name === name) ? Object.assign({}, v, {[part]: names}) : v), {board: name, part}, 'Saved');
         },
         // Written before it is shown: its page goes on at its new address once it has the name
         rename: async function (board, name) {
-            const next = this.boards.map(v => (v === board) ? Object.assign({}, v, {name}) : v);
-            if (await this.write(next, `${board.name} is ${name} now`)) {
-                page_under.rename(name);
-                this.boards = next;
-            }
-        },
-        machine_toggle: function (board, name) {
-            const on = board.machines.includes(name);
-            const machines = on ? board.machines.filter(v => v !== name) : board.machines.concat([name]);
-            this.save(this.boards.map(v => (v === board) ? Object.assign({}, v, {machines}) : v), on ? `${board.name} taken off ${name}` : `${board.name} published on ${name}: open http://${board.name}.localhost:${board.port}/ there`);
-        },
-        app_off: function (board, name) {
-            this.save(this.boards.map(v => (v === board) ? Object.assign({}, v, {apps: v.apps.filter(vv => vv !== name)}) : v), `${this.title_of(name)} taken off ${board.name}`);
-        },
-        // A press on a cell, the × and other buttons in it aside: a drag once it has moved a few
-        // pixels, a press and nothing more until then
-        press: function (event, board, name) {
-            if ((event.button !== 0) || (event.target.closest('button') !== null)) {
+            const next = this.boards.map(v => (v.name === board.name) ? Object.assign({}, v, {name}) : v);
+            this.busy = true;
+            this.say({board: board.name, part: 'name'}, 'Saving…', '');
+            const why = await this.write(next);
+            this.busy = false;
+            if (why !== '') {
+                this.say({board: board.name, part: 'name'}, 'Not saved', why);
                 return;
             }
-            event.preventDefault();
-            this.pressed = {board: (board === null) ? null : board.name, name, x: event.clientX, y: event.clientY};
-            window.addEventListener('pointermove', this.pointer_moved);
-            window.addEventListener('pointerup', this.pointer_up);
-            window.addEventListener('pointercancel', this.drag_cancel);
-            window.addEventListener('keydown', this.key_down);
+            page_under.rename(name);
+            this.boards = next;
+            this.say({board: name, part: 'name'}, 'Saved', '');
         },
-        pointer_moved: function (event) {
-            const pressed = this.pressed;
-            if (pressed === null) {
+        // On a board's row: last on that board, or where it is on it already
+        app_put: function (name, board) {
+            const title = this.title_of(name);
+            if (board.apps.includes(name)) {
+                this.say(null, `${title} is on ${board.name} already`, '');
                 return;
             }
-            if ((this.dragged === null) && (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 5)) {
-                return;
-            }
-            this.dragged = {board: pressed.board, name: pressed.name};
-            this.ghost = {x: event.clientX, y: event.clientY};
-            this.over = target_at(event.clientX, event.clientY);
+            const apps = board.apps.concat([name]);
+            this.save(this.boards.map(v => (v.name === board.name) ? Object.assign({}, v, {apps}) : v), null, `${title} is on ${board.name}`);
         },
-        pointer_up: function (event) {
-            const dragged = this.dragged;
-            const over = (dragged === null) ? null : target_at(event.clientX, event.clientY);
+        press: function (event, name) {
+            this.drag_end();
+            this.drag_end = drag_follow(event, {
+                move: v => this.drag_move(name, v),
+                drop: v => this.drag_drop(name, v),
+                cancel: () => this.drag_cancel(),
+            });
+        },
+        drag_move: function (name, at) {
+            this.ghost = {name, left: at.left, top: at.top, width: at.width};
+            this.over = board_at(at.x, at.y);
+        },
+        drag_drop: function (name, at) {
+            const over = board_at(at.x, at.y);
+            const board = this.boards.find(v => v.name === over);
             this.drag_cancel();
-            if ((dragged === null) || (over === null)) {
-                return;
-            }
-            if (over.board === null) {
-                this.palette_drop(dragged);
-                return;
-            }
-            const board = this.boards.find(v => v.name === over.board);
             if (board !== undefined) {
-                this.board_drop(dragged, board, over.index);
-            }
-        },
-        key_down: function (event) {
-            if (event.key === 'Escape') {
-                this.drag_cancel();
+                this.app_put(name, board);
             }
         },
         drag_cancel: function () {
-            this.pressed = null;
-            this.dragged = null;
+            this.ghost = null;
             this.over = null;
-            window.removeEventListener('pointermove', this.pointer_moved);
-            window.removeEventListener('pointerup', this.pointer_up);
-            window.removeEventListener('pointercancel', this.drag_cancel);
-            window.removeEventListener('keydown', this.key_down);
-        },
-        // Put where it was dropped: in front of the cell under it, or last; from another board it
-        // moves, from the palette it is added, and an app already on this board moves in it
-        board_drop: function (dragged, board, index) {
-            const name = dragged.name;
-            const at = board.apps.indexOf(name);
-            const apps = board.apps.filter(v => v !== name);
-            const place = ((at !== -1) && (at < index)) ? index - 1 : index;
-            apps.splice(place, 0, name);
-            if (at === place) {
-                return;
-            }
-            const next = this.boards.map(function (v) {
-                if (v === board) {
-                    return Object.assign({}, v, {apps});
-                }
-                if ((dragged.board !== null) && (v.name === dragged.board)) {
-                    return Object.assign({}, v, {apps: v.apps.filter(vv => vv !== name)});
-                }
-                return v;
-            });
-            const words = (at !== -1) ? `${this.title_of(name)} moved on ${board.name}` : `${this.title_of(name)} is on ${board.name}`;
-            this.save(next, words);
-        },
-        // A cell of a board dropped back on the palette comes off that board
-        palette_drop: function (dragged) {
-            if (dragged.board === null) {
-                return;
-            }
-            const board = this.boards.find(v => v.name === dragged.board);
-            if (board !== undefined) {
-                this.app_off(board, dragged.name);
-            }
         },
     },
 };
 
-// Where a dragged cell would land at this point of the screen: {board, index} on a board, in
-// front of the cell there or last, {board: null} on the palette, or null anywhere else
-function target_at(x, y)
+// The board whose row in the table is at this point of the screen: its mark is in the row's
+// first cell; null anywhere else
+function board_at(x, y)
 {
     const under = document.elementFromPoint(x, y);
-    if (under === null) {
-        return null;
-    }
-    const place = under.closest('[data-index]');
-    if (place !== null) {
-        return {board: place.dataset.board, index: Number(place.dataset.index)};
-    }
-    // Anywhere on a board's row in the table: its mark is in its first cell, last on the board
-    const row = under.closest('tr');
-    const mark = (row === null) ? null : row.querySelector('.board-row-mark[data-index]');
-    if (mark !== null) {
-        return {board: mark.dataset.board, index: Number(mark.dataset.index)};
-    }
-    if (under.closest('[data-palette]') !== null) {
-        return {board: null, index: 0};
-    }
-    return null;
+    const row = (under === null) ? null : under.closest('tr');
+    const mark = (row === null) ? null : row.querySelector('.board-row-mark');
+    return (mark === null) ? null : mark.dataset.board;
 }
 
 function copy_of(boards)

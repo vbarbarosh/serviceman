@@ -11823,188 +11823,332 @@ section.apps-pane {
     font-size: 20px;
 }
 
-/* The app boards: the palette of every app on the left, the boards on the right; a cell is
-   dragged from one to the other, and where it would land shows before the drop: a line in front
-   of the cell it goes before, or the board's whole edge dashed for last */
+/* The app boards: the palette of every app on the left, the boards on the right; an app is
+   dragged from one onto a row of the other, lit while it is over it */
 .boards-pane .boards-layout {
     display: grid;
-    grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
-    gap: 1.2rem;
+    grid-template-columns: minmax(15rem, 28%) minmax(0, 1fr);
+    gap: 16px;
     align-items: start;
 }
 
-.boards-pane .boards-note {
-    margin: 0 0 18px;
+/* A skin writes a form's fields in mono: a find box is not one of them */
+.boards-pane .find-box {
+    font-family: inherit;
 }
 
+/* What the last change here came to, beside the button: nothing on the page moves for it */
+.boards-pane .boards-note {
+    max-width: 28rem;
+    margin: 0;
+    color: var(--muted);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.boards-pane .boards-note.bad {
+    color: var(--bad);
+}
+
+/* With nothing to say it takes no room, the gap beside it neither */
+.boards-pane .boards-note:empty {
+    margin-right: -8px;
+}
+
+/* As tall as the window at most, and a few rows of apps at least: they scroll, under the box that
+   finds one of them */
 .boards-pane .boards-palette {
     position: sticky;
     top: 1rem;
-    max-height: calc(100vh - 6rem);
-    overflow-y: auto;
-    padding: 0 12px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-    transition: border-color .12s ease, background .12s ease;
-}
-
-.boards-pane .boards-palette.over {
-    border-style: dashed;
-    border-color: var(--accent);
-    background: var(--hover);
-}
-
-/* The palette's title in a band of its own, as every card's in the kit */
-.boards-pane .boards-palette h2 {
     display: flex;
-    gap: 8px;
-    align-items: center;
-    min-height: 50px;
-    margin: 0 -12px 12px;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--line);
-    background: var(--panel-2);
-    font-size: 16px;
+    flex-direction: column;
+    max-height: max(20rem, calc(100vh - 16rem));
 }
 
-.boards-pane .boards-palette input {
-    width: 100%;
-    margin-bottom: 12px;
+.boards-pane .boards-palette > .find-box {
+    flex: none;
+    width: auto;
+    margin: 12px 12px 0;
+}
+
+.boards-pane .boards-palette > .board-cells {
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    margin-top: 12px;
+    padding: 0 12px;
+    overflow-y: auto;
+}
+
+.boards-pane .boards-palette-says {
+    margin: 0;
+    padding: 12px;
+    font-size: 13px;
+}
+
+/* A board's own page: its apps beside every app, its machines beside every machine, its name */
+.boards-pane.board-parts {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Two columns to put something together from (board_pick), one as tall as the other: anywhere on
+   the right one is a place to drop */
+.boards-pane .board-pick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.boards-pane .board-pick > .card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    transition: border-color .12s ease;
+}
+
+.boards-pane .board-pick > .card.over {
+    border-color: var(--accent);
+}
+
+.boards-pane .board-pick .card-head h2 {
+    white-space: nowrap;
+}
+
+.boards-pane .board-pick .card-head > .find-box {
+    flex: 0 1 220px;
+    min-width: 0;
+}
+
+.boards-pane .board-said {
+    font-size: 13.5px;
+    text-align: right;
 }
 
 .boards-pane .board-cells {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-    gap: .6rem;
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: 6px;
     margin: 0;
-    padding: 0;
+    padding: 12px;
     list-style: none;
 }
 
-/* In the palette an app is a small chip: its letter in a tile, its name beside it */
-.boards-pane .palette-cells {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+.boards-pane .board-cells.empty {
+    padding: 0;
 }
 
-.boards-pane .palette-cells > .board-cell {
-    flex-direction: row;
-    gap: 8px;
-    align-items: center;
-    padding: 8px;
-    background: var(--panel-2);
-}
-
-.boards-pane .palette-cells .board-tile {
-    flex: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 4px;
-    font-size: 12px;
-}
-
+/* An app or a machine: a sign for what a press does, or a handle to drag it by, its tile, its
+   name whole on two lines. All as tall as one another, so that nothing shifts by a row while
+   one is dragged among them */
 .boards-pane .board-cell {
-    position: relative;
     display: flex;
-    flex-direction: column;
-    gap: .35rem;
-    min-width: 0;
-    padding: .5rem;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    padding: 0 6px 0 0;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--bg);
-    cursor: grab;
-    transition: border-color .12s ease, box-shadow .12s ease;
+    background: var(--panel-2);
+    color: var(--fg);
+    text-align: left;
+    user-select: none;
+    transition: border-color .12s ease, opacity .12s ease;
 }
 
-.boards-pane .board-cell:hover {
+.boards-pane li.board-cell {
+    cursor: grab;
+}
+
+.boards-pane .board-cell:hover,
+.boards-pane .board-cell.first {
     border-color: var(--accent);
 }
 
-.boards-pane .board-cell {
-    user-select: none;
-    touch-action: none;
+/* On the board already: it keeps its place on the left, and a press does nothing */
+.boards-pane .board-cell[aria-disabled=true] {
+    border-color: var(--line);
+    background: none;
+    color: var(--muted);
+    cursor: default;
 }
 
-.boards-pane .board-cell:active {
-    cursor: grabbing;
+.boards-pane .board-cell[aria-disabled=true] .board-tile {
+    opacity: .5;
 }
 
-/* The cell being dragged stays where it was, faint, while a copy of it follows the pointer */
+/* The one being dragged stays where it would go, faint, while a copy of it follows the pointer */
 .boards-pane .board-cell.lifted {
+    border-style: dashed;
+    border-color: var(--accent);
     opacity: .4;
 }
 
-.boards-pane .board-ghost {
-    position: fixed;
-    z-index: 50;
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    max-width: 14rem;
-    padding: .4rem .7rem .4rem .4rem;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    background: var(--panel);
-    box-shadow: 0 8px 24px rgb(0 0 0 / .35);
-    white-space: nowrap;
-    transform: translate(-50%, -50%) rotate(-2deg);
-    pointer-events: none;
+.boards-pane .dragging,
+.boards-pane .dragging .board-cell {
+    cursor: grabbing;
 }
 
-.boards-pane .board-ghost .board-tile {
-    width: 2.2rem;
-    height: 2.2rem;
-    font-size: 1.1rem;
+.boards-pane .board-act,
+.boards-pane .board-grip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 100%;
+    padding: 0;
+    color: var(--muted);
 }
 
-/* The cell a dragged one would go in front of */
-.boards-pane .board-cell.over {
-    box-shadow: -4px 0 0 0 var(--accent);
+.boards-pane .board-cell:not([aria-disabled=true]):hover .board-act {
+    color: var(--fg);
+}
+
+/* The handle, all a finger drags by: anywhere else the page scrolls under it */
+.boards-pane .board-grip {
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+}
+
+.boards-pane .board-grip:hover {
+    color: var(--fg);
 }
 
 .boards-pane .board-tile {
     display: grid;
+    flex: none;
     place-items: center;
-    height: 3rem;
-    border-radius: 6px;
-    background: hsl(var(--hue) 40% 36%);
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    background: hsl(var(--hue) 40% 34%);
     color: #fff;
-    font-size: 1.4rem;
+    font-size: 14px;
     font-weight: 700;
 }
 
-.boards-pane .board-cell-name {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+.boards-pane .board-tile.machine {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--link);
 }
 
-.boards-pane .board-cell-off {
-    position: absolute;
-    top: .25rem;
-    right: .25rem;
-    width: 1.6rem;
-    height: 1.6rem;
-    padding: 0;
-    border-radius: 50%;
-    line-height: 1;
-    opacity: 0;
-    transition: opacity .12s ease;
-}
-
-.boards-pane .board-cell:hover .board-cell-off,
-.boards-pane .board-cell-off:focus-visible {
-    opacity: 1;
-}
-
-/* A board's own page: its parts one under the other, beside every app */
-.boards-pane .board-parts {
+.boards-pane .board-cell-what {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
+    flex: 1;
+    gap: 8px;
+    align-items: center;
     min-width: 0;
+}
+
+.boards-pane .board-cell-text {
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.boards-pane .board-cell-name {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.boards-pane .board-cell-name:not(:only-child) {
+    -webkit-line-clamp: 1;
+}
+
+.boards-pane .board-cell-says {
+    display: block;
+    font-size: 12.5px;
+}
+
+.boards-pane .board-off {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+}
+
+.boards-pane .board-off:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+/* The copy under the pointer, over everything: as the cell it goes to */
+.boards-pane .board-ghost {
+    position: fixed;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 42px;
+    padding: 0 6px 0 0;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--panel-2);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+    pointer-events: none;
+}
+
+/* The others make room for it, and close up after it */
+.boards-pane .board-slide-move {
+    transition: transform .16s ease-out;
+}
+
+.boards-pane .board-slide-enter-active,
+.boards-pane .board-slide-leave-active {
+    transition: opacity .16s ease-out;
+}
+
+.boards-pane .board-slide-enter-from,
+.boards-pane .board-slide-leave-to {
+    opacity: 0;
+}
+
+.boards-pane .board-slide-leave-active {
+    position: absolute;
+}
+
+/* Nothing on the board yet: a place to drop the first, all of the column */
+.boards-pane .board-empty {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 42px;
+    margin: 12px;
+    padding: 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 6px;
+    text-align: center;
+}
+
+.boards-pane .board-none {
+    margin: 0;
+    padding: 18px;
+}
+
+/* What is said under the right column stays at its foot, however many are in it */
+.boards-pane .board-says {
+    margin: auto 0 0;
+    padding: 0 18px 14px;
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+}
+
+.boards-pane .board-says.bad {
+    margin: 0 18px 14px;
+    padding: 0;
 }
 
 .boards-pane .board-rename {
@@ -12012,51 +12156,18 @@ section.apps-pane {
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    padding: 12px 18px;
 }
 
-.boards-pane .board-rename input {
+.boards-pane .board-rename > label {
+    margin-right: 8px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.boards-pane .board-rename > input {
     width: 16rem;
     max-width: 100%;
-}
-
-/* A board's apps; with none yet, a place to drop the first, dashed */
-.boards-pane .board-drop {
-    min-height: 4.5rem;
-    padding: .2rem;
-    border: 1px dashed transparent;
-    border-radius: 6px;
-    transition: border-color .12s ease, background .12s ease;
-}
-
-.boards-pane .board-drop.empty {
-    border-color: var(--line-strong);
-}
-
-.boards-pane .board-drop.over {
-    border-color: var(--accent);
-    background: var(--hover);
-}
-
-.boards-pane .board-drop-hint {
-    display: grid;
-    grid-column: 1 / -1;
-    place-items: center;
-    min-height: 4rem;
-    color: var(--muted);
-}
-
-.boards-pane .board-machines {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .4rem;
-    align-items: center;
-}
-
-/* What a board's page says under its apps and its machines */
-.boards-pane .board-says {
-    margin: .5rem 0 0;
-    font-size: 13.5px;
-    overflow-wrap: anywhere;
 }
 
 /* The table of boards: a row an app is dragged over is lit, its address mono in the link's colour */
@@ -12074,32 +12185,10 @@ section.apps-pane {
     font-size: 13.5px;
 }
 
-.boards-pane .boards-palette-says {
-    margin: 10px 0 0;
-    font-size: 13px;
-}
-
-.boards-pane .board-machine {
-    display: inline-flex;
-    gap: .35rem;
-    align-items: center;
-    max-width: 14rem;
-    overflow: hidden;
-    padding: .25rem .7rem;
-    border-radius: 4px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.boards-pane .board-machine.on {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-}
-
-
+/* One column on a phone: the board first, what to put on it under it */
 @media (max-width: 760px) {
-    .boards-pane .boards-layout {
+    .boards-pane .boards-layout,
+    .boards-pane .board-pick {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -12107,6 +12196,18 @@ section.apps-pane {
         position: static;
         order: 2;
         max-height: none;
+    }
+
+    .boards-pane .board-pick > .board-all {
+        order: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boards-pane .board-slide-move,
+    .boards-pane .board-slide-enter-active,
+    .boards-pane .board-slide-leave-active {
+        transition: none;
     }
 }
 

@@ -3,7 +3,7 @@ import scroller_of from './scroller_of.js';
 // The controls whose press changes something where they stand: a chip that filters, a toggle, a
 // disclosure, a check, a choice, a field. A link, a tab or a button that opens another place
 // is not one of them: its page moves on purpose.
-const IN_PLACE = 'button.chip, button[aria-pressed], button[aria-expanded], input, select, textarea, summary, label';
+const IN_PLACE = 'button.board-cell, button.chip, button[aria-pressed], button[aria-expanded], input, select, textarea, summary, label';
 
 // What is typed in a terminal or an editor goes to a field of its own, out of sight, that follows
 // the cursor: it moves a line down at every Enter, and nothing around it did

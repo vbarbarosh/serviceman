@@ -144,9 +144,10 @@ camera and the clipboard work with no certificate.
 ### Make one
 
 1. Press **New board**. It is made at once, and its page opens.
-2. Drag apps onto it from the palette, and along it to put them in order.
-3. Under **Published on**, click each machine it is for; or tick it under **Boards** in that
-   machine's **Settings**.
+2. Drag apps from **Every app** to **On the board**, or press the **+** of one to put it last. Drag
+   them there to change the order.
+3. In the same way put each machine it is for under **Published on**; or tick it under **Boards** in
+   that machine's **Settings**.
 4. Open its address on that machine: `http://apps.localhost:3000/`. Its **Name** is that address, and
    may be changed.
 

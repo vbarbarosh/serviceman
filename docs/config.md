@@ -1867,11 +1867,13 @@ secure context, so it has the microphone, the camera and the clipboard with no c
 **Boards**, on Home, is where they are made: a table of boards, a row each with its apps,
 the machines it is published on, its address and whether it is published, a draft or on a machine
 that is away, and a palette of every app beside it. An app dragged onto a board's row is put on it,
-last. A click on the row opens the board's own page, `/boards/<name>`: its apps there are moved
-by dragging and taken off with ×, a machine clicked publishes it there, its name changes, and
-**Remove…** takes it away. Each change is saved at once. A machine's **Settings** has them too:
-its **Boards** card ticks the ones published on it. **Ctrl K** finds a board by its name, its
-address or an app's on it. A program reads the list with
+last. A click on the row opens the board's own page, `/boards/<name>`: every app on the left and
+the board's on the right, in its order, and under them every machine and the ones it is published
+on. One dragged from the left goes in where it is dropped, one pressed goes last; on the right a
+drag changes the order, and × or a drag back to the left takes one off. Its name changes there
+too, and **Remove…** takes it away. Each change is saved at once. A machine's **Settings** has
+them too: its **Boards** card ticks the ones published on it. **Ctrl K** finds a board by its
+name, its address or an app's on it. A program reads the list with
 `GET /api/v1/boards` and writes it back whole with `PUT /api/v1/boards`, the owner's token alone.
 
 - **Straight to the app.** A request on a board's port is routed by the machine's door table, as

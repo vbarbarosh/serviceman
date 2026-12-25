@@ -3262,6 +3262,7 @@ const app = {
             }
         },
         poll: async function () {
+            const asked_at = performance.now();
             try {
                 const answer = await fetch('/api/v1/status', {cache: 'no-store'});
                 // Signed out, or the owner's token changed: the page itself asks for it again
@@ -3273,7 +3274,9 @@ const app = {
                 if (Array.isArray(loaded.services) === false) {
                     throw new Error('the answer carries no services');
                 }
-                this.state = loaded;
+
+                // When it was asked for, for a page that saved something meanwhile (boards_pane)
+                this.state = Object.assign(loaded, {asked_at});
                 this.answering = true;
                 this.route_settle();
             }
