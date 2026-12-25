@@ -48,6 +48,12 @@ function state_load()
     // An agent from before since/until kept its stretches as {from, to, why}: they reach back
     // further than servermon keeps its days, and cannot be counted again
     agent_uptime_state.down = agent_uptime_state.down.map(v => ((v.until === undefined) ? {since: v.from, until: v.to, why: v.why} : v));
+
+    // An agent from before last_line said one word, stopped, of a machine that slept, one that was
+    // overloaded and a servermon that ended: the days servermon still keeps are counted again
+    if (kept.last_line === undefined) {
+        Object.assign(agent_uptime_state, {file: null, offset: 0, last_at: null, last_boot: null});
+    }
 }
 
 module.exports = agent_uptime;

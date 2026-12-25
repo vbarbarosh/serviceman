@@ -61,7 +61,7 @@ function check(ctx, status, group)
         for (const pid of pids) {
             process.kill(pid, 'SIGKILL');
         }
-        const pid = start(ctx);
+        const pid = start(ctx, reason);
         status.servermon = {state: 'running', pid, dir: ctx.dir, error: null};
         agent_say(group, 'servermon_begin', {pid, reason, dir: ctx.dir});
     }
@@ -86,7 +86,7 @@ function restart_reason(ctx, pids)
     return null;
 }
 
-function start(ctx)
+function start(ctx, reason)
 {
     if ((fs.existsSync(ctx.file) === false) || (fs.readFileSync(ctx.file, 'utf8') !== agent_servermon_text)) {
         file_write_synced(ctx.file, agent_servermon_text, 0o755);
@@ -98,7 +98,7 @@ function start(ctx)
     try {
         child = child_process.spawn(process.execPath, [ctx.file], {
             cwd: path.dirname(ctx.file),
-            env: Object.assign({}, process.env, {DIR: ctx.dir}),
+            env: Object.assign({}, process.env, {DIR: ctx.dir, STARTED: reason}),
             detached: true,
             stdio: ['ignore', 'ignore', err_fd],
         });

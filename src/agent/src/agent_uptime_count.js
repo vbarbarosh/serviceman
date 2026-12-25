@@ -2,6 +2,7 @@ const agent_metrics_dir = require('./agent_metrics_dir');
 const agent_say = require('./agent_say');
 const agent_servermon_dir = require('./agent_servermon_dir');
 const agent_uptime_state = require('./agent_uptime_state');
+const agent_uptime_why_from_lines = require('./agent_uptime_why_from_lines');
 const file_write_synced = require('./file_write_synced');
 const fs = require('fs');
 const path = require('path');
@@ -20,8 +21,8 @@ const state = {running: null, failing: false};
 
 // Counts the lines servermon wrote since the last count into agent_uptime_state, and writes it
 // to uptime.json. Every byte is read once: a finished day when it is first met, today from where
-// the last count stopped, and only the time and boot at the start of each line. A count asked
-// while one runs is that one.
+// the last count stopped, and only the time and boot at the start of each line, but for the two
+// lines at a gap. A count asked while one runs is that one.
 function agent_uptime_count(group)
 {
     if (state.running === null) {
@@ -125,19 +126,28 @@ function line_count(line)
     if (agent_uptime_state.first_at === null) {
         agent_uptime_state.first_at = at;
     }
+    if (last_at === null) {
+        // The first line of a count started again (agent_uptime): the stretches from it on are
+        // counted again too
+        agent_uptime_state.down = agent_uptime_state.down.filter(v => v.since < at);
+    }
     else if ((at - last_at) > GAP_MS) {
-        agent_uptime_state.down.push({since: last_at + 1000, until: at, why: why_of(last_boot, boot)});
+        agent_uptime_state.down.push({since: last_at + 1000, until: at, why: why_of(last_boot, boot, line)});
     }
     agent_uptime_state.last_at = at;
     agent_uptime_state.last_boot = boot;
+    agent_uptime_state.last_line = line;
 }
 
-function why_of(boot_before, boot_after)
+function why_of(boot_before, boot_after, line)
 {
     if ((boot_before === null) || (boot_after === null)) {
         return null;
     }
-    return (Math.abs(boot_after - boot_before) > BOOT_MOVES_S) ? 'reboot' : 'stopped';
+    if (Math.abs(boot_after - boot_before) > BOOT_MOVES_S) {
+        return 'reboot';
+    }
+    return agent_uptime_why_from_lines(agent_uptime_state.last_line, line);
 }
 
 agent_uptime_count.GAP_MS = GAP_MS;

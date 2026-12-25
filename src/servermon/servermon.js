@@ -13,9 +13,13 @@ const DAYS = Number(process.env.DAYS || 30);
 const DIR = process.env.DIR || path.join(__dirname, 'logs', 'servermon');
 const INTERNET_HOSTS = ['1.1.1.1', '8.8.8.8'];
 const INTERVAL = Number(process.env.INTERVAL || 1);
+// Why the agent started this one, said in its first line: none, gone, silent or new version
+const STARTED = process.env.STARTED || null;
 const TZ = process.env.TZ || 'Europe/Chisinau';
 // When the machine booted, in seconds: a gap between two lines with different ones is a reboot
 const BOOT = boot_read();
+
+const state = {slept: 0};
 
 main();
 
@@ -47,9 +51,11 @@ async function main()
 async function snapshot_take()
 {
     const time = Date.now();
+    const slept = slept_read();
     const pings = pings_send();
     return {
         time,
+        slept,
         cpu: cpu_read(),
         load: Number(fs.readFileSync('/proc/loadavg', 'utf8').split(' ')[0]),
         mem: mem_read(),
@@ -70,6 +76,17 @@ function boot_read()
 {
     const line = fs.readFileSync('/proc/stat', 'utf8').split('\n').find(v => v.startsWith('btime '));
     return (line === undefined) ? null : Number(line.split(' ')[1]);
+}
+
+// How long the machine has slept since it booted, in seconds: /proc/uptime counts on while it
+// sleeps, the clock behind process.hrtime does not. A wait between the two reads makes the
+// difference smaller, never bigger: the biggest yet is the true one.
+function slept_read()
+{
+    const up = Number(fs.readFileSync('/proc/uptime', 'utf8').split(' ')[0]);
+    const awake = Number(process.hrtime.bigint())/1e9;
+    state.slept = Math.max(state.slept, Math.round(up - awake));
+    return state.slept;
 }
 
 // The first line of /proc/stat: time spent since boot, in ticks.
@@ -400,6 +417,7 @@ function json_from_snapshots(prev, next)
         mem_total: next.mem.total,
         swap_used: next.mem.swap_used,
         wait: next.pressure,
+        slept: next.slept,
         mounts: next.mounts.map(v => Object.assign({path: v.path, used: v.size - v.free, size: v.size}, v.pool ? {pool: v.pool} : {})),
         disks,
         nets,
@@ -408,6 +426,7 @@ function json_from_snapshots(prev, next)
         temperature: next.temperature,
         battery: next.battery,
         pings: next.pings,
+        started: prev ? undefined : STARTED,
     });
 }
 

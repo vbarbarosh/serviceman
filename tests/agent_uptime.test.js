@@ -25,6 +25,15 @@ const DAY_2 = DAY_1 + DAY_MS;
 Date.now = function () {
     return DAY_2 + 4*3600e3;
 };
+// The machine is up for 30 days, and has slept an hour of them unless a test says otherwise
+const UP_S = 30*24*3600;
+const machine = {slept_s: 3600};
+os.uptime = function () {
+    return UP_S;
+};
+process.hrtime.bigint = function () {
+    return BigInt(UP_S - machine.slept_s)*1000000000n;
+};
 
 test('a second with a line is up: a gap is down, a reboot told from a servermon that stopped, each byte read once', async function () {
     fs.mkdirSync(DIR, {recursive: true});
@@ -85,6 +94,26 @@ test('the stretches an agent from before kept as from and to are read as since a
     await agent_uptime_count(null);
     assert.deepStrictEqual(agent_uptime_state.down, kept.down);
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).down, kept.down, 'written back in the names of now');
+});
+
+// An agent from before last_line said one word of every gap on one boot: the days servermon still
+// keeps are counted again, by a machine that has not slept, and what is older than them stays
+test('the gaps an agent from before said one word of are told from the lines still kept', async function () {
+    const file = path.join(ROOT, 'metrics', 'uptime.json');
+    const before = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const older = {since: DAY_1 - 40*DAY_MS, until: DAY_1 - 39*DAY_MS, why: 'stopped'};
+    const wait = '"wait":{"cpu":90.33,"memory":96.38,"io":86.57}';
+    const day_1 = path.join(DIR, '20261018.jsonl');
+    fs.writeFileSync(day_1, fs.readFileSync(day_1, 'utf8').replaceAll('"cpu":3', `"cpu":3,${wait}`));
+    fs.writeFileSync(file, JSON.stringify(Object.assign({}, before, {first_at: older.since - DAY_MS, last_line: undefined, down: [older].concat(before.down)})));
+
+    machine.slept_s = 0;
+    agent_uptime(null);
+    await agent_uptime_count(null);
+    const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepStrictEqual(kept.down.map(v => v.why), ['stopped', null, 'memory', 'reboot', 'reboot']);
+    assert.deepStrictEqual(kept.down.slice(1).map(v => [v.since, v.until]), before.down.map(v => [v.since, v.until]), 'the same stretches');
+    assert.deepStrictEqual([kept.first_at, kept.last_at, kept.offset], [older.since - DAY_MS, before.last_at, before.offset]);
 });
 
 // servermon's lines, one a second from `from`: the time first, then the boot when it says one

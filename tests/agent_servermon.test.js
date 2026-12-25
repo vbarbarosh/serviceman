@@ -30,6 +30,8 @@ test('the agent starts servermon, keeps it across its own restart, and logs into
         const line = JSON.parse(fs.readFileSync(path.join(logs, 'servermon', day_files[0]), 'utf8').split('\n')[0]);
         assert.deepStrictEqual(Object.keys(line).slice(0, 4), ['time', 'boot', 'cpu', 'steal']);
         assert.ok(Number.isInteger(line.boot) && (line.boot*1000 < Date.now()), 'the boot time, in seconds');
+        assert.ok(Number.isInteger(line.slept) && (line.slept >= 0), 'the seconds the machine has slept since');
+        assert.strictEqual(line.started, 'none', 'and, in its first line, why the agent started it');
         assert.match(fs.readFileSync(path.join(logs, 'servermon', 'servermon.stderr'), 'utf8'), /^servermon: a line every/);
         assert.strictEqual(fs.existsSync(path.join(logs, 'servermon', 'servermon.err')), false, 'the older name is gone');
         assert.ok(fs.existsSync(path.join(dir, 'servermon.js')), 'servermon.js is written beside the agent');

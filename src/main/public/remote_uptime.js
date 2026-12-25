@@ -9,6 +9,11 @@ const STRETCHES_SHOWN = 5;
 // What a stretch with no servermon line says of itself, by the why its agent gave it
 const WHY_SAID = {
     reboot: 'rebooted',
+    slept: 'the machine slept',
+    memory: 'overloaded: out of memory',
+    disk: 'overloaded: waited for the disk',
+    cpu: 'overloaded: waited for the CPU',
+    servermon: 'only servermon stopped',
     stopped: 'servermon stopped, or the machine slept',
     silent: 'no line since',
 };
@@ -217,7 +222,8 @@ function day_away(day, until, tz)
     return Object.assign({}, day, {kind: 'bad', said, title: `${day.label}: ${said}`});
 }
 
-// 01:12 – 10:19 · 9h 7m · rebooted; a stretch to the day's end ends at 24:00
+// 01:12 – 10:19 · 9h 7m · rebooted; a stretch to the day's end ends at 24:00, and one its agent
+// has no reason for says so
 function stretch_text(stretch, tz)
 {
     const format = new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
@@ -226,8 +232,8 @@ function stretch_text(stretch, tz)
     if ((until === '00:00') && (stretch.until > stretch.since)) {
         until = '24:00';
     }
-    const why = ((stretch.why === null) || (WHY_SAID[stretch.why] === undefined)) ? [] : [WHY_SAID[stretch.why]];
-    return [`${since} – ${until}`, format_ms(stretch.until - stretch.since)].concat(why).join(' · ');
+    const why = WHY_SAID[stretch.why] ?? 'reason not known';
+    return `${since} – ${until} · ${format_ms(stretch.until - stretch.since)} · ${why}`;
 }
 
 // The share up, never rounded up to 100% while a second was down

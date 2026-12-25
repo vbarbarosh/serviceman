@@ -470,9 +470,25 @@ and how long it was down (`down 4m`), and under them a dot a day for the last 30
 grey for the days before servermon came. A head too narrow for it beside the charts gives it a
 row of its own under them, the dots spread across it. A gap of more than 10 seconds between
 two lines is a stretch the machine was down; a dot pointed at, focused or tapped says, in a box
-under it, its day, its share and its longest stretches, in the machine's own time zone, each with why: rebooted
-(the line after it says another boot time), servermon stopped or the machine slept (the same
-one), or no line since. The agent counts the lines itself and reads each byte of them once: a
+under it, its day, its share and its longest stretches, in the machine's own time zone, each with why,
+told from the lines on both sides of it:
+
+| Why                               | What the lines say                                                     |
+|-----------------------------------|------------------------------------------------------------------------|
+| `rebooted`                        | The one after it has another boot time.                                |
+| `the machine slept`               | The time slept since the boot grew by more than half of it.            |
+| `overloaded: out of memory`       | Tasks waited for memory more than half of the 10 seconds up to a line. |
+| `overloaded: waited for the disk` | They waited so for the disk, and more than for the CPU.                |
+| `overloaded: waited for the CPU`  | They waited so for the CPU.                                            |
+| `only servermon stopped`          | The one after it is a new servermon's: the one before had ended.       |
+| `reason not known`                | None of these.                                                         |
+| `no line since`                   | There is none after it yet.                                            |
+
+An older agent says `servermon stopped, or the machine slept` of every stretch on one boot. Once
+updated, it counts the days servermon still keeps again and gives those stretches their reasons;
+on a machine that has slept since, they keep the old words, for their lines do not say when it slept.
+
+The agent counts the lines itself and reads each byte of them once: a
 finished day when it first meets it (the time and boot at the start of each line, about 170 ms
 for a day's 50 MB), today from where the last count stopped, every minute. The count is kept
 in `metrics/uptime.json`, 90 days, longer than servermon keeps its files. The page reads it from
@@ -488,7 +504,8 @@ the CPU, memory and disk, every disk's space (a ZFS pool counted once: its folde
 and the pool's free room), busy time and bytes read and written, network in,
 out, drops and errors, open and half-open tcp connections, connections refused at a full queue,
 the conntrack table, temperature, battery, and pings to the gateway and to two internet hosts,
-each line starting with its time and the machine's boot time. One JSON line a second into `logs/servermon/<yyyymmdd>.jsonl` beside the agent,
+each line starting with its time and the machine's boot time, and saying how long the machine has
+slept since then; the first line of a servermon says why the agent started it. One JSON line a second into `logs/servermon/<yyyymmdd>.jsonl` beside the agent,
 30 days kept, read on the machine with `tail` and `jq`. It is `src/servermon/servermon.js`, one
 file with node and nothing else; the agent writes it into its folder and starts it on its own,
 so a restart or an update of the agent leaves it running, and finds it again by its command

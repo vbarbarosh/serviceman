@@ -30,6 +30,28 @@ test('the uptime in a machine\'s head says its days, its share and how long it w
     assert.deepStrictEqual([away.label, away.value, away.small], ['Uptime, 2 days', '100%', '']);
 });
 
+// Why each stretch was down, in the box under its day; an older agent says one word, stopped, of a
+// machine that slept, one that was overloaded and a servermon that ended
+test('a stretch says why no line was written in it', async function () {
+    const remote_uptime = (await import(path.join(PUBLIC, 'remote_uptime.js'))).default;
+    const said = {
+        reboot: 'rebooted',
+        slept: 'the machine slept',
+        memory: 'overloaded: out of memory',
+        disk: 'overloaded: waited for the disk',
+        cpu: 'overloaded: waited for the CPU',
+        servermon: 'only servermon stopped',
+        stopped: 'servermon stopped, or the machine slept',
+        silent: 'no line since',
+        null: 'reason not known',
+    };
+    const data = answer_of([DAY_MS], [15000]);
+    for (const [why, words] of Object.entries(said)) {
+        data.days[0].down[0].why = (why === 'null') ? null : why;
+        assert.strictEqual(self_of(remote_uptime, {data}).days[0].stretches[0].text, `01:00 – 01:00 · 15s · ${words}`);
+    }
+});
+
 // The agent's answer for days from Nov 15: each day's time known and down, a stretch for the down
 function answer_of(known, down)
 {

@@ -5,11 +5,12 @@
 //     file       the day file counted last, 20261019.jsonl
 //     offset     the bytes of it counted: its next line starts there
 //     first_at   servermon's first line ever counted: the time before it is not known
-//     last_at    the last line counted, and the boot time it said
+//     last_at    the last line counted, the boot time it said and its text
 //     last_boot
+//     last_line
 //     down       the stretches with no line, {since, until, why}, oldest first; why is reboot (the
-//                line after says another boot), stopped (the same boot: servermon stopped or
-//                the machine slept) or null (lines from before servermon said its boot)
-const agent_uptime_state = {file: null, offset: 0, first_at: null, last_at: null, last_boot: null, down: []};
+//                line after says another boot), null (lines from before servermon said its boot)
+//                or, on the same boot, what agent_uptime_why_from_lines says
+const agent_uptime_state = {file: null, offset: 0, first_at: null, last_at: null, last_boot: null, last_line: null, down: []};
 
 module.exports = agent_uptime_state;
