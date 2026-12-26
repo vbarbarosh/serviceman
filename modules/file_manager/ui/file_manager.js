@@ -20,6 +20,9 @@ const COUNTING_SHOWN_MS = 300;
 // The failed files Uploads keeps in view, the latest
 const COPY_FAILED_ROWS = 3;
 
+// The copies between machines in line that have a row before all of them are asked for
+const COPIES_SHOWN = 6;
+
 // A file larger than this is opened in a tab, not read into the page
 const EDIT_MAX_BYTES = 10*1024*1024;
 
@@ -178,6 +181,9 @@ const file_manager = {
         <p v-if="(ask_refusal !== '')" class="bad fm-note">{{ ask_refusal }}</p>
         <p v-else-if="(note_shown !== '')" :class="(note_bad ? 'bad' : 'muted')" class="fm-note"><span v-if="note_busy" class="spin"/>{{ note_shown }}</p>
     </div>
+    <!-- A copy asked for deep in a long folder has its panel far above: a line stays where the
+         person is, says how the copies stand and leads to the panel -->
+    <p v-if="(copies_away && (transfers_here.length > 0))" class="fm-said"><b>{{ transfer_copy.title }}</b> <span class="muted">{{ transfer_summary }}</span> <button type="button" class="link" @click="top_show">{{ ((transfers_here.length > 1) ? 'Show them' : 'Show it') }}</button></p>
     <input ref="picker" type="file" multiple hidden @change="picked">
     <input ref="folder_picker" type="file" webkitdirectory hidden @change="picked">
     <!-- What is on its way there, one file at a time, above the folder it lands in -->
@@ -214,13 +220,28 @@ const file_manager = {
     </copy-progress>
     <!-- Copies between this disk and another, run by the server: they go on with the page closed.
          All of them are one copy, as Uploads is: one count, Pause, the file on its way -->
-    <copy-progress v-if="(transfers_here.length > 0)" :copy="transfer_copy">
+    <copy-progress v-if="(transfers_here.length > 0)" ref="copies" :copy="transfer_copy">
         <template #acts>
             <button v-if="(transfer_going && (transfers_paused === false))" type="button" @click="transfers_pause">Pause</button>
             <button v-if="(transfer_going && transfers_paused)" type="button" class="primary" @click="transfers_resume">Resume</button>
-            <button v-if="transfer_going" type="button" @click="transfers_cancel">Cancel</button>
+            <button v-if="transfer_going" type="button" @click="transfers_cancel">{{ ((transfers_here.filter(transfer_going_of).length > 1) ? 'Cancel all' : 'Cancel') }}</button>
             <button v-else type="button" class="fm-icon" title="Take it off the page: what was copied stays where it went" aria-label="Close" @click="transfers_clear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>
+        <!-- Each copy in line, in the order they go: two folders asked for one after the other
+             read as two, and one of them can be taken off the line -->
+        <ul v-if="(transfer_rows.length > 0)" class="fm-line">
+            <li v-for="row of transfer_rows" :key="row.item.id" :title="row.title">
+                <svg v-if="(row.item.kind === 'dir')" class="dt-icon fm-dir" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
+                <svg v-else-if="(row.item.kind !== null)" class="dt-icon fm-file" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9z"/><path d="M13 3v6h6"/></svg>
+                <span v-else/>
+                <span class="fm-line-name"><b>{{ row.item.name }}</b> <span v-if="(row.where !== '')" class="muted">{{ row.where }}</span></span>
+                <span class="fm-line-state" :class="row.tone"><span v-if="(row.share !== null)" class="meter"><i :style="{width: (Math.max(2, Math.round(row.share*100)) + '%')}"/></span><span v-if="row.busy" class="spin"/>{{ row.said }}</span>
+                <span class="fm-line-size muted">{{ row.size }}</span>
+                <button v-if="transfer_going_of(row.item)" type="button" class="fm-icon" :title="((row.item.phase === 'waiting') ? 'Take it off the line' : 'Stop this copy: the others go on')" :aria-label="('Cancel ' + row.item.name)" @click="transfer_cancel(row.item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <span v-else/>
+            </li>
+        </ul>
+        <button v-if="((transfer_rows.length > 0) && (transfers_here.length > COPIES_SHOWN))" type="button" class="link fm-line-all" @click="transfers_whole = (transfers_whole === false)">{{ (transfers_whole ? 'Show fewer' : ('Show all ' + transfers_here.length)) }}</button>
         <!-- What failed or was left out stays in view, the last few of it, until its × takes the card off -->
         <div v-for="item of transfer_failed" :key="item.id" class="fm-copy">
             <code :title="item.title">{{ item.name }}</code>
@@ -351,6 +372,9 @@ const file_manager = {
             act_note: '',
             act_bad: false,
             act_busy: false,
+            // The copies' panel was out of view, far above, when the last copy was asked for, and
+            // has not been seen since
+            copies_away: false,
             acting: false,
             // The files chosen for this disk, and what became of each. The page keeps them,
             // not this tab: a copy goes on while another tab is open, and is here on coming back.
@@ -372,6 +396,9 @@ const file_manager = {
             transfer_items: [],
             // The host's copies are paused: none goes until Resume
             transfers_paused: false,
+            // Every copy in line has its row, however many they are
+            transfers_whole: false,
+            COPIES_SHOWN,
             copy_disk: '',
             copy_dir: '',
             // The first bytes of the files read for `acts`, by file_key_of: as text, a byte a
@@ -387,17 +414,20 @@ const file_manager = {
         copy_able: function () {
             return Boolean(this.transfers) && Array.isArray(this.targets) && (this.targets.length > 0);
         },
+        // One taken off the line before it began has nothing to show
         transfers_here: function () {
-            return this.transfer_items.filter(v => (v.from.disk === this.disk) || (v.to.disk === this.disk));
+            return this.transfer_items.filter(v => ((v.from.disk === this.disk) || (v.to.disk === this.disk)) && ((v.phase !== 'cancelled') || (v.ms > 0)));
         },
         transfer_going: function () {
             return this.transfers_here.some(transfer_going_of);
         },
         // Every copy of this disk at once, as Uploads counts its files: the files and bytes in,
         // and how long the copies have run and what they carried in that time, for their rate.
-        // A copy not weighed yet (a folder still walked) is counted once it is.
+        // A copy not weighed yet (a folder still walked) is counted once it is, and one stopped
+        // while others went on counts for what it carried: the rest of it is not coming.
         transfer_total: function () {
             const out = {files: 0, files_done: 0, failed: 0, bytes: 0, bytes_done: 0, unweighed: 0, ms: 0, bytes_since: 0, ratio: 0};
+            const stopped = this.transfers_here.every(v => (v.phase === 'cancelled'));
             for (const item of this.transfers_here) {
                 const dir = (item.kind === 'dir');
                 if (item.size === null) {
@@ -410,11 +440,12 @@ const file_manager = {
                     }
                     continue;
                 }
-                const files = dir ? item.files : 1;
                 const done = dir ? item.files_done : ((item.phase === 'ok') ? 1 : 0);
+                const cut = (item.phase === 'cancelled') && (stopped === false);
+                const files = cut ? done : (dir ? item.files : 1);
                 out.files += files;
                 out.files_done += done;
-                out.bytes += item.size;
+                out.bytes += cut ? item.received : item.size;
                 out.bytes_done += (item.phase === 'ok') ? item.size : item.received;
                 // What a folder left out, and what a copy that failed did not carry
                 if ((item.phase === 'ok') || (item.phase === 'error')) {
@@ -488,10 +519,28 @@ const file_manager = {
             const waiting = this.transfers_here.find(v => v.phase === 'waiting');
             return (waiting === undefined) ? null : waiting;
         },
+        // The rows of the copies in line, each by its name, how it stands and how much it is, none
+        // for one copy alone: the panel says it. A long line shows what counts until all of it is
+        // asked for: what failed last, the copy under way and the ones after it, then what is over
+        transfer_rows: function () {
+            const items = this.transfers_here;
+            if (items.length < 2) {
+                return [];
+            }
+            const failed = items.filter(v => (v.phase === 'error')).slice(-COPY_FAILED_ROWS);
+            const over = items.filter(v => ['ok', 'cancelled'].includes(v.phase)).reverse();
+            const first = failed.concat(items.filter(transfer_going_of), over).slice(0, COPIES_SHOWN);
+            return (this.transfers_whole ? items : items.filter(v => first.includes(v))).map(this.transfer_row);
+        },
+        // Where the copies go, or come from, in a few words each: said once when it is one place
+        transfer_places: function () {
+            return new Set(this.transfers_here.map(this.transfer_where));
+        },
         // Every copy of this disk as one copy, for the panel Uploads has
         transfer_copy: function () {
             const total = this.transfer_total;
-            const places = new Set(this.transfers_here.map(v => this.transfer_where(v)));
+            const count = this.transfers_here.length;
+            const where = (this.transfer_places.size === 1) ? ` ${this.transfer_where(this.transfers_here[0])}` : '';
             let state = 'going';
             if (this.transfer_going === false) {
                 state = (total.files_done + total.failed === total.files) ? 'done' : 'stopped';
@@ -500,7 +549,7 @@ const file_manager = {
                 state = 'paused';
             }
             return {
-                title: (places.size === 1) ? `Copy ${Array.from(places)[0]}` : 'Copies',
+                title: (count === 1) ? `Copy ${this.transfers_here[0].name}${where}` : `${count} copies${where}`,
                 state,
                 summary: this.transfer_summary,
                 counting: ((total.files === 0) && (total.unweighed > 0)),
@@ -540,13 +589,16 @@ const file_manager = {
             return out;
         },
         // What failed, the latest few, as Uploads lists its files that failed: a copy that
-        // failed, each name a folder left out, and what else it left out (links, sockets, the
-        // names past those kept). The rest are counted in the line above.
+        // failed, where it has no row of its own, each name a folder left out, and what else it
+        // left out (links, sockets, the names past those kept). The rest are counted in the line
+        // above.
         transfer_failed: function () {
             const rows = [];
             for (const item of this.transfers_here) {
                 if (item.phase === 'error') {
-                    rows.push({id: item.id, name: item.name, said: item.said, title: `${item.from.disk}:${item.from.path} → ${item.to.disk}:${item.to.dir}\n${item.said}`});
+                    if (this.transfer_rows.length === 0) {
+                        rows.push({id: item.id, name: item.name, said: item.said, title: this.transfer_way(item)});
+                    }
                     continue;
                 }
                 if ((item.phase !== 'ok') || (item.said === '')) {
@@ -878,6 +930,7 @@ const file_manager = {
         plural,
         format_bytes,
         format_ms_ago,
+        transfer_going_of,
         open: async function (where) {
             if (this.busy) {
                 return;
@@ -1567,7 +1620,7 @@ const file_manager = {
         copy_start: async function () {
             this.acting = true;
             this.act_report('asking for the copies…', false, true);
-            let said = ['the copy is on its way, below', false];
+            let said = '';
             try {
                 for (const name of this.chosen_names) {
                     const answer = await fetch(this.transfers, {method: 'POST', body: JSON.stringify({from: {disk: this.disk, path: `${this.path}/${name}`}, to: {disk: this.copy_disk, dir: this.copy_dir}})});
@@ -1579,12 +1632,30 @@ const file_manager = {
                 this.chosen = {};
             }
             catch (error) {
-                said = [error.message, true];
+                said = error.message;
             }
             finally {
                 this.acting = false;
-                this.act_report(said[0], said[1]);
-                this.transfers_read();
+                this.act_report(said, (said !== ''));
+                await this.transfers_read();
+            }
+            this.$nextTick(this.copies_look);
+        },
+        // The panel says what was asked for. While it is out of view a line speaks for it, until
+        // the panel is seen.
+        copies_look: function () {
+            const panel = this.$refs.copies;
+            if (!panel || (panel.$el.getBoundingClientRect().bottom >= view_top(panel.$el))) {
+                return;
+            }
+            this.copies_away = true;
+            const seen = new IntersectionObserver(v => this.copies_seen(v, seen));
+            seen.observe(panel.$el);
+        },
+        copies_seen: function (entries, seen) {
+            if (entries.some(v => v.isIntersecting)) {
+                this.copies_away = false;
+                seen.disconnect();
             }
         },
         // What the host says about the copies; asked again every second while one is under way.
@@ -1635,6 +1706,12 @@ const file_manager = {
             }
             this.transfers_read();
         },
+        // One copy given up: a row's ×. The row says so at once, and the host after it.
+        transfer_cancel: async function (item) {
+            item.phase = 'cancelled';
+            await fetch(`${this.transfers}/${item.id}/cancel`, {method: 'POST'});
+            this.transfers_read();
+        },
         transfers_clear: async function () {
             await fetch(`${this.transfers}/clear`, {method: 'POST'});
             this.transfers_read();
@@ -1649,6 +1726,51 @@ const file_manager = {
                 return `to ${this.target_label(item.to.disk)}, ${item.to.dir.split('/').filter(v => v !== '').pop() || '/'}`;
             }
             return `from ${this.target_label(item.from.disk)}`;
+        },
+        // The whole way of a copy, for its title, and what is said of it under that
+        transfer_way: function (item) {
+            const way = `${item.from.disk}:${item.from.path} → ${item.to.disk}:${item.to.dir}`;
+            return (item.said === '') ? way : `${way}\n${item.said}`;
+        },
+        // A copy as its row says it: {item, where, title, share, said, tone, busy, size}, share
+        // null for a row with no bar
+        transfer_row: function (item) {
+            const share = (item.size > 0) ? Math.min(1, item.received/item.size) : 0;
+            const out = {item, where: (this.transfer_places.size === 1) ? '' : this.transfer_where(item), title: this.transfer_way(item), share: null, said: '', tone: '', busy: false, size: ''};
+            if (item.size !== null) {
+                out.size = ((item.phase === 'ok') || (item.received === 0)) ? format_bytes(item.size) : `${format_bytes(item.received)} of ${format_bytes(item.size)}`;
+            }
+            if (item.phase === 'ok') {
+                out.said = 'done';
+                out.tone = 'ok';
+            }
+            else if (item.phase === 'error') {
+                out.said = item.said;
+                out.tone = 'bad';
+            }
+            else if (item.phase === 'cancelled') {
+                out.said = (item.said === '') ? 'stopped' : `stopped · ${item.said}`;
+                out.tone = 'muted';
+            }
+            else if (item.size === null) {
+                out.said = 'being counted…';
+                out.tone = 'muted';
+                out.busy = true;
+            }
+            else if (item.phase === 'waiting') {
+                out.said = 'waits its turn';
+                out.tone = 'muted';
+            }
+            else if (item.phase === 'retrying') {
+                out.share = share;
+                out.said = `trying again in ${item.wait_s}s`;
+                out.tone = 'bad';
+            }
+            else {
+                out.share = share;
+                out.said = `${Math.floor(share*100)}%`;
+            }
+            return out;
         },
         // A copy that is over: where it went and how much; for a folder, how many files
         transfer_done: function (item) {
@@ -1708,17 +1830,22 @@ const file_manager = {
 function top_in_view(element)
 {
     element.scrollTop = 0;
-    let top = 0;
+    if (element.getBoundingClientRect().top < view_top(element)) {
+        element.scrollIntoView({block: 'start'});
+    }
+}
+
+// Where what is seen of an element begins, in the window: the top of the nearest box that
+// scrolls it, 0 with none
+function view_top(element)
+{
     for (let at = element.parentElement; at !== null; at = at.parentElement) {
         const overflow = getComputedStyle(at).overflowY;
         if ((overflow === 'auto') || (overflow === 'scroll')) {
-            top = at.getBoundingClientRect().top;
-            break;
+            return at.getBoundingClientRect().top;
         }
     }
-    if (element.getBoundingClientRect().top < top) {
-        element.scrollIntoView({block: 'start'});
-    }
+    return 0;
 }
 
 // The part of the file manager in view, for the drop zone fixed over it

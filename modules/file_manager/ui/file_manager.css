@@ -35,12 +35,18 @@ article.fm {
    height: item_slim.js): a file ticked deep in a long folder keeps its buttons in view. It is the
    card's whole width and of the card's colour, so the rows passing under it are hidden; a band of
    the page's colour 2.5rem higher hides them in the gap over it, as a pane stops it under its own
-   padding */
+   padding. The line that says how the copies stand, their panel far above, stays there too, under
+   the head when both do */
+.fm > .fm-said,
 .fm > .fm-head:has(> .fm-bar.picked) {
     position: sticky;
     top: calc(var(--slim-h, 0px) + .45rem);
     z-index: 3;
     box-shadow: 0 -2.5rem 0 0 var(--bg);
+}
+
+.fm > .fm-said {
+    z-index: 2;
 }
 
 /* The way here stands over that band while both are in view, the head not yet stuck */
@@ -72,6 +78,17 @@ article.fm {
 
 .fm > .fm-head {
     padding: 12px 14px;
+}
+
+.fm > .fm-said {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-top: 0;
+    background: var(--panel);
+}
+
+.fm-said > .link {
+    margin-left: .4rem;
 }
 
 /* The list's count closes the card, a band as every list's foot */
@@ -440,6 +457,77 @@ p.fm-foot {
     text-overflow: ellipsis;
 }
 
+/* The copies between machines in line, a row each: what it is and where it goes, how it stands,
+   how much it is and its ×. One grid for them all, so the bars and the sizes line up; the icon,
+   the bar with its percent and the × keep their room, so nothing moves as a copy goes on */
+.fm-line {
+    display: grid;
+    grid-template-columns: 15px minmax(0, 1fr) minmax(10.5rem, auto) auto 2rem;
+    margin: .6rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+}
+
+.fm-line > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: .8rem;
+    align-items: center;
+    min-height: 2.4rem;
+    font-size: .9rem;
+}
+
+.fm-line > li + li {
+    border-top: 1px solid var(--line);
+}
+
+.fm-line-name,
+.fm-line-state {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Why one failed may be long: it takes half the card at most, whole in the row's title */
+.fm-line-state {
+    max-width: 26rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fm-line-state.ok {
+    color: var(--run);
+}
+
+.fm-line-state > .meter {
+    display: inline-block;
+    width: 7rem;
+    margin: 0 .6rem 0 0;
+    vertical-align: middle;
+}
+
+.fm-line-size {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.fm-line-all {
+    margin-top: .5rem;
+}
+
+.fm-line ~ .fm-copy {
+    padding-top: .5rem;
+    border-top: 1px solid var(--line);
+}
+
+.fm-line ~ .fm-copy ~ .fm-copy {
+    padding-top: 0;
+    border-top: 0;
+}
+
 /* Copies between machines: one grid for the whole card, so the bars line up */
 .fm-copy {
     display: grid;
@@ -690,6 +778,35 @@ p.fm-foot {
 
     .fm-copy-state {
         max-width: 100%;
+    }
+
+    /* A copy in line: its name and its × on the first line, how it stands under them */
+    .fm-line {
+        grid-template-columns: 15px minmax(0, 1fr) auto 2rem;
+    }
+
+    .fm-line > li {
+        row-gap: .1rem;
+        padding: .45rem 0;
+    }
+
+    .fm-line-name {
+        grid-column: 2 / 4;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .fm-line > li > :last-child {
+        grid-area: 1 / 4;
+    }
+
+    .fm-line-state {
+        grid-area: 2 / 2;
+        white-space: normal;
+    }
+
+    .fm-line-size {
+        grid-area: 2 / 3 / auto / 5;
     }
 
     .fm-copy-summary {

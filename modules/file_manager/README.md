@@ -440,13 +440,18 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
   version of an app sent to its machine or an image coming down, whose files are layers. Copy
   to… is drawn as Uploads is: every copy of the disk shown, in line or over, is one copy, its
   files and bytes counted together, with the same Pause, Resume and Cancel, one line for the
-  file on its way, and rows only for what failed. Once a copy is over, an **×** in its head
-  takes its card off the page; it deletes nothing. Nothing in it comes and goes while it runs,
-  so nothing under it moves: between two files the last one stays on its line, and the
-  Counting card is shaped as Uploads will be. **Pause** stops the stream where it is and
-  Uploads stands still as it was, figures, graph and file alike; **Resume** sends what is not in
-  yet, and the time paused is not counted into the rate. A copy stopped halfway says so in its
-  head.
+  file on its way, and rows for what failed. From two copies up, each has a row under that, in
+  the order they go: its name, where it goes when they go to several places, how it stands (its
+  bar and percent, `waits its turn`, `being counted…`, `done`, or why it failed), how much it
+  is, and an **×** of its own that gives up that one alone; of more than six, the ones that
+  count, and the rest under **Show all**. A copy asked for deep in a long folder, its panel far
+  above, is said by a line that stays in view and leads to the panel. Once a copy is over, an
+  **×** in its head takes its card off the page; it deletes nothing. The rows of copies apart,
+  nothing in it comes and goes while it runs, so nothing under it moves: between two files the
+  last one stays on its line, and the Counting card is shaped as Uploads will be. **Pause** stops
+  the stream where it is and Uploads stands still as it was, figures, graph and file alike;
+  **Resume** sends what is not in yet, and the time paused is not counted into the rate. A copy
+  stopped halfway says so in its head.
 - A file of a stream is done when the stream ends whole. A stream cut or still for 30 seconds
   lists the folders of its files: what is there at its size and date is done, the rest goes
   again.
