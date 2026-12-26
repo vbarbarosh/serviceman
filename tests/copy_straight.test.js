@@ -130,9 +130,18 @@ test('a copy whose machines do not reach each other goes through serviceman at o
     for (const name of ['laptop', 'server']) {
         const remote = rig.app.remote_by_name[name];
         const can = remote.state.resources.can;
-        remote.state.resources.can = can.filter(v => v !== 'copy_straight');
+        const can_old = can.filter(v => v !== 'copy_straight');
+
+        // Each reading of the agent says anew what it can: an old one says the same every time
+        Object.defineProperty(remote.state.resources, 'can', {
+            configurable: true,
+            get: function () {
+                return can_old;
+            },
+            set: function () {},
+        });
         assert.deepStrictEqual(await through(`old-${name}`), ['ok', 'serviceman', `${name}'s agent is older than straight copies: update it`]);
-        remote.state.resources.can = can;
+        Object.defineProperty(remote.state.resources, 'can', {configurable: true, enumerable: true, writable: true, value: can});
     }
 });
 
