@@ -1,0 +1,50 @@
+const assert = require('assert');
+const component_drive = require('./component_drive');
+const fs = require('fs');
+const path = require('path');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..');
+const PUBLIC = path.join(ROOT, 'src', 'main', 'public');
+
+function text_of(...parts)
+{
+    return fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
+}
+
+// "Uptime Kuma a docker image on server uptime.localhost" read as one sentence
+test('what a head says of a thing is told apart by dots, its title first', function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n\.item-line > :not\(\.tag, :last-child\)::after \{\n[^}]*content: '·';/);
+    const page = text_of('src/main/public/serviceman.js');
+    const from = page.indexOf('<div class="item-line"', page.indexOf('const service_page = {'));
+    const line = page.slice(from, page.indexOf('</div>', from));
+    assert.ok(line.indexOf('view.title') < line.indexOf('kind_said'), line);
+});
+
+// Its Close led to where the crumbs do, and Save shone on a file nobody had touched. A file changed
+// on the disk is applied by a Save with nothing changed here
+test('Config: Save stands out once something is changed, and can be pressed all the same', function () {
+    const page = text_of('src/main/public/serviceman.js');
+    const editor = page.slice(page.indexOf('const config_editor = {'), page.indexOf('\n};', page.indexOf('const config_editor = {')));
+    assert.match(editor, /<button type="button" class="editor-save" :class="\{primary: changed\}" :disabled="\(busy \|\| \(hash === null\)\)" @click="save">Save<\/button>/);
+    assert.doesNotMatch(editor, />Close</);
+});
+
+test('on a phone a ⋯ that is all a head can do stands beside the name', function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n    \.item-acts:has\(> \.item-menu-wrap:only-child\) \{\n        width: auto;\n    \}/);
+});
+
+// "Services on server" stood under a head that says Home server, beside "Databases on Home server"
+test('a machine\'s services are listed under its title', async function () {
+    const services_pane = (await import(path.join(PUBLIC, 'services_pane.js'))).default;
+    const props = {state: {services: [], remotes: [{name: 'server', title: 'Home server', tags: []}, {name: 'vps1', title: '', tags: []}]}, remotes: [], embedded: true};
+    const pane = component_drive(services_pane, Object.assign({remote: 'server'}, props));
+    assert.strictEqual(pane.place.title, 'Home server');
+    assert.match(services_pane.template, /'Services on ' \+ \(\(place === null\) \? remote : place\.title\)/);
+});
+
+// "already answers at 127.0.0.1:9100" and "kept by serviceman" are words, not a command
+test('a Settings card draws as code only what runs', async function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n\.svc-cards\.grid #svc-runs:not\(\.open, \.words\) \.svc-sum > span:first-child \{/);
+    assert.match(text_of('src/main/public/service_form.js'), /const words = \(item\.id === 'runs'\) && \['external', 'files'\]\.includes\(this\.m\.type\);/);
+});

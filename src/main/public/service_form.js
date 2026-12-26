@@ -419,7 +419,7 @@ const service_form = {
     <!-- A service's cards stand in a grid at rest, the one open across it on top; while one is
          made they are a column -->
     <div class="svc-cards" :class="{grid: (creating === false)}">
-    <div v-for="section of (simple ? [] : sections)" :key="section.id" class="card svc-sec" :class="{open: section.open, wrong: section.wrong, changed: section.changed, dim: ((creating === false) && (editing !== '') && (section.open === false))}" :id="('svc-' + section.id)">
+    <div v-for="section of (simple ? [] : sections)" :key="section.id" class="card svc-sec" :class="{open: section.open, words: section.words, wrong: section.wrong, changed: section.changed, dim: ((creating === false) && (editing !== '') && (section.open === false))}" :id="('svc-' + section.id)">
         <div class="svc-head">
             <b><svg v-if="(creating === false)" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="section.icon"/>{{ section.title }}</b>
             <span v-if="section.changed" class="tag svc-changed">{{ (section.open && (creating === false)) ? ((foot_changes.length === 1) ? '1 change' : (foot_changes.length + ' changes')) : 'changed' }}</span>
@@ -1128,7 +1128,11 @@ const service_form = {
                 const title = ((item.id === 'runs') && (this.m.type === 'files')) ? 'What it serves' : item.title;
                 const changed = (this.creating === false) && this.changed_ids.includes(item.id);
                 const was = changed ? this.summary_of(item.id, this.model).lines[0] : '';
-                out.push({id: item.id, title, icon: item.icon, must: item.must, open, wrong, last: false, changed, was, summary: this.summary_of(item.id, this.m)});
+
+                // The image or the command that runs is code; a folder of files and what already
+                // runs somewhere say theirs in words
+                const words = (item.id === 'runs') && ['external', 'files'].includes(this.m.type);
+                out.push({id: item.id, title, icon: item.icon, must: item.must, open, words, wrong, last: false, changed, was, summary: this.summary_of(item.id, this.m)});
             }
             if (this.creating === false) {
                 out.sort((a, b) => SETTINGS_ORDER.indexOf(a.id) - SETTINGS_ORDER.indexOf(b.id));

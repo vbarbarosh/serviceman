@@ -516,8 +516,8 @@ const config_editor = {
             <button type="button" :disabled="busy" @click="check">Check</button>
             <button type="button" :disabled="busy" @click="load">Load again</button>
             <span v-if="(busy || (note !== ''))" class="editor-note" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
-            <button type="button" class="editor-close" @click="$emit('close')">Close</button>
-            <button type="button" class="primary" :disabled="busy" @click="save">Save</button>
+            <!-- Bright once there is something to save; pressed before, it takes on the file as it is now, changed by hand on the disk -->
+            <button type="button" class="editor-save" :class="{primary: changed}" :disabled="(busy || (hash === null))" @click="save">Save</button>
         </footer>
     </section>
 </div>
@@ -526,7 +526,7 @@ const config_editor = {
     // seek: the text the cursor is put on once the config is loaded, '"apps"' for the apps
     // domain; '' for the top
     props: ['theme', 'seek'],
-    emits: ['close', 'saved'],
+    emits: ['saved'],
     data: function () {
         // kept: each token the editor draws as dots, and what it stands for (config_tokens_hidden)
         // path: the file, as serviceman names it; base: the text as the file holds it, tokens as
@@ -1959,10 +1959,10 @@ const service_page = {
                     <state-pill :tone="state_pill.tone" :text="state_pill.text"/>
                 </div>
                 <div class="item-line">
+                    <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
                     <span>{{ kind_said }}<template v-if="(place !== null)"> on <button type="button" class="link" @click="$emit('remote', place.name)">{{ place.name }}</button></template></span>
                     <a v-if="(address !== null)" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
                     <span v-else>no address</span>
-                    <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
                 </div>
             </div>
             <!-- What its tiles said, in the head's empty part: its requests, its copies, its
@@ -2489,7 +2489,7 @@ const app = {
     <section ref="room" :class="{'has-under': under_shown}">
         <crumbs-bar :category="kind_now" :trail="crumbs_trail" @go="crumb_go" @pick="category_show"/>
         <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
-        <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @close="editor_open = false" @saved="poll"/>
+        <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @saved="poll"/>
         <home-pane v-else-if="home_open" :from="home_from" :state="state" :tallies="tallies" @create="create" @pick="category_show" @remote="remote_select_named" @remote_new="remote_new" @select="select_named"/>
         <docs-pane v-else-if="docs_open" @pick="category_show"/>
         <shared-folders-pane v-else-if="shared_open" :state="state" @changed="shared_count_read" @remote="remote_select_named"/>

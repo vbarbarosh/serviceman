@@ -8,6 +8,11 @@
     min-height: 0;
 }
 
+/* What can be done there stands apart from the words before it */
+.terminal > p > .link {
+    margin-left: 8px;
+}
+
 .terminal .term {
     min-height: 0;
     margin: .5rem 0;

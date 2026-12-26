@@ -75,6 +75,15 @@
     width: 1em;
     color: var(--muted);
 }
+
+.du-fold svg {
+    transition: transform .12s ease;
+}
+
+.du-fold.open svg {
+    transform: rotate(90deg);
+}
+
 .du-size {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -147,6 +156,10 @@
 @media (prefers-reduced-motion: reduce) {
     .du-row.waiting .du-bar {
         animation: none;
+    }
+
+    .du-fold svg {
+        transition: none;
     }
 }
 @media (max-width: 600px) {

@@ -48,7 +48,7 @@ const disk_usage = {
     <div v-if="(top !== undefined && top.state !== 'failed')" class="du-tree" role="tree">
         <button v-for="row of rows" :key="row.key" type="button" class="du-row" :class="{dim: ((row.folder === false) && (row.said === false)), unseen: row.unseen, waiting: row.waiting}" :style="{'--depth': row.depth}" :disabled="(row.folder === false)" role="treeitem" :aria-expanded="(row.folder ? row.open : undefined)" :title="row.tip" @click="toggle(row)">
             <span class="du-name">
-                <span class="du-fold" aria-hidden="true">{{ row.folder ? (row.open ? '▾' : '▸') : '' }}</span>
+                <span class="du-fold" :class="{open: row.open}" aria-hidden="true"><svg v-if="row.folder" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></span>
                 <code v-if="row.code">{{ row.name }}</code>
                 <span v-else><span v-if="row.busy" class="spin"/>{{ row.name }}</span>
                 <span v-if="(row.note !== '')" class="muted">{{ row.note }}</span>

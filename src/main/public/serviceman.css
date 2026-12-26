@@ -2045,11 +2045,20 @@ main > section:has(> #page > #detail.fm) {
 .item-line {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 4px 8px;
     align-items: center;
     margin-top: 6px;
     color: var(--muted);
     font-size: 15px;
+}
+
+/* Its parts are told apart by a dot, at the end of the one before: a part that goes on to the next
+   row begins it. A tag's edge does that by itself */
+.item-line > :not(.tag, :last-child)::after {
+    display: inline-block;
+    margin-left: 8px;
+    color: var(--muted);
+    content: '·';
 }
 
 /* A second line under the name, closer to the first than the first is to the name */
@@ -2598,6 +2607,11 @@ main > section:has(> #page > #detail.fm) {
 
     .item-what + .st-pill {
         align-self: center;
+    }
+
+    /* With its ⋯ alone there is nothing to give a row to: it stands beside the name */
+    .item-acts:has(> .item-menu-wrap:only-child) {
+        width: auto;
     }
 
     .item-acts {
@@ -3758,7 +3772,7 @@ pre.line-body.stderr {
     flex-shrink: 0;
 }
 
-#editor footer > .editor-close {
+#editor footer > .editor-save {
     margin-left: auto;
 }
 
@@ -6724,7 +6738,7 @@ main > section:has(.sf-side) {
     margin-top: 6px;
 }
 
-.svc-cards.grid #svc-runs:not(.open) .svc-sum > span:first-child {
+.svc-cards.grid #svc-runs:not(.open, .words) .svc-sum > span:first-child {
     display: -webkit-box;
     overflow: hidden;
     font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -9089,6 +9103,7 @@ article.ov-pane {
 }
 
 .ov-key-1::before {
+    margin-left: 6px;
     background: var(--run);
 }
 
@@ -11754,6 +11769,11 @@ section.apps-pane {
     color: var(--link);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
+}
+
+/* The file its program listens on is no link */
+.apps-pane .app-cell .app-socket {
+    color: var(--muted);
 }
 
 .apps-pane .app-cell .dot {
