@@ -122,6 +122,7 @@ const service_rename_ties = require('../helpers/service_rename_ties');
 const service_replace = require('../helpers/service_replace');
 const service_restart = require('../helpers/service_restart');
 const service_stop = require('../helpers/service_stop');
+const service_storage_rename = require('../helpers/service_storage_rename');
 const service_try_again = require('../helpers/service_try_again');
 const service_zip_replace = require('../helpers/service_zip_replace');
 const serviceman_here = require('../helpers/serviceman_here');
@@ -2851,8 +2852,9 @@ async function service_create(app, req, res)
 // PUT /api/v1/services/<name> (body)
 // A new name is refused when another service has it; an app takes the names made of its name
 // with it, and one of files serviceman keeps its folder too (app_files_rename); the door rules
-// that name it, its secrets and its tokens follow it (service_rename_ties); and what ran under
-// the old name is stopped, not uninstalled (app_apply_config). {service, forwards}: `forwards`,
+// that name it, its secrets and its tokens follow it (service_rename_ties), and so does what it
+// stores on its machine (service_storage_rename); and what ran under the old name is stopped,
+// not uninstalled (app_apply_config). {service, forwards}: `forwards`,
 // when given, take the place of the forwards that are part of it (forwards_tied_put); left out,
 // those stay, and come from the machine it runs on now (forwards_tied_follow).
 async function service_update(app, req, res, name)
@@ -2874,6 +2876,7 @@ async function service_update(app, req, res, name)
         return;
     }
     const renamed = (service.name !== name);
+    const old = app.service_by_name[name];
     let move = null;
     let ties = null;
     await config_file_mutate(app, res, function (json) {
@@ -2900,6 +2903,8 @@ async function service_update(app, req, res, name)
         ties = renamed ? service_rename_ties(app, json, name, service.name) : null;
         return null;
     }, 404, async function () {
+        // First: it alone may still be refused, by the machine
+        const was_up = (renamed && (old !== undefined)) ? await service_storage_rename(app, old, service.name) : false;
         if (move !== null) {
             await move();
             log_event(app, 'app_files_renamed', {service: name, name: service.name});
@@ -2908,7 +2913,7 @@ async function service_update(app, req, res, name)
             ties();
             log_event(app, 'service_renamed', {service: name, name: service.name});
         }
-        return renamed ? {renamed: {[name]: service.name}} : {};
+        return renamed ? {renamed: {[name]: service.name}, was_up: was_up ? [name] : []} : {};
     });
 }
 
@@ -3590,7 +3595,7 @@ async function config_file_write(app, res, change, miss_status, prepare)
             prepared = (await prepare()) || {};
         }
         catch (error) {
-            send_json(res, 500, {error: error.message});
+            send_json(res, (error.status === undefined) ? 500 : error.status, {error: error.message});
             return;
         }
     }

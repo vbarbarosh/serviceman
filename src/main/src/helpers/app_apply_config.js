@@ -8,6 +8,7 @@ const doors_tell = require('./doors_tell');
 const externals_attach = require('./externals_attach');
 const forwards_here = require('./forwards_here');
 const forwards_tell = require('./forwards_tell');
+const is_service_up = require('./is_service_up');
 const link_send_message = require('../../../helpers/link_send_message');
 const log_event = require('./log_event');
 const logline_revoke = require('./logline_revoke');
@@ -37,6 +38,8 @@ const LINK_KEPT = {logs: null, log_dirs: null, inbound: null};
 //     given  {renamed}: {old name: new name} of a service the save renamed, which is no service
 //            removed: what ran under the old name stops, its uninstall line does not run, and
 //            its new name starts it on its first visitor
+//            {was_up}: the old names of those the save had stopped before it came here, up
+//            until then
 async function app_apply_config(app, config, given)
 {
     const renamed = ((given === undefined) || (given.renamed === undefined)) ? Object.create(null) : given.renamed;
@@ -45,6 +48,7 @@ async function app_apply_config(app, config, given)
         out.notes.push(text);
         log_event(app, 'config_change', {change: text});
     }
+    const was_up = ((given === undefined) || (given.was_up === undefined)) ? [] : given.was_up;
     const running = app.config;
     if (JSON.stringify([config.listen, config.control]) !== JSON.stringify([running.listen, running.control])) {
         out.restart_needed = true;
@@ -57,7 +61,7 @@ async function app_apply_config(app, config, given)
     }
     // Which services run now, or are on their way to: a changed definition takes the old one's
     // place as it was, running or stopped, and a save never starts one that was stopped
-    const up = new Set(app.services.filter(v => service_up(v)).map(v => v.name));
+    const up = new Set(app.services.filter(v => is_service_up(v)).map(v => v.name).concat(was_up));
     for (const [from, to] of Object.entries(renamed)) {
         if (up.has(from)) {
             up.add(to);
@@ -187,13 +191,6 @@ async function folder_start_again(app, service)
 {
     await service_stop(app, service, 'the databases it picked changed');
     await service_ensure_running(app, service);
-}
-
-// Running, or on its way to: starting, out of reach on a machine that is away, or waiting to
-// be started again after it stopped by itself
-function service_up(service)
-{
-    return ['running', 'starting', 'lost'].includes(service_phase(service)) || service.state.instances.some(v => (v.restart_timer !== null) && (v.restart_timer !== undefined));
 }
 
 // A remote that is untouched keeps the link its agent already dialled in on; a token or a

@@ -903,7 +903,8 @@ the agent's own directory on the machine that runs the service:
 
 So everything the agent made is in one place and goes when the agent does, and `bin/uninstall`
 plus one `rm -rf` still leaves the machine as it was found. Everything else the program writes
-goes when it stops — including its own folder, which an install line empties.
+goes when it stops — including its own folder, which an install line empties. A service given a
+new name takes its storage along.
 
 A source before the path is still read, for the cases that need one: a name is a docker volume
 that other services may share (`"shared:/mnt/things"`), and something with a `/` is a path on
@@ -1594,9 +1595,11 @@ A new name takes the addresses made of its name with it (`notes.localhost` is `w
 `notes.apps.example.com` is `wiki.apps.example.com`), and an app of files its folder in `apps/`;
 an address added by hand stays, and so does a folder the config names. The door rules that answer
 for it, or put it in front of another as its wall, its secrets and the tokens kept to it go with
-the new name too, on any service renamed; what ran under the old name is stopped, never
-uninstalled, and the new name starts it on its first visitor. A name another service has is a
-`409`, and so is one whose folder an app of that name left in `apps/`.
+the new name too, on any service renamed, and so does what it stores on its machine
+([Storage](#storage)): `data/notes` is `data/wiki` there. What ran under the old name is stopped,
+never uninstalled, and the new name starts it on its first visitor. A name another service has is
+a `409`, and so is one whose folder an app of that name left in `apps/`, or in `data/` on the
+machine, and any new name while the machine that holds what the app stores is not connected.
 
 A name serviceman has not seen becomes a folder of files in the config and is served at once:
 `201`; a known one gets the new version: `200`. A new app has two names. One is beside

@@ -1807,7 +1807,8 @@ the agent&#39;s own directory on the machine that runs the service:</p>
 </code></pre>
 <p>So everything the agent made is in one place and goes when the agent does, and <code>bin/uninstall</code>
 plus one <code>rm -rf</code> still leaves the machine as it was found. Everything else the program writes
-goes when it stops — including its own folder, which an install line empties.</p>
+goes when it stops — including its own folder, which an install line empties. A service given a
+new name takes its storage along.</p>
 <p>A source before the path is still read, for the cases that need one: a name is a docker volume
 that other services may share (<code>&quot;shared:/mnt/things&quot;</code>), and something with a <code>/</code> is a path on
 that machine (<code>&quot;/srv/x:/data:ro&quot;</code>).</p>
@@ -2499,9 +2500,11 @@ serviceman does not start is handed no database and no folder. <strong>Remove</s
 <code>notes.apps.example.com</code> is <code>wiki.apps.example.com</code>), and an app of files its folder in <code>apps/</code>;
 an address added by hand stays, and so does a folder the config names. The door rules that answer
 for it, or put it in front of another as its wall, its secrets and the tokens kept to it go with
-the new name too, on any service renamed; what ran under the old name is stopped, never
-uninstalled, and the new name starts it on its first visitor. A name another service has is a
-<code>409</code>, and so is one whose folder an app of that name left in <code>apps/</code>.</p>
+the new name too, on any service renamed, and so does what it stores on its machine
+(<a href="#storage">Storage</a>): <code>data/notes</code> is <code>data/wiki</code> there. What ran under the old name is stopped,
+never uninstalled, and the new name starts it on its first visitor. A name another service has is
+a <code>409</code>, and so is one whose folder an app of that name left in <code>apps/</code>, or in <code>data/</code> on the
+machine, and any new name while the machine that holds what the app stores is not connected.</p>
 <p>A name serviceman has not seen becomes a folder of files in the config and is served at once:
 <code>201</code>; a known one gets the new version: <code>200</code>. A new app has two names. One is beside
 serviceman&#39;s own, <code>notes.localhost</code> beside <code>serviceman.localhost</code>, as the New service form names
