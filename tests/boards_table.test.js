@@ -1,6 +1,8 @@
 const assert = require('assert');
 const path = require('path');
 const test = require('node:test');
+const {createSSRApp} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
@@ -16,6 +18,41 @@ test('Boards: a row per board, published, a draft, or on a machine away', async 
     assert.deepStrictEqual([draft.line, draft.kind, draft.pill.text, draft.apps_said], ['not published yet', 'draft', 'draft', '1 app']);
     const away = board_row(pane, self, {name: 'family', machines: ['desktop'], apps: []});
     assert.deepStrictEqual([away.line, away.tone, away.kind, away.pill.text], ['desktop not linked', 'bad', 'needs', 'machine offline']);
+});
+
+// A board opens in a browser on a machine it is published on and nowhere else: its address is a
+// link to it, and so is Open, in its row's menu and on its page, which names the machines
+test('Boards: a board\'s address and Open lead to it, and say on which machines it opens', async function () {
+    const pane = (await import(path.join(PUBLIC, 'boards_pane.js'))).default;
+    const page_under = (await import(path.join(PUBLIC, 'page_under.js'))).default;
+    const boards = [
+        {name: 'home', machines: ['laptop'], apps: [], port: 3000},
+        {name: 'office', machines: ['desktop', 'vps1'], apps: [], port: 8080},
+        {name: 'all', machines: ['laptop', 'desktop', 'vps1'], apps: [], port: 3000},
+        {name: 'draft', machines: [], apps: [], port: 3000},
+    ];
+    const state = {boards, services: [], remotes: ['laptop', 'desktop', 'vps1'].map(v => ({name: v, phase: 'online', left_at: null}))};
+
+    // The links of the list, or of a board's page, which is drawn apart from it
+    async function links_of(at) {
+        const drawn = {};
+        page_under.back_to(at);
+        const list = await renderToString(createSSRApp(pane, {state}), drawn);
+        const html = (at.length === 0) ? list : drawn.teleports['#page-under'];
+        return Array.from(html.matchAll(/<a[^>]* href="([^"]*)"[^>]* target="_blank"[^>]*>(.*?)<\/a>/g)).map(v => `${v[2].replace(/<\/?span>/g, '')}: ${v[1]}`);
+    }
+    assert.deepStrictEqual(await links_of([]), ['home.localhost: http://home.localhost:3000/', 'office.localhost: http://office.localhost:8080/', 'all.localhost: http://all.localhost:3000/']);
+    const opens = [];
+    for (const board of boards) {
+        opens.push((await links_of([board.name])).join(', '));
+    }
+    page_under.back_to([]);
+    assert.deepStrictEqual(opens, [
+        'Open on laptop↗: http://home.localhost:3000/, http://home.localhost:3000/: http://home.localhost:3000/',
+        'Open on desktop or vps1↗: http://office.localhost:8080/, http://office.localhost:8080/: http://office.localhost:8080/',
+        'Open on laptop or 2 more↗: http://all.localhost:3000/, http://all.localhost:3000/: http://all.localhost:3000/',
+        '',
+    ]);
 });
 
 // A board's row as the Boards page makes it

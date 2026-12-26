@@ -41,6 +41,7 @@ import {Comment, Fragment} from 'vue';
 //                whose rows open no page of their own
 //     name_of    (row) => what the crumbs call the thing; its first column's words when not said
 //     opens      (row) => whether the row opens a page, for a table where some do not
+//     opens_text what a row's menu calls its page, where Open would say another thing
 //     rows_all   every row there is, for a table shown filtered: the one open stays open when a
 //                chip leaves it out of the rows
 //     known      false until the list is read: what the address names is waited for till then,
@@ -148,7 +149,7 @@ const data_table = {
                             <menu-pop v-if="menu_of(row)" :label="('What ' + name_said(row) + ' can do')" :asking="asking_of(row)" @closed="asking = null">
                                 <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }}<span class="dt-confirm-acts"><button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span></span>
                                 <template v-else>
-                                    <button v-if="opens_of(row)" type="button" @click="row_open(row, $event)">Open</button>
+                                    <button v-if="opens_of(row)" type="button" @click="row_open(row, $event)">{{ opens_text }}</button>
                                     <slot name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)"/>
                                 </template>
                             </menu-pop>
@@ -206,6 +207,7 @@ const data_table = {
         under: {type: Array, default: null},
         name_of: {type: Function, default: null},
         opens: {type: Function, default: null},
+        opens_text: {type: String, default: 'Open'},
         rows_all: {type: Array, default: null},
         known: {type: Boolean, default: true},
         page_facts: {type: Boolean, default: true},

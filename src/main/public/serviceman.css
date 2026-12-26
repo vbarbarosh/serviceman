@@ -2372,10 +2372,12 @@ main > section:has(> #page > #detail.fm) {
 }
 
 .item-menu > button,
-.item-menu > a {
+.item-menu > a,
+.item-menu > a.button {
     display: flex;
     gap: 10px;
     align-items: center;
+    justify-content: flex-start;
     padding: 8px 10px;
     border: 0;
     border-radius: 4px;
@@ -12674,19 +12676,26 @@ section.apps-pane {
     max-width: 100%;
 }
 
-/* The table of boards: a row an app is dragged over is lit, its address mono in the link's colour */
+/* Open on a board names its machines: a long one is cut, and leaves Remove… beside it its room */
+.dt-page .item-acts > a.board-opens {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.board-opens > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The table of boards: a row an app is dragged over is lit */
 .boards-pane .boards-table tr.board-row-over > td {
     background: var(--sel);
 }
 
 .boards-pane .boards-table tr.board-row-over > td:first-child {
     box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.boards-pane .boards-table .dt-address {
-    color: var(--link);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13.5px;
 }
 
 /* One column on a phone: the board first, what to put on it under it */

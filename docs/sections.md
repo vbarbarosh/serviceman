@@ -151,8 +151,8 @@ camera and the clipboard work with no certificate.
    them there to change the order.
 3. In the same way put each machine it is for under **Published on**; or tick it under **Boards** in
    that machine's **Settings**.
-4. Open its address on that machine: `http://apps.localhost:3000/`. Its **Name** is that address, and
-   may be changed.
+4. On that machine press its address in the list, or open it there: `http://apps.localhost:3000/`.
+   Its **Name** is that address, and may be changed.
 
 ### Good to know
 

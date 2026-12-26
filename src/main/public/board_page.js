@@ -1,3 +1,4 @@
+import board_host from './board_host.js';
 import board_pick from './board_pick.js';
 
 const RE_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -38,7 +39,7 @@ const board_page = {
 <div class="boards-pane board-parts">
     <board-pick :items="apps" :picked="board.apps" :words="WORDS_APPS" :said="said_of('apps')" :inert="is_renaming" typed @change="$emit('change', 'apps', $event)"/>
     <board-pick :items="machines" :picked="board.machines" :words="WORDS_MACHINES" :said="said_of('machines')" :inert="is_renaming" @change="$emit('change', 'machines', $event)">
-        <p v-if="(board.machines.length > 0)" class="muted board-says"><b>http://{{ board.name }}.localhost:{{ board.port }}/</b> opens it there, and nowhere else. The microphone, the camera and screen recording work at that address with no certificate.</p>
+        <p v-if="(board.machines.length > 0)" class="muted board-says"><a :href="url" target="_blank" rel="noopener">{{ url }}</a> opens it there, and nowhere else. The microphone, the camera and screen recording work at that address with no certificate.</p>
     </board-pick>
     <form class="card board-rename" @submit.prevent="submit_rename">
         <label for="board-name">Name</label>
@@ -63,6 +64,9 @@ const board_page = {
         return {WORDS_APPS, WORDS_MACHINES, name: this.board.name};
     },
     computed: {
+        url: function () {
+            return `http://${board_host(this.board, this.board.name)}/`;
+        },
         // The page goes on at another address once it has its new name: nothing on it is changed
         // until then
         is_renaming: function () {

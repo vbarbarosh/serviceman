@@ -1,5 +1,6 @@
 import CATEGORIES from './categories.js';
 import board_cell from './board_cell.js';
+import board_host from './board_host.js';
 import board_page from './board_page.js';
 import board_palette from './board_palette.js';
 import board_sign from './board_sign.js';
@@ -42,7 +43,7 @@ export default {
     </page-head>
     <div class="boards-layout">
         <board-palette :apps="apps" :lifted="((ghost === null) ? null : ghost.name)" @press="press"/>
-        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" :page_facts="false" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
+        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" opens_text="Edit" :page_facts="false" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
             <template #tools>
                 <input v-model.trim="filter" type="search" placeholder="Find a board" aria-label="Find a board by its name or an app on it" spellcheck="false">
                 <span class="dt-chips">
@@ -58,13 +59,15 @@ export default {
                 <span v-if="(column.key === 'name')" class="board-row-mark" :data-board="row.name"><name-cell :icon="BOARDS_ICON" :name="row.name" :line="row.line" :tone="row.tone"/></span>
                 <template v-else-if="(column.key === 'apps')">{{ row.apps_said }}</template>
                 <span v-else-if="(column.key === 'machines')" :class="{'muted dt-none': (row.board.machines.length === 0)}">{{ (row.board.machines.length === 0) ? '—' : row.board.machines.join(', ') }}</span>
-                <span v-else-if="(column.key === 'address')" :class="(row.board.machines.length === 0) ? 'muted dt-none' : 'dt-address'" :title="row.address_title">{{ (row.board.machines.length === 0) ? '—' : (row.name + '.localhost') }}</span>
+                <span v-else-if="((column.key === 'address') && (row.url === null))" class="muted dt-none">—</span>
+                <a v-else-if="(column.key === 'address')" class="dt-address" :href="row.url" :title="row.address_title" target="_blank" rel="noopener">{{ row.name }}.localhost</a>
                 <state-pill v-else-if="(column.key === 'state')" :tone="row.pill.tone" :text="row.pill.text"/>
             </template>
             <template #page="{row}">
                 <board-page :key="row.name" :board="row.board" :boards="boards" :apps="apps" :machines="machines" :said="(((said !== null) && (said.board === row.name)) ? said : null)" :busy="busy" @change="(part, names) => board_change(row.name, part, names)" @rename="rename(row.board, $event)"/>
             </template>
             <template #actions="{row, ask}">
+                <a v-if="(row.url !== null)" class="button board-opens" :href="row.url" :title="row.address_title" target="_blank" rel="noopener"><span>{{ row.opens_said }}</span>↗</a>
                 <button type="button" class="danger" :disabled="busy" @click="ask(('Take ' + row.name + ' away, from every machine it is on?'), 'Remove it', () => board_remove(row.board))">Remove…</button>
             </template>
         </data-table>
@@ -173,8 +176,13 @@ export default {
                 pill = {tone: 'bad', text: 'machine offline'};
             }
             const apps_said = `${board.apps.length} ${(board.apps.length === 1) ? 'app' : 'apps'}`;
-            const address_title = `On ${board.machines.join(', ')}, http://${board.name}.localhost:${board.port}/ answers it there, and nowhere else`;
-            return {name: board.name, board, line, tone, kind, pill, apps_said, address_title};
+
+            // A browser elsewhere is told where its address opens before it is pressed: nothing
+            // answers there but the agents of these machines, each on its own 127.0.0.1
+            const url = (board.machines.length === 0) ? null : `http://${board_host(board, board.name)}/`;
+            const address_title = `On ${board.machines.join(', ')}, ${url} answers it there, and nowhere else`;
+            const where = (board.machines.length < 3) ? board.machines.join(' or ') : `${board.machines[0]} or ${board.machines.length - 1} more`;
+            return {name: board.name, board, line, tone, kind, pill, apps_said, url, address_title, opens_said: `Open on ${where}`};
         },
         // A row an app is dragged over is lit
         row_class_of: function (row) {

@@ -1888,7 +1888,8 @@ on. One dragged from the left goes in where it is dropped, one pressed goes last
 drag changes the order, and × or a drag back to the left takes one off. Its name changes there
 too, and **Remove…** takes it away. Each change is saved at once. A machine's **Settings** has
 them too: its **Boards** card ticks the ones published on it. **Ctrl K** finds a board by its
-name, its address or an app's on it. A program reads the list with
+name, its address or an app's on it. The address is a link, for a browser on one of the board's
+machines; **Open** in the row's menu names them. A program reads the list with
 `GET /api/v1/boards` and writes it back whole with `PUT /api/v1/boards`, the owner's token alone.
 
 - **Straight to the app.** A request on a board's port is routed by the machine's door table, as
