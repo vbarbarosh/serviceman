@@ -441,8 +441,9 @@ service's Logs tab finds it. How it is kept from losing or repeating a line is i
 `notes/logline.md`.
 
 Folders go besides the containers, on the same tab: **Add a folder** opens a page that asks which
-one and what its lines are about, and a folder's row opens its own page, where it is changed or
-read no more. It is a folder — every file in it — or a folder and a pattern,
+one, [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list) that says which of
+its files are read, and what its lines are about, and a folder's row opens its own page, where it
+is changed or read no more. It is a folder — every file in it — or a folder and a pattern,
 `/var/log/nginx/*.log`, from `/` or `~/`. Files already there when a folder is added are read from
 where they end then; files that appear later are read from their start, a line at a time as they
 are written. A file is known by its inode, so logrotate's rename keeps it, and one truncated in
@@ -1587,8 +1588,9 @@ the app's config as `databases` and handed to it at every start as its own user'
 opening on it logged in ([an app picks one](databases.md#an-app-picks-one)); a CouchDB comes as its admin,
 `COUCHDB_URL` with `COUCHDB_SECRET` beside it ([for a wall's users](databases.md#couchdb-for-a-walls-users)).
 **New database…** opens [New database](databases.md#new-database) with the app ticked.
-**+ Folder** is a folder kept for it, in the agent's `data/<app>/files` on its machine, or a folder of that machine typed as a full
-path, never one of the system's own, made when it is not there: written into the config as
+**+ Folder** is a folder kept for it, in the agent's `data/<app>/files` on its machine, or a folder
+of that machine [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never
+one of the system's own, made when it is not there: written into the config as
 `folders`, `FILES_DIR` unless renamed, it is mounted at `/data/files` (`/data/files-2` for a
 second) for an app in a container and its variable says so, and a program on the machine finds
 the folder's own path. **+ REST** is a sketch for now, kept in the browser that set it:
@@ -1857,8 +1859,9 @@ app folder does:
 
 **A file browser**, in the drop card on **Apps**, puts serviceman's own File Manager on a machine of yours, as an
 app folder of its own, over one folder there. Its page, `/apps/new/file-browser`, asks which
-machine, which folder, one kept for it or one of that machine typed as a full path, never one of
-the system's own, and its name. It opens on that folder, which it shows as `/` and
+machine, which folder, one kept for it or one of that machine
+[picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never one of the
+system's own, and its name. It opens on that folder, which it shows as `/` and
 never leaves, and is that folder's first row in its **Data** tab, `FILES_DIR`. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman's is
 given and the machine does not listen on. Whoever opens it can read, change and delete what is in

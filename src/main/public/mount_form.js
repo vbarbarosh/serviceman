@@ -1,4 +1,7 @@
+import folder_field from './folder_field.js';
+import folder_found_said from './folder_found_said.js';
 import mounts_write from './mounts_write.js';
+import remote_fs_base from './remote_fs_base.js';
 import remote_title_of from './remote_title_of.js';
 import state_folder_of from './state_folder_of.js';
 import step_frame from './step_frame.js';
@@ -24,8 +27,9 @@ const mount_form = {
             </div>
             <div class="sf-field">
                 <label for="mnt-from">Folder</label>
-                <input id="mnt-from" v-model.trim="fresh.from" class="sf-mono" :placeholder="from_hint" spellcheck="false" @keyup.enter="write">
-                <p class="sf-hint" :class="{bad: from_says.bad}">{{ from_says.text }}</p>
+                <input v-if="(fresh.from_remote === here_value)" id="mnt-from" v-model.trim="fresh.from" class="sf-mono" :placeholder="from_hint" spellcheck="false" @keyup.enter="write">
+                <folder-field v-else id="mnt-from" v-model="fresh.from" :base="base_of(fresh.from_remote)" :where="title_of(fresh.from_remote)" none_says="nothing is mounted until it is there" use_row class="sf-mono" :placeholder="from_hint" @found="from_found = $event" @enter="write"/>
+                <p class="sf-hint" :class="{bad: from_says.bad, warn: from_says.warn}">{{ from_says.text }}</p>
             </div>
         </div>
     </template>
@@ -48,8 +52,8 @@ const mount_form = {
                 </div>
                 <div class="sf-field">
                     <label for="mnt-to">Folder</label>
-                    <input id="mnt-to" v-model.trim="fresh.to" class="sf-mono" placeholder="/mnt/photos" spellcheck="false" @keyup.enter="write">
-                    <p class="sf-hint" :class="{bad: to_says.bad}">{{ to_says.text }}</p>
+                    <folder-field id="mnt-to" v-model="fresh.to" :base="base_of(fresh.to_remote)" :where="title_of(fresh.to_remote)" none_says="it will be made" use_row empty :own="to_own" full class="sf-mono" placeholder="/mnt/photos" @found="to_found = $event" @enter="write"/>
+                    <p class="sf-hint" :class="{bad: to_says.bad, warn: to_says.warn}">{{ to_says.text }}</p>
                 </div>
             </div>
         </div>
@@ -84,7 +88,7 @@ const mount_form = {
     </template>
 </step-frame>
 `,
-    components: {'step-frame': step_frame},
+    components: {'folder-field': folder_field, 'step-frame': step_frame},
     props: {
         mount: {type: Object, default: null},
         state: {type: Object, required: true},
@@ -92,8 +96,9 @@ const mount_form = {
     emits: ['cancel', 'saved'],
     data: function () {
         // `editing` is the label the mount changed has in the config, null for a new one;
-        // `here_value` is serviceman itself in the picker
-        return {fresh: fresh_from(this.mount), editing: (this.mount === null) ? null : this.mount.label, step: 0, mode: 'steps', note: '', bad: false, busy: false, here_value: HERE};
+        // `here_value` is serviceman itself in the picker; `from_found` and `to_found` are what is
+        // at each folder, once its field has looked
+        return {fresh: fresh_from(this.mount), from_found: null, to_found: null, editing: (this.mount === null) ? null : this.mount.label, step: 0, mode: 'steps', note: '', bad: false, busy: false, here_value: HERE};
     },
     computed: {
         machines: function () {
@@ -112,6 +117,10 @@ const mount_form = {
                 return 'this host';
             }
             return (this.fresh.from_remote === '') ? '—' : this.title_of(this.fresh.from_remote);
+        },
+        // Where the mount changed is now, '' for a new one and once another machine is picked
+        to_own: function () {
+            return ((this.mount !== null) && (this.mount.to.remote === this.fresh.to_remote)) ? this.mount.to.path : '';
         },
         from_hint: function () {
             return (this.fresh.from_remote === HERE) ? '. for the whole, or logs' : '~/Pictures or /srv/media';
@@ -133,6 +142,10 @@ const mount_form = {
             if (((text.startsWith('/') || text.startsWith('~/') || (text === '~')) === false) || (text === '/')) {
                 return {text: "a folder from / or ~/ (~ is the agent's user's home), never the whole disk", bad: true};
             }
+            const found = folder_found_said(this.from_found, text, 'nothing is mounted until it is there');
+            if (found !== null) {
+                return {text: found.text, bad: (found.tone === 'bad'), warn: (found.tone === 'warn')};
+            }
             return {text: `${text} on ${(this.fresh.from_remote === '') ? 'that machine' : this.title_of(this.fresh.from_remote)}, and nothing outside it`, bad: false};
         },
         to_says: function () {
@@ -145,6 +158,10 @@ const mount_form = {
             }
             if ((text.startsWith('/') === false) || text.endsWith('/') || (text.split('/').length < 3)) {
                 return {text: 'a full path one level below the top at least, like /mnt/photos', bad: true};
+            }
+            const found = folder_found_said(this.to_found, text, '');
+            if (found !== null) {
+                return {text: found.text, bad: (found.tone === 'bad'), warn: (found.tone === 'warn')};
             }
             return {text: `mounted at ${text}; a folder with files of its own is left as it is`, bad: false};
         },
@@ -202,6 +219,9 @@ const mount_form = {
     methods: {
         title_of: function (name) {
             return remote_title_of(this.machines, name);
+        },
+        base_of: function (name) {
+            return remote_fs_base(name);
         },
         // One mount written, new or the one being edited, which may have been renamed
         write: async function () {

@@ -89,7 +89,7 @@ async function field_open(t, rig, props)
         delete globalThis.document;
         delete globalThis.window;
     });
-    field.vm.$.refs = {input: {focus: ignore, setSelectionRange: ignore}};
+    field.vm.$.refs = {input: Object.assign(new EventTarget(), {focus: ignore, setSelectionRange: ignore})};
     return field;
 }
 

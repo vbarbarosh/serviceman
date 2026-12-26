@@ -5,6 +5,9 @@ import app_kind_of from './app_kind_of.js';
 import config_entry from './config_entry.js';
 import control_call from './control_call.js';
 import database_env_given from './database_env_given.js';
+import folder_field from './folder_field.js';
+import folder_found_said from './folder_found_said.js';
+import remote_fs_base from './remote_fs_base.js';
 import storage_get from './storage_get.js';
 import storage_set from './storage_set.js';
 import to_clipboard from './to_clipboard.js';
@@ -112,14 +115,14 @@ const app_data_tab = {
                     <option value="kept">a folder kept for it</option>
                     <option value="machine">a folder of its machine</option>
                 </select>
-                <input v-if="(folder.path !== null)" :value="folder.path" class="app-data-path" placeholder="/srv/photos" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The folder on its machine" @change="change_path(folder, $event.target.value.trim())">
+                <folder-field v-if="(folder.path !== null)" v-model="folder.path" :base="files_base" :where="(machine || '')" none_says="it will be made" use_row full placeholder="/srv/photos" :disabled="saving" aria-label="The folder on its machine" @found="path_found(folder, $event)"/>
             </div>
             <div class="app-data-var">
                 <input :value="folder.env" class="app-data-env" :class="{wrong: (env_taken(folder.env, folder) || (folder.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env" @change="change_env(folder, $event.target.value)">
                 <code class="app-data-value"><span class="muted">=&nbsp;</span>{{ folder_value(folder, index) }}</code>
             </div>
             <button type="button" class="link app-data-remove" :disabled="saving" title="Remove the folder; Undo brings it back" @click="click_remove_folder(index)">Remove</button>
-            <p class="app-data-says" :class="(folder_problem(folder) === '') ? 'muted' : 'bad'">{{ folder_says(folder) }}</p>
+            <p class="app-data-says" :class="folder_says(folder).tone">{{ folder_says(folder).text }}</p>
         </li>
         <li v-for="(item, index) of items" :key="item.id" class="app-data-item">
             <span class="app-data-kind">{{ KIND_WORDS[item.kind] }}</span>
@@ -141,6 +144,7 @@ const app_data_tab = {
     <div class="dt-foot">{{ how }}</div>
 </section>
 `,
+    components: {'folder-field': folder_field},
     props: {
         app: {type: Object, required: true},
         // Where it opens, crm.localhost: what REST_URL is made of
@@ -148,12 +152,13 @@ const app_data_tab = {
     },
     emits: ['new_database', 'saved'],
     data: function () {
-        // picks and folders: its databases and its folders as its config has them; store: its
-        // store for each user, {server}, or null; servers: the Databases page's, read when the tab
-        // opens; removed: the row Remove took and where it was, for Undo; items: the sketch's
-        // rows, this browser's
+        // picks and folders: its databases and its folders as its config has them, a folder with
+        // its path as last written there, `kept`, and what is at it, `found`, once its field has
+        // looked; store: its store for each user, {server}, or null; servers: the Databases
+        // page's, read when the tab opens; removed: the row Remove took and where it was, for
+        // Undo; items: the sketch's rows, this browser's
         const picks = (this.app.databases === undefined) ? [] : this.app.databases.map(v => Object.assign({}, v));
-        const folders = (this.app.folders === undefined) ? [] : this.app.folders.map(v => Object.assign({}, v));
+        const folders = (this.app.folders === undefined) ? [] : this.app.folders.map(v => Object.assign({kept: v.path, found: null}, v));
         const store = ((this.app.store === undefined) || (this.app.store === null)) ? null : {server: this.app.store.server};
         return {KIND_WORDS, picks, folders, store, servers: null, servers_trouble: '', items: items_read(this.app.name), removed: null, saving: false, error: '', copied: ''};
     },
@@ -195,6 +200,9 @@ const app_data_tab = {
         },
         folder_none: function () {
             return (this.kind === 'compose folder') ? 'its compose.yaml gives it its volumes: a folder goes in there' : 'serviceman does not start it, so it hands it no folder';
+        },
+        files_base: function () {
+            return remote_fs_base(this.machine || '');
         },
         // The machine it runs on, where it reaches a database
         machine: function () {
@@ -372,7 +380,7 @@ const app_data_tab = {
         // A folder kept for it, the first; one of its machine once its path is typed
         click_folder: function () {
             const env = app_data_env_free(this.picks.concat(this.folders, this.items).map(v => v.env), 'FILES_DIR');
-            this.folders.push({path: null, env});
+            this.folders.push({path: null, env, kept: null, found: null});
             this.removed = null;
             this.picks_save();
         },
@@ -383,9 +391,10 @@ const app_data_tab = {
                 this.picks_save();
             }
         },
-        change_path: function (folder, value) {
-            folder.path = value;
-            if (this.folder_problem(folder) === '') {
+        // Told once the path is no longer being written: another one is kept then
+        path_found: function (folder, found) {
+            folder.found = found;
+            if ((folder.path !== folder.kept) && (this.folder_problem(folder) === '')) {
                 this.picks_save();
             }
         },
@@ -477,6 +486,9 @@ const app_data_tab = {
         picks_save: async function () {
             this.saving = true;
             this.error = '';
+            for (const folder of this.folders) {
+                folder.kept = folder.path;
+            }
             try {
                 const {entry} = await config_entry('services', this.app.name);
                 const service = Object.assign({}, entry, {
@@ -623,17 +635,23 @@ const app_data_tab = {
             if (/^\/(bin|boot|dev|etc|lib|lib32|lib64|proc|run|sbin|sys|usr)(\/|$)|^\/var\/lib\/serviceman(\/|$)/.test(folder.path)) {
                 return 'a folder of the system\'s own: it gets a folder of its own, like /srv/photos';
             }
-            return '';
+            const said = folder_found_said(folder.found, folder.path, '');
+            return ((said !== null) && (said.tone === 'bad')) ? said.text : '';
         },
+        // What a folder's row says of it, {text, tone}
         folder_says: function (folder) {
             const problem = this.folder_problem(folder);
             if (problem !== '') {
-                return problem;
+                return {text: problem, tone: 'bad'};
+            }
+            const said = folder_found_said(folder.found, folder.path, '');
+            if (said !== null) {
+                return said;
             }
             if (this.app.runs_in === 'container') {
-                return (folder.path === null) ? 'kept for it on its machine, mounted at every start' : `${folder.path} of its machine, mounted at every start`;
+                return {text: (folder.path === null) ? 'kept for it on its machine, mounted at every start' : `${folder.path} of its machine, mounted at every start`, tone: 'muted'};
             }
-            return (folder.path === null) ? 'kept for it on its machine, made at its next start' : 'made at its next start when it is not there';
+            return {text: (folder.path === null) ? 'kept for it on its machine, made at its next start' : 'made at its next start when it is not there', tone: 'muted'};
         },
         title_of: function () {
             return 'REST';

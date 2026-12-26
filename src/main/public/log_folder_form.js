@@ -1,5 +1,9 @@
+import folder_field from './folder_field.js';
+import folder_found_said from './folder_found_said.js';
+import log_files_said from './log_files_said.js';
 import log_folder_service_of from './log_folder_service_of.js';
 import log_folders_write from './log_folders_write.js';
+import remote_fs_base from './remote_fs_base.js';
 import step_frame from './step_frame.js';
 
 // A service's name, as the config takes it
@@ -20,8 +24,9 @@ const log_folder_form = {
     <template #folder>
         <div class="sf-field">
             <label for="log-folder-path">Folder</label>
-            <input id="log-folder-path" ref="path" v-model.trim="path" class="sf-mono" :class="{wrong: (path_said !== '')}" placeholder="/var/log/nginx" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="log-folder-path-says" @keydown.enter.prevent="keydown_enter">
+            <folder-field id="log-folder-path" ref="path" v-model="path" :base="files_base" :files_say="log_files_said" none_says="it is read once it is there" use_row class="sf-mono" :class="{wrong: (path_said !== '')}" placeholder="/var/log/nginx" autocorrect="off" aria-describedby="log-folder-path-says" @found="found = $event" @enter="keydown_enter"/>
             <p v-if="(path_said !== '')" id="log-folder-path-says" class="sf-hint bad">{{ path_said }}</p>
+            <p v-else-if="(path_found !== null)" id="log-folder-path-says" class="sf-hint" :class="path_found.tone">{{ path_found.text }}</p>
             <p v-else id="log-folder-path-says" class="sf-hint">From <code>/</code> or <code>~/</code> on this machine; for some of its files alone, with a pattern: <code>~/app/logs/*.log</code></p>
         </div>
         <p class="sf-info">A file there already is read from where it ends now, and one that appears later from its start. Compressed and hidden files are left alone, and so are the folders in it.</p>
@@ -44,7 +49,7 @@ const log_folder_form = {
     </template>
 </step-frame>
 `,
-    components: {'step-frame': step_frame},
+    components: {'folder-field': folder_field, 'step-frame': step_frame},
     props: {
         remote: {type: String, required: true},
         dirs: {type: Array, required: true},
@@ -52,10 +57,14 @@ const log_folder_form = {
     },
     emits: ['cancel', 'saved'],
     data: function () {
+        // found: what is at the path, once its field has looked
         const [path, service] = (this.folder === null) ? ['', ''] : [this.folder.path, this.folder.service || ''];
-        return {path, service, step: 0, mode: 'steps', note: '', bad: false, busy: false};
+        return {path, found: null, service, step: 0, mode: 'steps', note: '', bad: false, busy: false, log_files_said};
     },
     computed: {
+        files_base: function () {
+            return remote_fs_base(this.remote);
+        },
         // A change is one page; a new one step by step, or one page
         mode_now: function () {
             return (this.folder === null) ? this.mode : 'page';
@@ -74,7 +83,13 @@ const log_folder_form = {
             if (this.dirs.some(v => (v.path === path) && ((this.folder === null) || (v.path !== this.folder.path)))) {
                 return 'It is read already';
             }
+            if ((this.found !== null) && (this.found.is === 'file') && (this.found.path === path)) {
+                return `A file, not a folder: to read it alone, write ${path}*`;
+            }
             return '';
+        },
+        path_found: function () {
+            return folder_found_said(this.found, this.path, 'it is read once it is there');
         },
         service_said: function () {
             return ((this.service === '') || RE_SERVICE.test(this.service)) ? '' : 'Letters, digits, - . and _, a letter or a digit first';

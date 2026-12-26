@@ -76,6 +76,7 @@ import remote_dot from './remote_dot.js';
 import remote_facts from './remote_facts.js';
 import remote_firewall from './remote_firewall.js';
 import remote_form from './remote_form.js';
+import remote_fs_base from './remote_fs_base.js';
 import remote_install from './remote_install.js';
 import remote_named_by from './remote_named_by.js';
 import remote_overview from './remote_overview.js';
@@ -1463,12 +1464,6 @@ function remote_tab_allowed(view, tab)
         return view.phase !== 'online';
     }
     return true;
-}
-
-// Where a machine's Files answer: what is in its folders, and what is done there
-function remote_fs_base(name)
-{
-    return `/api/v1/remotes/${encodeURIComponent(name)}/fs`;
 }
 
 // One remote as one page, the way a service is one: tabs above, the pick kept by the app so

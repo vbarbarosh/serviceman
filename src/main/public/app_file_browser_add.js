@@ -3,7 +3,10 @@ import app_name_field from './app_name_field.js';
 import app_name_free from './app_name_free.js';
 import app_name_wrong from './app_name_wrong.js';
 import control_call from './control_call.js';
+import folder_field from './folder_field.js';
+import folder_found_said from './folder_found_said.js';
 import machine_tile from './machine_tile.js';
+import remote_fs_base from './remote_fs_base.js';
 import step_frame from './step_frame.js';
 
 // A new file browser, step by step: serviceman's File Manager put on a machine as an app of its
@@ -39,8 +42,8 @@ const app_file_browser_add = {
         </div>
         <div v-if="(from === 'machine')" class="sf-field">
             <label for="app-new-path">Its path on {{ remote || 'that machine' }}</label>
-            <input id="app-new-path" v-model.trim="path" class="sf-mono" :class="{wrong: is_path_wrong}" placeholder="/srv/photos" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="app-new-path-hint" :aria-invalid="is_path_wrong" @keydown.enter="go_on">
-            <p id="app-new-path-hint" class="sf-hint" :class="{bad: is_path_wrong}">{{ is_path_wrong ? path_wrong : 'made when it is not there' }}</p>
+            <folder-field id="app-new-path" v-model="path" :base="files_base" :where="remote" none_says="it will be made" use_row full class="sf-mono" :class="{wrong: is_path_wrong}" placeholder="/srv/photos" aria-describedby="app-new-path-hint" :aria-invalid="is_path_wrong" @found="found = $event" @enter="go_on"/>
+            <p id="app-new-path-hint" class="sf-hint" :class="path_says.tone">{{ path_says.text }}</p>
         </div>
         <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Whoever opens it can read, change and delete everything in that folder: put it behind a wall in its Settings.</span></p>
     </template>
@@ -64,7 +67,7 @@ const app_file_browser_add = {
     </template>
 </step-frame>
 `,
-    components: {'app-name-field': app_name_field, 'machine-tile': machine_tile, 'step-frame': step_frame},
+    components: {'app-name-field': app_name_field, 'folder-field': folder_field, 'machine-tile': machine_tile, 'step-frame': step_frame},
     props: {
         tiles: {type: Array, required: true},
         names: {type: Array, required: true},
@@ -72,9 +75,10 @@ const app_file_browser_add = {
     },
     emits: ['cancel', 'made'],
     data: function () {
-        // remote: the first machine online, picked for you; from: 'kept' or 'machine'
+        // remote: the first machine online, picked for you; from: 'kept' or 'machine'; found: what
+        // is at the path, once its field has looked
         const free = this.tiles.find(v => (v.away === false));
-        return {FOLDER_ICON: ICONS.folder, remote: (free === undefined) ? '' : free.value, from: 'kept', path: '', name: app_name_free('files', this.names), step: 0, mode: 'steps', busy: false, note: ''};
+        return {FOLDER_ICON: ICONS.folder, remote: (free === undefined) ? '' : free.value, from: 'kept', path: '', found: null, name: app_name_free('files', this.names), step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
         // The machine, the folder, the name, then Check, which on one page is the summary beside it
@@ -101,8 +105,20 @@ const app_file_browser_add = {
             }
             return this.tile.away ? `${this.remote} is offline: another machine` : '';
         },
+        files_base: function () {
+            return remote_fs_base(this.remote);
+        },
+        path_found: function () {
+            return folder_found_said(this.found, this.path, '');
+        },
         path_wrong: function () {
+            if ((this.from === 'machine') && (this.path_found !== null) && (this.path_found.tone === 'bad')) {
+                return this.path_found.text;
+            }
             return ((this.from === 'kept') || this.path.startsWith('/')) ? '' : 'A full path, like /srv/photos';
+        },
+        path_says: function () {
+            return this.is_path_wrong ? {text: this.path_wrong, tone: 'bad'} : (this.path_found || {text: 'made when it is not there', tone: ''});
         },
         // Said in red once something is typed; an empty one is said beside Next
         is_path_wrong: function () {

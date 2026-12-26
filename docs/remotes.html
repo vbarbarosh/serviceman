@@ -1999,9 +1999,8 @@ agent of the machine copied from open that file or folder, under a secret made f
 and asks the agent of the other to fetch it there, part by part, over the tailnet on port
 <code>7303</code>. It hears how far each part is, and carries none of it.</p>
 <ul>
-<li><strong>The folder there is picked from a list:</strong> once the machine is picked, its folders stand under
-the field, a press goes into one, and the ones copied into lately come first. One that is not
-there is said before the copy makes it.</li>
+<li><strong>The folder there is <a href="#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>,</strong> the ones
+copied into lately first. One that is not there is said before the copy makes it.</li>
 <li><strong>What is there already is asked about first:</strong> which files they are, the size and the date of
 each on both machines, and which are newer there. The rest is copied, or they are written over
 too, or nothing goes.</li>
@@ -2019,6 +2018,25 @@ the tailnet; the one copied to only dials.</li>
 </ul>
 <p>How a copy goes on after a drop, and what is left out of a folder:
 <a href="modules/file_manager.html#copies-between-disks">Copies between disks</a>.</p>
+<h3 id="a-folder-of-a-machine-picked-from-a-list"><a class="anchor" href="#a-folder-of-a-machine-picked-from-a-list" aria-hidden="true" tabindex="-1">#</a>A folder of a machine, picked from a list</h3>
+<p>Wherever the page asks for a folder of one machine, the folders there stand under the field: in
+<strong>Copy to…</strong> and <strong>Move to…</strong> of Files, at both ends of a mount, for a shared folder, a folder of
+logs, a file browser&#39;s folder, a folder in an app&#39;s <strong>Data</strong> tab, and a program&#39;s <strong>Working
+directory</strong>.</p>
+<ul>
+<li><strong>A press on a folder goes into it,</strong> and what is in it is the next to pick from. <strong>Up to</strong> goes
+up, and in a form <strong>Use</strong> takes the folder as it is written so far, one that is not there yet
+too. A name begun is finished with Enter or Tab, and a whole path may be written or pasted.</li>
+<li><strong>What is at the place is said before the form is sent:</strong> a file, where a folder is meant; a
+folder that is not there, and what comes of it; one the machine&#39;s agent may not read; and, where
+something is to be mounted, one that has files of its own.</li>
+<li><strong>For logs the list says which files are read,</strong> all the folder&#39;s or those a pattern of their
+names fits, <code>/var/log/nginx/*.log</code>; <code>/var/log/syslog*</code> reads that one file.</li>
+<li>The folders are read as Files reads them, by the machine&#39;s agent and as the user it runs as. A
+machine that is away shows none, and the path is written by hand.</li>
+<li>A folder of no one machine is written by hand as well: one of serviceman&#39;s own, a program&#39;s that
+runs on whichever machine has a tag, and a token&#39;s, which may be for several machines.</li>
+</ul>
 <h3 id="both-ends-on-one-machine"><a class="anchor" href="#both-ends-on-one-machine" aria-hidden="true" tabindex="-1">#</a>Both ends on one machine</h3>
 <p><code>from</code> and <code>to</code> may be the same machine: an address it reaches, brought to its own loopback.
 Its agent then joins the two itself, and each connection goes straight to the address, over the

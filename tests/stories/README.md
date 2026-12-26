@@ -97,3 +97,7 @@ of its own, and a change to how serviceman works is weighed against them.
   a name with a slip in it is said not to be there, and the photos land beside those of the other
   years →
   `folder_of_a_copy_is_picked_on_the_machine_it_goes_to.md`, `folder_of_a_copy_is_picked_on_the_machine_it_goes_to.test.js`
+- Quinn gives her sister a file browser over the photos her server keeps, without knowing by heart
+  what the folder is called: she goes to it by the folders under the field, one that is a file is
+  said to be one, **Use** takes the photos, and the app opens on them and on nothing beside them →
+  `file_browser_opens_a_folder_picked_from_a_list.md`, `file_browser_opens_a_folder_picked_from_a_list.test.js`

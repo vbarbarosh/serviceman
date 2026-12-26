@@ -1344,8 +1344,9 @@ service&#39;s name, with its stream, as it printed it, the way a container&#39;s
 service&#39;s Logs tab finds it. How it is kept from losing or repeating a line is in
 <code>notes/logline.md</code>.</p>
 <p>Folders go besides the containers, on the same tab: <strong>Add a folder</strong> opens a page that asks which
-one and what its lines are about, and a folder&#39;s row opens its own page, where it is changed or
-read no more. It is a folder — every file in it — or a folder and a pattern,
+one, <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a> that says which of
+its files are read, and what its lines are about, and a folder&#39;s row opens its own page, where it
+is changed or read no more. It is a folder — every file in it — or a folder and a pattern,
 <code>/var/log/nginx/*.log</code>, from <code>/</code> or <code>~/</code>. Files already there when a folder is added are read from
 where they end then; files that appear later are read from their start, a line at a time as they
 are written. A file is known by its inode, so logrotate&#39;s rename keeps it, and one truncated in
@@ -2493,8 +2494,9 @@ the app&#39;s config as <code>databases</code> and handed to it at every start a
 opening on it logged in (<a href="databases.html#an-app-picks-one">an app picks one</a>); a CouchDB comes as its admin,
 <code>COUCHDB_URL</code> with <code>COUCHDB_SECRET</code> beside it (<a href="databases.html#couchdb-for-a-walls-users">for a wall&#39;s users</a>).
 <strong>New database…</strong> opens <a href="databases.html#new-database">New database</a> with the app ticked.
-<strong>+ Folder</strong> is a folder kept for it, in the agent&#39;s <code>data/&lt;app&gt;/files</code> on its machine, or a folder of that machine typed as a full
-path, never one of the system&#39;s own, made when it is not there: written into the config as
+<strong>+ Folder</strong> is a folder kept for it, in the agent&#39;s <code>data/&lt;app&gt;/files</code> on its machine, or a folder
+of that machine <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>, never
+one of the system&#39;s own, made when it is not there: written into the config as
 <code>folders</code>, <code>FILES_DIR</code> unless renamed, it is mounted at <code>/data/files</code> (<code>/data/files-2</code> for a
 second) for an app in a container and its variable says so, and a program on the machine finds
 the folder&#39;s own path. <strong>+ REST</strong> is a sketch for now, kept in the browser that set it:
@@ -2718,8 +2720,9 @@ app folder does:</p>
 <h3 id="a-file-browser"><a class="anchor" href="#a-file-browser" aria-hidden="true" tabindex="-1">#</a>A file browser</h3>
 <p><strong>A file browser</strong>, in the drop card on <strong>Apps</strong>, puts serviceman&#39;s own File Manager on a machine of yours, as an
 app folder of its own, over one folder there. Its page, <code>/apps/new/file-browser</code>, asks which
-machine, which folder, one kept for it or one of that machine typed as a full path, never one of
-the system&#39;s own, and its name. It opens on that folder, which it shows as <code>/</code> and
+machine, which folder, one kept for it or one of that machine
+<a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>, never one of the
+system&#39;s own, and its name. It opens on that folder, which it shows as <code>/</code> and
 never leaves, and is that folder&#39;s first row in its <strong>Data</strong> tab, <code>FILES_DIR</code>. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman&#39;s is
 given and the machine does not listen on. Whoever opens it can read, change and delete what is in

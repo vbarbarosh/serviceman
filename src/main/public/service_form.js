@@ -13,10 +13,13 @@ import compose_port_said from './compose_port_said.js';
 import control_call from './control_call.js';
 import copy_progress from 'file_manager/copy_progress.js';
 import docker_run_parse from './docker_run_parse.js';
+import folder_field from './folder_field.js';
+import folder_found_said from './folder_found_said.js';
 import format_bytes from './format_bytes.js';
 import forwards_from_brought from './forwards_from_brought.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
+import remote_fs_base from './remote_fs_base.js';
 import secret_name_said from './secret_name_said.js';
 import secret_rows_write from './secret_rows_write.js';
 import service_command_diff from './service_command_diff.js';
@@ -513,7 +516,11 @@ const service_form = {
                 <p v-else-if="((m.argv !== '') && (m.command === ''))" class="muted">It runs <code>{{ m.argv }}</code>, the <code>argv</code> of its entry in the config. A line written here takes its place.</p>
                 <p v-else class="muted">Run by <code>/bin/sh -c</code> as written: a whole shell expression, on one line or many.</p>
                 <div class="svc-run-pair">
-                    <label>Working directory<input v-model.trim="m.cwd" placeholder="a folder of serviceman's own" spellcheck="false"></label>
+                    <div>
+                        <label for="svc-cwd">Working directory</label>
+                        <folder-field id="svc-cwd" v-model="m.cwd" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full placeholder="a folder of serviceman's own" @found="cwd_found = $event"/>
+                        <p v-if="(cwd_says !== null)" :class="cwd_says.tone">{{ cwd_says.text }}</p>
+                    </div>
                     <label>Runs as the user<input :value="run_user" readonly placeholder="the agent's own, once it has dialled in" title="The user the machine's agent runs as: a program runs as it"></label>
                 </div>
                 <div class="svc-fold" :class="{open: (fold_open || (problems.port !== undefined))}">
@@ -574,7 +581,10 @@ const service_form = {
                     <p class="muted">Empty for a program that serves a socket, a tunnel or nothing; it then starts with serviceman and stays up.</p>
                 </div>
                 <label>Folder</label>
-                <div><input v-model.trim="m.cwd" placeholder="a folder of serviceman's own — optional" spellcheck="false"></div>
+                <div>
+                    <folder-field v-model="m.cwd" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full placeholder="a folder of serviceman's own — optional" aria-label="Folder" @found="cwd_found = $event"/>
+                    <p v-if="(cwd_says !== null)" :class="cwd_says.tone">{{ cwd_says.text }}</p>
+                </div>
                 <label>Image</label>
                 <div>
                     <input v-model.trim="m.image" placeholder="node:26-alpine — optional" spellcheck="false">
@@ -890,7 +900,7 @@ const service_form = {
     </div>
 </article>
 `,
-    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
+    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
     // folder: the one serviceman keeps its own things in, as its owner sees it (data); walls:
     // walls_of(state), for the Sign-in list
     // tied: the config file's forwards that are part of the service, as the file has them;
@@ -945,6 +955,8 @@ const service_form = {
             // The copy a card edits on a service that exists; the page keeps showing the saved
             // one until Save lands
             draft: null,
+            // What is at a program's folder, once its field has looked
+            cwd_found: null,
             // The card open on a service that exists, one at a time
             editing: '',
             // A program's command as its open What runs card edits it, {text}
@@ -1416,6 +1428,30 @@ const service_form = {
         run_user: function () {
             const found = this.remotes.find(v => v.name === this.m.places[0].text);
             return ((found === undefined) || (found.machine === null) || (found.machine === undefined) || (typeof found.machine.user !== 'string')) ? '' : found.machine.user;
+        },
+        // The machine whose folders a program's own is picked from: the first it runs on, '' for
+        // none yet, and for a tag
+        cwd_machine: function () {
+            const first = this.m.places[0].text;
+            return first.startsWith('#') ? '' : first;
+        },
+        cwd_base: function () {
+            return remote_fs_base(this.cwd_machine);
+        },
+        // What a folder that is not there comes to: an install line has it made, and docker makes
+        // one it is to mount
+        cwd_none: function () {
+            if (this.m.install !== '') {
+                return 'it will be made for the install line';
+            }
+            return (this.m.image === '') ? 'the program does not start until it is there' : 'docker will make it, empty';
+        },
+        // What is to be known of the folder before it is saved, {text, tone}; null for nothing
+        cwd_says: function () {
+            if (this.m.cwd.startsWith('~')) {
+                return {text: 'Write it from /: ~ is not the home folder here.', tone: 'warn'};
+            }
+            return this.m.cwd.startsWith('/') ? folder_found_said(this.cwd_found, this.m.cwd, (this.m.install === '') ? this.cwd_none : '') : null;
         },
         // Where the machine's agent keeps everything it installs, null while it has not said
         app_home: function () {

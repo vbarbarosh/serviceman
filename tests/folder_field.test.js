@@ -83,7 +83,7 @@ test('what is at the place is told once the list is closed', async function (t) 
         ['/home/user/new one', 'none', '', 'No folder in it is called new one: the copy makes it.'],
         ['/home/user/notes.txt', 'file', '', 'notes.txt is a file, not a folder.'],
         ['/home/user/notes.txt/', 'file', '', 'That is a file, not a folder.'],
-        ['/root', 'dir', '', ''],
+        ['/root', 'closed', 'permission denied', ''],
         ['/root/', 'closed', 'permission denied', 'It cannot be read: permission denied.'],
         ['~/media', 'dir', '', ''],
     ]) {
@@ -161,6 +161,122 @@ test('places used lately are offered until something is written', async function
     assert.deepStrictEqual(names(vm), ['Up to /home/user']);
 });
 
+test('in a form a row takes the folder as it is written so far, and closes the list', async function (t) {
+    const {vm, emitted} = await field_open(t, {modelValue: '', use_row: true, none_says: 'it will be made'});
+    vm.list_open();
+    assert.deepStrictEqual(names(vm), ['Use /home/user', 'Up to /home', 'media', 'music'], 'home, while nothing is written');
+    await vm.take(row(vm, 'media'));
+    await settled();
+    await vm.take(row(vm, 'Use /home/user/media'));
+    await settled();
+    assert.deepStrictEqual([vm.open, vm.text, told(emitted, 'found').at(-1).is], [false, '/home/user/media/', 'dir']);
+    for (const [text, rows, says] of [
+        ['/home/user/m', ['media', 'music', 'Use /home/user/m'], ''],
+        ['/home/user/new', ['Use /home/user/new'], 'No folder in it is called new: it will be made.'],
+        ['/home/user/new/', ['Use /home/user/new', 'Up to /home/user', 'Home folder'], 'It is not there: it will be made.'],
+        ['/home/user/notes.txt', [], 'notes.txt is a file, not a folder.'],
+        ['/home/user/..', [], 'No folder in it is called ..: it will be made.'],
+        ['/root/', ['Up to /', 'Home folder'], 'It cannot be read: permission denied.'],
+    ]) {
+        write(vm, text);
+        await settled();
+        assert.deepStrictEqual([names(vm), vm.says], [rows, says], text);
+    }
+    write(vm, '/home/user/new');
+    await settled();
+    await vm.take(row(vm, 'Use /home/user/new'));
+    await settled();
+    assert.deepStrictEqual([vm.open, told(emitted, 'update:modelValue').at(-1), told(emitted, 'found').at(-1)], [false, '/home/user/new', {path: '/home/user/new', is: 'none', why: ''}]);
+});
+
+test('a form after an empty folder is not offered a full one, and hears that one is', async function (t) {
+    const {vm, emitted} = await field_open(t, {modelValue: '/srv/photos', base: '/server/fs', use_row: true, empty: true});
+    assert.deepStrictEqual(names(vm), ['Use /srv/photos', 'Up to /srv'], 'nothing is in it');
+    write(vm, '/srv/');
+    await settled();
+    assert.deepStrictEqual([names(vm), vm.says], [['Up to /', 'photos'], 'It is not empty: write the name of a new folder after it.']);
+    vm.list_close();
+    await settled();
+    assert.strictEqual(told(emitted, 'found').at(-1).is, 'not_empty');
+
+    // Written by its name alone, it is read itself before anything is said of what is in it
+    write(vm, '/home/user');
+    vm.list_close();
+    await settled();
+    assert.deepStrictEqual(told(emitted, 'found').slice(-2).map(v => v.is), ['dir', 'not_empty']);
+
+    // Come back to with Back, the field is made anew, and what it says of the folder stays; what
+    // is in the folder a mount has now was put there by the mount
+    const back = await field_open(t, {modelValue: '/home/user', base: '/server/fs', use_row: true, empty: true});
+    assert.strictEqual(told(back.emitted, 'found').at(-1).is, 'not_empty');
+    const own = await field_open(t, {modelValue: '/home/user', base: '/server/fs', use_row: true, empty: true, own: '/home/user'});
+    assert.deepStrictEqual([told(own.emitted, 'found').at(-1).is, own.vm.rows[0].name, own.vm.says], ['dir', 'Use /home/user', '']);
+});
+
+test('a form that takes a path from / alone has one written from ~/ made one', async function (t) {
+    const {vm, emitted} = await field_open(t, {modelValue: '', full: true});
+    write(vm, '~');
+    await settled();
+    assert.strictEqual(vm.text, '~', 'more may follow');
+    write(vm, '~/me');
+    await settled();
+    assert.deepStrictEqual([vm.text, names(vm), told(emitted, 'update:modelValue').at(-1)], ['/home/user/me', ['media'], '/home/user/me']);
+
+    // Pasted before the machine said where home is
+    const slow = await field_open(t, {modelValue: '/home/user/music', full: true});
+    const answer = slow.hold('');
+    write(slow.vm, '~/media/ph');
+    await settled();
+    assert.strictEqual(slow.vm.text, '~/media/ph');
+    answer();
+    await settled();
+    assert.deepStrictEqual([slow.vm.text, names(slow.vm), told(slow.emitted, 'update:modelValue').at(-1)], ['/home/user/media/ph', ['photos'], '/home/user/media/ph']);
+
+    // One the form came with is not touched, and on a machine that is away none is
+    const given = await field_open(t, {modelValue: '~/media', full: true});
+    assert.deepStrictEqual([given.vm.text, told(given.emitted, 'update:modelValue')], ['~/media/', []]);
+    const away = await field_open(t, {modelValue: '', full: true, base: '/vps2/fs'});
+    write(away.vm, '~/media');
+    await settled();
+    assert.strictEqual(away.vm.text, '~/media');
+});
+
+test('a form that is after files says which, and may write a pattern of their names', async function (t) {
+    const {vm, emitted} = await field_open(t, {modelValue: '~/*.txt', files_say, use_row: true});
+    assert.deepStrictEqual([vm.text, vm.says, told(emitted, 'found').at(-1)], ['~/*.txt', '*.txt of notes.txt', {path: '~/*.txt', is: 'dir', why: ''}], 'a pattern is no folder to be gone into');
+    vm.list_open();
+    assert.deepStrictEqual(names(vm), ['Use /home/user/*.txt']);
+    await vm.take(vm.rows[0]);
+    await settled();
+    assert.deepStrictEqual([vm.open, vm.text], [false, '/home/user/*.txt']);
+    write(vm, '/home/user/');
+    await settled();
+    assert.strictEqual(vm.says, 'all of notes.txt');
+    write(vm, '/home/user/mu');
+    await settled();
+    assert.deepStrictEqual([names(vm), vm.says], [['music', 'Use /home/user/mu'], ''], 'a name begun is a folder\'s');
+    write(vm, '/nowhere/*.txt');
+    vm.list_close();
+    await settled();
+    assert.strictEqual(told(emitted, 'found').at(-1).is, 'none', 'it is the folder that is not there');
+});
+
+function files_say(files, part)
+{
+    return `${part || 'all'} of ${files.join(', ')}`;
+}
+
+test('while no machine is picked the field is an input alone', async function (t) {
+    const {vm, props, emitted} = await field_open(t, {modelValue: '', base: '', use_row: true});
+    vm.focus();
+    write(vm, '/srv/photos');
+    await settled();
+    assert.deepStrictEqual([vm.open, told(emitted, 'update:modelValue'), told(emitted, 'found').at(-1).is], [false, ['/srv/photos'], '']);
+    props.base = '/server/fs';
+    await settled();
+    assert.strictEqual(told(emitted, 'found').at(-1).is, 'dir');
+});
+
 test('the input carries what the form gives it, and says it has a list', async function () {
     const folder_field = (await import(FIELD)).default;
     const html = await renderToString(createSSRApp(folder_field, {modelValue: '/srv', base: '/laptop/fs', id: 'mount-to', placeholder: 'the folder there'}));
@@ -205,7 +321,8 @@ async function field_open(t, props, disks = DISKS)
         });
     }
     field = component_live(folder_field, Object.assign({base: '/laptop/fs'}, props));
-    field.vm.$.refs = {input: {focus: ignore, setSelectionRange: ignore}};
+    const input = new EventTarget();
+    field.vm.$.refs = {input: Object.assign(input, {focus: ignore, setSelectionRange: ignore})};
     await settled();
     return Object.assign(field, {hold});
 }

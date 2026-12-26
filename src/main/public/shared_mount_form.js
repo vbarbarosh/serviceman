@@ -20,7 +20,7 @@ const shared_mount_form = {
         </div>
     </template>
     <template #place>
-        <shared-mount-fields v-model:path="path" v-model:mode="access" :remote="(remote || 'the machine')"/>
+        <shared-mount-fields v-model:path="path" v-model:mode="access" :remote="remote" :own="((mount === null) ? '' : mount.path)"/>
     </template>
     <template #summary>
         <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="mono">{{ folder }}</span></p>

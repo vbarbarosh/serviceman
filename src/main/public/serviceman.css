@@ -930,6 +930,7 @@ button.dt-menu[aria-expanded="true"] {
 }
 
 .dt-page ~ .step-frame .sf-field > input:not([type=checkbox]):not([type=radio]),
+.dt-page ~ .step-frame .sf-field > .folder-field,
 .dt-page ~ .step-frame .sf-field > select {
     max-width: 40rem;
 }
@@ -2490,6 +2491,12 @@ main > section:has(> #page > #detail.fm) {
 .folder-list-name {
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* The way up, and the folder taken, are paths: whole, on more lines where one is too long */
+.folder-list-name.whole {
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 /* A place offered: its path whole, and its machine at the row's end, under the path where the two
@@ -4057,6 +4064,12 @@ pre.line-body.stderr {
 .step-frame input:focus,
 .step-frame select:focus,
 .step-frame textarea:focus,
+/* As wide as an input in its place */
+.form .grid .folder-field {
+    width: 100%;
+    max-width: 34rem;
+}
+
 .form input:focus,
 .form select:focus,
 .form textarea:focus {
@@ -7214,10 +7227,15 @@ main > section:has(.sf-side) {
     margin-top: 6px;
 }
 
+.svc-run-pair > div,
 .svc-run-pair label {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
+}
+
+.svc-run-pair label {
     font-weight: 700;
     font-size: 14px;
 }
@@ -12353,9 +12371,9 @@ section.apps-pane {
     min-width: 0;
 }
 
-.app-data-path {
-    flex: 1 1 8rem;
-    min-width: 0;
+/* A path wants room: on a phone a line of its own */
+.app-data-what > .folder-field {
+    flex: 1 1 14rem;
 }
 
 /* As wide as the variable's name, where a browser can measure it */

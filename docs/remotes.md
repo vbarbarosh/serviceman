@@ -1236,9 +1236,8 @@ agent of the machine copied from open that file or folder, under a secret made f
 and asks the agent of the other to fetch it there, part by part, over the tailnet on port
 `7303`. It hears how far each part is, and carries none of it.
 
-- **The folder there is picked from a list:** once the machine is picked, its folders stand under
-  the field, a press goes into one, and the ones copied into lately come first. One that is not
-  there is said before the copy makes it.
+- **The folder there is [picked from a list](#a-folder-of-a-machine-picked-from-a-list),** the ones
+  copied into lately first. One that is not there is said before the copy makes it.
 - **What is there already is asked about first:** which files they are, the size and the date of
   each on both machines, and which are newer there. The rest is copied, or they are written over
   too, or nothing goes.
@@ -1256,6 +1255,26 @@ and asks the agent of the other to fetch it there, part by part, over the tailne
 
 How a copy goes on after a drop, and what is left out of a folder:
 [Copies between disks](../modules/file_manager/README.md#copies-between-disks).
+
+### A folder of a machine, picked from a list
+
+Wherever the page asks for a folder of one machine, the folders there stand under the field: in
+**Copy to…** and **Move to…** of Files, at both ends of a mount, for a shared folder, a folder of
+logs, a file browser's folder, a folder in an app's **Data** tab, and a program's **Working
+directory**.
+
+- **A press on a folder goes into it,** and what is in it is the next to pick from. **Up to** goes
+  up, and in a form **Use** takes the folder as it is written so far, one that is not there yet
+  too. A name begun is finished with Enter or Tab, and a whole path may be written or pasted.
+- **What is at the place is said before the form is sent:** a file, where a folder is meant; a
+  folder that is not there, and what comes of it; one the machine's agent may not read; and, where
+  something is to be mounted, one that has files of its own.
+- **For logs the list says which files are read,** all the folder's or those a pattern of their
+  names fits, `/var/log/nginx/*.log`; `/var/log/syslog*` reads that one file.
+- The folders are read as Files reads them, by the machine's agent and as the user it runs as. A
+  machine that is away shows none, and the path is written by hand.
+- A folder of no one machine is written by hand as well: one of serviceman's own, a program's that
+  runs on whichever machine has a tag, and a token's, which may be for several machines.
 
 ### Both ends on one machine
 

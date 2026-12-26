@@ -14,6 +14,7 @@ const ICONS = {
     home: '<path d="M4 11l8-7 8 7v8.500a.500.500 0 0 1-.500.500H15v-6H9v6H4.500a.500.500 0 0 1-.500-.500z"/>',
     lately: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
     up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    use: '<path d="M5 12l5 5 9-10"/>',
 };
 
 // Each field's list has an id of its own, for a screen reader to find it by
@@ -25,16 +26,26 @@ let made = 0;
 // fits. Enter with none marked is the form's. Attributes (id, placeholder) go to the input.
 //
 //     v-model      the folder's path, with no / at its end
-//     base         where that machine's folders are read, as its Files reads them
+//     base         where that machine's folders are read, as its Files reads them; '' while no
+//                  machine is picked, and the field is an input alone
 //     where        the machine's name, said over its folders
 //     none_says    what comes of a folder that is not there: 'the copy makes it'
+//     use_row      a row takes the folder as it is written so far and closes the list: for a form
+//                  whose button is not beside the field, but where the list lies
+//     empty        the form is after a folder with nothing in it, or one to be made
+//     own          of these, the folder the thing it changes has now: what is in it was put there
+//                  by that thing
+//     full         the form takes a path from / alone: one written from ~/ is made one
+//     files_say    for a form that is after the files in the folder: files_say(names, part), what
+//                  is to be said of them, part a pattern of their names, *.log, or ''
 //     lately       places to offer first, while nothing is written: [{key, path, label}], the
 //                  label standing beside the path
 //
 // Emits: update:modelValue(path); found({path, is, why}), what is at the path, each time the list
-// is closed and nothing more is written: is 'dir', 'file', 'none', 'closed' for one that may not
-// be read, or '' while it is not known, why its words for the last two; lately(item), one of the
-// places offered was picked; enter; escape, with no list open to close
+// is closed and nothing more is written: is 'dir', 'not_empty' for one a form after an empty one
+// cannot take, 'file', 'none', 'closed' for one that may not be read, or '' while it is not known,
+// why its words for the last two; lately(item), one of the places offered was picked; enter;
+// escape, with no list open to close
 const folder_field = {
     inheritAttrs: false,
     template: `
@@ -47,7 +58,7 @@ const folder_field = {
             <button v-for="row of rows_lately" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" v-html="ICONS.lately"/><span class="folder-list-place"><span>{{ row.name }}</span><span class="muted">{{ row.label }}</span></span></button>
         </template>
         <span class="folder-list-head">{{ title }}</span>
-        <button v-for="row of rows_folders" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[row.kind]"/><span class="folder-list-name">{{ row.name }}</span></button>
+        <button v-for="row of rows_folders" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[row.kind]"/><span class="folder-list-name" :class="{whole: (row.kind !== 'dir')}">{{ row.name }}</span></button>
         <span v-if="(says !== '')" class="folder-list-says"><span v-if="reading" class="spin"/>{{ says }}</span>
     </span>
 </span>
@@ -57,6 +68,11 @@ const folder_field = {
         base: {type: String, required: true},
         where: {type: String, default: ''},
         none_says: {type: String, default: ''},
+        use_row: {type: Boolean, default: false},
+        empty: {type: Boolean, default: false},
+        own: {type: String, default: ''},
+        full: {type: Boolean, default: false},
+        files_say: {type: Function, default: null},
         lately: {type: Array, default: () => []},
     },
     emits: ['update:modelValue', 'found', 'lately', 'enter', 'escape'],
@@ -67,7 +83,7 @@ const folder_field = {
             list_id: `folder-list-${made}`,
             // As it stands in the input: a folder given from outside, or picked, ends with a /,
             // so what is in it is listed
-            text: folder_text(this.modelValue),
+            text: folder_text(this.modelValue, this.files_say !== null),
             // Nothing was written or picked since the folder was given
             given: true,
             open: false,
@@ -85,6 +101,10 @@ const folder_field = {
         },
         part: function () {
             return (this.text === '~') ? '' : this.text.slice(this.dir.length);
+        },
+        // What is written last is no folder's name but a pattern of the files'
+        is_pattern: function () {
+            return (this.files_say !== null) && this.part.includes('*');
         },
         listing: function () {
             return this.read[this.dir] || null;
@@ -121,6 +141,10 @@ const folder_field = {
         },
         rows_folders: function () {
             const out = this.folders.slice(0, SHOWN).map(v => ({key: `dir ${v}`, kind: 'dir', name: v, path: `${folder_text(this.dir_path)}${v}`}));
+            const use = {key: 'use', kind: 'use', name: `Use ${this.use_path}`, path: this.use_path};
+            if ((this.use_path !== '') && (this.part !== '')) {
+                out.push(use);
+            }
             if ((this.reading === false) && (this.part === '')) {
                 // From one that is not there, or not to be read, home is a way on too
                 if (['none', 'file', 'closed'].includes(this.listing.is) && (this.home !== '')) {
@@ -129,13 +153,33 @@ const folder_field = {
                 if (this.up !== '') {
                     out.unshift({key: 'up', kind: 'up', name: `Up to ${this.up}`, path: this.up});
                 }
+                if (this.use_path !== '') {
+                    out.unshift(use);
+                }
             }
             return out;
         },
+        // What the row that ends the picking takes, one that is not there too; '' for none: no such
+        // row, or no folder the form could have
+        use_path: function () {
+            if ((this.use_row === false) || this.reading || (['dir', 'none'].includes(this.listing.is) === false)) {
+                return '';
+            }
+            if (this.part === '') {
+                return this.is_taken(this.listing) ? '' : this.dir_path;
+            }
+            const is_folder = (this.part !== '.') && (this.part !== '..') && (this.listing.files.includes(this.part) === false);
+            return is_folder ? `${folder_text(this.dir_path)}${this.part}` : '';
+        },
         // The machine's home folder, '' while it is not read
         home: function () {
-            const home = this.read[''];
-            return (home && (home.is === 'dir')) ? home.path : '';
+            const home = [this.read[''], this.read['~/']].find(v => v && (v.is === 'dir'));
+            return (home === undefined) ? '' : home.path;
+        },
+        // What is written from ~/, as the machine's own path; '' where it may stay, and till the
+        // machine has said where home is. A folder given so is not touched.
+        written_out: function () {
+            return (this.full && (this.given === false) && this.text.startsWith('~/') && (this.home !== '')) ? `${folder_text(this.home)}${this.text.slice(2)}` : '';
         },
         // The folder over this one; over one that is not there, the nearest that is, '' while it is
         // looked for. '' at the top too, and on a machine that does not answer.
@@ -180,6 +224,12 @@ const folder_field = {
             if (this.folders.length > SHOWN) {
                 return `the first ${SHOWN} of ${this.folders.length.toLocaleString('en-US')}: type on to narrow them`;
             }
+            if ((this.files_say !== null) && ((this.part === '') || this.is_pattern)) {
+                return this.files_say(this.listing.files, this.part);
+            }
+            if ((this.text !== '') && (this.part === '') && this.is_taken(this.listing)) {
+                return 'It is not empty: write the name of a new folder after it.';
+            }
             if (this.folders.length === 0) {
                 return (this.part === '') ? 'No folder in it.' : (this.listing.files.includes(this.part) ? `${this.part} is a file, not a folder.` : `No folder in it is called ${this.part}${none}.`);
             }
@@ -190,7 +240,13 @@ const folder_field = {
             if ((path === '') || this.reading || (this.part === '.') || (this.part === '..')) {
                 return {path, is: '', why: ''};
             }
-            if ((this.part === '') || (this.listing.is !== 'dir')) {
+
+            // The folder itself says it best, once it is read: the one it is in knows its name alone
+            const itself = this.is_pattern ? this.listing : this.read[folder_text(path)];
+            if (itself) {
+                return {path, is: this.is_taken(itself) ? 'not_empty' : itself.is, why: itself.why};
+            }
+            if (this.listing.is !== 'dir') {
                 return {path, is: this.listing.is, why: this.listing.why};
             }
             return {path, is: this.listing.dirs.includes(this.part) ? 'dir' : (this.listing.files.includes(this.part) ? 'file' : 'none'), why: ''};
@@ -203,9 +259,15 @@ const folder_field = {
         // The form put another folder in, not what was written here
         modelValue: function (path) {
             if (path !== folder_path(this.text)) {
-                this.text = folder_text(path);
+                this.text = folder_text(path, this.files_say !== null);
                 this.given = true;
                 this.mark = '';
+            }
+        },
+        written_out: function (text) {
+            if (text !== '') {
+                this.text = text;
+                this.$emit('update:modelValue', folder_path(text));
             }
         },
         // Another machine: its folders are its own
@@ -219,8 +281,12 @@ const folder_field = {
         },
         settled: {
             handler: function (found) {
-                if (found !== null) {
-                    this.$emit('found', found);
+                if (found === null) {
+                    return;
+                }
+                this.$emit('found', found);
+                if (((found.is === 'dir') || (found.is === 'closed')) && (this.is_pattern === false)) {
+                    this.folder_read(folder_text(found.path));
                 }
             },
             immediate: true,
@@ -244,13 +310,16 @@ const folder_field = {
         },
         // Read once for as long as the field stands: it is on the page while one place is picked.
         // One that is not there has those over it read too, up to the first that is, and one that
-        // gives no list has the home folder read.
+        // gives no list has the home folder read, as has one written from ~/ to be written out.
         folder_read: async function (dir) {
             const base = this.base;
-            if (dir in this.read) {
+            if ((base === '') || (dir in this.read)) {
                 return;
             }
             this.read[dir] = null;
+            if (this.full && dir.startsWith('~/')) {
+                this.folder_read('');
+            }
             const got = await folder_listed(base, dir);
             if (base !== this.base) {
                 return;
@@ -265,9 +334,14 @@ const folder_field = {
                 this.folder_read(folder_text(over));
             }
         },
+        // A folder with something in it, for a form after an empty one
+        is_taken: function (listing) {
+            return this.empty && (listing.is === 'dir') && (listing.path !== this.own) && ((listing.dirs.length > 0) || (listing.files.length > 0));
+        },
         typed: function (event) {
             this.text = event.target.value;
             this.given = false;
+            this.text = this.written_out || this.text;
             this.mark_begun();
             this.$emit('update:modelValue', folder_path(this.text));
             this.list_open();
@@ -285,20 +359,26 @@ const folder_field = {
                 this.$emit('lately', row.item);
                 return;
             }
-            this.text = folder_text(row.path);
+            this.text = folder_text(row.path, this.is_pattern);
             this.given = false;
             this.$emit('update:modelValue', folder_path(this.text));
+            if (row.kind === 'use') {
+                this.list_close();
+            }
             await this.$nextTick();
             const {input, list} = this.$refs;
             input.focus();
             input.setSelectionRange(this.text.length, this.text.length);
             input.scrollLeft = input.scrollWidth;
+
+            // Told as a select tells its own: what the form said of the answer before is old
+            input.dispatchEvent(new Event('change', {bubbles: true}));
             if (list) {
                 list.scrollTop = 0;
             }
         },
         list_open: async function () {
-            if (this.open) {
+            if (this.open || (this.base === '')) {
                 return;
             }
             this.open = true;
@@ -332,18 +412,18 @@ const folder_field = {
                 this.list_close();
             }
         },
-        // Under the field and at least as wide, and under the form's buttons where a narrow screen
-        // put them below it: they are pressed with the list open. Over the field where there is
-        // more room there, a phone's keyboard taken off. While a folder is read the list keeps the
-        // height it had.
+        // Under the field and at least as wide, and under what its form has below it, a hint or, on
+        // a narrow screen, its buttons: they are read and pressed with the list open. Over the
+        // field where there is more room there, a phone's keyboard taken off. While a folder is
+        // read the list keeps the height it had.
         refresh_place: function () {
             const {input, list} = this.$refs;
             if (!list) {
                 return;
             }
             const at = input.getBoundingClientRect();
-            const buttons = Array.from(this.$el.parentElement.children).filter(v => v.tagName === 'BUTTON').map(v => v.getBoundingClientRect());
-            const bottom = Math.max(at.bottom, ...buttons.filter(v => v.top >= at.bottom).map(v => v.bottom));
+            const beside = Array.from(this.$el.parentElement.children).map(v => v.getBoundingClientRect());
+            const bottom = Math.max(at.bottom, ...beside.filter(v => v.top >= at.bottom).map(v => v.bottom));
             const view = window.visualViewport;
             const under = view.offsetTop + view.height - bottom - 12;
             const over = at.top - view.offsetTop - 12;
@@ -423,10 +503,12 @@ const folder_field = {
     },
 };
 
-// A folder as it stands in the input, what is in it the next to be written; none is none
-function folder_text(path)
+// A folder as it stands in the input, what is in it the next to be written; none is none, and a
+// pattern of its files' names, where one is taken, stays the last
+function folder_text(path, takes_pattern)
 {
-    return ((path === '') || path.endsWith('/')) ? path : `${path}/`;
+    const is_whole = (path === '') || path.endsWith('/') || (takes_pattern && path.slice(path.lastIndexOf('/')).includes('*'));
+    return is_whole ? path : `${path}/`;
 }
 
 // The path of what is written: / alone is a folder too
