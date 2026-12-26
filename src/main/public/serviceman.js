@@ -2771,7 +2771,7 @@ const app = {
             join_trouble: '',
             join_key: 0,
             // The tab of the service page. It is the app's, not the page's, so the tab picked
-            // on one service is the tab the next one opens on.
+            // on one service is the tab another found from there opens on (tab_begin).
             service_tab: 'overview',
             // The first address the page writes replaces the one it was opened on, so landing
             // on / and being sent to the first service is not a step to go back through
@@ -3600,8 +3600,8 @@ const app = {
         },
         // A remote's row on the Logline page: its Logs tab
         remote_logs_show: function (name) {
-            this.remote_tab = 'logs';
             this.remote_select_named(name);
+            this.remote_tab = 'logs';
         },
         // Doors; `key` opens one name's page there
         networking_show: function (key) {
@@ -3655,18 +3655,18 @@ const app = {
         },
         // The Disk line of a machine's card: its Disks tab
         remote_disks_show: function (name) {
-            this.remote_tab = 'disks';
             this.remote_select_named(name);
+            this.remote_tab = 'disks';
         },
         remote_configure_show: function (name) {
-            this.remote_tab = 'configure';
             this.remote_select_named(name);
+            this.remote_tab = 'configure';
         },
         // A check of the Security page, or a problem of Health's: the tab of the machine's page
         // that mends it, and on Docker the page of the container it is about
         remote_tab_show: function (where) {
-            this.remote_tab = where.tab;
             this.remote_select_named(where.remote);
+            this.remote_tab = where.tab;
             if (typeof where.container === 'string') {
                 page_under.open(['containers', page_under.step_of(where.container)], where.container);
             }
@@ -3850,8 +3850,8 @@ const app = {
         // A service that has to be told where it runs before its machine can go: opened where
         // that is said, which is its settings
         service_settings: function (name) {
-            this.service_tab = 'settings';
             this.select_named(name);
+            this.service_tab = 'settings';
         },
         editor_show: function () {
             this.panes_close();
@@ -3867,7 +3867,19 @@ const app = {
             this.editor_seek = seek;
             this.editor_open = true;
         },
+        // A machine or a service opens on its Overview, from Home, a list or any other page. The
+        // tab open now stays on that same page, and on another's of the kind found from there.
+        tab_begin: function () {
+            const at = `${this.route_page}/`;
+            if (at.startsWith(`/remotes/${encodeURIComponent(this.remote_name)}/`) === false) {
+                this.remote_tab = 'overview';
+            }
+            if (at.startsWith(`/services/${encodeURIComponent(this.selected_name)}/`) === false) {
+                this.service_tab = 'overview';
+            }
+        },
         select: function (view) {
+            this.tab_begin();
             this.panes_close();
             this.selected_name = view.name;
             this.remote_name = null;
@@ -3883,6 +3895,7 @@ const app = {
         remote_dot,
         remote_unanswered_said,
         remote_select: function (view) {
+            this.tab_begin();
             this.panes_close();
             this.remote_name = view.name;
             this.selected_name = null;
@@ -3923,6 +3936,7 @@ const app = {
                 this.remotes_show();
                 return;
             }
+            this.tab_begin();
             this.remote_name = name;
             this.selected_name = null;
         },
@@ -4028,6 +4042,7 @@ const app = {
                 this.services_show();
                 return;
             }
+            this.tab_begin();
             this.selected_name = name;
             this.remote_name = null;
         },

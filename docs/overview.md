@@ -174,6 +174,8 @@ service, its state, its addresses, its policy and its instances, and it does the
 - **Ctrl K** — finds anything by the words it carries, in any order: a service, a board, a
   remote, a database, an address, a folder. An address pasted whole finds what answers it. It
   finds pages too: `firewall laptop` is the Firewall of `laptop`, `new token` the form of one.
+  A machine or a service opens on its **Overview**; found from the page of another, it opens on
+  the tab that was open there, so the two can be compared.
 - **The pencil** — the config file in a code editor, for the edge cases the form leaves
   out.
 
