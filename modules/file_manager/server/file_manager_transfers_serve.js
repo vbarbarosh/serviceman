@@ -1,11 +1,12 @@
-const BODY_LIMIT_BYTES = 64*1024;
+// Names of a folder's thousands of files, all ticked, are asked about at once
+const BODY_LIMIT_BYTES = 1024*1024;
 
 const RE_CANCEL = /^\/([0-9a-f]+)\/cancel$/;
 
 // The copies between disks, under whatever base the host mounts them at: what is under way,
-// a new copy, a copy given up, all of them paused and resumed, and the list cleared of what is
-// over. The host gives the queue (transfer_queue) and says which disk names there are; who may
-// ask is the host's business.
+// what of a copy is there already, a new copy, a copy given up, all of them paused and resumed,
+// and the list cleared of what is over. The host gives the queue (transfer_queue) and says which
+// disk names there are; who may ask is the host's business.
 //
 //     options = {queue, tail, disk_known}
 //     disk_known(name)   whether a disk of that name is one a copy may name
@@ -20,7 +21,8 @@ async function file_manager_transfers_serve(req, res, options)
         return;
     }
     // POST <base> (body)
-    if (((tail === '') || (tail === '/')) && (req.method === 'POST')) {
+    // POST <base>/there (body)
+    if (((tail === '') || (tail === '/') || (tail === '/there')) && (req.method === 'POST')) {
         let body;
         try {
             body = JSON.parse(await body_read(req, BODY_LIMIT_BYTES));
@@ -31,7 +33,12 @@ async function file_manager_transfers_serve(req, res, options)
         }
         const from = ((body === null) || (typeof body.from !== 'object') || (body.from === null)) ? {} : body.from;
         const to = ((body === null) || (typeof body.to !== 'object') || (body.to === null)) ? {} : body.to;
-        if ((options.disk_known(from.disk) === false) || (typeof from.path !== 'string') || (from.path === '')) {
+        const asked = (tail === '/there');
+        if (asked && ((options.disk_known(from.disk) === false) || (typeof from.dir !== 'string') || (from.dir === '') || (is_names(from.names) === false))) {
+            send_json(res, 400, {error: 'what is there already is asked of names of one folder of a disk: from.disk, from.dir, from.names'});
+            return;
+        }
+        if ((asked === false) && ((options.disk_known(from.disk) === false) || (typeof from.path !== 'string') || (from.path === ''))) {
             send_json(res, 400, {error: 'a copy comes from a file or a folder of a disk: from.disk, from.path'});
             return;
         }
@@ -39,7 +46,21 @@ async function file_manager_transfers_serve(req, res, options)
             send_json(res, 400, {error: 'a copy goes into a folder of a disk: to.disk, to.dir'});
             return;
         }
-        send_json(res, 200, item_view(queue.add(from, {disk: to.disk, dir: to.dir.trim()})));
+        const into = {disk: to.disk, dir: to.dir.trim()};
+        if (asked) {
+            try {
+                send_json(res, 200, await queue.there(from, into));
+            }
+            catch (error) {
+                send_json(res, 502, {error: error.message});
+            }
+            return;
+        }
+        if ([undefined, 'over', 'keep'].includes(body.there) === false) {
+            send_json(res, 400, {error: 'what is there already is written over, "over", or left as it is, "keep"'});
+            return;
+        }
+        send_json(res, 200, item_view(queue.add(from, into, (body.there === 'keep'))));
         return;
     }
     // POST <base>/<id>/cancel
@@ -80,7 +101,8 @@ async function file_manager_transfers_serve(req, res, options)
 // of them there are and how many are made. still_ms is how long nothing of a copy under way has
 // moved, and waits_for the disk that is to move next. A folder's size and received are of all its
 // files; files and files_done count them, and left says what was not copied: {links, others,
-// unread, names: [{path, said}]}. A size of null is a copy not weighed yet. way is how its bytes
+// unread, names: [{path, said}]}; kept is how many were there already and stayed as they were, in
+// none of these counts. A size of null is a copy not weighed yet. way is how its bytes
 // go: 'straight' from one disk to the other, or 'serviceman', through this host, and way_why then
 // says why, in words; null before its first byte.
 function item_view(item)
@@ -98,6 +120,7 @@ function item_view(item)
         files: item.files,
         files_done: item.files_done,
         left: item.left,
+        kept: item.kept,
         received: item.received,
         began_at: item.began_at,
         ms: (item.began_ms === null) ? 0 : Math.max(0, end - item.began_ms - item.paused_ms - paused),
@@ -112,6 +135,12 @@ function item_view(item)
         way: item.way,
         way_why: item.way_why,
     };
+}
+
+// Whether a value is names of one folder, at least one: a way through folders is no name
+function is_names(value)
+{
+    return Array.isArray(value) && (value.length > 0) && value.every(v => (typeof v === 'string') && (v !== '') && (v.includes('/') === false));
 }
 
 // A small request body; a body above the limit is refused, not buffered

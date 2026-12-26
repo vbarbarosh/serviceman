@@ -86,7 +86,8 @@ the disk's words. Of several names moved, the ones taken there stay, ticked, and
 place of another, delete that one first.
 
 An upload and a copy between disks are another matter: a file of the same name is written
-over, and the answer says `replaced: true`.
+over, and the answer says `replaced: true`. The page asks before it does either
+([What is there already](#what-is-there-already)).
 
 ### Many files as one tar
 
@@ -210,7 +211,9 @@ counts, the list and each request.
 
         part_stat(dir, name, id)                  -> {received}
         part_write(dir, name, id, offset, source) -> {received}   source is a readable stream
-        part_finish(dir, name, id, size, mode)    -> {path, bytes, replaced}   a new file takes mode's run bits
+        part_finish(dir, name, id, size, mode, mtime_ms) -> {path, bytes, replaced}
+                                                  a new file takes mode's run bits, and every one
+                                                  the date mtime_ms, when one is said
         part_remove(dir, name, id)                -> {}
         write_tar(dir, source)                    -> {files, bytes}   what it wrote, null when it does not count
 
@@ -290,8 +293,9 @@ after a drop:
   for the disk's answer and thousands one after the other are minutes to a far machine.
 
 It lands as `<dir>/<its name>`. A folder there already is added to, and a file of the same name
-is written over, as a file copied alone is. A new file takes the run bits it had, so a script
-stays runnable. A file of two names (a hard link) lands under both, each a file of its own. A file
+is written over, as a file copied alone is; a copy made with `there: 'keep'` leaves it as it is
+instead, and brings the rest. Every file keeps the date it had, and a new one the run bits, so a
+script stays runnable. A file of two names (a hard link) lands under both, each a file of its own. A file
 that cannot be read or whose name is not UTF-8, a socket or a device is left out, and the copy
 says how many and which. A disk without `can('folder_copy')` (an older agent) gets every file
 in parts and the empty folders made each by itself, a hundred at once; when it is the one copied
@@ -387,8 +391,9 @@ error ends the write, and it may do so after its last byte, while the disk has n
 
 | Door | What it does |
 |---|---|
-| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}`: `size` null until it is weighed; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next; `way` how its bytes go, `straight`, `serviceman` or null before the first, and `way_why` why not straight |
-| `POST <base>` `{from: {disk, path}, to: {disk, dir}}` | a new copy; it waits for the ones before it |
+| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, kept, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}`: `size` null until it is weighed; `kept` how many files were there already and stayed, counted in none of the other figures; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next; `way` how its bytes go, `straight`, `serviceman` or null before the first, and `way_why` why not straight |
+| `POST <base>/there` `{from: {disk, dir, names}, to: {disk, dir}}` | before a copy: which files of these names of a folder are there already, `{files, there, newer, same, taken, names}` ([What is there already](#what-is-there-already)); nothing is copied |
+| `POST <base>` `{from: {disk, path}, to: {disk, dir}, there}` | a new copy; it waits for the ones before it. `there` is `over`, a file that is there is written over, as with none said, or `keep`, it stays as it is |
 | `POST <base>/<id>/cancel` | the copy stops and its part goes |
 | `POST <base>/clear` | what is over is taken off the list |
 | `POST <base>/pause` | the copy under way stops where it stands, and no other starts: `{paused}` |
@@ -397,6 +402,37 @@ error ends the write, and it may do so after its last byte, while the disk has n
 `phase` is `waiting`, `copying`, `retrying` (with `said` and `wait_s`), `paused`, `ok`,
 `cancelled` or `error`. A copy given up while nothing else is to come ends the pause, so the
 next one asked for starts.
+
+### What is there already
+
+A copy writes over the files of its names that are there, and one of them may be the newer: a
+report mended on the machine it goes to. So the page asks `<base>/there` first, and only then
+for the copy. The answer is made of the two folders as they are at that moment, and of every
+folder both have, walked on both disks:
+
+- `files`: how many files would go; null when one of the names is a folder that is not there,
+  which is not walked to be counted
+- `there`: how many of them find their place taken; `newer` of these were written later there
+  than here, and `same` have one size and one date, to two seconds
+- `taken`: which of the names asked about are taken themselves, by a file, or by a folder where
+  a file would go: with these left out, no copy is made that has nothing to bring
+- `names`: the first fifty, the newer ones there first and the same ones last, `[{path, kind,
+  size, mtime_ms, from: {size, mtime_ms}, standing}]`, each as it is there and `from` as it is
+  here, null for a folder; `standing` is `newer`, `same` or `other`
+
+The bar then asks: `Copy trip to vps2 — 3 of the 12 files are there already, 1 of them newer than
+the copy`, with **Copy the other 9**, **Write over the 3 too** and **Don't copy**, and under it
+the files, each with its size and its date there and of the copy. With all of them there, only the
+last two are left to choose from; a folder where a file would go, or a file where a folder would,
+is said, and is not offered to be written over. The question stands in the bar until it is
+answered, through other folders too, and nothing goes meanwhile. An upload is asked about in the
+same way: what the folder holds is its list, and the tree of each folder that the drop has as well.
+A folder whose tree cannot be read (a container's disk, more names than one answer holds) is said
+to be there, and that its files could not be looked at. So a drop that broke off halfway is
+finished by dropping it again: what is in already is the same, and **Copy the other** brings the
+rest.
+
+A script that asks for a copy is asked nothing: it calls `<base>/there` by itself, or says `keep`.
 
 ### Over a restart of the server
 
@@ -504,6 +540,8 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
   the browser cannot read is a failed row in Uploads, the rest still goes.
 - A big drop is counted first (Counting… 1,284 files · 812 MB so far, with Cancel); nothing goes
   before it is. A drop counted within 0.3 s shows no Counting card.
+- What is there already is asked about before anything goes, for a drop, a file picked and
+  **Copy to…** alike ([What is there already](#what-is-there-already)).
 - Before more than one file goes, `<base>/room` says whether the disk has the bytes and the
   inodes for them (a file and a folder are one each). When not, Uploads asks: **Copy what fits**,
   as far as they reach in the order they go, or **Don't copy**. A disk that cannot say lets

@@ -882,7 +882,8 @@ the disk&#39;s words. Of several names moved, the ones taken there stay, ticked,
 <code>2 of 3 moved, 1 stays here — remote laptop: b.txt is there already</code>. To put one file in the
 place of another, delete that one first.</p>
 <p>An upload and a copy between disks are another matter: a file of the same name is written
-over, and the answer says <code>replaced: true</code>.</p>
+over, and the answer says <code>replaced: true</code>. The page asks before it does either
+(<a href="#what-is-there-already">What is there already</a>).</p>
 <h3 id="many-files-as-one-tar"><a class="anchor" href="#many-files-as-one-tar" aria-hidden="true" tabindex="-1">#</a>Many files as one tar</h3>
 <p><code>POST &lt;base&gt;/upload/tar?dir=&lt;dir&gt;</code> takes a whole drop as one stream, the way
 <code>tar | pv | socat</code> sends it: the page only watches the bytes go, and no file waits for the one
@@ -995,7 +996,9 @@ list; list again after <code>resync</code>, and after the stream ends and is ope
 
     part_stat(dir, name, id)                  -&gt; {received}
     part_write(dir, name, id, offset, source) -&gt; {received}   source is a readable stream
-    part_finish(dir, name, id, size, mode)    -&gt; {path, bytes, replaced}   a new file takes mode&#39;s run bits
+    part_finish(dir, name, id, size, mode, mtime_ms) -&gt; {path, bytes, replaced}
+                                              a new file takes mode&#39;s run bits, and every one
+                                              the date mtime_ms, when one is said
     part_remove(dir, name, id)                -&gt; {}
     write_tar(dir, source)                    -&gt; {files, bytes}   what it wrote, null when it does not count
 
@@ -1064,8 +1067,9 @@ one of them: a hundred are asked for at once, after the folders they stand in, s
 for the disk&#39;s answer and thousands one after the other are minutes to a far machine.</li>
 </ul>
 <p>It lands as <code>&lt;dir&gt;/&lt;its name&gt;</code>. A folder there already is added to, and a file of the same name
-is written over, as a file copied alone is. A new file takes the run bits it had, so a script
-stays runnable. A file of two names (a hard link) lands under both, each a file of its own. A file
+is written over, as a file copied alone is; a copy made with <code>there: &#39;keep&#39;</code> leaves it as it is
+instead, and brings the rest. Every file keeps the date it had, and a new one the run bits, so a
+script stays runnable. A file of two names (a hard link) lands under both, each a file of its own. A file
 that cannot be read or whose name is not UTF-8, a socket or a device is left out, and the copy
 says how many and which. A disk without <code>can(&#39;folder_copy&#39;)</code> (an older agent) gets every file
 in parts and the empty folders made each by itself, a hundred at once; when it is the one copied
@@ -1157,11 +1161,15 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 </thead>
 <tbody><tr>
 <td><code>GET &lt;base&gt;</code></td>
-<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}</code>: <code>size</code> null until it is weighed; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next; <code>way</code> how its bytes go, <code>straight</code>, <code>serviceman</code> or null before the first, and <code>way_why</code> why not straight</td>
+<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, kept, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}</code>: <code>size</code> null until it is weighed; <code>kept</code> how many files were there already and stayed, counted in none of the other figures; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next; <code>way</code> how its bytes go, <code>straight</code>, <code>serviceman</code> or null before the first, and <code>way_why</code> why not straight</td>
 </tr>
 <tr>
-<td><code>POST &lt;base&gt;</code> <code>{from: {disk, path}, to: {disk, dir}}</code></td>
-<td>a new copy; it waits for the ones before it</td>
+<td><code>POST &lt;base&gt;/there</code> <code>{from: {disk, dir, names}, to: {disk, dir}}</code></td>
+<td>before a copy: which files of these names of a folder are there already, <code>{files, there, newer, same, taken, names}</code> (<a href="#what-is-there-already">What is there already</a>); nothing is copied</td>
+</tr>
+<tr>
+<td><code>POST &lt;base&gt;</code> <code>{from: {disk, path}, to: {disk, dir}, there}</code></td>
+<td>a new copy; it waits for the ones before it. <code>there</code> is <code>over</code>, a file that is there is written over, as with none said, or <code>keep</code>, it stays as it is</td>
 </tr>
 <tr>
 <td><code>POST &lt;base&gt;/&lt;id&gt;/cancel</code></td>
@@ -1184,6 +1192,32 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 <p><code>phase</code> is <code>waiting</code>, <code>copying</code>, <code>retrying</code> (with <code>said</code> and <code>wait_s</code>), <code>paused</code>, <code>ok</code>,
 <code>cancelled</code> or <code>error</code>. A copy given up while nothing else is to come ends the pause, so the
 next one asked for starts.</p>
+<h3 id="what-is-there-already"><a class="anchor" href="#what-is-there-already" aria-hidden="true" tabindex="-1">#</a>What is there already</h3>
+<p>A copy writes over the files of its names that are there, and one of them may be the newer: a
+report mended on the machine it goes to. So the page asks <code>&lt;base&gt;/there</code> first, and only then
+for the copy. The answer is made of the two folders as they are at that moment, and of every
+folder both have, walked on both disks:</p>
+<ul>
+<li><code>files</code>: how many files would go; null when one of the names is a folder that is not there,
+which is not walked to be counted</li>
+<li><code>there</code>: how many of them find their place taken; <code>newer</code> of these were written later there
+than here, and <code>same</code> have one size and one date, to two seconds</li>
+<li><code>taken</code>: which of the names asked about are taken themselves, by a file, or by a folder where
+a file would go: with these left out, no copy is made that has nothing to bring</li>
+<li><code>names</code>: the first fifty, the newer ones there first and the same ones last, <code>[{path, kind, size, mtime_ms, from: {size, mtime_ms}, standing}]</code>, each as it is there and <code>from</code> as it is
+here, null for a folder; <code>standing</code> is <code>newer</code>, <code>same</code> or <code>other</code></li>
+</ul>
+<p>The bar then asks: <code>Copy trip to vps2 — 3 of the 12 files are there already, 1 of them newer than the copy</code>, with <strong>Copy the other 9</strong>, <strong>Write over the 3 too</strong> and <strong>Don&#39;t copy</strong>, and under it
+the files, each with its size and its date there and of the copy. With all of them there, only the
+last two are left to choose from; a folder where a file would go, or a file where a folder would,
+is said, and is not offered to be written over. The question stands in the bar until it is
+answered, through other folders too, and nothing goes meanwhile. An upload is asked about in the
+same way: what the folder holds is its list, and the tree of each folder that the drop has as well.
+A folder whose tree cannot be read (a container&#39;s disk, more names than one answer holds) is said
+to be there, and that its files could not be looked at. So a drop that broke off halfway is
+finished by dropping it again: what is in already is the same, and <strong>Copy the other</strong> brings the
+rest.</p>
+<p>A script that asks for a copy is asked nothing: it calls <code>&lt;base&gt;/there</code> by itself, or says <code>keep</code>.</p>
 <h3 id="over-a-restart-of-the-server"><a class="anchor" href="#over-a-restart-of-the-server" aria-hidden="true" tabindex="-1">#</a>Over a restart of the server</h3>
 <p>With a <code>store</code> the list outlives the server. It is read as the queue is made, so a host makes it
 when it starts: every copy is there again in its place, what is over too, until the list is
@@ -1321,6 +1355,8 @@ folder that is there. A drop made while another goes waits in line, its folders 
 the browser cannot read is a failed row in Uploads, the rest still goes.</li>
 <li>A big drop is counted first (Counting… 1,284 files · 812 MB so far, with Cancel); nothing goes
 before it is. A drop counted within 0.3 s shows no Counting card.</li>
+<li>What is there already is asked about before anything goes, for a drop, a file picked and
+<strong>Copy to…</strong> alike (<a href="#what-is-there-already">What is there already</a>).</li>
 <li>Before more than one file goes, <code>&lt;base&gt;/room</code> says whether the disk has the bytes and the
 inodes for them (a file and a folder are one each). When not, Uploads asks: <strong>Copy what fits</strong>,
 as far as they reach in the order they go, or <strong>Don&#39;t copy</strong>. A disk that cannot say lets

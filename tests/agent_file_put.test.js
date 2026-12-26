@@ -47,6 +47,31 @@ test('an upload writes through no link planted at its part name: whole, and in p
     }
 });
 
+// A copy of a big file comes in parts, one of a small file in a tar: both keep the date the file
+// had, so a second copy can tell the same file from a newer one
+test('a file in parts has the date said with its finish, a new one and one written over; with none said, that of its last part', async function () {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-put-'));
+    const monday = Date.parse('2026-10-12T09:00:00.500Z');
+    async function put(name, id, mtime_ms) {
+        await written(agent_file_part_put({dir, name, id, offset: 0, root: dir}), 'film');
+        await agent_file_part_finish({dir, name, id, size: 4, mode: 0o644, mtime_ms, root: dir});
+        return fs.statSync(path.join(dir, name)).mtimeMs;
+    }
+    try {
+        assert.strictEqual(await put('film.bin', 'abcdefgh', monday), monday);
+        assert.strictEqual(await put('film.bin', 'abcdefgi', monday + 60000), monday + 60000);
+        fs.symlinkSync(path.join(dir, 'film.bin'), path.join(dir, 'link.bin'));
+        assert.strictEqual(await put('link.bin', 'abcdefgj', monday), monday);
+        assert.strictEqual(fs.lstatSync(path.join(dir, 'link.bin')).isSymbolicLink(), true);
+        for (const said of [undefined, null]) {
+            assert.ok(Math.abs(await put('film.bin', 'abcdefgk', said) - Date.now()) < 60000);
+        }
+    }
+    finally {
+        fs.rmSync(dir, {recursive: true, force: true});
+    }
+});
+
 // What an upload drops is the part this agent made. A folder put under that name while the
 // file comes is not its to remove: it stays, and the drop throws nothing at the tunnel
 test('an upload dropped after a folder took its part\'s name throws nothing, and the folder stays', async function () {

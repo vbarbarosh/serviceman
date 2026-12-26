@@ -18,6 +18,9 @@ const RETRY_MAX_S = 30;
 // path that leads out of the folder.
 const RE_LASTING = /ENOENT|EACCES|EPERM|EISDIR|ENOTDIR|ENOSPC|a name of its own|not copied yet|into itself|cannot list a whole tree|is there already|no path under it|got shorter while it was copied/;
 
+// What a disk says of a path nothing stands at
+const RE_NOT_THERE = /ENOENT|ENOTDIR/;
+
 // What a disk kept within a folder says of a path that is not inside it (disk_kept): EACCES,
 // the path as JSON, `is outside`. A file that may not be written says EACCES in other words.
 const RE_OUTSIDE = /EACCES: ("(?:[^"\\]|\\.)*") is outside\b/;
@@ -35,6 +38,14 @@ const BATCH_NAMES = 1000;
 const MADE_AT_ONCE = 100;
 // The names left out of a folder's copy that are kept by name; past these, only counted
 const LEFT_KEPT = 20;
+
+// How many of the files a copy would write over are named before it is asked for; all are counted
+const THERE_NAMED = 50;
+
+// How far two dates of one file may be apart and still be the same: a tar carries whole seconds,
+// and some disks keep every other one
+const SAME_DATE_MS = 2000;
+
 // How much of a path a walk's refusal says: the reason is kept with the copy, logged, and sent
 // to every page that lists the copies, and a walk may name a path of any length
 const PATH_SAID_CHARS = 200;
@@ -81,11 +92,11 @@ const RECORD = {
     samples: [{x: 'number', y: 'number'}],
     now: shape_or_null({label: 'text', size: 'number?', done: 'number'}),
     wait_s: 'number',
-    piece: shape_or_null({from_path: 'text', dir: 'text', name: 'text', path: 'text', id: 'text', size: 'number', mode: 'number?', received: 'number', finish_sent_at: 'number?'}),
+    piece: shape_or_null({from_path: 'text', dir: 'text', name: 'text', path: 'text', id: 'text', size: 'number', mode: 'number?', mtime_ms: 'number?', received: 'number', finish_sent_at: 'number?'}),
     walk: shape_or_null({at: 'number', steps: 'number', bytes_done: 'number', done: 'number?', left: 'flag?', stalled: 'flag?'}),
 };
 const STEP = {
-    file: {path: 'text', size: 'number', mode: 'number?'},
+    file: {path: 'text', size: 'number', mode: 'number?', mtime_ms: 'number?'},
     names: ['text'],
     links: [{path: 'text', target: 'text'}],
 };
@@ -131,8 +142,10 @@ const STEP = {
 // name, id, offset, heard) and tar_fetch(source, dir, heard), which bring a step from there by
 // itself: {answer, destroy}, as straight_step says.
 //
-// The queue is {items, paused, add(from, to), cancel(id), clear(), pause(), resume()}, where
-// from is {disk, path} and to is {disk, dir}.
+// The queue is {items, paused, there(from, to), add(from, to, keep), cancel(id), clear(), pause(),
+// resume()}, where from is {disk, path} and to is {disk, dir}. A copy writes over the files that
+// are there already; with keep they stay as they are, and it brings the rest. there tells, before
+// any copy is asked for, which files of some names of a folder these are (there_read).
 function transfer_queue(options)
 {
     const log = (options.log === undefined) ? function () {} : options.log;
@@ -151,8 +164,11 @@ function transfer_queue(options)
         weighed: Promise.resolve(),
         store: options.store,
     };
-    out.add = function (from, to) {
-        const item = item_make(from, to);
+    out.there = function (from, to) {
+        return there_read(from, to, ctx);
+    };
+    out.add = function (from, to, keep = false) {
+        const item = Object.assign(item_make(from, to), {keep});
         item.place = 1 + Math.max(0, ...out.items.map(v => v.place));
         out.items.push(item);
         item_keep(item, ctx);
@@ -362,7 +378,7 @@ function item_from_record(record)
 function item_unweigh(item)
 {
     const fresh = item_make(item.from, item.to);
-    for (const key of ['kind', 'size', 'received', 'files', 'files_done', 'left', 'piece', 'walk']) {
+    for (const key of ['kind', 'size', 'received', 'files', 'files_done', 'left', 'kept', 'piece', 'walk']) {
         item[key] = fresh[key];
     }
     delete item.stood;
@@ -412,7 +428,7 @@ function step_from_line(item, line)
         if (shape_fits(STEP.file, file) === false) {
             throw new Error('a step names what is no file');
         }
-        return {path: name_checked(file.path), size: file.size, mode: file.mode};
+        return {path: name_checked(file.path), size: file.size, mode: file.mode, mtime_ms: file.mtime_ms};
     }
 
     if (line.kind === 'root') {
@@ -488,6 +504,9 @@ function item_make(from, to)
         files: null,
         files_done: 0,
         left: {links: 0, others: 0, unread: 0, names: []},
+        // Whether a file that is there already stays as it is, and how many did
+        keep: false,
+        kept: 0,
         began_at: null,
         // When something of it last moved, a byte, a link, a folder, or its try began; and which
         // of the two disks is to move next
@@ -585,6 +604,9 @@ async function transfer_run(item, ctx)
             const to = disk_or_throw(disk_of, item.to.disk);
             if (item.kind === 'dir') {
                 await folder_copy(item, from, to, disk_kept(disk_of, item, folder_of(item)), ctx, progressed);
+            }
+            else if (item.kept === 1) {
+                item.path = item.piece.path;
             }
             else {
                 const landed = await piece_copy(item, item.piece, from, to, ctx, function () {
@@ -736,7 +758,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
     }
     piece.finish_sent_at = Date.now();
     item_keep(item, ctx);
-    return await to.part_finish(piece.dir, piece.name, piece.id, piece.size, piece.mode);
+    return await to.part_finish(piece.dir, piece.name, piece.id, piece.size, piece.mode, piece.mtime_ms);
 }
 
 // What a copy carries, before it goes: a file's size, a folder's walk on the disk it comes
@@ -761,9 +783,10 @@ async function weigh_run(item, ctx)
     const to = disk_or_throw(ctx.disk_of, item.to.disk);
     const stat = await from.stat(item.from.path);
     if (stat.kind !== 'dir') {
-        item.piece = {from_path: item.from.path, dir: item.to.dir, name: item.name, path: path.posix.join(item.to.dir, item.name), id: item.id, size: stat.size, mode: stat.mode, received: 0, finish_sent_at: null};
+        item.kept = (item.keep && (await stat_there(item, to) !== null)) ? 1 : 0;
+        item.piece = {from_path: item.from.path, dir: item.to.dir, name: item.name, path: path.posix.join(item.to.dir, item.name), id: item.id, size: stat.size, mode: stat.mode, mtime_ms: date_of(stat), received: 0, finish_sent_at: null};
         item.kind = stat.kind;
-        item.size = stat.size;
+        item.size = (item.kept === 1) ? 0 : stat.size;
         item_keep(item, ctx);
         return;
     }
@@ -772,6 +795,12 @@ async function weigh_run(item, ctx)
     disk_kept(ctx.disk_of, item, folder_of(item));
     item.kind = 'dir';
     const walk = await walk_read(item, from, item.from.path, ctx);
+    if (item.keep) {
+        const names = await names_there(item, to, ctx);
+        item.kept = walk.files.filter(v => names.has(v.path)).length;
+        walk.files = walk.files.filter(v => (names.has(v.path) === false));
+        walk.links = walk.links.filter(v => (names.has(v.path) === false));
+    }
     item.walk = {steps: steps_of(item, walk, from, to, ctx), at: 0, bytes_done: 0};
     item.files = walk.files.length;
     item.left.others = walk.others.length;
@@ -783,6 +812,140 @@ async function weigh_run(item, ctx)
     }
     item.size = walk.files.reduce((sum, v) => sum + v.size, 0);
     await walk_keep(item, ctx);
+}
+
+// What of a copy is there already, read before it is asked for. from is {disk, dir, names}, names
+// of one folder, each to be a copy of its own, and to is {disk, dir}. {files, there, newer, same,
+// taken, names}: files is how many files would go, null when a folder is among them that has
+// nothing of its name there, which is not walked to be counted; there how many of them find their
+// place taken, newer of these written later there than here, and same of one size and one date.
+// taken are the names asked about whose own place is, by a file, or by a folder for a file: with
+// these left out, nothing is copied for them. names are the first THERE_NAMED of the files, the
+// newer ones there first and the same ones last, each {path, kind, size, mtime_ms, from,
+// standing} as it is there: size and date null for what is no file; from its {size, mtime_ms}
+// here, null for a folder whose name is a file's there, one of the files as it is counted; and
+// standing, newer, same or other (there_standing).
+async function there_read(from, to, ctx)
+{
+    const from_disk = disk_or_throw(ctx.disk_of, from.disk);
+    const to_disk = disk_or_throw(ctx.disk_of, to.disk);
+    const [here, there] = await Promise.all([from_disk.list(from.dir), items_there(to_disk, to.dir)]);
+    const asked = new Set(from.names);
+    const found = {newer: [], other: [], same: []};
+    const names_taken = [];
+    let files = 0;
+    for (const item of here.items.filter(v => asked.has(v.name))) {
+        const taken = there.get(item.name);
+        if ((item.kind === 'dir') && (taken === undefined)) {
+            files = null;
+            continue;
+        }
+        if ((item.kind === 'dir') && (taken.kind === 'dir')) {
+            const copy = item_make({disk: from.disk, path: path.posix.join(from.dir, item.name)}, to);
+            const [walk, names] = await Promise.all([walk_read(copy, from_disk, copy.from.path, ctx), names_there(copy, to_disk, ctx)]);
+            files = (files === null) ? null : files + walk.files.length;
+            for (const file of walk.files.filter(v => names.has(v.path))) {
+                there_add(found, `${item.name}/${file.path}`, names.get(file.path), file);
+            }
+            continue;
+        }
+        files = (files === null) ? null : files + 1;
+        if (taken !== undefined) {
+            names_taken.push(item.name);
+            there_add(found, item.name, taken, item);
+        }
+    }
+    const all = found.newer.concat(found.other, found.same);
+    return {files, there: all.length, newer: found.newer.length, same: found.same.length, taken: names_taken, names: all.slice(0, THERE_NAMED)};
+}
+
+// One name whose place is taken: how it is there and how it is here, among those it stands with
+function there_add(found, name, taken, item)
+{
+    const file = (taken.kind === 'file');
+    const said = {
+        path: name,
+        kind: taken.kind,
+        size: file ? taken.size : null,
+        mtime_ms: file ? date_of(taken) : null,
+        from: (item.kind === 'dir') ? null : {size: item.size, mtime_ms: date_of(item)},
+    };
+    said.standing = there_standing(said);
+    found[said.standing].push(said);
+}
+
+// How a file that is there stands to the one that would be written over it: 'newer' than it,
+// the 'same' by size and date, or 'other': an older file, what is no file, or one with no date
+function there_standing(said)
+{
+    if ((said.mtime_ms === null) || (said.from === null) || (said.from.mtime_ms === null)) {
+        return 'other';
+    }
+    const later_ms = said.mtime_ms - said.from.mtime_ms;
+    if ((said.size === said.from.size) && (Math.abs(later_ms) < SAME_DATE_MS)) {
+        return 'same';
+    }
+    return (later_ms >= SAME_DATE_MS) ? 'newer' : 'other';
+}
+
+// The names of a folder copied into, as its disk lists them, {name, kind, size, mtime_ms} by
+// name; none while the folder is not made yet
+async function items_there(disk, dir)
+{
+    try {
+        const listed = await disk.list(dir);
+        return new Map(listed.items.map(v => [v.name, v]));
+    }
+    catch (error) {
+        if (RE_NOT_THERE.test(error.message)) {
+            return new Map();
+        }
+        throw error;
+    }
+}
+
+// What stands on the disk copied to where the copy puts its file or its folder; null for nothing
+async function stat_there(item, disk)
+{
+    try {
+        return await disk.stat(folder_of(item));
+    }
+    catch (error) {
+        if (RE_NOT_THERE.test(error.message)) {
+            return null;
+        }
+        throw error;
+    }
+}
+
+// Every name under the folder the copy makes, as that disk has it now: {kind, size, mtime_ms} by
+// its path; none where no such folder is there
+async function names_there(item, disk, ctx)
+{
+    const out = new Map();
+    const stat = await stat_there(item, disk);
+    if ((stat === null) || (stat.kind !== 'dir')) {
+        return out;
+    }
+
+    // Walked as a copy from there would be, so a walk that is refused names that disk
+    const walk = await walk_read(item_make({disk: item.to.disk, path: item.name}, item.to), disk, folder_of(item), ctx);
+    for (const [kind, names] of [['dir', walk.dirs], ['other', walk.others], ['link', walk.links.map(v => v.path)]]) {
+        for (const name of names) {
+            out.set(name, {kind, size: null, mtime_ms: null});
+        }
+    }
+    for (const file of walk.files) {
+        out.set(file.path, {kind: 'file', size: file.size, mtime_ms: file.mtime_ms});
+    }
+    return out;
+}
+
+// When a file was written, as its disk says it, and null where the disk does not; before 1970 is
+// the start of 1970, as in a tar
+function date_of(file)
+{
+    return Number.isFinite(file.mtime_ms) ? Math.max(0, file.mtime_ms) : null;
 }
 
 // A folder, step after step, from the step it reached: the folder itself, the tars of small
@@ -959,6 +1122,7 @@ async function file_step(item, step, from, kept, ctx, progressed)
             id: `${item.id}f${walk.at}`,
             size: file.size,
             mode: file.mode,
+            mtime_ms: file.mtime_ms,
             received: 0,
             finish_sent_at: null,
         };
@@ -1357,7 +1521,7 @@ function walk_read(item, disk, dir, ctx)
                     return;
                 }
                 if (line.type === 'file') {
-                    walk.files.push({path: line.path, size: line.size, mode: line.mode});
+                    walk.files.push({path: line.path, size: line.size, mode: line.mode, mtime_ms: date_of(line)});
                 }
                 else if (line.type === 'dir') {
                     walk.dirs.push(line.path);
@@ -1620,7 +1784,8 @@ function path_named(text)
 }
 
 // A finish whose answer was lost leaves no part behind and the file in place: nothing is in,
-// yet the file is there, as big as it should be, and no older than the finish
+// yet the file is there, as big as it should be, and of the date it had where it came from, or,
+// by an agent that gives it none, no older than the finish
 async function finished_already(piece, to)
 {
     if ((piece.received !== 0) || (piece.finish_sent_at === null)) {
@@ -1633,7 +1798,8 @@ async function finished_already(piece, to)
     catch {
         return false;
     }
-    if ((stat.size !== piece.size) || (stat.mtime_ms < piece.finish_sent_at - FINISH_SLACK_MS)) {
+    const dated = Number.isFinite(piece.mtime_ms) && (Math.abs(stat.mtime_ms - piece.mtime_ms) < SAME_DATE_MS);
+    if ((stat.size !== piece.size) || ((dated === false) && (stat.mtime_ms < piece.finish_sent_at - FINISH_SLACK_MS))) {
         return false;
     }
     piece.received = piece.size;

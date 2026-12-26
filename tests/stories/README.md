@@ -88,3 +88,7 @@ of its own, and a change to how serviceman works is weighed against them.
   Files: the two servers' agents carry the bytes between them, straight, both folders arrive
   whole, and serviceman, on her laptop, reads next to nothing of them →
   `folders_copied_between_two_servers_go_straight_from_one_to_the_other.md`, `folders_copied_between_two_servers_go_straight_from_one_to_the_other.test.js`
+- Oren copies the folder of his trip to his server once more: the page says 2 of its 12 files are
+  there already and that the plan, mended there since, is newer; **Copy the other 10** brings the
+  new photos and leaves the plan as he mended it →
+  `folder_copied_again_leaves_what_was_mended_there.md`, `folder_copied_again_leaves_what_was_mended_there.test.js`

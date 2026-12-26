@@ -115,9 +115,9 @@ test('every category\'s table is the kit\'s table card', async function () {
 });
 
 // A machine's tabs and every module's list are drawn as the other pages are: each list a table
-// card with a band of headers (items_view, or a module's own table marked dt-banded), a
-// machine's Databases the kit's framed card, a terminal a card with its tabs as its head; a tab
-// that drew a bare list would fall out of the kit, as Docker's did
+// card with a band of headers (items_view, or a module's own table marked dt-banded, or framed,
+// which has that band by itself), a machine's Databases the kit's framed card, a terminal a card
+// with its tabs as its head; a tab that drew a bare list would fall out of the kit, as Docker's did
 test('every module\'s list and a machine\'s tabs are the kit\'s cards', function () {
     const MODULES = path.join(__dirname, '..', 'modules');
     const items_view = fs.readFileSync(path.join(PUBLIC, 'items_view.js'), 'utf8');
@@ -135,7 +135,7 @@ test('every module\'s list and a machine\'s tabs are the kit\'s cards', function
         }
     }
     for (const item of tables) {
-        assert.match(item.line, /class="[^"]*\bdt-banded\b/, `${item.file} draws its table with the band of headers`);
+        assert.match(item.line, /class="[^"]*\bdt-banded\b| framed /, `${item.file} draws its table with the band of headers`);
     }
     for (const name of ['databases_pane', 'remote_databases']) {
         const drawn = fs.readFileSync(path.join(PUBLIC, `${name}.js`), 'utf8').split('\n').filter(v => v.trim().startsWith('<databases-table '));

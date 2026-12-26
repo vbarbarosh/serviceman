@@ -5,7 +5,8 @@ const fs = require('fs');
 // The last part is in: the parts become the file, under its own name. Only a whole file does —
 // one byte short, and the name is left as it was. A file that is there is written over as
 // itself: through a link to the file the link points at, and with the permissions it had; a
-// new one takes the run bits of params.mode, the mode it had where it came from.
+// new one takes the run bits of params.mode, the mode it had where it came from. Either has
+// the date of params.mtime_ms when one is said, as a file that comes in a tar has.
 async function agent_file_part_finish(params)
 {
     const where = agent_part_path(params);
@@ -30,6 +31,9 @@ async function agent_file_part_finish(params)
     else {
         agent_exec_bits(where.part, params.mode);
     }
+    if (Number.isFinite(params.mtime_ms)) {
+        fs.utimesSync(where.part, params.mtime_ms/1000, params.mtime_ms/1000);
+    }
     try {
         fs.renameSync(where.part, written);
     }
@@ -39,6 +43,9 @@ async function agent_file_part_finish(params)
             throw error;
         }
         fs.copyFileSync(where.part, written);
+        if (Number.isFinite(params.mtime_ms)) {
+            fs.utimesSync(written, params.mtime_ms/1000, params.mtime_ms/1000);
+        }
         fs.rmSync(where.part);
     }
     return {path: where.full, bytes: size, replaced};

@@ -150,6 +150,20 @@ test('a copy whose server stopped as its last part was in is over after the rest
     assert.strictEqual(second.items[0].path, '/b/film.bin');
 });
 
+// The file has the date it had where it came from, years before the finish that was sent
+test('it is over as well when the disk gives a file the date it came with', async function (t) {
+    const rig = rig_make(t, {'/a/film.bin': 'abcdefghij'});
+    rig.dates['/a/film.bin'] = Date.parse('2019-03-02T10:00:00Z');
+    rig.stand_at('finish', 1);
+    const first = queue_make(rig);
+    first.add({disk: 'nas', path: '/a/film.bin'}, {disk: 'laptop', dir: '/b'});
+    await until(() => rig.standing === 1);
+    const second = rig.restarted();
+    await until(() => second.items[0].phase === 'ok');
+    assert.deepStrictEqual(rig.reads, ['/a/film.bin 0']);
+    assert.strictEqual(rig.dates['/b/film.bin'], rig.dates['/a/film.bin']);
+});
+
 test('what is over stays on the list over a restart, with what it left out, until it is cleared', async function (t) {
     const rig = rig_make(t, {'/a/one.txt': 'one'});
     const first = queue_make(rig);
@@ -301,6 +315,8 @@ function rig_make(t, files, links)
     return {
         dir: path.join(base, 'transfers'),
         files,
+        // When a file was written, by its path, where a test says it
+        dates: {},
         links: (links === undefined) ? [] : links,
         laptop: {},
         parts: {},
@@ -356,7 +372,7 @@ function nas_make(rig)
         can: () => true,
         stat: async function (asked) {
             if (rig.files[asked] !== undefined) {
-                return {kind: 'file', size: rig.files[asked].length, mode: 0o644};
+                return {kind: 'file', size: rig.files[asked].length, mtime_ms: rig.dates[asked], mode: 0o644};
             }
             if (Object.keys(rig.files).some(v => v.startsWith(`${asked}/`))) {
                 return {kind: 'dir', size: 0};
@@ -390,7 +406,7 @@ function laptop_make(rig, root)
             if (text === undefined) {
                 throw new Error('ENOENT: no such file');
             }
-            return {kind: 'file', size: text.length, mtime_ms: Date.now()};
+            return {kind: 'file', size: text.length, mtime_ms: (rig.dates[full(asked)] === undefined) ? Date.now() : rig.dates[full(asked)]};
         },
         mkdir: async function (asked) {
             if (path.posix.normalize(asked) !== '.') {
@@ -412,9 +428,12 @@ function laptop_make(rig, root)
             rig.parts[id] = ((rig.parts[id] === undefined) ? '' : rig.parts[id]).slice(0, offset) + text;
             return {received: rig.parts[id].length};
         },
-        part_finish: async function (dir, name, id) {
+        part_finish: async function (dir, name, id, size, mode, mtime_ms) {
             const landed = full(path.posix.join(dir, name));
             rig.laptop[landed] = rig.parts[id];
+            if (mtime_ms !== null) {
+                rig.dates[landed] = mtime_ms;
+            }
             delete rig.parts[id];
             rig.made.push(`part ${name}`);
             await rig.stood('finish', 1);

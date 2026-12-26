@@ -1236,6 +1236,9 @@ agent of the machine copied from open that file or folder, under a secret made f
 and asks the agent of the other to fetch it there, part by part, over the tailnet on port
 `7303`. It hears how far each part is, and carries none of it.
 
+- **What is there already is asked about first:** which files they are, the size and the date of
+  each on both machines, and which are newer there. The rest is copied, or they are written over
+  too, or nothing goes.
 - **What is open is that file or folder,** to that secret, while the copy goes: a path outside
   it, through a link or `..` too, is refused, and each refusal is a line in the machine's log.
   It is shut when the copy is over, cancelled, paused or failed, and when that machine's link to

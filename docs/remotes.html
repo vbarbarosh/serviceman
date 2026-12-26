@@ -1999,6 +1999,9 @@ agent of the machine copied from open that file or folder, under a secret made f
 and asks the agent of the other to fetch it there, part by part, over the tailnet on port
 <code>7303</code>. It hears how far each part is, and carries none of it.</p>
 <ul>
+<li><strong>What is there already is asked about first:</strong> which files they are, the size and the date of
+each on both machines, and which are newer there. The rest is copied, or they are written over
+too, or nothing goes.</li>
 <li><strong>What is open is that file or folder,</strong> to that secret, while the copy goes: a path outside
 it, through a link or <code>..</code> too, is refused, and each refusal is a line in the machine&#39;s log.
 It is shut when the copy is over, cancelled, paused or failed, and when that machine&#39;s link to

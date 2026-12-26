@@ -77,8 +77,8 @@ function remote_disk(app, remote, options)
         part_write: function (dir, name, id, offset, source, taken) {
             return file_send(remote, {part: {dir, name, id, offset, root}}, source, taken);
         },
-        part_finish: function (dir, name, id, size, mode) {
-            return remote_call(app, remote, 'file_part_finish', {dir, name, id, size, mode, root}, FS_TIMEOUT_MS);
+        part_finish: function (dir, name, id, size, mode, mtime_ms) {
+            return remote_call(app, remote, 'file_part_finish', {dir, name, id, size, mode, mtime_ms, root}, FS_TIMEOUT_MS);
         },
         link_create: function (asked, target) {
             return remote_call(app, remote, 'link_create', {path: asked, target, root}, FS_TIMEOUT_MS);

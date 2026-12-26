@@ -2,6 +2,8 @@ import copy_progress from './copy_progress.js';
 import data_table from '../../data_table.js';
 import data_transfer_read from './data_transfer_read.js';
 import rename_said from './rename_said.js';
+import there_in from './there_in.js';
+import there_said from './there_said.js';
 import upload_queue from './upload_queue.js';
 
 // How often the copies between disks are asked about while one is under way
@@ -22,6 +24,15 @@ const COPY_FAILED_ROWS = 3;
 
 // The copies between machines in line that have a row before all of them are asked for
 const COPIES_SHOWN = 6;
+
+// The files a copy would write over that have a row before all of them are asked for
+const THERE_SHOWN = 4;
+
+const THERE_COLUMNS = [
+    {key: 'path', label: 'Name', wraps: true},
+    {key: 'there', label: 'There now', phone: 'row'},
+    {key: 'from', label: 'The copy', phone: 'row'},
+];
 
 // A file larger than this is opened in a tab, not read into the page
 const EDIT_MAX_BYTES = 10*1024*1024;
@@ -124,8 +135,17 @@ const file_manager = {
     <div class="fm-head">
         <!-- One bar, always in the same place: what can be done with nothing ticked, with
              something ticked, and the one question an action asks before it happens -->
-        <div class="list-tools fm-bar" :class="{picked: (chosen_names.length > 0 || mode !== '')}">
-            <template v-if="(mode === 'folder')">
+        <div class="list-tools fm-bar" :class="{picked: (chosen_names.length > 0 || mode !== '' || there_ask !== null)}">
+            <!-- Before anything else: what a copy or an upload would write over -->
+            <template v-if="(there_ask !== null)">
+                <span><b>{{ there_ask.title }}</b> — {{ there_words.text }}</span>
+                <span class="fm-there-acts">
+                    <button v-if="(there_words.rest !== '')" type="button" class="primary" @click="there_answer('keep')">{{ there_words.rest }}</button>
+                    <button v-if="(there_words.over !== '')" type="button" class="danger" @click="there_answer('over')">{{ there_words.over }}</button>
+                    <button type="button" @click="there_answer('')">Don't copy</button>
+                </span>
+            </template>
+            <template v-else-if="(mode === 'folder')">
                 <span>New folder in <code>{{ here }}</code></span>
                 <input ref="ask" v-model.trim="folder_name" placeholder="its name — foo/bar goes deep" spellcheck="false" @keyup.enter="folder_make" @keyup.esc="mode = ''">
                 <button type="button" class="primary" :disabled="(acting || offline || folder_name === '')" @click="folder_make">Create</button>
@@ -149,7 +169,7 @@ const file_manager = {
                     <option v-for="item of targets" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
                 <input ref="ask" v-model.trim="copy_dir" placeholder="the folder there" spellcheck="false" @keyup.enter="copy_start" @keyup.esc="mode = ''">
-                <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '')" @click="copy_start">Copy</button>
+                <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '' || copy_here)" :title="(copy_here ? 'Already in that folder: pick another machine or another folder' : '')" @click="copy_start">Copy</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(mode === 'delete')">
@@ -180,6 +200,13 @@ const file_manager = {
         <!-- What the page knows the disk will refuse is said under the question, before it is asked -->
         <p v-if="(ask_refusal !== '')" class="bad fm-note">{{ ask_refusal }}</p>
         <p v-else-if="(note_shown !== '')" :class="(note_bad ? 'bad' : 'muted')" class="fm-note"><span v-if="note_busy" class="spin"/>{{ note_shown }}</p>
+        <!-- The files it is asked about, each as it is there and as the copy brings it -->
+        <data-table v-if="((there_ask !== null) && (there_ask.names.length > 0))" :key="there_ask.id" class="fm-there" framed :columns="THERE_COLUMNS" :rows="there_ask.names" row_key="path" :limit="THERE_SHOWN" :foot="there_foot">
+            <template #cell="{row, column}">
+                <template v-if="(column.key === 'path')">{{ row.path }}</template>
+                <template v-else><span class="fm-there-label">{{ column.label }}</span><span :title="there_moment(row, column.key)">{{ there_file(row, column.key) }}</span><b v-if="((column.key === 'there') && (row.standing === 'newer'))" class="fm-newer">newer</b></template>
+            </template>
+        </data-table>
     </div>
     <!-- A copy asked for deep in a long folder has its panel far above: a line stays where the
          person is, says how the copies stand and leads to the panel -->
@@ -335,6 +362,8 @@ const file_manager = {
     data: function () {
         return {
             LANGUAGES,
+            THERE_COLUMNS,
+            THERE_SHOWN,
             // The file read into the editor, while there is one: {name, path, size, mtime_ms,
             // state: loading | ready | binary | error, error}
             open_file: null,
@@ -392,6 +421,9 @@ const file_manager = {
             counting: null,
             // Not room enough on the disk for a drop: what it needs, what fits; null when all fits
             room_ask: null,
+            // The questions about files that are there already, the first one in the bar: {id,
+            // title, resolve} and what there_said puts in words
+            there_asks: [],
             // The last file that was under way, shown while none is
             copy_last: null,
             // What Uploads said when it was paused, held as it was until Resume
@@ -416,6 +448,22 @@ const file_manager = {
         // A folder is open and its machine is there: what is dropped or pasted has a place
         can_take: function () {
             return (this.path !== null) && (this.offline === false);
+        },
+        // The question in the bar, null while there is none, and its words
+        there_ask: function () {
+            return (this.there_asks.length === 0) ? null : this.there_asks[0];
+        },
+        there_words: function () {
+            return (this.there_ask === null) ? null : there_said(this.there_ask);
+        },
+        // Of thousands the first are named, and the table says so
+        there_foot: function () {
+            const shown = this.there_ask.names.length;
+            return (this.there_ask.there > shown) ? [{text: `the first ${shown} of ${this.there_ask.there.toLocaleString('en-US')}`, tone: ''}] : null;
+        },
+        // The very folder the names stand in, as the question opens: there is nothing to bring there
+        copy_here: function () {
+            return (this.copy_disk === this.disk) && (this.copy_dir.replace(/(.)\/+$/, '$1') === this.path);
         },
         copy_able: function () {
             return Boolean(this.transfers) && Array.isArray(this.targets) && (this.targets.length > 0);
@@ -1658,6 +1706,59 @@ const file_manager = {
             this.queue.refuse(read.unread, 'not sent: the browser could not read it; a folder also goes by Upload folder');
             await this.take(read.files, read.dirs);
         },
+        // Which files of an upload are there already, in the folder it goes into (there_in): the
+        // folder is read, and every folder of the upload that is there. What cannot be read is
+        // said in the question; a folder itself that cannot is no question: the upload meets
+        // the same refusal, and says it. files: [{file, dir}]
+        uploads_there: async function (path, files) {
+            const listed = await this.fs_read(`?path=${encodeURIComponent(path)}`);
+            if (listed === null) {
+                return null;
+            }
+            const tops = new Set(files.map(v => v.dir.split('/')[0]).filter(v => v !== ''));
+            const trees = {};
+            for (const item of listed.items.filter(v => (v.kind === 'dir') && tops.has(v.name))) {
+                const tree = await this.fs_read(`?tree=1&path=${encodeURIComponent(`${path}/${item.name}`)}`);
+                trees[item.name] = ((tree === null) || tree.some(v => (v.type === 'error') && (v.path === undefined))) ? null : tree;
+            }
+            return there_in(files, listed.items, trees);
+        },
+        // An answer of the module's API, or null where there is none
+        fs_read: async function (query) {
+            try {
+                const answer = await fetch(`${this.base}${query}`, {cache: 'no-store'});
+                return answer.ok ? await answer.json() : null;
+            }
+            catch {
+                return null;
+            }
+        },
+        // Asks before files that are there are written over: 'keep' to copy the rest, 'over' to
+        // write over them, '' for nothing to be copied. The questions wait one for another.
+        there_asked: function (title, there) {
+            const self = this;
+            return new Promise(function (resolve) {
+                self.there_asks.push(Object.assign({}, there, {id: Symbol('there_ask'), title, resolve}));
+            });
+        },
+        there_answer: function (answer) {
+            this.there_asks.shift().resolve(answer);
+        },
+        // One of the files asked about, as it is there or as the copy brings it: 1.2MB · 16 Oct 17:30
+        there_file: function (row, key) {
+            const file = (key === 'there') ? row : row.from;
+            if (file === null) {
+                return 'a folder';
+            }
+            if ((key === 'there') && (row.kind !== 'file')) {
+                return (row.kind === 'other') ? 'no file' : `a ${(row.kind === 'dir') ? 'folder' : row.kind}`;
+            }
+            return [(file.size === null) ? '' : format_bytes(file.size), (file.mtime_ms === null) ? '' : format_date(file.mtime_ms)].filter(v => v !== '').join(' · ');
+        },
+        there_moment: function (row, key) {
+            const file = (key === 'there') ? row : row.from;
+            return (file === null) ? '' : this.mtime_title(file);
+        },
         // Before a copy of more than one file: does it fit on that disk, in bytes and in inodes
         // (a file and a folder are one each)? When not, the page asks: what fits, in the order
         // they go, or nothing. A disk that cannot say lets everything go. files: [{file, dir}]
@@ -1700,7 +1801,16 @@ const file_manager = {
         // has no file to bring it. Only empty folders, with no file to wait for, are made now.
         take: async function (files_asked, dirs_asked) {
             const path = this.path;
-            const sorted = files_asked.slice().sort((a, b) => file_label(a).localeCompare(file_label(b), undefined, {numeric: true}));
+            const there = (files_asked.length > 0) ? await this.uploads_there(path, files_asked) : null;
+            let wanted = files_asked;
+            if ((there !== null) && ((there.there > 0) || (there.unsure.length > 0))) {
+                const answer = await this.there_asked(`Upload to ${(path === '/') ? '/' : path.split('/').pop()}`, there);
+                if (answer === '') {
+                    return;
+                }
+                wanted = (answer === 'keep') ? there.rest : files_asked;
+            }
+            const sorted = wanted.slice().sort((a, b) => file_label(a).localeCompare(file_label(b), undefined, {numeric: true}));
             const room = ((sorted.length > 1) || (dirs_asked.length > 0)) ? await this.room_check(path, sorted, dirs_asked) : {files: sorted, dirs: dirs_asked};
             if (room === null) {
                 return;
@@ -1718,17 +1828,27 @@ const file_manager = {
             this.act_report((why === '') ? `${made.length} ${plural(made.length, 'folder', 'folders')} made` : why, (why !== ''));
         },
         // One copy for each file or folder ticked, into the folder named on the machine picked;
-        // the host runs them one after another
+        // the host runs them one after another. What they would write over is asked first.
         copy_start: async function () {
+            if (this.acting || (this.copy_disk === '') || (this.copy_dir === '') || this.copy_here) {
+                return;
+            }
+            const from = {disk: this.disk, dir: this.path, names: this.chosen_names};
+            const to = {disk: this.copy_disk, dir: this.copy_dir};
+            const title = `Copy ${this.chosen_text} to ${this.target_label(to.disk)}`;
             this.acting = true;
-            this.act_report('asking for the copies…', false, true);
+            this.act_report('looking what is there already…', false, true);
             let said = '';
             try {
-                for (const name of this.chosen_names) {
-                    const answer = await fetch(this.transfers, {method: 'POST', body: JSON.stringify({from: {disk: this.disk, path: `${this.path}/${name}`}, to: {disk: this.copy_disk, dir: this.copy_dir}})});
-                    if (answer.ok === false) {
-                        throw new Error((await answer.json()).error);
-                    }
+                const there = await this.transfers_ask('/there', {from, to});
+                this.act_report('', false);
+                const answer = (there.there > 0) ? await this.there_asked(title, there) : 'over';
+                if (answer === '') {
+                    return;
+                }
+                this.act_report('asking for the copies…', false, true);
+                for (const name of from.names.filter(v => (answer === 'over') || (there.taken.includes(v) === false))) {
+                    await this.transfers_ask('', {from: {disk: from.disk, path: `${from.dir}/${name}`}, to, there: answer});
                 }
                 this.mode = '';
                 this.chosen = {};
@@ -1742,6 +1862,14 @@ const file_manager = {
                 await this.transfers_read();
             }
             this.$nextTick(this.copies_look);
+        },
+        transfers_ask: async function (tail, body) {
+            const answer = await fetch(`${this.transfers}${tail}`, {method: 'POST', body: JSON.stringify(body)});
+            const said = await answer.json().catch(() => null);
+            if ((answer.ok === false) || (said === null)) {
+                throw new Error((said === null) ? `the server answered ${answer.status}` : said.error);
+            }
+            return said;
         },
         // The panel says what was asked for. While it is out of view a line speaks for it, until
         // the panel is seen.
@@ -2115,6 +2243,15 @@ function format_ms_ago(ms)
         return `in ${age_text(-ms)}`;
     }
     return `${age_text(ms)} ago`;
+}
+
+// When a file was written, where two dates stand side by side: 16 Oct 17:30, with the year when
+// it is another one
+function format_date(ms)
+{
+    const date = new Date(ms);
+    const year = (date.getFullYear() === new Date().getFullYear()) ? '' : ` ${date.getFullYear()}`;
+    return `${date.getDate()} ${date.toLocaleString('en', {month: 'short'})}${year} ${date.toTimeString().slice(0, 5)}`;
 }
 
 function age_text(ms)
