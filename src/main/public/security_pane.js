@@ -2,6 +2,7 @@ import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import machine_icon_of from './machine_icon_of.js';
+import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import state_pill from './state_pill.js';
@@ -151,7 +152,7 @@ const security_pane = {
             return (this.last_at === null) ? '' : `checked ${format_ms(Math.max(0, this.state.now - this.last_at))} ago`;
         },
         checked_title: function () {
-            return (this.last_at === null) ? '' : new Date(this.last_at).toLocaleString();
+            return (this.last_at === null) ? '' : moment_of(this.last_at);
         },
     },
     watch: {

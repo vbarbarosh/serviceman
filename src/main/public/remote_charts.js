@@ -191,10 +191,7 @@ const remote_charts = {
             if (this.point === null) {
                 return '';
             }
-            if (this.data.range === '10m') {
-                return new Date(this.point.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
-            }
-            return new Date(this.point.at).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+            return clock_of(this.point.at, Date.now(), {seconds: (this.data.range === '10m')});
         },
         // The start, the end and the round times between them, the same under every chart
         times: function () {

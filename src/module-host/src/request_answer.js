@@ -29,6 +29,7 @@ const TYPES = {
 // module asks for them beside itself, as they are served on the control page
 const SHARED = [
     '/chips_follow.js',
+    '/clock_of.js',
     '/command_copy.js',
     '/remote_shell.js',
     '/data_table.js',
@@ -42,6 +43,7 @@ const SHARED = [
     '/machine_icons.js',
     '/machine_tile.js',
     '/menu_pop.js',
+    '/moment_of.js',
     '/module_kind.js',
     '/page_under.js',
     '/press_keep.js',

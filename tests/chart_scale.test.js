@@ -17,15 +17,15 @@ async function module_of(name)
     return (await import(path.join(PUBLIC, `${name}.js`))).default;
 }
 
-// A day and a time as the page says them, in the locale the tests run in: Nov 26, 18:00
+// A day and a time as the page says them: 26 Nov, 18:00
 function day_of(at)
 {
-    return new Date(at).toLocaleDateString([], {month: 'short', day: 'numeric'});
+    return new Date(at).toLocaleDateString('en-GB', {month: 'short', day: 'numeric'});
 }
 
 function time_of(at)
 {
-    return new Date(at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+    return new Date(at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
 }
 
 // A component's data, computed and methods on one object, as the page reads them
@@ -67,7 +67,7 @@ test('a share tops at 100%, a count and a ping at 1, 2 or 5 of their order', asy
     assert.deepStrictEqual(chart_scale_of('count', 0), {top: 1, top_said: '1', half_said: '0.5'});
 });
 
-// Round times between the ends, clear of them, as many as there is room for: 18:00, Nov 26 at
+// Round times between the ends, clear of them, as many as there is room for: 18:00, 26 Nov at
 // midnight, 06:00 for the last 24 hours; one in the middle where there is room for one
 test('a chart\'s round times are the clock\'s, as many as fit', async function () {
     const chart_times_of = await module_of('chart_times_of');
@@ -91,7 +91,7 @@ test('a chart\'s round times are the clock\'s, as many as fit', async function (
 });
 
 // The start of the last 24 hours says its day, so a machine away since 08:50 reads from
-// Nov 25 08:50 to 08:50, not from 08:50 to 08:50; an hour today says its time alone, an hour of
+// 25 Nov 08:50 to 08:50, not from 08:50 to 08:50; an hour today says its time alone, an hour of
 // another day its day too; a week, days alone
 test('a chart\'s start says its day where it crosses one', async function () {
     const chart_times_of = await module_of('chart_times_of');

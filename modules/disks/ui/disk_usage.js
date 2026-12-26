@@ -1,3 +1,4 @@
+import clock_of from '../../clock_of.js';
 import format_bytes from '../../format_bytes.js';
 
 // What takes the space on one disk of a machine: its biggest folders, each with a bar of its
@@ -236,11 +237,11 @@ const disk_usage = {
             const total = Math.max(0, Math.round(ms/1000));
             return (total < 60) ? `${total}s` : `${Math.floor(total/60)}m ${String(total % 60).padStart(2, '0')}s`;
         },
-        // "at 1:41:20 PM", as the disk list says when it was read; a count from another day
-        // names the day too
+        // "at 13:41:20", as the disk list says when it was read; a count from another day names
+        // the day too: "on 25 Dec 13:41:20"
         at_text: function (at) {
-            const when = new Date(at);
-            return (when.toDateString() === new Date().toDateString()) ? `at ${when.toLocaleTimeString()}` : `on ${when.toLocaleString()}`;
+            const is_today = (new Date(at).toDateString() === new Date().toDateString());
+            return `${is_today ? 'at' : 'on'} ${clock_of(at, Date.now(), {seconds: true})}`;
         },
         share_of: function (bytes) {
             return Math.min(1, bytes/this.scale);

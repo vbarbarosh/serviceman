@@ -2,6 +2,7 @@ import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import machine_icon_of from './machine_icon_of.js';
+import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import overview_tile from './overview_tile.js';
 import page_head from './page_head.js';
@@ -190,7 +191,7 @@ const health_pane = {
             return `checked ${format_ms(Math.max(0, this.state.now - this.health.checked_at))} ago`;
         },
         checked_title: function () {
-            return ((this.health === null) || (this.health.checked_at === null)) ? '' : new Date(this.health.checked_at).toLocaleString();
+            return ((this.health === null) || (this.health.checked_at === null)) ? '' : moment_of(this.health.checked_at);
         },
     },
     methods: {
@@ -201,7 +202,7 @@ const health_pane = {
             return (found === undefined) ? [] : found.rows;
         },
         when: function (ms) {
-            return `since ${new Date(ms).toLocaleString()}`;
+            return `since ${moment_of(ms)}`;
         },
         click_restart: function (remote) {
             page_under.open(['restart', remote], `Restart ${remote}`);

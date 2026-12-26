@@ -6,6 +6,7 @@ import load_run_live_said from './load_run_live_said.js';
 import load_run_page from './load_run_page.js';
 import load_run_said from './load_run_said.js';
 import load_test_form from './load_test_form.js';
+import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import page_under from './page_under.js';
 import state_pill from './state_pill.js';
@@ -33,7 +34,7 @@ const load_test_page = {
 </div>
 <data-table title="Runs" :columns="run_columns" :rows="runs" row_key="id" :name_of="(v => clock_of(v.started_at, state.now))" :row_class="(v => ((load_run_said(v).tone === 'bad') ? 'dt-bad' : []))" :under="[step]" framed :empty_icon="CLOCK_ICON" empty_title="Not run yet" empty="Run it: each run is kept here with what it measured.">
     <template #cell="{row, column}">
-        <name-cell v-if="(column.key === 'when')" :icon="CLOCK_ICON" :name="format_ms_ago(state.now - row.started_at)" :line="note_of(row)" :tone="((row.error === null) ? '' : 'bad')" :title="new Date(row.started_at).toLocaleString()"/>
+        <name-cell v-if="(column.key === 'when')" :icon="CLOCK_ICON" :name="format_ms_ago(state.now - row.started_at)" :line="note_of(row)" :tone="((row.error === null) ? '' : 'bad')" :title="moment_of(row.started_at)"/>
         <state-pill v-else-if="(column.key === 'result')" :tone="load_run_said(row).tone" :text="load_run_said(row).text"/>
         <span v-else-if="(column.key === 'wake')">{{ wake_text(row) }}</span>
         <template v-else-if="(column.key === 'reqs')">{{ row.result.reqs.toLocaleString() }}</template>
@@ -98,6 +99,7 @@ const load_test_page = {
         format_ms_ago,
         load_run_live_said,
         load_run_said,
+        moment_of,
         // What a run has to say under its time: why it did not run, or what k6 complained of most
         note_of: function (run) {
             if (run.error !== null) {

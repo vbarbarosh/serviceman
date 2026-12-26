@@ -1321,7 +1321,7 @@ const file_manager = {
             }
         },
         mtime_title: function (item) {
-            return (item.mtime_ms === null) ? '' : new Date(item.mtime_ms).toLocaleString();
+            return (item.mtime_ms === null) ? '' : new Date(item.mtime_ms).toLocaleString('en-GB', {dateStyle: 'long', timeStyle: 'medium'});
         },
         sort_by: function (key) {
             this.sort_desc = (this.sort === key) ? this.sort_desc === false : key !== 'name';

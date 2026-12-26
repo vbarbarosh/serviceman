@@ -9,7 +9,7 @@ const STEPS_DAYS = [1, 2, 7, 14];
 const EDGE_SHARE = 0.1;
 
 // The times under a chart: its start and its end at the edges, and the round times between them
-// (18:00, Nov 26, 06:00), as many as there is room for, each at its place across the chart. The
+// (18:00, 26 Nov, 06:00), as many as there is room for, each at its place across the chart. The
 // start says its day where the chart crosses one (24h, or ten minutes of another day), so a
 // start and an end of the same hour never read alike; a week or a month says days alone. The
 // end is "now", or when the machine went.
@@ -17,7 +17,7 @@ const EDGE_SHARE = 0.1;
 //     data     the machine's answer: {range: '24h', since, until, away}, since and until in ms
 //     most     how many round times there is room for between the ends: 1 or more
 //     now      the time now, in ms: a time of another day than now's says its day
-//     ->       {start: 'Nov 25 12:02', end: 'now', ticks: [{at, share: 0.25, said: '18:00'}, …]}
+//     ->       {start: '25 Nov 12:02', end: 'now', ticks: [{at, share: 0.25, said: '18:00'}, …]}
 function chart_times_of(data, most, now)
 {
     const days = (data.range === '7d') || (data.range === '30d');
@@ -107,17 +107,17 @@ function is_midnight(at)
     return (date.getHours() === 0) && (date.getMinutes() === 0);
 }
 
-// 12:02, or Nov 25 12:02 with its day, in the browser's zone
+// 12:02, or 25 Nov 12:02 with its day, in the browser's zone
 function format_time(at, with_day)
 {
-    const time = new Date(at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+    const time = new Date(at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
     return with_day ? `${format_day(at)} ${time}` : time;
 }
 
-// Nov 25
+// 25 Nov
 function format_day(at)
 {
-    return new Date(at).toLocaleDateString([], {month: 'short', day: 'numeric'});
+    return new Date(at).toLocaleDateString('en-GB', {month: 'short', day: 'numeric'});
 }
 
 function is_same_day(a, b)

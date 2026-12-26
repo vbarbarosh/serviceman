@@ -222,11 +222,10 @@ const tailscale_pane = {
         },
         // To the second today, for the calls of one minute to be told apart
         time_of: function (ms) {
-            const at = new Date(ms);
-            return (at.toDateString() === new Date().toDateString()) ? at.toLocaleTimeString() : clock_of(ms);
+            return clock_of(ms, Date.now(), {seconds: true});
         },
         day_of: function (text) {
-            return new Date(text).toLocaleDateString();
+            return new Date(text).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
         },
         format_ms,
     },

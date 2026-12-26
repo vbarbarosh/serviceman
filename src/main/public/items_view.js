@@ -1,3 +1,4 @@
+import clock_of from './clock_of.js';
 import command_copy from './command_copy.js';
 import data_table from './data_table.js';
 import format_bytes from './format_bytes.js';
@@ -6,6 +7,7 @@ import format_ms from './format_ms.js';
 import format_ms_ago from './format_ms_ago.js';
 import items_rows from './items_rows.js';
 import module_kind from './module_kind.js';
+import moment_of from './moment_of.js';
 import page_under from './page_under.js';
 
 // One kind of a module's items, as its manifest says they are: the list read from the module's
@@ -128,7 +130,7 @@ const items_view = {
                 <span v-else-if="(column.as === 'bytes')" :class="{muted: column.muted}">{{ format_bytes(row.item[column.key]) }}</span>
                 <span v-else-if="(column.as === 'count')" :class="{muted: column.muted}">{{ format_count(row.item[column.key]) }}</span>
                 <span v-else-if="(column.as === 'duration')" :class="{muted: column.muted}">{{ format_ms(row.item[column.key]) }}</span>
-                <span v-else-if="(column.as === 'ago')" :class="{muted: column.muted}" :title="new Date(row.item[column.key]).toLocaleString()">{{ format_ms_ago(Date.now() - row.item[column.key]) }}</span>
+                <span v-else-if="(column.as === 'ago')" :class="{muted: column.muted}" :title="moment_of(row.item[column.key])">{{ format_ms_ago(Date.now() - row.item[column.key]) }}</span>
                 <span v-else-if="(column.as === 'percent')" class="load">
                     <span class="meter" :class="level_of(row.item[column.key]/full_of(column), column)"><i :style="{width: (bar_of(row.item[column.key]/full_of(column)) + '%')}"></i></span>
                     {{ row.item[column.key].toFixed(1) }}%
@@ -326,6 +328,7 @@ const items_view = {
         format_count,
         format_ms,
         format_ms_ago,
+        moment_of,
         read: async function () {
             if (this.busy) {
                 return;
@@ -358,7 +361,7 @@ const items_view = {
                     this.closed_from_start();
                 }
                 this.$emit('answer', outcome);
-                this.report(`read ${new Date().toLocaleTimeString()}`, false);
+                this.report(`read ${clock_of(Date.now(), Date.now(), {seconds: true})}`, false);
             }
             catch (error) {
                 this.report((error instanceof TypeError) ? 'the answer never came back' : error.message, true);

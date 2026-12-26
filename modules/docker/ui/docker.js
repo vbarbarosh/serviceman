@@ -129,7 +129,7 @@ const docker = {
             <div v-if="(item.dir !== null)"><dt>Its folder</dt><dd><code>{{ item.dir }}</code></dd></div>
             <div v-if="(used_from('volumes', item).length > 0)"><dt>Volumes</dt><dd class="dk-links"><button v-for="volume of used_from('volumes', item)" :key="volume.name" type="button" class="link" @click="thing_open('volumes', volume)">{{ volume_label(volume.name) }}</button></dd></div>
             <div v-if="(used_from('networks', item).length > 0)"><dt>Networks</dt><dd class="dk-links"><button v-for="network of used_from('networks', item)" :key="network.id" type="button" class="link" @click="thing_open('networks', network)">{{ network.name }}</button></dd></div>
-            <div><dt>Created</dt><dd :title="new Date(item.created_ms).toLocaleString()">{{ ago(item.created_ms) }}</dd></div>
+            <div><dt>Created</dt><dd :title="new Date(item.created_ms).toLocaleString('en-GB', {dateStyle: 'long', timeStyle: 'medium'})">{{ ago(item.created_ms) }}</dd></div>
             <div><dt>Id</dt><dd><code>{{ short_id(item.id) }}</code></dd></div>
         </template>
         <template #actions="{item, ask}">

@@ -202,7 +202,7 @@ const remote_uptime = {
 // A day of the answer as a dot shows it: its kind (the colour), its label and what it says
 function day_of(day, tz)
 {
-    const label = new Intl.DateTimeFormat('en', {timeZone: 'UTC', month: 'short', day: 'numeric'}).format(new Date(`${day.day}T12:00:00Z`));
+    const label = new Intl.DateTimeFormat('en-GB', {timeZone: 'UTC', month: 'short', day: 'numeric'}).format(new Date(`${day.day}T12:00:00Z`));
     let kind = 'up';
     let said = '100% up';
     if (day.known_ms === 0) {

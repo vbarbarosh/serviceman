@@ -1,3 +1,4 @@
+import clock_of from '../../clock_of.js';
 import command_copy from '../../command_copy.js';
 import data_table from '../../data_table.js';
 import firewall_ports from './firewall_ports.js';
@@ -282,7 +283,7 @@ const firewall = {
                     return;
                 }
                 this.ports = ports;
-                this.ports_note = `${ports.items.length} ${(ports.items.length === 1) ? 'socket' : 'sockets'} · read ${new Date().toLocaleTimeString()}`;
+                this.ports_note = `${ports.items.length} ${(ports.items.length === 1) ? 'socket' : 'sockets'} · read ${clock_of(Date.now(), Date.now(), {seconds: true})}`;
             }
             catch (error) {
                 this.ports_note = error.message;
