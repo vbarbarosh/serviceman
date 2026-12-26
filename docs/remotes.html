@@ -776,8 +776,8 @@ log folder beside it (<code>serviceman-agent-logs</code>, where servermon writes
 numbered with a <strong>Copy</strong> of its own, the token cut short where it is shown; the page waits, live,
 until that agent dials in, and moves on by itself to <strong>Connected</strong>: the machine online, and what it
 said of itself (system, cores, memory, agent), with <strong>Put a service on it</strong>, New service with that
-machine picked. The remote is under <strong>Remotes</strong> from <strong>Next</strong> on, offline until then, its page&#39;s <strong>Install</strong>
-tab holding every other way to put the agent there. The address is
+machine picked. The remote is under <strong>Remotes</strong> from <strong>Next</strong> on, <code>not connected yet</code> until then,
+its page open on <strong>Install</strong>, which holds every other way to put the agent there. The address is
 serviceman&#39;s own name on the tailnet, as tailscale in its image says (<code>serviceman.tail1234.ts.net</code>,
 at the control port), which every machine on the tailnet reaches; off a tailnet it is the address
 the page was opened on, to change for one the machine can reach. <strong>Machines that join by
@@ -796,8 +796,9 @@ password <code>--root</code> asks for, and prints the command that puts node, on
 same install line run again finds it there. Any node runs it; reading a SQLite file in Files
 (<a href="databases.html#a-sqlite-file">A SQLite file</a>) wants node 22.16 or later, whose <code>node:sqlite</code> is
 whole, and an older one says so on Browse.</p>
-<p>A machine&#39;s page has them all on its <strong>Install</strong> tab (under <strong>More ▾</strong>, and <strong>Install the agent</strong>
-in its head while it is away), in two cards. <strong>Install the agent on vps1</strong> is the one command, to
+<p>A machine&#39;s page has them all on its <strong>Install</strong> tab (the first until its agent has dialled in;
+later, while it is away, under <strong>More ▾</strong> and <strong>Install the agent</strong> in its head), in two cards.
+<strong>Install the agent on vps1</strong> is the one command, to
 run there as yourself: where it dials (<code>It dials</code>, this serviceman as that machine reaches it,
 with <code>address | socket file</code> beside the field where the config gives both ways in), <strong>Root half
 too</strong> (for mounts, the firewall and updates; it asks your password once), the command with its
@@ -1051,6 +1052,12 @@ done on it is under <strong>More ▾</strong>: <strong>Configure</strong>, <stro
 in one row that a finger moves, with no <strong>More ▾</strong>. While it is away, a red note
 under the head says since when, which services wait for it, and the line to run there to see
 why (<code>systemctl status serviceman-agent</code>).</p>
+<p>A machine only named so far, whose agent has not dialled in yet, is not one that went: its page
+and every list say <code>not connected yet</code>, in grey, and it is in no count of what is offline. Its
+page has <strong>Install</strong> in the place of its <strong>Overview</strong> and opens on it, on the line to run there;
+once the agent dials in, the page turns to its Overview by itself. How each machine&#39;s link stood
+last is in <code>remotes_linked.json</code>, in the state folder, so a serviceman that starts again knows
+the one from the other, and since when a machine is away.</p>
 <p><strong>Settings</strong> is a card a setting, two a row, each read until its <strong>Edit</strong>: <strong>Name</strong> (how the
 services name it; its agent dials in under it), <strong>Title</strong> (how the pages name it), <strong>Drawn as</strong>
 (how the pages draw it: a server, a laptop or a home computer), <strong>Access</strong>, its token
@@ -1062,7 +1069,8 @@ does, with a <strong>Cancel</strong> and a <strong>Save</strong> of its own, whi
 machine&#39;s entry, its logs and its door among them, stays as it is. A new name is not saved while
 a service, a forward, a mount, a board or a load test names the machine, and the foot says which;
 saved, it takes along what the state folder keeps under the old one: what the machine is drawn as,
-its CVEs already seen, the tokens that see it, the databases and the shared folders on it.
+how its link stood last, its CVEs already seen, the tokens that see it, the databases and the
+shared folders on it.
 <strong>Another one</strong> opens Access with a new token and says that its agent keeps the old one until it
 is given the new one. <strong>Remove</strong>, apart at the end, forgets the machine; what still names it is
 said there, and keeps it until it moves. What a machine is drawn as, a server until set, is not in
@@ -1127,7 +1135,8 @@ last answer for each. Its <strong>Overview</strong> tab
 shows what no other tab of its page shows: its history, a card for the
 machine (how long it is up, its temperature and its battery among them, while it is online), and
 its raw state folded away at the end; a
-machine that has not dialled in yet has a line saying so there, and its raw state. What has a tab
+machine away since before serviceman started has a line saying so there, and its raw state. What
+has a tab
 of its own is not said there again: the services on it are its <strong>Services</strong> tab, its agent (its
 version, its link and <strong>Test the link</strong>, its node, the user it runs as, its root half) and its
 updates are its <strong>Configure</strong> tab, its logs its <strong>Logs</strong> tab.

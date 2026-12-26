@@ -1,6 +1,7 @@
 import CATEGORIES from './categories.js';
 import machine_bars_of from './machine_bars_of.js';
 import machine_drawing from './machine_drawing.js';
+import machine_is_new from './machine_is_new.js';
 import name_hue from './name_hue.js';
 import remote_state_text from './remote_state_text.js';
 import remote_trouble_said from './remote_trouble_said.js';
@@ -153,6 +154,7 @@ const home_pane = {
             const waiting = remote_unanswered_said(remote);
             const system = (machine === null) ? '' : (machine.os || machine.platform || '');
             const title = ((remote.title === null) || (remote.title === remote.name)) ? '' : remote.title;
+            const named = machine_is_new(remote) ? remote_state_text(remote) : title;
             const light = (trouble !== '') ? 'red' : ((waiting !== '') ? 'amber' : 'green');
             const levels = this.levels_of(remote);
             // The highest first; what is wrong with the machine has the line to itself
@@ -166,7 +168,7 @@ const home_pane = {
                 light: (remote.phase === 'online') ? light : 'dark',
                 work: remote.work,
                 tone: (trouble !== '') ? 'bad' : ((waiting !== '') ? 'warn' : ''),
-                line: trouble || waiting || ((high.length > 1) ? '' : (title || system)),
+                line: trouble || waiting || ((high.length > 1) ? '' : (named || system)),
                 url: '',
                 high,
                 levels,

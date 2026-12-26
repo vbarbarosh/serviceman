@@ -1,5 +1,7 @@
 // The mutable half of a remote: the link its agent dials in on, and what it says about itself
-function remote_state()
+//
+//     stood    how its link stood last, as it is kept (remote_linked_known)
+function remote_state(stood)
 {
     return {
         socket: null,
@@ -21,7 +23,9 @@ function remote_state()
         // reason said once a link (remote_attach): {reason: true}
         lines_refused: {},
         connected_at: null,
-        left_at: null,
+        left_at: (typeof stood === 'number') ? stood : null,
+        // Whether its agent ever dialled in: a machine only named so far is not one that went
+        linked_once: (stood !== 'never'),
         // The last time anything at all came in on this link — a beat, an answer, a line of
         // output. A machine that is talking is a machine nobody has to ask about.
         heard_at: null,

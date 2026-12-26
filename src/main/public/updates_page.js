@@ -4,9 +4,11 @@ import clock_of from './clock_of.js';
 import control_call from './control_call.js';
 import data_table from './data_table.js';
 import machine_icons from './machine_icons.js';
+import machine_is_new from './machine_is_new.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import remote_state_text from './remote_state_text.js';
 import restart_page from './restart_page.js';
 import restart_why from './restart_why.js';
 import state_pill from './state_pill.js';
@@ -120,7 +122,7 @@ const updates_page = {
             return this.rows.filter(v => ((filter === '') || v.name.toLowerCase().includes(filter) || v.title.toLowerCase().includes(filter)) && ((this.show === 'all') || (v.group === this.show)));
         },
         chips: function () {
-            const count = {install: 0, current: 0, needs: 0, offline: 0};
+            const count = {install: 0, current: 0, needs: 0, offline: 0, new: 0};
             for (const row of this.rows) {
                 count[row.group] += 1;
             }
@@ -130,7 +132,8 @@ const updates_page = {
                 {value: 'current', label: 'Up to date', phase: 'running', count: count.current},
                 {value: 'needs', label: 'Needs you', phase: 'stopping', count: count.needs},
                 {value: 'offline', label: 'Offline', phase: 'failed', count: count.offline},
-            ];
+                {value: 'new', label: 'Not connected yet', phase: 'stopped', count: count.new},
+            ].filter(v => (v.value !== 'new') || (count.new > 0) || (this.show === 'new'));
         },
         // How many machines have something to install, the count beside the page's name
         waiting_count: function () {
@@ -356,6 +359,9 @@ function updates_row(remote, built, kind, now)
         lists_old: (lists !== null) && lists.old,
         act: null,
     };
+    if (machine_is_new(remote)) {
+        return Object.assign(row, {pill: remote_state_text(remote), group: 'new', held: null, lists: '—', lists_old: false});
+    }
     if (remote.phase !== 'online') {
         const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'not linked since serviceman started' : `not linked since ${clock_of(remote.left_at)}`;
         return Object.assign(row, {line: since, tone: 'bad', pill: 'offline', pill_tone: 'bad', group: 'offline', held: null, lists: '—', lists_old: false});

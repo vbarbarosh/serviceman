@@ -4,6 +4,7 @@ const doors_from_env = require('./doors_from_env');
 const externals_attach = require('./externals_attach');
 const load_test_runs_read = require('./load_test_runs_read');
 const own_container_id = require('./own_container_id');
+const remote_linked_known = require('./remote_linked_known');
 const remote_state = require('./remote_state');
 const state_dir_from_env = require('./state_dir_from_env');
 const state_from_service = require('./state_from_service');
@@ -100,7 +101,7 @@ function app_from_config(config)
         out.services.push(Object.assign({}, item, {state: state_from_service(item)}));
     }
     for (const item of config.remotes) {
-        const remote = Object.assign({}, item, {state: remote_state()});
+        const remote = Object.assign({}, item, {state: remote_state(remote_linked_known(out, item.name))});
         out.remotes.push(remote);
         out.remote_by_name[remote.name] = remote;
     }

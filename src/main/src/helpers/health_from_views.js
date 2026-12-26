@@ -74,6 +74,9 @@ function link_check(remote, now, problems)
     if (remote.phase === 'greeting') {
         return check('link', 'Link', 'none', 'saying hello', null);
     }
+    if (remote.linked_once === false) {
+        return check('link', 'Link', 'none', 'not connected yet', 'Its agent has not dialled in yet: its Install tab has the line to run there.');
+    }
     if (remote.left_at === null) {
         return check('link', 'Link', 'none', 'not since serviceman started', 'Its agent has not connected since serviceman started.');
     }

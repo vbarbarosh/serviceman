@@ -4,6 +4,7 @@ import clock_of from './clock_of.js';
 import data_table from './data_table.js';
 import machine_bars_of from './machine_bars_of.js';
 import machine_icons from './machine_icons.js';
+import machine_is_new from './machine_is_new.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import remote_dot from './remote_dot.js';
@@ -67,23 +68,34 @@ const remotes_pane = {
         remotes: function () {
             return (this.state === null) ? [] : this.state.remotes;
         },
-        chips: function () {
+        // How many are linked, went, and were only named so far
+        counts: function () {
             const online = this.remotes.filter(v => v.phase === 'online').length;
+            const fresh = this.remotes.filter(machine_is_new).length;
+            return {online, offline: this.remotes.length - online - fresh, fresh};
+        },
+        chips: function () {
+            const {online, offline, fresh} = this.counts;
             return [
                 {value: 'all', label: 'All', phase: null, count: this.remotes.length},
                 {value: 'online', label: 'Online', phase: 'running', count: online},
-                {value: 'offline', label: 'Offline', phase: 'failed', count: this.remotes.length - online},
+                {value: 'offline', label: 'Offline', phase: 'failed', count: offline},
+                {value: 'new', label: 'Not connected yet', phase: 'stopped', count: fresh},
                 {value: 'update', label: 'Update', phase: 'stopping', count: this.remotes.filter(v => this.update_waits(v)).length},
-            ];
+            ].filter(v => (v.value !== 'new') || (fresh > 0) || (this.show === 'new'));
         },
-        // The footer: how many machines, online, offline, and with an update waiting
+        // The footer: how many machines, online, offline, not connected yet, and with an update
+        // waiting
         foot: function () {
             const all = this.remotes.length;
-            const online = this.remotes.filter(v => v.phase === 'online').length;
+            const {online, offline, fresh} = this.counts;
             const update = this.remotes.filter(v => this.update_waits(v)).length;
             const out = [{text: `${all} ${(all === 1) ? 'machine' : 'machines'}`, tone: ''}, {text: `${online} online`, tone: ''}];
-            if (online < all) {
-                out.push({text: `${all - online} offline`, tone: 'bad'});
+            if (offline > 0) {
+                out.push({text: `${offline} offline`, tone: 'bad'});
+            }
+            if (fresh > 0) {
+                out.push({text: `${fresh} not connected yet`, tone: ''});
             }
             if (update > 0) {
                 out.push({text: `${update} update waiting`, tone: 'warn'});
@@ -97,7 +109,10 @@ const remotes_pane = {
             const self = this;
             return this.remotes.filter(function (remote) {
                 const online = (remote.phase === 'online');
-                if (((show === 'online') && (online === false)) || ((show === 'offline') && online)) {
+                if (((show === 'online') && (online === false)) || ((show === 'offline') && (online || machine_is_new(remote)))) {
+                    return false;
+                }
+                if ((show === 'new') && (machine_is_new(remote) === false)) {
                     return false;
                 }
                 if ((show === 'update') && (self.update_waits(remote) === false)) {
@@ -159,16 +174,22 @@ const remotes_pane = {
             }, said);
         },
         // The line under its name and its pill: away, red, with what waits for it; something
-        // wrong, red; an agent behind, not answering or a disk nearly full, orange; else its title
+        // wrong, red; an agent behind, not answering or a disk nearly full, orange; else its title,
+        // and what waits for one only named so far
         said_of: function (remote, troubles, unanswered, bars, services) {
-            // Online or offline, as drawn; how long its calls have waited when it does not answer
-            const pill = (unanswered === '') ? ((remote.phase === 'online') ? 'online' : 'offline') : remote_state_text(remote);
+            // Online, offline or not connected yet, as drawn; how long its calls have waited when
+            // it does not answer
+            const pill = ((unanswered === '') && (remote.phase === 'online')) ? 'online' : remote_state_text(remote);
             const pill_tone = {failed: 'bad', starting: 'busy', running: 'run'}[remote_dot(remote)] || 'idle';
+            const title = ((remote.title === null) || (remote.title === undefined) || (remote.title === remote.name)) ? '' : remote.title;
             if (remote.phase !== 'online') {
                 const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'not linked since serviceman started' : `not linked since ${clock_of(remote.left_at)}`;
                 const first = (services.length === 0) ? '' : (services[0].title || services[0].name);
-                const waits = (services.length === 0) ? '' : ((services.length === 1) ? `; ${first} waits for it` : `; ${first} and ${services.length - 1} more wait for it`);
-                return {line: since + waits, tone: 'bad', pill, pill_tone};
+                const waits = (services.length === 0) ? '' : ((services.length === 1) ? `${first} waits for it` : `${first} and ${services.length - 1} more wait for it`);
+                if (machine_is_new(remote)) {
+                    return {line: waits || title, tone: '', pill, pill_tone};
+                }
+                return {line: [since, waits].filter(v => v !== '').join('; '), tone: 'bad', pill, pill_tone};
             }
             const hard = troubles.filter(v => v !== unanswered);
             if (hard.length > 0) {
@@ -184,7 +205,6 @@ const remotes_pane = {
             if (full.length > 0) {
                 return {line: `${full.join(' and ')} nearly full`, tone: 'warn', pill, pill_tone};
             }
-            const title = ((remote.title === null) || (remote.title === undefined) || (remote.title === remote.name)) ? '' : remote.title;
             return {line: title, tone: '', pill, pill_tone};
         },
         // An online machine whose agent is behind the one this host serves: its update waits

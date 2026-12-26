@@ -26,6 +26,7 @@ const mounts_counts_apply = require('./mounts_counts_apply');
 const mounts_tell = require('./mounts_tell');
 const program_ended = require('./program_ended');
 const remote_call = require('./remote_call');
+const remote_linked_known = require('./remote_linked_known');
 const remote_measure = require('./remote_measure');
 const remote_said_refusal = require('./remote_said_refusal');
 const remote_services_lost = require('./remote_services_lost');
@@ -68,6 +69,7 @@ function link_join(app, remote, socket, claimed)
     state.phase = 'greeting';
     state.address = socket.remoteAddress;
     state.connected_at = Date.now();
+    state.linked_once = true;
     state.last_error = null;
     // A new link is a new story: the groups this machine told us about belong to the old one,
     // and so does what was said of the lines it sent that could not be kept
@@ -174,6 +176,7 @@ function message_read(app, remote, message)
         state.agent_built = (message.built === undefined) ? null : message.built;
         state.resources = message.resources;
         state.docker_looked_at = Date.now();
+        remote_linked_known(app, remote.name, 'up');
         log_event(app, 'remote_online', Object.assign({remote: remote.name, from: state.address, agent: message.agent, tags: remote_tags(remote)}, machine_words(message.resources)));
         stats_keep(app, remote, message.stats);
         machine_restart.online(app, remote, message.stats);
@@ -493,6 +496,11 @@ function link_gone(app, remote, socket)
     machine_restart.offline(app, remote);
     state.unanswered_since = null;
     state.left_at = Date.now();
+
+    // One taken out of the config, or renamed, is known no more by this name
+    if (app.remote_by_name[remote.name] !== undefined) {
+        remote_linked_known(app, remote.name, state.left_at);
+    }
     state.latency_ms = null;
     state.throughput_bps = null;
     state.measured_at = null;

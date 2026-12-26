@@ -1,5 +1,6 @@
 import clock_of from './clock_of.js';
 import format_ms from './format_ms.js';
+import machine_is_new from './machine_is_new.js';
 import service_silent from './service_silent.js';
 import service_trouble_said from './service_trouble_said.js';
 
@@ -12,7 +13,8 @@ const LINES_SHOWN = 3;
 // The note says why and what to do; Start and Stop stay in the head.
 //
 //     view      the service as the status has it
-//     machine   the machine it runs on as the status has it ({name, phase, left_at}), or null
+//     machine   the machine it runs on as the status has it ({name, phase, left_at,
+//               linked_once}), or null
 //     now       the time now, in ms
 //     lines_below    true where its lines stand right under the note, on its Overview and its
 //                    Logs: they are not said twice, nor the way to them
@@ -32,6 +34,11 @@ function service_note_said(view, machine, now, {lines_below = false} = {})
     const first = (view.instances.length === 0) ? null : view.instances[0];
     const lines = lines_below ? [] : view.said.slice(-LINES_SHOWN);
     const to_logs = lines_below ? '' : 'logs';
+    if ((machine !== null) && machine_is_new(machine)) {
+        const kept = (view.held === true) ? 'It stays stopped until you start it.' : 'serviceman takes it up there as soon as the machine dials in.';
+        const then = (view.type === 'external') ? 'It answers once the machine is there.' : kept;
+        return {tone: 'idle', icon: 'away', title: `${machine.name} is not connected yet`, text: `${then} The machine's page has the line to run there.`, lines: [], progress: null, action: 'machine'};
+    }
     if ((machine !== null) && (machine.phase !== 'online')) {
         const since = ((machine.left_at === null) || (machine.left_at === undefined)) ? '' : ` since ${clock_of(machine.left_at, now)}`;
         const kept = (view.held === true) ? 'It stays stopped there until you start it.' : 'serviceman takes it up there as soon as the machine dials in again.';

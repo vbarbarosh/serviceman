@@ -1,8 +1,9 @@
 import machine_away_of from './machine_away_of.js';
+import machine_is_new from './machine_is_new.js';
 import service_silent from './service_silent.js';
 
-// How a service stands, in the word its kind says it with: its machine is offline; what it is
-// doing now; a folder of files is served, an address already running answers, one that sleeps
+// How a service stands, in the word its kind says it with: its machine is offline, or was only
+// named so far; what it is doing now; a folder of files is served, an address already running answers, one that sleeps
 // until visited is asleep; one that runs and does not answer says that, or how many of its copies
 // do.
 //
@@ -10,8 +11,9 @@ import service_silent from './service_silent.js';
 //               machine
 function service_state_word(service, remotes = [])
 {
-    if (machine_away_of(service, remotes) !== null) {
-        return 'machine offline';
+    const away = machine_away_of(service, remotes);
+    if (away !== null) {
+        return machine_is_new(away) ? 'machine not connected yet' : 'machine offline';
     }
     if (service.doing !== null) {
         return service.doing;

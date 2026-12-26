@@ -1,12 +1,13 @@
 import clock_of from './clock_of.js';
 import machine_away_of from './machine_away_of.js';
+import machine_is_new from './machine_is_new.js';
 import service_silent from './service_silent.js';
 import service_state_word from './service_state_word.js';
 
 // What is wrong with a service, in a line under its name, '' when nothing is: it broke, it lost
 // its machine or its machine is offline, it gave up restarting, or it runs and does not answer.
 // Of one whose machine is offline, what it says of itself is old, so the machine's absence is
-// said instead.
+// said instead; one that waits for a machine only named so far has nothing wrong with it.
 //
 //     remotes   the machines' views, as the status has them
 //     now       the time now, in ms: another day's is said with its day
@@ -18,6 +19,9 @@ function service_trouble_said(service, remotes, now)
 function down_said(service, remotes, now)
 {
     const away = machine_away_of(service, remotes);
+    if ((away !== null) && machine_is_new(away)) {
+        return '';
+    }
     if (away !== null) {
         return ((away.left_at === null) || (away.left_at === undefined)) ? 'machine offline' : `machine offline since ${clock_of(away.left_at, now)}`;
     }

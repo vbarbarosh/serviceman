@@ -5,6 +5,7 @@ import machine_icon_of from './machine_icon_of.js';
 import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
+import remote_state_text from './remote_state_text.js';
 import state_pill from './state_pill.js';
 
 // The tone of each state, as a pill draws it
@@ -175,7 +176,10 @@ const security_pane = {
         // Under a machine away: since when, as its page says it
         away_of: function (row) {
             const found = this.state.remotes.find(v => v.name === row.remote);
-            return ((found === undefined) || (found.left_at === null) || (found.left_at === undefined)) ? 'offline' : `offline since ${clock_of(found.left_at)}`;
+            if (found === undefined) {
+                return 'offline';
+            }
+            return ((found.left_at === null) || (found.left_at === undefined)) ? remote_state_text(found) : `offline since ${clock_of(found.left_at)}`;
         },
         // The line under a machine's name: that it is away, or being looked at; on its page, when
         // it was looked at as well
@@ -206,7 +210,7 @@ const security_pane = {
                 return 'Looking at it now…';
             }
             if (row.phase !== 'online') {
-                return 'Looked at once it is back.';
+                return 'Looked at once its agent dials in.';
             }
             return 'Not looked at yet: within a minute.';
         },

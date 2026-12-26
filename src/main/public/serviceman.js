@@ -58,6 +58,7 @@ import logline_pane from './logline_pane.js';
 import logline_stage from './logline_stage.js';
 import machine_facts from './machine_facts.js';
 import machine_icons from './machine_icons.js';
+import machine_is_new from './machine_is_new.js';
 import map_pane from './map_pane.js';
 import mounts_section from './mounts_section.js';
 import networking_pane from './networking_pane.js';
@@ -83,6 +84,8 @@ import remote_overview from './remote_overview.js';
 import remote_packages from './remote_packages.js';
 import remote_processes from './remote_processes.js';
 import remote_shell from './remote_shell.js';
+import remote_state_text from './remote_state_text.js';
+import remote_tabs_of from './remote_tabs_of.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
 import remote_uptime from './remote_uptime.js';
 import remote_vulnerabilities from './remote_vulnerabilities.js';
@@ -700,7 +703,7 @@ const remote_configure = {
     template: `
 <article id="detail" class="cfg">
     <p class="muted">The agent, the updates, a restart and the screen of {{ view.name }}. Nothing runs by itself: every change is a button here.</p>
-    <p v-if="offline" class="alert">This machine is not connected. What is below is what it last said; nothing can be asked of it until its agent dials in again.</p>
+    <p v-if="offline" :class="(fresh ? 'muted' : 'alert')">{{ away_said }}</p>
     <!-- The agent beside the updates, the restart and the screen while there is room; a picture of
          the screen takes a row of its own, to be read -->
     <div class="cfg-pair">
@@ -708,10 +711,11 @@ const remote_configure = {
             <div class="card-head cfg-head">
                 <h2><span class="cfg-icon" v-html="icon('robot')"></span>The agent</h2>
                 <state-pill v-if="(agent_pill !== null)" :tone="state_tone_of(agent_pill.tone)" :text="agent_pill.text"/>
-                <button type="button" class="cfg-act" :class="{primary: behind}" :disabled="(offline || updating)" @click="agent_update"><span v-if="updating" class="spin"/>{{ (updating ? 'asking…' : (behind ? 'Update the agent' : 'Fetch it again anyway')) }}</button>
+                <button v-if="known" type="button" class="cfg-act" :class="{primary: behind}" :disabled="(offline || updating)" @click="agent_update"><span v-if="updating" class="spin"/>{{ (updating ? 'asking…' : (behind ? 'Update the agent' : 'Fetch it again anyway')) }}</button>
             </div>
+            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
             <dl class="facts">
-                <div>
+                <div v-if="known">
                     <dt>Running</dt>
                     <dd>serviceman-agent {{ view.agent_version || '—' }} <span class="muted">· {{ (view.agent_built === null ? 'from before builds were dated' : 'built ' + clock_of(view.agent_built)) }}</span></dd>
                 </div>
@@ -853,10 +857,21 @@ const remote_configure = {
         offline: function () {
             return this.view.phase !== 'online';
         },
+        // Only named so far: nothing is wrong with it
+        fresh: function () {
+            return machine_is_new(this.view);
+        },
+        // Why nothing here can be asked of it now
+        away_said: function () {
+            if (this.fresh) {
+                return 'Its agent has not dialled in yet: nothing can be asked of it until it does.';
+            }
+            return `This machine is not connected${this.known ? '. What is below is what it last said; ' : ': '}nothing can be asked of it until its agent dials in again.`;
+        },
         // Whether this machine runs something other than what the host serves. An agent from
         // before the build was written in says nothing, and that is behind by definition.
         behind: function () {
-            return (this.served !== null) && (this.view.agent_built !== this.served);
+            return this.known && (this.served !== null) && (this.view.agent_built !== this.served);
         },
         // A machine that has never dialled in has said nothing about itself, which is not the
         // same as an agent too old to do a thing
@@ -939,7 +954,7 @@ const remote_configure = {
         },
         // The word beside each card's title: where the agent stands against the one served
         agent_pill: function () {
-            if (this.served === null) {
+            if ((this.served === null) || (this.known === false)) {
                 return null;
             }
             return this.behind ? {tone: 'starting', text: 'update available'} : {tone: 'running', text: 'up to date'};
@@ -1453,10 +1468,23 @@ function thousands_text(count)
     return count.toLocaleString('en-US');
 }
 
-// Which tabs a remote can show: a machine that is away has nothing to open, and an online
-// machine needs no install command
+// The tab a machine's page shows for the one picked: its Overview where it does not have that
+// one, and Install where nothing is known of it yet to show there
+function remote_tab_of(view, picked)
+{
+    if (remote_tab_allowed(view, picked)) {
+        return picked;
+    }
+    return machine_is_new(view) ? 'install' : 'overview';
+}
+
+// Which tabs a remote can show: a machine that is away has nothing to open, one only named so
+// far no Overview, and an online machine needs no install command
 function remote_tab_allowed(view, tab)
 {
+    if (tab === 'overview') {
+        return (machine_is_new(view) === false);
+    }
     if ((tab === 'shell') || (tab === 'files') || (tab === 'docker') || (tab === 'firewall') || (tab === 'processes') || (tab === 'disks') || (tab === 'packages') || (tab === 'vulnerabilities')) {
         return view.phase === 'online';
     }
@@ -1635,6 +1663,9 @@ const remote_page = {
                 const up = ((machine === null) || (machine.uptime_ms === null) || (machine.uptime_ms === undefined)) ? '' : ` · up ${format_ms(machine.uptime_ms)}`;
                 return {tone: 'run', text: `online${up}`};
             }
+            if (machine_is_new(this.view)) {
+                return {tone: 'idle', text: remote_state_text(this.view)};
+            }
             if (this.view.left_at === null) {
                 return {tone: 'bad', text: 'not connected'};
             }
@@ -1681,14 +1712,15 @@ const remote_page = {
             if (this.view.phase === 'online') {
                 return ((this.view.agent_version === null) || (this.view.agent_version === undefined)) ? '' : `agent ${this.view.agent_version}`;
             }
+            if (machine_is_new(this.view)) {
+                return 'its agent has not dialled in yet';
+            }
             return (this.view.left_at === null) ? 'not connected since serviceman started' : `last seen ${clock_of(this.view.left_at)}`;
         },
-        // Every tab of a machine this one has: those its agent must answer only while it is linked,
-        // Install only while it is not; each with its count where it has one
+        // Every tab of a machine this one has, each with its count where it has one
         tabs_all: function () {
-            const online = (this.view.phase === 'online');
             const counts = {services: this.services.length, databases: this.databases_count};
-            return REMOTE_TABS.filter(v => (v.online === undefined) || (v.online === online)).map(v => Object.assign({}, v, {count: (counts[v.key] === undefined) ? null : counts[v.key]}));
+            return remote_tabs_of(this.view, REMOTE_TABS).map(v => Object.assign({}, v, {count: (counts[v.key] === undefined) ? null : counts[v.key]}));
         },
         // The six in the card's foot, as drawn
         tabs_shown: function () {
@@ -1702,9 +1734,10 @@ const remote_page = {
         more_now: function () {
             return this.tabs_more.find(v => v.key === this.tab_now) || null;
         },
-        // Not linked: since when, and the services that wait for it; null while it is
+        // Not linked: since when, and the services that wait for it; null while it is, and for one
+        // only named so far, whose page opens on the line to run there
         down: function () {
-            if (this.view.phase === 'online') {
+            if ((this.view.phase === 'online') || machine_is_new(this.view)) {
                 return null;
             }
             const since = (this.view.left_at === null) ? 'Not linked since serviceman started' : `Not linked since ${clock_of(this.view.left_at)}`;
@@ -1717,7 +1750,7 @@ const remote_page = {
         },
 
         tab_now: function () {
-            return remote_tab_allowed(this.view, this.tab) ? this.tab : 'overview';
+            return remote_tab_of(this.view, this.tab);
         },
         // Whether the tab open fills the height under a still head, or the page scrolls
         fills: function () {
@@ -2251,7 +2284,7 @@ const service_page = {
         state_pill: function () {
             const word = service_state_word(this.view, this.remotes);
             if (this.machine_away) {
-                return {tone: 'bad', text: word};
+                return {tone: ((this.machine_now !== null) && machine_is_new(this.machine_now)) ? 'idle' : 'bad', text: word};
             }
             if (this.restarting) {
                 return {tone: 'busy', text: `restarting · ${ordinal_of(this.view.instances[0].restarts)} time`};
@@ -3157,8 +3190,9 @@ const app = {
         app_ports: function () {
             return ((this.state.app_ports === undefined) || (this.state.app_ports === null)) ? {} : this.state.app_ports;
         },
+        // The machines that went; one only named so far is not one of them
         remotes_offline: function () {
-            return this.state.remotes.filter(v => v.phase !== 'online').length;
+            return this.state.remotes.filter(v => (v.phase !== 'online') && (machine_is_new(v) === false)).length;
         },
         // Every name a request arrives on: what the services publish, each app's own port, and
         // what the doors carry in
@@ -3188,7 +3222,7 @@ const app = {
             if (this.selected_remote === null) {
                 return 'overview';
             }
-            return remote_tab_allowed(this.selected_remote, this.remote_tab) ? this.remote_tab : 'overview';
+            return remote_tab_of(this.selected_remote, this.remote_tab);
         },
         // The terminal named for the remote open now; one picked on another machine is not its
         remote_terminal_now: function () {

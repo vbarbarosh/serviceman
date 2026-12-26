@@ -3,6 +3,7 @@ import board_host from './board_host.js';
 import control_call from './control_call.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
+import remote_tabs_of from './remote_tabs_of.js';
 import remote_title_of from './remote_title_of.js';
 import service_dot from './service_dot.js';
 import service_state_word from './service_state_word.js';
@@ -179,9 +180,7 @@ const find_palette = {
                 out.push(page_item(page.name, page.says, page.path, []));
             }
             for (const remote of this.state.remotes) {
-                const online = (remote.phase === 'online');
-                const tabs = this.remote_tabs.filter(v => ((v.online === undefined) || (v.online === online)));
-                for (const tab of tabs) {
+                for (const tab of remote_tabs_of(remote, this.remote_tabs)) {
                     out.push(page_item(tab.label, `of ${remote.title || remote.name}`, path_of(['remotes', remote.name].concat(tab_path(tab))), [remote.name, WORDS_BY_TAB[tab.key] || '']));
                 }
             }

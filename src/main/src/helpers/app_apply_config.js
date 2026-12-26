@@ -14,6 +14,7 @@ const log_event = require('./log_event');
 const logline_revoke = require('./logline_revoke');
 const logline_sweep = require('./logline_sweep');
 const mounts_tell = require('./mounts_tell');
+const remote_linked_known = require('./remote_linked_known');
 const remote_state = require('./remote_state');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
@@ -224,7 +225,12 @@ function remotes_apply(app, config, note)
             next.push(old);
             continue;
         }
-        next.push(Object.assign({}, item, {state: remote_state()}));
+
+        // One just named waits for its agent; a machine renamed has had one (remote_rename_ties)
+        if ((old === undefined) && (remote_linked_known(app, item.name) === undefined)) {
+            remote_linked_known(app, item.name, 'never');
+        }
+        next.push(Object.assign({}, item, {state: remote_state(remote_linked_known(app, item.name))}));
         note((old === undefined) ? `remote ${item.name}: new remote, waiting for its agent to dial in` : `remote ${item.name}: the definition changed, its agent must dial in again`);
         link_drop(app, old, 'the definition changed');
         out.push(item.name);
@@ -236,6 +242,7 @@ function remotes_apply(app, config, note)
         link_drop(app, remote, 'taken out of the config');
         if (config.remotes.some(v => v.name === remote.name) === false) {
             note(`remote ${remote.name}: removed from the config`);
+            remote_linked_known(app, remote.name, null);
             removed.push(remote.name);
         }
     }

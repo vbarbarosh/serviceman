@@ -23,8 +23,8 @@ log folder beside it (`serviceman-agent-logs`, where servermon writes the machin
 numbered with a **Copy** of its own, the token cut short where it is shown; the page waits, live,
 until that agent dials in, and moves on by itself to **Connected**: the machine online, and what it
 said of itself (system, cores, memory, agent), with **Put a service on it**, New service with that
-machine picked. The remote is under **Remotes** from **Next** on, offline until then, its page's **Install**
-tab holding every other way to put the agent there. The address is
+machine picked. The remote is under **Remotes** from **Next** on, `not connected yet` until then,
+its page open on **Install**, which holds every other way to put the agent there. The address is
 serviceman's own name on the tailnet, as tailscale in its image says (`serviceman.tail1234.ts.net`,
 at the control port), which every machine on the tailnet reaches; off a tailnet it is the address
 the page was opened on, to change for one the machine can reach. **Machines that join by
@@ -49,8 +49,9 @@ same install line run again finds it there. Any node runs it; reading a SQLite f
 ([A SQLite file](databases.md#a-sqlite-file)) wants node 22.16 or later, whose `node:sqlite` is
 whole, and an older one says so on Browse.
 
-A machine's page has them all on its **Install** tab (under **More ▾**, and **Install the agent**
-in its head while it is away), in two cards. **Install the agent on vps1** is the one command, to
+A machine's page has them all on its **Install** tab (the first until its agent has dialled in;
+later, while it is away, under **More ▾** and **Install the agent** in its head), in two cards.
+**Install the agent on vps1** is the one command, to
 run there as yourself: where it dials (`It dials`, this serviceman as that machine reaches it,
 with `address | socket file` beside the field where the config gives both ways in), **Root half
 too** (for mounts, the firewall and updates; it asks your password once), the command with its
@@ -346,6 +347,13 @@ in one row that a finger moves, with no **More ▾**. While it is away, a red no
 under the head says since when, which services wait for it, and the line to run there to see
 why (`systemctl status serviceman-agent`).
 
+A machine only named so far, whose agent has not dialled in yet, is not one that went: its page
+and every list say `not connected yet`, in grey, and it is in no count of what is offline. Its
+page has **Install** in the place of its **Overview** and opens on it, on the line to run there;
+once the agent dials in, the page turns to its Overview by itself. How each machine's link stood
+last is in `remotes_linked.json`, in the state folder, so a serviceman that starts again knows
+the one from the other, and since when a machine is away.
+
 **Settings** is a card a setting, two a row, each read until its **Edit**: **Name** (how the
 services name it; its agent dials in under it), **Title** (how the pages name it), **Drawn as**
 (how the pages draw it: a server, a laptop or a home computer), **Access**, its token
@@ -357,7 +365,8 @@ does, with a **Cancel** and a **Save** of its own, which save that setting alone
 machine's entry, its logs and its door among them, stays as it is. A new name is not saved while
 a service, a forward, a mount, a board or a load test names the machine, and the foot says which;
 saved, it takes along what the state folder keeps under the old one: what the machine is drawn as,
-its CVEs already seen, the tokens that see it, the databases and the shared folders on it.
+how its link stood last, its CVEs already seen, the tokens that see it, the databases and the
+shared folders on it.
 **Another one** opens Access with a new token and says that its agent keeps the old one until it
 is given the new one. **Remove**, apart at the end, forgets the machine; what still names it is
 said there, and keeps it until it moves. What a machine is drawn as, a server until set, is not in
@@ -430,7 +439,8 @@ last answer for each. Its **Overview** tab
 shows what no other tab of its page shows: its history, a card for the
 machine (how long it is up, its temperature and its battery among them, while it is online), and
 its raw state folded away at the end; a
-machine that has not dialled in yet has a line saying so there, and its raw state. What has a tab
+machine away since before serviceman started has a line saying so there, and its raw state. What
+has a tab
 of its own is not said there again: the services on it are its **Services** tab, its agent (its
 version, its link and **Test the link**, its node, the user it runs as, its root half) and its
 updates are its **Configure** tab, its logs its **Logs** tab.

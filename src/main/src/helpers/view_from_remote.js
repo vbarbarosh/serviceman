@@ -25,6 +25,8 @@ function view_from_remote(remote, now, logline)
         connected_at: state.connected_at,
         uptime_ms: ((state.phase === 'offline') || (state.connected_at === null)) ? null : at - state.connected_at,
         left_at: state.left_at,
+        // False for a machine only named so far: its agent has not dialled in yet
+        linked_once: state.linked_once,
         latency_ms: state.latency_ms,
         throughput_bps: state.throughput_bps,
         // A call it answers in a blink, waiting for its answer longer than it should: {method,

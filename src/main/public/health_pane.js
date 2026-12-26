@@ -3,6 +3,7 @@ import control_call from './control_call.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import machine_icon_of from './machine_icon_of.js';
+import machine_is_new from './machine_is_new.js';
 import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import overview_tile from './overview_tile.js';
@@ -144,17 +145,21 @@ const health_pane = {
         },
         // The four tiles, as drawn: machines linked, services that answer, machines whose lines
         // reach Logline, forwards that listen; how many are well of how many, and either that all
-        // are or what is wrong, in its table's words, and where that leads: one machine to its
-        // page, more to their table under it
+        // are, but for those only named so far, or what is wrong, in its table's words, and where
+        // that leads: one machine to its page, more to their table under it
         tiles: function () {
             const machines = this.rows_in('machines');
             const services = this.rows_in('services');
             const lines = this.rows_in('lines');
             const forwards = this.rows_in('forwards');
-            const away = machines.filter(v => v.checks.some(vv => (vv.key === 'link') && (vv.state !== 'ok')));
+            const fresh = machines.filter(v => this.is_new(v));
+            const away = machines.filter(v => (this.is_new(v) === false) && v.checks.some(vv => (vv.key === 'link') && (vv.state !== 'ok')));
             const sending = lines.filter(v => v.state === 'ok');
             const logline_on = this.rows_in('logline').some(v => v.checks.some(vv => (vv.key === 'store') && (vv.state !== 'none')));
-            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length, all: machines.length, note: 'all linked', wrong: '', leads: null};
+            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length - fresh.length, all: machines.length, note: 'all linked', wrong: '', leads: null};
+            if (fresh.length > 0) {
+                linked.note = `${(fresh.length === 1) ? fresh[0].name : fresh.length} not connected yet`;
+            }
             if (away.length === 1) {
                 Object.assign(linked, {note: '', wrong: `${away[0].name} offline`, leads: {remote: away[0].remote}});
             }
@@ -196,6 +201,11 @@ const health_pane = {
         rows_in: function (key) {
             const found = this.areas.find(v => v.key === key);
             return (found === undefined) ? [] : found.rows;
+        },
+        // Whether a row of the machines is of one only named so far
+        is_new: function (row) {
+            const found = (this.state.remotes || []).find(v => v.name === row.remote);
+            return (found !== undefined) && machine_is_new(found);
         },
         when: function (ms) {
             return `since ${moment_of(ms)}`;
