@@ -3856,10 +3856,14 @@ const app = {
                 return;
             }
             await this.poll();
-            if (name !== null) {
-                this.remote_name = name;
-                this.selected_name = null;
+
+            // Forgotten: its page has nothing to show, and the list it was on is where to be
+            if (name === null) {
+                this.remotes_show();
+                return;
             }
+            this.remote_name = name;
+            this.selected_name = null;
         },
         // Put a service on it, from New remote once its agent dialled in: the new service's
         // form that sent there, that machine picked, or a new one on it
