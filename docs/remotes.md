@@ -381,6 +381,11 @@ screen once the head is gone, a service's lines at least the screen and longer a
 any size, while something is ticked, the folder's bar stays at the top of what scrolls the list,
 under the slim row, with the note under it.
 
+A phone, and a window under 500 px tall, has no room for the whole head over every tab: a
+machine's stands on its Overview, a service's on the first of its tabs. Over the others the head
+is one row: the name, the state in its word, the buttons, each its icon alone, and **⋯**, where a
+machine then has **Service here**. A tab picked there opens at the top of the page.
+
 The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
 docker version, node version — and repeats the numbers that move every 5 seconds: among them
 how busy its cores were, which is cpu use as top counts it, beside the load average, which

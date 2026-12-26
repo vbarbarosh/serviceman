@@ -2696,6 +2696,70 @@ main > section:has(> #page > #detail.fm) {
     }
 }
 
+/* A phone and a short window have no room for the whole head over every tab. It stands on the first
+   one, and over the others it is one row above the tabs: the name, the state in its word, and the
+   buttons, each its icon alone. A machine's button beside ⋯ is left out, its icon alone would say
+   another thing: Service here is in ⋯, in words, and Install, while it is away, is a tab */
+.item-menu > .item-brief-row {
+    display: none;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+    .item-brief .item-top {
+        flex-wrap: nowrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 16px;
+    }
+
+    .item-brief .item-tile,
+    .item-brief .item-line,
+    .item-brief .item-facts,
+    .item-brief .item-uptime,
+    .item-brief .charts-switch,
+    .item-brief .item-side button:has(+ .item-menu-wrap),
+    .item-brief .item-name > .st-pill + .st-pill,
+    .item-brief .st-pill-rest {
+        display: none;
+    }
+
+    .item-brief .item-name {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .item-brief .item-name h1 {
+        overflow: hidden;
+        font-size: 16px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* What it is doing now may be as long as an image's name */
+    .item-brief .item-name > .st-pill {
+        flex: none;
+        max-width: 65%;
+    }
+
+    .item-brief .item-acts {
+        gap: 6px;
+        width: auto;
+    }
+
+    .item-brief .item-acts > button {
+        flex: none;
+        gap: 0;
+        justify-content: center;
+        width: 36px;
+        padding: 0;
+        font-size: 0;
+    }
+
+    .item-brief .item-menu > .item-brief-row {
+        display: flex;
+    }
+}
+
 /* A row too long for a phone, the tabs of a head or a table's chips, is moved by a finger, with
    no scrollbar drawn: an end of it fades while there is more past it */
 @property --row-fade-start {

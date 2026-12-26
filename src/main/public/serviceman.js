@@ -58,6 +58,7 @@ import map_pane from './map_pane.js';
 import mounts_section from './mounts_section.js';
 import networking_pane from './networking_pane.js';
 import overview_icons from './overview_icons.js';
+import page_at_top from './page_at_top.js';
 import page_crumbs from './page_crumbs.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
@@ -1424,7 +1425,7 @@ const remote_page = {
 <div id="page" :class="{fills}">
     <!-- The kit's item head: what it is and how it stands, what is done to the whole machine,
          and its tabs in the card's foot; the way back up is in the crumbs above -->
-    <div class="item-card">
+    <div ref="head" class="item-card" :class="{'item-brief': (tab_now !== tabs_shown[0].key)}">
         <div class="item-top">
             <span class="item-tile"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="icon"/></span>
             <div class="item-what">
@@ -1451,7 +1452,7 @@ const remote_page = {
                     <span class="item-menu-wrap">
                         <button type="button" class="item-dots" aria-label="More for this machine" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                         <span v-if="menu_open" class="item-menu" role="menu">
-                            <button v-if="(view.phase !== 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('create', view.name))">Service here</button>
+                            <button type="button" role="menuitem" :class="{'item-brief-row': (view.phase === 'online')}" @click="menu_pick(() => $emit('create', view.name))">Service here</button>
                             <a v-if="(logline_url !== null)" role="menuitem" :href="logline_url" target="_blank" rel="noopener" title="This machine's lines in Logline, the last 24 hours" @click="menu_open = false">Logs in Logline ↗</a>
                             <button type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'settings'))">Settings</button>
                             <button v-if="(view.phase === 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'configure'))">Configure its agent</button>
@@ -1662,6 +1663,9 @@ const remote_page = {
         },
     },
     watch: {
+        tab_now: function () {
+            page_at_top(this.$refs.head, this.$nextTick());
+        },
         settings_name: {
             immediate: true,
             handler: function (name) {
@@ -1952,7 +1956,7 @@ const service_page = {
 <div id="page" :class="{fills}">
     <!-- The kit's item head, said once: what it is and how it stands, what can be done to it now,
          ⋯ for the rest, and its tabs in the card's foot -->
-    <div class="item-card">
+    <div ref="head" class="item-card" :class="{'item-brief': (tab_now !== tabs[0].key)}">
         <div class="item-top">
             <span class="item-tile"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="kind.icon"/></span>
             <div class="item-what">
@@ -2213,6 +2217,9 @@ const service_page = {
         },
     },
     watch: {
+        tab_now: function () {
+            page_at_top(this.$refs.head, this.$nextTick());
+        },
         // The cards edit the config entry, which the status does not carry: read for every
         // service the page shows, and again after each save
         'view.name': {
