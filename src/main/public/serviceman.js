@@ -2123,7 +2123,7 @@ const service_page = {
         </div>
     </div>
     <!-- How it stands, when that wants a word: why, and the way to its logs or its machine -->
-    <service-note v-else :view="view" :machine="machine_now" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
+    <service-note v-else :view="view" :machine="machine_now" :lines_below="((tab_now === 'overview') || (tab_now === 'logs'))" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
     <!-- A new version of an app folder goes in as soon as it is picked: the browser's pick is
          the ask. The bar says what it is, what happens to the folder, and how far it got; it
          stays with its own service when the page walks to another -->

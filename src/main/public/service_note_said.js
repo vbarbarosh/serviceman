@@ -14,6 +14,8 @@ const LINES_SHOWN = 3;
 //     view      the service as the status has it
 //     machine   the machine it runs on as the status has it ({name, phase, left_at}), or null
 //     now       the time now, in ms
+//     lines_below    true where its lines stand right under the note, on its Overview and its
+//                    Logs: they are not said twice, nor the way to them
 //
 //     {tone: 'acc', icon: 'clock', title: 'Starting on vps1 · 12s so far',
 //      text: 'It is up once it answers on port 8080.', lines: ['…'], progress: 0.4,
@@ -24,11 +26,12 @@ const LINES_SHOWN = 3;
 //
 // tone is acc, idle, bad or busy; icon clock, stop, bad, again or away; progress null when
 // nothing says how far; action logs (All logs) or machine (See the machine)
-function service_note_said(view, machine, now)
+function service_note_said(view, machine, now, {lines_below = false} = {})
 {
     // A program runs as one copy: the first says how it went
     const first = (view.instances.length === 0) ? null : view.instances[0];
-    const lines = view.said.slice(-LINES_SHOWN);
+    const lines = lines_below ? [] : view.said.slice(-LINES_SHOWN);
+    const to_logs = lines_below ? '' : 'logs';
     if ((machine !== null) && (machine.phase !== 'online')) {
         const since = ((machine.left_at === null) || (machine.left_at === undefined)) ? '' : ` since ${clock_of(machine.left_at, now)}`;
         const kept = (view.held === true) ? 'It stays stopped there until you start it.' : 'serviceman takes it up there as soon as the machine dials in again.';
@@ -55,7 +58,7 @@ function service_note_said(view, machine, now)
 
         // A program always brought back may have ended well, only too soon
         const badly = (first.exit === 'code 0') ? '' : ' badly';
-        return {tone: 'busy', icon: 'again', title: `It stopped${badly} ${first.restarts} times since ${since}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: 'logs'};
+        return {tone: 'busy', icon: 'again', title: `It stopped${badly} ${first.restarts} times since ${since}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: to_logs};
     }
 
     // On its way up or failed, and listening somewhere else than it was told to
@@ -72,7 +75,7 @@ function service_note_said(view, machine, now)
         const far = ((first === null) || (first.starting_ms === null)) ? '' : ` · ${format_ms(first.starting_ms)} so far`;
         const port = view.publish.port;
         const text = (view.progress_text !== null) ? view.progress_text : ((port === null) ? 'It is up as soon as its program runs.' : `It is up once it answers on port ${port}.`);
-        return {tone: 'acc', icon: 'clock', title: `${word}${where}${far}`, text: `${text}${elsewhere}`, lines, progress: view.progress, action: 'logs', ports};
+        return {tone: 'acc', icon: 'clock', title: `${word}${where}${far}`, text: `${text}${elsewhere}`, lines, progress: view.progress, action: to_logs, ports};
     }
     if (view.phase === 'failed') {
         const how = ((first === null) || (first.exit === null)) ? 'It failed' : `It ended with ${first.exit}`;
@@ -85,7 +88,7 @@ function service_note_said(view, machine, now)
         const reason = ((view.error === null) || (view.error === undefined)) ? '' : capital(view.error.replace(`${view.name}: `, '').replace(/ — serviceman stopped trying after .*$/, ''));
         const text = (lines.length > 0) ? 'Its last lines:' : reason;
         const answered = `Nothing answered on port ${view.publish.port}.${elsewhere}${(lines.length > 0) ? ' Its last lines:' : ''}`;
-        return {tone: 'bad', icon: 'bad', title: `${how}${when}${tries}${gave_up}${next}`, text: (listens === null) ? text : answered, lines, progress: null, action: 'logs', ports};
+        return {tone: 'bad', icon: 'bad', title: `${how}${when}${tries}${gave_up}${next}`, text: (listens === null) ? text : answered, lines, progress: null, action: to_logs, ports};
     }
     if ((view.phase === 'stopped') && (view.held === true)) {
         const when = (view.stopped_at === null) ? '' : ` at ${clock_of(view.stopped_at, now)}`;

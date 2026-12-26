@@ -68,7 +68,9 @@ runs, Start when it is stopped). When that wants a word, a note under the head s
 lines), stopped by you (when, how long it ran, that only Start starts it), failed (how it ended
 and when, the starts in a row, whether serviceman stopped trying), stopping badly over and over
 (how many times since when, the next try, how it ended the last time) and its machine offline
-(since when). A new version or an image on its way is shown there too, with its bar. Its
+(since when). On **Overview** and **Logs**, where its lines stand right under it, the note
+leaves out both them and **All logs**. A new version or an image on its way is shown there too,
+with its bar. Its
 head says how it runs: how long it is up, in its state, then its requests once it has an
 address, and the CPU, memory and disk of the machine it runs on, the whole machine's, each with
 its bar. Its **Overview** shows what no other tab shows: its newest lines, as serviceman keeps

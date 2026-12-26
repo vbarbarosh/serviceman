@@ -5,10 +5,10 @@ const test = require('node:test');
 const NOW = new Date(2026, 10, 19, 14, 20, 0).getTime();
 const MACHINE = {name: 'vps1', phase: 'online', left_at: null};
 
-async function said(view, machine)
+async function said(view, machine, options)
 {
     const service_note_said = (await import(path.join(__dirname, '..', 'src', 'main', 'public', 'service_note_said.js'))).default;
-    return service_note_said(view, (machine === undefined) ? MACHINE : machine, NOW);
+    return service_note_said(view, (machine === undefined) ? MACHINE : machine, NOW, options);
 }
 
 // A program as the status has it, with what each case changes
@@ -47,6 +47,19 @@ test('failed: how it ended and when, the starts in a row, that serviceman stoppe
     assert.deepStrictEqual(note.lines, ['main: error: unable to load model']);
     const quiet = await said(program({name: 'llm', phase: 'failed', failures: 2, gave_up: true, error: 'llm: its program ended (code 1) before anything answered — serviceman stopped trying after 2 starts in a row that failed'}, {exit: 'code 1'}));
     assert.strictEqual(quiet.text, 'Its program ended (code 1) before anything answered', 'with no lines of its own, the reason, its name taken off');
+});
+
+test('on Overview and Logs its lines stand under the note: it says the reason, not the lines again', async function () {
+    const reason = 'llm: its program ended (code 1) before anything answered — serviceman stopped trying after 2 starts in a row that failed';
+    const failed = await said(program({name: 'llm', phase: 'failed', failures: 2, gave_up: true, error: reason, said: ['main: error: unable to load model']}, {exit: 'code 1'}), MACHINE, {lines_below: true});
+    assert.strictEqual(failed.title, 'It ended with code 1, 2 starts in a row; serviceman stopped trying');
+    assert.strictEqual(failed.text, 'Its program ended (code 1) before anything answered');
+    assert.deepStrictEqual(failed.lines, []);
+    assert.strictEqual(failed.action, '', 'the way to its logs is under it too');
+    const starting = await said(program({phase: 'starting', publish: {port: 8080}, said: ['a', 'b']}, {starting_ms: 12000}), MACHINE, {lines_below: true});
+    assert.deepStrictEqual([starting.text, starting.lines, starting.action], ['It is up once it answers on port 8080.', [], '']);
+    const away = await said(program({phase: 'lost'}), {name: 'vps1', phase: 'offline', left_at: null}, {lines_below: true});
+    assert.strictEqual(away.action, 'machine', 'the way to its machine stays');
 });
 
 test('stopping badly over and over: how many times since when, the next try, how it ended', async function () {
