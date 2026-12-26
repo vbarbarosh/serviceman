@@ -33,6 +33,9 @@ import page_under from './page_under.js';
 //     offline        the machine is away: nothing to read
 //     connected_at   changes each time the machine dials back in: a read that failed is tried
 //                    again
+//     live           true where the module has it read again while it is looked at (read_again).
+//                    While a hand is on the rows, they stay where they are and the numbers in
+//                    them go on
 //     filter         (item) => whether it is shown, for what the module narrows on its own
 //                    (chips); filter_name names the one now, so the list starts from a
 //                    screenful again when it changes
@@ -50,6 +53,8 @@ import page_under from './page_under.js';
 //     state          the key of the column that says how it stands, beside its name on its page
 //     said, said_bad  what the module says of the last thing done, bad when it went wrong: said
 //                    on the item's page too, which covers the module's own line
+//     gone           what the page of an item says once the item has left the list: the page stays,
+//                    with what was last read of it
 //     reading        what is said while the list is read, when it takes a while
 //     empty          what is said when there is no item at all; with empty_title, the card
 //                    says it as the kit's empty state: empty_icon (the inside of a 24x24 svg),
@@ -83,7 +88,9 @@ import page_under from './page_under.js';
 //     actions        {item, ask}, details {item}, page {item}, below {item}: as data-table's
 //
 // Emits: answer(outcome), each time the list is read, for what else the module shows of it
-// Method: item_open(item), a level in to its page, for a button of the module's own
+// Methods
+//     item_open(item)    a level in to its page, for a button of the module's own
+//     read_again()       the list once more, its tools saying nothing of it until it is there
 
 // A list this long is read at a glance; a longer one gets a find box
 const SEARCH_FROM = 10;
@@ -92,12 +99,13 @@ const AT_ONCE = 300;
 
 const items_view = {
     template: `
-<div class="items-view card list-card">
+<div class="items-view card list-card" @pointerover="pointer_over" @pointerleave="over = false">
     <div v-if="(title !== '')" class="card-head"><h2>{{ title }} <span v-if="read_once" class="muted">{{ all.length }}</span></h2><slot name="head_acts"/></div>
     <div v-if="tools_shown" class="list-tools">
         <input v-if="searched" v-model.trim="query" type="search" class="find-box" :placeholder="find_said" :title="searched_said" spellcheck="false" :aria-label="(find_said + ': ' + searched_said)">
         <slot name="tools" :items="all" :known="read_once"/>
         <span class="list-right">
+            <span v-if="live" class="muted rows-still" :class="{on: rows_stand}" title="While you point at the rows they stay where they are, and the numbers in them go on. What started since comes once you point elsewhere.">rows held still</span>
             <span v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <span v-if="(is_tree && list_able)" class="seg">
                 <button type="button" :class="{on: (sort === null)}" title="Each under the one it belongs to" @click="sort = null">Tree</button>
@@ -164,6 +172,7 @@ const items_view = {
         kind: {type: String, default: ''},
         offline: {type: Boolean, default: false},
         connected_at: {type: Number, default: null},
+        live: {type: Boolean, default: false},
         filter: {type: Function, default: null},
         filter_name: {type: String, default: ''},
         item_key: {type: String, default: null},
@@ -176,6 +185,7 @@ const items_view = {
         state: {type: String, default: ''},
         said: {type: String, default: ''},
         said_bad: {type: Boolean, default: false},
+        gone: {type: String, default: 'It is not in the list any more: this is what was last read of it.'},
         reading: {type: String, default: 'reading…'},
         empty: {type: String, default: 'Nothing here.'},
         empty_busy: {type: Boolean, default: false},
@@ -189,9 +199,12 @@ const items_view = {
     },
     emits: ['answer'],
     data: function () {
-        // `closed` is the branches folded, by key: a read that brings the same tree back keeps
-        // them. `sort` is {key, down}, or null for the tree, or for the order the list came in.
-        return {AT_ONCE, kind_now: null, read_items: [], answer: null, commands: undefined, read_once: false, note: '', bad: false, busy: false, query: '', sort: null, closed: {}};
+        // `closed` is the branches folded, by key, false for one that was opened: a read that
+        // brings the same tree back keeps them. `sort` is {key, down}, or null for the tree, or
+        // for the order the list came in. `over` is true while a pointer is over the rows, `held`
+        // is the rows a hand was on at the last read, `kept` the row whose page was open then, and
+        // `quiet` is true as a read begins that the tools say nothing of (read_again).
+        return {AT_ONCE, kind_now: null, read_items: [], answer: null, commands: undefined, read_once: false, note: '', bad: false, busy: false, query: '', sort: null, closed: {}, over: false, held: null, kept: null, quiet: false};
     },
     computed: {
         all: function () {
@@ -217,7 +230,14 @@ const items_view = {
             if ((this.kind_now === null) || (page_under.at.length <= this.under.length) || (page_under.holds(this.under) === false)) {
                 return null;
             }
-            return items_rows(this.all, this.kind_here, {query: '', sort: null, closed: {}});
+            const rows = items_rows(this.all, this.kind_here, {query: '', sort: null, closed: {}});
+
+            // One that left the list with its page open stays on it
+            return ((this.kept === null) || rows.some(v => v.key === this.kept.key)) ? rows : rows.concat([this.kept]);
+        },
+        // The row whose page is open; null for none
+        row_open: function () {
+            return (this.rows_all || []).find(v => page_under.step_of(this.row_key(v)) === page_under.at[this.under.length]) || null;
         },
         // The words two items share in the address: those keep their keys there
         steps_shared: function () {
@@ -234,7 +254,10 @@ const items_view = {
         },
         // What an item's page says under its head: why the list was not read, or the module's word
         note_said: function () {
-            return this.bad ? this.note : this.said;
+            if (this.bad) {
+                return this.note;
+            }
+            return ((this.kept !== null) && (this.row_open === this.kept)) ? this.gone : this.said;
         },
         // The kind as this list stands: keyed as the module says, with the module's own columns
         kind_here: function () {
@@ -300,7 +323,15 @@ const items_view = {
             if (this.kind_now === null) {
                 return [];
             }
+            if (this.rows_stand) {
+                return rows_renewed(this.held.rows, this.all, this.kind_here);
+            }
             return items_rows(this.shown, this.kind_here, {query: this.query, sort: this.sort, closed: this.closed});
+        },
+        // Whether the rows are the ones a hand was on when the list was last read. Another search
+        // or order is given at once
+        rows_stand: function () {
+            return (this.held !== null) && (this.held.list_key === this.list_key);
         },
         // A branch folds only in the whole tree: a filtered one shows every match
         foldable: function () {
@@ -338,8 +369,10 @@ const items_view = {
             if (this.busy) {
                 return;
             }
-            this.busy = true;
-            this.report(this.reading, false);
+            if (this.quiet === false) {
+                this.busy = true;
+                this.report(this.reading, false);
+            }
             try {
                 if (this.kind_now === null) {
                     const kind = await module_kind(this.module, this.kind);
@@ -357,12 +390,13 @@ const items_view = {
                     this.report(outcome.error, true);
                     return;
                 }
-                const first = (this.read_once === false);
+                this.kept = this.row_open;
+                this.held = (this.read_once && this.hand_on_rows()) ? {list_key: this.list_key, rows: this.rows} : null;
                 this.read_items = Array.isArray(outcome) ? outcome : outcome.items;
                 this.answer = outcome;
                 this.commands = outcome.commands;
                 this.read_once = true;
-                if (first) {
+                if (this.is_tree) {
                     this.closed_from_start();
                 }
                 this.$emit('answer', outcome);
@@ -378,6 +412,24 @@ const items_view = {
         report: function (note, bad) {
             this.note = note;
             this.bad = bad;
+        },
+        // Not asked for by hand: what the tools say stays until the answer is there
+        read_again: async function () {
+            if (this.busy || this.offline) {
+                return;
+            }
+            this.quiet = true;
+            const reading = this.read();
+            this.quiet = false;
+            await reading;
+        },
+        // Over a row, or over the list's head or tools. A finger is there only while it touches:
+        // the row it tapped last says nothing, though it stays hovered (:hover) long after
+        pointer_over: function (event) {
+            this.over = (event.target.closest('tbody') !== null);
+        },
+        hand_on_rows: function () {
+            return this.over || (this.$el.querySelector('tbody :focus-visible') !== null);
         },
         // Whether a cell has nothing to say: no value, an empty one, or no whole to be a share of
         none_of: function (item, column) {
@@ -463,38 +515,31 @@ const items_view = {
             if ((row.children === 0) || (this.foldable === false)) {
                 return;
             }
-            if (this.closed[row.key] === true) {
-                delete this.closed[row.key];
-            }
-            else {
-                this.closed[row.key] = true;
-            }
+            this.held = null;
+            this.closed[row.key] = (this.closed[row.key] !== true);
         },
         // A tree whose kind says how many levels start open (tree.open) shows those alone at
-        // first, every branch below folded and a click away; a read again keeps what was opened
+        // first, every branch below folded and a click away; a read again keeps what was opened,
+        // and a branch that comes with it starts folded too
         closed_from_start: function () {
             const tree = this.kind_here.tree;
             if ((tree === undefined) || (typeof tree.open !== 'number')) {
                 return;
             }
-            const closed = {};
             for (const row of items_rows(this.shown, this.kind_here, {query: '', sort: null, closed: {}})) {
-                if ((row.depth >= tree.open) && (row.children > 0)) {
-                    closed[row.key] = true;
+                if ((row.depth >= tree.open) && (row.children > 0) && (this.closed[row.key] === undefined)) {
+                    this.closed[row.key] = true;
                 }
             }
-            this.closed = closed;
         },
         // Everything at once, both ways: folded, the tree is its roots; unfolded, all of it
         fold_all: function () {
-            if (this.folded) {
-                this.closed = {};
-                return;
-            }
+            const fold = (this.folded === false);
             const closed = {};
             for (const row of items_rows(this.shown, this.kind_here, {query: '', sort: null, closed: {}})) {
-                closed[row.key] = true;
+                closed[row.key] = fold;
             }
+            this.held = null;
             this.closed = closed;
         },
     },
@@ -502,6 +547,14 @@ const items_view = {
         this.read();
     },
 };
+
+// The same rows with what was read since: none comes, goes or moves, and one whose item is gone
+// keeps it, dimmed
+function rows_renewed(rows, items, kind)
+{
+    const found = new Map(items_rows(items, kind, {query: '', sort: {key: '', down: false}, closed: {}}).map(v => [v.key, v.item]));
+    return rows.map(v => (v.group !== null) ? v : Object.assign({}, v, {item: found.get(v.key) || v.item, dim: v.dim || (found.has(v.key) === false)}));
+}
 
 function is_none(value)
 {

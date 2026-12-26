@@ -47,6 +47,7 @@ const SHARED = [
     '/module_kind.js',
     '/page_under.js',
     '/press_keep.js',
+    '/read_repeat.js',
     '/scroller_of.js',
     '/sqlite_browse.js',
     '/state_pill.js',

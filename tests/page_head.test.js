@@ -121,7 +121,7 @@ test('every category\'s table is the kit\'s table card', async function () {
 test('every module\'s list and a machine\'s tabs are the kit\'s cards', function () {
     const MODULES = path.join(__dirname, '..', 'modules');
     const items_view = fs.readFileSync(path.join(PUBLIC, 'items_view.js'), 'utf8');
-    assert.match(items_view, /<div class="items-view card list-card">/, 'a module\'s list is a card');
+    assert.match(items_view, /<div class="items-view card list-card"[^>]*>/, 'a module\'s list is a card');
     assert.match(items_view, /<data-table [^\n]*class="dt-banded"/, 'its table has the band of headers');
     const tables = [];
     for (const name of fs.readdirSync(MODULES)) {

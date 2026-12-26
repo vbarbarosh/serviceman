@@ -1,6 +1,7 @@
 import format_bytes from '../../format_bytes.js';
 import items_view from '../../items_view.js';
 import page_under from '../../page_under.js';
+import read_repeat from '../../read_repeat.js';
 
 // Everything running on one machine, as a tree, for a web page. The host gives the API, a GET
 // that answers {items, commands, cpu_window_ms}, the colours and its usual classes: list-tools,
@@ -10,16 +11,21 @@ import page_under from '../../page_under.js';
 // The first of the processes one started, on its page; init and systemd start hundreds
 const CHILDREN_SHOWN = 20;
 
+// How often the list is read again while it is looked at
+const READ_EVERY_MS = 5000;
+
 // Everything running on a machine, as the tree it is: a process sits under the one that
 // started it, and its mark folds the branch away. A click on a process goes to its own page:
 // its full command and every number, which a row has no room for, the one that started it and
-// the ones it started, each a click away. ps is run over there when the pane opens and when
-// Refresh is pressed — a table this long on a clock would be a machine talking about itself all
-// day, and a tree that moves under the hand is one nobody can read.
+// the ones it started, each a click away. ps is run over there when the pane opens, when Refresh
+// is pressed, and every few seconds while the page is looked at. A table this long read all day
+// would be a machine talking about itself, and a tree that moves under the hand is one nobody can
+// read: so a browser tab out of sight reads nothing, and the rows a hand is on stay where they are
+// while their numbers go on.
 const processes = {
     template: `
 <article class="procs-pane">
-    <items-view :base="base" module="processes" :offline="offline" :connected_at="connected_at" :name_of="program_of" @answer="answer_read">
+    <items-view ref="list" live :base="base" module="processes" :offline="offline" :connected_at="connected_at" :name_of="program_of" gone="It has ended: these are its last numbers." @answer="answer_read">
         <template #cell-command="{item, more}"><code>{{ (more ? program_of(item) : item.command) }}</code></template>
         <template #details="{item}">
             <div>
@@ -104,6 +110,12 @@ const processes = {
         rss_of: function (items) {
             return items.reduce((sum, item) => sum + item.rss, 0);
         },
+    },
+    mounted: function () {
+        this.repeat_stop = read_repeat(READ_EVERY_MS, () => this.$refs.list.read_again());
+    },
+    beforeUnmount: function () {
+        this.repeat_stop();
     },
 };
 

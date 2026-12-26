@@ -749,7 +749,7 @@ img {
 <li><a href="file_manager.html">Files</a></li>
 <li><a href="firewall.html">Firewall</a></li>
 <li><a href="packages.html">Packages</a></li>
-<li class="current"><a href="processes.html" aria-current="page">Processes</a><ul class="toc"><li><a href="#layout">Layout</a></li><li><a href="#read-when-asked">Read when asked</a></li><li><a href="#the-api">The API</a></li><li><a href="#plugging-it-into-a-host">Plugging it into a host</a></li><li><a href="#in-serviceman">In serviceman</a></li><li><a href="#tests">Tests</a></li></ul></li>
+<li class="current"><a href="processes.html" aria-current="page">Processes</a><ul class="toc"><li><a href="#layout">Layout</a></li><li><a href="#read-while-it-is-looked-at">Read while it is looked at</a></li><li><a href="#the-api">The API</a></li><li><a href="#plugging-it-into-a-host">Plugging it into a host</a></li><li><a href="#in-serviceman">In serviceman</a></li><li><a href="#tests">Tests</a></li></ul></li>
 <li><a href="terminal.html">Terminal</a></li>
 <li><a href="volumes.html">Volumes</a></li>
 <li><a href="vulnerabilities.html">Vulnerabilities</a></li>
@@ -777,11 +777,17 @@ ui/processes.js               the component
 ui/processes.css              the component&#39;s rules
 tests/processes_serve.test.js the API over a fake read
 </code></pre>
-<h2 id="read-when-asked"><a class="anchor" href="#read-when-asked" aria-hidden="true" tabindex="-1">#</a>Read when asked</h2>
-<p>The list is read when the component opens and when Refresh is pressed, never on a clock: a
-table this long, read again every second, would be a machine talking about itself all day, and
-a tree that moves under the hand is one nobody can read. The folds are kept, by pid, across a
-read that brings the same tree back.</p>
+<h2 id="read-while-it-is-looked-at"><a class="anchor" href="#read-while-it-is-looked-at" aria-hidden="true" tabindex="-1">#</a>Read while it is looked at</h2>
+<p>The list is read when the component opens, when Refresh is pressed, and again five seconds after
+each answer. A table this long, read all day, would be a machine talking about itself: a browser tab
+out of sight reads nothing, and the pause after an answer is nine times as long as the answer was on
+its way, so a slow machine or link gives this list a tenth of its time at most. One read of 600
+processes takes a machine about 60 ms of one core.</p>
+<p>A tree that moves under the hand is one nobody can read: while the pointer is on the rows, or the
+keyboard&#39;s focus in one, they stay where they are and only their numbers go on. A process that ended
+is dimmed, and one that started comes once the hand is gone. The folds are kept, by pid, and a branch
+that comes later starts folded. The page of a process that ends stays open with its last numbers, and
+says so.</p>
 <h2 id="the-api"><a class="anchor" href="#the-api" aria-hidden="true" tabindex="-1">#</a>The API</h2>
 <p>What it holds and does is written down in <code>server/processes_manifest.js</code>, for a host to route,
 give rights and show by: its kinds of items and the commands on them, in

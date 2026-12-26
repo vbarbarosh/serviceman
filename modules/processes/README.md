@@ -24,12 +24,19 @@ serviceman is the first host: its Processes tab of a machine is this component, 
     ui/processes.css              the component's rules
     tests/processes_serve.test.js the API over a fake read
 
-## Read when asked
+## Read while it is looked at
 
-The list is read when the component opens and when Refresh is pressed, never on a clock: a
-table this long, read again every second, would be a machine talking about itself all day, and
-a tree that moves under the hand is one nobody can read. The folds are kept, by pid, across a
-read that brings the same tree back.
+The list is read when the component opens, when Refresh is pressed, and again five seconds after
+each answer. A table this long, read all day, would be a machine talking about itself: a browser tab
+out of sight reads nothing, and the pause after an answer is nine times as long as the answer was on
+its way, so a slow machine or link gives this list a tenth of its time at most. One read of 600
+processes takes a machine about 60 ms of one core.
+
+A tree that moves under the hand is one nobody can read: while the pointer is on the rows, or the
+keyboard's focus in one, they stay where they are and only their numbers go on. A process that ended
+is dimmed, and one that started comes once the hand is gone. The folds are kept, by pid, and a branch
+that comes later starts folded. The page of a process that ends stays open with its last numbers, and
+says so.
 
 ## The API
 

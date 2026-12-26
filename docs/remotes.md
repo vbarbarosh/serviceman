@@ -532,8 +532,10 @@ first level open, and the mark before a process opens the ones it started, or cl
 click on its row opens its own page: its full command, what started it, what it started, and
 every number. Typing in its box keeps the processes whose command, user or pid match, with the ones
 above them dimmed so each keeps its place in the tree; **List** lists them heaviest CPU first
-instead, and a column's header sorts by it, RSS for the heaviest in memory. It is `ps` run over there when the pane opens and when **Refresh**
-is pressed, never on a clock. The ports it listens on are in the **Firewall** tab, below.
+instead, and a column's header sorts by it, RSS for the heaviest in memory. It is `ps` run over there
+when the pane opens, when **Refresh** is pressed, and every five seconds while the page is looked at;
+the rows under the pointer stay where they are, and the numbers in them go on. The ports it listens
+on are in the **Firewall** tab, below.
 
 **Disks** is every filesystem mounted there, from `df`, and **What takes the space** counts
 where a disk's space went: its folders, biggest first, each with its share of what the disk

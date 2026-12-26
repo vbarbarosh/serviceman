@@ -9799,7 +9799,22 @@ input.find-box {
     justify-content: flex-end;
 }
 
+/* The words that the rows are held have their room from the start: a line that came with them
+   would push the rows from under the pointer that holds them */
+.list-right > .rows-still {
+    visibility: hidden;
+}
+
+.list-right > .rows-still.on {
+    visibility: visible;
+}
+
 @media (max-width: 600px) {
+    /* A finger holds the rows only while it touches one */
+    .list-right > .rows-still {
+        display: none;
+    }
+
     .list-card > .list-tools > .list-right:has(> .seg) > :is(.muted, .bad) {
         order: 1;
     }
