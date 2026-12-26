@@ -223,6 +223,17 @@ folder.
 | `serviceman_end_ok`      | It stopped on a signal, how long it `took=`; its containers and programs were left running. |
 | `group_spawn`            | A group began, and the group it came from.                    |
 
+The copies between machines that the serviceman before was stopped in go on by themselves
+([Over a restart of the server](../modules/file_manager/README.md#over-a-restart-of-the-server)):
+
+| Sender                  | What it says                                                  |
+|-------------------------|---------------------------------------------------------------|
+| `transfers_restored`    | The list is as it was: how many are `going=` on, how many are `over=`, and whether it is `paused=`. |
+| `transfer_continued`    | The copy that was under way goes on, `bytes=` how much of it was in. |
+| `transfers_read_error`  | A kept file could not be read, or is not what it should be: `file=` which one, and why. That copy is off the list. |
+| `transfer_walk_error`   | A folder's kept walk is not there, or not what it should be, and why: the folder is walked again, and copied from its start. |
+| `transfers_keep_error`  | What is kept of the copies could not be written, and why; said once, until it can be again. The copies go on. |
+
 ### Visitors
 
 | Sender             | What it says                                                                |

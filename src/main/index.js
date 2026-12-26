@@ -16,6 +16,7 @@ const forward_totals_write = require('./src/helpers/forward_totals_write');
 const forwards_here = require('./src/helpers/forwards_here');
 const forwards_sample = require('./src/helpers/forwards_sample');
 const forwards_tell = require('./src/helpers/forwards_tell');
+const handle_control_request = require('./src/routes/handle_control_request');
 const image_prepull_start = require('./src/helpers/image_prepull_start');
 const log_close = require('./src/helpers/log_close');
 const log_event = require('./src/helpers/log_event');
@@ -111,6 +112,9 @@ async function main()
             counters_apply(service, saved[service.name]);
         }
         forward_totals_apply(app, forward_totals_read(app));
+
+        // The copies between machines the last one was stopped in go on by themselves
+        handle_control_request.transfers_of(app);
         // The forwards that show up on serviceman itself listen as soon as it does, and so does
         // each app's own port
         forwards_here(app);

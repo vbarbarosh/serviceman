@@ -137,6 +137,7 @@ const term_name_valid = require('../../../helpers/term_name_valid');
 const terminal_serve = require('../../../../modules/terminal/server/terminal_serve');
 const token_use_request = require('../helpers/token_use_request');
 const transfer_queue = require('../../../../modules/file_manager/server/transfer_queue');
+const transfer_store = require('../../../../modules/file_manager/server/transfer_store');
 const url_logged = require('../helpers/url_logged');
 const view_from_forward = require('../helpers/view_from_forward');
 const view_from_mount = require('../helpers/view_from_mount');
@@ -1498,7 +1499,8 @@ async function handle_volumes(app, req, res, name, tail)
     });
 }
 
-// The copies between machines, made the first time they are asked about. A machine is a disk
+// The copies between machines, made when serviceman starts (index.js): the ones it was stopped in
+// the middle of go on then, from what is kept of them in the state dir. A machine is a disk
 // while it is connected with an agent that keeps parts; until then a copy to or from it waits.
 // A folder's copy is written through that disk kept within a folder (`within`: the folder the
 // copy makes, and the one copied into for the folder itself), by the machine's own agent, as a
@@ -1509,6 +1511,9 @@ function transfers_of(app)
 {
     if (app.transfers === undefined) {
         app.transfers = transfer_queue({
+            store: transfer_store(path.resolve(app.state_dir, 'transfers'), function (event, fields) {
+                log_event(app, event, fields);
+            }),
             disk_of: function (name, within) {
                 const remote = app.remote_by_name[name];
                 if ((remote === undefined) || (remote.state.phase !== 'online') || (remote_can(remote, 'file_parts') === false)) {
@@ -3853,5 +3858,7 @@ function app_ports_view(app)
     }
     return out;
 }
+
+handle_control_request.transfers_of = transfers_of;
 
 module.exports = handle_control_request;

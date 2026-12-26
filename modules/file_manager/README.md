@@ -25,6 +25,7 @@ reached over the link that machine's agent dialled.
     server/file_manager_serve.js   the HTTP API, given a disk
     server/file_manager_manifest.js its kinds of items and the commands on them
     server/transfer_queue.js       copies from one disk to another, in parts, run by the server
+    server/transfer_store.js       what is kept of those copies over a restart of the server
     server/tar_parser.js           a tar read as its bytes come, for the tar upload
     server/file_manager_transfers_serve.js   the HTTP API of those copies
     server/file_manager_transfers_manifest.js   their kind and its commands
@@ -365,6 +366,9 @@ The host gives the queue its disks, and says which of them may fetch from which:
         },
         // how long its bytes may stand still before a step is cut and tried again; 30 s
         stall_ms: 30000,
+        // where the copies are kept over a restart of the server; without it a restart
+        // forgets them
+        store: transfer_store('/var/lib/host/transfers', log),
     });
 
 A disk that writes bytes may say how many of them it took, as they go: `write_tar(dir, source,
@@ -386,8 +390,32 @@ error ends the write, and it may do so after its last byte, while the disk has n
 
 `phase` is `waiting`, `copying`, `retrying` (with `said` and `wait_s`), `paused`, `ok`,
 `cancelled` or `error`. A copy given up while nothing else is to come ends the pause, so the
-next one asked for starts. The list is kept in memory: a server that restarts forgets it, and the part already on
-the disk is left there.
+next one asked for starts.
+
+### Over a restart of the server
+
+With a `store` the list outlives the server. It is read as the queue is made, so a host makes it
+when it starts: every copy is there again in its place, what is over too, until the list is
+cleared. The one that was under way goes on by itself, as after a dropped link: from the step it
+had reached, and in a file from the part its disk says it has. A tar that was on its way goes
+again whole. A paused queue stays paused, and the time the server was away is not counted as the
+copy's own.
+
+`transfer_store(dir, log)` keeps it in a folder of its own, `0700`, its files `0600`, each
+written whole under another name and then renamed:
+
+- `<id>.json`, one copy: what goes where, how far it is, what it left out. It is written after
+  every step, before every part of a big file, and when the copy is paused, carried on or over.
+- `<id>.walk`, a folder's steps, a JSON object a line. It is as long as the folder has names, so
+  it is written once, again only when a tar that failed goes file by file, and taken away when
+  the copy is over. It is read when the copy has its turn, and held to what a walk from a disk
+  is: one that is cut, or names a path outside the folder, is dropped, and the folder is walked
+  and copied from its start.
+- `queue.json`, whether the queue is paused.
+
+They hold names and paths, and no secret. A file that is cut or is not what it should be costs
+that one copy, which leaves the list, and is said in the log; a server starts whatever they hold.
+One that cannot be written stops no copy either.
 
 ## Plugging it into a host
 
@@ -533,6 +561,8 @@ as `--slim-h`, and the bar, stuck while names are ticked, stands under it.
 - `src/main/public/index.html` loads the css and maps `file_manager/`; the control server
   serves `ui/` at `/modules/file_manager/`
 - `bin/vendor` bundles `vendor_src/codemirror.js`
+- The copies are kept in `transfers/` of the state dir (`data/`), and `src/main/index.js` makes the
+  queue as serviceman starts
 
 ## As an app
 

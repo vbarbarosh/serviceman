@@ -23,7 +23,7 @@ const UNTIL_MS = 15000;
 //
 //     json   the config, as serviceman.json holds it
 //     out    {dir, config_path, port, control_port, lines, call, visit, page_lines,
-//            machine_start, serviceman_stop, until}:
+//            machine_start, serviceman_stop, serviceman_start, until}:
 //            port the door that serves the services, control_port the page's, lines
 //            serviceman's log so far, one line each
 async function story_rig(t, json)
@@ -37,13 +37,7 @@ async function story_rig(t, json)
     const lines = [];
     const machines = [];
     const doors = {port: null, control_port: null};
-    const serviceman = child_process.spawn(process.execPath, [SERVICEMAN, config_path], {
-        cwd: dir,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: Object.assign({}, process.env, {SERVICEMAN_STATE_DIR: path.join(dir, 'state')}),
-    });
-    lines_keep(serviceman.stdout, lines);
-    lines_keep(serviceman.stderr, lines);
+    let serviceman = serviceman_spawn(dir, config_path, lines);
     t.after(async function () {
         await services_stop(doors.control_port);
         for (const machine of machines) {
@@ -111,8 +105,33 @@ async function story_rig(t, json)
             serviceman.kill('SIGTERM');
             await process_ended(serviceman);
         },
+        // serviceman started again after serviceman_stop, on the same config and state, at the
+        // same ports, so the machines find it where it was
+        //
+        //     await rig.serviceman_start()
+        serviceman_start: async function () {
+            const before = lines.length;
+            json.listen.port = doors.port;
+            json.control.port = doors.control_port;
+            fs.writeFileSync(config_path, JSON.stringify(json, null, 4));
+            serviceman = serviceman_spawn(dir, config_path, lines);
+            await until(() => lines.slice(before).some(v => /\[serviceman_control\] /.test(v)) || (serviceman.exitCode !== null), 'serviceman is up again');
+            assert.strictEqual(serviceman.exitCode, null, lines.slice(before).join('\n'));
+        },
         until,
     };
+}
+
+function serviceman_spawn(dir, config_path, lines)
+{
+    const out = child_process.spawn(process.execPath, [SERVICEMAN, config_path], {
+        cwd: dir,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: Object.assign({}, process.env, {SERVICEMAN_STATE_DIR: path.join(dir, 'state')}),
+    });
+    lines_keep(out.stdout, lines);
+    lines_keep(out.stderr, lines);
+    return out;
 }
 
 // Waits until `ready()` is true, `what` said when it never is

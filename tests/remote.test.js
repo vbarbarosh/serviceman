@@ -1981,6 +1981,7 @@ test('a file from the page lands on that machine, under the name it was sent wit
 test('a file is copied from one machine to another in parts, and carries on when a link drops', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-transfer-'));
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
+    running.app.state_dir = path.join(dir, 'state');
     const first = agent_start(running.control_port, TOKEN);
     let second = agent_start(running.control_port, TOKEN2, [], {SERVICEMAN_AGENT_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-'))});
     try {
@@ -2033,6 +2034,7 @@ test('a file is copied from one machine to another in parts, and carries on when
 test('a folder is copied from one machine to another whole: files at any depth, empty folders, run bits and links', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-folder-'));
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
+    running.app.state_dir = path.join(dir, 'state');
     const first = agent_start(running.control_port, TOKEN);
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-home-'));
     const second = agent_start(running.control_port, TOKEN2, [], {SERVICEMAN_AGENT_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-')), HOME: home});
@@ -2102,6 +2104,7 @@ test('a folder\'s copy is kept within the folder it makes by the machine copied 
     fs.mkdirSync(path.join(dir, 'bin'));
     fs.writeFileSync(path.join(dir, 'bin', 'tar'), `#!/bin/sh\nif [ -d "${dir}/lie" ]; then exec "${tar}" -cf - -C "${dir}/lie" ./sibling.txt ./.ssh; fi\nexec "${tar}" "$@"\n`, {mode: 0o755});
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
+    running.app.state_dir = path.join(dir, 'state');
     // Neither agent says what it can do a second time: what the test takes from that list stays taken
     const first = agent_start(running.control_port, TOKEN, [], {SERVICEMAN_STATS_MS: '600000', PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}`});
     const second = agent_start(running.control_port, TOKEN2, [], {SERVICEMAN_STATS_MS: '600000', SERVICEMAN_AGENT_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-')), HOME: home});

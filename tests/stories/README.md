@@ -6,6 +6,10 @@ serviceman run as a person runs it, from a config file of its own, with its mach
 in (`story_rig.js`), so every story is checked each time the tests run. A new use gets a story
 of its own, and a change to how serviceman works is weighed against them.
 
+- Abe copies his films and his photos from an old server to a new one, a night's work, and
+  serviceman is restarted in the middle of the films: both copies are on the list as they were,
+  go on by themselves from the part they had reached, and arrive whole →
+  `copies_between_two_servers_go_on_after_serviceman_is_restarted.md`, `copies_between_two_servers_go_on_after_serviceman_is_restarted.test.js`
 - Ann adds her VPS only to watch it: it is online with its hostname, CPUs, memory and disk,
   how busy and how free they are, nothing is started on it, and an agent with a token no
   machine holds is refused →

@@ -58,6 +58,38 @@ const SAMPLE_MS = 1000;
 const SAMPLE_SPAN_MS = 3000;
 const SAMPLES_MAX = 400;
 
+const PHASES = ['waiting', 'copying', 'retrying', 'paused', 'ok', 'cancelled', 'error'];
+
+// What a copy written down has in each field (item_keep), and what a step of its folder's walk
+// has, as they are held to when a host that starts again reads them (shape_fits)
+const RECORD = {
+    from: {disk: 'text', path: 'text'},
+    to: {disk: 'text', dir: 'text'},
+    id: 'text',
+    place: 'number',
+    name: 'text',
+    size: 'number?',
+    received: 'number',
+    files: 'number?',
+    files_done: 'number',
+    left: {links: 'number', others: 'number', unread: 'number', names: [{path: 'text', said: 'text'}]},
+    began_at: 'number?',
+    began_ms: 'number?',
+    ended_ms: 'number?',
+    paused_ms: 'number',
+    paused_at: 'number?',
+    samples: [{x: 'number', y: 'number'}],
+    now: shape_or_null({label: 'text', size: 'number?', done: 'number'}),
+    wait_s: 'number',
+    piece: shape_or_null({from_path: 'text', dir: 'text', name: 'text', path: 'text', id: 'text', size: 'number', mode: 'number?', received: 'number', finish_sent_at: 'number?'}),
+    walk: shape_or_null({at: 'number', steps: 'number', bytes_done: 'number', done: 'number?', left: 'flag?', stalled: 'flag?'}),
+};
+const STEP = {
+    file: {path: 'text', size: 'number', mode: 'number?'},
+    names: ['text'],
+    links: [{path: 'text', target: 'text'}],
+};
+
 // Copies of files and folders from one disk to another, run by the server and not by a page:
 // a page may close, the copy goes on. One copy at a time, in the order they were asked for. A
 // file goes in parts, and a disk that drops is waited for and asked where the file stands, so
@@ -82,6 +114,9 @@ const SAMPLES_MAX = 400;
 //     part_bytes           how big a part is; 32 MB by default
 //     small_bytes          how big a file of a folder may be and still go in a tar; 32 MB
 //     stall_ms             how long its bytes may stand still before a step is cut; 30 s
+//     store                where the queue is kept over a restart of the host (transfer_store):
+//                          the copies in it are here again at once, and go on from the step and
+//                          the part they reached. Without it a restart forgets them
 //
 // A disk may say what its agent does already, can(feature): a disk without can, or one that
 // cannot do folder_copy, gets a folder file by file, without its links. A disk that writes
@@ -114,10 +149,13 @@ function transfer_queue(options)
         stall_ms: (options.stall_ms === undefined) ? STALL_MS : options.stall_ms,
         queue: out,
         weighed: Promise.resolve(),
+        store: options.store,
     };
     out.add = function (from, to) {
         const item = item_make(from, to);
+        item.place = 1 + Math.max(0, ...out.items.map(v => v.place));
         out.items.push(item);
+        item_keep(item, ctx);
         // One copy weighed after the other, beside the one under way: a page counts it at once
         ctx.weighed = ctx.weighed.then(() => weigh(item, ctx)).catch(function () {});
         queue_run(out, ctx);
@@ -132,6 +170,7 @@ function transfer_queue(options)
         if (item.phase === 'waiting') {
             item.phase = 'cancelled';
         }
+        item_keep(item, ctx);
         if (item.wake !== undefined) {
             item.wake();
         }
@@ -141,11 +180,15 @@ function transfer_queue(options)
         // Nothing left to carry on: the next copy asked for starts, rather than waiting paused
         if (out.items.some(v => (v.cancelled === false) && going(v)) === false) {
             out.paused = false;
+            paused_keep(ctx);
         }
         return true;
     };
     // What is over is taken off the list; what is still on its way stays
     out.clear = function () {
+        for (const item of out.items.filter(v => going(v) === false)) {
+            item_forget(item, ctx);
+        }
         out.items = out.items.filter(going);
     };
     // Nothing to stop is nothing to pause
@@ -154,6 +197,7 @@ function transfer_queue(options)
             return;
         }
         out.paused = true;
+        paused_keep(ctx);
         const item = out.items.find(v => (v.phase === 'copying') || (v.phase === 'retrying'));
         if (item === undefined) {
             return;
@@ -170,13 +214,253 @@ function transfer_queue(options)
             return;
         }
         out.paused = false;
+        paused_keep(ctx);
         const item = out.items.find(v => v.phase === 'paused');
         if ((item !== undefined) && (item.wake !== undefined)) {
             item.wake();
         }
         queue_run(out, ctx);
     };
+    if (ctx.store !== undefined) {
+        queue_restore(out, ctx);
+    }
     return out;
+}
+
+// The queue as it was when the host stopped: every copy in its place, what is over too. What was
+// to come goes on by itself, the one under way first, from where its disk says it stands, as
+// after a dropped link; paused, it stays so. A copy whose file is not what it should be is left
+// out, and said: no word of a file stops the host from starting.
+function queue_restore(queue, ctx)
+{
+    const kept = ctx.store.read();
+    for (const record of kept.records) {
+        try {
+            queue.items.push(item_from_record(record));
+        }
+        catch (error) {
+            ctx.log('transfers_read_error', {file: `${record.id}.json`, reason: error.message});
+            ctx.store.record_remove(record.id);
+        }
+    }
+    queue.items.sort((a, b) => a.place - b.place);
+    ctx.store.sweep(queue.items.filter(v => v.stood !== undefined).map(v => v.id));
+    const left = queue.items.filter(going);
+    queue.paused = kept.paused && (left.length > 0);
+    if (queue.items.length > 0) {
+        ctx.log('transfers_restored', {going: left.length, over: queue.items.length - left.length, paused: queue.paused});
+    }
+    ctx.weighed = weigh_each(left.filter(v => v.size === null), ctx);
+    queue_run(queue, ctx);
+}
+
+async function weigh_each(items, ctx)
+{
+    for (const item of items) {
+        try {
+            await weigh(item, ctx);
+        }
+        catch {
+            // Its turn weighs it again, and says what is wrong
+        }
+    }
+}
+
+// The copy as it stands now, written down: small, whatever it copies, since a folder's walk is
+// in a file of its own (walk_keep), and only where it stands in it is here
+function item_keep(item, ctx)
+{
+    // One cleared off the list meanwhile stays off it
+    if ((ctx.store === undefined) || (ctx.queue.items.includes(item) === false)) {
+        return;
+    }
+    if (going(item) === false) {
+        ctx.store.record_write(item.id, Object.assign({}, item, {weighing: undefined, piece: null, walk: null}));
+        ctx.store.walk_remove(item.id);
+        return;
+    }
+    let walk = null;
+    if (item.stood !== undefined) {
+        walk = item.stood;
+    }
+    else if (item.walk !== null) {
+        const {done, left, stalled} = (item.walk.at < item.walk.steps.length) ? item.walk.steps[item.walk.at] : {};
+        walk = {at: item.walk.at, steps: item.walk.steps.length, bytes_done: item.walk.bytes_done, done, left, stalled};
+    }
+    ctx.store.record_write(item.id, Object.assign({}, item, {weighing: undefined, stood: undefined, walk, saved_ms: Date.now()}));
+}
+
+// A folder's steps, written once they are known, and again when one was split into others
+async function walk_keep(item, ctx)
+{
+    if (ctx.store === undefined) {
+        return;
+    }
+    await ctx.store.walk_write(item.id, item.walk.steps);
+    item_keep(item, ctx);
+    if ((going(item) === false) || (ctx.queue.items.includes(item) === false)) {
+        ctx.store.walk_remove(item.id);
+    }
+}
+
+function paused_keep(ctx)
+{
+    if (ctx.store !== undefined) {
+        ctx.store.paused_write(ctx.queue.paused);
+    }
+}
+
+function item_forget(item, ctx)
+{
+    if (ctx.store !== undefined) {
+        ctx.store.record_remove(item.id);
+    }
+}
+
+// A copy from what was written down of it (item_keep), to go on with; throws where it is not
+// that. A folder's walk is not read yet: `stood` says where it was in it, and its turn reads it
+// (walk_restore).
+function item_from_record(record)
+{
+    if ((shape_fits(RECORD.from, record.from) === false) || (shape_fits(RECORD.to, record.to) === false)) {
+        throw new Error('it says no file or folder to copy, or nowhere to copy it');
+    }
+    const out = item_make(record.from, record.to);
+    for (const key of Object.keys(out).filter(v => record[v] !== undefined)) {
+        // A field of one word or number, or none, needs no line of its own in RECORD
+        const fit = (RECORD[key] === undefined) ? ['text?', 'number?', 'flag'].some(v => shape_fits(v, record[key])) : shape_fits(RECORD[key], record[key]);
+        if (fit === false) {
+            throw new Error(`its ${key} is not what a copy has there`);
+        }
+        out[key] = record[key];
+    }
+    if (PHASES.includes(out.phase) === false) {
+        throw new Error('its phase is none a copy has');
+    }
+    if (going(out) === false) {
+        return out;
+    }
+
+    // While the host was away it did not run: that time is not its own
+    if ((out.began_ms !== null) && (out.paused_at === null) && Number.isFinite(record.saved_ms)) {
+        out.paused_ms += Math.max(0, Date.now() - record.saved_ms);
+    }
+    out.phase = 'waiting';
+    out.said = '';
+    out.wait_s = 0;
+    if (out.walk !== null) {
+        out.stood = out.walk;
+        out.walk = null;
+    }
+    if ((out.size !== null) && ((out.kind === 'dir') ? (out.stood === undefined) : (out.piece === null))) {
+        item_unweigh(out);
+    }
+    return out;
+}
+
+// Weighed no more: its turn weighs it again and copies it from its start
+function item_unweigh(item)
+{
+    const fresh = item_make(item.from, item.to);
+    for (const key of ['kind', 'size', 'received', 'files', 'files_done', 'left', 'piece', 'walk']) {
+        item[key] = fresh[key];
+    }
+    delete item.stood;
+}
+
+// The folder's steps as they were written down, and the copy where it stood in them: true when
+// it goes on from there. The file is held to what a walk from the disk itself is (line_refusal);
+// one that is not there, or not what it should be, is dropped, and the folder is walked again.
+async function walk_restore(item, ctx)
+{
+    const {at, steps: count, bytes_done, done, left, stalled} = item.stood;
+    try {
+        const steps = [];
+        for await (const line of ctx.store.walk_lines(item.id)) {
+            steps.push(step_from_line(item, line));
+        }
+        if ((steps.length !== count) || (at > count)) {
+            throw new Error(`it has ${steps.length} steps, and the copy was at ${at} of ${count}`);
+        }
+        if (at < count) {
+            Object.assign(steps[at], (done === undefined) ? {} : {done}, {left, stalled});
+        }
+        item.walk = {steps, at, bytes_done};
+        delete item.stood;
+        return true;
+    }
+    catch (error) {
+        ctx.log('transfer_walk_error', {id: item.id, reason: error.message, then: 'the folder is walked again, and copied from its start'});
+        item_unweigh(item);
+        return false;
+    }
+}
+
+// One step of a kept walk, made anew from what its line says; throws at a path that is not under
+// the folder, and at whatever else no step has
+function step_from_line(item, line)
+{
+    function name_checked(name) {
+        const refusal = line_refusal(item, {type: 'file', path: name});
+        if (refusal !== null) {
+            throw new Error(refusal);
+        }
+        return name;
+    }
+
+    function file_checked(file) {
+        if (shape_fits(STEP.file, file) === false) {
+            throw new Error('a step names what is no file');
+        }
+        return {path: name_checked(file.path), size: file.size, mode: file.mode};
+    }
+
+    if (line.kind === 'root') {
+        return {kind: 'root'};
+    }
+    if ((line.kind === 'file') && shape_fits(STEP.file, line.file)) {
+        return {kind: 'file', file: file_checked(line.file)};
+    }
+    if ((line.kind === 'dirs') && shape_fits(STEP.names, line.names)) {
+        return {kind: 'dirs', names: line.names.map(v => name_checked(v)), done: 0};
+    }
+    if ((line.kind === 'tar') && Array.isArray(line.files) && shape_fits(STEP.names, line.dirs)) {
+        const files = line.files.map(v => file_checked(v));
+        return {kind: 'tar', files, dirs: line.dirs.map(v => name_checked(v)), bytes: files.reduce((sum, v) => sum + v.size, 0)};
+    }
+    if ((line.kind === 'links') && shape_fits(STEP.links, line.links)) {
+        return {kind: 'links', links: line.links.map(v => ({path: name_checked(v.path), target: v.target})), done: 0};
+    }
+    throw new Error('a step is of no kind there is');
+}
+
+// Whether a value is of a shape: 'text', 'number' (never below zero) or 'flag', with `?` null or
+// nothing at all as well; [shape] a list of them; an object, one with at least those fields;
+// shape_or_null(shape) that shape or null
+function shape_fits(shape, value)
+{
+    if (Array.isArray(shape)) {
+        return Array.isArray(value) && value.every(v => shape_fits(shape[0], v));
+    }
+    if (shape.or_null !== undefined) {
+        return (value === null) || shape_fits(shape.or_null, value);
+    }
+    if (typeof shape === 'object') {
+        return (value !== null) && (typeof value === 'object') && Object.keys(shape).every(v => shape_fits(shape[v], value[v]));
+    }
+    if ((value === null) || (value === undefined)) {
+        return shape.endsWith('?');
+    }
+    const kind = shape.replace('?', '');
+    if (kind === 'number') {
+        return Number.isFinite(value) && (value >= 0);
+    }
+    return typeof value === ((kind === 'text') ? 'string' : 'boolean');
+}
+
+function shape_or_null(shape)
+{
+    return {or_null: shape};
 }
 
 // Still to come: waiting its turn, under way, or paused halfway
@@ -193,6 +477,8 @@ function item_make(from, to)
     const id = crypto.randomBytes(8).toString('hex');
     return {
         id,
+        // Its place in the line, the first asked for the lowest
+        place: 0,
         from: {disk: String(from.disk), path: from_path},
         to: {disk: String(to.disk), dir: String(to.dir)},
         name: path.posix.basename(from_path),
@@ -240,8 +526,9 @@ async function queue_run(queue, ctx)
     queue.running = true;
     try {
         for (;;) {
-            // Paused, no other copy starts; Resume runs the queue again
-            const item = queue.paused ? undefined : queue.items.find(v => v.phase === 'waiting');
+            // Paused, no other copy starts; Resume runs the queue again. One that had begun
+            // before the host started again takes its turn, to stand paused where it was.
+            const item = queue.items.find(v => (v.phase === 'waiting') && ((queue.paused === false) || (v.began_ms !== null)));
             if (item === undefined) {
                 break;
             }
@@ -252,6 +539,7 @@ async function queue_run(queue, ctx)
             finally {
                 sampler_stop();
                 item.ended_ms = Date.now();
+                item_keep(item, ctx);
             }
             // A folder's walk is many names, and nobody asks for them once it is over
             item.walk = null;
@@ -269,8 +557,14 @@ async function transfer_run(item, ctx)
     const disk_of = ctx.disk_of;
     const log = ctx.log;
     item.phase = 'copying';
-    item.began_ms = Date.now();
-    log('transfer_begin', {id: item.id, from: item.from.disk, path: item.from.path, to: item.to.disk, dir: item.to.dir});
+    if (item.began_ms === null) {
+        item.began_ms = Date.now();
+        log('transfer_begin', {id: item.id, from: item.from.disk, path: item.from.path, to: item.to.disk, dir: item.to.dir});
+    }
+    else if (ctx.queue.paused === false) {
+        log('transfer_continued', {id: item.id, from: item.from.disk, path: item.from.path, to: item.to.disk, dir: item.to.dir, bytes: item.received});
+    }
+    item_keep(item, ctx);
     let failures = 0;
     // A step that went somewhere: the next failure waits a second again
     function progressed() {
@@ -387,6 +681,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
         return {path: piece.path};
     }
     while ((piece.received < piece.size) && (item.cancelled === false)) {
+        item_keep(item, ctx);
         paused_throw(ctx.queue);
         const start = piece.received;
         const last = Math.min(piece.size, start + ctx.part_bytes) - 1;
@@ -440,6 +735,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
         return null;
     }
     piece.finish_sent_at = Date.now();
+    item_keep(item, ctx);
     return await to.part_finish(piece.dir, piece.name, piece.id, piece.size, piece.mode);
 }
 
@@ -458,7 +754,7 @@ function weigh(item, ctx)
 
 async function weigh_run(item, ctx)
 {
-    if ((item.size !== null) || item.cancelled) {
+    if (item.cancelled || ((item.size !== null) && ((item.stood === undefined) || await walk_restore(item, ctx)))) {
         return;
     }
     const from = disk_or_throw(ctx.disk_of, item.from.disk);
@@ -468,6 +764,7 @@ async function weigh_run(item, ctx)
         item.piece = {from_path: item.from.path, dir: item.to.dir, name: item.name, path: path.posix.join(item.to.dir, item.name), id: item.id, size: stat.size, mode: stat.mode, received: 0, finish_sent_at: null};
         item.kind = stat.kind;
         item.size = stat.size;
+        item_keep(item, ctx);
         return;
     }
     folder_check(item);
@@ -485,6 +782,7 @@ async function weigh_run(item, ctx)
         item.left.links = walk.links.length;
     }
     item.size = walk.files.reduce((sum, v) => sum + v.size, 0);
+    await walk_keep(item, ctx);
 }
 
 // A folder, step after step, from the step it reached: the folder itself, the tars of small
@@ -534,6 +832,7 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
                     alone.push({kind: 'dirs', names: step.dirs, done: 0});
                 }
                 walk.steps.splice(walk.at, 1, ...alone);
+                await walk_keep(item, ctx);
                 item.received = walk.bytes_done;
                 // A name of the tar that leads out of the folder ends the copy, as a file's does
                 throw outside_error(item, null, error);
@@ -555,6 +854,7 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
         item.files_done += step_files(step);
         item.received = walk.bytes_done;
         progressed();
+        item_keep(item, ctx);
     }
     item.path = root;
 }
@@ -1328,7 +1628,12 @@ async function pause_wait(item, ctx)
         return;
     }
     item.phase = 'paused';
-    item.paused_at = Date.now();
+
+    // One that stood paused when the host started again is paused since then
+    if (item.paused_at === null) {
+        item.paused_at = Date.now();
+    }
+    item_keep(item, ctx);
     ctx.log('transfer_paused', {id: item.id, bytes: item.received});
     await new Promise(function (resolve) {
         item.wake = function () {
@@ -1339,6 +1644,7 @@ async function pause_wait(item, ctx)
     item.paused_ms += Date.now() - item.paused_at;
     item.paused_at = null;
     item.phase = 'copying';
+    item_keep(item, ctx);
     if (item.cancelled === false) {
         ctx.log('transfer_resumed', {id: item.id});
     }
