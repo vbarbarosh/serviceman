@@ -703,7 +703,7 @@ async function tar_upload_serve(ctx, req, res, url)
         try {
             for (const piece of parser.push(chunk)) {
                 seen = seen || (piece.type !== 'data');
-                counted.files += (piece.type === 'file') ? 1 : 0;
+                counted.files += ['file', 'hard_link'].includes(piece.type) ? 1 : 0;
                 counted.bytes += (piece.type === 'data') ? piece.bytes.length : 0;
             }
         }

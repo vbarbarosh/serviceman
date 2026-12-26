@@ -132,6 +132,63 @@ test('a tar in pax format unpacks as GNU\'s own does, and a file dated before 19
     }
 });
 
+// tar brings the second name of a file that has two, a hard link, without bytes: only the name the
+// bytes went under before. A name longer than a header holds comes apart from it, either of them.
+test('a file of two names lands under both, each a file of its own', async function (t) {
+    const from = dir_make(t);
+    const long = `${'d'.repeat(120)}/${'f'.repeat(130)}.txt`;
+    const long_too = `${'d'.repeat(120)}/${'g'.repeat(130)}.txt`;
+    fs.mkdirSync(path.join(from, path.dirname(long)));
+    fs.writeFileSync(path.join(from, 'run.sh'), 'run', {mode: 0o755});
+    fs.utimesSync(path.join(from, 'run.sh'), 1600000000, 1600000000);
+    fs.writeFileSync(path.join(from, 'big.bin'), Buffer.alloc(300000, 7));
+    fs.writeFileSync(path.join(from, long), 'long');
+    fs.writeFileSync(path.join(from, 'empty.txt'), '');
+    const second = {'run too.sh': 'run.sh', 'big too.bin': 'big.bin', 'short.txt': long, [long_too]: 'run.sh', 'имя.txt': 'empty.txt'};
+    for (const name of Object.keys(second)) {
+        fs.linkSync(path.join(from, second[name]), path.join(from, name));
+    }
+    const names = ['run.sh', 'big.bin', long, 'empty.txt'].concat(Object.keys(second));
+    for (const format of ['gnu', 'pax']) {
+        const to = dir_make(t);
+        const tarred = child_process.execFileSync('tar', [`--format=${format}`, '-C', from, '-cf', '-'].concat(names.map(v => `./${v}`)), {maxBuffer: 16*1024*1024});
+        assert.ok(tarred.length < 400000, 'the bytes of each file go once');
+        assert.deepStrictEqual(await tar_send(agent_tar_put({dir: to, root: to}), tarred, 1 + Math.floor(Math.random()*700)), {path: to, files: 9, bytes: 600017}, format);
+        for (const name of names) {
+            const stat = fs.lstatSync(path.join(to, name));
+            assert.ok(stat.isFile(), `${format}: ${name}`);
+            assert.strictEqual(stat.nlink, 1, `${format}: ${name} is changed without the other`);
+            assert.ok(fs.readFileSync(path.join(to, name)).equals(fs.readFileSync(path.join(from, name))), `${format}: ${name}`);
+        }
+        const run_too = fs.statSync(path.join(to, 'run too.sh'));
+        assert.deepStrictEqual([run_too.mode & 0o111, run_too.mtimeMs], [0o111, 1600000000000], format);
+        assert.deepStrictEqual(names_under(to).filter(v => v.endsWith('.part')), []);
+    }
+});
+
+// The first name is read, so it is held to what the token may read: a tar made by hand may say any
+test('a second name of a file out of a token\'s folders, or of one that is not there, is refused and brings nothing', async function (t) {
+    const away = dir_make(t);
+    fs.writeFileSync(path.join(away, 'secret.txt'), 'secret');
+    for (const [first, refused] of [
+        ['door/secret.txt', /EACCES: .*door\/secret\.txt" is outside/],
+        ['link.txt', /EACCES: .*link\.txt" is outside/],
+        ['../secret.txt', /walks out of the folder/],
+        ['/etc/hostname', /is an absolute name/],
+        ['nothing.txt', /the tar names "got\.txt" as another name of "nothing\.txt", which is not there$/],
+        ['kept', /the tar names "got\.txt" as another name of "kept", which is no file$/],
+    ]) {
+        const to = dir_make(t);
+        fs.mkdirSync(path.join(to, 'kept'));
+        fs.symlinkSync(away, path.join(to, 'door'));
+        fs.symlinkSync(path.join(away, 'secret.txt'), path.join(to, 'link.txt'));
+        const before = names_under(to);
+        const tarred = Buffer.concat([header_of('got.txt', 0, '1', first), Buffer.alloc(1024)]);
+        await assert.rejects(tar_send(agent_tar_put({dir: to, root: to}), tarred, 512), refused, first);
+        assert.deepStrictEqual(names_under(to), before, first);
+    }
+});
+
 // A file of a tar goes to a part this agent makes. A link somebody planted under that name
 // would carry the bytes to wherever it points, so what waits there is cleared and the part is
 // made new: for a token kept within the folder and for the owner alike
@@ -274,12 +331,14 @@ test('a name that is a link, or passes through one, is refused out of a token\'s
     assert.deepStrictEqual(names_under(away), ['kept', 'victim.txt']);
 });
 
-// One ustar header, of a file unless `type` says another, by hand: GNU tar will not write a
-// name like these, nor a size that is text, which goes into its field as it is
-function header_of(name, size, type)
+// One ustar header, of a file unless `type` says another, `target` what a link says it leads to, by
+// hand: GNU tar will not write a name like these, nor a size that is text, which goes into its field
+// as it is
+function header_of(name, size, type, target)
 {
     const out = Buffer.alloc(512);
     out.write(name, 0);
+    out.write((target === undefined) ? '' : target, 157);
     out.write('0000644\0', 100);
     out.write((typeof size === 'number') ? `${size.toString(8).padStart(11, '0')}\0` : size, 124);
     out.write((type === undefined) ? '0' : type, 156);

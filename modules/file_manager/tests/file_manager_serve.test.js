@@ -474,6 +474,44 @@ test('a tar of small files names each file as it goes, from its own headers', as
     assert.strictEqual(b.files['/b/set/deep/two.txt'], 'two!');
 });
 
+// A copy says how many files are in. A disk that wrote fewer of a tar than went, as an older agent
+// did with the second name of a file that has two, said so, and the copy called the folder whole.
+test('a tar of which fewer files landed than went goes file by file, through the host and straight', async function () {
+    for (const way of ['the host', 'straight']) {
+        const a = disk_that_copies_folders({'/a/set/one.txt': 'one', '/a/set/two.txt': 'two', '/a/set/three.txt': 'three'});
+        const b = disk_that_copies_folders({});
+        const write_tar = b.write_tar;
+        b.write_tar = async function (dir, source) {
+            const said = await write_tar(dir, source);
+            delete b.files['/b/set/two.txt'];
+            return {files: said.files - 1, bytes: said.bytes - 3};
+        };
+        b.tar_fetch = function (source, dir) {
+            return {answer: b.write_tar(dir, a.tar(source.tar.dir, source.tar.names, {paths: true})).then(v => ({said: v})), destroy: function () {}};
+        };
+        b.part_fetch = function (source, dir, name, id, offset) {
+            return {answer: b.part_write(dir, name, id, offset, a.read(source.read.path, source.read)).then(v => ({said: v})), destroy: function () {}};
+        };
+        const options = {disk_of: disks_of({a, b})};
+        if (way === 'straight') {
+            options.straight_of = function () {
+                return {peer: null, why: ''};
+            };
+        }
+        const queue = transfer_queue(options);
+        const folder = queue.add({disk: 'a', path: '/a/set'}, {disk: 'b', dir: '/b'});
+        const said = new Set();
+        await until(function () {
+            said.add(`${folder.phase} ${folder.said}`.trim());
+            return ['ok', 'error'].includes(folder.phase);
+        }, 10000);
+        assert.ok(said.has('retrying 2 of 3 files landed'), Array.from(said).join(' | '));
+        assert.deepStrictEqual([folder.phase, folder.files_done, folder.files, folder.said], ['ok', 3, 3, ''], way);
+        assert.deepStrictEqual(['one', 'two', 'three'].map(v => b.files[`/b/set/${v}.txt`]), ['one', 'two', 'three'], way);
+        assert.strictEqual(b.tars.length, 1, 'the tar is not sent again');
+    }
+});
+
 // A link that stays up and carries nothing never fails by itself. A step whose bytes stand
 // still is cut, says so, and goes on from where it stood: a tar again whole, a part from where
 // the disk says the file is; a disk still taking what it was sent is not cut.
@@ -1343,6 +1381,16 @@ test('many files as one tar: written as they come, with their times; a bad name 
     };
     const refused = await call(running, 'POST', '/fs/upload/tar?dir=/home/user/locked', whole);
     assert.deepStrictEqual([refused.status, JSON.parse(refused.body)], [502, {error: 'EACCES: /home/user/locked'}]);
+
+    // Docker unpacks a container's tar by itself and counts nothing: what is said is what was read
+    // here, a second name of a file, which it makes too, among it
+    disk.write_tar = async function (dir, source) {
+        await bytes_of(source);
+        return {files: null, bytes: null};
+    };
+    const twice = tar_of([{name: 'a.txt', text: 'hello'}, {name: 'b.txt', type: '1', target: 'a.txt'}, {name: 'c.txt', type: '2', target: 'a.txt'}]);
+    const uncounted = await call(running, 'POST', '/fs/upload/tar?dir=/home/user/in', twice);
+    assert.deepStrictEqual([uncounted.status, JSON.parse(uncounted.body)], [200, {files: 2, bytes: 5}]);
     const plain_disk = disk_in_memory({});
     delete plain_disk.write_tar;
     const plain = await serve(t, {disk: plain_disk});
@@ -1845,6 +1893,12 @@ function disk_within(disk, within)
         write_tar: async function (dir, source, taken) {
             return await disk.write_tar(full(dir), source, taken, v => full(path.posix.join(full(dir), v)));
         },
+        tar_fetch: function (source, dir, heard) {
+            return disk.tar_fetch(source, full(dir), heard);
+        },
+        part_fetch: function (source, dir, name, id, offset, heard) {
+            return disk.part_fetch(source, full(dir), name, id, offset, heard);
+        },
         part_stat: async function (dir, name, id) {
             full(`${dir}/${name}`);
             return await disk.part_stat(full(dir), name, id);
@@ -1864,7 +1918,7 @@ function disk_within(disk, within)
     };
 }
 
-// A tar written by hand, entry by entry: {name, prefix, type, text, mtime, mode, size}, then
+// A tar written by hand, entry by entry: {name, prefix, type, target, text, mtime, mode, size}, then
 // its end. A mode, a time or a size that is a number is written as a tar writes it, a size left
 // out is that of the text; a string or a Buffer goes into the field as it is.
 function tar_of(entries)
@@ -1881,6 +1935,7 @@ function tar_of(entries)
         field_put(header, 136, 12, (entry.mtime === undefined) ? 0 : entry.mtime);
         header.write('        ', 148, 'latin1');
         header.write((entry.type === undefined) ? '0' : entry.type, 156, 'latin1');
+        header.write((entry.target === undefined) ? '' : entry.target, 157, 100, 'utf8');
         header.write('ustar\0', 257, 'latin1');
         header.write('00', 263, 'latin1');
         if (entry.prefix !== undefined) {

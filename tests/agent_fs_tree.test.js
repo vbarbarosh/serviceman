@@ -110,6 +110,20 @@ test('what cannot be read is said and the walk goes on; a tree that is not a fol
     await assert.rejects(tree_read({path: path.join(dir, 'nothing')}), /ENOENT/);
 });
 
+// A name of other bytes than UTF-8, as an old archive unpacks it, is read as a name that is not
+// there: one more name gone between the read of its folder and its own, and a copy never said it
+test('a name that is not UTF-8 is said to be one, and not passed over', {skip: (process.platform === 'linux') ? false : 'only Linux keeps such a name'}, async function (t) {
+    const dir = dir_make(t);
+    fs.mkdirSync(path.join(dir, 'old'));
+    fs.writeFileSync(Buffer.concat([Buffer.from(path.join(dir, 'old', 'caf')), Buffer.from([0xe9])]), 'x');
+    fs.writeFileSync(path.join(dir, 'old', 'so named \uFFFD.txt'), 'o');
+    const said = await tree_read({path: dir});
+    assert.deepStrictEqual(said.filter(v => ['error', 'file'].includes(v.type)).map(v => [v.type, v.path, v.error]), [
+        ['error', 'old/caf\uFFFD', 'its name is not UTF-8: rename it'],
+        ['file', 'old/so named \uFFFD.txt', undefined],
+    ]);
+});
+
 async function tree_read(target)
 {
     let text = '';

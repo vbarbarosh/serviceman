@@ -7,10 +7,10 @@ go.
 
 ## Expected
 
-The two folders arrive whole, one after the other: every file as it was, with its links and its
-empty folders. Each copy says it goes straight, names the file on its way and how far it is, and
-the bytes never pass her laptop: what serviceman read for the two copies is a small part of one
-of them.
+The two folders arrive whole, one after the other: every file as it was, under each of its names,
+with its links and its empty folders. Each copy says it goes straight, names the file on its way
+and how far it is, and the bytes never pass her laptop: what serviceman read for the two copies is
+a small part of one of them.
 
 ## Why
 

@@ -115,7 +115,8 @@ async function hashed_lines(slice, end_line)
 
 // One folder's names, each by what lstat says of it, in the order of names. A folder that
 // cannot be read is one error line; a name gone between the folder read and its stat is no
-// longer there to list.
+// longer there to list. A name that is not UTF-8 looks gone too, read with \uFFFD where it could not
+// be, and is an error line: a copy would leave it out without a word.
 function folder_read(root, rel, skip)
 {
     let entries;
@@ -140,6 +141,9 @@ function folder_read(root, rel, skip)
             continue;
         }
         if (stat === undefined) {
+            if (name.includes('\uFFFD')) {
+                out.push({type: 'error', path: item_path, error: 'its name is not UTF-8: rename it'});
+            }
             continue;
         }
         const mtime_ms = Math.round(stat.mtimeMs);

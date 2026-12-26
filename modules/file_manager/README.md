@@ -94,11 +94,13 @@ over, and the answer says `replaced: true`.
 `tar | pv | socat` sends it: the page only watches the bytes go, and no file waits for the one
 before it to be confirmed. The body is a tar (ustar; a longer name as GNU's `././@LongLink` or
 a pax `path`, or in ustar's prefix), its names relative to the folder and `/`-separated. Files
-and folders are made, folders as needed; any other entry (a link, a device) is passed over. The
+and folders are made, folders as needed; any other entry (a symlink, a device) is passed over. The
 machine writes each file beside its name until its last byte is in, then gives it the name and the
 time the tar says, so after a cut stream a listing tells by name, size and time which files are
-whole; a file cut halfway is not there at all. A container's disk is docker's own unpack,
-which keeps the times too but writes a file under its name as it comes.
+whole; a file cut halfway is not there at all. The second name of a file that has two (a hard
+link) comes without bytes, and becomes a file of its own with those of the first. A container's
+disk is docker's own unpack, which keeps the times too but writes a file under its name as it
+comes, and a hard link as one.
 
 Every name is read by the server on the way through. A name that is absolute or walks out with
 `..`, a size that is not a whole number of bytes (`the tar is broken: the size of "a/b.txt" is
@@ -147,7 +149,8 @@ object of one shape, its keys always in this order:
 - `skip` names what is left out and never descended into, wherever it is:
   `skip=.git,node_modules`, or `skip` given several times.
 - Something that could not be read is an `error` object with its `path`, and the walk goes on:
-  a folder that cannot be opened (it is still listed as a `dir`). A file whose hash could not be
+  a folder that cannot be opened (it is still listed as a `dir`), or a name that is not UTF-8,
+  `�` standing in its `path` for what could not be read. A file whose hash could not be
   read stays a `file`, with `"sha256": null` and an `error`. An error says the reason, never the
   machine's full path. Checking for an `error` key catches both.
 - **A whole list ends with `{"type": "end"}`.** One that stopped short ends with an error object
@@ -209,6 +212,7 @@ counts, the list and each request.
         part_write(dir, name, id, offset, source) -> {received}   source is a readable stream
         part_finish(dir, name, id, size, mode)    -> {path, bytes, replaced}   a new file takes mode's run bits
         part_remove(dir, name, id)                -> {}
+        write_tar(dir, source)                    -> {files, bytes}   what it wrote, null when it does not count
 
         tree(path, {hash, skip})                  -> a readable stream of JSON lines
         link_create(path, target)                 -> {created}
@@ -278,7 +282,8 @@ after a drop:
 
 - its files up to 32 MB (a part) in tars of up to 64 MB or 1000 names, with the folders that
   are empty; a tar is of the folder itself and is written into the folder the copy makes; a
-  tar that fails goes file by file the next time;
+  tar that fails goes file by file the next time, and so does one of which the disk says it wrote
+  fewer files than went;
 - each bigger file in parts, as a file alone;
 - its links last, made as they were (`link_create`), so no file of the copy is written through
   one of them: a hundred are asked for at once, after the folders they stand in, since each waits
@@ -286,7 +291,8 @@ after a drop:
 
 It lands as `<dir>/<its name>`. A folder there already is added to, and a file of the same name
 is written over, as a file copied alone is. A new file takes the run bits it had, so a script
-stays runnable. A file that cannot be read, a socket or a device is left out, and the copy
+stays runnable. A file of two names (a hard link) lands under both, each a file of its own. A file
+that cannot be read or whose name is not UTF-8, a socket or a device is left out, and the copy
 says how many and which. A disk without `can('folder_copy')` (an older agent) gets every file
 in parts and the empty folders made each by itself, a hundred at once; when it is the one copied
 to, the links are left out and said. A folder is never copied into itself.

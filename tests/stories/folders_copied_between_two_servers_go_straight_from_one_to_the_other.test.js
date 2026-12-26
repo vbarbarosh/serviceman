@@ -38,6 +38,9 @@ describe('Folders copied between two servers go straight from one to the other |
         }
         fs.symlinkSync('2026/photo 7.jpg', path.join(old, 'photos', 'best.jpg'));
 
+        // One photo under two names, a hard link, as programs keep what they have twice
+        fs.linkSync(path.join(old, 'photos', '2026', 'photo 8.jpg'), path.join(old, 'photos', 'cover.jpg'));
+
         const before = serviceman_read(rig);
         const asked = [];
         for (const name of ['films', 'photos']) {
@@ -53,7 +56,7 @@ describe('Folders copied between two servers go straight from one to the other |
         assert.deepStrictEqual(items.map(v => v.id), asked);
         assert.deepStrictEqual(items.map(v => [v.name, v.phase, v.said, v.way, v.way_why, v.files_done]), [
             ['films', 'ok', '', 'straight', '', 1],
-            ['photos', 'ok', '', 'straight', '', 300],
+            ['photos', 'ok', '', 'straight', '', 301],
         ]);
         assert.strictEqual(child_process.spawnSync('diff', ['-r', '--no-dereference', old, path.join(rig.dir, 'new')]).status, 0, 'both are there as they were');
         const read = serviceman_read(rig) - before;

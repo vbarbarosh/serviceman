@@ -15,11 +15,15 @@ const NAME_SAID_CHARS = 200;
 //                                          follow as data, then file_end
 //     {type: 'data', bytes}                some bytes of the file, a slice of the chunk
 //     {type: 'file_end'}
+//     {type: 'hard_link', name, target, mtime_s, mode}
+//                                          one more name of a file the tar has had already, under
+//                                          the name `target`; its bytes do not come again
 //     {type: 'other', name}                a link, a device, anything else, its data read past;
 //                                          name null for pax's settings for the whole tar
 //
 // A name is ustar's (its prefix, a slash, its name), a GNU long name (././@LongLink, type L)
-// or a pax path; it comes back relative, `/`-separated, without `.` parts. A name that is
+// or a pax path; it comes back relative, `/`-separated, without `.` parts. So does the target of
+// a hard link, GNU's long one being of type K and pax's a linkpath. A name that is
 // absolute or walks out with `..` is refused, as is a header whose checksum does not add up:
 // push throws, with error.code ETARNAME or ETARHEADER, error.entries the entries read before
 // and error.at where in the chunk the header began (0 when it began in one before), and the tar
@@ -29,7 +33,7 @@ const NAME_SAID_CHARS = 200;
 // ended where it should, after its end block: null, or an error ETARCUT.
 function tar_parser()
 {
-    const state = {mode: 'header', held: [], held_bytes: 0, header_at: 0, left: 0, skip: 0, meta: null, long_name: null, pax: null, meta_bytes: 0, entries: 0};
+    const state = {mode: 'header', held: [], held_bytes: 0, header_at: 0, left: 0, skip: 0, meta: null, long_name: null, long_target: null, pax: null, meta_bytes: 0, entries: 0};
     return {
         push: function (chunk) {
             return chunk_read(state, chunk);
@@ -124,8 +128,8 @@ function header_read(state, block, pieces)
     const type = String.fromCharCode(block[156]);
     const pax = (state.pax === null) ? {} : state.pax;
     const own_size = number_read(block, 124, 12);
-    if ((type === 'L') || (type === 'x')) {
-        state.size = size_checked(own_size, (type === 'L') ? 'a long name' : 'a pax header');
+    if ((type === 'L') || (type === 'K') || (type === 'x')) {
+        state.size = size_checked(own_size, (type === 'x') ? 'a pax header' : 'a long name');
         state.meta_bytes += own_size;
         if (state.meta_bytes > META_MAX_BYTES) {
             throw tar_error('ETARHEADER', `the tar names one entry with more than ${META_MAX_BYTES} bytes of headers`);
@@ -150,8 +154,10 @@ function header_read(state, block, pieces)
     const size = (pax.size === undefined) ? own_size : pax.size;
     const mtime_s = (pax.mtime === undefined) ? time_of(number_read(block, 136, 12)) : pax.mtime;
     const name = name_checked(name_of(state, block, pax));
+    const target = (type === '1') ? name_checked(target_of(state, block, pax)) : null;
     state.size = size_checked(size, name_said(name));
     state.long_name = null;
+    state.long_target = null;
     state.pax = null;
     state.meta_bytes = 0;
     if ((type === '0') || (type === '\0')) {
@@ -175,6 +181,10 @@ function header_read(state, block, pieces)
             pieces.push({type: 'dir', name});
         }
     }
+    else if (type === '1') {
+        state.entries++;
+        pieces.push({type: 'hard_link', name, target, mtime_s, mode: (number_read(block, 100, 8) & 0o7777)});
+    }
     else {
         state.entries++;
         pieces.push({type: 'other', name});
@@ -188,14 +198,17 @@ function skip_data(state, size)
     state.mode = (state.skip === 0) ? 'header' : 'skip';
 }
 
-// A long name, or a pax header's path, size and time, for the entry that comes next
+// A long name, or a pax header's path, linkpath, size and time, for the entry that comes next
 function meta_read(state)
 {
     const bytes = Buffer.concat(state.meta);
     state.meta = null;
     if (state.meta_type === 'L') {
-        const nul_at = bytes.indexOf(0);
-        state.long_name = bytes.subarray(0, (nul_at === -1) ? bytes.length : nul_at).toString('utf8');
+        state.long_name = text_read(bytes, 0, bytes.length);
+        return;
+    }
+    if (state.meta_type === 'K') {
+        state.long_target = text_read(bytes, 0, bytes.length);
         return;
     }
     // Records of "<length> <key>=<value>\n"
@@ -217,6 +230,9 @@ function meta_read(state)
         const value = record.slice(equals + 1);
         if (key === 'path') {
             pax.path = value;
+        }
+        if (key === 'linkpath') {
+            pax.linkpath = value;
         }
         if (key === 'size') {
             // Decimal digits, or no size (size_checked, at the entry it is for): Number alone
@@ -243,6 +259,15 @@ function name_of(state, block, pax)
     const name = text_read(block, 0, 100);
     const prefix = (block.subarray(257, 262).toString('latin1') === 'ustar') ? text_read(block, 345, 155) : '';
     return (prefix === '') ? name : `${prefix}/${name}`;
+}
+
+// The name the bytes of a hard link came under
+function target_of(state, block, pax)
+{
+    if (state.long_target !== null) {
+        return state.long_target;
+    }
+    return (pax.linkpath === undefined) ? text_read(block, 157, 100) : pax.linkpath;
 }
 
 // A name under the folder the tar is sent to, or the refusal. A folder's copy asks it of the

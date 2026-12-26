@@ -13,6 +13,9 @@ const tar_parser = require('../../../modules/file_manager/server/tar_parser');
 // Each file goes to a name of its own beside the real one until its last byte is in, then
 // takes the real name and the time the tar gives it; a new one takes its run bits too. A stream that stops halfway leaves the
 // files that were whole, and never half a file under the name of a whole one.
+//
+// A second name of a file that has two (a hard link) comes without bytes, and is written as a file
+// of its own with those of the first. What else a tar may have, links and devices, is passed over.
 function agent_tar_put(target)
 {
     const dir = agent_fs_path(target.dir, target.root);
@@ -107,6 +110,38 @@ function agent_tar_put(target)
             else if (piece.type === 'file_end') {
                 await file_close();
             }
+            else if (piece.type === 'hard_link') {
+                await hard_link_write(piece);
+            }
+        }
+    }
+
+    async function hard_link_write(piece) {
+        const said = `the tar names ${JSON.stringify(piece.name)} as another name of ${JSON.stringify(piece.target)}`;
+
+        // Held to the token's folders, as every name written here is: a tar made by hand may say any
+        const first = agent_fs_path(path.join(dir, piece.target), target.root);
+        if (fs.existsSync(first) === false) {
+            throw new Error(`${said}, which is not there`);
+        }
+        const handle = await fs.promises.open(fs.realpathSync(first), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+        try {
+            const stat = await handle.stat();
+            if (stat.isFile() === false) {
+                throw new Error(`${said}, which is no file`);
+            }
+            out.now = {name: piece.name, size: stat.size, done: 0};
+            await file_open(piece);
+            for await (const chunk of handle.createReadStream({autoClose: false})) {
+                if (out.destroyed) {
+                    return;
+                }
+                await bytes_write(chunk);
+            }
+            await file_close();
+        }
+        finally {
+            await handle.close();
         }
     }
 

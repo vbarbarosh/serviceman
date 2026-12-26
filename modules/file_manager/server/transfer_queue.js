@@ -1020,7 +1020,7 @@ async function tar_copy(item, step, from, kept, ctx, progressed)
         counted.destroy(new Error('the copy was stopped'));
     };
     try {
-        await kept.write_tar(kept_path(''), counted, watch.taken);
+        tar_landed(step, await kept.write_tar(kept_path(''), counted, watch.taken));
     }
     finally {
         watch.stop();
@@ -1028,6 +1028,16 @@ async function tar_copy(item, step, from, kept, ctx, progressed)
         delete item.abort;
     }
     progressed();
+}
+
+// How many files of a tar are in is the disk's word, when it counts them, and not the list's: fewer
+// than went is a tar that failed, and goes file by file. An older agent leaves out the second name
+// of a file that has two, and the copy called every name of the folder copied.
+function tar_landed(step, said)
+{
+    if ((said !== undefined) && Number.isInteger(said.files) && (said.files < step.files.length)) {
+        throw new Error(`${said.files} of ${step.files.length} ${plural(step.files.length, 'file', 'files')} landed`);
+    }
 }
 
 // The same tar, fetched straight from the disk it is on: true when it is in, false when it is to
@@ -1045,7 +1055,11 @@ async function tar_straight(item, step, names, from, kept, ctx)
             item.now = Number.isFinite(now.size) ? {label: `${item.name}/${now.name}`, size: now.size, done: now.done} : {label: `${item.name}/${now.name}/`, size: null, done: 0};
         }
     });
-    return (done !== null);
+    if (done === null) {
+        return false;
+    }
+    tar_landed(step, done.said);
+    return true;
 }
 
 // The bytes of a step on their way from one disk to the other, the watch and `seen(chunk)` told of
