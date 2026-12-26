@@ -1761,7 +1761,8 @@ const file_manager = {
             }
         },
         // What the host says about the copies; asked again every second while one is under way.
-        // A copy that lands in the folder shown reads the folder again.
+        // A copy that lands in the folder shown, or under it, reads the folder again; a small one
+        // is over before it was ever read under way.
         transfers_read: async function () {
             clearTimeout(this.transfers_timer);
             if (!this.transfers) {
@@ -1774,7 +1775,7 @@ const file_manager = {
                     const read = await answer.json();
                     this.transfer_items = read.items;
                     this.transfers_paused = (read.paused === true);
-                    const landed = this.transfer_items.filter(v => (v.phase === 'ok') && (v.to.disk === this.disk) && (v.to.dir === this.path) && before.some(vv => (vv.id === v.id) && (vv.phase !== 'ok')));
+                    const landed = this.transfer_items.filter(v => (v.phase === 'ok') && (v.to.disk === this.disk) && is_under(v.to.dir, this.path) && (before.some(vv => (vv.id === v.id) && (vv.phase === 'ok')) === false));
                     if (landed.length > 0) {
                         this.reread_soon();
                     }
@@ -2073,6 +2074,12 @@ function editor_changed(doc, original)
 function transfer_going_of(item)
 {
     return ['waiting', 'copying', 'retrying', 'paused'].includes(item.phase);
+}
+
+// Whether a path is the folder itself or something in it, however deep; null for no folder
+function is_under(path, dir)
+{
+    return (dir !== null) && `${path}/`.startsWith((dir === '/') ? '/' : `${dir}/`);
 }
 
 function plural(count, one, many)

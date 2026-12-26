@@ -100,6 +100,47 @@ test('a new folder and a delete reach the disk, with the acts on files passed in
     assert.deepStrictEqual([vm.act_note, vm.act_bad], ['deleted', false]);
 });
 
+// A small copy is over before the page ever reads it under way, and one into a new folder lands
+// under the folder shown: the list went on without either until it was read by hand
+test('what a copy brought shows in the folder it landed in, or under', async function (t) {
+    globalThis.addEventListener = function () {};
+    t.after(() => delete globalThis.addEventListener);
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const file_manager = (await import('../ui/file_manager.js')).default;
+    const copies = [];
+    let lists = 0;
+
+    t.mock.method(globalThis, 'fetch', async function (address) {
+        if (address === '/transfers') {
+            return answer(200, {items: copies.slice(), paused: false});
+        }
+        lists++;
+        return answer(200, {path: '/a', items: []});
+    });
+    globalThis.getComputedStyle = function (element) {
+        return {overflowY: element.overflow_y};
+    };
+    t.after(() => delete globalThis.getComputedStyle);
+
+    const vm = vm_of(file_manager, {base: '/b', start: '', offline: false, transfers: '/transfers', disk: 'laptop'}, element_of(null, 0));
+    vm.reread_timer = null;
+    await vm.open('/a');
+
+    async function lists_after(id, disk, dir) {
+        copies.push({id, phase: 'ok', from: {disk: 'server', path: '/srv/one.txt'}, to: {disk, dir}});
+        lists = 0;
+        await vm.transfers_read();
+        t.mock.timers.tick(5000);
+        await settled();
+        return lists;
+    }
+
+    assert.strictEqual(await lists_after(1, 'laptop', '/a'), 1);
+    assert.strictEqual(await lists_after(2, 'laptop', '/a/new'), 1, 'its folder is new in the one shown');
+    assert.strictEqual(await lists_after(3, 'laptop', '/ab'), 0, 'another folder');
+    assert.strictEqual(await lists_after(4, 'server', '/a'), 0, 'another machine');
+});
+
 // The file manager's root as the page lays it out: its top `top` px from the window's, in a box
 // that scrolls it (`parent`) or in none; `brought` counts the times it was scrolled into view
 function element_of(parent, top)
