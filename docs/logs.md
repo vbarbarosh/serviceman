@@ -396,7 +396,8 @@ What an agent says about sending its machine's lines to Logline:
 | `logline_ship_ok`        | Batches go again after the error above.                             |
 | `logline_batch_refused`  | Logline will never take a line as it is: `reason=` is its answer, `kept=` the file in `refused/` the line is put aside in. |
 | `logline_lost`           | A container was removed before a line of it was read.               |
-| `logline_docker_error`   | Docker could not be asked; asked again.                             |
+| `logline_docker_error`   | Docker could not be asked, and why; said once per reason, asked again every second. |
+| `logline_docker_ok`      | Docker answers again after the error above.                         |
 | `logline_follow_error`   | Following one container broke; it is followed again.                |
 | `logline_collect_error`  | Collection could not start, and why.                                |
 | `logline_spool_error`    | The spool could not be written, and why; said once, tried again.    |

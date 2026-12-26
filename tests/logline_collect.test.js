@@ -6,6 +6,7 @@ const free_port = require('./free_port');
 const fs = require('fs');
 const http = require('http');
 const lines_serve = require('../logline/lines/src/lines_serve');
+const logline_collect = require('../src/agent/src/logline_collect');
 const os = require('os');
 const path = require('path');
 const proc_start_time = require('../src/agent/src/proc_start_time');
@@ -54,6 +55,36 @@ test('every line a container writes after the floor reaches Logline once, and no
     const begin = own.find(v => v.LogAttributes.sender === 'logline_collect_begin');
     assert.match(begin.Body, /^\[c[0-9a-z]{11}\]\[logline_collect_begin\] floor=/, 'the line without its time, which is beside it');
     assert.deepStrictEqual(begin.ResourceAttributes, {'remote': 'box1', 'host.name': 'testbox'});
+});
+
+// Docker is asked every second while it does not answer. Said each time, a machine without it
+// wrote two lines a second for good, and nothing else of its log could be found.
+test('a machine with no docker says so once, and once more when docker comes', async function (t) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logline-no-docker-'));
+    const socket = path.join(dir, 'docker.sock');
+    const said = [];
+    const spool = {cursor: () => null, put: () => true};
+    const collect = logline_collect({socket, spool, floor: '0', host: 'testbox', say: (...args) => said.push(args)});
+    let docker = null;
+    t.after(function () {
+        collect.stop();
+        if (docker !== null) {
+            docker.close();
+        }
+        fs.rmSync(dir, {recursive: true, force: true});
+    });
+
+    // Three times asked over
+    await timers.setTimeout(3200);
+    assert.deepStrictEqual(said.map(v => [v[0], v[1].reason]), [['logline_docker_error', `connect ENOENT ${socket}`]]);
+
+    docker = await fake_docker_engine(socket);
+    await timers.setTimeout(2200);
+    assert.deepStrictEqual(said.slice(1).map(v => v[0]), ['logline_docker_ok']);
+
+    docker.close();
+    await timers.setTimeout(3200);
+    assert.deepStrictEqual(said.slice(2).map(v => [v[0], v[1].reason]), [['logline_docker_error', 'aborted'], ['logline_docker_error', `connect ENOENT ${socket}`]], 'how it broke off, then that it is gone');
 });
 
 // A program prints for its service, not for the agent: what it writes reaches Logline as a

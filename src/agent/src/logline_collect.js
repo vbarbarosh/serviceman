@@ -25,6 +25,9 @@ function logline_collect(ctx)
         following: new Set(),
         skipped: new Set(),
         streams: new Set(),
+        // Why docker's list and its events cannot be read, '' while they can, and what was said of it
+        docker_trouble: {list: '', events: ''},
+        docker_said: '',
         active: () => run.running,
     });
     containers_all(run);
@@ -52,9 +55,10 @@ async function containers_all(run)
         list = await docker_api.json(run.socket, '/containers/json?all=1');
     }
     catch (error) {
-        run.say('logline_docker_error', {reason: error.message, then: 'read again within five minutes'});
+        docker_say(run, 'list', error.message);
         return;
     }
+    docker_say(run, 'list', '');
     for (const item of list) {
         container_consider(run, item.Id);
     }
@@ -68,6 +72,7 @@ async function events_watch(run)
         try {
             const events = await docker_api(run.socket, `/events?filters=${filters}`);
             run.streams.add(events);
+            docker_say(run, 'events', '');
             let rest = '';
             for await (const chunk of events) {
                 rest += chunk.toString('utf8');
@@ -83,9 +88,7 @@ async function events_watch(run)
             run.streams.delete(events);
         }
         catch (error) {
-            if (run.running) {
-                run.say('logline_docker_error', {reason: error.message, then: 'listening again'});
-            }
+            docker_say(run, 'events', error.message);
         }
         if (run.running === false) {
             return;
@@ -94,6 +97,27 @@ async function events_watch(run)
         await timers.setTimeout(EVENTS_WAIT_MS);
         await containers_all(run);
     }
+}
+
+// Docker is asked every second while it does not answer. Why it does not is said once, and again
+// when that changes: a machine with no docker has none for good, and its log is for other things
+// too.
+function docker_say(run, what, reason)
+{
+    if (run.running === false) {
+        return;
+    }
+    run.docker_trouble[what] = reason;
+    const now = run.docker_trouble.events || run.docker_trouble.list;
+    if (now === run.docker_said) {
+        return;
+    }
+    run.docker_said = now;
+    if (now === '') {
+        run.say('logline_docker_ok', {});
+        return;
+    }
+    run.say('logline_docker_error', {reason: now, then: 'asked again every second, and said when it changes'});
 }
 
 async function container_consider(run, id)

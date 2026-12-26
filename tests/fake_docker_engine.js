@@ -107,7 +107,8 @@ function route(engine, req, res)
         return;
     }
     if (url.pathname === '/events') {
-        res.writeHead(200, {'content-type': 'application/json'});
+        // Its head goes at once, as docker sends it, not with the first event
+        res.writeHead(200, {'content-type': 'application/json'}).flushHeaders();
         const watcher = {res};
         engine.watchers.add(watcher);
         res.on('close', () => engine.watchers.delete(watcher));
