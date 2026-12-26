@@ -137,7 +137,7 @@
     font-size: 13px;
 }
 
-/* The filter's box on its line; a SQL condition after its WHERE */
+/* The filter's box on its line; a SQL condition after its WHERE, plain words after HAS */
 .dbr-line {
     display: flex;
     gap: 8px;
@@ -152,6 +152,7 @@
 
 .dbr-keyword {
     flex: none;
+    min-width: 5ch;
     color: var(--muted);
     font-size: 12px;
     font-weight: 600;
@@ -424,6 +425,11 @@
 .dbr-null {
     color: var(--muted);
     font-style: italic;
+}
+
+/* The cell of a row found by plain words that has one of them */
+.dbr-table .dbr-hit {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 /* A row's own page: its key at a head's size, a long one three lines of it, whole in its title

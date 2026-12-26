@@ -67,6 +67,54 @@ test('a query refused leaves the page shown with the query that found it, and it
     assert.deepStrictEqual([vm.asked.mode, vm.asked.sort, vm.sort_arrow('n')], ['find', '"n" ASC', ' ↑']);
 });
 
+// Words typed into Find are asked as words, a condition as a condition, and the box says which it
+// is while it is typed: by the table's columns, which stay known while a page shows some of them.
+// The cells that have a word are marked, the count of what was found is never said as the table's,
+// and Recent runs the words again.
+test('plain words typed into Find are looked for as words, and the cells that have one are marked', async function (t) {
+    const data_browser = await ui_import('data_browser.js');
+    storage_kept(t);
+    const asks = [];
+    t.mock.method(globalThis, 'fetch', async function (address) {
+        const query = new URL(address, 'http://page').searchParams;
+        asks.push(['words', 'filter', 'fields'].filter(v => query.get(v)).map(v => `${v} ${query.get(v)}`).join(', '));
+        const items = (query.get('words') === 'ann oslo') ? [] : [{id: 7, city: 'East Berlin', active: true}, {id: 8, city: 'Oslo', active: false}];
+        return answer(200, {items, columns: (items.length === 0) ? [] : ((query.get('fields') === 'id') ? ['id'] : ['id', 'city', 'active']), count: items.length, more: false, skip: 0, limit: 50, took_ms: 1, cut: false});
+    });
+    const vm = vm_of(data_browser, {base: '/b', engine: 'postgresql'});
+    vm.collections = [{name: 'people', type: 'table', count: 59, estimated: false, bytes: 1, indexes: 1, key: ['id']}];
+    await read(vm.collection_open, 'people');
+
+    vm.filter = ' berlin ';
+    await read(vm.find);
+    assert.deepStrictEqual([vm.typed_words, vm.asked.filter, vm.rows.map(v => v.map(vv => vv.hit)), vm.open_item.count], [true, 'berlin', [[false, true, false], [false, false, false]], 2]);
+    await read(vm.page_go, -1);
+    vm.filter = 'ann oslo';
+    await read(vm.find);
+    assert.strictEqual(vm.empty_text, 'No row has “ann” and “oslo” in it.');
+
+    // Nothing found, or one column shown: `active` is still a column of the table
+    vm.fields = 'id';
+    vm.filter = 'NOT active';
+    await read(vm.find);
+    await read(vm.find);
+    assert.deepStrictEqual([vm.typed_words, vm.asked.is_words, vm.rows.map(v => v.map(vv => vv.hit))], [false, undefined, [[false], [false]]]);
+
+    vm.recent_run(vm.recent_shown.find(v => v.filter === 'berlin'));
+    await read(() => null);
+    assert.deepStrictEqual([vm.filter, vm.asked.is_words, vm.recent_text(vm.recent_shown[0]), vm.recent_text(vm.recent_shown[1])], ['berlin', true, 'has berlin', 'WHERE NOT active · columns id']);
+    assert.deepStrictEqual(asks, ['', 'words berlin', 'words berlin', 'words ann oslo', 'filter NOT active, fields id', 'filter NOT active, fields id', 'words berlin']);
+
+    // A MongoDB's: anything but a document in braces
+    const mongo = vm_of(data_browser, {base: '/b', engine: 'mongodb'});
+    const read_as = [];
+    for (const text of ['berlin', '{city: \'Berlin\'}', '']) {
+        mongo.filter = text;
+        read_as.push(mongo.typed_words);
+    }
+    assert.deepStrictEqual(read_as, [true, false, false]);
+});
+
 // A table too big to count with the list (SQLite's, never ANALYZEd) or counted by an estimate
 // (PostgreSQL's, MySQL's) is said by its page's count once a page of it is read with no condition:
 // in the list and the head, read again or not. A condition's count never goes there, nor a view's.

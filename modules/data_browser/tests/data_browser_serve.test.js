@@ -53,7 +53,7 @@ test('collections and a page of documents are read, the ask going in as data', a
         ['/browse/documents?collection=items&fields=' + encodeURIComponent('[1]'), 400, /^the fields is a document in braces/],
         ['/browse/documents?collection=items&filter=' + encodeURIComponent('"x"'), 400, /^the filter is a document in braces/],
         ['/browse/documents?collection=gone', 400, /^no collection called gone in orders$/],
-        ['/browse/documents?collection=slow', 400, /^it took longer than 20 s, and MongoDB stopped it: an index/],
+        ['/browse/documents?collection=slow', 400, /^it took longer than 20 s, and MongoDB stopped it: a filter on a field with an index makes it quick$/],
         ['/browse/nothing', 404, /^no such door: \/nothing$/],
     ];
     for (const [path, status, said] of refusals) {
@@ -85,6 +85,28 @@ test('collections and a page of documents are read, the ask going in as data', a
     const changed = await call(running, '/browse/collections', 'POST');
     assert.strictEqual(changed.status, 404);
     assert.strictEqual(scripts.length, 7, 'a refused ask runs nothing');
+});
+
+// Plain words are found by a condition written for them from the columns the table has, in place of
+// a filter; the order, the columns shown and the page stay as asked. Words of spaces alone are none
+test('plain words are asked of an engine as a condition over its table\'s columns', async function (t) {
+    const asks = [];
+    const adapter = {
+        engine: 'postgresql',
+        document: async function (ask) {
+            asks.push(ask);
+            return {item: null, columns: ['id', 'city', 'photo'], key: ['id'], filled: [], binary: ['photo']};
+        },
+        documents: async function (ask) {
+            asks.push([ask.filter, ask.sort, ask.fields, ask.skip]);
+            return {items: [], columns: [], count: 0, more: false, took_ms: 1, cut: false};
+        },
+    };
+    const running = await serve(t, null, () => adapter);
+    await call(running, '/browse/documents?' + new URLSearchParams({collection: 'people', words: ' berlin  7 ', filter: 'id = 1', sort: 'id', fields: 'city', skip: '50'}));
+    await call(running, '/browse/documents?' + new URLSearchParams({collection: 'people', words: '  ', filter: 'id = 1'}));
+    const condition = ['berlin', '7'].map(v => `("id"::text ILIKE '%${v}%' ESCAPE '!' OR "city"::text ILIKE '%${v}%' ESCAPE '!')`).join('\nAND ');
+    assert.deepStrictEqual(asks, [{collection: 'people', id: null}, [condition, 'id', 'city', 50], ['id = 1', '', '', 0]]);
 });
 
 // A document added, put in place of another and deleted: what is sent goes into the script as

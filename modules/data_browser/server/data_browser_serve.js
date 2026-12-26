@@ -1,3 +1,5 @@
+const filter_of_words = require('./filter_of_words');
+
 // A page of documents is this many unless asked otherwise, and never more than the most
 const LIMIT = 50;
 const LIMIT_MOST = 200;
@@ -27,14 +29,15 @@ const BODY_MOST = 2*DOCUMENT_MOST + ID_MOST;
 //
 //     GET <base>                 {engine, database, …about}
 //     GET <base>/collections     {items: [{name, type, count, bytes, storage_bytes, index_bytes, indexes}]}, a SQL table's with key
-//     GET <base>/documents?collection=&filter=&sort=&fields=&skip=&limit=
-//                                {items, count, skip, limit, took_ms, cut}, a SQL page with columns and more
+//     GET <base>/documents?collection=&filter=&words=&sort=&fields=&skip=&limit=
+//                                {items, count, skip, limit, took_ms, cut}, a SQL page with columns and more;
+//                                words are looked for in every column, in place of a filter
 //     GET <base>/aggregate?collection=&pipeline=&skip=&limit=
 //                                {items, count: null, more, skip, limit, took_ms, cut}, a SQL page with columns
 //     GET <base>/document?collection=&id=
 //                                {item}: a document whole by its _id as the shell writes it, or a SQL
-//                                row by its key as JSON, with columns, key and filled; item null for
-//                                one that is not there, and without id
+//                                row by its key as JSON, with columns, key, filled and binary; item
+//                                null for one that is not there, and without id
 //     POST <base>/documents          {collection, document}            {id}: the document added
 //     POST <base>/documents/replace  {collection, id, document, was}   {id}: put in place of id's
 //     POST <base>/documents/delete   {collection, id}                  {id}: deleted
@@ -66,7 +69,10 @@ async function data_browser_serve(req, res, options)
         }
         // GET <base>/documents (query)
         if (tail === '/documents') {
-            const ask = ask_from_query(options.query, ['filter', 'sort', 'fields']);
+            const ask = ask_from_query(options.query, ['filter', 'words', 'sort', 'fields']);
+            if (ask.words.trim() !== '') {
+                ask.filter = await filter_of_words(ask.words.trim().split(/\s+/), ask.collection, options.adapter);
+            }
             const found = await options.adapter.documents(ask);
             log('data_browser_read', {collection: ask.collection, filtered: ask.filter.trim() !== '', count: found.items.length, took_ms: found.took_ms});
             send_json(res, 200, Object.assign({skip: ask.skip, limit: ask.limit}, found));

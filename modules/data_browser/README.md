@@ -10,9 +10,10 @@ one that holds the last of them, at the page size chosen. Last is a page like th
 index. Documents added or deleted since they were counted, Last reads the page their count puts
 last then, and a page found past the end, by › or after a deletion, is read again there: the
 page shows the documents there are, never none.
-**Find** finds them by a filter, typed as the MongoDB shell types it, `{status: 'active', at:
-{$gt: ISODate('2026-01-01')}}`; a sort and the fields shown go under it, and a click on a header
-sorts by that key, up, down, then as found. **Aggregate** makes them by a pipeline of stages,
+**Find** finds them by plain words, `ann berlin`, in whatever field each is ([Plain
+words](#plain-words)), or by a filter, typed as the MongoDB shell types it, `{status: 'active',
+at: {$gt: ISODate('2026-01-01')}}`; a sort and the fields shown go under it, and a click on a
+header sorts by that key, up, down, then as found. **Aggregate** makes them by a pipeline of stages,
 `[{$match: {…}}, {$group: {…}}]`, Ctrl+Enter running it. A click on a row opens [the document's
 own page](#a-rows-page): the document whole, as the shell writes it, with Copy: what the filter
 takes back, so a value copied from it finds it. The last queries of each collection that ran are
@@ -27,8 +28,9 @@ before it is done. A view's documents and a pipeline's results are read alone.
 
 PostgreSQL, MySQL and a SQLite file come to the same page in their own words: their tables are
 its collections, their rows its documents ([A SQL database](#a-sql-database), [A SQLite
-file](#a-sqlite-file)). **Find** finds rows by a condition typed after `WHERE`, with **Order
-by** and **Columns** under it, and **Query**, where Aggregate is, runs a `SELECT` typed whole. A
+file](#a-sqlite-file)). **Find** finds rows by plain words too, or by a condition typed after
+`WHERE`, the box saying which it is, `HAS` or `WHERE`, while it is typed; **Order by** and
+**Columns** are under it, and **Query**, where Aggregate is, runs a `SELECT` typed whole. A
 row's page is its JSON, with Copy. A PostgreSQL's or a MySQL's row is changed as a document
 is, **+ Row**, **Edit** and **Delete**, named by its table's key ([Changing a
 row](#changing-a-row)); a view, a table no key names a row of, and a SQLite file are read alone,
@@ -124,6 +126,31 @@ value. What it reads goes into the script as a string, parsed there by `EJSON.pa
 
 So the database's own rights are all it has: its user's, on its database. MongoDB itself still
 runs what a query asks of it, a `$where` included, inside that database.
+
+## Plain words
+
+What is typed into Find is plain words unless it reads as a query of the engine's own
+(`is_plain_words`). A MongoDB's filter begins with a brace. A SQL condition compares (`=`, `<`,
+`>`, `LIKE '…'`, `IS NULL`, `IN (…)`), or names a column of the table beside a word or a sign of
+SQL's (`NOT active`, `name ~ '^A'`). A `berlin`, an `o'neil`, an e-mail, a date, a phone number
+and a column's name alone are words.
+
+A row is found when each word is in some column of it, the column read as text whatever its type,
+in capitals or not; the cells that have one are tinted. The module's server writes the words as a
+condition a person could type (`filter_of_words`), PostgreSQL's as
+
+    ("name"::text ILIKE '%ann%' ESCAPE '!' OR "city"::text ILIKE '%ann%' ESCAPE '!')
+    AND ("name"::text ILIKE '%berlin%' ESCAPE '!' OR "city"::text ILIKE '%berlin%' ESCAPE '!')
+
+A `%`, a `_` and a quote in a word stand for themselves. A column of binary data, a `bytea` or a
+`BLOB`, is left out. A SQLite file's columns have no type to leave one out by, and its letters
+outside ASCII are found only as they are typed. A MongoDB's documents are found by an `$expr` over
+the value of every field, ten levels deep; binary data is left out there too, but for a UUID,
+which is found typed whole.
+
+No index helps a word, so every row is read: on 1,000,000 rows of 13 columns PostgreSQL said in
+2.7 s that a word is in none, and MongoDB on 100,000 documents in 2.3 s. Past 20 s it is stopped,
+as any find is.
 
 ## A SQL database
 
@@ -297,9 +324,9 @@ encoded too (`%2F`, as `encodeURIComponent` writes it); module-host's is
 |---|---|
 | `GET <base>` | `{engine, database, …}`: the engine, and what the host heads it with; a SQLite file's `{engine: 'sqlite', database, remote, path, label, size, mtime_ms}`, once it opened as SQLite |
 | `GET <base>/collections` | `{items: [{name, type, count, bytes, storage_bytes, index_bytes, indexes}]}`, `system.*` left out; a view has no numbers; a SQL table's with `estimated` and `key`, the columns that name one of its rows, null for none |
-| `GET <base>/documents?collection=&filter=&sort=&fields=&skip=&limit=` | `{items, count, skip, limit, took_ms, cut}`; a SQL page with `columns` and `more` |
+| `GET <base>/documents?collection=&filter=&sort=&fields=&skip=&limit=` | `{items, count, skip, limit, took_ms, cut}`; a SQL page with `columns` and `more`; `words=`, in place of `filter`, are [plain words](#plain-words) |
 | `GET <base>/aggregate?collection=&pipeline=&skip=&limit=` | `{items, count: null, more, skip, limit, took_ms, cut}`; a SQL page with `columns` |
-| `GET <base>/document?collection=&id=` | `{item}`: a document read whole by its `_id`, `id` as the shell writes it, null when it is not there; a SQL row's `{item, columns, key, filled}`, `id` its key as JSON; without `id`, `item` null, the table's columns and those it fills itself, for + Row |
+| `GET <base>/document?collection=&id=` | `{item}`: a document read whole by its `_id`, `id` as the shell writes it, null when it is not there; a SQL row's `{item, columns, key, filled, binary}`, `id` its key as JSON; without `id`, `item` null, the table's columns, those it fills itself, for + Row, and those of binary data |
 | `POST <base>/documents` `{collection, document}` | `{id}`, 201: the document added, its `_id` MongoDB's own when it had none; a SQL row's `{id, item, saved}`, its key, the row read back and the columns given |
 | `POST <base>/documents/replace` `{collection, id, document, was}` | with `was`, a document's `{id, saved}`, the fields changed since `was` saved alone; without it `{id}`, put in place of the one of that `_id`, which stays; a SQL row's `{id, item, saved}`, the columns changed since `was` saved alone; 409 `{error, changed, item}` when another hand changed them |
 | `POST <base>/documents/delete` `{collection, id}` | `{id}`: deleted; a SQL row's `{id, item, saved: []}`, by its key |

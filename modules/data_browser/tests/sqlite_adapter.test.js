@@ -1,5 +1,6 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const filter_of_words = require('../server/filter_of_words');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -51,6 +52,15 @@ test('a SQLite file: its tables, a page of rows, a condition, an order, the colu
     assert.deepStrictEqual([found.items, found.count, found.more], [[{id: 126, name: 'customer 126'}, {id: 124, name: 'customer 124'}, {id: 122, name: 'customer 122'}], 16, true]);
     const nulls = await adapter.documents({collection: 'customers', filter: 'email IS NULL', sort: '', fields: '', skip: 0, limit: 50});
     assert.deepStrictEqual([nulls.items.map(v => v.id), nulls.count, nulls.more], [[2], 1, false]);
+
+    // Plain words, each in some column of the row, a number's text among them, and a sign of LIKE's
+    // or a quote in one no more than itself
+    const worded = [];
+    for (const words of [['CUSTOMER', '112'], ['o\'neil', '-06-', '12.5'], ['%'], ['_'], ['bob', 'ann']]) {
+        const page = await adapter.documents({collection: 'customers', filter: await filter_of_words(words, 'customers', adapter), sort: 'id', fields: 'id', skip: 0, limit: 50});
+        worded.push(page.items.map(v => v.id).join(' '));
+    }
+    assert.deepStrictEqual(worded, ['90 112', '1', '', '', '']);
     const spaced = await adapter.documents({collection: 'order lines', filter: '"line no" > 1', sort: '', fields: '', skip: 0, limit: 50});
     assert.deepStrictEqual(spaced.items, [{'line no': 2, 'qty': 5, 'sku': 'B-2'}]);
     // A view's two columns of one name are named apart by SQLite itself
@@ -146,7 +156,7 @@ test('a row is read whole by its table\'s key, and a table with none says so', {
     const keys = (await adapter.collections()).map(v => `${v.name}: ${(v.key === null) ? 'none' : v.key.join(', ')}`);
     assert.deepStrictEqual(keys, ['blobs: id', 'lowered: none', 'nullable: none', 'one: id', 'ones: none', 'part: none', 'two: order id, line', 'uniq: code']);
 
-    assert.deepStrictEqual(await adapter.document({collection: 'two', id: {'line': 'y', 'order id': 1}}), {item: {'line': 'y', 'order id': 1, 'note': null}, columns: ['line', 'order id', 'note'], key: ['order id', 'line'], filled: []});
+    assert.deepStrictEqual(await adapter.document({collection: 'two', id: {'line': 'y', 'order id': 1}}), {item: {'line': 'y', 'order id': 1, 'note': null}, columns: ['line', 'order id', 'note'], key: ['order id', 'line'], filled: [], binary: []});
     const found = [];
     for (const [collection, id] of [['one', {id: 1}], ['one', {id: {$numberLong: '9007199254740993'}}], ['one', {id: 2}], ['uniq', {code: '7'}], ['blobs', {id: '0x00ff'}], ['blobs', {id: '0x01'}], ['blobs', {id: '0x'}], ['one', null]]) {
         found.push((await adapter.document({collection, id})).item);
@@ -222,7 +232,7 @@ test('a statement stopped, a reader too busy and a Node without node:sqlite are 
         said.push(await sqlite_adapter(() => answer).aggregate({collection: 'a', pipeline: 'SELECT 1', skip: 0, limit: 50}).catch(e => `${e.status} ${e.message}`));
     }
     assert.deepStrictEqual(said, [
-        '400 it took longer than 20 s, and the agent stopped it: an index on what it filters or sorts by makes it quick',
+        '400 it took longer than 20 s, and the agent stopped it: a condition on a column with an index makes it quick',
         '503 8 SQLite files are being read on this machine already: read it again when one of them is done',
         '501 Node v20.11.0 has no node:sqlite whole, which SQLite files are read with: Node 22.16 and later have it',
         '400 the file is damaged: database disk image is malformed',

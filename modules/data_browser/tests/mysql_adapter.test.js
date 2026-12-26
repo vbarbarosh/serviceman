@@ -1,5 +1,6 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const filter_of_words = require('../server/filter_of_words');
 const fs = require('fs');
 const mysql_adapter = require('../server/mysql_adapter');
 const os = require('os');
@@ -58,6 +59,10 @@ test('a real MySQL: its tables, a page of rows, a condition, an order, the colum
     // A condition, an order and the columns as typed, the keywords typed by habit dropped
     const found = await adapter.documents({collection: 'items', filter: 'WHERE flag AND id >= 100;', sort: 'ORDER BY id DESC', fields: 'id, name', skip: 2, limit: 3});
     assert.deepStrictEqual([found.items, found.count, found.more], [[{id: 116, name: 'item 116'}, {id: 114, name: 'item 114'}, {id: 112, name: 'item 112'}], 11, true]);
+
+    // Plain words, each in some column of the row, a date's and a JSON's text among them
+    const worded = await adapter.documents({collection: 'items', filter: await filter_of_words(['ITEM', '2026-04', '"N": 9'], 'items', adapter), sort: 'id', fields: 'id', skip: 0, limit: 50});
+    assert.deepStrictEqual([worded.items.map(v => v.id), worded.count], [[90, 91, 92, 93, 94, 95, 96, 97, 98, 99], 10]);
     const spaced = await adapter.documents({collection: 'Order Lines', filter: '`Line No` > 1', sort: '', fields: '', skip: 0, limit: 50});
     assert.deepStrictEqual([spaced.items, spaced.more], [[{'Line No': 2, qty: 5}], false]);
     const view = await adapter.documents({collection: 'evens', filter: 'id < 7', sort: 'id', fields: '', skip: 0, limit: 50});
@@ -155,7 +160,8 @@ test('a real MySQL: a row added, edited by its key, deleted, and each refusal in
     // for a unique key of a column that may be NULL, and none for a view
     const keys = (await adapter.collections()).map(v => `${v.name} ${JSON.stringify(v.key)}`);
     assert.deepStrictEqual(keys, ['coded ["code"]', 'customers ["email"]', 'events null', 'kinds ["id"]', 'lines ["order_id","line_no"]', 'orders ["id"]', 'paid null', 'visits null']);
-    assert.deepStrictEqual(await adapter.document({collection: 'orders', id: null}), {item: null, columns: ['id', 'customer', 'status', 'total', 'note'], key: ['id'], filled: ['id', 'status', 'total']});
+    assert.deepStrictEqual(await adapter.document({collection: 'orders', id: null}), {item: null, columns: ['id', 'customer', 'status', 'total', 'note'], key: ['id'], filled: ['id', 'status', 'total'], binary: []});
+    assert.deepStrictEqual((await adapter.document({collection: 'kinds', id: null})).binary, ['blob_col', 'bin']);
 
     // + Row: the columns given, read by their types, defaults filling the rest, read back by its
     // AUTO_INCREMENT, by its key as given, by its key's default

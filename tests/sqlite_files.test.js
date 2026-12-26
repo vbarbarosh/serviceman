@@ -111,7 +111,7 @@ test('while a slow query runs, the machine\'s agent answers everything else at o
     assert.strictEqual(settled, false, 'the slow query is still running');
     assert.deepStrictEqual(listed, Array(5).fill([200, true, true]));
     const stopped = await slow;
-    assert.deepStrictEqual([stopped.status, stopped.body.error], [400, 'it took longer than 20 s, and the agent stopped it: an index on what it filters or sorts by makes it quick']);
+    assert.deepStrictEqual([stopped.status, stopped.body.error], [400, 'it took longer than 20 s, and the agent stopped it: a condition on a column with an index makes it quick']);
     assert.ok((Date.now() - time0) < 30000);
 });
 

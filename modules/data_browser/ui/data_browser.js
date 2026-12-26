@@ -3,6 +3,7 @@ import data_row_form from './data_row_form.js';
 import data_row_read from './data_row_read.js';
 import format_bytes from '../../format_bytes.js';
 import format_count from '../../format_count.js';
+import is_plain_words from './is_plain_words.js';
 import mongo_cell_of from './mongo_cell_of.js';
 import mongo_text_of from './mongo_text_of.js';
 import page_under from '../../page_under.js';
@@ -17,8 +18,9 @@ import under_page from '../../under_page.js';
 import {markRaw} from 'vue';
 
 // One database's data, for a web page: its collections down the left, and the open one's
-// documents as a table or as JSON, a page at a time, found by a filter typed as the shell types
-// it, in a sort, with the fields asked for, or made by a pipeline of stages. A click on a header
+// documents as a table or as JSON, a page at a time, found by plain words, in whatever field they
+// are, or by a filter typed as the shell types it, in a sort, with the fields asked for, or made by
+// a pipeline of stages. A click on a header
 // sorts by it. The last queries of each collection are kept in the browser, to run again. ‹ › go
 // a page back and on; ‹‹ First and Last ›› beside them where the documents were counted.
 // A click on a row goes a level in, to the document's own page (data_row), found again by its
@@ -56,16 +58,16 @@ const SQL_WORDS = {
     item: 'row',
     Item: 'Row',
     items: 'rows',
-    find_title: 'A condition, and the order and the columns under it',
+    find_title: 'Words to look for, or a condition; the order and the columns under it',
     aggregate: 'Query',
     aggregate_title: 'A SELECT of your own: joins, GROUP BY, functions…',
     pipeline_word: 'query',
     Pipeline: 'Query',
-    filter_label: 'Where',
+    filter_label: 'Words, or a condition',
     sort_label: 'Order by',
     fields_label: 'Columns',
     options: 'Order by and columns',
-    filter: 'status = \'active\' AND joined > \'2025-06-01\'',
+    filter: 'a word, or status = \'active\' AND joined > \'2025-06-01\'',
     sort: 'joined DESC',
     fields: 'name, email',
     sorts_own: 'A query sorts with its own ORDER BY',
@@ -79,16 +81,16 @@ const WORDS = {
         item: 'document',
         Item: 'Document',
         items: 'documents',
-        find_title: 'A filter, and a sort and the fields under it',
+        find_title: 'Words to look for, or a filter; a sort and the fields under it',
         aggregate: 'Aggregate',
         aggregate_title: 'A pipeline of stages: $match, $group, $sort, $lookup…',
         pipeline_word: 'pipeline',
         Pipeline: 'Pipeline',
-        filter_label: 'Filter',
+        filter_label: 'Words, or a filter',
         sort_label: 'Sort',
         fields_label: 'Fields',
         options: 'Sort and fields',
-        filter: '{status: \'active\', at: {$gt: ISODate(\'2026-01-01\')}}',
+        filter: 'a word, or {status: \'active\', at: {$gt: ISODate(\'2026-01-01\')}}',
         sort: '{at: -1}',
         fields: '{name: 1, status: 1}',
         pipeline: '[{$match: {status: \'active\'}}, {$group: {_id: \'$city\', n: {$sum: 1}}}]',
@@ -171,7 +173,7 @@ const data_browser = {
                         <button type="button" role="tab" :aria-selected="((mode === 'aggregate') ? 'true' : 'false')" :class="{on: (mode === 'aggregate')}" :title="words.aggregate_title" @click="mode = 'aggregate'">{{ words.aggregate }}</button>
                     </span>
                     <span v-if="(mode === 'find')" class="dbr-line">
-                        <code v-if="words.sql" class="dbr-keyword" aria-hidden="true">WHERE</code>
+                        <code v-if="words.sql" class="dbr-keyword" aria-hidden="true">{{ typed_words ? 'HAS' : 'WHERE' }}</code>
                         <input v-model="filter" class="dbr-code" type="text" :placeholder="words.filter" :aria-label="words.filter_label" spellcheck="false" autocomplete="off" autocapitalize="off">
                     </span>
                     <textarea v-else v-model="pipeline" class="dbr-code dbr-pipeline" rows="4" :placeholder="pipeline_placeholder" :aria-label="words.Pipeline" spellcheck="false" autocomplete="off" autocapitalize="off" @keydown.ctrl.enter.prevent="find" @keydown.meta.enter.prevent="find"/>
@@ -231,7 +233,7 @@ const data_browser = {
                     </thead>
                     <tbody>
                         <tr v-for="(cells, index) of rows" :key="index" tabindex="0" @click="click_row(index)" @keydown.enter.prevent="click_row(index)">
-                            <td v-for="cell of cells" :key="cell.key" :class="('dbr-' + cell.kind)" :title="cell.title"><span>{{ cell.text }}</span></td>
+                            <td v-for="cell of cells" :key="cell.key" :class="['dbr-' + cell.kind, {'dbr-hit': cell.hit}]" :title="cell.title"><span>{{ cell.text }}</span></td>
                         </tr>
                     </tbody>
                 </table>
@@ -261,7 +263,9 @@ const data_browser = {
         // collections: its collections, null while they are read; open the one shown
         // mode: find or aggregate; filter, sort, fields, pipeline: as typed; asked: what found
         // the page shown, for Reset, its pages, its headers and its rows' Edit: a query refused
-        // leaves the page and its ask as they were
+        // leaves the page and its ask as they were; is_words is there, true, when its filter was
+        // plain words
+        // columns: the open SQL table's, all of them, which tell a condition from words
         // page: the documents found, {items, count, skip, limit, took_ms, cut} (a pipeline's
         // with more, whether a next page is there), null before; view: table or json
         // row: the one whose page is open, as row_from_page makes it, null for none and while it
@@ -284,6 +288,7 @@ const data_browser = {
             mode: 'find',
             pipeline: '',
             asked: {mode: 'find', filter: '', sort: '', fields: '', pipeline: ''},
+            columns: [],
             view: 'table',
             limit: 50,
             recent: [],
@@ -333,6 +338,14 @@ const data_browser = {
                 facts.push(`${item.indexes} ${(item.indexes === 1) ? 'index' : 'indexes'}`);
             }
             return facts.join(' · ');
+        },
+        // What is typed into Find is plain words, not a condition: said while it is typed
+        typed_words: function () {
+            return is_plain_words(this.filter, this.columns, this.words.sql);
+        },
+        // The words the page shown was found by, in small letters; none for a condition's
+        asked_words: function () {
+            return this.asked.is_words ? this.asked.filter.toLowerCase().split(/\s+/) : [];
         },
         asked_any: function () {
             const typed = [this.filter, this.sort, this.fields, this.pipeline];
@@ -415,6 +428,9 @@ const data_browser = {
             }
             if (this.asked.mode === 'aggregate') {
                 return this.words.sql ? 'The query gives no row.' : `The pipeline makes no ${this.words.item} of ${this.open}.`;
+            }
+            if (this.asked.is_words) {
+                return `No ${this.words.item} has ${this.asked.filter.split(/\s+/).map(v => `“${v}”`).join(' and ')} in it.`;
             }
             if (this.asked.filter !== '') {
                 return `No ${this.words.item} matches the ${this.words.sql ? 'condition' : 'filter'}.`;
@@ -608,6 +624,7 @@ const data_browser = {
             this.fields = '';
             this.pipeline = '';
             this.asked = {mode: this.mode, filter: '', sort: '', fields: '', pipeline: ''};
+            this.columns = [];
             this.recent_open = false;
             this.page = null;
             this.error = '';
@@ -619,7 +636,8 @@ const data_browser = {
         // The query as typed, its first page read: it becomes the page's once it is found
         find: function () {
             this.said = '';
-            this.documents_read(0, {mode: this.mode, filter: this.filter.trim(), sort: this.sort.trim(), fields: this.fields.trim(), pipeline: this.pipeline.trim()});
+            const asked = {mode: this.mode, filter: this.filter.trim(), sort: this.sort.trim(), fields: this.fields.trim(), pipeline: this.pipeline.trim()};
+            this.documents_read(0, this.typed_words ? Object.assign(asked, {is_words: true}) : asked);
         },
         reset: function () {
             this.filter = '';
@@ -666,7 +684,7 @@ const data_browser = {
                 return query.pipeline.replace(/\s+/g, ' ');
             }
             const words = this.words;
-            const filter = words.sql ? ((query.filter === '') ? 'all rows' : `WHERE ${query.filter}`) : (query.filter || '{}');
+            const filter = query.is_words ? `has ${query.filter}` : (words.sql ? ((query.filter === '') ? 'all rows' : `WHERE ${query.filter}`) : (query.filter || '{}'));
             const parts = [filter].concat((query.sort === '') ? [] : [`${words.sort_label.toLowerCase()} ${query.sort}`], (query.fields === '') ? [] : [`${words.fields_label.toLowerCase()} ${query.fields}`]);
             return parts.join(' · ').replace(/\s+/g, ' ');
         },
@@ -675,7 +693,7 @@ const data_browser = {
             if (query.mode === 'aggregate') {
                 return query.pipeline;
             }
-            const filter = words.sql ? ((query.filter === '') ? 'all rows' : `WHERE ${query.filter}`) : `filter ${query.filter || '{}'}`;
+            const filter = query.is_words ? `has ${query.filter}` : (words.sql ? ((query.filter === '') ? 'all rows' : `WHERE ${query.filter}`) : `filter ${query.filter || '{}'}`);
             return [filter, `${words.sort_label.toLowerCase()} ${query.sort || 'as found'}`, `${words.fields_label.toLowerCase()} ${query.fields || 'all'}`].join('\n');
         },
         page_go: function (step) {
@@ -769,6 +787,9 @@ const data_browser = {
                 if (name === this.open) {
                     this.page = Object.assign(body, {items: markRaw(body.items)});
                     this.asked = asked;
+                    if ((((asked.mode === 'aggregate') ? asked.pipeline : asked.fields) === '') && Array.isArray(body.columns) && (body.columns.length > 0)) {
+                        this.columns = body.columns;
+                    }
                     this.count_keep();
                     if (skip === 0) {
                         this.recent_keep();
@@ -787,7 +808,7 @@ const data_browser = {
         // A page of collection `name` as `asked` finds it, from `skip`, at the page size chosen:
         // the API's answer, or what it refused, thrown
         page_fetch: async function (name, asked, skip) {
-            const texts = (asked.mode === 'aggregate') ? {pipeline: asked.pipeline} : {filter: asked.filter, sort: asked.sort, fields: asked.fields};
+            const texts = (asked.mode === 'aggregate') ? {pipeline: asked.pipeline} : {[asked.is_words ? 'words' : 'filter']: asked.filter, sort: asked.sort, fields: asked.fields};
             const query = new URLSearchParams(Object.assign({collection: name}, texts, {skip: String(skip), limit: String(this.limit)}));
             const door = (asked.mode === 'aggregate') ? 'aggregate' : 'documents';
             const answer = await fetch(`${this.base}/${door}?${query}`, {cache: 'no-store'});
@@ -1032,7 +1053,13 @@ const data_browser = {
         },
         cells_of: function (item) {
             const cell_of = this.words.sql ? sql_cell_of : mongo_cell_of;
-            return this.keys.map(v => Object.assign({key: v}, cell_of(item[v])));
+            const out = this.keys.map(v => Object.assign({key: v}, cell_of(item[v])));
+
+            // Where in the row the words are
+            for (const cell of out) {
+                cell.hit = this.asked_words.some(v => cell.text.toLowerCase().includes(v));
+            }
+            return out;
         },
         // A row with its columns in their order, which its object does not keep for a name
         // that is a number

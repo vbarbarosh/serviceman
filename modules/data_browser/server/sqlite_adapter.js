@@ -81,7 +81,7 @@ const SQLITE_ERROR = 1;
 //                                   // {items, columns, count, more, took_ms, cut}
 //     await adapter.aggregate({collection: 'orders', pipeline: 'SELECT status, COUNT(*) FROM orders GROUP BY status', skip: 0, limit: 50})
 //                                   // {items, columns, count: null, more, took_ms, cut}
-//     await adapter.document({collection: 'orders', id: {id: 7}})   // {item, columns, key, filled}
+//     await adapter.document({collection: 'orders', id: {id: 7}})   // {item, columns, key, filled, binary}
 function sqlite_adapter(run)
 {
     return {
@@ -151,7 +151,8 @@ function sqlite_adapter(run)
             return page_read(answers[0]);
         },
         // One row read whole by its table's key, as the page's address names it; no id, the
-        // columns alone. Nothing is added here, so no column is one the file fills (filled)
+        // columns alone. Nothing is added here, so no column is one the file fills (filled), and
+        // a value has a type there, not its column, so none is one of binary data (binary)
         document: async function (ask) {
             const id = ((ask.id === undefined) || (ask.id === null)) ? null : sql_change_from_ask({collection: ask.collection, id: ask.id}).id;
             const match = (id === null) ? {sql: '0', params: []} : match_of(id);
@@ -170,7 +171,7 @@ function sqlite_adapter(run)
             if ((id !== null) && (key === null)) {
                 throw Object.assign(new Error(`${ask.collection} has no primary key, nor a unique key of NOT NULL columns, to find one row by`), {status: 400});
             }
-            return {item: (page.items.length === 0) ? null : page.items[0], columns: page.columns, key, filled: []};
+            return {item: (page.items.length === 0) ? null : page.items[0], columns: page.columns, key, filled: [], binary: []};
         },
     };
 }
@@ -392,7 +393,7 @@ function name_quoted(name)
 function said_of(answer)
 {
     if (answer.code === 'timeout') {
-        return `it took longer than ${answer.ms/1000} s, and the agent stopped it: an index on what it filters or sorts by makes it quick`;
+        return `it took longer than ${answer.ms/1000} s, and the agent stopped it: a condition on a column with an index makes it quick`;
     }
     if (answer.code === 'no_rows') {
         return 'only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows';

@@ -1,5 +1,6 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const filter_of_words = require('../server/filter_of_words');
 const fs = require('fs');
 const mongodb_adapter = require('../server/mongodb_adapter');
 const os = require('os');
@@ -43,6 +44,13 @@ test('a real MongoDB: its collections, a page of documents, a filter, a sort, th
 
     const found = await adapter.documents({collection: 'items', filter: '{even: true, n: {$gte: 100}, at: {$gte: ISODate(\'2026-01-03\')}}', sort: '{n: -1}', fields: '{_id: 0, n: 1}', skip: 2, limit: 3});
     assert.deepStrictEqual([found.items, found.count], [[{n: 114}, {n: 110}, {n: 108}], 9]);
+
+    // Plain words, each in some field of the document, a text's, a date's, a number's, its id's or a UUID's,
+    // which is found whole alone, binary data being no text
+    for (const [words, n] of [[['ITEM 1', '2026-01-03'], [114]], [['1000'], [1000]], [[first.items[3]._id.$oid], [3]], [['6D216DD0-d1cf-4376-b8c4-e5f69308c445'], [1000]], [['6d216dd0'], []], [['(item'], []], [['nested'], []]]) {
+        const worded = await adapter.documents({collection: 'items', filter: await filter_of_words(words, 'items', adapter), sort: '', fields: '', skip: 0, limit: 50});
+        assert.deepStrictEqual([worded.items.map(v => v.n), worded.count], [n, n.length], words.join(' '));
+    }
     const nested = await adapter.documents({collection: 'items', filter: '{u: UUID(\'6d216dd0-d1cf-4376-b8c4-e5f69308c445\')}', sort: '', fields: '{_id: 0}', skip: 0, limit: 50});
     assert.deepStrictEqual(nested.items, [{n: 1000, nested: {a: [1, {b: 2}]}, u: {$binary: {base64: 'bSFt0NHPQ3a4xOX2kwjERQ==', subType: '04'}}}]);
     const view = await adapter.documents({collection: 'evens', filter: '{name: /^item 1\\d$/}', sort: '{n: 1}', fields: '{_id: 0, n: 1}', skip: 0, limit: 50});

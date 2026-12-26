@@ -95,8 +95,9 @@ its documents as a table, 50 a page, a column for each key found in them, and �
 with **‹‹ First** and **Last ››** beside them once they are counted (a find's are, when that
 takes under 5 s; a pipeline's never are): Last reads the page that holds the last one, as many
 as there are when it is clicked, never an empty page.
-A filter finds them, typed as the MongoDB shell types it, `{status: 'active', joined: {$gte:
-ISODate('2025-06-01')}}`; **Sort and fields** opens two more, `{joined: -1}` and `{name: 1,
+Plain words find them, `ann berlin`, in whatever field each is, or a filter does, typed as the
+MongoDB shell types it, `{status: 'active', joined: {$gte: ISODate('2025-06-01')}}`; **Sort
+and fields** opens two more, `{joined: -1}` and `{name: 1,
 email: 1}`, and a click on a header sorts by that key, up, then down, then as found. A click on
 a row opens [the document's own page](#a-rows-page): the document whole, as the shell writes it,
 with **Copy**. **Aggregate**, beside Find, runs a pipeline of stages on it, `[{$match: {status:
@@ -121,7 +122,8 @@ A PostgreSQL's or a MySQL's is the same page in their words: **Tables** down the
 PostgreSQL's of every schema, `archive.orders` where the schema is not `public`), each with its
 rows, `~` before a number its engine estimates for a table too big to count at once, until its
 page, opened with no condition, counts them; the database's head counts the same tables.
-**Find** takes a condition after `WHERE`, `status = 'active' AND joined > '2025-06-01'`, and
+**Find** takes plain words, looked for in every column, or a condition as it goes after `WHERE`,
+`status = 'active' AND joined > '2025-06-01'`, and
 **Order by and columns** opens `joined DESC` and `name, email`; a click on a header orders by
 it. **Query**, where Aggregate is, runs a `SELECT` typed whole, joins and `GROUP BY` and all, a
 page at a time, with ‹ › alone: its rows are not counted. A cell shows its value as a MongoDB

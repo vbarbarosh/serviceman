@@ -261,6 +261,7 @@ const ROW_DECLARED = [
     '    picks text;',
     '    columns json;',
     '    filled json;',
+    '    binaries json;',
     '    current json;',
     '    line json;',
     '    names json;',
@@ -307,16 +308,17 @@ const ROW_ANSWERED = [
     '        line := (SELECT coalesce(json_agg(e.value ORDER BY e.n), \'[]\') FROM json_each(line) WITH ORDINALITY AS e(key, value, n));',
     '    END IF;',
     '    PERFORM set_config(\'serviceman.answer\', json_build_object(\'ok\', json_build_object(',
-    '        \'names\', names, \'row\', line, \'key\', relation.key, \'changed\', changed, \'columns\', columns, \'filled\', filled',
+    '        \'names\', names, \'row\', line, \'key\', relation.key, \'changed\', changed, \'columns\', columns, \'filled\', filled, \'binary\', binaries',
     '    ))::text, true);',
 ];
 
-// One row read whole by its key, for Edit, with the table's columns in their order and those
-// its database fills itself, a default, an identity or a generated one, for + Row; no id, the
-// columns alone
+// One row read whole by its key, for Edit, with the table's columns in their order, those its
+// database fills itself, a default, an identity or a generated one, for + Row, and those of
+// binary data, which no word is looked for in; no id, the columns alone
 const DOCUMENT = ROW_DECLARED.concat([
     '    columns := (SELECT coalesce(json_agg(a.attname ORDER BY a.attnum), \'[]\') FROM pg_attribute AS a WHERE (a.attrelid = relation.oid) AND (a.attnum > 0) AND (NOT a.attisdropped));',
     '    filled := (SELECT coalesce(json_agg(a.attname ORDER BY a.attnum), \'[]\') FROM pg_attribute AS a WHERE (a.attrelid = relation.oid) AND (a.attnum > 0) AND (NOT a.attisdropped) AND (a.atthasdef OR (a.attidentity <> \'\') OR (a.attgenerated <> \'\')));',
+    '    binaries := (SELECT coalesce(json_agg(a.attname ORDER BY a.attnum), \'[]\') FROM pg_attribute AS a WHERE (a.attrelid = relation.oid) AND (a.attnum > 0) AND (NOT a.attisdropped) AND (a.atttypid = \'bytea\'::regtype));',
     '    IF json_typeof(ask->\'id\') = \'object\' THEN',
 ], KEYED, MATCHED, [
     '        EXECUTE format(\'SELECT to_json(serviceman_row) FROM %s AS serviceman_row, json_populate_record(NULL::%s, $1) AS serviceman_key WHERE %s\', relation.target, relation.target, matches) INTO line USING ask->\'id\';',
@@ -384,7 +386,7 @@ const STATUS_BY_CODE = {SMRO1: 405, SMGON: 400, '55P03': 409};
 //                                   // {items, columns, count, more, took_ms, cut}
 //     await adapter.aggregate({collection: 'orders', pipeline: 'SELECT status, count(*) FROM orders GROUP BY status', skip: 0, limit: 50})
 //                                   // {items, columns, count: null, more, took_ms, cut}
-//     await adapter.document({collection: 'orders', id: {id: 7}})                   // {item, columns, key, filled}
+//     await adapter.document({collection: 'orders', id: {id: 7}})                   // {item, columns, key, filled, binary}
 //     await adapter.insert({collection: 'orders', document: '{"customer": "ann"}'})   // {id: {id: 41}, item, saved}
 //     await adapter.replace({collection: 'orders', id: {id: 7}, document: '{…}', was: '{…}'})
 //                                   // {id, item, saved}; 409 when another hand changed what it changes
@@ -420,7 +422,7 @@ function postgresql_adapter(run)
             const id = ((ask.id === undefined) || (ask.id === null)) ? null : sql_change_from_ask({collection: ask.collection, id: ask.id}).id;
             const json = {collection: ask.collection, id};
             const found = answer_read(await run(script_of([`SET LOCAL statement_timeout = ${FIND_MS};`].concat(DOCUMENT), json)));
-            return {item: row_of(found).item, columns: found.columns, key: found.key, filled: found.filled};
+            return {item: row_of(found).item, columns: found.columns, key: found.key, filled: found.filled, binary: found.binary};
         },
         insert: async function (ask) {
             const change = sql_change_from_ask(ask);
@@ -580,7 +582,7 @@ function page_read(printed)
 function said_of(answer)
 {
     if (answer.code === '57014') {
-        return `it took longer than ${FIND_MS/1000} s, and PostgreSQL stopped it: an index on what it filters or sorts by makes it quick`;
+        return `it took longer than ${FIND_MS/1000} s, and PostgreSQL stopped it: a condition on a column with an index makes it quick`;
     }
     if (answer.code === '25006') {
         return `it writes, and what is typed here is only read, a row being changed by its own buttons: ${answer.error}`;

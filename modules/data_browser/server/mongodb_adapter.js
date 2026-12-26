@@ -359,7 +359,7 @@ async function answer_read(run, lines, ask)
 function said_of(answer)
 {
     if (answer.code === 'MaxTimeMSExpired') {
-        return `it took longer than ${FIND_MS/1000} s, and MongoDB stopped it: an index on what it filters or sorts by makes it quick`;
+        return `it took longer than ${FIND_MS/1000} s, and MongoDB stopped it: a filter on a field with an index makes it quick`;
     }
     return answer.error;
 }

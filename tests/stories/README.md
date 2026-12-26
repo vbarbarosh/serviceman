@@ -50,6 +50,10 @@ of its own, and a change to how serviceman works is weighed against them.
   there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
   visit runs `docker compose up -d` in it →
   `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.md`, `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.test.js`
+- Jana finds the order of a customer on the phone in her shop's SQLite file, on her laptop, by a
+  word: `berlin` typed into **Find** is looked for in every column, `berlin ann` leaves hers, and
+  a condition typed in the same box is still one →
+  `order_is_found_in_an_apps_file_by_a_word_of_it.md`, `order_is_found_in_an_apps_file_by_a_word_of_it.test.js`
 - Juno picks Pull its images again for her wiki, a docker folder on her VPS whose tag was pushed
   over: `docker compose pull` runs there, the wiki is made again from the new image with
   `docker compose up -d`, and a pull that brings nothing newer stops nothing →

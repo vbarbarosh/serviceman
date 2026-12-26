@@ -866,7 +866,9 @@ its documents as a table, 50 a page, a column for each key found in them, and �
 with <strong>‹‹ First</strong> and <strong>Last ››</strong> beside them once they are counted (a find&#39;s are, when that
 takes under 5 s; a pipeline&#39;s never are): Last reads the page that holds the last one, as many
 as there are when it is clicked, never an empty page.
-A filter finds them, typed as the MongoDB shell types it, <code>{status: &#39;active&#39;, joined: {$gte: ISODate(&#39;2025-06-01&#39;)}}</code>; <strong>Sort and fields</strong> opens two more, <code>{joined: -1}</code> and <code>{name: 1, email: 1}</code>, and a click on a header sorts by that key, up, then down, then as found. A click on
+Plain words find them, <code>ann berlin</code>, in whatever field each is, or a filter does, typed as the
+MongoDB shell types it, <code>{status: &#39;active&#39;, joined: {$gte: ISODate(&#39;2025-06-01&#39;)}}</code>; <strong>Sort
+and fields</strong> opens two more, <code>{joined: -1}</code> and <code>{name: 1, email: 1}</code>, and a click on a header sorts by that key, up, then down, then as found. A click on
 a row opens <a href="#a-rows-page">the document&#39;s own page</a>: the document whole, as the shell writes it,
 with <strong>Copy</strong>. <strong>Aggregate</strong>, beside Find, runs a pipeline of stages on it, <code>[{$match: {status: &#39;active&#39;}}, {$group: {_id: &#39;$city&#39;, n: {$sum: 1}}}]</code>, a page at a time; a stage that writes
 (<code>$out</code>, <code>$merge</code>) is refused. A page shows as a table or as <strong>JSON</strong>, 20 to 200 to a page, and
@@ -887,7 +889,8 @@ server not up, Browse is greyed and says why.</p>
 PostgreSQL&#39;s of every schema, <code>archive.orders</code> where the schema is not <code>public</code>), each with its
 rows, <code>~</code> before a number its engine estimates for a table too big to count at once, until its
 page, opened with no condition, counts them; the database&#39;s head counts the same tables.
-<strong>Find</strong> takes a condition after <code>WHERE</code>, <code>status = &#39;active&#39; AND joined &gt; &#39;2025-06-01&#39;</code>, and
+<strong>Find</strong> takes plain words, looked for in every column, or a condition as it goes after <code>WHERE</code>,
+<code>status = &#39;active&#39; AND joined &gt; &#39;2025-06-01&#39;</code>, and
 <strong>Order by and columns</strong> opens <code>joined DESC</code> and <code>name, email</code>; a click on a header orders by
 it. <strong>Query</strong>, where Aggregate is, runs a <code>SELECT</code> typed whole, joins and <code>GROUP BY</code> and all, a
 page at a time, with ‹ › alone: its rows are not counted. A cell shows its value as a MongoDB

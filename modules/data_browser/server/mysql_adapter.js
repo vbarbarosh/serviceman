@@ -102,7 +102,7 @@ const CHANGE_HEAD = [
 //                                   // {items, columns, count, more, took_ms, cut}
 //     await adapter.aggregate({collection: 'orders', pipeline: 'SELECT status, COUNT(*) FROM orders GROUP BY status', skip: 0, limit: 50})
 //                                   // {items, columns, count: null, more, took_ms, cut}
-//     await adapter.document({collection: 'orders', id: {id: 7}})                   // {item, columns, key, filled}
+//     await adapter.document({collection: 'orders', id: {id: 7}})                   // {item, columns, key, filled, binary}
 //     await adapter.insert({collection: 'orders', document: '{"customer": "ann"}'})   // {id: {id: 41}, item, saved}
 //     await adapter.replace({collection: 'orders', id: {id: 7}, document: '{…}', was: '{…}'})
 //                                   // {id, item, saved}; 409 when another hand changed what it changes
@@ -151,14 +151,15 @@ function mysql_adapter(run)
             const table = table_known_of(await table_read(run, ask.collection));
             const columns = table.columns.map(v => v.name);
             const filled = table.columns.filter(v => (v.default !== null) || /auto_increment|GENERATED/i.test(v.extra)).map(v => v.name);
+            const binary = table.columns.filter(v => COLUMN_BINARIES.includes(v.type)).map(v => v.name);
             if ((ask.id === undefined) || (ask.id === null)) {
-                return {item: null, columns, key: table.key, filled};
+                return {item: null, columns, key: table.key, filled, binary};
             }
             const change = sql_change_from_ask({collection: ask.collection, id: ask.id});
             const where = where_of(changed_table_of(table, change), change.id);
             const target = name_quoted(ask.collection);
             const lines = HEAD.concat(prepared_lines('serviceman_row', `IF(@serviceman_types = 1, ${hex_text(`SELECT * FROM ${target} LIMIT 0`)}, ${hex_text(`SELECT * FROM ${target} WHERE ${where}`)})`), ['ROLLBACK;', '']);
-            return {item: row_read(await printed_read(run, lines.join('\n'), '')), columns, key: table.key, filled};
+            return {item: row_read(await printed_read(run, lines.join('\n'), '')), columns, key: table.key, filled, binary};
         },
         insert: async function (ask) {
             const change = sql_change_from_ask(ask);
@@ -398,7 +399,7 @@ function line_of(text, at)
 function said_of(code, said, query)
 {
     if (code === 3024) {
-        return `it took longer than ${FIND_MS/1000} s, and MySQL stopped it: an index on what it filters or sorts by makes it quick`;
+        return `it took longer than ${FIND_MS/1000} s, and MySQL stopped it: a condition on a column with an index makes it quick`;
     }
     if (code === 1792) {
         return `it writes, and what is typed here is only read, a row being changed by its own buttons: ${said}`;
