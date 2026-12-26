@@ -71,6 +71,25 @@ test('terminal: one is signalled and ended by its name, and only what those take
     }
 });
 
+// What runs beside the shell ends with it: a × asks for the end only while nothing does
+test('terminal: one is ended for good, or only while nothing runs beside its shell', async function () {
+    const running = await serve(['work']);
+    try {
+        for (const body of [{idle: true}, {idle: false}, {idle: 'yes'}, {}]) {
+            assert.strictEqual((await fetch_json(`${running.base}/work/end`, 'POST', body)).status, 200);
+        }
+        assert.deepStrictEqual(running.calls, [
+            ['term_end_idle', {name: 'work'}],
+            ['term_end', {name: 'work'}],
+            ['term_end', {name: 'work'}],
+            ['term_end', {name: 'work'}],
+        ]);
+    }
+    finally {
+        running.close();
+    }
+});
+
 test('terminal: the host\'s refusals keep their status, a machine that fails is a 502, and any other door is a 404', async function () {
     const running = await serve(['work'], function (method, params) {
         if ((method === 'term_create') && (params.cwd === '')) {

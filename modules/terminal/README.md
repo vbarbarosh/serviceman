@@ -37,7 +37,7 @@ joins them here, under the base it mounts it at — serviceman's is
 | `GET <base>` | `term_list`: `{items: [{name, created_at, attached, cwd, command}]}` |
 | `POST <base>` `{name, cols, rows, env, cwd}` | `term_create`; no name is the first number no terminal has |
 | `POST <base>/<name>/signal` `{signal, to}` | `term_signal`: to its shell, to what runs in front (`to: foreground`), or to every process of its session (`to: session`) |
-| `POST <base>/<name>/end` | `term_end`: the shell hung up, the terminal gone |
+| `POST <base>/<name>/end` `{idle}` | `term_end`: the shell hung up, the terminal gone; `idle: true` is `term_end_idle`, only while nothing would end with it |
 | `POST <base>/<name>/join` | the host's `join(name)`: `{stream, url}`, a stream both ways, the WebSocket to open at `url`; 501 without one |
 
 - Only the fields a door takes go on to the call; `env` and `cwd` go as they came, for the host
@@ -94,7 +94,7 @@ The kept terminals' API, for a host that keeps them:
     const terminal_serve = require('../modules/terminal/server/terminal_serve');
 
     await terminal_serve(req, res, {
-        // term_list, term_create, term_signal, term_end -> what the machine answers
+        // term_list, term_create, term_signal, term_end, term_end_idle -> what the machine answers
         call: (method, params) => ask_the_machine(method, params),
         join: name => a_stream_to_join(name),           // -> {stream, url}; optional
         tail: '',                                       // the address after the base

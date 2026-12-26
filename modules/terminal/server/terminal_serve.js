@@ -4,11 +4,12 @@ const RE_DOOR = /^\/([^/]+)\/(end|signal|join)$/;
 
 // The kept terminals of one machine, under whatever base the host mounts it at: listed, made,
 // signalled, ended and joined. The host gives `call(method, params)`, which asks the machine
-// (term_list, term_create, term_signal, term_end) and answers its value, or throws an error
-// with the status to answer: whether the machine can, and whether it takes a name, an env or a
-// folder, is the host's to say. Joining one is a stream that goes both ways: `join(name)` makes
-// it and answers {stream, url}, the WebSocket to open there, which terminal_attach then joins
-// to the terminal. A host that gives none has terminals that are not joined here.
+// (term_list, term_create, term_signal, term_end, term_end_idle) and answers its value, or
+// throws an error with the status to answer: whether the machine can, and whether it takes a
+// name, an env or a folder, is the host's to say. Joining one is a stream that goes both ways:
+// `join(name)` makes it and answers {stream, url}, the WebSocket to open there, which
+// terminal_attach then joins to the terminal. A host that gives none has terminals that are not
+// joined here.
 //
 //     options = {call, join, tail}
 async function terminal_serve(req, res, options)
@@ -28,10 +29,12 @@ async function terminal_serve(req, res, options)
             send_json(res, 200, await options.call('term_create', {name, cols: body.cols, rows: body.rows, env: body.env, cwd: body.cwd}));
             return;
         }
-        // POST <base>/<name>/end
+        // POST <base>/<name>/end {idle}
         // POST <base>/<name>/signal {signal, to}
         // The × of a terminal's tab ends it: the shell is hung up, as closing a terminal window
-        // does, and the terminal is gone at once. A signal goes to its shell (to: shell, the
+        // does, and the terminal is gone at once. idle: true ends it only while nothing runs in it
+        // beside the shell, which would end with it: what does is answered instead, {ended:
+        // false, running: ['node count.js']}. A signal goes to its shell (to: shell, the
         // default), to what runs in it in front (to: foreground), which SIGINT stops as
         // Ctrl-C does, or to every process of its session (to: session), the jobs the shell
         // left in the background too.
@@ -48,11 +51,11 @@ async function terminal_serve(req, res, options)
                 send_json(res, 200, await options.join(name));
                 return;
             }
+            const body = await body_json(req);
             if (door[2] === 'end') {
-                send_json(res, 200, await options.call('term_end', {name}));
+                send_json(res, 200, await options.call((body.idle === true) ? 'term_end_idle' : 'term_end', {name}));
                 return;
             }
-            const body = await body_json(req);
             send_json(res, 200, await options.call('term_signal', {name, signal: body.signal, to: body.to}));
             return;
         }

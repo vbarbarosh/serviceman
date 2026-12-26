@@ -8184,6 +8184,45 @@ input[type=checkbox]:disabled:checked::before {
     margin-left: auto;
 }
 
+/* What × asks before it ends a program too stands over the terminal's first lines: the terminal
+   keeps its size, and what runs in it is not made to draw itself again */
+.term-ask {
+    position: relative;
+    z-index: 20;
+}
+
+.term-ask > div {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0 0 6px 6px;
+    background: var(--panel);
+    box-shadow: var(--shadow-pop);
+}
+
+.term-ask span {
+    min-width: 0;
+    margin-right: 8px;
+    overflow-wrap: anywhere;
+}
+
+/* However long a command is, its first words name it, and the rest is in its title */
+.term-ask code {
+    display: inline-block;
+    overflow: hidden;
+    max-width: min(40rem, 70vw);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
 /* A terminal as a card, as the design draws it: the line saying what it is above it; its tabs,
    or its name, the card's head band; the terminal; how it stands, the card's foot; what the
    page adds (a container's instances) under the card */

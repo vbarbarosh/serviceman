@@ -809,9 +809,13 @@ itself again), or to every process of its session (<code>to: &quot;session&quot;
 session the shell leads, the jobs it left in the background too, even when the shell itself is
 gone. It answers the groups it reached, <code>{&quot;pgids&quot;: […]}</code>; an agent before 1.28.0 refuses it.</p>
 <p><strong>End:</strong> <code>POST /api/v1/remotes/&lt;remote&gt;/terminals/&lt;name&gt;/end</code> hangs the shell up, as closing a
-terminal window does; whoever has it open sees it close. Typing <code>exit</code> in it does the same. A
-job the shell left in the background runs on, without the terminal. A holder from an agent
+terminal window does; whoever has it open sees it close. What runs in it ends with it, in front of
+the shell or in the background, unless it was started with <code>nohup</code>. Typing <code>exit</code> in it ends it
+too, and leaves the jobs of the background running, without the terminal. A holder from an agent
 before 1.27.3, its shell gone and a job still holding the terminal on, is ended outright.</p>
+<p><code>{&quot;idle&quot;: true}</code> ends the terminal only while nothing would end with it. Else it is left as it is,
+and what runs is named as it was typed, the program in front first: <code>{&quot;ended&quot;: false, &quot;running&quot;: [&quot;node count.js&quot;]}</code>. The × of the page ends a terminal so, and asks you before it ends more. An
+agent from before <code>idle</code> refuses it.</p>
 <p><strong>Join:</strong> <code>POST /api/v1/remotes/&lt;remote&gt;/terminals/&lt;name&gt;/join</code> answers a stream that goes
 both ways, <code>{&quot;stream&quot;: &quot;s_…&quot;, &quot;url&quot;: &quot;/api/v1/streams/s_…&quot;}</code>; open a websocket at that <code>url</code>,
 with the same token, within a minute. A stream is joined once: ask again to join again. The

@@ -802,8 +802,8 @@ joins them here, under the base it mounts it at — serviceman&#39;s is
 <td><code>term_signal</code>: to its shell, to what runs in front (<code>to: foreground</code>), or to every process of its session (<code>to: session</code>)</td>
 </tr>
 <tr>
-<td><code>POST &lt;base&gt;/&lt;name&gt;/end</code></td>
-<td><code>term_end</code>: the shell hung up, the terminal gone</td>
+<td><code>POST &lt;base&gt;/&lt;name&gt;/end</code> <code>{idle}</code></td>
+<td><code>term_end</code>: the shell hung up, the terminal gone; <code>idle: true</code> is <code>term_end_idle</code>, only while nothing would end with it</td>
 </tr>
 <tr>
 <td><code>POST &lt;base&gt;/&lt;name&gt;/join</code></td>
@@ -881,7 +881,7 @@ joins it again, at the history.</p>
 <pre><code>const terminal_serve = require(&#39;../modules/terminal/server/terminal_serve&#39;);
 
 await terminal_serve(req, res, {
-    // term_list, term_create, term_signal, term_end -&gt; what the machine answers
+    // term_list, term_create, term_signal, term_end, term_end_idle -&gt; what the machine answers
     call: (method, params) =&gt; ask_the_machine(method, params),
     join: name =&gt; a_stream_to_join(name),           // -&gt; {stream, url}; optional
     tail: &#39;&#39;,                                       // the address after the base

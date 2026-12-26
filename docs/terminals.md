@@ -61,9 +61,15 @@ session the shell leads, the jobs it left in the background too, even when the s
 gone. It answers the groups it reached, `{"pgids": […]}`; an agent before 1.28.0 refuses it.
 
 **End:** `POST /api/v1/remotes/<remote>/terminals/<name>/end` hangs the shell up, as closing a
-terminal window does; whoever has it open sees it close. Typing `exit` in it does the same. A
-job the shell left in the background runs on, without the terminal. A holder from an agent
+terminal window does; whoever has it open sees it close. What runs in it ends with it, in front of
+the shell or in the background, unless it was started with `nohup`. Typing `exit` in it ends it
+too, and leaves the jobs of the background running, without the terminal. A holder from an agent
 before 1.27.3, its shell gone and a job still holding the terminal on, is ended outright.
+
+`{"idle": true}` ends the terminal only while nothing would end with it. Else it is left as it is,
+and what runs is named as it was typed, the program in front first: `{"ended": false, "running":
+["node count.js"]}`. The × of the page ends a terminal so, and asks you before it ends more. An
+agent from before `idle` refuses it.
 
 **Join:** `POST /api/v1/remotes/<remote>/terminals/<name>/join` answers a stream that goes
 both ways, `{"stream": "s_…", "url": "/api/v1/streams/s_…"}`; open a websocket at that `url`,

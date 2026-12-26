@@ -46,6 +46,7 @@ const agent_shell = require('./agent_shell');
 const agent_sqlite_read = require('./agent_sqlite_read');
 const agent_stats = require('./agent_stats');
 const agent_term_end = require('./agent_term_end');
+const agent_term_end_idle = require('./agent_term_end_idle');
 const agent_term_list = require('./agent_term_list');
 const agent_term_signal = require('./agent_term_signal');
 const agent_term_start = require('./agent_term_start');
@@ -538,6 +539,9 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'term_end') {
         return await agent_term_end(params);
+    }
+    if (method === 'term_end_idle') {
+        return await agent_term_end_idle(params);
     }
     if (method === 'term_create') {
         return await agent_term_start(params.name, params.cols || 80, params.rows || 24, params.env, params.cwd);
