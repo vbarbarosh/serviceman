@@ -26,6 +26,9 @@ const RIGHTS_SAID = {
     forwards: 'read and write the forwards between its machines: a way to what listens there, as ssh -L',
 };
 
+// Names in a sentence: "shop, wiki and blog"
+const NAMES = new Intl.ListFormat('en-GB', {type: 'conjunction'});
+
 // A new token's answers before any is given
 const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: [], apps_own: true};
 
@@ -35,11 +38,12 @@ const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: []
 //     token       the token changed, as GET /api/v1/tokens gives it; null for a new one
 //     remotes     the names of the machines there are
 //     services    the app folders a versions right can be kept to
+//     services_on the machine each of them is on, by its name
 //
 // Emits: made(answer), saved(answer): what the door answered; cancel
 const token_form = {
     template: `
-<step-frame :title="((token === null) ? 'New token' : ('Change ' + token.label))" :steps="steps" :step="step" :mode="((token === null) ? mode : 'page')" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
+<step-frame :title="((token === null) ? 'New token' : ('Change ' + token.label))" :steps="steps" :step="step" :mode="mode_shown" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
     <template #who>
         <div class="sf-field">
             <label for="tk-label">Label</label>
@@ -75,9 +79,10 @@ const token_form = {
                 <div v-if="((section.value === 'apps') && rights_chosen.includes('apps'))" class="sf-li tk-under tk-checks">
                     <label class="check"><input type="checkbox" v-model="apps_own"> <span><b>only the apps it makes</b> a new name, then that app's new versions; an app someone else has, yours or another token's, is refused</span></label>
                 </div>
-                <div v-if="((section.value === 'apps') && rights_chosen.includes('versions'))" class="sf-li tk-under tk-checks">
-                    <span class="muted">{{ (services.length === 0) ? 'New versions: no app folder yet' : 'New versions of the app folders ticked; none ticked, of every app folder on its machines' }}</span>
-                    <label v-for="name of services" :key="name" class="check"><input type="checkbox" :value="name" v-model="services_chosen"> {{ name }}</label>
+                <div v-if="((section.value === 'versions') && rights_chosen.includes('versions'))" class="sf-li tk-under tk-checks" role="group" aria-label="The app folders it sends new versions of">
+                    <label class="check"><input v-model="services_every" type="checkbox"> <span><b>every app folder</b> on its machines, new ones too</span></label>
+                    <label v-for="name of services" :key="name" class="check" :class="{off: services_every}"><input v-model="services_chosen" type="checkbox" :value="name" :disabled="services_every"> {{ name }}</label>
+                    <span v-if="(services.length === 0)" class="muted">no app folder yet</span>
                 </div>
             </template>
         </div>
@@ -88,6 +93,7 @@ const token_form = {
             <label v-for="name of remotes" :key="name" class="sf-li" :class="{on: (every === false) && remotes_chosen.includes(name), off: every}"><input v-model="remotes_chosen" type="checkbox" :value="name" :disabled="every"><b>{{ name }}</b></label>
         </div>
         <p v-if="(remotes.length === 0)" class="sf-hint">no machine yet</p>
+        <p v-for="text of machines_missing" :key="text" class="sf-hint warn">{{ text }}</p>
     </template>
     <template #check>
         <div class="check-rows">
@@ -102,7 +108,7 @@ const token_form = {
         <p v-for="row of check_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span>{{ row.text || 'nothing yet' }}</span></p>
     </template>
     <template #note>
-        <span v-if="((step_ok.ok === false) && (note === '') && ((mode === 'page') || (token !== null)))" class="muted">{{ not_ready_said }}</span>
+        <span v-if="((step_ok.ok === false) && (note === '') && (mode_shown === 'page'))" class="muted">{{ not_ready_said }}</span>
         <span :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
     </template>
 </step-frame>
@@ -112,6 +118,7 @@ const token_form = {
         token: {type: Object, default: null},
         remotes: {type: Array, required: true},
         services: {type: Array, required: true},
+        services_on: {type: Object, required: true},
     },
     emits: ['cancel', 'made', 'saved'],
     data: function () {
@@ -130,7 +137,10 @@ const token_form = {
             // rights shows them, ticked as they are
             fine_open: token_sections.filter(v => (token_level_of(v, token.rights) === 'fine')).map(v => v.value),
             folders: token.folders.join('\n'),
-            services_chosen: token.services.slice(),
+            // Its versions right is of the app folders ticked, or of every one, a tick of its own:
+            // kept to none, as serviceman has it, is every one. One that is gone is ticked no more.
+            services_every: token.rights.includes('versions') && (token.services.length === 0),
+            services_chosen: token.services.filter(v => this.services.includes(v)),
             // Its apps right kept to the apps it makes: one given the right now starts kept
             apps_own: token.rights.includes('apps') ? token.apps_own : true,
             busy: false,
@@ -142,6 +152,25 @@ const token_form = {
         folders_list: function () {
             return this.folders.split('\n').map(v => v.trim()).filter(v => (v !== ''));
         },
+        // New versions with no app folder ticked yet, nor every one: of none
+        versions_of_none: function () {
+            return this.rights_chosen.includes('versions') && (this.services_every === false) && (this.services_chosen.length === 0);
+        },
+        // Each machine not ticked that app folders ticked are on: a new version goes there
+        machines_missing: function () {
+            if (this.every || this.services_every || (this.rights_chosen.includes('versions') === false)) {
+                return [];
+            }
+            const missing = this.remotes.filter(v => (this.remotes_chosen.includes(v) === false));
+            const out = [];
+            for (const remote of missing) {
+                const names = this.services_chosen.filter(v => (this.services_on[v] === remote));
+                if (names.length > 0) {
+                    out.push(`${remote} is not ticked: new versions of ${NAMES.format(names)}, which ${(names.length === 1) ? 'is' : 'are'} on it, would be refused.`);
+                }
+            }
+            return out;
+        },
         // A right of the file manager, which is kept within the folders typed
         files_chosen: function () {
             return this.rights_chosen.includes('files') || this.rights_chosen.includes('files_read');
@@ -150,7 +179,7 @@ const token_form = {
         steps: function () {
             const out = [
                 {key: 'who', name: 'Who for', question: 'Who is it for?', says: 'Who or what holds it: the agent of a project, a script, a person.', answer: this.label},
-                {key: 'rights', name: 'Rights', question: 'What may it do?', says: 'Section by section; it never touches the secrets, the config or another token.', answer: (this.rights_chosen.length === 0) ? '' : token_sections_said(this.form_item).map(v => v.said).join(' · ')},
+                {key: 'rights', name: 'Rights', question: 'What may it do?', says: 'Section by section; it never touches the secrets, the config or another token.', answer: this.rights_text},
                 {key: 'where', name: 'Where', question: 'On which machines?', says: 'What it may do, it may do on these.', answer: token_machines_said(this.form_item)},
             ];
             if ((this.token === null) && (this.mode === 'steps')) {
@@ -160,19 +189,27 @@ const token_form = {
         },
         // The form's answers as a token is said: for its own lines, and Check's
         form_item: function () {
-            return {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights: this.rights_chosen, folders: this.folders_list, services: this.services_chosen, apps_own: this.apps_own, apps: []};
+            const rights = this.versions_of_none ? this.rights_chosen.filter(v => (v !== 'versions')) : this.rights_chosen;
+            return {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights, folders: this.folders_list, services: this.services_every ? [] : this.services_chosen, apps_own: this.apps_own, apps: (this.token === null) ? null : this.token.apps};
+        },
+        rights_text: function () {
+            return token_sections_said(this.form_item).map(v => `${v.said}${v.more}${v.names.join(', ')}`).join(' · ');
         },
         check_rows: function () {
             const item = this.form_item;
             return [
                 {key: 'who', step: 0, title: 'Who for', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', text: item.label},
-                {key: 'rights', step: 1, title: 'Rights', icon: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>', text: token_sections_said(item).map(v => v.said).join(' · ') + ((this.files_chosen && (item.folders.length > 0)) ? ` · in ${item.folders.join(', ')}` : '')},
+                {key: 'rights', step: 1, title: 'Rights', icon: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>', text: this.rights_text},
                 {key: 'where', step: 2, title: 'Where', icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>', text: token_machines_said(item)},
             ];
         },
+        // A token changed has every step on one page
+        mode_shown: function () {
+            return (this.token === null) ? this.mode : 'page';
+        },
         // What the open step wants before Next
         step_ok: function () {
-            const key = (this.mode === 'page') ? 'all' : this.steps[Math.min(this.step, this.steps.length - 1)].key;
+            const key = (this.mode_shown === 'page') ? 'all' : this.steps[Math.min(this.step, this.steps.length - 1)].key;
             if (((key === 'who') || (key === 'all')) && (this.label === '')) {
                 return {ok: false, why: 'It wants a label first.'};
             }
@@ -194,6 +231,9 @@ const token_form = {
             }
             if (this.files_chosen && (this.folders_list.length === 0)) {
                 return 'Its files want a folder: one a line, under Files.';
+            }
+            if (this.versions_of_none) {
+                return 'Its new versions want an app folder: one ticked under New versions, or every one.';
             }
             return '';
         },
@@ -251,7 +291,8 @@ const token_form = {
             await this.save();
         },
         save: async function () {
-            const body = {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights: this.rights_chosen, folders: this.folders_list, services: this.services_chosen, apps_own: this.apps_own};
+            const {label, remotes, rights, folders, services, apps_own} = this.form_item;
+            const body = {label, remotes, rights, folders, services, apps_own};
             this.busy = true;
             this.bad = false;
             this.note = '';

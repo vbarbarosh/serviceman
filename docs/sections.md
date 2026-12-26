@@ -536,7 +536,8 @@ name, the rights you give, and nothing else.
 ### Make one
 
 1. Press **New token** and say who it is for. That label is in the log at each use.
-2. **Rights**: give each section none, read or write. **fine** opens a section's rights one by one.
+2. **Rights**: give each section none, read or write. Files ask for their folders, New versions for
+   their apps. **fine** opens a section's rights one by one.
 3. **Where**: tick the machines.
 4. **Check**, then **Make the token**. Copy it now: it is shown once, and only its hash is kept.
 

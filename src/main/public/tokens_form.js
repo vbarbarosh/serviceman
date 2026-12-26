@@ -48,7 +48,7 @@ const tokens_form = {
             <name-cell v-if="(column.key === 'label')" :icon="TOKENS_ICON" :name="row.label" :line="used_text(row)"/>
             <state-pill v-else-if="(column.key === 'state')" tone="idle" :text="('revoked ' + ago_said(row.revoked_at))"/>
             <span v-else-if="(column.key === 'machines')">{{ token_machines_said(row) }}</span>
-            <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(part, index) of sections_of(row)" :key="part.value">{{ (index > 0) ? ' · ' : '' }}{{ part.said }}<template v-if="((part.value === 'files') && (row.folders.length > 0))"> in <code>{{ row.folders.join(', ') }}</code></template><template v-if="((part.value === 'apps') && (row.services.length > 0))">{{ (part.level === 'fine') ? '' : ', versions' }} of <code>{{ row.services.join(', ') }}</code></template><template v-if="((part.value === 'apps') && row.apps_own)">, only the apps it makes<template v-if="(row.apps.length > 0)">: <code>{{ row.apps.join(', ') }}</code></template><template v-else>, none yet</template></template></template></span>
+            <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(part, index) of sections_of(row)" :key="part.value">{{ (index > 0) ? ' · ' : '' }}{{ part.said }}{{ part.more }}<code v-if="(part.names.length > 0)">{{ part.names.join(', ') }}</code></template></span>
         </template>
         <template #details="{row}">
             <div>
@@ -69,13 +69,14 @@ const tokens_form = {
             <token-made v-if="((made !== null) && (made_id === row.id))" v-bind="made" :socket="socket" :port="port"/>
             <token-history :key="row.id" :token="row" @used="used(row, $event)"/>
             <under-page v-if="(row.revoked_at === null)" :at="[row.id, 'change']" name="Change">
-                <token-form :key="row.id" :token="row" :remotes="remotes" :services="services" @cancel="leave" @saved="saved"/>
+                <token-form :key="row.id" :token="row" :remotes="remotes" :services="services" :services_on="services_on" @cancel="leave" @saved="saved"/>
             </under-page>
             <under-page v-else :at="[row.id, 'change']" name="Change" lost :trouble="(row.label + ' is revoked: there is nothing to change in it any more.')"/>
         </template>
     </data-table>
-    <under-page :at="['new']" name="New token" @open="made = null">
-        <token-form :remotes="remotes" :services="services" @cancel="leave" @made="made_read"/>
+    <!-- The machines and the apps it offers come with the list -->
+    <under-page :at="['new']" name="New token" :trouble="(known ? '' : trouble)" @open="made = null">
+        <token-form :remotes="remotes" :services="services" :services_on="services_on" @cancel="leave" @made="made_read"/>
     </under-page>
 </article>
 `,
@@ -93,6 +94,7 @@ const tokens_form = {
             remotes: [],
             // The app folders a versions right can be kept to
             services: [],
+            services_on: {},
             socket: null,
             port: null,
             owner_token_file: null,
@@ -148,15 +150,22 @@ const tokens_form = {
         token_machines_said,
         sections_of: token_sections_said,
         load: async function () {
-            const body = await control_call('/api/v1/tokens', 'GET');
-            this.tokens = body.tokens;
-            this.revoked = body.revoked;
-            this.remotes = body.remotes;
-            this.services = body.services;
-            this.socket = body.socket;
-            this.port = body.port;
-            this.owner_token_file = body.owner_token_file;
-            this.known = true;
+            this.trouble = '';
+            try {
+                const loaded = await control_call('/api/v1/tokens', 'GET');
+                this.tokens = loaded.tokens;
+                this.revoked = loaded.revoked;
+                this.remotes = loaded.remotes;
+                this.services = loaded.services;
+                this.services_on = loaded.services_on;
+                this.socket = loaded.socket;
+                this.port = loaded.port;
+                this.owner_token_file = loaded.owner_token_file;
+                this.known = true;
+            }
+            catch (error) {
+                this.trouble = `The tokens could not be read: ${error.message}`;
+            }
         },
         used_text: function (item) {
             return (item.used_at === null) ? 'not used yet' : `used ${this.ago_said(item.used_at)}`;

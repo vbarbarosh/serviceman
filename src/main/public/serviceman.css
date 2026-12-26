@@ -6175,6 +6175,10 @@ main > section:has(.sf-side) {
     color: var(--bad);
 }
 
+.sf-hint.warn {
+    color: var(--busy-text);
+}
+
 /* Two fields side by side, the first the wider */
 .sf-row {
     display: grid;

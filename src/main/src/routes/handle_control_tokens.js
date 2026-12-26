@@ -9,6 +9,7 @@ const control_tokens_write = require('../helpers/control_tokens_write');
 const crypto = require('crypto');
 const log_event = require('../helpers/log_event');
 const path = require('path');
+const remote_from_instance = require('../helpers/remote_from_instance');
 const send_json = require('../helpers/send_json');
 const service_version_folder = require('../helpers/service_version_folder');
 const token_uses_of = require('../helpers/token_uses_of');
@@ -54,7 +55,7 @@ async function handle_control_tokens(app, req, res, url)
         }
     }
     if ((url.pathname === '/api/v1/tokens') && (req.method === 'GET')) {
-        send_json(res, 200, {tokens: control_tokens_read(app).map(v => token_view(app, v)), revoked: (await token_uses_retired(app)).map(v => token_view(app, v)), rights: control_route_right.RIGHTS, remotes: app.remotes.map(v => v.name), services: app_folders(app), socket: socket_shown(app), port: control_port(app), owner_token_file: (String(process.env.SERVICEMAN_OWNER_TOKEN || '').trim() === '') ? 'data/owner.token' : null});
+        send_json(res, 200, {tokens: control_tokens_read(app).map(v => token_view(app, v)), revoked: (await token_uses_retired(app)).map(v => token_view(app, v)), rights: control_route_right.RIGHTS, remotes: app.remotes.map(v => v.name), services: app_folders(app), services_on: app_folders_on(app), socket: socket_shown(app), port: control_port(app), owner_token_file: (String(process.env.SERVICEMAN_OWNER_TOKEN || '').trim() === '') ? 'data/owner.token' : null});
         return true;
     }
     if ((url.pathname === '/api/v1/tokens') && (req.method === 'POST')) {
@@ -225,6 +226,22 @@ function fields_logged(item)
 function app_folders(app)
 {
     return app.services.filter(v => (service_version_folder(v) !== null)).map(v => v.name);
+}
+
+// The machine a new version of each of them goes to, by its name; one with none is left out
+function app_folders_on(app)
+{
+    const out = {};
+    for (const name of app_folders(app)) {
+        const service = app.service_by_name[name];
+        try {
+            out[name] = remote_from_instance(app, service, service.state.instances[0]).name;
+        }
+        catch {
+            // Nothing in the config answers what it runs on
+        }
+    }
+    return out;
 }
 
 // The control socket as it is named from serviceman's own folder, data/serviceman.sock, the

@@ -87,10 +87,10 @@ its own.
 ## The token
 
 On serviceman's page, **Tokens**, **New token**, step by step: **Who for**, a label that says
-whose it is (`the box of the notes project`); **Rights**, **Machines** set to none, and under
-**Apps** its **fine ▸** with the right **apps** alone ticked and **only the apps it makes** under
-it, as it is for a new token; **Where**, no machine; then **Check**, and **Make the token**. **Apps** set to write would give it `versions` too, of no use to a box
-with no machine. It is shown once, so copy it then: only its hash is kept. **Rotate…** gives it a new value and **Revoke…** ends it at once,
+whose it is (`the box of the notes project`); **Rights**, **Apps** set to write, with **only the
+apps it makes** ticked under it, as it is for a new token; **Where**, no machine; then **Check**,
+and **Make the token**. It is shown once, so copy it then: only its hash is kept. **Rotate…** gives
+it a new value and **Revoke…** ends it at once,
 as for any token ([A token for every caller](deploy.md#a-token-for-every-caller)).
 
 An `apps` token sends an app of files, a new one or a new version, adds an app on a socket
@@ -108,7 +108,7 @@ or a service of another kind, and is refused with a `403` before its zip is read
 as it was. The list is kept with the token in `data/control_tokens.json`, so a restart keeps it.
 A rename of the app on its **Settings** carries the name on the list; an app removed leaves it,
 and the same name made again later is its new maker's. The token's row says it:
-`apps · only the apps it makes: notes, board`, or `none yet`.
+`apps write, only the apps it makes: notes, board`, or `none yet`.
 
 Without the tick, as a token made before it was there, an `apps` token sends under any name: a
 name serviceman has for an app of files is that app, and the send replaces it, whoever made it.

@@ -52,7 +52,7 @@ const service_script = {
             if (this.tokens.length === 0) {
                 return 'With a token that has the versions right on its machine. None is kept to this service yet; one made here sends a new version of it and nothing else.';
             }
-            return `Tokens kept to this service: ${this.tokens.map(v => `${v.label} (${used_text(v)})`).join(', ')}. Tokens in the sidebar rotates or revokes one.`;
+            return `Tokens kept to this service: ${this.tokens.map(v => `${v.label} (${used_text(v)})`).join(', ')}. The Tokens page rotates or revokes one.`;
         },
     },
     methods: {

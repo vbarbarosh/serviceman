@@ -217,9 +217,10 @@ Even on this machine, and through the control socket, nothing gets in without a 
   to them. `versions` sends a new version of an app folder on its machines, as a zip
   (`PUT /api/v1/services/<name>/zip`,
   [A new version of an app folder](config.md#a-new-version-of-an-app-folder)): what it sends
-  runs there as the app, so it is a key to those apps; the app folders ticked under **Apps**
-  keep it to them, and a service's page makes one for that service alone, **Make a token for
-  …**, with the curl line beside it. `apps` sends an app of files, a new one or a new version
+  runs there as the app, so it is a key to those apps. **New versions** asks which app folders it
+  is for, **every app folder** a tick of its own (in the API, `services` left empty), and a
+  service's page makes one for that service alone, **Make a token for …**, with the curl line
+  beside it. `apps` sends an app of files, a new one or a new version
   (`PUT /api/v1/apps/<name>`, [An app sent to serviceman](config.md#an-app-sent-to-serviceman)):
   a page served at an address of its own, which serviceman writes into the config for a name it
   has not seen; it touches no machine and no other kind of service. It adds an app on a socket
@@ -248,13 +249,14 @@ The sections of the **Tokens** tab and the rights each one gives, as `POST /api/
 `PUT /api/v1/tokens/<id>` take them in `rights`; a script names the rights it wants, any of
 them, and the tab shows a section given some of them as **fine**:
 
-| Section   | Read                                                                                            | Write                                          |
-|-----------|-------------------------------------------------------------------------------------------------|------------------------------------------------|
-| Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` | none: what changes a machine stays the owner's |
-| Files     | `files_read`, within its folders                                                                | `files`, within its folders                    |
-| Terminals | none: a shell writes                                                                            | `terminals`                                    |
-| Apps      | `apps_read`                                                                                     | `apps` and `versions`                          |
-| Forwards  | `forwards_read`                                                                                 | `forwards`                                     |
+| Section      | Read                                                                                            | Write                                          |
+|--------------|-------------------------------------------------------------------------------------------------|------------------------------------------------|
+| Remotes      | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` | none: what changes a machine stays the owner's |
+| Files        | `files_read`, within its folders                                                                | `files`, within its folders                    |
+| Terminals    | none: a shell writes                                                                            | `terminals`                                    |
+| Apps         | `apps_read`                                                                                     | `apps`                                         |
+| New versions | none: a new version writes                                                                      | `versions`, of its app folders                 |
+| Forwards     | `forwards_read`                                                                                 | `forwards`                                     |
 
 A read alone is under the right that writes the same things, and that right holds it too: a
 token with `files`, `apps` or `forwards`, as every token made before the reads alone were,
