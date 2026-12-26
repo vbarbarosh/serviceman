@@ -52,7 +52,8 @@ image holds node, tailscale, the packages and the source: change any of those an
 `demos/docker-compose.yml` is the same image left running on a machine instead.
 
 **Which version runs** is said after serviceman's name at the top of the page, as `v1.0.0`:
-the version in `package.json`, which `bin/release` raises.
+the version in `package.json`, which `bin/release` raises
+([A newer serviceman](#a-newer-serviceman)).
 
 **The container keeps a network of its own.** Two ports are published on the machine's
 loopback and nothing else — 3000 for the services, 3001 for the control page — so nothing is
@@ -129,14 +130,14 @@ nothing itself, so it needs no docker socket and no docker command.
 | `TS_AUTHKEY`             | Joins the tailnet with no hands. Without it, `docker logs` has the link. |
 | `SERVICEMAN_OWNER_TOKEN` | The owner's token of the control page, instead of `data/owner.token`.    |
 | `SERVICEMAN_PUBLISHED`   | `loopback`: the doors are published on the machine's loopback alone, so what comes through them is this computer. `bin/run` sets it. |
-
-`bin/run` hands these two to docker by name, from your environment, so neither value stands on
-its command line; a container's environment is still readable by whoever may run `docker
-inspect`, so prefer `data/owner.token`, made by serviceman and readable by you alone, over
-`SERVICEMAN_OWNER_TOKEN`.
 | `TS_HOSTNAME`            | The name on the tailnet. Default `serviceman`.                           |
 | `TS_SERVE`               | `1` puts `tailscale serve` in front, so the address is **https**.        |
 | `TS_EXTRA_ARGS`          | More for `tailscale up` — `--advertise-tags=tag:server`, and the rest.   |
+
+`bin/run` hands the first two to docker by name, from your environment, so neither value stands on
+its command line; a container's environment is still readable by whoever may run `docker
+inspect`, so prefer `data/owner.token`, made by serviceman and readable by you alone, over
+`SERVICEMAN_OWNER_TOKEN`.
 
 A first run writes `data/serviceman.json` if there is none; after that the file is yours and
 nothing here writes over it. Every start reads it and says what will not work in a container —
@@ -165,6 +166,27 @@ and it dials the control socket in `/run/serviceman`.
 
 `Restart=always` is safe: serviceman adopts the containers that are already running, through
 the agents that dial in again.
+
+## A newer serviceman
+
+serviceman never looks for a newer version, nor puts one in by itself. In its folder, this says
+what a newer one has; with nothing printed, yours is the newest:
+
+    git fetch && git log --oneline HEAD..origin/main
+
+Three steps put it in:
+
+1. `git pull` brings the source.
+2. `bin/build` makes the image anew. What runs goes on meanwhile.
+3. Start it again: press Ctrl+C and run `bin/run`; one left running by a compose file wants
+   `docker compose up -d` in the folder of that file, and one under systemd
+   `sudo systemctl restart serviceman`.
+
+`data/` stays as it is, with the config, the tokens and the logs. While serviceman is away, the
+machines' own doors go on answering and what runs there goes on running; what comes in at
+serviceman's own address answers again once it is back. An agent older than the one it brings
+fetches that one by itself as it dials in
+([Newer agents find their way over](remotes.md#newer-agents-find-their-way-over)).
 
 ## What is reachable, and by whom
 

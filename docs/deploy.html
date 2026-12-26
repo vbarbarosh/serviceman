@@ -733,7 +733,7 @@ img {
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
-<li class="current"><a href="deploy.html" aria-current="page">Deploy</a><ul class="toc"><li><a href="#files">Files</a></li><li><a href="#hostnames">Hostnames</a></li><li><a href="#port-80">Port 80</a></li><li><a href="#tls">TLS</a></li><li><a href="#docker">Docker</a></li><li><a href="#systemd">systemd</a></li><li><a href="#what-is-reachable-and-by-whom">What is reachable, and by whom</a></li><li><a href="#the-control-api">The control API</a></li><li><a href="#what-a-visitor-learns">What a visitor learns</a></li></ul></li>
+<li class="current"><a href="deploy.html" aria-current="page">Deploy</a><ul class="toc"><li><a href="#files">Files</a></li><li><a href="#hostnames">Hostnames</a></li><li><a href="#port-80">Port 80</a></li><li><a href="#tls">TLS</a></li><li><a href="#docker">Docker</a></li><li><a href="#systemd">systemd</a></li><li><a href="#a-newer-serviceman">A newer serviceman</a></li><li><a href="#what-is-reachable-and-by-whom">What is reachable, and by whom</a></li><li><a href="#the-control-api">The control API</a></li><li><a href="#what-a-visitor-learns">What a visitor learns</a></li></ul></li>
 <li><a href="terminals.html">Terminals from another program</a></li>
 <li><a href="mcp.html">Apps from a coding agent</a></li>
 </ul>
@@ -795,7 +795,8 @@ image holds node, tailscale, the packages and the source: change any of those an
 <code>bin/build</code> again. <code>TS_AUTHKEY</code> is taken from your environment when it is set.
 <code>demos/docker-compose.yml</code> is the same image left running on a machine instead.</p>
 <p><strong>Which version runs</strong> is said after serviceman&#39;s name at the top of the page, as <code>v1.0.0</code>:
-the version in <code>package.json</code>, which <code>bin/release</code> raises.</p>
+the version in <code>package.json</code>, which <code>bin/release</code> raises
+(<a href="#a-newer-serviceman">A newer serviceman</a>).</p>
 <p><strong>The container keeps a network of its own.</strong> Two ports are published on the machine&#39;s
 loopback and nothing else — 3000 for the services, 3001 for the control page — so nothing is
 open on the machine&#39;s public address. tailscaled joins the tailnet from inside and hands the
@@ -893,14 +894,23 @@ nothing itself, so it needs no docker socket and no docker command.</p>
 <td><code>SERVICEMAN_PUBLISHED</code></td>
 <td><code>loopback</code>: the doors are published on the machine&#39;s loopback alone, so what comes through them is this computer. <code>bin/run</code> sets it.</td>
 </tr>
+<tr>
+<td><code>TS_HOSTNAME</code></td>
+<td>The name on the tailnet. Default <code>serviceman</code>.</td>
+</tr>
+<tr>
+<td><code>TS_SERVE</code></td>
+<td><code>1</code> puts <code>tailscale serve</code> in front, so the address is <strong>https</strong>.</td>
+</tr>
+<tr>
+<td><code>TS_EXTRA_ARGS</code></td>
+<td>More for <code>tailscale up</code> — <code>--advertise-tags=tag:server</code>, and the rest.</td>
+</tr>
 </tbody></table>
 </div>
-<p><code>bin/run</code> hands these two to docker by name, from your environment, so neither value stands on
+<p><code>bin/run</code> hands the first two to docker by name, from your environment, so neither value stands on
 its command line; a container&#39;s environment is still readable by whoever may run <code>docker inspect</code>, so prefer <code>data/owner.token</code>, made by serviceman and readable by you alone, over
-<code>SERVICEMAN_OWNER_TOKEN</code>.
-| <code>TS_HOSTNAME</code>            | The name on the tailnet. Default <code>serviceman</code>.                           |
-| <code>TS_SERVE</code>               | <code>1</code> puts <code>tailscale serve</code> in front, so the address is <strong>https</strong>.        |
-| <code>TS_EXTRA_ARGS</code>          | More for <code>tailscale up</code> — <code>--advertise-tags=tag:server</code>, and the rest.   |</p>
+<code>SERVICEMAN_OWNER_TOKEN</code>.</p>
 <p>A first run writes <code>data/serviceman.json</code> if there is none; after that the file is yours and
 nothing here writes over it. Every start reads it and says what will not work in a container —
 a door on the loopback, a control page that is not <code>exposed</code>, a control socket nothing outside
@@ -925,6 +935,24 @@ WantedBy=multi-user.target
 </code></pre>
 <p><code>Restart=always</code> is safe: serviceman adopts the containers that are already running, through
 the agents that dial in again.</p>
+<h2 id="a-newer-serviceman"><a class="anchor" href="#a-newer-serviceman" aria-hidden="true" tabindex="-1">#</a>A newer serviceman</h2>
+<p>serviceman never looks for a newer version, nor puts one in by itself. In its folder, this says
+what a newer one has; with nothing printed, yours is the newest:</p>
+<pre><code>git fetch &amp;&amp; git log --oneline HEAD..origin/main
+</code></pre>
+<p>Three steps put it in:</p>
+<ol>
+<li><code>git pull</code> brings the source.</li>
+<li><code>bin/build</code> makes the image anew. What runs goes on meanwhile.</li>
+<li>Start it again: press Ctrl+C and run <code>bin/run</code>; one left running by a compose file wants
+<code>docker compose up -d</code> in the folder of that file, and one under systemd
+<code>sudo systemctl restart serviceman</code>.</li>
+</ol>
+<p><code>data/</code> stays as it is, with the config, the tokens and the logs. While serviceman is away, the
+machines&#39; own doors go on answering and what runs there goes on running; what comes in at
+serviceman&#39;s own address answers again once it is back. An agent older than the one it brings
+fetches that one by itself as it dials in
+(<a href="remotes.html#newer-agents-find-their-way-over">Newer agents find their way over</a>).</p>
 <h2 id="what-is-reachable-and-by-whom"><a class="anchor" href="#what-is-reachable-and-by-whom" aria-hidden="true" tabindex="-1">#</a>What is reachable, and by whom</h2>
 <p>Nothing is open until the config opens it.</p>
 <div class="table-wrap"><table>

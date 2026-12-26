@@ -2521,7 +2521,7 @@ const app = {
     template: `
 <header>
     <button type="button" class="brand" title="Home: everything there is, by name" @click="home_show">serviceman</button>
-    <span v-if="(version !== null)" id="version" :title="('serviceman ' + version)">v{{ version }}</span>
+    <a v-if="(version !== null)" id="version" href="/docs/reference/deploy#a-newer-serviceman" :title="('serviceman ' + version + ': how to put a newer one in')">v{{ version }}</a>
     <button type="button" id="find" title="Find anything by its words: a service, a machine, a board, a database, an address, a folder, a page" @click="find_show">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <span>Find a service, remote, address or page</span>
