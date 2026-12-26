@@ -17,7 +17,10 @@ const LINES_SHOWN = 3;
 //
 //     {tone: 'acc', icon: 'clock', title: 'Starting on vps1 · 12s so far',
 //      text: 'It is up once it answers on port 8080.', lines: ['…'], progress: 0.4,
-//      action: 'logs'}
+//      action: 'logs', ports: [8099]}
+//
+// ports, there while it starts and once it failed: those it listens on in the place of the one it
+// was told; none when it listens there, or when nothing says.
 //
 // tone is acc, idle, bad or busy; icon clock, stop, bad, again or away; progress null when
 // nothing says how far; action logs (All logs) or machine (See the machine)
@@ -54,6 +57,12 @@ function service_note_said(view, machine, now)
         const badly = (first.exit === 'code 0') ? '' : ' badly';
         return {tone: 'busy', icon: 'again', title: `It stopped${badly} ${first.restarts} times since ${since}; ${next}`, text: `The last time ${how}${ran}. Stop ends it now.`, lines, progress: null, action: 'logs'};
     }
+
+    // On its way up or failed, and listening somewhere else than it was told to
+    const listens = ((first === null) || (first.listens === undefined)) ? null : first.listens;
+    const elsewhere = (listens === null) ? '' : ` ${capital(listens.text)}.`;
+    const ports = (listens === null) ? [] : listens.ports;
+
     // A new version or an image on its way is said the same way, its copy shown in the note
     if ((view.phase === 'starting') || (view.doing !== null) || ((view.copy !== null) && (view.copy !== undefined))) {
         const where = (machine === null) ? '' : ` on ${machine.name}`;
@@ -63,7 +72,7 @@ function service_note_said(view, machine, now)
         const far = ((first === null) || (first.starting_ms === null)) ? '' : ` · ${format_ms(first.starting_ms)} so far`;
         const port = view.publish.port;
         const text = (view.progress_text !== null) ? view.progress_text : ((port === null) ? 'It is up as soon as its program runs.' : `It is up once it answers on port ${port}.`);
-        return {tone: 'acc', icon: 'clock', title: `${word}${where}${far}`, text, lines, progress: view.progress, action: 'logs'};
+        return {tone: 'acc', icon: 'clock', title: `${word}${where}${far}`, text: `${text}${elsewhere}`, lines, progress: view.progress, action: 'logs', ports};
     }
     if (view.phase === 'failed') {
         const how = ((first === null) || (first.exit === null)) ? 'It failed' : `It ended with ${first.exit}`;
@@ -74,7 +83,9 @@ function service_note_said(view, machine, now)
         const next = ((first !== null) && (first.next_try_ms !== null)) ? `; the next try in ${format_ms(first.next_try_ms)}` : '';
         // Its own lines say why best; with none, serviceman's reason, its name taken off the front
         const reason = ((view.error === null) || (view.error === undefined)) ? '' : capital(view.error.replace(`${view.name}: `, '').replace(/ — serviceman stopped trying after .*$/, ''));
-        return {tone: 'bad', icon: 'bad', title: `${how}${when}${tries}${gave_up}${next}`, text: (lines.length > 0) ? 'Its last lines:' : reason, lines, progress: null, action: 'logs'};
+        const text = (lines.length > 0) ? 'Its last lines:' : reason;
+        const answered = `Nothing answered on port ${view.publish.port}.${elsewhere}${(lines.length > 0) ? ' Its last lines:' : ''}`;
+        return {tone: 'bad', icon: 'bad', title: `${how}${when}${tries}${gave_up}${next}`, text: (listens === null) ? text : answered, lines, progress: null, action: 'logs', ports};
     }
     if ((view.phase === 'stopped') && (view.held === true)) {
         const when = (view.stopped_at === null) ? '' : ` at ${clock_of(view.stopped_at, now)}`;

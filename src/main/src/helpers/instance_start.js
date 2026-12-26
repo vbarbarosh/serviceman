@@ -63,6 +63,7 @@ async function start_after_stop(app, service, instance)
     // A stop from here on is a stop of this start: the start ends when it sees it
     instance.asked_to_stop = false;
     instance.ended_starting = null;
+    instance.listens = null;
 
     // Which program is this start's is known once the agent answers (shell_start_on)
     instance.pid = null;
@@ -90,6 +91,10 @@ async function start_after_stop(app, service, instance)
             instance.phase = 'failed';
             instance.upstream = null;
             instance.stopped_at = Date.now();
+            if (instance.ended_starting === null) {
+                // No program ended in this start: how the run before it did is not why it failed
+                instance.exit = null;
+            }
             instance.last_error = error.message;
             service.state.last_error = error.message;
             service.state.failures++;

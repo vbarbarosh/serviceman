@@ -104,6 +104,8 @@ function instance_new(slot)
         // The last line of its own output that was passed to whoever is waiting, so the same
         // lines are not said twice while it comes up
         tail_said: null,
+        // Where it does listen, while nothing answers where it was told to (service_listens)
+        listens: null,
         agent: new http.Agent({keepAlive: true, maxSockets: 128}),
     };
 }

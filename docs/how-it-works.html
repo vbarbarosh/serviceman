@@ -815,7 +815,8 @@ the pane; closing the pane ends it.</p>
 instance was warmed. A container that accepts connections and drops them is named too —
 <code>[upstream_error] service=deaf hint=&quot;nothing inside answers on port 5000, check publish.port&quot;</code>
 — the sign of a wrong <code>publish.port</code> in the config. A port that answers nothing at all is
-caught earlier, at the start: <code>nothing answered on 127.0.0.1:41719 — read ECONNRESET — is publish.port (5000) the port it listens on inside?</code></p>
+caught earlier, at the start, with the one the service does listen on: <code>nothing answered on 127.0.0.1:41719 — it listens on 3001 inside, not on 5000</code>
+(<a href="config.html#when-a-service-counts-as-ready">When a service counts as ready</a>).</p>
 <h2 id="the-sleep"><a class="anchor" href="#the-sleep" aria-hidden="true" tabindex="-1">#</a>The sleep</h2>
 <p>Every request stamps the service. A stamp is also written when a request finishes, so a
 long download counts as activity. Every 5 seconds serviceman looks for services that are

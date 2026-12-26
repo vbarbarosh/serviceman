@@ -1,6 +1,8 @@
 const format_seconds = require('../../../helpers/format_seconds');
 const http = require('http');
+const listens_said = require('./listens_said');
 const log_event = require('./log_event');
+const service_listens = require('./service_listens');
 const service_said = require('./service_said');
 const service_tail = require('./service_tail');
 const tail_new = require('./tail_new');
@@ -26,12 +28,17 @@ const TAIL_LINES = 10;
 //
 // What it is waiting for is the step the page shows, unless something bigger is under way —
 // a new version put in place — whose words the page keeps, and which this neither covers nor
-// clears.
+// clears. A service that listens on another port than it was told is told apart from a slow one:
+// the step says which, and so does the failure.
 async function wait_http_answer(app, service, instance, upstream, timeout_ms)
 {
-    const doing = {said: null};
+    const doing = {said: null, asking: null};
     try {
-        return await wait_answer(app, service, instance, upstream, timeout_ms, doing);
+        const out = await wait_answer(app, service, instance, upstream, timeout_ms, doing);
+
+        // It answers: what else it listens on is its own business
+        instance.listens = null;
+        return out;
     }
     finally {
         if ((doing.said !== null) && (service.state.doing === doing.said)) {
@@ -54,8 +61,15 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
         if (answer.status !== null) {
             return answer.status;
         }
-        if (Date.now() >= deadline) {
-            throw new Error(`nothing answered on ${upstream.host}:${upstream.port} — ${answer.reason}${port_hint(service)}`);
+        const over = (Date.now() >= deadline);
+        if (over) {
+            await listens_ask(app, service, instance, doing);
+        }
+        const elsewhere = listens_said(service, instance.listens);
+        const reason = (elsewhere === null) ? answer.reason : elsewhere.text;
+        const hint = (elsewhere === null) ? port_hint(service) : '';
+        if (over) {
+            throw new Error(`nothing answered on ${upstream.host}:${upstream.port} — ${reason}${hint}`);
         }
         // Stopped on its way up: nothing is going to answer
         if (instance.asked_to_stop) {
@@ -63,6 +77,7 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
         }
         // Its program ended on its way up (program_ended): nothing is going to answer either
         if (instance.ended_starting !== null) {
+            instance.listens = null;
             throw new Error(`${service.name}: its program ended (${instance.ended_starting}) before anything answered on ${upstream.host}:${upstream.port}${end_hint(instance.ended_starting)}`);
         }
         // What is being waited for is the step the page shows, beside its own clock — not a
@@ -70,16 +85,19 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
         // It becomes a line once, and again when the reason changes: a reset turning into a
         // refusal is news, the same refusal for a minute is not.
         if ((service.state.doing === null) || (service.state.doing === doing.said)) {
-            doing.said = `waiting for an answer on ${upstream.host}:${upstream.port} — ${answer.reason}`;
+            doing.said = `waiting for an answer on ${upstream.host}:${upstream.port} — ${reason}`;
             service.state.doing = doing.said;
         }
         if (Date.now() - said_at > SAY_EVERY_MS) {
             said_at = Date.now();
-            if (answer.reason !== reason_said) {
-                reason_said = answer.reason;
-                service_said(app, {service: service.name, text: `waiting for an answer on ${upstream.host}:${upstream.port} — ${answer.reason}`});
+            if (reason !== reason_said) {
+                reason_said = reason;
+                service_said(app, {service: service.name, text: `waiting for an answer on ${upstream.host}:${upstream.port} — ${reason}`});
             }
             await tail_say(app, service, instance);
+
+            // Not waited for: the service may answer while its machine looks
+            listens_ask(app, service, instance, doing);
         }
         if ((slow === false) && (Date.now() - time0 > SLOW_AFTER_MS)) {
             slow = true;
@@ -88,11 +106,38 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
                 instance: instance.slot,
                 upstream: `${upstream.host}:${upstream.port}`,
                 waiting: format_seconds(Date.now() - time0),
-                reason: answer.reason,
-                hint: port_hint(service).replace(/^ — /, ''),
+                reason,
+                hint: hint.replace(/^ — /, ''),
             });
         }
         await timers.setTimeout(INTERVAL_MS);
+    }
+}
+
+// Where it does listen (service_listens), kept on its instance for the page; asked once at a time
+function listens_ask(app, service, instance, doing)
+{
+    if (doing.asking === null) {
+        doing.asking = listens_read(app, service, instance).finally(function () {
+            doing.asking = null;
+        });
+    }
+    return doing.asking;
+}
+
+async function listens_read(app, service, instance)
+{
+    const began_at = instance.began_at;
+    try {
+        const listens = await service_listens(app, service, instance);
+
+        // The start may be over by now, or another one be under way
+        if ((instance.phase === 'starting') && (instance.began_at === began_at)) {
+            instance.listens = listens;
+        }
+    }
+    catch {
+        // Its machine or docker is not answering; the wait itself is what matters here
     }
 }
 

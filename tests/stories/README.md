@@ -23,6 +23,9 @@ of its own, and a change to how serviceman works is weighed against them.
 - Dan gives his dashboard, already running, an address: it is answered there, serviceman
   starts nothing for it and refuses Start, and the address outlives the dashboard going down →
   `running_dashboard_gets_an_address_and_nothing_else.md`, `running_dashboard_gets_an_address_and_nothing_else.test.js`
+- Ed adds his recipes app with the port he remembers, and it takes another: its page says which
+  within seconds, and one press of **Use port** puts it in its settings and brings the app up →
+  `program_told_the_wrong_port_says_the_right_one_and_a_press_takes_it.md`, `program_told_the_wrong_port_says_the_right_one_and_a_press_takes_it.test.js`
 - Eve's notes app is a program on her VPS, answered at the VPS's own door: it sleeps when
   quiet, and with her laptop closed, serviceman stopped, the next visit there wakes it →
   `program_on_the_vps_wakes_at_its_door_with_the_laptop_closed.md`, `program_on_the_vps_wakes_at_its_door_with_the_laptop_closed.test.js`

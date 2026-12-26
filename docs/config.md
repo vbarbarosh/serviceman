@@ -1074,9 +1074,18 @@ visitors will use, so a service on a remote is asked down its own tunnel with th
 
 An open port is not enough on purpose: docker publishes the port before the app inside binds
 it, so a socket that connects only proves docker is there, and the first visitor would meet a
-reset. A port that answers nothing for `start_timeout` fails the start, and the reason names
-the likely cause — `is publish.port (5000) the port it listens on inside?` A start that is
+reset. A port that answers nothing for `start_timeout` fails the start. A start that is
 merely slow says so in the log after ten seconds and carries on waiting.
+
+A wrong `publish.port` looks like a slow start, so every few seconds the machine is asked where
+the service does listen: which sockets the program and what it started hold, as `ss -tulpn` there
+lists them, or which are open inside the container. One that took another port is said at once,
+on its page, in the log and in the reason of a failed start — `it listens on 8099, not on 8082`
+— and **Use port 8099** on its page puts that port in its settings, and in the compose file of a
+service kept as a folder, and starts it again. One that listens at an address nobody asks, on
+127.0.0.1 inside its container or on `[::1]` alone on its machine, is told which to listen on.
+An image with nothing in it to look with says the ports it opens; where nothing says any, the
+reason asks: `is publish.port (5000) the port it listens on inside?`
 
 ### Stopping a service
 

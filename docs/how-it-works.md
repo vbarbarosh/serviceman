@@ -70,8 +70,9 @@ Every decision carries its reason: why a service started, why it was stopped, wh
 instance was warmed. A container that accepts connections and drops them is named too —
 `[upstream_error] service=deaf hint="nothing inside answers on port 5000, check publish.port"`
 — the sign of a wrong `publish.port` in the config. A port that answers nothing at all is
-caught earlier, at the start: `nothing answered on 127.0.0.1:41719 — read ECONNRESET — is
-publish.port (5000) the port it listens on inside?`
+caught earlier, at the start, with the one the service does listen on: `nothing answered on
+127.0.0.1:41719 — it listens on 3001 inside, not on 5000`
+([When a service counts as ready](config.md#when-a-service-counts-as-ready)).
 
 ## The sleep
 

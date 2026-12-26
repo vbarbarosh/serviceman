@@ -1,4 +1,5 @@
 const docker_container_name = require('./docker_container_name');
+const listens_said = require('./listens_said');
 const service_app_folder = require('./service_app_folder');
 const service_inflight = require('./service_inflight');
 const service_phase = require('./service_phase');
@@ -171,6 +172,10 @@ function view_from_instance(service, instance, at, seen)
         restarts: instance.restarts,
         restarts_since: instance.restarts_since,
         next_try_ms: (instance.restart_at === null) ? null : Math.max(0, instance.restart_at - at),
+        // Where it does listen, on its way up or failed with nothing answering where it was told
+        // to: {text, ports}, the ports being those a press of the page's can write; null for
+        // nothing to say
+        listens: listens_said(service, instance.listens),
     };
 }
 

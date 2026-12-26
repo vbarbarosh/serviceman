@@ -1991,9 +1991,17 @@ visitors will use, so a service on a remote is asked down its own tunnel with th
 <code>user-agent: serviceman-probe</code>.</p>
 <p>An open port is not enough on purpose: docker publishes the port before the app inside binds
 it, so a socket that connects only proves docker is there, and the first visitor would meet a
-reset. A port that answers nothing for <code>start_timeout</code> fails the start, and the reason names
-the likely cause — <code>is publish.port (5000) the port it listens on inside?</code> A start that is
+reset. A port that answers nothing for <code>start_timeout</code> fails the start. A start that is
 merely slow says so in the log after ten seconds and carries on waiting.</p>
+<p>A wrong <code>publish.port</code> looks like a slow start, so every few seconds the machine is asked where
+the service does listen: which sockets the program and what it started hold, as <code>ss -tulpn</code> there
+lists them, or which are open inside the container. One that took another port is said at once,
+on its page, in the log and in the reason of a failed start — <code>it listens on 8099, not on 8082</code>
+— and <strong>Use port 8099</strong> on its page puts that port in its settings, and in the compose file of a
+service kept as a folder, and starts it again. One that listens at an address nobody asks, on
+127.0.0.1 inside its container or on <code>[::1]</code> alone on its machine, is told which to listen on.
+An image with nothing in it to look with says the ports it opens; where nothing says any, the
+reason asks: <code>is publish.port (5000) the port it listens on inside?</code></p>
 <h3 id="stopping-a-service"><a class="anchor" href="#stopping-a-service" aria-hidden="true" tabindex="-1">#</a>Stopping a service</h3>
 <p><code>policy.stop_timeout</code> is how long a service is given to stop by itself before it is made to.
 Unset, each kind keeps its own: <strong>ten seconds for a container</strong>, which is what docker gives, and

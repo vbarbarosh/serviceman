@@ -2223,6 +2223,10 @@ const service_page = {
                 this.original_load(name);
             },
         },
+        // Its note can write another port into the entry
+        'view.publish.port': function () {
+            this.original_load(this.view.name);
+        },
     },
     // A click outside its ⋯, or Esc, puts it away
     mounted: function () {

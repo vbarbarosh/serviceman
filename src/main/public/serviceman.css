@@ -2895,6 +2895,14 @@ main > section:has(> #page > #detail.fm) {
     overflow-wrap: anywhere;
 }
 
+/* A button for each port it does listen on, under what the note says */
+.svc-note-ports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
 .svc-note > button {
     flex: none;
 }
