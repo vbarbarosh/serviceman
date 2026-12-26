@@ -1105,9 +1105,10 @@ the words of an error, how long it took, the bytes each way, the address it came
 that asked (its <code>User-Agent</code>), and the group its lines have in <a href="logs.html">serviceman&#39;s log</a>. What
 stays open, a terminal, a folder watched, a big file, is there while it lasts, and says why when
 it was cut.</li>
-<li><strong>Never kept:</strong> the token itself, the files it brought and took, the answers, and what was typed
-or shown in a terminal: how many bytes, no more. An env is kept by its names, and a value under a
-name such as <code>password</code>, <code>token</code> or <code>key</code> as <code>***</code>.</li>
+<li><strong>Of a terminal it joined, everything it showed,</strong> and every line entered in it, a use of its own:
+<a href="#the-terminals-a-token-joined">The terminals a token joined</a>.</li>
+<li><strong>Never kept:</strong> the token itself, the files it brought and took, and the answers. An env is kept
+by its names, and a value under a name such as <code>password</code>, <code>token</code> or <code>key</code> as <code>***</code>.</li>
 <li><strong>For how long:</strong> as long as a token&#39;s history takes less than 256 MB, some millions of uses;
 past that the oldest go. A token revoked leaves its history for 90 days, under <strong>Revoked</strong> on
 <strong>Tokens</strong>: what a leaked one did can still be read. Uses before serviceman kept a history are
@@ -1161,9 +1162,86 @@ as it opens too, <code>&quot;open&quot;: true</code>, with the same <code>id</co
 <td><code>from</code>, <code>agent</code>, <code>group</code></td>
 <td>The caller&#39;s address, its program, and the group in serviceman&#39;s log.</td>
 </tr>
+<tr>
+<td><code>recorded</code>, <code>not_recorded</code></td>
+<td>Of a terminal joined: from when it is recorded, and why some of it is not.</td>
+</tr>
+<tr>
+<td><code>terminal</code>, <code>typed</code></td>
+<td>Of a line entered in one: the <code>id</code> of the use that joined it, and the line, or how many characters were typed where.</td>
+</tr>
 </tbody></table>
 </div>
 <p>A history is the owner&#39;s to read: no token reads one, its own among them.</p>
+<h3 id="the-terminals-a-token-joined"><a class="anchor" href="#the-terminals-a-token-joined" aria-hidden="true" tabindex="-1">#</a>The terminals a token joined</h3>
+<p>A token with <code>terminals</code> has a whole shell on its machine, so what it did there is recorded whole,
+by serviceman, as it passes through it: neither the machine nor whoever is in the terminal has a
+hand in it. The page of the use that joined the terminal plays it: Play, the speed, a line to move
+along with a mark for each line entered, and those lines beside it, each a way to its moment. Waits
+longer than two seconds are cut to two, until that is unticked. One still open plays what there is
+so far. Your own terminals, joined with the owner&#39;s token, and shells in containers are not
+recorded.</p>
+<p><strong>On the machine serviceman itself runs on,</strong> a shell whose user can open <code>data/</code>, or run docker,
+reaches these files too: it could change them, and read the owner&#39;s token beside them. Give a token
+terminals there only when you would give it that.</p>
+<p><strong>Whatever the terminal showed is in the recording:</strong> a file printed in it, a key shown by <code>env</code>,
+what a program drew. What is typed is not kept as typed, only as the terminal shows it, so a
+password typed at a prompt that hides it, <code>sudo</code>&#39;s or <code>ssh</code>&#39;s, is not in it; one typed where it can
+be seen, in a command among them, is.</p>
+<p><strong>Each line entered is a use of its own</strong> in the token&#39;s history, found by the find box as any other:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What was typed</th>
+<th>What its row says</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A command, however it came to be: letter by letter, with the arrow up, with Tab, pasted</td>
+<td>The line as the terminal showed it when Enter was typed: <code>npm test</code>.</td>
+</tr>
+<tr>
+<td>A line in a program with a box of its own to type in, a coding agent&#39;s</td>
+<td>The text typed, once the program shows it.</td>
+</tr>
+<tr>
+<td>Something the terminal did not show</td>
+<td>How much, and at which prompt: <code>14 characters typed, not shown, at &quot;[sudo] password for user:&quot;</code>.</td>
+</tr>
+<tr>
+<td>A line given up</td>
+<td><code>&quot;rm -rf old&quot;, then Ctrl-C</code>.</td>
+</tr>
+<tr>
+<td>Keys a program takes one by one, an editor or a pager</td>
+<td><code>5 keys, seen in the recording</code>: what they did is in the recording.</td>
+</tr>
+</tbody></table>
+</div>
+<p>An arrow or a Tab pressed while another command still runs is told as the terminal shows it then,
+<code>^[[A</code>: the command it brings back is in the recording.</p>
+<p>It is files again, in <code>data/token_terminals/&lt;id&gt;/</code>, readable by you alone:</p>
+<ul>
+<li><code>&lt;use&gt;.&lt;time&gt;.cast.gz</code>, the recording: <a href="https://docs.asciinema.org/manual/asciicast/v2/">asciicast v2</a>,
+what was shown and the terminal&#39;s sizes, each with its time. A new part is begun past 8 MB of
+it unpacked, and each plays by itself. What was shown is in it a second later, so it can be read
+while the terminal is open, and is there should serviceman be killed.</li>
+<li><code>commands.log</code>, a line for each line entered: the time in UTC, the machine, the terminal, and the
+line after a <code>$</code>, or what is said of it after a <code>*</code>.</li>
+</ul>
+<p>Both are read without serviceman:</p>
+<pre><code>grep &#39;npm&#39; data/token_terminals/&lt;id&gt;/commands.log
+tail -f data/token_terminals/&lt;id&gt;/commands.log
+zcat data/token_terminals/&lt;id&gt;/&lt;use&gt;.&lt;time&gt;.cast.gz &gt; one.cast
+asciinema play -i 2 one.cast
+</code></pre>
+<p><strong>Download</strong> on the page gives all the parts as one file.</p>
+<p>A program that redraws its screen ten times a second takes about 40 KB a minute, 60 MB a day; a
+shell that waits takes nothing. The recordings of all tokens together take 10 GB at most: past
+that the oldest parts go, whoever&#39;s they are, and <code>commands.log</code> stays whole. A token&#39;s page says
+under its History how much its own take. They go with the history of a revoked token, 90 days
+after. When one cannot be written, its disk full, the terminal goes on: its use says <strong>not
+recorded</strong> and why, and so does <a href="logs.html">the log</a>.</p>
 <h2 id="the-control-api"><a class="anchor" href="#the-control-api" aria-hidden="true" tabindex="-1">#</a>The control API</h2>
 <p>Everything the control page does, it does through these. They all answer this machine only,
 they all want a token (above), and they all live under <code>/api/v1/</code> — on the control port, or on
@@ -1257,11 +1335,23 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/tokens/&lt;id&gt;/uses</code></td>
-<td><a href="#what-each-token-did">What a token did</a>, the newest first, and its uses by hour. <code>show</code> is <code>all</code>, <code>changes</code>, <code>refused</code> or <code>failed</code>, <code>find</code> some words, <code>from</code> and <code>to</code> times in ms, <code>limit</code> how many, <code>hours_from</code> a time in ms to count the hours from; <code>before</code>, as the last answer gave it, is the next page.</td>
+<td><a href="#what-each-token-did">What a token did</a>, the newest first, and its uses by hour. <code>show</code> is <code>all</code>, <code>changes</code>, <code>refused</code> or <code>failed</code>, <code>find</code> some words, <code>from</code> and <code>to</code> times in ms, <code>limit</code> how many, <code>hours_from</code> a time in ms to count the hours from; <code>before</code>, as the last answer gave it, is the next page. <code>kept</code> and <code>terminals</code> say where its history and the recordings of its terminals are, how much they take and since when.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/tokens/&lt;id&gt;/uses/&lt;use&gt;</code></td>
 <td>One use of it, by its <code>id</code>.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/tokens/&lt;id&gt;/uses/&lt;use&gt;/recording</code></td>
+<td>What there is of the <a href="#the-terminals-a-token-joined">recording</a> of the terminal this use joined: its <code>parts</code>, from when to when each goes, the <code>lines</code> entered, and whether it goes on, <code>open</code>.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/tokens/&lt;id&gt;/uses/&lt;use&gt;/recording/&lt;part&gt;</code></td>
+<td>One part of it, unpacked: asciicast v2, <code>application/x-asciicast</code>.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/tokens/&lt;id&gt;/uses/&lt;use&gt;/recording.cast</code></td>
+<td>All of it as one asciicast.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/shell?service=&amp;slot=</code></td>

@@ -4208,6 +4208,276 @@ pre.line-body.stderr {
     white-space: pre-wrap;
 }
 
+.tu-opens {
+    margin-left: 10px;
+}
+
+/* The recording of a terminal: its screen, the line it is moved along, the lines entered */
+.tr-none,
+.tr-note {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.tr-note {
+    padding-bottom: 14px;
+}
+
+/* The lines entered beside the screen and no taller than it, where there is the room */
+.tr-play-room {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1200px) {
+    .tr-play-room.with-lines {
+        grid-template-columns: minmax(0, 1fr) 24rem;
+    }
+
+    .tr-play-room .tr-entered {
+        height: 0;
+        min-height: 100%;
+    }
+
+    .tr-play-room .tr-lines {
+        max-height: none;
+    }
+}
+
+/* The screen in the page's colours, which xterm takes from here, and never wider than its room:
+   a wide terminal is drawn smaller */
+.tr-room {
+    overflow: hidden;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--code);
+    color: var(--fg);
+    caret-color: var(--accent);
+}
+
+.tr-screen {
+    width: max-content;
+    transform-origin: 0 0;
+    pointer-events: none;
+    user-select: none;
+}
+
+.tr-screen .xterm .xterm-viewport {
+    background-color: transparent;
+    scrollbar-width: none;
+}
+
+.tr-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    padding-bottom: 16px;
+}
+
+.tr-play {
+    display: grid;
+    flex: none;
+    place-content: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+}
+
+.tr-time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.tr-speeds {
+    flex: none;
+}
+
+/* The line is the browser's own slider with its thumb and track drawn here, so that a line
+   entered is marked where the thumb stands at its moment: from half a thumb to half a thumb
+   before the end */
+.tr-line {
+    --tr-thumb: 16px;
+    position: relative;
+    flex: 1 1 16rem;
+    height: 36px;
+    min-width: 0;
+}
+
+.tr-line > input {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+}
+
+.tr-line > input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(var(--tr-thumb)/2 + (100% - var(--tr-thumb))*var(--tr-share)) 100% no-repeat var(--line-strong);
+}
+
+.tr-line > input::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(var(--tr-thumb)/2 + (100% - var(--tr-thumb))*var(--tr-share)) 100% no-repeat var(--line-strong);
+}
+
+.tr-line > input::-webkit-slider-thumb {
+    width: var(--tr-thumb);
+    height: var(--tr-thumb);
+    margin-top: -6px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    appearance: none;
+}
+
+.tr-line > input::-moz-range-thumb {
+    width: var(--tr-thumb);
+    height: var(--tr-thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.tr-line > i {
+    position: absolute;
+    top: 4px;
+    left: calc(var(--tr-thumb)/2 + (100% - var(--tr-thumb))*var(--tr-share) - 1px);
+    width: 2px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--link);
+    pointer-events: none;
+}
+
+.tr-open {
+    margin: 14px 0 0;
+}
+
+.tr-entered {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tr-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.tr-lines {
+    overflow: auto;
+    max-height: 17rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    list-style: none;
+}
+
+.tr-lines > li + li {
+    border-top: 1px solid var(--line);
+}
+
+.tr-lines button {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+}
+
+.tr-lines button:hover:not(:disabled) {
+    background: var(--hover);
+}
+
+.tr-lines button.on {
+    background: var(--sel);
+}
+
+.tr-lines code {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tr-at {
+    flex: none;
+    min-width: 3.2em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* A thumb and not a pointer: every button as high as a finger is wide, and the line a row of
+   its own */
+@media (max-width: 600px) {
+    .tr-play {
+        width: 52px;
+        height: 44px;
+    }
+
+    .tr-time {
+        margin-left: auto;
+    }
+
+    .tr-line {
+        flex: 1 0 100%;
+        order: -1;
+        height: 44px;
+    }
+
+    .tr-line > i {
+        top: 8px;
+    }
+
+    .tr-bar > .tr-speeds {
+        width: auto;
+    }
+
+    .tr-speeds > .chip {
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .tr-bar > .check {
+        min-height: 44px;
+    }
+
+    .tr-lines button {
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .tu-opens,
+    .tr-open > .link,
+    .tr-none > .link {
+        min-height: 44px;
+    }
+
+    .tr-save {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
 .tk-made {
     padding: .75rem 1rem;
     border: 1px solid var(--accent);

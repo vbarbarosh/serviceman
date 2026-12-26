@@ -1,8 +1,9 @@
 const token_use_begin = require('./token_use_begin');
 
 // A terminal joined with a token, over a WebSocket, in the token's history: which one, how long
-// it was held, and how many bytes were typed and shown. What was typed is not kept: it may be a
-// password. Whoever opens it says so in `use`, its `status` 101, or its `error`.
+// it was held, and how many bytes were typed and shown. What it showed and what was entered in it
+// is kept beside (terminal_record_begin). Whoever opens it says so in `use`, its `status` 101, or
+// its `error`.
 //
 //     about   {term, remote, refused}: the terminal and its machine, null when not known, and
 //             why it was refused, or null

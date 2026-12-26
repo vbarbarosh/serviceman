@@ -1,8 +1,10 @@
 const control_tokens_read = require('../helpers/control_tokens_read');
 const log_file_of = require('../helpers/log_file_of');
-const path = require('path');
 const route_param = require('../helpers/route_param');
 const send_json = require('../helpers/send_json');
+const state_place_said = require('../helpers/state_place_said');
+const token_terminals_dir = require('../helpers/token_terminals_dir');
+const token_terminals_sizes = require('../helpers/token_terminals_sizes');
 const token_use_id = require('../helpers/token_use_id');
 const token_use_ms = require('../helpers/token_use_ms');
 const token_use_read = require('../helpers/token_use_read');
@@ -21,8 +23,9 @@ const MS_MAX = 8.64e15;
 
 // GET /api/v1/tokens/<id>/uses (query)    what the token was used for, the newest first:
 //                                         {rows, before, looked_ms} (token_uses_read), counts,
-//                                         its uses by hour (token_uses_counts_read), and kept,
-//                                         {dir, bytes, since_ms}, where its lines are
+//                                         its uses by hour (token_uses_counts_read), kept,
+//                                         {dir, bytes, since_ms}, where its lines are, and
+//                                         terminals, the same of the recordings of its terminals
 //     before, limit                       a page of it, before as the last answer gave it; 0 for
 //                                         no rows, the counts alone
 //     from, to                            the time looked at, in ms
@@ -64,9 +67,23 @@ async function handle_token_uses(app, req, res, url)
     const files = await token_uses_locked(uses, () => token_uses_files(app, id, uses));
     send_json(res, 200, Object.assign(read, {
         counts: counts_from(uses.counts, asked.hours_from),
-        kept: {dir: place_said(app, token_uses_dir(app, id)), bytes: files.reduce((sum, v) => sum + v.bytes, 0), since_ms: (files.length === 0) ? null : token_use_ms(files[0].time)},
+        kept: {dir: state_place_said(app, token_uses_dir(app, id)), bytes: files.reduce((sum, v) => sum + v.bytes, 0), since_ms: (files.length === 0) ? null : token_use_ms(files[0].time)},
+        terminals: await terminals_kept(app, id),
     }));
     return true;
+}
+
+// A folder of recordings that cannot be read costs their size, `error` says why, never the history
+async function terminals_kept(app, id)
+{
+    const kept = {dir: state_place_said(app, token_terminals_dir(app, id)), bytes: 0, since_ms: null, error: null};
+    try {
+        const size = (await token_terminals_sizes(app)).get(id);
+        return (size === undefined) ? kept : Object.assign(kept, {bytes: size.bytes, since_ms: token_use_ms(size.since)});
+    }
+    catch (error) {
+        return Object.assign(kept, {error: error.message});
+    }
 }
 
 function counts_from(counts, ms)
@@ -86,15 +103,7 @@ async function use_send(app, res, id, use_id)
         return;
     }
     const log = log_file_of(app, use.at);
-    send_json(res, 200, {use, log: (log === null) ? null : place_said(app, log)});
-}
-
-// A file or a folder as a person at serviceman's own folder types it: data/logs/20261223.log;
-// one that is somewhere else, whole
-function place_said(app, full)
-{
-    const place = path.relative(path.dirname(app.state_dir), full);
-    return place.startsWith('..') ? full : place;
+    send_json(res, 200, {use, log: (log === null) ? null : state_place_said(app, log)});
 }
 
 // What is asked of a history, or null for what no history can answer

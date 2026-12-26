@@ -60,6 +60,11 @@ of its own, and a change to how serviceman works is weighed against them.
   use, in words and as it was asked, what was refused with the reason, and it is all still there
   once the token is revoked, on the page and in files `zcat` reads →
   `token_tells_what_an_agent_did_with_it_even_once_revoked.md`, `token_tells_what_an_agent_did_with_it_even_once_revoked.test.js`
+- Nils sees what his coding agent did in a terminal of his VPS in the night: every line it entered
+  is in its token's history, a password typed at a prompt that hides it only as so many
+  characters, and a press on a line plays the terminal from there; a file `asciinema` plays and
+  one `grep` reads have the same →
+  `terminal_of_an_agent_is_played_the_next_morning.md`, `terminal_of_an_agent_is_played_the_next_morning.test.js`
 - Nora pastes the address of her public repository of games into **From GitHub** on Apps: it is
   an app at `games.localhost`, opened on a list of the games, each a page served as it is there;
   a week later **Update** on its card brings the one she pushed since →

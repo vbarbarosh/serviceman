@@ -1,6 +1,7 @@
 const fs = require('fs');
 const log_event = require('./log_event');
 const path = require('path');
+const private_dir_make = require('./private_dir_make');
 const token_use_time_from_ms = require('./token_use_time_from_ms');
 const token_uses_dir = require('./token_uses_dir');
 const token_uses_files = require('./token_uses_files');
@@ -24,7 +25,7 @@ const HOURS_KEEP_MS = 400*24*3600*1000;
 const COUNTS_WAIT_MS = 60*1000;
 // A disk that takes no line says so in the log this often at most
 const ERROR_WAIT_MS = 60*1000;
-const [DIR_MODE, FILE_MODE] = [0o700, 0o600];
+const FILE_MODE = 0o600;
 
 // What waits of a token's history, put on the disk: its lines at the end of the file each
 // belongs in, and its counts. A disk that is full or read-only costs the history, never the
@@ -69,7 +70,7 @@ function token_uses_flush(app, id, all = false)
 async function lines_write(app, id, uses, lines)
 {
     const dir = token_uses_dir(app, id);
-    await dir_make(app, dir);
+    await private_dir_make(dir);
     const files = await token_uses_files(app, id, uses);
     const texts = new Map();
     for (const line of lines) {
@@ -95,21 +96,6 @@ async function lines_write(app, id, uses, lines)
     }
     if ((uses.begins === null) && (files[files.length - 1].bytes >= FILE_MAX_BYTES)) {
         uses.begins = token_use_time_from_ms(Date.now());
-    }
-}
-
-// The state folder is there, a token was made in it; nothing makes it again once it is gone
-async function dir_make(app, dir)
-{
-    for (const item of [path.dirname(dir), dir]) {
-        try {
-            await fs.promises.mkdir(item, {mode: DIR_MODE});
-        }
-        catch (error) {
-            if (error.code !== 'EEXIST') {
-                throw error;
-            }
-        }
     }
 }
 
@@ -150,7 +136,7 @@ async function file_pack(dir, file)
 async function counts_write(app, id, uses)
 {
     const dir = token_uses_dir(app, id);
-    await dir_make(app, dir);
+    await private_dir_make(dir);
     const oldest = new Date(Date.now() - HOURS_KEEP_MS).toISOString().slice(0, 13);
     for (const name of Object.keys(uses.counts.hours).filter(v => (v < oldest))) {
         delete uses.counts.hours[name];

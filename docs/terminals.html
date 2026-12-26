@@ -785,7 +785,8 @@ terminals_list.js, terminal_connect.js and terminal_call.js (create, signal, end
 </code></pre>
 <p><code>attached</code> counts who has it open now, from anywhere. <code>command</code> is the line that joins it by
 hand, over ssh: the holder&#39;s socket carries the terminal as it is.</p>
-<p><code>cwd</code> is the folder the terminal&#39;s shell is in now; it follows every <code>cd</code>.</p>
+<p><code>cwd</code> is the folder the terminal&#39;s shell is in now; it follows every <code>cd</code>. <code>cols</code> and <code>rows</code> are the
+size it has now; one started by an agent from before them has neither.</p>
 <p><strong>Create:</strong> <code>POST /api/v1/remotes/&lt;remote&gt;/terminals</code> with <code>{name, cols, rows, env, cwd}</code> (all
 optional) makes a terminal without joining it, the lowest free number when no name is given, and
 answers <code>{name, created}</code>; <code>created</code> is false when it was running already, and it keeps the
@@ -849,7 +850,10 @@ on, and then the socket closes from the far end.</li>
 machine is refused (<code>control.exposed</code> opens it, behind a wall of your own). It wants the
 owner&#39;s token, as <code>Authorization: Bearer &lt;token&gt;</code> (<code>bin/owner-token</code> prints it), or an agent&#39;s
 token with the <code>terminals</code> right on that machine, made on the <strong>Tokens</strong> tab with <strong>Terminals</strong> set to write: such a token joins
-and makes kept terminals of its machines and opens no other shell. It also refuses a websocket a browser page opens from another
+and makes kept terminals of its machines and opens no other shell. What it is shown and every line
+it enters is recorded, in serviceman&#39;s <code>data/</code>, out of its reach on every machine but serviceman&#39;s
+own (<a href="deploy.html#the-terminals-a-token-joined">The terminals a token joined</a>); a terminal joined with
+the owner&#39;s token is not. It also refuses a websocket a browser page opens from another
 site, so a page on the internet cannot reach your terminals through your browser.</p>
 <p>For an Electron app such as Visual Notes this means: <strong>connect from the main process</strong>, not
 from a page. Node sends no <code>Origin</code>, and passes; a page loaded from <code>file://</code> or its own

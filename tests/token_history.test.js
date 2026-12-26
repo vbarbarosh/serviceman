@@ -265,6 +265,36 @@ test('a use\'s page says all the history has of it, a line each, and how to find
     ]);
 });
 
+test('a line entered in a terminal is a row of its own, and its page leads to the whole terminal', async function (t) {
+    const [line, joined] = uses_of(2, 9).map(v => Object.assign(v, {right: 'terminals', upgrade: 'websocket', remote: 'vps1', asked: {term: 'work'}, path: '/api/v1/shell?remote=vps1&term=work', recorded: null, not_recorded: null, terminal: null, typed: null}));
+    Object.assign(line, {did: 'type in the terminal', what: 'npm test', status: null, ms: null, in: null, out: null, terminal: joined.id});
+    Object.assign(joined, {did: 'join the terminal', what: 'work', status: 101, recorded: '2026-12-23T15:41:07.123Z'});
+    const terminals = {dir: 'data/token_terminals/a1', bytes: 5*1024*1024, since_ms: Date.parse('2026-12-02T10:00:00Z'), error: null};
+    const answer = Object.assign(answer_of({rows: [line, joined]}), {terminals});
+    serviceman_of(t, [answer, Object.assign({}, answer, {terminals: Object.assign({}, terminals, {error: 'EACCES'})})]);
+    const {vm} = await history_live(t);
+    await until(() => (vm.busy === false));
+    const [row, terminal] = vm.rows;
+    assert.deepStrictEqual([vm.command_of(row), vm.line_of(row), vm.token_use_answer(row)], [{name: 'npm test', mono: true}, 'in the terminal work on vps1', {tone: 'run', text: 'typed'}]);
+    assert.deepStrictEqual([vm.command_of(terminal), vm.line_of(terminal), vm.token_use_answer(terminal).text], [{name: 'Join the terminal', what: 'work', mono: false}, 'WebSocket /api/v1/shell?remote=vps1&term=work', 'joined']);
+    const unwritten = Object.assign({}, terminal, {not_recorded: 'ENOSPC'});
+    assert.deepStrictEqual([terminal, unwritten].map(v => [vm.tone_of(v), vm.row_class(v)]), [['', []], ['warn', 'dt-warn']]);
+    assert.strictEqual(vm.line_of(unwritten), 'not recorded: ENOSPC');
+    assert.deepStrictEqual(vm.foot.map(v => v.text), ['kept since 1 December 2026', '7.0KB in data/token_uses/a1', 'its terminals recorded since 2 December 2026: 5.0MB in data/token_terminals/a1']);
+    await vm.read(false);
+    assert.deepStrictEqual(vm.foot[2], {text: 'its terminals\' recordings could not be read: EACCES', tone: 'bad'});
+
+    const page_under = await page_of('page_under');
+    const token_use_page = await page_of('token_use_page');
+    page_under.back_to(['a1', line.id]);
+    const page = component_drive(token_use_page, {token_id: 'a1', use: line});
+    assert.strictEqual(page.is_terminal, true);
+    assert.deepStrictEqual(page.rows.map(v => `${v.name}: ${v.text}`).filter(v => (v.startsWith('When') === false)), ['Entered: npm test', 'In the terminal: work', 'Remote: vps1', 'From: 192.0.2.24']);
+    page.click_open(page.rows[1].opens);
+    assert.deepStrictEqual(page_under.at, ['a1', joined.id]);
+    assert.deepStrictEqual([joined, uses_of(1, 1)[0]].map(v => component_drive(token_use_page, {token_id: 'a1', use: v}).is_terminal), [true, false]);
+});
+
 test('a use is named by what it did, its answer is a pill, and its day a heading', async function () {
     const [format_day, token_use_answer, token_use_name] = await Promise.all(['format_day', 'token_use_answer', 'token_use_name'].map(page_of));
     assert.deepStrictEqual([{did: 'make the folder', what: '~/notes'}, {did: 'read the status', what: ''}, {did: null, what: '', method: 'GET', path: '/api/v1/secrets'}].map(token_use_name), ['Make the folder: ~/notes', 'Read the status', 'GET /api/v1/secrets']);
@@ -327,7 +357,7 @@ function serviceman_of(t, answers)
 
 function answer_of({rows, before = null, looked_ms = null, uses = 100, hours = null})
 {
-    return {rows, before, looked_ms, counts: {used_at: '2026-12-23T15:41:07.123Z', hours: (hours === null) ? {'2026-12-23T15': hour_of(uses)} : hours}, kept: {dir: 'data/token_uses/a1', bytes: 7168, since_ms: Date.parse('2026-12-01T10:00:00Z')}};
+    return {rows, before, looked_ms, counts: {used_at: '2026-12-23T15:41:07.123Z', hours: (hours === null) ? {'2026-12-23T15': hour_of(uses)} : hours}, kept: {dir: 'data/token_uses/a1', bytes: 7168, since_ms: Date.parse('2026-12-01T10:00:00Z')}, terminals: {dir: 'data/token_terminals/a1', bytes: 0, since_ms: null, error: null}};
 }
 
 function hour_of(uses, more)

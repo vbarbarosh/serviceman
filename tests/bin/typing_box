@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+
+// A program with a box of its own to type in, as a coding agent's: it is drawn anew with every
+// key, a long line broken where the box ends, and the cursor stays below it. What was entered
+// goes above the box, with how many characters it was.
+const INNER = 20;
+
+let text = '';
+let rows = 0;
+
+process.stdin.setRawMode(true);
+process.stdin.setEncoding('utf8');
+box_draw('');
+process.stdin.on('data', function (chunk) {
+    let above = '';
+    for (const character of chunk) {
+        if (character === '\x03') {
+            process.stdout.write('\r\n');
+            process.exit(0);
+        }
+        if (character === '\r') {
+            above += `> ${text}\r\nyou said ${text.length}\r\n`;
+            text = '';
+            continue;
+        }
+        text += character;
+    }
+    box_draw(above);
+});
+
+function box_draw(above)
+{
+    const pieces = [];
+    for (let i = 0; (i === 0) || (i < text.length); i += INNER) {
+        pieces.push(text.slice(i, i + INNER).padEnd(INNER));
+    }
+    const up = (rows === 0) ? '' : `\x1b[${rows}A`;
+    rows = pieces.length + 2;
+    process.stdout.write(`${up}\r\x1b[J${above}╭${'─'.repeat(INNER + 4)}╮\r\n${pieces.map((v, i) => `│ ${(i === 0) ? '>' : ' '} ${v} │\r\n`).join('')}╰${'─'.repeat(INNER + 4)}╯\r\n`);
+}

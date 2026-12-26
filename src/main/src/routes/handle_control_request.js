@@ -88,6 +88,7 @@ const path = require('path');
 const problems_check = require('../helpers/problems_check');
 const problems_of_tailnet_cert = require('../helpers/problems_of_tailnet_cert');
 const processes_serve = require('../../../../modules/processes/server/processes_serve');
+const recording_route = require('./recording_route');
 const remote_call = require('../helpers/remote_call');
 const remote_can = require('../helpers/remote_can');
 const remote_containers_running = require('../helpers/remote_containers_running');
@@ -420,6 +421,9 @@ async function control_answer(app, req, res)
         return;
     }
     if (await handle_token_uses(app, req, res, url)) {
+        return;
+    }
+    if (await recording_route(app, req, res, url)) {
         return;
     }
     if (await handle_shared_folders(app, req, res, url)) {

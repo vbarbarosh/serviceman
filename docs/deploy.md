@@ -303,9 +303,10 @@ polls does not hide what it did besides.
   that asked (its `User-Agent`), and the group its lines have in [serviceman's log](logs.md). What
   stays open, a terminal, a folder watched, a big file, is there while it lasts, and says why when
   it was cut.
-- **Never kept:** the token itself, the files it brought and took, the answers, and what was typed
-  or shown in a terminal: how many bytes, no more. An env is kept by its names, and a value under a
-  name such as `password`, `token` or `key` as `***`.
+- **Of a terminal it joined, everything it showed,** and every line entered in it, a use of its own:
+  [The terminals a token joined](#the-terminals-a-token-joined).
+- **Never kept:** the token itself, the files it brought and took, and the answers. An env is kept
+  by its names, and a value under a name such as `password`, `token` or `key` as `***`.
 - **For how long:** as long as a token's history takes less than 256 MB, some millions of uses;
   past that the oldest go. A token revoked leaves its history for 90 days, under **Revoked** on
   **Tokens**: what a leaked one did can still be read. Uses before serviceman kept a history are
@@ -332,8 +333,67 @@ as it opens too, `"open": true`, with the same `id`:
 | `refused`, `cut`               | `true` when it was past the token's rights; why it ended before it was done.  |
 | `ms`, `in`, `out`              | How long it took, the bytes that came and the bytes that went.                |
 | `from`, `agent`, `group`       | The caller's address, its program, and the group in serviceman's log.         |
+| `recorded`, `not_recorded`     | Of a terminal joined: from when it is recorded, and why some of it is not.    |
+| `terminal`, `typed`            | Of a line entered in one: the `id` of the use that joined it, and the line, or how many characters were typed where. |
 
 A history is the owner's to read: no token reads one, its own among them.
+
+### The terminals a token joined
+
+A token with `terminals` has a whole shell on its machine, so what it did there is recorded whole,
+by serviceman, as it passes through it: neither the machine nor whoever is in the terminal has a
+hand in it. The page of the use that joined the terminal plays it: Play, the speed, a line to move
+along with a mark for each line entered, and those lines beside it, each a way to its moment. Waits
+longer than two seconds are cut to two, until that is unticked. One still open plays what there is
+so far. Your own terminals, joined with the owner's token, and shells in containers are not
+recorded.
+
+**On the machine serviceman itself runs on,** a shell whose user can open `data/`, or run docker,
+reaches these files too: it could change them, and read the owner's token beside them. Give a token
+terminals there only when you would give it that.
+
+**Whatever the terminal showed is in the recording:** a file printed in it, a key shown by `env`,
+what a program drew. What is typed is not kept as typed, only as the terminal shows it, so a
+password typed at a prompt that hides it, `sudo`'s or `ssh`'s, is not in it; one typed where it can
+be seen, in a command among them, is.
+
+**Each line entered is a use of its own** in the token's history, found by the find box as any other:
+
+| What was typed                                     | What its row says                                                      |
+|----------------------------------------------------|------------------------------------------------------------------------|
+| A command, however it came to be: letter by letter, with the arrow up, with Tab, pasted | The line as the terminal showed it when Enter was typed: `npm test`. |
+| A line in a program with a box of its own to type in, a coding agent's | The text typed, once the program shows it. |
+| Something the terminal did not show                | How much, and at which prompt: `14 characters typed, not shown, at "[sudo] password for user:"`. |
+| A line given up                                    | `"rm -rf old", then Ctrl-C`.                                           |
+| Keys a program takes one by one, an editor or a pager | `5 keys, seen in the recording`: what they did is in the recording. |
+
+An arrow or a Tab pressed while another command still runs is told as the terminal shows it then,
+`^[[A`: the command it brings back is in the recording.
+
+It is files again, in `data/token_terminals/<id>/`, readable by you alone:
+
+- `<use>.<time>.cast.gz`, the recording: [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/),
+  what was shown and the terminal's sizes, each with its time. A new part is begun past 8 MB of
+  it unpacked, and each plays by itself. What was shown is in it a second later, so it can be read
+  while the terminal is open, and is there should serviceman be killed.
+- `commands.log`, a line for each line entered: the time in UTC, the machine, the terminal, and the
+  line after a `$`, or what is said of it after a `*`.
+
+Both are read without serviceman:
+
+    grep 'npm' data/token_terminals/<id>/commands.log
+    tail -f data/token_terminals/<id>/commands.log
+    zcat data/token_terminals/<id>/<use>.<time>.cast.gz > one.cast
+    asciinema play -i 2 one.cast
+
+**Download** on the page gives all the parts as one file.
+
+A program that redraws its screen ten times a second takes about 40 KB a minute, 60 MB a day; a
+shell that waits takes nothing. The recordings of all tokens together take 10 GB at most: past
+that the oldest parts go, whoever's they are, and `commands.log` stays whole. A token's page says
+under its History how much its own take. They go with the history of a revoked token, 90 days
+after. When one cannot be written, its disk full, the terminal goes on: its use says **not
+recorded** and why, and so does [the log](logs.md).
 
 ## The control API
 
@@ -363,8 +423,11 @@ the control hostname over the service port.
 | `PUT /api/v1/remotes/<name>`             | Reshape one.                                    |
 | `DELETE /api/v1/remotes/<name>`          | Take one away, unless a service names it.       |
 | `GET /api/v1/tokens`                     | The agents' tokens, what each may do and when it was last used; those revoked whose history is kept. |
-| `GET /api/v1/tokens/<id>/uses`           | [What a token did](#what-each-token-did), the newest first, and its uses by hour. `show` is `all`, `changes`, `refused` or `failed`, `find` some words, `from` and `to` times in ms, `limit` how many, `hours_from` a time in ms to count the hours from; `before`, as the last answer gave it, is the next page. |
+| `GET /api/v1/tokens/<id>/uses`           | [What a token did](#what-each-token-did), the newest first, and its uses by hour. `show` is `all`, `changes`, `refused` or `failed`, `find` some words, `from` and `to` times in ms, `limit` how many, `hours_from` a time in ms to count the hours from; `before`, as the last answer gave it, is the next page. `kept` and `terminals` say where its history and the recordings of its terminals are, how much they take and since when. |
 | `GET /api/v1/tokens/<id>/uses/<use>`     | One use of it, by its `id`.                     |
+| `GET /api/v1/tokens/<id>/uses/<use>/recording` | What there is of the [recording](#the-terminals-a-token-joined) of the terminal this use joined: its `parts`, from when to when each goes, the `lines` entered, and whether it goes on, `open`. |
+| `GET /api/v1/tokens/<id>/uses/<use>/recording/<part>` | One part of it, unpacked: asciicast v2, `application/x-asciicast`. |
+| `GET /api/v1/tokens/<id>/uses/<use>/recording.cast` | All of it as one asciicast.                |
 | `GET /api/v1/shell?service=&slot=`       | A websocket into a container.                   |
 
 Three doors under the same prefix are not part of it: `GET /api/v1/agent.js` hands the agent to

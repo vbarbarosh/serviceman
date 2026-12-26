@@ -1,5 +1,6 @@
 // How a use of a token was answered, as its pill says it: {tone, text}. An answer is its status,
-// as serviceman gave it; a terminal joined has none, and one cut short or refused says that.
+// as serviceman gave it; a terminal joined has none, and one cut short or refused says that. A
+// line entered in a terminal is answered there.
 function token_use_answer(use)
 {
     if (use.outcome === 'open') {
@@ -7,6 +8,9 @@ function token_use_answer(use)
     }
     if (use.outcome === 'refused') {
         return {tone: 'bad', text: 'refused'};
+    }
+    if (typeof use.terminal === 'string') {
+        return {tone: 'run', text: 'typed'};
     }
     if (use.outcome === 'ok') {
         return {tone: 'run', text: (use.upgrade === null) ? String(use.status) : 'joined'};

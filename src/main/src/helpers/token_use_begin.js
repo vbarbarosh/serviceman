@@ -44,6 +44,10 @@ function token_use_begin(app, token, req, about)
         status: null,
         error: null,
         cut: null,
+        // When the recording of a terminal joined began, and why some of it could not be written
+        // (terminal_record_begin)
+        recorded: null,
+        not_recorded: null,
         ms: null,
         in: null,
         out: null,

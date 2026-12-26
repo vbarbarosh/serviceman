@@ -2,14 +2,17 @@ import control_call from './control_call.js';
 import format_bytes from './format_bytes.js';
 import format_ms from './format_ms.js';
 import format_ms_ago from './format_ms_ago.js';
+import page_under from './page_under.js';
 import snippet from './snippet.js';
+import token_recording from './token_recording.js';
 
 // How often one still going on is read again
 const EVERY_MS = 2000;
 
-// The rest of the page of one use of a token: everything its history has of it, a line each, and
-// how to find what serviceman did for it in its own log. Read as the page opens, and again while
-// it is going on.
+// The rest of the page of one use of a token: the recording of a terminal it joined
+// (token_recording), everything its history has of it, a line each, and how to find what
+// serviceman did for it in its own log. Read as the page opens, and again while it is going on. A
+// line entered in a terminal has the recording of it too, opened at that line.
 //
 //     token_id    whose use it is
 //     use         the use, as its row has it: times, how many the same it stands for
@@ -17,11 +20,12 @@ const EVERY_MS = 2000;
 // Emits: read(use), each time it was read again
 const token_use_page = {
     template: `
+<token-recording v-if="is_terminal" :token_id="token_id" :use="use"/>
 <div class="card dt-page tu-use">
     <dl class="ask-rows">
         <template v-for="row of rows" :key="row.name">
             <dt>{{ row.name }}</dt>
-            <dd :class="{bad: row.bad, mono: row.mono}">{{ row.text }}<span v-if="row.more" class="muted"> · {{ row.more }}</span></dd>
+            <dd :class="{bad: row.bad, mono: row.mono}">{{ row.text }}<span v-if="row.more" class="muted"> · {{ row.more }}</span><button v-if="row.opens" type="button" class="link tu-opens" @click="click_open(row.opens)">Open all of it</button></dd>
         </template>
     </dl>
 </div>
@@ -33,7 +37,7 @@ const token_use_page = {
     </div>
 </div>
 `,
-    components: {snippet},
+    components: {snippet, 'token-recording': token_recording},
     props: {
         token_id: {type: String, required: true},
         use: {type: Object, required: true},
@@ -43,9 +47,17 @@ const token_use_page = {
         return {log: null, timer: null};
     },
     computed: {
-        // What there is to say of it, a line each: {name, text, more, bad, mono}
+        // Whether it joined a terminal, or is a line entered in one
+        is_terminal: function () {
+            return (this.use.right === 'terminals') && (this.use.upgrade !== null);
+        },
+        // What there is to say of it, a line each: {name, text, more, bad, mono, opens}, `opens`
+        // the id of another use, whose page it leads to
         rows: function () {
             const use = this.use;
+            if (typeof use.terminal === 'string') {
+                return line_rows(use);
+            }
             const rows = [
                 {name: 'Request', text: `${(use.upgrade === null) ? use.method : 'WebSocket'} ${use.path}`, mono: true},
                 {name: 'Asked', text: asked_said(use.asked), mono: true},
@@ -65,6 +77,10 @@ const token_use_page = {
         },
     },
     methods: {
+        // The page of another use of the same token, a step back from this one
+        click_open: function (id) {
+            page_under.back_to(page_under.at.slice(0, -1).concat([id]));
+        },
         read: async function () {
             try {
                 const body = await control_call(`/api/v1/tokens/${this.token_id}/uses/${this.use.id}`, 'GET');
@@ -84,6 +100,20 @@ const token_use_page = {
         clearInterval(this.timer);
     },
 };
+
+// What there is to say of a line entered in a terminal: how it was asked is the terminal's to say
+function line_rows(use)
+{
+    const rows = [
+        {name: 'Entered', text: use.what, mono: true},
+        {name: 'In the terminal', text: use.asked.term, opens: use.terminal},
+        {name: 'Remote', text: use.remote},
+        {name: 'When', text: when_said(use.at), more: format_ms_ago(Date.now() - Date.parse(use.at))},
+        {name: 'From', text: use.from},
+        {name: 'Program', text: use.agent},
+    ];
+    return rows.filter(v => (v.text !== null));
+}
 
 function when_said(at)
 {

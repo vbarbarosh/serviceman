@@ -36,6 +36,7 @@ async function agent_term_start(name, cols, rows, env, cwd)
     }
     const base = path.join(agent_terms_dir(), name);
     fs.mkdirSync(path.dirname(base), {recursive: true, mode: 0o700});
+    fs.writeFileSync(`${base}.size`, `${cols} ${rows}\n`);
     const shell = process.env.SHELL || '/bin/bash';
     // The keeper of the machine's screens, up first so the holder sends it every byte from the
     // first; none, and the holder goes on without it

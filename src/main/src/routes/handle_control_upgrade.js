@@ -9,6 +9,7 @@ const docker_exec_connect = require('../helpers/docker_exec_connect');
 const docker_exec_open = require('../helpers/docker_exec_open');
 const docker_exec_resize = require('../helpers/docker_exec_resize');
 const handle_remote_upgrade = require('./handle_remote_upgrade');
+const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const log_bind = require('../helpers/log_bind');
 const log_event = require('../helpers/log_event');
 const log_group_from = require('../helpers/log_group_from');
@@ -17,10 +18,13 @@ const remote_can = require('../helpers/remote_can');
 const remote_from_instance = require('../helpers/remote_from_instance');
 const streams_of = require('../helpers/streams_of');
 const term_name_valid = require('../../../helpers/term_name_valid');
+const term_size_read = require('../helpers/term_size_read');
 const term_size_valid = require('../../../helpers/term_size_valid');
 const terminal_attach = require('../../../../modules/terminal/server/terminal_attach');
 const terminal_guard = require('../../../../modules/terminal/server/terminal_guard');
+const terminal_record_begin = require('../helpers/terminal_record_begin');
 const terminal_refuse = require('../../../../modules/terminal/server/terminal_refuse');
+const token_terminals_sized = require('../helpers/token_terminals_sized');
 const token_use_shell = require('../helpers/token_use_shell');
 const tunnel_open = require('../helpers/tunnel_open');
 const ws = require('ws');
@@ -113,15 +117,16 @@ function handle_control_upgrade(app, req, socket, head)
         log_group_from(socket.log_group, function () {
             const machine = url.searchParams.get('remote');
             const container = url.searchParams.get('container');
+            const joiner = (use === null) ? null : {token, use};
             let promise;
             if (joined !== null) {
-                promise = machine_join(app, client, joined.join.remote, joined.join.term, url_size(url));
+                promise = machine_join(app, client, joined.join.remote, joined.join.term, url_size(url), joiner);
             }
             else if (machine === null) {
                 promise = shell_join(app, client, url.searchParams.get('service'), parseInt(url.searchParams.get('slot') || '1', 10));
             }
             else if (container === null) {
-                promise = machine_join(app, client, machine, url.searchParams.get('term'), url_size(url));
+                promise = machine_join(app, client, machine, url.searchParams.get('term'), url_size(url), joiner);
             }
             else {
                 promise = container_join(app, client, machine, container);
@@ -249,10 +254,13 @@ async function container_join(app, client, name, container)
 // container shell uses, with a pty at the far end instead of docker. With `term` it joins that
 // terminal kept running on the machine, made when there is none, and leaving it leaves it running.
 // `cols` and `rows` on the URL give the size it opens at; a kept terminal joined without them
-// keeps its own until the joiner sends a resize, and a new one starts at 80×24.
+// keeps its own until the joiner sends a resize, and a new one starts at 80×24. One joined with
+// a token is recorded, whole, as it passes through here (terminal_record_begin); the owner's own
+// is not.
 //
-//     size   {cols, rows}, or null for none named
-async function machine_join(app, client, name, term, size)
+//     size     {cols, rows}, or null for none named
+//     joiner   {token, use}, the token it is joined with and its use, or null for the owner
+async function machine_join(app, client, name, term, size, joiner)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
@@ -287,13 +295,23 @@ async function machine_join(app, client, name, term, size)
     else {
         log_event(app, 'shell_begin', {remote: remote.name, container: 'none — the machine itself', term});
     }
-    terminal_attach(client, stream, {
+    if ((term !== null) && (size !== null)) {
+        token_terminals_sized(app, remote.name, term, size);
+    }
+    const record = (joiner === null) ? null : terminal_record_begin(app, stream, {
+        token: joiner.token,
+        use: joiner.use,
+        remote: remote.name,
+        term,
+        size: (size === null) ? term_size_read(app, remote, term) : size,
+    });
+    terminal_attach(client, (record === null) ? stream : record.stream, {
         note: (term === null) ? `a shell on ${remote.name}, as the user its agent runs as` : `the terminal ${term} on ${remote.name}: it keeps running when this page closes`,
         resize: function (size) {
             const promise = remote_call(app, remote, 'shell_resize', {id: stream.id, cols: size.cols, rows: size.rows});
-            promise.catch(function () {
-                // The link answers or it does not; the terminal keeps its old size either way
-            });
+
+            // The link answers or it does not; the terminal keeps its old size either way
+            promise.then(() => token_terminals_sized(app, remote.name, term, size)).catch(ignore);
         },
         end: log_bind(function () {
             log_event(app, 'shell_end_ok', {remote: remote.name});

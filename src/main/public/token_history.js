@@ -57,11 +57,11 @@ const token_history = {
     </template>
     <template #group_head="{group}">{{ group }}</template>
     <template #cell="{row, column, more}">
-        <name-cell v-if="((column.key === 'command') || (more && (column.key === 'when')))" :icon="icon_of(row)" :name="token_use_did(row)" :what="row.what" :mono="(row.did === null)" :line="(more ? '' : line_of(row))" :tone="tone_of(row)"/>
+        <name-cell v-if="((column.key === 'command') || (more && (column.key === 'when')))" :icon="icon_of(row)" v-bind="command_of(row)" :line="(more ? '' : line_of(row))" :tone="tone_of(row)"/>
         <span v-else-if="(column.key === 'when')" class="tu-when">{{ clock_said(row.at) }}<span v-if="(row.times > 1)" class="tu-times">×{{ row.times.toLocaleString('en-US') }} from {{ clock_said(row.since) }}</span></span>
         <span v-else-if="((column.key === 'remote') && (row.remote !== null))" class="tu-short" :title="row.remote">{{ row.remote }}</span>
         <state-pill v-else-if="(column.key === 'answer')" v-bind="token_use_answer(row)"/>
-        <span v-else-if="(column.key === 'took')" class="muted">{{ format_ms(row.ms) }}</span>
+        <span v-else-if="((column.key === 'took') && (row.ms !== null))" class="muted">{{ format_ms(row.ms) }}</span>
         <span v-else-if="(column.key === 'from')" class="tu-short muted" :title="row.from">{{ row.from }}</span>
         <span v-else-if="(column.key === 'size')" class="muted">{{ size_of(row) }}</span>
     </template>
@@ -95,6 +95,8 @@ const token_history = {
             // Its uses by hour, and where its lines are, as the last answer had them
             counts: {used_at: null, hours: {}},
             kept: {dir: '', bytes: 0, since_ms: null},
+            // The same of the recordings of its terminals, `error` why they cannot be read
+            terminals: {dir: '', bytes: 0, since_ms: null, error: null},
             known: false,
             // What is looked at: the chip, the words, the day and the hour picked, each apart
             show: 'all',
@@ -185,8 +187,8 @@ const token_history = {
             return Math.max(0, this.chips.find(v => (v.value === this.show)).count - this.seen);
         },
         foot: function () {
-            const since = (this.kept.since_ms === null) ? [] : [{text: `kept since ${new Date(this.kept.since_ms).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'})}`, tone: ''}];
-            return since.concat([{text: `${format_bytes(this.kept.bytes)} in ${this.kept.dir}`, tone: ''}]);
+            const since = (this.kept.since_ms === null) ? [] : [{text: `kept since ${date_said(this.kept.since_ms)}`, tone: ''}];
+            return since.concat([{text: `${format_bytes(this.kept.bytes)} in ${this.kept.dir}`, tone: ''}], recordings_said(this.terminals));
         },
         empty_said: function () {
             const what = 'Every use of it is kept here: when, the command in full, how it was answered, how long it took and where it came from.';
@@ -221,7 +223,6 @@ const token_history = {
     methods: {
         format_ms,
         token_use_answer,
-        token_use_did,
         token_use_name,
         icon_of: function (use) {
             if (use.right === 'terminals') {
@@ -229,18 +230,30 @@ const token_history = {
             }
             return use.change ? CHANGE_ICON : READ_ICON;
         },
-        // Under what it did: what went wrong, or the request as it was sent
+        // What it did and to what; of a line entered in a terminal the line itself, which is what
+        // is looked for among the others
+        command_of: function (use) {
+            return (typeof use.terminal === 'string') ? {name: use.what, mono: true} : {name: token_use_did(use), what: use.what, mono: (use.did === null)};
+        },
+        // Under it: what went wrong, or the request as it was sent, or where a line was entered, or
+        // why a terminal was not recorded
         line_of: function (use) {
+            if (typeof use.terminal === 'string') {
+                return `in the terminal ${use.asked.term} on ${use.remote}`;
+            }
             if (['failed', 'refused'].includes(use.outcome)) {
                 return [use.error, use.cut].filter(v => (v !== null)).join(': ') || `${use.method} ${use.path}`;
+            }
+            if (typeof use.not_recorded === 'string') {
+                return `not recorded: ${use.not_recorded}`;
             }
             return (use.did === null) ? '' : `${(use.upgrade === null) ? use.method : 'WebSocket'} ${use.path}`;
         },
         tone_of: function (use) {
-            return {refused: 'bad', failed: 'warn'}[use.outcome] || '';
+            return {refused: 'bad', failed: 'warn'}[use.outcome] || ((typeof use.not_recorded === 'string') ? 'warn' : '');
         },
         row_class: function (use) {
-            return {refused: 'dt-bad', failed: 'dt-warn'}[use.outcome] || [];
+            return {bad: 'dt-bad', warn: 'dt-warn'}[this.tone_of(use)] || [];
         },
         size_of: function (use) {
             return (use.in === null) ? '' : `${format_bytes(use.in)} · ${format_bytes(use.out)}`;
@@ -321,6 +334,7 @@ const token_history = {
         counted: function (body) {
             this.counts = {used_at: body.counts.used_at, hours: Object.assign({}, this.counts.hours, body.counts.hours)};
             this.kept = body.kept;
+            this.terminals = body.terminals;
             this.now = Date.now();
             this.$emit('used', body.counts.used_at);
         },
@@ -378,5 +392,20 @@ const token_history = {
         this.asked += 1;
     },
 };
+
+function date_said(ms)
+{
+    return new Date(ms).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
+}
+
+// How much the recordings of its terminals take and since when, for the foot; nothing for a token
+// that joined none
+function recordings_said(terminals)
+{
+    if (terminals.error !== null) {
+        return [{text: `its terminals' recordings could not be read: ${terminals.error}`, tone: 'bad'}];
+    }
+    return (terminals.since_ms === null) ? [] : [{text: `its terminals recorded since ${date_said(terminals.since_ms)}: ${format_bytes(terminals.bytes)} in ${terminals.dir}`, tone: ''}];
+}
 
 export default token_history;

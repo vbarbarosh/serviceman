@@ -614,7 +614,11 @@ list, in a bar under its header and first on its Health page.
 | `control_token_revoked`      | One was revoked.                                                          |
 | `control_token_cut`          | A connection a token held open was cut, as it was revoked, rotated or changed: the right it was let in with, the machine, and why. |
 | `token_uses_error`           | A token's history was not written, its disk full or read-only, and why: `lines=` how many uses are missing from it. The requests went on. |
-| `token_uses_dropped`         | The history of a token revoked 90 days before was taken off the disk.     |
+| `token_uses_dropped`         | The history of a token revoked 90 days before was taken off the disk, and the recordings of its terminals with it. |
+| `terminal_record_error`      | The recording of a terminal joined with a token was not written, its disk full or read-only, and why: the token, and the use it was joined with. The terminal went on; a minute later a new part is tried. |
+| `terminal_commands_error`    | A line entered in such a terminal was not added to the token's `commands.log`, and why. It is in the token's history all the same. Said once a minute at most. |
+| `terminal_records_dropped`   | [Recordings](deploy.md#the-terminals-a-token-joined) took more than 10 GB, and the oldest parts of them went: `parts=` how many, `bytes=` how much they took. |
+| `terminal_records_error`     | The oldest parts could not be taken off the disk, and why.                |
 | `control_signed_in`          | The page was signed in with the owner's token.                            |
 | `control_sign_in_refused`    | A token that is not the owner's was tried at the sign-in.                 |
 | `config_saved`               | The config was written, with the hash of what went in.                    |

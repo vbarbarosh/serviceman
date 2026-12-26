@@ -35,7 +35,8 @@ Both are on the control port, `http://127.0.0.1:8081` unless `control.port` says
 `attached` counts who has it open now, from anywhere. `command` is the line that joins it by
 hand, over ssh: the holder's socket carries the terminal as it is.
 
-`cwd` is the folder the terminal's shell is in now; it follows every `cd`.
+`cwd` is the folder the terminal's shell is in now; it follows every `cd`. `cols` and `rows` are the
+size it has now; one started by an agent from before them has neither.
 
 **Create:** `POST /api/v1/remotes/<remote>/terminals` with `{name, cols, rows, env, cwd}` (all
 optional) makes a terminal without joining it, the lowest free number when no name is given, and
@@ -103,7 +104,10 @@ The control page answers only the machine it runs on: a program there connects; 
 machine is refused (`control.exposed` opens it, behind a wall of your own). It wants the
 owner's token, as `Authorization: Bearer <token>` (`bin/owner-token` prints it), or an agent's
 token with the `terminals` right on that machine, made on the **Tokens** tab with **Terminals** set to write: such a token joins
-and makes kept terminals of its machines and opens no other shell. It also refuses a websocket a browser page opens from another
+and makes kept terminals of its machines and opens no other shell. What it is shown and every line
+it enters is recorded, in serviceman's `data/`, out of its reach on every machine but serviceman's
+own ([The terminals a token joined](deploy.md#the-terminals-a-token-joined)); a terminal joined with
+the owner's token is not. It also refuses a websocket a browser page opens from another
 site, so a page on the internet cannot reach your terminals through your browser.
 
 For an Electron app such as Visual Notes this means: **connect from the main process**, not

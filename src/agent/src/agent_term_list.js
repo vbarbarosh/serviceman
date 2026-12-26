@@ -1,10 +1,12 @@
 const agent_term_read = require('./agent_term_read');
+const agent_term_size = require('./agent_term_size');
 const agent_terms_dir = require('./agent_terms_dir');
 const argv_line = require('../../helpers/argv_line');
 const fs = require('fs');
 
 // The terminals kept running on this machine, oldest first. `cwd` is the folder its shell is in;
-// `command` joins one by hand: the holder's socket carries the terminal as it is.
+// `cols` and `rows` its size (agent_term_size); `command` joins one by hand: the holder's socket
+// carries the terminal as it is.
 async function agent_term_list()
 {
     let names;
@@ -23,11 +25,14 @@ async function agent_term_list()
         if (found === null) {
             continue;
         }
+        const {cols, rows} = agent_term_size(found.base);
         items.push({
             name: found.name,
             created_at: found.created_at,
             attached: found.clients,
             cwd: shell_cwd(found.shell_pid),
+            cols,
+            rows,
             command: argv_line(['socat', '-,raw,echo=0', `UNIX-CONNECT:${found.base}.sock`]),
         });
     }

@@ -13,6 +13,8 @@ const os = require('os');
 const path = require('path');
 const server_start = require('../src/main/src/helpers/server_start');
 const test = require('node:test');
+const token_terminals_dir = require('../src/main/src/helpers/token_terminals_dir');
+const token_terminals_of = require('../src/main/src/helpers/token_terminals_of');
 const token_use_add = require('../src/main/src/helpers/token_use_add');
 const token_use_asked = require('../src/main/src/helpers/token_use_asked');
 const token_use_outcome = require('../src/main/src/helpers/token_use_outcome');
@@ -254,8 +256,16 @@ test('what a token holds open is in its history while it lasts, and says why it 
     assert.strictEqual((await uses_read(running, made)).rows.length, 1, 'kept');
     const long_ago = new Date(Date.now() - 91*24*3600*1000).toISOString();
     fs.writeFileSync(file, JSON.stringify(Object.assign(JSON.parse(fs.readFileSync(file, 'utf8')), {revoked_at: long_ago})));
+    const recordings = token_terminals_dir(running.app, made.item.id);
+    fs.mkdirSync(recordings, {recursive: true});
+    fs.writeFileSync(path.join(recordings, 'commands.log'), 'a line\n');
+    const {times_by_file} = token_terminals_of(running.app);
+    for (const dir of [recordings, `${recordings}0`]) {
+        times_by_file.set(path.join(dir, 'a.cast.gz'), {bytes: 1, times: {to_ms: 0, waits: []}});
+    }
     await token_uses_sweep(running.app);
-    assert.strictEqual(fs.existsSync(path.dirname(file)), false);
+    assert.deepStrictEqual([path.dirname(file), recordings].map(v => fs.existsSync(v)), [false, false], 'the recordings of its terminals go with it');
+    assert.deepStrictEqual(Array.from(times_by_file.keys()), [path.join(`${recordings}0`, 'a.cast.gz')], 'and what is held of them, no other token\'s');
     assert.strictEqual((await call(running, 'GET', `/api/v1/tokens/${made.item.id}/uses`, null, running.owner)).status, 404);
 
     // One revoked before anybody used it leaves nothing

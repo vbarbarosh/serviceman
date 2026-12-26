@@ -1,5 +1,6 @@
 const module_mount_of = require('./module_mount_of');
 const route_param = require('./route_param');
+const token_line_said = require('./token_line_said');
 
 // What each request a token may make does, as its history says it: `did` the words, `what` the
 // thing it was done to, from what the address holds. Those of serviceman's own routes first,
@@ -71,6 +72,10 @@ const MODULE_ROUTES = {
 //     {did: 'make the folder', what: '~/notes'}
 function token_use_said(use)
 {
+    // A line entered has the address of the terminal it was entered in (token_line_add)
+    if ((use.typed !== undefined) && (use.typed !== null)) {
+        return {did: 'type in the terminal', what: token_line_said(use.typed)};
+    }
     const method = (use.method === 'HEAD') ? 'GET' : use.method;
     const [pathname, search] = path_split(use.path);
     const mounted = module_mount_of(pathname);

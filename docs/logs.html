@@ -2197,7 +2197,23 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>token_uses_dropped</code></td>
-<td>The history of a token revoked 90 days before was taken off the disk.</td>
+<td>The history of a token revoked 90 days before was taken off the disk, and the recordings of its terminals with it.</td>
+</tr>
+<tr>
+<td><code>terminal_record_error</code></td>
+<td>The recording of a terminal joined with a token was not written, its disk full or read-only, and why: the token, and the use it was joined with. The terminal went on; a minute later a new part is tried.</td>
+</tr>
+<tr>
+<td><code>terminal_commands_error</code></td>
+<td>A line entered in such a terminal was not added to the token&#39;s <code>commands.log</code>, and why. It is in the token&#39;s history all the same. Said once a minute at most.</td>
+</tr>
+<tr>
+<td><code>terminal_records_dropped</code></td>
+<td><a href="deploy.html#the-terminals-a-token-joined">Recordings</a> took more than 10 GB, and the oldest parts of them went: <code>parts=</code> how many, <code>bytes=</code> how much they took.</td>
+</tr>
+<tr>
+<td><code>terminal_records_error</code></td>
+<td>The oldest parts could not be taken off the disk, and why.</td>
 </tr>
 <tr>
 <td><code>control_signed_in</code></td>

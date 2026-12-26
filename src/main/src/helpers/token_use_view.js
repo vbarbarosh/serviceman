@@ -3,7 +3,7 @@ const token_use_outcome = require('./token_use_outcome');
 const token_use_said = require('./token_use_said');
 
 // What a line of the history may say of a use (token_use_begin): what it does not say is null
-const FIELDS = ['id', 'at', 'method', 'upgrade', 'path', 'right', 'remote', 'asked', 'status', 'error', 'cut', 'ms', 'in', 'out', 'from', 'agent', 'group', 'open'];
+const FIELDS = ['id', 'at', 'method', 'upgrade', 'path', 'right', 'remote', 'asked', 'status', 'error', 'cut', 'ms', 'in', 'out', 'from', 'agent', 'group', 'open', 'recorded', 'not_recorded', 'terminal', 'typed'];
 
 // A use of a token as the page shows it: what its line says, what it did in words, {did, what}
 // (token_use_said), whether that may have changed something, change (token_use_is_change), and
