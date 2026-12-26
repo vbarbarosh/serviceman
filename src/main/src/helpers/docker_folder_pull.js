@@ -1,4 +1,5 @@
 const docker_folder_argv = require('./docker_folder_argv');
+const docker_folder_shell = require('./docker_folder_shell');
 const docker_inspect = require('./docker_inspect');
 const docker_shell = require('./docker_shell');
 const format_seconds = require('../../../helpers/format_seconds');
@@ -33,7 +34,7 @@ async function docker_folder_pull(app, service)
     service.state.said = [];
     try {
         service_said(app, {service: service.name, text: `docker compose pull in ${service.cwd}`});
-        const pulled = await docker_shell(app, remote, docker_folder_argv(service, ['pull']), service.name);
+        const pulled = await docker_folder_shell(app, remote, service, ['pull'], service.name);
         if (pulled.ok === false) {
             const reason = reason_from_answer(pulled);
             throw new Error(`docker compose pull in ${service.cwd} failed: ${(reason === null) ? `docker ended with ${pulled.code}` : reason}`);

@@ -1,10 +1,9 @@
 const database_env = require('./database_env');
 const database_up = require('./database_up');
-const docker_folder_argv = require('./docker_folder_argv');
 const docker_folder_env_from_picked = require('./docker_folder_env_from_picked');
 const docker_folder_marks = require('./docker_folder_marks');
 const docker_folder_override_refusal = require('./docker_folder_override_refusal');
-const docker_shell = require('./docker_shell');
+const docker_folder_shell = require('./docker_folder_shell');
 const log_event = require('./log_event');
 const path = require('path');
 const remote_disk = require('./remote_disk');
@@ -58,7 +57,7 @@ async function docker_folder_databases_put(app, remote, service)
 // {target, published, host_ip}. Asked quietly: the config it prints holds what env holds.
 async function publisher_of(app, remote, service)
 {
-    const answer = await docker_shell(app, remote, docker_folder_argv(service, ['config', '--format', 'json']));
+    const answer = await docker_folder_shell(app, remote, service, ['config', '--format', 'json']);
     if (answer.ok === false) {
         throw new Error(`docker compose config in ${service.cwd} failed: ${answer.stderr.trim()}`);
     }

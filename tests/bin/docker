@@ -17,6 +17,12 @@ async function main()
     const argv = process.argv.slice(2);
     const command = argv[0];
     remember(argv);
+    if ((command === 'compose') && (process.env.SERVICEMAN_TEST_NO_COMPOSE !== undefined)) {
+        // Docker without its Compose plugin, in the words of 29.10
+        console.error('unknown flag: --project-directory\nUsage:  docker [OPTIONS] COMMAND [ARG...]\n\nRun \'docker --help\' for more information');
+        process.exitCode = 125;
+        return;
+    }
     if (command === 'version') {
         // The agent asks what docker is on its machine before anything else
         console.log('28.0.0-fake');

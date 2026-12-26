@@ -1246,7 +1246,8 @@ address. serviceman runs `docker compose up -d` in that folder at the first visi
 compose stop` when nobody visits, the lines you would type there: `docker compose stop`, `start`
 or `down` by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
 is written for serviceman, and serviceman writes nothing in it but a database picked in its Data
-tab ([below](#a-database-in-a-folder)).
+tab ([below](#a-database-in-a-folder)). The machine's Docker needs its Compose plugin, which
+Ubuntu's `docker.io` comes without: `apt-get install docker-compose-v2`.
 
 ```json
 {"name": "echo", "type": "docker", "remote": "server", "publish": {"host": "echo.example.com", "port": 80}, "cwd": "/srv/echo"}

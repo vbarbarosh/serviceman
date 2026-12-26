@@ -2166,7 +2166,8 @@ compose file, and <code>serviceman.json</code> keeps where the folder is, the po
 address. serviceman runs <code>docker compose up -d</code> in that folder at the first visit and <code>docker compose stop</code> when nobody visits, the lines you would type there: <code>docker compose stop</code>, <code>start</code>
 or <code>down</code> by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
 is written for serviceman, and serviceman writes nothing in it but a database picked in its Data
-tab (<a href="#a-database-in-a-folder">below</a>).</p>
+tab (<a href="#a-database-in-a-folder">below</a>). The machine&#39;s Docker needs its Compose plugin, which
+Ubuntu&#39;s <code>docker.io</code> comes without: <code>apt-get install docker-compose-v2</code>.</p>
 <pre><code class="language-json">{&quot;name&quot;: &quot;echo&quot;, &quot;type&quot;: &quot;docker&quot;, &quot;remote&quot;: &quot;server&quot;, &quot;publish&quot;: {&quot;host&quot;: &quot;echo.example.com&quot;, &quot;port&quot;: 80}, &quot;cwd&quot;: &quot;/srv/echo&quot;}
 </code></pre>
 <pre><code>/srv/echo/
