@@ -863,6 +863,7 @@ own once it is mended. Each is written to the log too, `problem_begin` and `prob
 |----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | A machine that was here and went offline           | Its link.                                                                                                            |
 | A copy of a service that does not answer           | A request to it, the way a visitor's goes.                                                                           |
+| A service serviceman stopped trying to start       | Its starts in a row that failed, as many as its policy allows: it stays off until somebody does something.           |
 | A container Docker was meant to keep running, down | Docker cannot start it, it keeps failing, or on-failure gave up; one stopped by hand is not, whatever its exit code. |
 | A running container whose mounted files are gone   | Each bind mount looked for on the machine: it runs on what it holds open, and will not start again after a restart. One the agent may not open (the shared folders' home, root's alone) is not gone, and is asked once a link, not every minute. |
 | Lines Logline does not take                        | What Logline answered the machine last, how long nothing went while lines wait, and how full the machine's store is. |

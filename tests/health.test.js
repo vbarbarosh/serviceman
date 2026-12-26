@@ -1,5 +1,8 @@
+const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
+const config_from_json = require('../src/main/src/helpers/config_from_json');
 const health_from_views = require('../src/main/src/helpers/health_from_views');
+const problems_of_services = require('../src/main/src/helpers/problems_of_services');
 const test = require('node:test');
 
 const NOW = Date.parse('2026-10-16T09:00:00Z');
@@ -66,6 +69,35 @@ test('a sleeping service is grey, not broken; a failed one and one that does not
     assert.strictEqual(rows[0].checks[0].text, 'asleep');
     assert.strictEqual(rows[2].checks[1].text, 'not on vps1');
     assert.strictEqual(rows[3].checks[1].text, 'in 3 ms');
+});
+
+// Only the copies that run were asked: a service that had stopped for good was red in the table
+// and had no card, and the bar on top of every page never said it
+test('a service serviceman stopped trying to start is a problem, until it starts again or its machine goes', async function () {
+    const app = app_from_config(config_from_json({
+        listen: {},
+        control: {host: 'serviceman.localhost'},
+        remotes: [{name: 'desktop', token: 'a'.repeat(32)}],
+        services: [{name: 'reports', title: 'Reports', type: 'shell', remote: 'desktop', command: 'bin/run', publish: {host: 'reports.localhost', port: 4300}}],
+    }, '/tmp'));
+    const state = app.service_by_name.reports.state;
+    state.instances[0].remote = 'desktop';
+    app.remote_by_name.desktop.state.phase = 'online';
+    assert.deepStrictEqual((await problems_of_services(app)).problems, []);
+
+    Object.assign(state, {gave_up_at: 1764460000000, last_error: 'reports: its program ended (code 1) before anything answered on 127.0.0.1:4300 — serviceman stopped trying after 2 starts in a row that failed'});
+    assert.deepStrictEqual((await problems_of_services(app)).problems, [{
+        key: 'service_failed:reports',
+        kind: 'service',
+        remote: 'desktop',
+        service: 'reports',
+        subject: 'Reports does not start',
+        cause: 'its program ended (code 1) before anything answered on 127.0.0.1:4300 — serviceman stopped trying after 2 starts in a row that failed',
+        fix: 'Its log says why. It stays off until you press Start on its page, change its settings, or its machine comes back.',
+        since: 1764460000000,
+    }]);
+    app.remote_by_name.desktop.state.phase = 'offline';
+    assert.deepStrictEqual((await problems_of_services(app)).problems, [], 'the machine has a card of its own');
 });
 
 test('Logline down, a machine it refuses, and one near its cap', function () {

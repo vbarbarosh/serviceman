@@ -572,6 +572,7 @@ What is wrong now, and what mends it. With nothing wrong, there is nothing here 
 
 - Every minute serviceman looks at each machine, each service as a visitor would ask it, each
   machine's logs on their way to Logline, and each forward.
+- A service serviceman stopped trying to start is a problem too, with the reason of its last try.
 - A problem shows once it is seen twice in a row, so a short blink is not one. It goes by itself once
   it is mended.
 

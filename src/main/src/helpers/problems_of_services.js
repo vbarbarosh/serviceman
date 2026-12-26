@@ -1,11 +1,13 @@
 const http = require('http');
+const service_gave_up = require('./service_gave_up');
 const upstream_said = require('./upstream_said');
 
 const TIMEOUT_MS = 5000;
 
 // Every copy that is meant to be up, asked whether it answers, the way a visitor's request
 // reaches it: through its machine's link, at its upstream. Any answer at all is an answer; only
-// a connection that is refused, dropped or never made is a problem. A copy on a machine that is
+// a connection that is refused, dropped or never made is a problem. So is a service serviceman
+// stopped trying to start: it stays off until somebody does something. One on a machine that is
 // offline is left to that machine's own problem.
 //
 //     out   {problems, seen}: seen [[key, {state, text, detail}]], every copy asked, as
@@ -13,6 +15,7 @@ const TIMEOUT_MS = 5000;
 async function problems_of_services(app)
 {
     const all = [];
+    const given_up = app.services.filter(v => service_gave_up(v)).map(v => gave_up_problem(app, v)).filter(v => v !== null);
     for (const service of app.services) {
         for (const instance of service.state.instances) {
             if ((instance.phase !== 'running') || (instance.upstream === null) || (instance.upstream === undefined)) {
@@ -26,7 +29,28 @@ async function problems_of_services(app)
         }
     }
     const answers = await Promise.all(all);
-    return {problems: answers.filter(v => v.problem !== null).map(v => v.problem), seen: answers.map(v => v.seen)};
+    return {problems: given_up.concat(answers.filter(v => v.problem !== null).map(v => v.problem)), seen: answers.map(v => v.seen)};
+}
+
+// One serviceman stopped trying to start, with the reason of its last try; null while the
+// machine it ran on is offline
+function gave_up_problem(app, service)
+{
+    const name = service.state.instances[0].remote;
+    const remote = (name === null) ? undefined : app.remote_by_name[name];
+    if ((remote !== undefined) && (remote.state.phase !== 'online')) {
+        return null;
+    }
+    return {
+        key: `service_failed:${service.name}`,
+        kind: 'service',
+        remote: name,
+        service: service.name,
+        subject: `${service.title || service.name} does not start`,
+        cause: service.state.last_error.replace(`${service.name}: `, ''),
+        fix: 'Its log says why. It stays off until you press Start on its page, change its settings, or its machine comes back.',
+        since: service.state.gave_up_at,
+    };
 }
 
 function probe(service, instance)
