@@ -286,8 +286,8 @@ const databases_pane = {
         // is brought to, being picked, {remote, port}; opening: its public port being opened or
         // changed, {port, tls, allow}, allow as typed; forward_note what a write of them, or a
         // Copy URL, said; copied: the machine whose URL Copy URL put on the clipboard last, PUBLIC
-        // for its public port's
-        return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null};
+        // for its public port's; list_top: how far the table was scrolled when it was left
+        return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null, list_top: 0};
     },
     computed: {
         // The page open: a database that is not there any more shows the table
@@ -663,7 +663,14 @@ const databases_pane = {
         },
     },
     watch: {
-        place: function () {
+        // One box holds the table, a server's page and a database's: each begins at its top, and
+        // the table is come back to where it was left
+        place: function (place, before) {
+            if (before === null) {
+                this.list_top = this.$el.scrollTop;
+            }
+            const top = (place === null) ? this.list_top : 0;
+            this.$nextTick(() => Object.assign(this.$el, {scrollTop: top}));
             this.removing = null;
             this.adding = null;
             this.opening = null;

@@ -3,6 +3,29 @@ const component_live = require('../modules/data_browser/tests/component_live');
 const test = require('node:test');
 const {nextTick} = require('vue');
 
+// The list, a server and a database are drawn in one box, and each began where the page before it
+// was scrolled to: from the foot of one database the next one opened at its Remove
+test('each page of Databases begins at its top, and the list is come back to as it was left', async function (t) {
+    const pane = (await import('../src/main/public/databases_pane.js')).default;
+    const page = component_live(pane, {place: null, state: null});
+    t.after(page.close);
+    const box = page.vm.$el;
+    box.scrollTop = 140;
+
+    async function open(place) {
+        page.props.place = place;
+        await nextTick();
+        await nextTick();
+        return box.scrollTop;
+    }
+
+    assert.strictEqual(await open({page: 'database', server: 'main', database: 'chinook'}), 0);
+    box.scrollTop = 700;
+    assert.strictEqual(await open({page: 'database', server: 'main', database: 'notes'}), 0);
+    box.scrollTop = 700;
+    assert.strictEqual(await open(null), 140, 'the list, where it was left');
+});
+
 // A database's page as the design draws it, read through its own computed parts: a forward's
 // state as its pill under Reached from, what How an app reaches it says (a URL breaking only
 // after its @ and before its /<database>), a CouchDB's store apps among Given to, what Remove says,
