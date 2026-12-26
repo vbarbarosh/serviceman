@@ -152,6 +152,13 @@ test('every module\'s list and a machine\'s tabs are the kit\'s cards', function
     }
 });
 
+// Shell is in a machine's head alone, no tab of it: hidden there, a phone had no way to a terminal
+test('a phone shows every button of a page\'s head', function () {
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    const hidden = css.split('}').filter(v => /\.item-acts[^{]*\{[^{]*display: none/.test(v)).map(v => v.trim());
+    assert.deepStrictEqual(hidden, []);
+});
+
 // A machine's page shows six tabs in its head's foot, as drawn; the rest are under More ▾
 test('a machine\'s page shows six tabs, the rest under More', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');

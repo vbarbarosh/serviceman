@@ -2627,20 +2627,19 @@ main > section:has(> #page > #detail.fm) {
         width: 100%;
     }
 
+    /* As wide as their words, each on one line, and together the whole row */
     .item-acts > a.button,
     .item-acts > button {
-        flex: 1;
+        flex: 1 1 auto;
         justify-content: center;
+        padding: 0 10px;
+        white-space: nowrap;
     }
 
     /* A thing's actions share a row by their words, so the longest keeps its on one line */
     .dt-page .item-acts > a.button,
     .dt-page .item-acts > button {
         flex: 1 0 auto;
-    }
-
-    .item-acts > button.sec {
-        display: none;
     }
 
     /* On a phone, a switch's buttons a little tighter: History's spans beside its title */
