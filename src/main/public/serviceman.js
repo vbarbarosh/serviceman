@@ -721,7 +721,7 @@ const remote_configure = {
                 <template v-if="known">
                     <div v-if="(offline === false)">
                         <dt>Link</dt>
-                        <dd>{{ (view.latency_ms === null) ? '—' : format_ms(view.latency_ms) }}<span class="muted"> · {{ (view.throughput_bps === null) ? 'not measured yet' : format_bps(view.throughput_bps) }}</span> <button type="button" class="link" @click="link_test_open = true">Test the link</button></dd>
+                        <dd>{{ (view.latency_ms === null) ? '—' : format_ms(view.latency_ms) }}<span class="muted"> · {{ (view.throughput_bps === null) ? 'not measured yet' : format_bps(view.throughput_bps) }} · </span><button type="button" class="link" @click="link_test_open = true">Test the link</button></dd>
                     </div>
                     <div>
                         <dt>Node</dt>
@@ -2247,7 +2247,7 @@ const service_page = {
         state_pill: function () {
             const word = service_state_word(this.view, this.remotes);
             if (this.machine_away) {
-                return {tone: 'busy', text: 'waits for its machine'};
+                return {tone: 'bad', text: word};
             }
             if (this.restarting) {
                 return {tone: 'busy', text: `restarting · ${ordinal_of(this.view.instances[0].restarts)} time`};

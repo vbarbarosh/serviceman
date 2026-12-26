@@ -1444,6 +1444,7 @@ a.dt-address + .tag {
         font-size: 12.5px;
     }
 
+    /* Two lines each here: a phone has no pointer to read in its title what was cut */
     .dt-name-main,
     .dt-name-line {
         display: -webkit-box;
@@ -11037,9 +11038,12 @@ button.st-pill.problem-where {
     }
 }
 
-/* A URL breaks only where the design lets it: after its @, before its /<database> */
+/* A URL breaks only where the design lets it: after its @, before its /<database>; a part longer
+   than a whole line, a long name on a phone, breaks inside */
 .databases .db-nw {
-    white-space: nowrap;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .databases > .item-note,
