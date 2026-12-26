@@ -9588,7 +9588,7 @@ article.cfg > p {
 }
 
 /* Where it stands, beside its title; the button alone goes to the right end */
-.cfg-head > h2 + .pill {
+.cfg-head > h2 + .st-pill {
     margin-left: 0;
 }
 

@@ -118,7 +118,7 @@ const items_view = {
         <slot name="empty_act"/>
     </div>
     <p v-else-if="none_at_all" class="muted list-empty"><span v-if="empty_busy" class="spin"/>{{ empty }}</p>
-    <data-table v-if="(kind_now !== null)" v-show="(all.length > 0)" :key="list_key" class="dt-banded" :columns="table_columns" :rows="rows" :rows_all="rows_all" :known="known_now" :row_key="row_key" :under="under" :name_of="row_name" :opens="row_opens" :note="note_said" :note_bad="(bad || said_bad)" :row_class="row_classes" :depth="(is_tree ? (v => v.depth) : null)" :branch="(is_tree ? branch_of : null)" :acts="v => ((v.group === null) || group_cells.includes('actions'))" :limit="AT_ONCE" :sort="sort" :head="head" :actions_label="actions_label" :empty="matches_none" @sort="sort_by" @branch="branch_toggle">
+    <data-table v-if="(kind_now !== null)" v-show="(all.length > 0)" :key="list_key" class="dt-banded" :columns="table_columns" :rows="rows" :rows_all="rows_all" :known="known_now" :row_key="row_key" :under="under" :name_of="row_name" :opens="row_opens" :note="note_said" :note_bad="(bad || said_bad)" :row_class="row_classes" :depth="(is_tree ? (v => v.depth) : null)" :branch="(branched ? branch_of : null)" :acts="v => ((v.group === null) || group_cells.includes('actions'))" :limit="AT_ONCE" :sort="sort" :head="head" :actions_label="actions_label" :empty="matches_none" @sort="sort_by" @branch="branch_toggle">
         <template #cell="{row, column, more}">
             <template v-if="(row.group !== null)">
                 <div v-if="(column === table_columns[0])" class="iv-group-head"><slot name="group_head" :group="row.group">{{ row.group }}</slot></div>
@@ -263,6 +263,11 @@ const items_view = {
         // A tree of its own items, or of the groups they stand in
         is_tree: function () {
             return (this.kind_now !== null) && ((this.kind_now.tree !== undefined) || (this.kind_now.group !== undefined));
+        },
+        // Whether any row has something under it: with none, no room is kept for a branch's mark
+        // before each name
+        branched: function () {
+            return this.rows.some(v => (v.children > 0));
         },
         // Whether the tree has a list beside it: a column to sort it by
         list_able: function () {

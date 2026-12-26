@@ -1,7 +1,10 @@
+import state_pill from './state_pill.js';
+
 // Whether a machine runs the agent this host serves, as a pill: current is true or false, or
 // null where it cannot be told, which shows nothing (agent_current)
 const agent_pill = {
-    template: `<span v-if="(current !== null)" class="pill agent-pill" :class="(current ? 'running' : 'starting')" :title="title">{{ (current ? 'agent up to date' : 'agent outdated') }}</span>`,
+    template: `<state-pill v-if="(current !== null)" :tone="(current ? 'run' : 'busy')" :text="(current ? 'agent up to date' : 'agent outdated')" :title="title"/>`,
+    components: {'state-pill': state_pill},
     props: ['current'],
     computed: {
         title: function () {

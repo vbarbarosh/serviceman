@@ -49,7 +49,7 @@ const shared_folders_pane = {
         </template>
         <template v-else-if="(home.phase === 'setting_up')">
             <div class="row-of svc-state">
-                <span class="pill starting">setting up on {{ home.title }}</span>
+                <state-pill tone="busy" :text="('setting up on ' + home.title)"/>
                 <span class="muted">pulling Redis and Garage, starting them, making the encrypted volume; a few minutes the first time</span>
             </div>
         </template>

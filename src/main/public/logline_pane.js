@@ -5,6 +5,8 @@ import logline_stage from './logline_stage.js';
 import logline_where_form from './logline_where_form.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import state_pill from './state_pill.js';
+import state_tone_of from './state_tone_of.js';
 import under_page from './under_page.js';
 
 // Logline: where every line of every remote flows. Not a service like the rest — the one place
@@ -17,7 +19,7 @@ const logline_pane = {
     <page-head category="logline"/>
     <!-- How it stands, in one band: its pill, what that means, and the ways to it at the right end -->
     <div class="card ll-state">
-        <span class="pill" :class="head.pill">{{ head.text }}</span>
+        <state-pill :tone="state_tone_of(head.pill)" :text="head.text"/>
         <span class="muted">{{ head.detail }}</span>
         <span class="ll-state-acts">
             <button v-if="(service !== null)" type="button" @click="$emit('select', service.name)">Its service page</button>
@@ -89,7 +91,7 @@ const logline_pane = {
         <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" :on_row="(row => $emit('remote', row.name))" actions_label="Change" empty="No remotes yet. Logs come from remotes, where an agent runs: add a remote first.">
             <template #cell="{row, column}">
                 <button v-if="(column.key === 'name')" type="button" class="link" :title="('The Logs tab of ' + row.title)" @click="$emit('remote', row.name)">{{ row.title }}</button>
-                <span v-else-if="(column.key === 'stage')" class="pill" :class="row.stage.pill" :title="row.stage.detail">{{ row.stage.text }}</span>
+                <state-pill v-else-if="(column.key === 'stage')" :tone="state_tone_of(row.stage.pill)" :text="row.stage.text" :title="row.stage.detail"/>
                 <template v-else-if="(column.key === 'sent')">{{ row.sent }}</template>
                 <span v-else-if="(column.key === 'waiting')" :class="{busy: row.behind}">{{ row.waiting }}</span>
                 <span v-else-if="(column.key === 'last')" :class="{bad: row.held}">{{ row.last }}</span>
@@ -118,7 +120,7 @@ const logline_pane = {
     </under-page>
 </article>
 `,
-    components: {'data-table': data_table, 'logline-days': logline_days, 'logline-where-form': logline_where_form, 'page-head': page_head, 'under-page': under_page},
+    components: {'data-table': data_table, 'logline-days': logline_days, 'logline-where-form': logline_where_form, 'page-head': page_head, 'state-pill': state_pill, 'under-page': under_page},
     props: ['state'],
     emits: ['remote', 'saved', 'select'],
     data: function () {
@@ -213,6 +215,7 @@ const logline_pane = {
         this.place_read();
     },
     methods: {
+        state_tone_of,
         place_read: async function () {
             try {
                 const answer = await fetch('/api/v1/logline/place');

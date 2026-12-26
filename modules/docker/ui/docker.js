@@ -107,7 +107,6 @@ const docker = {
         <template #cell-name="{item, more}">
             <template v-if="more">{{ item.name }}</template>
             <template v-else>
-                <span class="dot" :class="dot_of(item)"/>
                 <b :title="item.name">{{ (item.service === null ? item.name : item.service) }}</b>
                 <span v-if="((item.service !== null) && (name_default(item) === false))" class="muted dk-cut" :title="item.name">{{ item.name }}</span>
             </template>

@@ -27,12 +27,6 @@
     gap: .45rem .75rem;
 }
 
-.dk-table .dot {
-    display: inline-block;
-    margin-right: .45rem;
-    vertical-align: middle;
-}
-
 .dk-table b + .muted {
     margin-left: .45rem;
 }
@@ -230,13 +224,6 @@
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
-}
-
-/* Its second line starts where its first does, right of its dot */
-.dk-table td.wraps > .dot + b {
-    display: inline-block;
-    max-width: calc(100% - 2.6rem);
-    vertical-align: top;
 }
 
 /* A quiet list: a row's buttons show where the pointer or the focus is, a ⋯ in their place until

@@ -103,6 +103,7 @@ import snippet from './snippet.js';
 import sqlite_browse from './sqlite_browse.js';
 import sqlite_file_act from 'data_browser/sqlite_file_act.js';
 import state_pill from './state_pill.js';
+import state_tone_of from './state_tone_of.js';
 import storage_get from './storage_get.js';
 import storage_set from './storage_set.js';
 import tab_ink from './tab_ink.js';
@@ -664,7 +665,7 @@ const remote_configure = {
         <section class="card cfg-card">
             <div class="card-head cfg-head">
                 <h2><span class="cfg-icon" v-html="icon('robot')"></span>The agent</h2>
-                <span v-if="(agent_pill !== null)" class="pill" :class="agent_pill.tone">{{ agent_pill.text }}</span>
+                <state-pill v-if="(agent_pill !== null)" :tone="state_tone_of(agent_pill.tone)" :text="agent_pill.text"/>
                 <button type="button" class="cfg-act" :class="{primary: behind}" :disabled="(offline || updating)" @click="agent_update"><span v-if="updating" class="spin"/>{{ (updating ? 'asking…' : (behind ? 'Update the agent' : 'Fetch it again anyway')) }}</button>
             </div>
             <dl class="facts">
@@ -705,7 +706,7 @@ const remote_configure = {
         <section class="card cfg-card">
             <div class="card-head cfg-head">
                 <h2><span class="cfg-icon" v-html="icon('download')"></span>Updates</h2>
-                <span v-if="(updates_pill !== null)" class="pill" :class="updates_pill.tone">{{ updates_pill.text }}</span>
+                <state-pill v-if="(updates_pill !== null)" :tone="state_tone_of(updates_pill.tone)" :text="updates_pill.text"/>
                 <template v-if="(known && apt_able)">
                     <button v-if="(apt.phase !== 'running')" type="button" class="cfg-act" :class="{primary: (updates !== null && updates.pending > 0)}" :disabled="(offline || answering === false || apt.phase === 'looking' || updates === null || (updates.pending === 0 && lists_old === false))" @click="apt_start">{{ ((apt.phase === 'waiting') ? 'Install them now' : ((updates !== null && updates.pending === 0 && lists_old) ? 'Fetch the lists and install' : 'Install them')) }}</button>
                     <button v-if="(apt.phase === 'running' || apt.phase === 'waiting')" type="button" class="cfg-act" :disabled="cancelling" @click="apt_stop"><span v-if="cancelling" class="spin"/>{{ (cancelling ? 'stopping…' : 'Cancel') }}</button>
@@ -769,7 +770,7 @@ const remote_configure = {
     <restart-page :at="['restart']" :remote="view.name" :why="restart_why" :now="Date.now()"/>
 </article>
 `,
-    components: {'link-test-panel': link_test_panel, 'restart-page': restart_page, snip: snippet},
+    components: {'link-test-panel': link_test_panel, 'restart-page': restart_page, snip: snippet, 'state-pill': state_pill},
     props: ['view', 'served', 'answering'],
     data: function () {
         return {
@@ -907,6 +908,7 @@ const remote_configure = {
         format_bps,
         format_ms,
         plural,
+        state_tone_of,
         icon: icon_html,
         // The agent fetches the file the host serves and starts again with it, so the link
         // drops under this request and comes back a moment later — which is what "it worked"
@@ -1213,7 +1215,7 @@ const remote_logline = {
          at the right end; what it sends and since when under it -->
     <div class="card">
         <div class="card-head ll-head">
-            <span class="pill" :class="stage.pill">{{ stage.text }}</span>
+            <state-pill :tone="state_tone_of(stage.pill)" :text="stage.text"/>
             <span class="muted">{{ stage.detail }}</span>
             <span class="seg">
                 <button type="button" :class="{on: (view.logline.logs === 'off')}" :disabled="busy" @click="pick('off')">Off</button>
@@ -1266,7 +1268,7 @@ const remote_logline = {
     <log-folders :view="view"/>
 </article>
 `,
-    components: {'log-folders': log_folders},
+    components: {'log-folders': log_folders, 'state-pill': state_pill},
     props: ['view'],
     emits: ['logline'],
     data: function () {
@@ -1300,6 +1302,7 @@ const remote_logline = {
         },
     },
     methods: {
+        state_tone_of,
         // Off is asked twice: what is written while it is off is never sent
         pick: function (logs) {
             if (logs === this.view.logline.logs) {
