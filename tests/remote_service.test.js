@@ -273,9 +273,9 @@ test('a service that is found running again is not left wearing its last error',
 });
 
 // A Stop by hand holds: a service that must always run is started again by nobody but its owner,
-// not by a save of its definition, not by its machine dialling in; Start lets it go. A save of
-// one that runs carries it on with the new definition.
-test('a service stopped by hand stays stopped through a save of its definition and its machine dialling in, until Start', async function () {
+// not by a save of its definition, not by its machine dialling in, not by a visit; Start lets it
+// go. A save of one that runs carries it on with the new definition.
+test('a service stopped by hand stays stopped through a save of its definition, its machine dialling in and a visit, until Start', async function () {
     process.env.SERVICEMAN_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-held-'));
     const definition = {name: 'kept', type: 'docker', remote: 'vps1', publish: {host: 'kept.test', port: 8080}, image: 'demo/kept', policy: {start: 'always'}};
     const running = await serviceman_start([definition]);
@@ -315,6 +315,13 @@ test('a service stopped by hand stays stopped through a save of its definition a
         assert.strictEqual(service_phase(kept()), 'stopped', 'a machine that comes back starts nothing stopped by hand');
         const status = JSON.parse((await fetch_host(Object.assign({path: '/api/v1/status'}, control))).body);
         assert.strictEqual(status.services.find(v => v.name === 'kept').held, true);
+
+        // A visit, a monitor's or an open tab's, does not put it back on: it is told
+        const visit = await fetch_host({port: running.port, host: 'kept.test', path: '/'});
+        assert.strictEqual(visit.status, 503);
+        assert.match(visit.body, /kept is stopped.*Start/s);
+        await assert.rejects(socket_asked(running.port, 'kept.test'), /socket hang up|ECONNRESET/);
+        assert.strictEqual(service_phase(kept()), 'stopped', 'neither a page nor a socket starts what is always up and was stopped by hand');
 
         // Start by hand: it runs, and the hold is gone
         assert.strictEqual((await press('start')).status, 202);
@@ -653,6 +660,16 @@ function fetch_direct(port)
     });
 }
 
+
+// A web socket asked for at a service's address: there once it is open, thrown when it is refused
+function socket_asked(port, host)
+{
+    const socket = new ws(`ws://127.0.0.1:${port}/`, {headers: {host}});
+    return new Promise(function (resolve, reject) {
+        socket.once('open', () => resolve(socket));
+        socket.once('error', reject);
+    });
+}
 
 async function serviceman_start(services, remotes)
 {

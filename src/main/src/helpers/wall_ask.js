@@ -2,7 +2,7 @@ const client_address = require('../client_address');
 const http = require('http');
 const pool_acquire = require('./pool_acquire');
 const pool_release = require('./pool_release');
-const service_ensure_running = require('./service_ensure_running');
+const service_wake = require('./service_wake');
 
 // authwall's own door for this: the proxy in front asks, the wall answers, and nothing is
 // proxied through it at all. That is what lets one wall stand in front of every name there is —
@@ -20,7 +20,7 @@ const ASK_MS = 10000;
 // ask is not one to leave open.
 async function wall_ask(app, wall, req, host)
 {
-    await service_ensure_running(app, wall);
+    await service_wake(app, wall);
     const instance = await pool_acquire(app, wall, Date.now() + ASK_MS);
     try {
         return await asked(instance, req, host);

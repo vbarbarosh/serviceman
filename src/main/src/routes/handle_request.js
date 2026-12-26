@@ -7,6 +7,7 @@ const error_detail = require('../error_detail');
 const format_seconds = require('../../../helpers/format_seconds');
 const fs_host_of = require('../helpers/fs_host_of');
 const handle_control_request = require('./handle_control_request');
+const is_held_off = require('../helpers/is_held_off');
 const is_localhost_name = require('../helpers/is_localhost_name');
 const localhost_name_allowed = require('../helpers/localhost_name_allowed');
 const log_bind = require('../helpers/log_bind');
@@ -338,9 +339,13 @@ function said_of(app, req, service)
 }
 
 // A cold service: fast starts stay invisible, slow ones show the waiting page to a browser,
-// which asks `status` how the start stands
+// which asks `status` how the start stands. One that is off until its Start is pressed says so.
 async function wake_or_answer(app, service, req, res, status)
 {
+    if (is_held_off(app, service)) {
+        render_error_page(res, 503, `${service.title} is stopped`, 'It was stopped by hand, and stays so until Start is pressed on its page in serviceman.', {retry: wants_html(req)});
+        return false;
+    }
     const ready = service_ensure_running(app, service);
     const outcome = await Promise.race([promise_outcome(ready), timers.setTimeout(QUICK_START_MS, 'slow', {ref: false})]);
     if (outcome === 'failed') {

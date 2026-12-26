@@ -5,7 +5,7 @@ const path = require('path');
 // a save of its definition, not when its machine dials in, not when serviceman starts, until it
 // is started by hand (Start, Restart, Update). Kept in held.json beside serviceman's other
 // state, so a restart keeps it. A service that starts at the first request still wakes on a
-// visit, as its policy says.
+// visit, as its policy says; one that is always up does not (is_held_off).
 //
 // services_held(app)                  a Set of names
 // services_held.set(app, name, held)  held or let go

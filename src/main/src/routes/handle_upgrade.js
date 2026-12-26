@@ -10,8 +10,8 @@ const pool_acquire = require('../helpers/pool_acquire');
 const pool_release = require('../helpers/pool_release');
 const proxy_upgrade = require('../proxy_upgrade');
 const route_from_request = require('./route_from_request');
-const service_ensure_running = require('../helpers/service_ensure_running');
 const service_phase = require('../helpers/service_phase');
+const service_wake = require('../helpers/service_wake');
 const url_logged = require('../helpers/url_logged');
 const wall_ask = require('../helpers/wall_ask');
 const wall_route = require('../helpers/wall_route');
@@ -90,7 +90,7 @@ async function socket_answer(app, req, socket, head)
     let instance;
     try {
         if (service_phase(service) !== 'running') {
-            await service_ensure_running(app, service);
+            await service_wake(app, service);
         }
         const deadline = (service.policy.request_timeout_ms === null) ? null : Date.now() + service.policy.request_timeout_ms;
         instance = await pool_acquire(app, service, deadline, socket);
