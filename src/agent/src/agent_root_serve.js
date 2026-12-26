@@ -1,6 +1,7 @@
 const agent_apt = require('./agent_apt');
 const agent_apt_lists_at = require('./agent_apt_lists_at');
 const agent_built = require('./agent_built');
+const agent_disk_files = require('./agent_disk_files');
 const agent_disk_usage = require('./agent_disk_usage');
 const agent_machine_restart = require('./agent_machine_restart');
 const agent_mounts = require('./agent_mounts');
@@ -314,6 +315,11 @@ async function method_run(state, options, job, say, group)
         // /var/lib/docker or another person's folders: their sizes are the space nobody can find.
         // Here every folder is counted, each one said as du finishes it.
         return await agent_disk_usage.root(job.params, say);
+    }
+    if (method === 'disk_files') {
+        // The biggest files of one of those folders, by name: docker's logs, in folders only
+        // root may open, are what fills many a disk. Names and sizes, never what is in a file.
+        return await agent_disk_files.read(job.params);
     }
     if (method === 'apt_upgrade') {
         return await agent_apt(state, options, say);

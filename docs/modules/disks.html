@@ -773,12 +773,18 @@ opens the folders inside it, from the same count: the machine keeps what its one
 every folder, for an hour after it was last asked for, and <strong>Refresh</strong> walks the disk anew. Above them it says what the count cannot see: the
 folders the agent could not read, files deleted but still held open, the space in no folder
 counted, and what docker and the system journal keep. A machine&#39;s Overview leads there from its Disk card.</p>
+<p>What fills a disk is often one file, so the biggest files of a folder stand among its folders by
+name, the smaller ones as one row, and in a host that has Files a row leads there: a file to its
+folder with the file ticked, a folder by the mark at the end of its row. The tree is as it was
+left when it is come back to, and what was deleted meanwhile is said to be gone since the count.</p>
 <h2 id="layout"><a class="anchor" href="#layout" aria-hidden="true" tabindex="-1">#</a>Layout</h2>
 <pre><code>server/disks_serve.js         the HTTP API, given read()
 server/disks_manifest.js      its kinds of items and the commands on them
 ui/disks.js                   the component
+ui/disk_usage.js              what takes the space on one disk, on that disk&#39;s page
 ui/disks.css                  the component&#39;s rules
 tests/disks_serve.test.js     the API over a fake read
+tests/disk_usage_page.test.js the rows of what takes the space, and where they lead
 </code></pre>
 <h2 id="the-api"><a class="anchor" href="#the-api" aria-hidden="true" tabindex="-1">#</a>The API</h2>
 <p>What it holds and does is written down in <code>server/disks_manifest.js</code>, for a host to route,
@@ -816,7 +822,7 @@ tmpfs, overlay and loop mounts, which the list hides until asked.</li>
 <li><code>total</code>, <code>used</code>, <code>free</code> are bytes; the inodes are <code>null</code> where the filesystem does not count
 them.</li>
 <li><code>key_of</code> names the pool whose key this small volume holds (Ubuntu&#39;s encrypted ZFS), or null.</li>
-<li><code>usage</code> answers <code>{path, total, files, folders: [{path, size}], unread: [path], took_ms, age_ms, type, parts: [{path, size}], deleted, extras}</code>: the folders in that folder with their sizes,
+<li><code>usage</code> answers <code>{path, total, files, folders: [{path, size}], unread: [path], took_ms, age_ms, type, parts: [{path, size}], deleted, extras, files_named: [{name, size, links}], files_rest: {count, size}, files_gone, gone, locked: [path]}</code>: the folders in that folder with their sizes,
 biggest first, counted on its own disk alone (<code>du -x</code> over there), <code>files</code> what lies in the
 folder itself, <code>unread</code> the folders that could not be read, whose size is then in no folder;
 <code>rooted</code> is true when the machine counted it as root, which reads every folder. <code>type</code> is
@@ -828,6 +834,14 @@ say they keep, the folder docker keeps it in and how, <code>null</code> where th
 <code>kept</code>, a count the machine keeps will do, of the folder or of one above it on the same disk,
 and <code>age_ms</code> says how long ago it was made (0 while it runs); a folder below 16 MiB is kept
 as its size alone, and counted on its own when asked. Without, it is counted now.</li>
+<li>The files lying in the folder are read as it is answered: <code>files_named</code> those that take a
+hundredth of the folder or more, biggest first, with how many names each has (a file of
+several is counted once), and <code>files_rest</code> the smaller ones together. <code>files_gone</code> is the room of
+those that were counted and are there no more, <code>gone</code> true when the folder itself is not.
+Both lists are <code>null</code> where the files cannot be read, and an older agent says none of these: the
+tree then has one row for the files, of the size counted. <code>locked</code> are the folders the agent&#39;s
+own user may not open, which root counted: Files, which works as that user, is not led to
+from them.</li>
 <li><code>usage_progress</code> answers <code>{path, counting, took_ms, folders: [{path, size}], waiting, waiting_shown: [path]}</code>: the folders counted so far, biggest first, how many are still to
 come and the first of them by name. <code>counting</code> is false when no count of that folder runs. Only names and sizes: nothing is read out of a file. A path that is not from
 the root is a 400.</li>
@@ -848,8 +862,12 @@ await disks_serve(req, res, {
 
 import disks from &#39;disks/disks.js&#39;;
 
-&lt;disks base=&quot;/disks&quot; :offline=&quot;false&quot; :connected_at=&quot;1761164000000&quot;/&gt;
+&lt;disks base=&quot;/disks&quot; :offline=&quot;false&quot; :connected_at=&quot;1761164000000&quot; :files_at=&quot;files_at&quot; @folder=&quot;files_open&quot;/&gt;
 </code></pre>
+<p><code>files_at</code> is for a host that has the machine&#39;s files beside its disks: a function from the path
+of a folder or a file to the address it is shown at. <code>folder</code> is emitted with that path when a
+row is clicked, for the host to go there without loading its page anew. Without <code>files_at</code> the
+files are named all the same, and no row leads anywhere.</p>
 <p><code>connected_at</code> changes each time the machine dials back in, and a read that failed while it was
 away is read again then. <code>offline</code> greys Refresh.</p>
 <p>The host page gives the colours and the classes the component shares with it: <code>list-tools</code>,
@@ -864,11 +882,15 @@ takes its space is counted.</p>
 the disk list; its <code>read()</code> is the agent&#39;s <code>disk_list</code></li>
 <li>the agent&#39;s <code>disk_list</code> (<code>src/agent/src/agent_disk_list.js</code>) runs <code>df -PkT</code> and <code>df -PiT</code> as
 the agent&#39;s own user; a df that cannot count inodes still gives the room</li>
+<li>what takes the space is the agent&#39;s <code>disk_usage</code> (<code>src/agent/src/agent_disk_usage.js</code>), and the
+files by name are read in <code>src/agent/src/agent_disk_files.js</code>, by its root half where its own
+user may not open the folder</li>
 <li><code>src/main/public/remote_disks.js</code> is the Disks tab, which wraps the component and says why
-there is no list for a machine not seen yet or an agent older than it</li>
+there is no list for a machine not seen yet or an agent older than it; its <code>files_at</code> is
+<code>/remotes/&lt;name&gt;/files?path=&lt;path&gt;</code></li>
 </ul>
 <h2 id="tests"><a class="anchor" href="#tests" aria-hidden="true" tabindex="-1">#</a>Tests</h2>
-<pre><code>node --test modules/disks/tests/*.test.js tests/agent_disks.test.js
+<pre><code>node --test modules/disks/tests/*.test.js tests/agent_disk*.test.js
 </code></pre>
 
 <footer class="foot">This page is built from <a href="https://github.com/vbarbarosh/serviceman/blob/main/modules/disks/README.md">its source on GitHub</a>. serviceman is MIT licensed.</footer>

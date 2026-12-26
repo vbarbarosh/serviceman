@@ -28,6 +28,37 @@
     flex-direction: column;
     border-top: 1px solid var(--line);
 }
+
+/* A row, and beside it the way to where it is in Files, where the host has them */
+.du-line {
+    border-bottom: 1px solid var(--line);
+}
+
+.du-tree.led > .du-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+}
+
+.du-line:hover:has(> .du-row:enabled) {
+    background: var(--hover);
+}
+
+/* Words with no size of their own have no bar, and keep its room */
+.du-bar.none {
+    visibility: hidden;
+}
+
+.du-to {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+}
+
+.du-to:hover,
+.du-to:focus-visible {
+    color: var(--accent);
+}
+
 .du-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(4rem, 12rem) 5.5rem;
@@ -36,16 +67,12 @@
     width: 100%;
     padding: .4rem .5rem .4rem calc(.5rem + var(--depth)*1.25rem);
     border: 0;
-    border-bottom: 1px solid var(--line);
     border-radius: 0;
     background: none;
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
-}
-.du-row:hover:not(:disabled) {
-    background: var(--hover);
 }
 .du-row:disabled {
     cursor: default;
@@ -56,18 +83,28 @@
 }
 .du-name {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 .4rem;
+    gap: .4rem;
     align-items: baseline;
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
 /* A name keeps its line and a note goes under it, rather than the two squeezing each other
    down to a letter a line */
-.du-name > :not(.du-fold) {
+.du-words {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0 .4rem;
+    align-items: baseline;
     min-width: 0;
 }
-.du-name > .muted {
+
+.du-words > * {
+    min-width: 0;
+}
+
+.du-words > .muted {
     flex: 1 1 14rem;
 }
 .du-fold {
@@ -130,13 +167,15 @@
 /* A count's line under a folder keeps one line: its ring and word whole, the folders still to
    come cut before the bar with "…", every one of them in the row's tooltip. A row is a button,
    and a button with a ring in it does not wrap (serviceman.css): this says where it is cut. */
-.du-row.waiting .du-name {
+.du-row.waiting .du-words {
     flex-wrap: nowrap;
 }
-.du-row.waiting .du-name > :not(.muted) {
+
+.du-row.waiting .du-words > :not(.muted) {
     flex: none;
 }
-.du-row.waiting .du-name > .muted {
+
+.du-row.waiting .du-words > .muted {
     flex: 1 1 auto;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -163,8 +202,12 @@
     }
 }
 @media (max-width: 600px) {
+    /* The room is the names': a folder in a folder steps in by less, and a row is as high as a
+       finger */
     .du-row {
-        grid-template-columns: minmax(0, 1fr) 5rem;
+        grid-template-columns: minmax(0, 1fr) 4.5rem;
+        gap: .5rem;
+        padding: .6rem .25rem .6rem calc(.25rem + var(--depth)*.75rem);
     }
     .du-bar {
         display: none;

@@ -19,13 +19,20 @@ every folder, for an hour after it was last asked for, and **Refresh** walks the
 folders the agent could not read, files deleted but still held open, the space in no folder
 counted, and what docker and the system journal keep. A machine's Overview leads there from its Disk card.
 
+What fills a disk is often one file, so the biggest files of a folder stand among its folders by
+name, the smaller ones as one row, and in a host that has Files a row leads there: a file to its
+folder with the file ticked, a folder by the mark at the end of its row. The tree is as it was
+left when it is come back to, and what was deleted meanwhile is said to be gone since the count.
+
 ## Layout
 
     server/disks_serve.js         the HTTP API, given read()
     server/disks_manifest.js      its kinds of items and the commands on them
     ui/disks.js                   the component
+    ui/disk_usage.js              what takes the space on one disk, on that disk's page
     ui/disks.css                  the component's rules
     tests/disks_serve.test.js     the API over a fake read
+    tests/disk_usage_page.test.js the rows of what takes the space, and where they lead
 
 ## The API
 
@@ -51,7 +58,8 @@ Under the base the host mounts it at — serviceman's is `/api/v1/remotes/<name>
   them.
 - `key_of` names the pool whose key this small volume holds (Ubuntu's encrypted ZFS), or null.
 - `usage` answers `{path, total, files, folders: [{path, size}], unread: [path], took_ms, age_ms,
-  type, parts: [{path, size}], deleted, extras}`: the folders in that folder with their sizes,
+  type, parts: [{path, size}], deleted, extras, files_named: [{name, size, links}], files_rest:
+  {count, size}, files_gone, gone, locked: [path]}`: the folders in that folder with their sizes,
   biggest first, counted on its own disk alone (`du -x` over there), `files` what lies in the
   folder itself, `unread` the folders that could not be read, whose size is then in no folder;
   `rooted` is true when the machine counted it as root, which reads every folder. `type` is
@@ -64,6 +72,14 @@ Under the base the host mounts it at — serviceman's is `/api/v1/remotes/<name>
   `kept`, a count the machine keeps will do, of the folder or of one above it on the same disk,
   and `age_ms` says how long ago it was made (0 while it runs); a folder below 16 MiB is kept
   as its size alone, and counted on its own when asked. Without, it is counted now.
+- The files lying in the folder are read as it is answered: `files_named` those that take a
+  hundredth of the folder or more, biggest first, with how many names each has (a file of
+  several is counted once), and `files_rest` the smaller ones together. `files_gone` is the room of
+  those that were counted and are there no more, `gone` true when the folder itself is not.
+  Both lists are `null` where the files cannot be read, and an older agent says none of these: the
+  tree then has one row for the files, of the size counted. `locked` are the folders the agent's
+  own user may not open, which root counted: Files, which works as that user, is not led to
+  from them.
 - `usage_progress` answers `{path, counting, took_ms, folders: [{path, size}], waiting,
   waiting_shown: [path]}`: the folders counted so far, biggest first, how many are still to
   come and the first of them by name. `counting` is false when no count of that folder runs. Only names and sizes: nothing is read out of a file. A path that is not from
@@ -87,7 +103,12 @@ The page half: the host serves `ui/` and maps it in its import map:
 
     import disks from 'disks/disks.js';
 
-    <disks base="/disks" :offline="false" :connected_at="1761164000000"/>
+    <disks base="/disks" :offline="false" :connected_at="1761164000000" :files_at="files_at" @folder="files_open"/>
+
+`files_at` is for a host that has the machine's files beside its disks: a function from the path
+of a folder or a file to the address it is shown at. `folder` is emitted with that path when a
+row is clicked, for the host to go there without loading its page anew. Without `files_at` the
+files are named all the same, and no row leads anywhere.
 
 `connected_at` changes each time the machine dials back in, and a read that failed while it was
 away is read again then. `offline` greys Refresh.
@@ -105,9 +126,13 @@ takes its space is counted.
   the disk list; its `read()` is the agent's `disk_list`
 - the agent's `disk_list` (`src/agent/src/agent_disk_list.js`) runs `df -PkT` and `df -PiT` as
   the agent's own user; a df that cannot count inodes still gives the room
+- what takes the space is the agent's `disk_usage` (`src/agent/src/agent_disk_usage.js`), and the
+  files by name are read in `src/agent/src/agent_disk_files.js`, by its root half where its own
+  user may not open the folder
 - `src/main/public/remote_disks.js` is the Disks tab, which wraps the component and says why
-  there is no list for a machine not seen yet or an agent older than it
+  there is no list for a machine not seen yet or an agent older than it; its `files_at` is
+  `/remotes/<name>/files?path=<path>`
 
 ## Tests
 
-    node --test modules/disks/tests/*.test.js tests/agent_disks.test.js
+    node --test modules/disks/tests/*.test.js tests/agent_disk*.test.js

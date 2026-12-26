@@ -543,8 +543,8 @@ uses, and a click on one opens the folders inside it. It is `du -x` run over the
 alone, when asked: a minute on a big disk. That one walk reads every folder, and the machine keeps
 what it found in each for an hour after it was last asked for: a folder opened then, or while
 the walk goes on once it has been through it, opens at once, a folder under 16 MiB in a moment
-(it is counted again, which takes no longer). The count says when it was made, and **Count
-again** walks the disk anew. Where the same disk is mounted again inside the
+(it is counted again, which takes no longer). The count says when it was made, and **Refresh**
+walks the disk anew. Where the same disk is mounted again inside the
 folder on its own (a btrfs subvolume such as `/home`, which `du -x` stops at), that part is
 counted too and added where it sits. While it runs, the folders already counted show at
 once and can be opened, with a clock, a bar of what has been found so far, and the folders still
@@ -558,6 +558,12 @@ named by program: every program as root, only the agent's user's own without. **
 counted** is the rest, and says only what is known of it: the folders that could not be read,
 and on btrfs that subvolumes mounted nowhere (snapshots) are not gone into. Above the tree, for
 `/`, what docker and the system journal say they keep.
+
+What fills a disk is often one file, so the biggest files of a folder stand in the tree by name,
+among its folders, the smaller ones as one row. A click on a file opens it in **Files**, ticked in
+its folder, to be looked at, moved or deleted; the mark at the end of a folder's row opens the
+folder there. Back comes to the tree as it was left, and what was deleted meanwhile is said to
+be gone since the count.
 
 **Packages** is every package dpkg has installed there, read the same way: its version, its
 size, whether it was installed by hand or came along as another package's need, and — from

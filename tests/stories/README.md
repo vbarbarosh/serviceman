@@ -42,6 +42,10 @@ of its own, and a change to how serviceman works is weighed against them.
   `data/` of its own: the blog stops, everything but `data/` is replaced, her posts stay as they
   were, and `docker compose up -d` runs there again →
   `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.md`, `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.test.js`
+- Ida's VPS is nearly full: **What takes the space** names the file that fills it, a log among the
+  folders, a click opens Files on it, and once she deleted it the tree says so, and Refresh has
+  the room back →
+  `nearly_full_disk_names_the_file_that_fills_it_and_leads_to_it.md`, `nearly_full_disk_names_the_file_that_fills_it_and_leads_to_it.test.js`
 - Ivy adds Grafana from New service as a Docker image on her VPS: Create writes it as a folder
   there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
   visit runs `docker compose up -d` in it →

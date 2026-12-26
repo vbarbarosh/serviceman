@@ -316,7 +316,8 @@ const file_manager = {
     // title      the name of the place, for the question before a delete
     // user       who the files are written as, for the hint on a drop
     // home_title what the home button says it goes to
-    // start      the folder opened first; the disk's starting folder when none
+    // start      the folder opened first, or a file to show in its folder; the disk's starting
+    //            folder when none. Another one named later is gone to.
     // transfers  where the host's copies between disks are; none, and no file is copied away
     // disk       this disk's name among them
     // targets    the other disks a file may be copied to: [{value, label}]
@@ -327,7 +328,8 @@ const file_manager = {
     components: {'copy-progress': copy_progress, 'data-table': data_table},
     props: ['base', 'theme', 'offline', 'open_base', 'title', 'user', 'home_title', 'start', 'transfers', 'disk', 'targets', 'acts'],
     // path       the folder now shown, each time another one is, for the host to keep: in the
-    //            address, say, where a reload finds it and gives it back as `start`
+    //            address, say, where a reload finds it and gives it back as `start`. With true
+    //            when it is where `start` led, and no step of its own.
     // act        one of `acts` clicked, {act, path, name, size, mtime_ms}: the file's
     emits: ['path', 'act'],
     data: function () {
@@ -343,12 +345,16 @@ const file_manager = {
             // The question the editor bar is asking: close, leave, reload or conflict
             edit_ask: '',
             // Where a leave was going, for when the question is answered
-            leave_to: '',
+            leave_to: [],
             language: 'text',
             wrap: false,
             edit_note: '',
             edit_bad: false,
             path: null,
+            // The place being looked for (open_nearest), null when none is; and how many were so
+            // far: what is read for one before the last is nobody's
+            named: null,
+            place: 0,
             typed: '',
             items: [],
             now: Date.now(),
@@ -891,6 +897,13 @@ const file_manager = {
         },
     },
     watch: {
+        // Another place named from outside, by a link while this list was kept aside or by the
+        // browser's Back. What the list opens itself comes back here too, and is open already.
+        start: function (start) {
+            if (start && (start !== this.path)) {
+                this.go(start, true);
+            }
+        },
         // A folder that failed while the machine was away is read again once it is back
         offline: function (value) {
             if ((value === false) && this.bad && (this.open_file === null)) {
@@ -951,6 +964,7 @@ const file_manager = {
             if (this.busy) {
                 return;
             }
+            const place = this.place;
             const before = this.path;
             this.busy = true;
             this.report('reading…', false);
@@ -958,6 +972,9 @@ const file_manager = {
             try {
                 const answer = await fetch(`${this.base}?path=${encodeURIComponent(where)}`, {cache: 'no-store'});
                 const outcome = await answer.json();
+                if (place !== this.place) {
+                    return;
+                }
                 if (answer.ok === false) {
                     this.report(outcome.error, true);
                     return;
@@ -965,7 +982,7 @@ const file_manager = {
                 this.path = outcome.path;
                 this.typed = outcome.path;
                 this.items = outcome.items;
-                this.$emit('path', outcome.path);
+                this.$emit('path', outcome.path, (this.named === (this.start || '')));
                 this.crumbs_end();
                 this.now = Date.now();
                 this.chosen = {};
@@ -977,27 +994,62 @@ const file_manager = {
                 }
             }
             catch {
-                this.report('the answer never came back', true);
+                if (place === this.place) {
+                    this.report('the answer never came back', true);
+                }
             }
             finally {
-                this.busy = false;
+                if (place === this.place) {
+                    this.busy = false;
+                }
             }
         },
-        // The folder asked for first, or the nearest one on its way there that is: a link may
-        // name a folder deleted since, and a page that only says so has nowhere to go
+        // A place looked for, by an address, a link or a path typed. A file is there to be found:
+        // its folder opens with the file ticked. A folder deleted since, or not this user's to open,
+        // opens the nearest one on its way, for a page that only says so has nowhere to go; the
+        // list of that one tells the two apart. It goes over a read under way: the browser's Back
+        // may be pressed twice in a row.
         open_nearest: async function (where) {
-            await this.open(where);
+            const place = ++this.place;
             let at = where;
-            while ((this.path === null) && (at.lastIndexOf('/') > 0)) {
-                at = at.slice(0, at.lastIndexOf('/'));
+            this.named = where;
+            this.busy = false;
+            await this.open(at);
+            while (this.bad && (place === this.place) && at.includes('/') && (at !== '/')) {
+                at = at.slice(0, at.lastIndexOf('/')) || '/';
                 await this.open(at);
             }
-            if ((this.path === null) && at.startsWith('/') && (at !== '/')) {
-                at = '/';
-                await this.open(at);
+            if (place !== this.place) {
+                return;
             }
-            if ((at !== where) && (this.path !== null)) {
+            this.named = null;
+            if (this.bad || (at === where)) {
+                return;
+            }
+            const above = (at === '/') ? '/' : `${at}/`;
+            const name = where.slice(above.length).split('/')[0];
+            const item = this.items.find(v => v.name === name);
+            if ((item !== undefined) && (item.kind === 'file') && (where === `${above}${name}`)) {
+                await this.file_show(name);
+            }
+            else if ((item !== undefined) && (item.kind === 'dir')) {
+                this.act_report(`${above}${name} may not be opened${this.user ? ` as ${this.user}` : ''}: the folder it is in is shown`, true);
+            }
+            else {
                 this.act_report(`${where} is not there: the nearest folder on its way is shown`, true);
+            }
+        },
+        // One file of the folder open, ticked and in view, whatever the list was narrowed to
+        file_show: async function (name) {
+            if (this.items_shown.some(v => v.name === name) === false) {
+                this.filter = '';
+                this.show_dot_files = this.show_dot_files || name.startsWith('.');
+            }
+            this.chosen = {[name]: true};
+            await this.$nextTick();
+            const row = this.$el.querySelector('tbody tr.chosen');
+            if (row !== null) {
+                row.scrollIntoView({block: 'center'});
             }
         },
         // One quiet read for all that lands within a second
@@ -1049,14 +1101,19 @@ const file_manager = {
         top_show: function () {
             top_in_view(this.$el);
         },
-        // Every walk to another folder comes here: an open file with changes asks first
-        go: function (where) {
+        // Every walk to another folder comes here: an open file with changes asks first. One that
+        // is only named, no row or crumb of this list, may be a file, or be there no more.
+        go: function (where, named) {
             if ((this.open_file !== null) && this.dirty) {
-                this.leave_to = where;
+                this.leave_to = [where, named];
                 this.edit_ask = 'leave';
                 return;
             }
             this.file_forget();
+            if (named === true) {
+                this.open_nearest(where);
+                return;
+            }
             this.open(where);
         },
         refresh: function () {
@@ -1177,7 +1234,7 @@ const file_manager = {
                 return;
             }
             if (asked === 'leave') {
-                this.go(this.leave_to);
+                this.go(...this.leave_to);
                 return;
             }
             this.file_open(this.open_file);
@@ -1379,7 +1436,7 @@ const file_manager = {
         },
         typed_open: function () {
             this.editing = false;
-            this.go(this.typed);
+            this.go(this.typed, true);
         },
         // Only files from outside light the file manager up, and only with a folder shown; a drag
         // of text or a link is not a copy, and an open file takes no drop

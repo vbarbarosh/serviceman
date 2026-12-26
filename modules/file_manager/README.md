@@ -459,17 +459,19 @@ The page half: the host serves `ui/` and maps it, with Vue and a CodeMirror bund
 | `title` | the name of the place, in the question before a delete |
 | `user` | who the files are written as, in the hint on a drop |
 | `home_title` | what the home button says it goes to |
-| `start` | the folder opened first; the disk's starting folder when none |
+| `start` | the folder shown, or a file, shown ticked in its folder; the disk's starting folder when none. Another one given later is gone to |
 | `transfers` | where the host's copies between disks are; without it there is no Copy to… |
 | `disk` | this disk's name among them |
 | `targets` | the disks a file may be copied to, its own first: `[{value, label}]`; Copy to… opens on the first each time |
 | `acts` | what the host does with a file of a kind, beside Download (below); none by default |
 
-It emits `path`, the folder it shows, each time it shows another one: the host keeps it where a
-reload finds it and gives it back as `start`. serviceman keeps it in the address,
-`/remotes/<name>/files?path=<folder>`, so a reload, Back and a link sent to somebody come back
-to it. A `start` that is not there any more opens the nearest folder on its way that is, and
-says so.
+It emits `path`, the folder it shows, each time it shows another one, and whether `start` led
+there: the host keeps it where a reload finds it and gives it back as `start`. serviceman keeps it
+in the address, `/remotes/<name>/files?path=<folder>`, so a reload, Back and a link sent to
+somebody come back to it; the folder an address led to takes that address's place in the
+history, a file's or none, where any other folder is a step of its own. A `start` that is not
+there any more opens the nearest folder on its way that is, and says so, and so does one the
+disk's user may not open.
 
 ### A host's own acts on a file
 

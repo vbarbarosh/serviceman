@@ -1137,11 +1137,12 @@ const remote_files = {
     <p class="muted">The agent on this machine is from before the file manager, so its folders cannot be read yet.</p>
     <p class="muted">It updates itself within a minute or two of being connected; its Configure tab says when it refuses, and why.</p>
 </article>
-<file-manager v-else id="detail" class="list" :base="base" :theme="theme" :offline="offline" :open_base="open_base" :title="(view.title || view.name)" :user="agent_user" home_title="The home folder of the agent's user" :start="start" transfers="/api/v1/transfers" :disk="view.name" :targets="targets" :acts="acts" @path="$emit('path', $event)" @act="act_take"/>
+<file-manager v-else id="detail" class="list" :base="base" :theme="theme" :offline="offline" :open_base="open_base" :title="(view.title || view.name)" :user="agent_user" home_title="The home folder of the agent's user" :start="start" transfers="/api/v1/transfers" :disk="view.name" :targets="targets" :acts="acts" @path="(path, is_start) => $emit('path', path, is_start)" @act="act_take"/>
 `,
     components: {'file-manager': file_manager},
-    // start: the folder to open first, from the address; path: each folder opened after;
-    // browse: a SQLite file's Browse clicked, {remote, path}
+    // start: the folder to open, or a file to show in its folder, from the address; path: each
+    // folder opened after, and whether it is where start led; browse: a SQLite file's Browse
+    // clicked, {remote, path}
     props: ['view', 'remotes', 'control', 'theme', 'start'],
     emits: ['browse', 'path'],
     computed: {
@@ -1506,9 +1507,9 @@ const remote_page = {
     <remote-logline v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" @logline="$emit('logline')"/>
     <remote-docker v-else-if="(tab_now === 'docker')" :key="('docker-' + view.name)" :view="view" :theme="theme"/>
     <remote-firewall v-else-if="(tab_now === 'firewall')" :key="('firewall-' + view.name)" :view="view"/>
-    <remote-files v-else-if="(tab_now === 'files')" :key="('files-' + view.name)" :view="view" :remotes="remotes" :control="control" :theme="theme" :start="files_path" @path="$emit('files_path', $event)" @browse="$emit('browse', $event)"/>
+    <remote-files v-else-if="(tab_now === 'files')" :key="('files-' + view.name)" :view="view" :remotes="remotes" :control="control" :theme="theme" :start="files_path" @path="(path, is_start) => $emit('files_path', path, is_start)" @browse="$emit('browse', $event)"/>
     <remote-processes v-else-if="(tab_now === 'processes')" :key="('processes-' + view.name)" :view="view"/>
-    <remote-disks v-else-if="(tab_now === 'disks')" :key="('disks-' + view.name)" :view="view"/>
+    <remote-disks v-else-if="(tab_now === 'disks')" :key="('disks-' + view.name)" :view="view" @folder="files_open"/>
     <remote-packages v-else-if="(tab_now === 'packages')" :key="('packages-' + view.name)" :view="view"/>
     <remote-vulnerabilities v-else-if="(tab_now === 'vulnerabilities')" :key="('vulnerabilities-' + view.name)" :view="view"/>
     <remote-shell v-else-if="(tab_now === 'shell' && shell_able)" :key="('shell-' + view.name)" :view="view" :theme="theme" :terminal="terminal" :prefer="prefer" @terminal="$emit('terminal', $event)"/>
@@ -1807,6 +1808,11 @@ const remote_page = {
         charts_range_pick: function (range) {
             this.charts_range = range;
             storage_set('serviceman.charts_range', range);
+        },
+        // A folder, or a file, of another tab seen in Files
+        files_open: function (path) {
+            this.$emit('files_path', path, false);
+            this.$emit('tab', 'files');
         },
         charts_rate_pick: function (rate) {
             this.charts_rate = rate;
@@ -2531,7 +2537,7 @@ const app = {
         <remote-form v-else-if="remote_form_open" :key="remote_form_key" :original="null" :control="state.control" :tailnet="tailnet_name" @close="remote_form_close" @saved="remote_saved" @service_here="remote_service_here"/>
         <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :original="null" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
         <sqlite-browse v-else-if="((selected_remote !== null) && (sqlite_place !== null) && (sqlite_place.remote === selected_remote.name))" :key="sqlite_place.path" :place="sqlite_place" :view="selected_remote" @place="sqlite_place = $event" @remote="remote_select_named" @folder="sqlite_folder_open"/>
-        <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :logline="(state.logline === undefined ? null : state.logline)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="remote_files_paths[selected_remote.name] = $event" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
+        <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :logline="(state.logline === undefined ? null : state.logline)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="files_path_take" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
         <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @clone="clone" @door="networking_show" @forwards="forwards_show" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
         <services-pane v-else :state="state" :remote="list_remote" @create="create" @only="list_remote = $event" @select="select_named"/>
     </section>
@@ -3671,6 +3677,14 @@ const app = {
         remote_tab_pick: function (tab) {
             page_under.back_to([]);
             this.remote_tab = tab;
+        },
+        // The folder a machine's Files is in now. The one its address led to takes the address's
+        // place, a file's or none: Back would come to it only to be sent on again.
+        files_path_take: function (path, is_start) {
+            if (this.remote_files_paths[this.remote_name] !== path) {
+                this.route_replace = is_start;
+                this.remote_files_paths[this.remote_name] = path;
+            }
         },
         // `replace` is a terminal the Shell tab opened by itself, which is no step to go back to
         remote_terminal_pick: function (event) {

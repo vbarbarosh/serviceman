@@ -13,7 +13,21 @@ import format_bytes from '../../format_bytes.js';
 // in no folder. The space has to add up to what the disk uses, or the tree does not say where
 // it went; and what the tree says of a row is what was counted or said, never a guess.
 //
-//     disk  {mounts, used, total}, the row of the disk list
+// What fills a disk is often one file, so the biggest files of a folder are rows among its
+// folders, by name, read as the folder is opened: one deleted since the count is said to be gone.
+// A row leads to where it is in Files, a file to its folder with the file ticked.
+//
+//     disk      {mounts, used, total}, the row of the disk list
+//     files_at  (path) => the address of a folder or a file in the host's Files; none where the
+//               host has no Files, and no row leads anywhere
+//     opened    the folders open in the tree at first, by path
+//
+// Emits
+//     folder    a row was clicked to be seen in Files: its path
+//     opened    the folders open now, for the host to keep: the tree is made anew after a way
+//               to Files and Back
+//     again     the disk was counted again, and what it uses is to be read again with it
+//     close
 const PROGRESS_EVERY_MS = 1000;
 // What is in no folder is worth a row of its own above this much of the disk
 const UNSEEN_SHARE = 0.01;
@@ -45,25 +59,32 @@ const disk_usage = {
     <ul v-if="(top !== undefined && top.state === 'done')" class="du-notes">
         <li v-for="line of notes" :key="line.text" :class="line.tone">{{ line.text }}</li>
     </ul>
-    <div v-if="(top !== undefined && top.state !== 'failed')" class="du-tree" role="tree">
-        <button v-for="row of rows" :key="row.key" type="button" class="du-row" :class="{dim: ((row.folder === false) && (row.said === false)), unseen: row.unseen, waiting: row.waiting}" :style="{'--depth': row.depth}" :disabled="(row.folder === false)" role="treeitem" :aria-expanded="(row.folder ? row.open : undefined)" :title="row.tip" @click="toggle(row)">
-            <span class="du-name">
-                <span class="du-fold" :class="{open: row.open}" aria-hidden="true"><svg v-if="row.folder" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></span>
-                <code v-if="row.code">{{ row.name }}</code>
-                <span v-else><span v-if="row.busy" class="spin"/>{{ row.name }}</span>
-                <span v-if="(row.note !== '')" class="muted">{{ row.note }}</span>
-            </span>
-            <span class="du-bar meter" :class="{filling: row.waiting}"><i :style="{width: (row.share*100).toFixed(1) + '%'}"></i></span>
-            <span class="du-size">{{ (row.size === null) ? '' : format_bytes(row.size) }}</span>
-        </button>
+    <div v-if="(top !== undefined && top.state !== 'failed')" class="du-tree" :class="{led: (files_at !== null)}" role="tree">
+        <div v-for="row of rows" :key="row.key" class="du-line" role="none">
+            <button type="button" class="du-row" :class="{dim: ((row.folder === false) && (row.said === false) && (row.file === false)), unseen: row.unseen, waiting: row.waiting}" :style="{'--depth': row.depth}" :disabled="((row.folder === false) && (row.at === ''))" role="treeitem" :aria-expanded="(row.folder ? row.open : undefined)" :title="row.tip" @click="row_click(row)">
+                <span class="du-name">
+                    <span class="du-fold" :class="{open: row.open}" aria-hidden="true"><svg v-if="row.folder" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></span>
+                    <span class="du-words">
+                        <code v-if="row.code">{{ row.name }}</code>
+                        <span v-else><span v-if="row.busy" class="spin"/>{{ row.name }}</span>
+                        <span v-if="(row.note !== '')" class="muted">{{ row.note }}</span>
+                    </span>
+                </span>
+                <span class="du-bar meter" :class="{filling: row.waiting, none: ((row.size === null) && (row.waiting === false))}"><i :style="{width: (row.share*100).toFixed(1) + '%'}"></i></span>
+                <span class="du-size">{{ (row.size === null) ? '' : format_bytes(row.size) }}</span>
+            </button>
+            <a v-if="(row.at !== '')" class="du-to" :href="row.at" :title="(row.file ? 'Show it in Files' : 'Open it in Files')" :aria-label="(row.file ? ('Show ' + row.name + ' in Files') : ('Open ' + row.name + ' in Files'))" @click.exact.prevent="$emit('folder', row.path)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></a>
+        </div>
     </div>
 </section>
 `,
     props: {
         base: {type: String, required: true},
         disk: {type: Object, required: true},
+        files_at: {type: Function, default: null},
+        opened: {type: Array, default: () => []},
     },
-    emits: ['close'],
+    emits: ['again', 'close', 'folder', 'opened'],
     data: function () {
         // counted: by folder, {state: counting | done | failed, started, at, answer, error},
         // at when the machine counted it, which a count it kept makes earlier than the answer
@@ -96,6 +117,17 @@ const disk_usage = {
                 }
             }
             return out;
+        },
+        // Every folder found so far that the agent's own user may not open, and so Files, which
+        // works as that user, may not either; an agent from before says those du could not read
+        locked: function () {
+            const found = new Set();
+            for (const here of Object.values(this.counted).filter(v => (v.state === 'done'))) {
+                for (const path of (here.answer.locked || here.answer.unread)) {
+                    found.add(path);
+                }
+            }
+            return Array.from(found);
         },
         // The folders whose size the count could not see but somebody else can say: docker's,
         // as docker counts it, and the journal's, as journald does, where the agent's user could
@@ -176,9 +208,9 @@ const disk_usage = {
             out.push({tone: 'muted', text: `Counted ${(answer.rooted === true) ? 'as root' : 'as the agent\'s user'} in ${(answer.took_ms/1000).toFixed(1)}s ${this.at_text(this.top.at)}, this disk alone.`});
             return out;
         },
-        // The tree as rows: a folder's own folders under it while it is open, biggest first,
-        // the files lying in it as one row of their own; a folder being counted shows the
-        // folders done so far and one row for the rest, with its clock
+        // The tree as rows: a folder's own folders under it while it is open, biggest first, the
+        // files lying in it among them (rows_of_files); a folder being counted shows the folders
+        // done so far and one row for the rest, with its clock
         rows: function () {
             const out = [];
             const self = this;
@@ -188,10 +220,14 @@ const disk_usage = {
                     out.push(Object.assign(row_said(path, depth, (here === undefined) ? 'counting…' : here.error), {busy: (here === undefined)}));
                     return;
                 }
+                if ((here.state === 'done') && (here.answer.gone === true)) {
+                    out.push(Object.assign(row_said(path, depth, 'gone since the count'), {key: `${path}#gone`}));
+                    return;
+                }
                 const folders = (here.state === 'done') ? here.answer.folders : (self.progress[path] || {folders: []}).folders;
                 const list = folders.map(v => self.row_of(v, depth));
-                if ((here.state === 'done') && (here.answer.files > 0)) {
-                    list.push(Object.assign(row_said(path, depth, 'files here'), {key: `${path}#files`, size: here.answer.files, share: here.answer.files/self.scale}));
+                if (here.state === 'done') {
+                    list.push(...self.rows_of_files(path, depth, here.answer));
                 }
                 if ((path === self.root) && (self.deleted !== null)) {
                     list.push(Object.assign(row_said(path, depth, 'Deleted files, still open'), {key: `${path}#deleted`, code: false, unseen: true, said: true, note: self.deleted_note(here.answer), size: self.deleted.size, share: self.deleted.size/self.scale}));
@@ -218,10 +254,8 @@ const disk_usage = {
         root: {
             immediate: true,
             handler: function () {
-                this.counted = {};
-                this.open = {};
-                this.progress = {};
-                this.count(this.root, (this.root === '/'), false);
+                this.open = Object.fromEntries(this.opened.map(v => [v, true]));
+                this.count_all(false);
             },
         },
     },
@@ -271,7 +305,46 @@ const disk_usage = {
             }
             const size = folder.size + extra;
             const open = (this.open[folder.path] === true);
-            return {key: folder.path, path: folder.path, tip: folder.path, name: folder.path.split('/').pop(), code: true, note, depth, size, share: size/this.scale, folder: (unread === false), open, unseen: false, waiting: false, said: (extra > 0)};
+            return {key: folder.path, path: folder.path, tip: this.tip_of(folder.path), name: folder.path.split('/').pop(), code: true, note, depth, size, share: size/this.scale, folder: (unread === false), file: false, at: this.at_of(folder.path), open, unseen: false, waiting: false, said: (extra > 0)};
+        },
+        // The files lying in a folder, as rows: the biggest by name, the smaller ones as one, and
+        // the room of those that are there no more. One row for them all where nobody can name
+        // them: an agent from before, or a folder only root may open on a machine with no root half.
+        rows_of_files: function (path, depth, answer) {
+            if (Array.isArray(answer.files_named) === false) {
+                return (answer.files > 0) ? [this.row_of_words(path, depth, 'files', 'files here', answer.files)] : [];
+            }
+            const out = answer.files_named.map(v => this.row_of_file(path, depth, v));
+            const rest = answer.files_rest;
+            if (rest.count > 0) {
+                const what = plural(rest.count, 'file', 'files');
+                out.push(this.row_of_words(path, depth, 'files', `${rest.count.toLocaleString('en-US')} ${(out.length > 0) ? `smaller ${what}` : `${what} here`}`, rest.size));
+            }
+            if (answer.files_gone > 0) {
+                out.push(Object.assign(this.row_of_words(path, depth, 'gone', 'gone since the count', answer.files_gone), {share: 0}));
+            }
+            if ((out.length === 0) && (answer.folders.length === 0)) {
+                out.push(Object.assign(row_said(path, depth, 'nothing in it'), {key: `${path}#files`}));
+            }
+            return out;
+        },
+        row_of_words: function (path, depth, key, words, size) {
+            return Object.assign(row_said(path, depth, words), {key: `${path}#${key}`, size, share: size/this.scale});
+        },
+        row_of_file: function (folder, depth, file) {
+            const path = (folder === '/') ? `/${file.name}` : `${folder}/${file.name}`;
+            const note = (file.links > 1) ? `one of ${file.links} names of the same file` : '';
+            return Object.assign(row_said(path, depth, file.name), {key: path, tip: this.tip_of(path), code: true, note, size: file.size, share: file.size/this.scale, file: true, at: this.at_of(path)});
+        },
+        // Where Files shows a folder or a file; '' where it cannot
+        at_of: function (path) {
+            return ((this.files_at === null) || this.is_locked(path)) ? '' : this.files_at(path);
+        },
+        is_locked: function (path) {
+            return this.locked.some(v => this.inside(path, v));
+        },
+        tip_of: function (path) {
+            return ((this.files_at !== null) && this.is_locked(path)) ? `${path}, which only root may open: Files cannot` : path;
         },
         // "held by java (pid 812), nginx (pid 90)"; as a user, only the user's own programs show
         deleted_note: function (answer) {
@@ -303,26 +376,40 @@ const disk_usage = {
             }
             return Object.assign(row_said(path, depth, 'counting…'), {key: `${path}#counting`, code: false, note, tip, waiting: true, busy: true});
         },
-        toggle: function (row) {
+        // A folder opens and closes; a file is shown in Files
+        row_click: function (row) {
             if (row.folder === false) {
+                if (row.at !== '') {
+                    this.$emit('folder', row.path);
+                }
                 return;
             }
             this.open[row.path] = (row.open === false);
+            this.$emit('opened', this.open_now());
             if ((row.open === false) && (this.counted[row.path] === undefined)) {
                 this.count(row.path, false, false);
             }
         },
-        // A new count of the disk. The open folders show what it counts in them as it goes, and
-        // are asked once it is done: asked before, they would be answered from the count it
-        // replaces.
+        open_now: function () {
+            return Object.keys(this.open).filter(v => this.open[v]);
+        },
+        // A new count of the disk. What the disk uses is read again with it, or the room of a
+        // file deleted since would be said to be in no folder.
         count_again: async function () {
-            const open = Object.keys(this.open).filter(v => this.open[v]);
+            await this.count_all(true);
+            this.$emit('again');
+        },
+        // The disk counted, and the folders open in the tree. They show what is counted in them
+        // as it goes, and are asked once it is done: asked before, they would be answered from the
+        // count it replaces, or each counted on its own.
+        count_all: async function (again) {
+            const open = this.open_now();
             this.counted = {};
             this.progress = {};
             for (const path of open) {
                 this.counted[path] = {state: 'counting', started: Date.now(), at: null, answer: null, error: null};
             }
-            await this.count(this.root, (this.root === '/'), true);
+            await this.count(this.root, (this.root === '/'), again);
             for (const path of open) {
                 this.count(path, false, false);
             }
@@ -403,7 +490,12 @@ const disk_usage = {
 // busy where the word is work going on (counting…), which turns a ring in front of it
 function row_said(path, depth, name)
 {
-    return {key: `${path}#said`, path, tip: path, name, code: false, note: '', depth, size: null, share: 0, folder: false, open: false, unseen: false, waiting: false, said: false, busy: false};
+    return {key: `${path}#said`, path, tip: path, name, code: false, note: '', depth, size: null, share: 0, folder: false, file: false, at: '', open: false, unseen: false, waiting: false, said: false, busy: false};
+}
+
+function plural(count, one, many)
+{
+    return (count === 1) ? one : many;
 }
 
 // Many unreadable folders side by side say little one by one: "58 in /tmp" says it whole

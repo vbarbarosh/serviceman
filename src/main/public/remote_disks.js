@@ -12,10 +12,12 @@ const remote_disks = {
     <p class="muted">The agent on this machine is from before the disk list, so its disks cannot be read yet.</p>
     <p class="muted">It updates itself within a minute or two of being connected; its Configure tab says when it refuses, and why.</p>
 </article>
-<disks v-else id="detail" class="list" :base="base" :offline="(view.phase !== 'online')" :connected_at="view.connected_at"/>
+<disks v-else id="detail" class="list" :base="base" :offline="(view.phase !== 'online')" :connected_at="view.connected_at" :files_at="files_at" @folder="$emit('folder', $event)"/>
 `,
     components: {disks},
     props: ['view'],
+    // folder: a folder or a file of the machine, to be seen in its Files
+    emits: ['folder'],
     computed: {
         base: function () {
             return `/api/v1/remotes/${encodeURIComponent(this.view.name)}/disks`;
@@ -24,6 +26,11 @@ const remote_disks = {
         able: function () {
             const machine = this.view.machine;
             return (machine !== null) && (machine.can !== null) && machine.can.includes('disk_list');
+        },
+    },
+    methods: {
+        files_at: function (path) {
+            return `/remotes/${encodeURIComponent(this.view.name)}/files?path=${encodeURIComponent(path)}`;
         },
     },
 };

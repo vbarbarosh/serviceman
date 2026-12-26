@@ -1,4 +1,5 @@
 const agent_deleted_open = require('./agent_deleted_open');
+const agent_disk_files = require('./agent_disk_files');
 const agent_du = require('./agent_du');
 const agent_root_or = require('./agent_root_or');
 const agent_shell = require('./agent_shell');
@@ -41,9 +42,16 @@ const counts = new Map();
 // (parts). A folder a disk is mounted at also says what files deleted but still open hold on
 // that disk (deleted, null when not looked at): no folder shows them.
 //
+// The files lying in the folder are read as it is answered, the biggest of them named, and a
+// folder that is there no more since it was counted is said to be gone (agent_disk_files).
+// locked are its folders the agent's own user may not open though root has counted them, the
+// folder itself alone where it is one: Files, which works as that user, cannot open them either.
+//
 //     params = {path, extras, kept}
-//     {path, total, files, folders: [{path, size}], unread: [path], rooted, took_ms, age_ms,
-//      type, parts: [{path, size}], deleted: {size, programs: [{pid, name, size}]}, extras}
+//     {path, total, files, folders: [{path, size}], unread: [path], locked: [path], rooted,
+//      took_ms, age_ms, type, parts: [{path, size}], deleted: {size, programs: [{pid, name,
+//      size}]}, files_named: [{name, size, links}], files_rest: {count, size}, files_gone, gone,
+//      extras}
 async function agent_disk_usage(params, options)
 {
     const folder = folder_asked(params);
@@ -53,6 +61,8 @@ async function agent_disk_usage(params, options)
         const running = counts.get(folder);
         out = await answer_from(((running !== undefined) && (running.ended === null)) ? running : count_start(folder, options), folder);
     }
+    out.locked = await locked_of(folder, out.folders);
+    Object.assign(out, await agent_disk_files({path: folder, total: out.total, files: out.files}, options));
     if (params.extras === true) {
         const docker = await docker_info(options);
         out.extras = {docker: await docker_sizes(options), docker_root: docker.root, docker_driver: docker.driver, journal: await journal_size()};
@@ -361,6 +371,28 @@ function answer_of(count, folder, node)
         deleted: (folder === count.folder) ? count.deleted : null,
         extras: null,
     };
+}
+
+// The folders of an answer that are there, but not for the agent's own user to list and open
+// what is in them; the folder itself alone where it is one
+async function locked_of(folder, folders)
+{
+    if (await is_locked(folder)) {
+        return [folder];
+    }
+    const locked = await Promise.all(folders.map(v => is_locked(v.path)));
+    return folders.map(v => v.path).filter((v, i) => locked[i]);
+}
+
+async function is_locked(folder)
+{
+    try {
+        await fs.promises.access(folder, fs.constants.R_OK | fs.constants.X_OK);
+        return false;
+    }
+    catch (error) {
+        return (error.code === 'EACCES');
+    }
 }
 
 // A folder in a count: said once du has said it or a folder above it, its node undefined

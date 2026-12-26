@@ -1267,7 +1267,7 @@ import file_manager from &#39;file_manager/file_manager.js&#39;;
 </tr>
 <tr>
 <td><code>start</code></td>
-<td>the folder opened first; the disk&#39;s starting folder when none</td>
+<td>the folder shown, or a file, shown ticked in its folder; the disk&#39;s starting folder when none. Another one given later is gone to</td>
 </tr>
 <tr>
 <td><code>transfers</code></td>
@@ -1287,11 +1287,13 @@ import file_manager from &#39;file_manager/file_manager.js&#39;;
 </tr>
 </tbody></table>
 </div>
-<p>It emits <code>path</code>, the folder it shows, each time it shows another one: the host keeps it where a
-reload finds it and gives it back as <code>start</code>. serviceman keeps it in the address,
-<code>/remotes/&lt;name&gt;/files?path=&lt;folder&gt;</code>, so a reload, Back and a link sent to somebody come back
-to it. A <code>start</code> that is not there any more opens the nearest folder on its way that is, and
-says so.</p>
+<p>It emits <code>path</code>, the folder it shows, each time it shows another one, and whether <code>start</code> led
+there: the host keeps it where a reload finds it and gives it back as <code>start</code>. serviceman keeps it
+in the address, <code>/remotes/&lt;name&gt;/files?path=&lt;folder&gt;</code>, so a reload, Back and a link sent to
+somebody come back to it; the folder an address led to takes that address&#39;s place in the
+history, a file&#39;s or none, where any other folder is a step of its own. A <code>start</code> that is not
+there any more opens the nearest folder on its way that is, and says so, and so does one the
+disk&#39;s user may not open.</p>
 <h3 id="a-hosts-own-acts-on-a-file"><a class="anchor" href="#a-hosts-own-acts-on-a-file" aria-hidden="true" tabindex="-1">#</a>A host&#39;s own acts on a file</h3>
 <p>The module knows nothing of what a file is to its host. <code>acts</code> names what the host does with a
 file of a kind, each <code>{act, label, title, names, head, refusal}</code>: a file whose name <code>names</code>

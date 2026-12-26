@@ -28,7 +28,7 @@ const disks = {
         <template #actions="{item}">
             <button v-if="item.disk" type="button" title="Count what its folders hold, biggest first" @click="usage_open(item)">What takes it</button>
         </template>
-        <template #page="{item}"><disk-usage v-if="(usage_device === item.device)" :key="item.device" :base="base" :disk="item" @close="usage_device = null"/></template>
+        <template #page="{item}"><disk-usage v-if="(usage_device === item.device)" :key="item.device" :base="base" :disk="item" :files_at="files_at" :opened="usage_opened" @again="$refs.list.read()" @close="usage_close" @folder="$emit('folder', $event)" @opened="usage_opened = $event"/></template>
     </items-view>
 </article>
 `,
@@ -39,10 +39,13 @@ const disks = {
         // Changes each time the machine dials back in, so a read that failed while it was
         // away is read again
         connected_at: {type: Number, default: null},
+        // (path) => the address of a folder or a file in the host's Files, where it has one
+        files_at: {type: Function, default: null},
     },
     data: function () {
-        // usage_device: the disk whose folders are counted, on its page; null for none
-        return {show_all: false, usage_device: null};
+        // usage_device: the disk whose folders are counted, on its page; null for none.
+        // usage_opened: the folders open in that tree, which a way to Files and Back finds open
+        return {show_all: false, usage_device: null, usage_opened: []};
     },
     methods: {
         // The disks together, as the card on the Remotes page counts them
@@ -66,8 +69,15 @@ const disks = {
         },
         // Its page, with the count of its folders in it
         usage_open: function (item) {
+            if (this.usage_device !== item.device) {
+                this.usage_close();
+            }
             this.usage_device = item.device;
             this.$refs.list.item_open(item);
+        },
+        usage_close: function () {
+            this.usage_device = null;
+            this.usage_opened = [];
         },
         // Every tmpfs is called tmpfs: where it is mounted says which
         name_said: function (item) {

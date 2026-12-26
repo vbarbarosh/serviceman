@@ -1261,8 +1261,8 @@ uses, and a click on one opens the folders inside it. It is <code>du -x</code> r
 alone, when asked: a minute on a big disk. That one walk reads every folder, and the machine keeps
 what it found in each for an hour after it was last asked for: a folder opened then, or while
 the walk goes on once it has been through it, opens at once, a folder under 16 MiB in a moment
-(it is counted again, which takes no longer). The count says when it was made, and <strong>Count
-again</strong> walks the disk anew. Where the same disk is mounted again inside the
+(it is counted again, which takes no longer). The count says when it was made, and <strong>Refresh</strong>
+walks the disk anew. Where the same disk is mounted again inside the
 folder on its own (a btrfs subvolume such as <code>/home</code>, which <code>du -x</code> stops at), that part is
 counted too and added where it sits. While it runs, the folders already counted show at
 once and can be opened, with a clock, a bar of what has been found so far, and the folders still
@@ -1276,6 +1276,11 @@ named by program: every program as root, only the agent&#39;s user&#39;s own wit
 counted</strong> is the rest, and says only what is known of it: the folders that could not be read,
 and on btrfs that subvolumes mounted nowhere (snapshots) are not gone into. Above the tree, for
 <code>/</code>, what docker and the system journal say they keep.</p>
+<p>What fills a disk is often one file, so the biggest files of a folder stand in the tree by name,
+among its folders, the smaller ones as one row. A click on a file opens it in <strong>Files</strong>, ticked in
+its folder, to be looked at, moved or deleted; the mark at the end of a folder&#39;s row opens the
+folder there. Back comes to the tree as it was left, and what was deleted meanwhile is said to
+be gone since the count.</p>
 <p><strong>Packages</strong> is every package dpkg has installed there, read the same way: its version, its
 size, whether it was installed by hand or came along as another package&#39;s need, and — from
 <code>apt-get -s full-upgrade</code>, a dry run that needs no root — the version an upgrade would bring, marked
