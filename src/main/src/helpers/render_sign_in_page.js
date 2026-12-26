@@ -7,13 +7,13 @@ const BODY = `
     <input id="token" type="password" autocomplete="current-password" placeholder="sm_…" aria-label="The owner's token" spellcheck="false" style="flex: 1; min-width: 0; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--fg); font: inherit;">
     <button type="submit">Open</button>
 </form>
-<p id="said" class="error" role="alert"></p>`;
+<p id="error" class="error" role="alert"></p>`;
 
 // The token goes once, in a POST; the answer is a cookie only this page's own requests carry
 const SCRIPT = `
 const form_el = document.getElementById('form');
 const token_el = document.getElementById('token');
-const said_el = document.getElementById('said');
+const said_el = document.getElementById('error');
 token_el.focus();
 form_el.addEventListener('submit', async function (event) {
     event.preventDefault();

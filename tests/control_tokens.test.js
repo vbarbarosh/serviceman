@@ -8,12 +8,26 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const render_sign_in_page = require('../src/main/src/helpers/render_sign_in_page');
 const server_start = require('../src/main/src/helpers/server_start');
 const stream_open = require('../src/main/src/helpers/stream_open');
 const test = require('node:test');
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
 const TOKEN2 = 'fedcba9876543210fedcba9876543210';
+
+// Its line for a refusal had the id of the box a waiting page shows a machine's lines in, and its
+// frame with it: empty on the very first page, and grey, not red, around what was refused
+test('the sign-in page has no frame before it has something to say, and says a refusal in red', function () {
+    const written = [];
+    render_sign_in_page({writeHead: () => undefined, end: v => written.push(v)});
+    const html = written.join('');
+    const id = html.match(/<p id="(\w+)" class="error" role="alert"><\/p>/)[1];
+    const styles = html.match(/<style>([^]*?)<\/style>/)[1];
+    assert.strictEqual(styles.includes(`#${id} {`), false, 'no look of its own over the one of an error');
+    assert.match(styles, /\n\.error \{\n    color: var\(--bad\);/);
+    assert.ok(html.includes(`document.getElementById('${id}')`), 'the page writes there');
+});
 
 test('the control door wants a token: none, or one nobody holds, gets the sign-in page or a 401; the owner\'s opens everything', async function (t) {
     const running = await serviceman_start(t);
