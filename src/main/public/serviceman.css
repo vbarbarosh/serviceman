@@ -2980,6 +2980,12 @@ main > section:has(> #page > #detail.fm) {
     flex: none;
 }
 
+.svc-note-acts {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
 #page:has(> .svc-note) {
     grid-template-rows: auto auto auto 1fr;
 }
@@ -2995,7 +3001,13 @@ main > section:has(> #page > #detail.fm) {
         padding: 14px 14px 14px 17px;
     }
 
-    .svc-note > button {
+    /* The words take the row beside the icon, the buttons the next one under them */
+    .svc-note-body {
+        flex-basis: calc(100% - 32px);
+    }
+
+    .svc-note > button,
+    .svc-note-acts {
         margin-left: 32px;
     }
 }
@@ -7318,6 +7330,11 @@ main > section:has(.sf-side) {
     align-items: flex-start;
     margin-top: 4px;
     font-size: 13px;
+}
+
+/* What the change takes away, in the tone of a question before a removal */
+.svc-foot-says .svc-foot-warn {
+    color: var(--bad);
 }
 
 /* The state's mark stays beside the first line of what Save does, however it wraps */

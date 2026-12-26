@@ -2052,7 +2052,7 @@ const service_page = {
                     <span v-if="menu_open" class="item-menu" role="menu">
                         <button type="button" role="menuitem" title="A new service that starts from this one's settings" @click="menu_pick(() => $emit('clone', view))">Clone</button>
                         <button v-if="(driven && (view.type === 'docker'))" type="button" role="menuitem" :disabled="waiting" :title="(view.image === null) ? 'docker compose pull in its folder, then docker compose up -d makes again what runs on an older image' : 'Ask the registry for that image again: what is running is made again from what comes down'" @click="menu_pick(() => $emit('pull', view))">{{ (view.doing !== null) ? 'Pulling…' : (view.image === null) ? 'Pull its images again' : 'Pull the image again' }}</button>
-                        <button v-if="(driven && (view.installs === true) && (view.app_folder === null))" type="button" role="menuitem" :disabled="waiting" title="Run the install line again in an empty folder, then start what came back; storage and secrets stay" @click="menu_pick(() => $emit('update', view))">{{ (view.doing === null) ? 'Fetch again' : 'Fetching…' }}</button>
+                        <button v-if="(driven && (view.installs === true) && (view.app_folder === null))" type="button" role="menuitem" :disabled="waiting" :title="(view.fetch_empties ? 'Run the install line again in an empty folder, then start what came back; storage and secrets stay' : 'Bring its folder up to date with its own line, then start what came back')" @click="menu_pick(fetch_ask)">{{ (view.doing === null) ? 'Fetch again' : 'Fetching…' }}</button>
                         <template v-if="(driven && (view.version_folder !== null))">
                             <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as its folder on this computer: everything but data/ is replaced" @click="menu_pick(() => $refs.folder.click())">New version, a folder…</button>
                             <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as a zip: everything but data/ is replaced" @click="menu_pick(() => $refs.zip.click())">New version, a zip…</button>
@@ -2080,8 +2080,21 @@ const service_page = {
     </div>
     <!-- Scrolled away, the head folds into a slim row: its name, its state, its numbers, its tabs -->
     <item-slim v-if="(fills === false)" :icon="kind.icon" :name="view.name" :state="state_pill" :facts="head_facts" :tabs="tabs" :tab="tab_now" @tab="$emit('tab', $event)"/>
+    <!-- Fetching it again empties the folder serviceman made for it: asked first, in the place of
+         how it stands -->
+    <div v-if="fetch_asking" class="card svc-note svc-note-busy" role="alert">
+        <svg class="svc-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+        <div class="svc-note-body">
+            <b>Fetch {{ view.name }} again?</b>
+            <p>Its folder<template v-if="(place !== null)"> on {{ place.name }}</template>, <code>services/{{ view.folder }}</code>, is emptied first: everything in it goes. Its storage and its secrets stay.</p>
+        </div>
+        <div class="svc-note-acts">
+            <button type="button" class="danger" :disabled="waiting" @click="fetch_yes">Empty it and fetch</button>
+            <button type="button" @click="fetch_asking = false">Cancel</button>
+        </div>
+    </div>
     <!-- How it stands, when that wants a word: why, and the way to its logs or its machine -->
-    <service-note :view="view" :machine="machine_now" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
+    <service-note v-else :view="view" :machine="machine_now" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
     <!-- A new version of an app folder goes in as soon as it is picked: the browser's pick is
          the ask. The bar says what it is, what happens to the folder, and how far it got; it
          stays with its own service when the page walks to another -->
@@ -2132,9 +2145,10 @@ const service_page = {
         // version_new: a new version of an app folder, a folder or a zip read and on its way
         // (app_entries_read without its own data/, with how many files that held, the service
         // it is for, done and error); version_copy: its files on their way, as every copy is shown
-        // menu_open: its ⋯; settings_start: what Settings opens at when ⋯ led there ('name' or
-        // 'remove'), '' for nothing
-        return {original: null, original_state: 'reading', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, settings_start: ''};
+        // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
+        // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
+        // for nothing
+        return {original: null, original_state: 'reading', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: ''};
     },
     computed: {
         kind: function () {
@@ -2293,6 +2307,7 @@ const service_page = {
             handler: function (name) {
                 this.original = null;
                 this.original_state = 'reading';
+                this.fetch_asking = false;
                 this.original_load(name);
             },
         },
@@ -2324,6 +2339,18 @@ const service_page = {
         menu_pick: function (then) {
             this.menu_open = false;
             then();
+        },
+        // At once where its folder is brought up to date in place, asked first where it is emptied
+        fetch_ask: function () {
+            if (this.view.fetch_empties) {
+                this.fetch_asking = true;
+                return;
+            }
+            this.$emit('update', this.view);
+        },
+        fetch_yes: function () {
+            this.fetch_asking = false;
+            this.$emit('update', this.view);
         },
         // Settings, open at its Name card for Rename, or at Remove for Remove…
         settings_at: function (start) {

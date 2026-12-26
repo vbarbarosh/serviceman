@@ -39,7 +39,9 @@ does, so a machine carries only what is used now.
   up stays stopped until you press **Start**.
 - After two failed starts in a row serviceman stops trying and says why. **Start**, a change to its
   settings, or its machine coming back lets it try again.
-- **Remove…** takes a service out of serviceman. What it runs goes on running.
+- **Remove…** takes a service out of serviceman. A container goes on running. A program stops, and
+  if serviceman made its folder, for an install line, that folder is deleted with everything in it:
+  the page says so and asks. What it keeps in **Storage** stays.
 
 ### Read more
 

@@ -852,7 +852,9 @@ shows (<code>run_args</code>, <code>args</code>, <code>argv</code>, a key writte
 service made another kind loses
 what the kind it was alone reads (<code>run_args</code> and <code>args</code>, or <code>argv</code>), and a line typed into a
 program&#39;s <strong>Command</strong> takes the place of its <code>argv</code>. <strong>Remove…</strong>, the last card, takes a
-service out of the config — anything running keeps running.</p>
+service out of the config. A container keeps running; a program stops, its <code>uninstall</code> line runs,
+and the folder serviceman made for its install line is deleted. The card says which before it
+asks.</p>
 <p>Everything in this file has a place on that page: <strong>Runs on</strong> is a list of machines and
 <code>#tags</code> in the order they are tried, <strong>Follow the load</strong> turns the autoscaler on under
 <strong>Copies</strong>, and the checkbox beside the image fetches it before the first visit. A remote&#39;s tags
@@ -867,7 +869,8 @@ the new one. <strong>Check</strong> reads the text and reports what is wrong wit
 <li>A service whose definition did not change keeps running untouched.</li>
 <li>A new or changed service starts fresh; a changed one gets its container replaced at the
 next start.</li>
-<li>A removed service is no longer served, but anything running keeps running.</li>
+<li>A removed service is no longer served. Its container keeps running; a program stops, and the
+folder serviceman made for its install line is deleted with everything in it.</li>
 <li><code>listen</code> and <code>control</code> are saved but wait for a serviceman restart.</li>
 </ul>
 <p>A save is refused while the file on disk differs from what the editor loaded — someone
@@ -1696,9 +1699,9 @@ that carries the program:</p>
 <p>The program moved on — a commit was pushed — and the config did not change, so serviceman has
 no reason to notice. <strong>Fetch again</strong>, under <strong>⋯</strong> on its page (<code>POST /api/v1/services/&lt;name&gt;/update</code>), is how
 you say so: it stops the service whatever it is doing, runs the <code>update</code> line, or the <code>install</code>
-line in an empty folder when there is no <code>update</code> line, and starts it again if it was running,
-starting or failed. Nothing starts it while the line runs: a restart it was waiting for is
-called off, and a request that wakes it waits for the line to end.</p>
+line in an empty folder when there is no <code>update</code> line (the page asks before it empties one), and
+starts it again if it was running, starting or failed. Nothing starts it while the line runs: a
+restart it was waiting for is called off, and a request that wakes it waits for the line to end.</p>
 <p>Nothing else about the service moves. It keeps its name, its address, its folder — the name of
 that folder is made from the service&#39;s name, not from a moment in time — and its storage, which
 is a folder of its own beside it, never inside what an install empties. Which is to say: after

@@ -98,7 +98,9 @@ shows (`run_args`, `args`, `argv`, a key written by hand) stays in the file as i
 service made another kind loses
 what the kind it was alone reads (`run_args` and `args`, or `argv`), and a line typed into a
 program's **Command** takes the place of its `argv`. **Remove…**, the last card, takes a
-service out of the config — anything running keeps running.
+service out of the config. A container keeps running; a program stops, its `uninstall` line runs,
+and the folder serviceman made for its install line is deleted. The card says which before it
+asks.
 
 Everything in this file has a place on that page: **Runs on** is a list of machines and
 `#tags` in the order they are tried, **Follow the load** turns the autoscaler on under
@@ -115,7 +117,8 @@ the new one. **Check** reads the text and reports what is wrong without touching
 - A service whose definition did not change keeps running untouched.
 - A new or changed service starts fresh; a changed one gets its container replaced at the
   next start.
-- A removed service is no longer served, but anything running keeps running.
+- A removed service is no longer served. Its container keeps running; a program stops, and the
+  folder serviceman made for its install line is deleted with everything in it.
 - `listen` and `control` are saved but wait for a serviceman restart.
 
 A save is refused while the file on disk differs from what the editor loaded — someone
@@ -772,9 +775,9 @@ that carries the program:
 The program moved on — a commit was pushed — and the config did not change, so serviceman has
 no reason to notice. **Fetch again**, under **⋯** on its page (`POST /api/v1/services/<name>/update`), is how
 you say so: it stops the service whatever it is doing, runs the `update` line, or the `install`
-line in an empty folder when there is no `update` line, and starts it again if it was running,
-starting or failed. Nothing starts it while the line runs: a restart it was waiting for is
-called off, and a request that wakes it waits for the line to end.
+line in an empty folder when there is no `update` line (the page asks before it empties one), and
+starts it again if it was running, starting or failed. Nothing starts it while the line runs: a
+restart it was waiting for is called off, and a request that wakes it waits for the line to end.
 
 Nothing else about the service moves. It keeps its name, its address, its folder — the name of
 that folder is made from the service's name, not from a moment in time — and its storage, which

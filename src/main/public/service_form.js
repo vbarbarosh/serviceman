@@ -539,7 +539,7 @@ const service_form = {
                         <label>Install</label>
                         <div>
                             <input v-model.trim="m.install" placeholder="git clone https://github.com/you/app . && npm install — optional" spellcheck="false">
-                            <p class="muted">Run once in the folder, before the first start.</p>
+                            <p class="muted">{{ install_hint }}</p>
                         </div>
                         <label>Update</label>
                         <div><input v-model.trim="m.update" placeholder="git pull && npm install — optional" spellcheck="false"></div>
@@ -585,7 +585,7 @@ const service_form = {
                 <label>Install</label>
                 <div>
                     <input v-model.trim="m.install" placeholder="git clone https://github.com/you/app . && npm install — optional" spellcheck="false">
-                    <p class="muted">Run once in the folder, before the first start.</p>
+                    <p class="muted">{{ install_hint }}</p>
                 </div>
                 <label>Update</label>
                 <div><input v-model.trim="m.update" placeholder="git pull && npm install — optional" spellcheck="false"></div>
@@ -841,6 +841,7 @@ const service_form = {
                 <p v-if="(foot_changes.length === 0)" class="muted">Nothing changed yet</p>
                 <p v-else class="svc-foot-change"><b>{{ (foot_changes.length === 1) ? '1 change' : (foot_changes.length + ' changes') }}:</b> <code v-for="item of foot_changes.slice(0, 3)" :key="item">{{ item }}</code><span v-if="(foot_changes.length > 3)">and {{ foot_changes.length - 3 }} more</span></p>
                 <p v-if="(foot_says !== '')" :class="(bad ? 'bad' : 'muted')"><svg v-if="((bad === false) && (save_way.icon !== ''))" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" v-html="save_way.icon"/>{{ foot_says }}</p>
+                <p v-if="((bad === false) && (foot_changes.length > 0) && (save_way.warns !== ''))" class="svc-foot-warn">{{ save_way.warns }}</p>
             </div>
             <div class="svc-foot-acts">
                 <button type="button" class="link" @click="json_toggle">{{ json_open ? 'Hide' : 'Show' }} serviceman.json</button>
@@ -861,12 +862,12 @@ const service_form = {
     <div v-if="(creating === false)" class="card svc-sec svc-remove" :class="{dim: (editing !== '')}">
         <div class="svc-head">
             <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Remove {{ model.name }}</b>
-            <span v-if="(removing === false)" class="svc-sum"><span>Takes it out of serviceman{{ forwards_gone }}; anything running keeps running.</span></span>
-            <span v-else class="svc-sum"><span class="svc-warn">Forget {{ model.name }}{{ forwards_gone }}? Anything running keeps running; nothing will start it again.</span></span>
+            <span v-if="(removing === false)" class="svc-sum"><span>{{ remove_says.idle }}</span></span>
+            <span v-else class="svc-sum"><span class="svc-warn">{{ remove_says.asked }}</span></span>
             <span class="list-right">
                 <button v-if="(removing === false)" type="button" class="danger" :disabled="(editing !== '')" @click="removing = true">Remove…</button>
                 <template v-else>
-                    <button type="button" class="danger" :disabled="busy" @click="remove">Forget it</button>
+                    <button type="button" class="danger" :disabled="busy" @click="remove">{{ remove_says.yes }}</button>
                     <button type="button" @click="removing = false">Keep it</button>
                 </template>
             </span>
@@ -1022,6 +1023,41 @@ const service_form = {
             }
             return (count === 1) ? ', with the forward that brings its port over' : `, with the ${count} forwards that bring its port over`;
         },
+        // Whether its program runs in a folder serviceman made for its install line: emptied before
+        // that line runs again (program_install), deleted when the service is removed
+        // (service_uninstall)
+        folder_made: function () {
+            return (this.model.type === 'shell') && (this.model.install !== '') && (this.model.cwd === '');
+        },
+        // The machine that folder is on, for the words about it: by its name when it is one
+        folder_place: function () {
+            const places = this.model.places.filter(v => v.text !== '');
+            return ((places.length === 1) && (places[0].text.startsWith('#') === false)) ? this.place_text(places[0].text) : 'the machine it runs on';
+        },
+        // Remove's words before it is pressed and as it asks, and its button's: a program stops,
+        // what else runs is left running
+        remove_says: function () {
+            const name = this.model.name;
+            const gone = this.forwards_gone;
+            if (this.model.type !== 'shell') {
+                return {idle: `Takes it out of serviceman${gone}; anything running keeps running.`, asked: `Forget ${name}${gone}? Anything running keeps running; nothing will start it again.`, yes: 'Forget it'};
+            }
+            const line = (this.model.uninstall === '') ? '' : ', its uninstall line runs';
+            if (this.folder_made === false) {
+                const stays = (this.model.cwd === '') ? '' : ` Its folder, ${this.model.cwd}, stays.`;
+                return {idle: `Takes it out of serviceman${gone} and stops it.${stays}`, asked: `Forget ${name}${gone}? It stops${line}, and nothing will start it again.${stays}`, yes: 'Forget it'};
+            }
+            const stores = this.model.volumes.some(v => (v.source === '') && (v.target !== '')) ? ` What it stores, data/${name}, stays.` : '';
+            return {
+                idle: `Takes it out of serviceman${gone}, stops it and deletes its folder on ${this.folder_place}.`,
+                asked: `Delete ${name}${gone}? It stops${line}, and its folder on ${this.folder_place} is deleted with everything in it.${stores}`,
+                yes: 'Delete it',
+            };
+        },
+        // What Install's hint says: a folder somebody named is never emptied
+        install_hint: function () {
+            return (this.m.cwd === '') ? 'Runs once, in an empty folder, before the first start. When you change it, the folder is emptied and it runs again; with an update line, that one runs and nothing is emptied.' : 'Run once in the folder, before the first start.';
+        },
         library_options: function () {
             return this.library.map(v => ({value: v, label: v}));
         },
@@ -1157,8 +1193,8 @@ const service_form = {
             }
             return out;
         },
-        // What Save does to it, by how it stands, for the open card's foot: a line, its icon, and
-        // whether a restart is offered with the save. Save starts nothing stopped and restarts
+        // What Save does to it, by how it stands, for the open card's foot: a line, what it takes
+        // away ('' for nothing), its icon, and whether a restart is offered with the save. Save starts nothing stopped and restarts
         // nothing running. What runs, where it runs and what it keeps are taken at its next
         // start; its name, its addresses, its port elsewhere, its policy and its copies at once,
         // a new name by stopping it and starting it again under that name.
@@ -1169,7 +1205,7 @@ const service_form = {
             const ids = (this.changed_ids.length > 0) ? this.changed_ids : (this.kind_changing ? ['name', 'runs', 'where'] : [this.editing]);
             const stands = ((typeof this.stands === 'string') && (this.stands !== '')) ? this.stands : 'unknown';
             const icons = {up: '<path d="M8 5.5l11 6.5-11 6.5z"/>', still: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>', now: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
-            const kept = (ids.includes('where') && (this.model.volumes.length > 0)) ? `; what it kept stays on ${this.place_text(this.model.places[0].text)}` : '';
+            const kept = (ids.includes('where') && ((this.model.volumes.length > 0) || this.folder_made)) ? `; what it kept stays on ${this.place_text(this.model.places[0].text)}` : '';
             // A new name: the old one stops, and the new one starts as its policy says
             if ((this.draft !== null) && (this.draft.name !== this.model.name)) {
                 const to = this.draft.name;
@@ -1179,16 +1215,18 @@ const service_form = {
                     stopped: `${name} is stopped: it stays stopped, as ${to}`,
                     asleep: `${name} is asleep: the next visit starts it as ${to}`,
                 }[stands];
-                return {says: `${(again === undefined) ? `${name} is ${to} from now on` : again}.`, icon: (stands === 'up') ? icons.up : icons.still, restart: false};
+                const warns = this.folder_made ? `It installs itself again under that name: what it wrote in its folder on ${this.folder_place} stays there, under the old one.` : '';
+                return {says: `${(again === undefined) ? `${name} is ${to} from now on` : again}.`, warns, icon: (stands === 'up') ? icons.up : icons.still, restart: false};
             }
             const later = ids.some(v => ['runs', 'where', 'keep'].includes(v)) || this.kind_changing;
             if ((later === false) || (stands === 'served')) {
-                return {says: (stands === 'up') ? `${name} takes it at once, and keeps running.` : `${name} takes it at once.`, icon: icons.now, restart: false};
+                return {says: (stands === 'up') ? `${name} takes it at once, and keeps running.` : `${name} takes it at once.`, warns: '', icon: icons.now, restart: false};
             }
+            const warns = this.install_empties ? `At that start its folder on ${this.folder_place} is emptied: everything in it goes.` : '';
             const where = ids.includes('where') ? ` on ${this.place_text(this.draft.places[0].text)}` : '';
             if (stands === 'up') {
                 const old = ids.includes('where') ? `on ${this.place_text(this.model.places[0].text)}` : (((this.model.type === 'shell') && ids.includes('runs')) ? 'the old command' : 'as it was');
-                return {says: `${name} runs ${old} until it restarts${where.replace(/^ on/, ', then on')}${kept}.`, icon: icons.up, restart: (this.kind_changing === false)};
+                return {says: `${name} runs ${old} until it restarts${where.replace(/^ on/, ', then on')}${kept}.`, warns, icon: icons.up, restart: (this.kind_changing === false)};
             }
             const says = {
                 stopped: `${name} is stopped: it stays stopped, and runs this${where} at its next Start${kept}.`,
@@ -1196,7 +1234,13 @@ const service_form = {
                 failed: `${name} failed: it runs this${where} at its next start${kept}.`,
                 away: `Its machine is away: ${name} runs this${where} at its next start${kept}.`,
             }[stands];
-            return {says: (says === undefined) ? `${name} runs this${where} at its next start${kept}.` : says, icon: icons.still, restart: false};
+            return {says: (says === undefined) ? `${name} runs this${where} at its next start${kept}.` : says, warns, icon: icons.still, restart: false};
+        },
+        // Whether the open card's change has the folder serviceman made emptied at the next start:
+        // another install line, with no update line to run in its place
+        install_empties: function () {
+            const draft = this.draft;
+            return this.folder_made && (draft !== null) && (draft.cwd === '') && (draft.install !== '') && (draft.install !== this.model.install) && (draft.update === '');
         },
         // Under the open card's Save: what to put right, what went wrong, or what Save does to
         // the change; nothing while nothing is changed

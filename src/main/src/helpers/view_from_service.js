@@ -49,6 +49,9 @@ function view_from_service(service, now, seen)
         redir: (service.hosts.length === 0) ? null : service_redir(service),
         // Whether there is anything to fetch again: a program that puts itself in place
         installs: (service.type === 'shell') && (service.lifecycle.install !== null),
+        // Whether that empties its folder first: one serviceman made for its install line, with no
+        // update line to bring it up to date in place
+        fetch_empties: (service.type === 'shell') && (service.cwd_made === true) && (service.lifecycle.update === null),
         // The folder of an app folder, which takes a new version with its data/ kept; null for
         // anything else
         app_folder: service_app_folder(service),
