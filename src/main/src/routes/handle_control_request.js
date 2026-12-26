@@ -251,6 +251,11 @@ const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fre
 // page per service and per machine with its tabs. Anything else is a mistyped address, and gets
 // a 404 rather than the front page — which opens whatever it opens first, and looks like an answer.
 const PAGE_PANES = ['categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
+const PAGE_LISTS = {
+    databases: {name: 'Databases', one: 'database server', has: (app, name) => databases_read(app).servers.some(v => (v.name === name))},
+    remotes: {name: 'Remotes', one: 'machine', has: (app, name) => (app.remote_by_name[name] !== undefined)},
+    services: {name: 'Services', one: 'service', has: (app, name) => (app.service_by_name[name] !== undefined)},
+};
 const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'shell'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
 // What opens under a page's list, in the address after the page's own, * being a thing of the
@@ -857,10 +862,25 @@ async function control_answer(app, req, res)
         return;
     }
     if (path.extname(url.pathname) === '') {
-        render_error_page(res, 404, 'No such page', url.pathname, {home: true});
+        const missing = page_missing(app, url.pathname);
+        render_error_page(res, 404, 'No such page', missing.said, {home: true, list: missing.list});
         return;
     }
     await serve_static_file(app, CONTROL_SITE, req, res);
+}
+
+// What is not at an address of the page's, in words, and the list it would be on, for the way
+// back: a service, a machine or a database server that went, or never was. Anywhere else the
+// address itself, and no list
+function page_missing(app, pathname)
+{
+    const [, list, name] = pathname.split('/');
+    const found = Object.hasOwn(PAGE_LISTS, list) ? PAGE_LISTS[list] : null;
+    if (found === null) {
+        return {said: pathname, list: null};
+    }
+    const said = found.has(app, name) ? pathname : `No ${found.one} is called ${name}: it was removed or renamed, or never was`;
+    return {said, list: {name: found.name, href: `/${list}`}};
 }
 
 // Whether the page has something to show at this address — the same reading of it the page

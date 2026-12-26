@@ -51,7 +51,7 @@ async function ask() {
 //
 //     options    {retry: true where asking again may help, said: the lines the machine said while
 //                it was trying, home: true for an address of serviceman's own page, which has a
-//                Home to go to}
+//                Home to go to, list: {name, href} the list to go back to before it, or null}
 function render_error_page(res, status, title, detail, options)
 {
     const asked = (options === undefined) ? {} : options;
@@ -59,8 +59,10 @@ function render_error_page(res, status, title, detail, options)
     // What the machine said while it was trying. A reason is one line; this is the work that
     // produced it, and it is the difference between "it did not start" and knowing why.
     const said = (Array.isArray(asked.said) && (asked.said.length > 0)) ? `<pre id="said">${html_escape(asked.said.join('\n'))}</pre>` : '';
+    const has_list = (asked.list !== undefined) && (asked.list !== null);
+    const list = has_list ? `<a href="${html_escape(asked.list.href)}">${html_escape(asked.list.name)}</a> · ` : '';
     const body = `<h1>${html_escape(title)}</h1>
-<p class="error">${html_escape(detail)}</p>${said}${retry ? RETRY_BODY : ''}${(asked.home === true) ? '<p class="home"><a href="/">Home</a></p>' : ''}`;
+<p class="error">${html_escape(detail)}</p>${said}${retry ? RETRY_BODY : ''}${(asked.home === true) ? `<p class="home">${list}<a href="/">Home</a></p>` : ''}`;
     const html = render_page({title, body, script: retry ? RETRY_SCRIPT : ''});
     if (res.headersSent) {
         res.destroy();

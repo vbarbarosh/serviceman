@@ -385,6 +385,20 @@ test('the control page lists the services and starts and stops them', async func
             assert.match(missing.body, /No such page/, wrong);
             assert.match(missing.body, /<a href="\/">Home<\/a>/, `${wrong}: the way out`);
         }
+
+        // An old link to a thing that went: what is not there, and the list it was on
+        for (const [wrong, said, list] of [
+            ['/services/ghost/logs', 'No service is called ghost: it was removed or renamed, or never was', '<a href="/services">Services</a>'],
+            ['/remotes/ghost', 'No machine is called ghost: it was removed or renamed, or never was', '<a href="/remotes">Remotes</a>'],
+            ['/databases/ghost', 'No database server is called ghost: it was removed or renamed, or never was', '<a href="/databases">Databases</a>'],
+            ['/services/one/nothing', '/services/one/nothing', '<a href="/services">Services</a>'],
+            ['/services/<b>', 'No service is called %3Cb%3E: it was removed or renamed, or never was', '<a href="/services">Services</a>'],
+        ]) {
+            const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: encodeURI(wrong)});
+            assert.strictEqual(missing.status, 404, wrong);
+            assert.ok(missing.body.includes(`<p class="error">${said}</p>`), `${wrong}: ${missing.body.match(/<p class="error">.*<\/p>/)}`);
+            assert.ok(missing.body.includes(list), `${wrong}: the way back to its list`);
+        }
         // A database's page answers once its server is kept, a database by any name its server
         // could say: serviceman does not keep them
         databases_write(running.app, {servers: [{name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', sample: '', root: 'x', users: {}, phase: 'up', said: '', error: null, port: null, made: '2026-11-19T00:00:00.000Z'}]});

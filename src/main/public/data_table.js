@@ -345,7 +345,16 @@ const data_table = {
         },
         // What the address names and the list, once read, has not; null when nothing is amiss
         missing: function () {
-            return (this.known && (this.row_now === null)) ? this.key_now : null;
+            if ((this.known === false) || (this.row_now !== null)) {
+                return null;
+            }
+            return (this.key_now === null) ? this.form_missing : this.key_now;
+        },
+        // The step of a new one's form, when the address asks for it and the page has none: a form
+        // that is there named itself (under_page)
+        form_missing: function () {
+            const at = (this.under === null) ? null : this.under.concat(['new']);
+            return ((at !== null) && page_under.holds(at) && (page_under.name_of(at) === '')) ? 'new' : null;
         },
         // Why the list was not read, while the address names a thing of it
         unread: function () {

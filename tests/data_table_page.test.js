@@ -85,6 +85,26 @@ test('a thing not on its list is said once the list is read, and a list not read
     assert.deepStrictEqual(page_under.at, ['tempo'], 'the address stays, for the list may have it again');
 });
 
+// /boards/new typed by hand: a board is made by its button, and no form stands at that address
+test('a form its page does not have is not there, and one it has is', async function () {
+    const page_under = await page_under_of();
+    page_under.back_to(['new']);
+    const boards = await table_drive({rows: ROWS});
+    assert.strictEqual(boards.missing, 'new', 'no form named itself: said in place of "reading…" for ever');
+    page_under.name_set(['new'], 'New forward');
+    assert.strictEqual(boards.missing, null);
+
+    // Not before the list is read: the form may be waiting for it too
+    page_under.name_drop(['new']);
+    const unread = await table_drive({rows: [], known: false});
+    assert.strictEqual(unread.missing, null);
+
+    // Another list's form is no business of this one
+    page_under.back_to(['folders', 'new']);
+    const days = await table_drive({rows: ROWS, under: ['days']});
+    assert.strictEqual(days.missing, null);
+});
+
 // Forgotten on its own page: the list takes its place, with no word that it is gone
 test('a thing removed on its page gives way to its list', async function () {
     const page_under = await page_under_of();
