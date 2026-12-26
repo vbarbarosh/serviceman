@@ -2187,7 +2187,7 @@ const service_page = {
     <service-overview v-if="(tab_now === 'overview')" :view="view" @logs="$emit('tab', 'logs')" @settings="$emit('tab', 'settings')"/>
     <!-- Its settings, a card each, edited and saved in place; Remove last; then the names a
          machine's door answers for it, and a new version from a script -->
-    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key + '-' + settings_start)" :remotes="remotes" :names="names" :walls="walls" :original="original" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" @restart="$emit('restart', view)" @saved="saved" @walls="$emit('walls')">
+    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key + '-' + settings_start)" :remotes="remotes" :names="names" :walls="walls" :original="original" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @restart="$emit('restart', view)" @saved="saved" @walls="$emit('walls')">
         <template #after>
             <service-doors :view="view" :state="state" @door="$emit('door', $event)"/>
             <service-script v-if="(view.app_folder !== null)" :view="view"/>

@@ -1082,7 +1082,8 @@ its settings; what it wrote into a kept folder stays.</p>
 <ul>
 <li>A service names the folder it keeps by its path inside, <code>/app/data</code> say. serviceman keeps it on the
 machine, in the agent&#39;s own folder, under <code>data/</code> and the service&#39;s name.</li>
-<li>What is written anywhere else may be gone at the next start.</li>
+<li>What it writes anywhere else goes when the container is made again. A program that names no image
+runs in no container: its files stay in its folder, which its Settings names.</li>
 <li>A service that keeps something runs on one machine, named: its folder does not travel.</li>
 </ul>
 <h3 id="keep-a-folder"><a class="anchor" href="#keep-a-folder" aria-hidden="true" tabindex="-1">#</a>Keep a folder</h3>

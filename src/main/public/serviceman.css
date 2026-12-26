@@ -7078,6 +7078,11 @@ main > section:has(.sf-side) {
     font-size: .9rem;
 }
 
+/* A warning under them keeps its colour */
+.svc-cards.grid .svc-sec:not(.open) .svc-sum > span + .svc-warn {
+    color: var(--busy-text);
+}
+
 .svc-cards.grid .svc-sec.open {
     order: -1;
     grid-column: 1 / -1;

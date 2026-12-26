@@ -27,6 +27,7 @@ import service_command_join from './service_command_join.js';
 import service_command_lines from './service_command_lines.js';
 import service_command_parts from './service_command_parts.js';
 import service_from_form from './service_from_form.js';
+import service_keeps_said from './service_keeps_said.js';
 import service_kind from './service_kind.js';
 import settled from './settled.js';
 import snippet from './snippet.js';
@@ -735,15 +736,20 @@ const service_form = {
                 </div>
             </template>
             <template v-if="(section.id === 'keep')">
-                <label>Kept paths</label>
-                <div>
+                <template v-if="(keeps.folder !== null)">
+                    <label>Its files</label>
+                    <div><p class="muted">They stay in <code v-if="(keeps.folder.path !== '')">{{ keeps.folder.path }}</code>{{ keeps.folder.words }}<template v-if="(m.image !== '')">, which the program sees as <code>/app</code></template>. {{ keeps.folder.says }}</p></div>
+                </template>
+                <label v-if="(in_container || (m.volumes.length > 0))">Kept paths</label>
+                <div v-if="(in_container || (m.volumes.length > 0))">
                     <div v-for="row of m.volumes" :key="row.key" class="line">
                         <input v-model.trim="row.target" placeholder="/app/data" spellcheck="false">
                         <span v-if="(row.source !== '')" class="muted step">{{ row.source }}{{ (row.readonly ? ' · read only' : '') }}</span>
                         <button type="button" title="Take this path away" aria-label="Take this path away" @click="row_drop(m.volumes, row)">×</button>
                     </div>
-                    <button type="button" class="add" @click="row_add(m.volumes, {source: '', target: '', readonly: false})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>path</button>
-                    <p class="muted">These survive a restart; everything else it writes goes with it. What is kept stays on its machine, so a service that keeps something runs on one machine.</p>
+                    <button v-if="in_container" type="button" class="add" @click="row_add(m.volumes, {source: '', target: '', readonly: false})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>path</button>
+                    <p v-if="(in_container === false)" class="bad">Not kept: kept paths work only in an image, and this program runs on the machine itself. Take them away here, or name an image under What runs.</p>
+                    <p v-else class="muted">A kept path stays{{ (m.type === 'shell') ? ', as its folder does,' : '' }} when its container is made again: when what it runs or keeps changes, and for a newer image. All else it writes goes then; a restart takes nothing away. What is kept stays on its machine, so a service that keeps something runs on one machine.</p>
                 </div>
                 <template v-if="(m.type === 'shell')">
                     <label>Secrets</label>
@@ -913,7 +919,8 @@ const service_form = {
     // stands: how a service that exists stands now, for what its card's Save does to it: up,
     // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
     // nobody says
-    props: ['remotes', 'names', 'walls', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands'],
+    // runs_in: the folder a program that exists runs in, as the status names it, null for none
+    props: ['remotes', 'names', 'walls', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands', 'runs_in'],
     emits: ['close', 'databases', 'machine', 'restart', 'saved', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
@@ -1027,6 +1034,14 @@ const service_form = {
         },
         brought_says: function () {
             return brought_said(this.m.brought, this.program_of(this.m));
+        },
+        // Whether it runs in a container, where a path can be kept: an image, or a program in one
+        in_container: function () {
+            return (this.m.type === 'docker') || (this.m.image !== '');
+        },
+        // Where its files are, for the open card Storage and secrets
+        keeps: function () {
+            return this.keeps_of(this.m);
         },
         // A program that sleeps when idle, its port brought over: a connection there wakes nothing
         brought_sleeps: function () {
@@ -1857,19 +1872,13 @@ const service_form = {
                 }
             }
             if (id === 'keep') {
-                const kept = model.volumes.filter(v => v.target !== '').map(v => v.target);
+                const said = this.keeps_of(model);
+                lines.push(...said.lines);
+                warn = said.warn;
                 // An app folder is its own storage: it stays, its data/ outlives a new version, and
                 // what it writes to data/logs/ is sent to Logline where its machine sends any
-                const app_folder = (model.type === 'shell') && (model.command === 'bin/run') && model.cwd.startsWith('/');
-                if (app_folder) {
-                    lines.push(`keeps ${model.cwd}/data/ through a new version`);
+                if ((model.type === 'shell') && (model.command === 'bin/run') && model.cwd.startsWith('/')) {
                     lines.push(this.app_logs_text(model.places[0].text));
-                }
-                if (kept.length > 0) {
-                    lines.push(`keeps ${kept.join(', ')}`);
-                }
-                else if (app_folder === false) {
-                    lines.push('nothing kept — it all goes with a restart');
                 }
                 if ((model.type === 'shell') && (this.secrets_trouble !== '')) {
                     lines.push('its secrets could not be read');
@@ -1905,6 +1914,15 @@ const service_form = {
                 }
             }
             return {lines, warn, fix};
+        },
+        // What a service keeps, and where; by the whole path where it runs on one machine, and its
+        // agent said where it installs
+        keeps_of: function (model) {
+            const places = model.places.map(v => v.text).filter(v => v !== '');
+            const found = (places.length === 1) ? this.remotes.find(v => v.name === places[0]) : undefined;
+            const machine = (found === undefined) ? null : found.machine;
+            const home = (machine && (typeof machine.services === 'string')) ? machine.services.replace(/\/+$/, '') : null;
+            return service_keeps_said(model, home, (this.runs_in === undefined) ? null : this.runs_in);
         },
         // Where an app's data/logs/ goes: Logline, when its machine sends its lines there
         app_logs_text: function (place) {

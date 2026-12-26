@@ -1611,7 +1611,7 @@ the next visitor through the door starts it again.</p>
 </tr>
 <tr>
 <td><code>volumes</code></td>
-<td>The paths it keeps across starts. A service with any runs on one named machine.</td>
+<td>The paths it keeps inside its image (<a href="#storage">Storage</a>). A service with any runs on one named machine.</td>
 </tr>
 <tr>
 <td><code>user</code></td>
@@ -1623,7 +1623,7 @@ the next visitor through the door starts it again.</p>
 </tr>
 <tr>
 <td><code>cwd</code></td>
-<td>Where it runs. The config&#39;s folder — or one of serviceman&#39;s own when it installs itself.</td>
+<td>Where it runs. Left out, the agent&#39;s <code>services</code> folder — or one of its own there when it installs itself.</td>
 </tr>
 <tr>
 <td><code>env</code></td>
@@ -1805,7 +1805,13 @@ Logline&#39;s machine not connected, or ClickHouse not answering there, is said 
 last lines it gave. A wall in front of a viewer <code>ui</code> names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.</p>
 <h3 id="storage"><a class="anchor" href="#storage" aria-hidden="true" tabindex="-1">#</a>Storage</h3>
-<p>A program that keeps something names the paths it keeps:</p>
+<p>A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
+there at its next start. The card <strong>Storage and secrets</strong> of its Settings says which folder that is.
+The folder serviceman made for an install line is emptied when that line runs again, and deleted
+with the service (<a href="#an-image-as-the-environment">An image as the environment</a> says so in full).</p>
+<p>A program in an image has its folder too, as <code>/app</code>. What it writes anywhere else is in its
+container, and goes when that is made again: when what it runs or keeps changes, and for a newer
+image. So it names the paths it keeps:</p>
 <pre><code class="language-json">&quot;volumes&quot;: [&quot;:/app/data&quot;]
 </code></pre>
 <p><strong>That is the whole of it — a path, and nothing to name.</strong> serviceman keeps it as a folder in
@@ -1813,8 +1819,8 @@ the agent&#39;s own directory on the machine that runs the service:</p>
 <pre><code>~/serviceman-agent/data/&lt;service&gt;/app-data   →   /app/data
 </code></pre>
 <p>So everything the agent made is in one place and goes when the agent does, and <code>bin/uninstall</code>
-plus one <code>rm -rf</code> still leaves the machine as it was found. Everything else the program writes
-goes when it stops — including its own folder, which an install line empties. A service given a
+plus one <code>rm -rf</code> still leaves the machine as it was found. A program that names no image has
+nothing to keep a path in: named there, it does nothing, and the card says so. A service given a
 new name takes its storage along.</p>
 <p>A source before the path is still read, for the cases that need one: a name is a docker volume
 that other services may share (<code>&quot;shared:/mnt/things&quot;</code>), and something with a <code>/</code> is a path on

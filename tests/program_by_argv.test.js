@@ -59,7 +59,7 @@ function answers(t)
 // The settings of a service as its page opens them, by the page's own code
 async function form_of(entry)
 {
-    const kept = ['./brought_from_forwards.js', './brought_said.js', './secret_name_said.js', './secret_rows_write.js', './service_command_join.js', './service_command_lines.js', './service_command_parts.js', './service_from_form.js'];
+    const kept = ['./brought_from_forwards.js', './brought_said.js', './secret_name_said.js', './secret_rows_write.js', './service_command_join.js', './service_command_lines.js', './service_command_parts.js', './service_from_form.js', './service_keeps_said.js'];
     const text = fs.readFileSync(path.join(PUBLIC, 'service_form.js'), 'utf8');
     const names = [];
     const values = [];

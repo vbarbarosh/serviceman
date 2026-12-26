@@ -11,7 +11,7 @@ function volumes_of_app(app)
         if (folder !== null) {
             out.push({name: `${folder}/data`, kind: 'app', machine: service.remotes[0], used_by: [{service: service.name, at: 'data/', readonly: false}]});
         }
-        for (const volume of ((service.volumes === undefined) ? [] : service.volumes)) {
+        for (const volume of volumes_kept(service)) {
             const machine = service.remotes[0];
             const name = name_of(volume);
             const found = out.find(v => (v.name === name) && (v.machine === machine));
@@ -24,6 +24,12 @@ function volumes_of_app(app)
         }
     }
     return out;
+}
+
+// A path is kept by mounting it into a container: a program that names no image runs in none
+function volumes_kept(service)
+{
+    return ((service.volumes === undefined) || (service.image === null)) ? [] : service.volumes;
 }
 
 // What it is called where it lives: a folder under the agent, a volume of docker's, a path

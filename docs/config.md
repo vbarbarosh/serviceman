@@ -708,10 +708,10 @@ The agent runs the command on its machine and keeps it alive:
 | `command` | The line, run through `/bin/sh -c`. Pipes and redirections work.             |
 | `argv`    | The program and its arguments, when no shell is wanted. Wins over `command`. |
 | `image`   | The environment its lines run in. Without one they run on the machine itself. |
-| `volumes` | The paths it keeps across starts. A service with any runs on one named machine. |
+| `volumes` | The paths it keeps inside its image ([Storage](#storage)). A service with any runs on one named machine. |
 | `user`    | Who it is inside that image: `node:node`, `1000:1000`. Default: whoever runs the agent, by number. |
 | `lifecycle` | A line for each moment of its life. See below.                             |
-| `cwd`     | Where it runs. The config's folder — or one of serviceman's own when it installs itself. |
+| `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
 | `env`     | Added to the environment serviceman itself has, after `PORT` (below).        |
 
 ### Its port on another machine
@@ -897,7 +897,14 @@ it. With Logline not set, the tab says where to set it.
 
 ### Storage
 
-A program that keeps something names the paths it keeps:
+A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
+there at its next start. The card **Storage and secrets** of its Settings says which folder that is.
+The folder serviceman made for an install line is emptied when that line runs again, and deleted
+with the service ([An image as the environment](#an-image-as-the-environment) says so in full).
+
+A program in an image has its folder too, as `/app`. What it writes anywhere else is in its
+container, and goes when that is made again: when what it runs or keeps changes, and for a newer
+image. So it names the paths it keeps:
 
 ```json
 "volumes": [":/app/data"]
@@ -909,8 +916,8 @@ the agent's own directory on the machine that runs the service:
     ~/serviceman-agent/data/<service>/app-data   →   /app/data
 
 So everything the agent made is in one place and goes when the agent does, and `bin/uninstall`
-plus one `rm -rf` still leaves the machine as it was found. Everything else the program writes
-goes when it stops — including its own folder, which an install line empties. A service given a
+plus one `rm -rf` still leaves the machine as it was found. A program that names no image has
+nothing to keep a path in: named there, it does nothing, and the card says so. A service given a
 new name takes its storage along.
 
 A source before the path is still read, for the cases that need one: a name is a docker volume
