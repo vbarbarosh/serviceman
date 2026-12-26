@@ -47,7 +47,7 @@ const forwards_section = {
             <name-cell v-if="(column.key === 'label')" :icon="FORWARDS_ICON" :name="row.label" :line="line_of(row)" :tone="(said_of(row).bad ? 'bad' : '')"/>
             <template v-else-if="(column.key === 'from')"><b>{{ title_of(row.from.remote) }}</b>{{ port_alone(row.from) ? ':' : ' ' }}<code>{{ forward_end_text(row.from) }}</code></template>
             <template v-else-if="(column.key === 'to')"><b>{{ place_of(row.to) }}</b>{{ port_alone(row.to) ? ':' : ' ' }}<code :title="(row.at === null ? '' : row.at)">{{ forward_end_text(row.to, state_folder) }}</code></template>
-            <template v-else-if="(column.key === 'speed')"><span class="fwd-speed" :class="{muted: idle(row)}">{{ speed_text(row) }}</span> <svg class="fwd-spark" viewBox="0 0 80 18" width="56" height="18" preserveAspectRatio="none" :aria-label="('the last ' + history_minutes(row) + ' minutes')"><polyline class="back" :points="spark(row, row.history_back)"/><polyline class="sent" :points="spark(row, row.history_sent)"/></svg></template>
+            <template v-else-if="(column.key === 'speed')"><span class="fwd-speed" :class="{muted: idle(row)}">{{ speed_text(row) }}</span> <svg v-if="moved(row)" class="fwd-spark" viewBox="0 0 80 18" width="56" height="18" preserveAspectRatio="none" :aria-label="('the last ' + history_minutes(row) + ' minutes')"><polyline class="back" :points="spark(row, row.history_back)"/><polyline class="sent" :points="spark(row, row.history_sent)"/></svg></template>
             <span v-else-if="(column.key === 'through')" class="muted">{{ through_text(row) }}</span>
             <state-pill v-else-if="(column.key === 'now')" :tone="pill_of(row)" :text="said_of(row).word"/>
         </template>
@@ -175,6 +175,10 @@ const forwards_section = {
         },
         history_minutes: function (item) {
             return Math.max(1, Math.round(item.history_back.length/12));
+        },
+        // Whether anything went through in the last ten minutes: with nothing there is no line
+        moved: function (item) {
+            return item.history_sent.concat(item.history_back).some(v => v > 0);
         },
         // One way's last ten minutes as a line; both ways share one scale, so they compare
         spark: function (item, values) {

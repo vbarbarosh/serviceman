@@ -1,4 +1,3 @@
-import machine_icons from './machine_icons.js';
 import mounts_write from './mounts_write.js';
 import remote_title_of from './remote_title_of.js';
 import state_folder_of from './state_folder_of.js';
@@ -15,12 +14,14 @@ const mount_form = {
 <step-frame :title="((mount === null) ? 'New mount' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(mount === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((mount === null) ? 'Mount' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="write">
     <template #from>
         <div class="sf-end" :class="{on: (mode_now === 'steps')}">
-            <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.from_remote)"/><select ref="first" v-model="fresh.from_remote" aria-label="The machine the folder is on">
-                <option value="">a machine…</option>
-                <option :value="here_value">this host, serviceman's {{ state_folder }}/</option>
-                <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-            </select></span>
-            <span class="muted">the folder there</span>
+            <div class="sf-field">
+                <label for="mnt-from-machine">Machine</label>
+                <select id="mnt-from-machine" ref="first" v-model="fresh.from_remote">
+                    <option value="">a machine…</option>
+                    <option :value="here_value">this host, serviceman's {{ state_folder }}/</option>
+                    <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
+                </select>
+            </div>
             <div class="sf-field">
                 <label for="mnt-from">Folder</label>
                 <input id="mnt-from" v-model.trim="fresh.from" class="sf-mono" :placeholder="from_hint" spellcheck="false" @keyup.enter="write">
@@ -32,18 +33,19 @@ const mount_form = {
         <div :class="{'sf-flow': (mode_now === 'steps')}">
             <template v-if="(mode_now === 'steps')">
             <div class="sf-end">
-                <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.from_remote)"/>{{ (fresh.from_remote === here_value) ? 'this host' : (fresh.from_remote || 'no machine yet') }}</span>
-                <span class="muted">the folder there</span>
+                <div class="sf-field"><span class="sf-label">Machine</span><span class="sf-end-value words">{{ from_title }}</span></div>
                 <div class="sf-field"><span class="sf-label">Folder</span><span class="sf-end-value">{{ fresh.from || '—' }}</span></div>
             </div>
             <span class="sf-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></span>
             </template>
             <div class="sf-end" :class="{on: (mode_now === 'steps')}">
-                <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.to_remote)"/><select v-model="fresh.to_remote" aria-label="The machine it is mounted on">
-                    <option value="">a machine…</option>
-                    <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-                </select></span>
-                <span class="muted">where it appears</span>
+                <div class="sf-field">
+                    <label for="mnt-to-machine">Machine</label>
+                    <select id="mnt-to-machine" v-model="fresh.to_remote">
+                        <option value="">a machine…</option>
+                        <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
+                    </select>
+                </div>
                 <div class="sf-field">
                     <label for="mnt-to">Folder</label>
                     <input id="mnt-to" v-model.trim="fresh.to" class="sf-mono" placeholder="/mnt/photos" spellcheck="false" @keyup.enter="write">
@@ -52,7 +54,7 @@ const mount_form = {
             </div>
         </div>
         <div class="sf-inline">
-            <b>On {{ fresh.to_remote || 'that machine' }} it is</b>
+            <b>On {{ (fresh.to_remote === '') ? 'that machine' : title_of(fresh.to_remote) }} it is</b>
             <span class="seg" role="radiogroup" aria-label="What the machine it is mounted on may do">
                 <button type="button" role="radio" :class="{on: (fresh.mode === 'rw')}" :aria-checked="(fresh.mode === 'rw')" title="files are written, renamed and removed there" @click="fresh.mode = 'rw'">read and write</button>
                 <button type="button" role="radio" :class="{on: (fresh.mode === 'ro')}" :aria-checked="(fresh.mode === 'ro')" title="nothing there may change it" @click="fresh.mode = 'ro'">read only</button>
@@ -69,7 +71,7 @@ const mount_form = {
         </div>
         <div class="sf-field">
             <label for="mnt-label">Label</label>
-            <input id="mnt-label" v-model.trim="fresh.label" class="sf-mono" :placeholder="label_auto" maxlength="100" spellcheck="false" @keyup.enter="write">
+            <input id="mnt-label" v-model.trim="fresh.label" class="sf-mono" :placeholder="(label_auto || 'photos')" maxlength="100" spellcheck="false" @keyup.enter="write">
             <p class="sf-hint">any text, one a mount; left empty, the one shown</p>
         </div>
     </template>
@@ -97,16 +99,19 @@ const mount_form = {
         machines: function () {
             return this.state.remotes;
         },
-        // What each machine is drawn as, by its name
-        kinds: function () {
-            return Object.fromEntries(this.machines.map(v => [v.name, v.kind]));
-        },
         machine_options: function () {
-            return this.machines.map(v => ({value: v.name, label: (v.phase === 'online') ? v.name : `${v.name} · offline`}));
+            return this.machines.map(v => ({value: v.name, label: `${this.title_of(v.name)}${(v.phase === 'online') ? '' : ' · offline'}`}));
         },
         // The state dir as its owner sees it beside the config: data/ under bin/run
         state_folder: function () {
             return state_folder_of(this.state);
+        },
+        // The machine the folder is on, as the next step says it back
+        from_title: function () {
+            if (this.fresh.from_remote === HERE) {
+                return 'this host';
+            }
+            return (this.fresh.from_remote === '') ? '—' : this.title_of(this.fresh.from_remote);
         },
         from_hint: function () {
             return (this.fresh.from_remote === HERE) ? '. for the whole, or logs' : '~/Pictures or /srv/media';
@@ -123,7 +128,7 @@ const mount_form = {
                 return {text: (text === '.') ? `the whole of ${this.state_folder}/` : `${this.state_folder}/${text}`, bad: false};
             }
             if (text === '') {
-                return {text: 'a folder there, from / or ~/', bad: false};
+                return {text: 'its path there, from / or ~/', bad: false};
             }
             if (((text.startsWith('/') || text.startsWith('~/') || (text === '~')) === false) || (text === '/')) {
                 return {text: "a folder from / or ~/ (~ is the agent's user's home), never the whole disk", bad: true};
@@ -151,7 +156,7 @@ const mount_form = {
         steps: function () {
             const check = (this.mode_now === 'steps') ? {name: 'Check', question: 'Check, then mount it', says: 'What it does, and the label it is shown by.', answer: ''} : {name: 'Label', question: 'What is it called?', says: 'The label it is shown by.', answer: this.fresh.label || this.label_auto};
             return [
-                {key: 'from', name: 'From', question: 'Which folder, on which machine?', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.from === '') ? '' : `${(this.fresh.from_remote === this.here_value) ? 'this host' : this.fresh.from_remote} ${this.fresh.from}`},
+                {key: 'from', name: 'From', question: 'Which folder, on which machine?', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.from === '') ? '' : `${this.from_title} ${this.fresh.from}`},
                 {key: 'to', name: 'To', question: 'Where does it appear?', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.to === '') ? '' : this.fresh.to},
                 Object.assign({key: 'check'}, check),
             ];
@@ -181,24 +186,20 @@ const mount_form = {
             return `${what} shows up at ${fresh.to} on ${this.title_of(fresh.to_remote)}, ${(fresh.mode === 'rw') ? 'read-write' : 'read-only'}.`;
         },
         // The label a mount gets when none is typed: the folder's last name, or data for the
-        // state dir whole
+        // state dir whole; '' until there is a folder
         label_auto: function () {
             const from = this.fresh.from;
+            if (from === '') {
+                return '';
+            }
             if (this.fresh.from_remote === HERE) {
-                return (from === '.' || from === '') ? `serviceman ${this.state_folder}` : `serviceman ${from}`;
+                return (from === '.') ? `serviceman ${this.state_folder}` : `serviceman ${from}`;
             }
             const last = from.replace(/\/+$/, '').split('/').pop();
             return ((last === '') || (last === '~')) ? 'home' : last;
         },
     },
     methods: {
-        // A machine's icon, what it is drawn as; serviceman's own host as a home computer
-        machine_icon: function (name) {
-            if (name === this.here_value) {
-                return machine_icons.home;
-            }
-            return machine_icons[this.kinds[name]] || machine_icons.server;
-        },
         title_of: function (name) {
             return remote_title_of(this.machines, name);
         },

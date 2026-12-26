@@ -2,7 +2,6 @@ import forward_end_parse from './forward_end_parse.js';
 import forward_end_text from './forward_end_text.js';
 import forward_here_parse from './forward_here_parse.js';
 import forwards_write from './forwards_write.js';
-import machine_icons from './machine_icons.js';
 import remote_title_of from './remote_title_of.js';
 import state_folder_of from './state_folder_of.js';
 import step_frame from './step_frame.js';
@@ -18,11 +17,13 @@ const forward_form = {
 <step-frame :title="((forward === null) ? 'New forward' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(forward === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((forward === null) ? 'Add the forward' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="write">
     <template #from>
         <div class="sf-end" :class="{on: (mode_now === 'steps')}">
-            <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.from_remote)"/><select ref="first" v-model="fresh.from_remote" aria-label="The machine the service is on">
-                <option value="">a machine…</option>
-                <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-            </select></span>
-            <span class="muted">what listens there</span>
+            <div class="sf-field">
+                <label for="fwd-from-machine">Machine</label>
+                <select id="fwd-from-machine" ref="first" v-model="fresh.from_remote">
+                    <option value="">a machine…</option>
+                    <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
+                </select>
+            </div>
             <div class="sf-field">
                 <label for="fwd-from">Port, address or socket</label>
                 <input id="fwd-from" v-model.trim="fresh.from" class="sf-mono" placeholder="3100" spellcheck="false" title="A port on its loopback (3100), an address it reaches (10.0.0.5:3100), or a socket file (/run/app.sock)" @keyup.enter="write">
@@ -34,19 +35,20 @@ const forward_form = {
         <div :class="{'sf-flow': (mode_now === 'steps')}">
             <template v-if="(mode_now === 'steps')">
             <div class="sf-end">
-                <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.from_remote)"/>{{ fresh.from_remote || 'no machine yet' }}</span>
-                <span class="muted">what listens there</span>
+                <div class="sf-field"><span class="sf-label">Machine</span><span class="sf-end-value words">{{ from_title }}</span></div>
                 <div class="sf-field"><span class="sf-label">Port, address or socket</span><span class="sf-end-value">{{ fresh.from || '—' }}</span></div>
             </div>
             <span class="sf-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></span>
             </template>
             <div class="sf-end" :class="{on: (mode_now === 'steps')}">
-                <span class="sf-end-head"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="machine_icon(fresh.to_remote)"/><select v-model="fresh.to_remote" aria-label="The machine it shows up on">
-                    <option value="">a machine…</option>
-                    <option :value="here_value">this host, where serviceman runs</option>
-                    <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
-                </select></span>
-                <span class="muted">where it comes out, on its loopback only</span>
+                <div class="sf-field">
+                    <label for="fwd-to-machine">Machine</label>
+                    <select id="fwd-to-machine" v-model="fresh.to_remote">
+                        <option value="">a machine…</option>
+                        <option :value="here_value">this host, where serviceman runs</option>
+                        <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
+                    </select>
+                </div>
                 <div class="sf-field">
                     <label for="fwd-to">Port or socket</label>
                     <input id="fwd-to" v-model.trim="fresh.to" class="sf-mono" :placeholder="to_hint.placeholder" spellcheck="false" :title="to_hint.title" @keyup.enter="write">
@@ -65,7 +67,7 @@ const forward_form = {
         </div>
         <div class="sf-field">
             <label for="fwd-label">Label</label>
-            <input id="fwd-label" v-model.trim="fresh.label" class="sf-mono" :placeholder="label_auto" maxlength="100" spellcheck="false" @keyup.enter="write">
+            <input id="fwd-label" v-model.trim="fresh.label" class="sf-mono" :placeholder="(label_auto || 'loki')" maxlength="100" spellcheck="false" @keyup.enter="write">
             <p class="sf-hint">any text, one a forward; left empty, the one shown</p>
         </div>
     </template>
@@ -93,12 +95,12 @@ const forward_form = {
         machines: function () {
             return this.state.remotes;
         },
-        // What each machine is drawn as, by its name
-        kinds: function () {
-            return Object.fromEntries(this.machines.map(v => [v.name, v.kind]));
-        },
         machine_options: function () {
-            return this.machines.map(v => ({value: v.name, label: (v.phase === 'online') ? v.name : `${v.name} · offline`}));
+            return this.machines.map(v => ({value: v.name, label: `${this.title_of(v.name)}${(v.phase === 'online') ? '' : ' · offline'}`}));
+        },
+        // The machine the service is on, as the next step says it back
+        from_title: function () {
+            return (this.fresh.from_remote === '') ? '—' : this.title_of(this.fresh.from_remote);
         },
         // Each end as typed, said back in words under its box
         from_says: function () {
@@ -134,7 +136,7 @@ const forward_form = {
         steps: function () {
             const check = (this.mode_now === 'steps') ? {name: 'Check', question: 'Check, then add it', says: 'What it does, and the label it is shown by.', answer: ''} : {name: 'Label', question: 'What is it called?', says: 'The label it is shown by.', answer: this.fresh.label || this.label_auto};
             return [
-                {key: 'from', name: 'From', question: 'What to bring over?', says: 'A port or a socket of one machine, brought to another, as ssh -L does.', answer: (this.fresh.from === '') ? '' : `${this.fresh.from_remote} ${this.fresh.from}`},
+                {key: 'from', name: 'From', question: 'What to bring over?', says: 'A port or a socket of one machine, brought to another, as ssh -L does.', answer: (this.fresh.from === '') ? '' : `${this.from_title} ${this.fresh.from}`},
                 {key: 'to', name: 'To', question: 'Where does it come out?', says: 'A port or a socket of one machine, brought to another, as ssh -L does.', answer: (this.fresh.to === '') ? '' : this.fresh.to},
                 Object.assign({key: 'check'}, check),
             ];
@@ -169,7 +171,8 @@ const forward_form = {
         one_machine: function () {
             return (this.fresh.from_remote !== '') && (this.fresh.from_remote === this.fresh.to_remote);
         },
-        // The label a forward gets when none is typed: the socket's name, or the machine and port
+        // The label a forward gets when none is typed: the socket's name, or the machine and port;
+        // '' until one of them is there
         label_auto: function () {
             const from = this.fresh.from;
             const socket = /([A-Za-z0-9_-]+)(\.sock)?$/.exec(from.startsWith('/') || from.startsWith('~/') ? from : '');
@@ -178,19 +181,12 @@ const forward_form = {
             }
             const port = /(\d+)$/.exec(from);
             if ((this.fresh.from_remote === '') || (port === null)) {
-                return 'loki';
+                return '';
             }
             return `${this.fresh.from_remote}-${port[1]}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
         },
     },
     methods: {
-        // A machine's icon, what it is drawn as; serviceman's own host as a home computer
-        machine_icon: function (name) {
-            if (name === this.here_value) {
-                return machine_icons.home;
-            }
-            return machine_icons[this.kinds[name]] || machine_icons.server;
-        },
         title_of: function (name) {
             return remote_title_of(this.machines, name);
         },
@@ -266,7 +262,7 @@ const forward_form = {
 function end_says(remote, text, title, listens)
 {
     if (text === '') {
-        return {text: listens ? 'a socket file or a port there' : 'a port, an address or a socket there', bad: false};
+        return {text: listens ? 'like 3100, on its loopback alone, or ~/loki.sock' : 'like 3100, 10.0.0.5:3100 or /run/app.sock', bad: false};
     }
     const forward_end = forward_end_parse(remote, text);
     if (typeof forward_end === 'string') {

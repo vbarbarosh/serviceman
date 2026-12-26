@@ -6411,41 +6411,6 @@ main > section:has(.sf-side) {
     background: var(--sel);
 }
 
-.sf-end-head {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    font-size: 16px;
-    font-weight: 700;
-}
-
-.sf-end-head svg {
-    flex: none;
-    color: var(--link);
-}
-
-.sf-end-head + .muted {
-    margin-top: -10px;
-    font-size: 13.5px;
-}
-
-/* An end's machine is its card's title: a pick that reads as a heading */
-.step-frame .sf-end-head select {
-    flex: 1;
-    min-width: 0;
-    height: 32px;
-    padding: 0 6px;
-    border-color: transparent;
-    background: transparent;
-    color: var(--fg);
-    font-size: 16px;
-    font-weight: 700;
-}
-
-.step-frame .sf-end-head select:hover {
-    border-color: var(--line-strong);
-}
-
 /* What an end already says, shown as its field but not to be typed in here */
 .sf-end-value {
     display: flex;
@@ -6457,6 +6422,11 @@ main > section:has(.sf-side) {
     background: var(--code);
     font: 15px ui-monospace, SFMono-Regular, Menlo, monospace;
     overflow-wrap: anywhere;
+}
+
+/* A machine is called by a name, not by a path */
+.sf-end-value.words {
+    font-family: inherit;
 }
 
 /* Two numbers to read at a glance, each with its slider */
