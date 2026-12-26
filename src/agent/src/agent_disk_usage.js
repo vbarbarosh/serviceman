@@ -90,7 +90,7 @@ function agent_disk_usage_progress(params)
     const held = new Set(count.parts.filter(v => (v !== folder) && mounts_read.inside_or_at(v, folder)).map(v => first_level(folder, v)));
     const folders = Array.from(kids || [], v => ({path: path.join(folder, v[0]), size: v[1].size})).filter(v => (held.has(v.path) === false)).sort((a, b) => b.size - a.size);
     if (count.listed.has(folder) === false) {
-        count.listed.set(folder, folders_in(folder, count.parts));
+        count.listed.set(folder, folders_in(folder, count.parts, count.mounts, dev_of));
     }
     const done = new Set(folders.map(v => v.path));
     const waiting = count.listed.get(folder).filter(v => (done.has(v) === false));
@@ -543,6 +543,10 @@ async function du_rooted(folder, options, deleted, hear)
 // counted already (the folder's own subvolume bound again) is left out: it would count twice.
 // Shallowest first.
 //
+// Another disk is told by the mount table alone, and its folder never asked: one a machine
+// shares is mounted by an sshfs this very agent serves, and its thread, waiting for that folder's
+// stat, would wait for itself.
+//
 //     [path]
 function disk_parts(folder, mounts, dev_of_path)
 {
@@ -554,8 +558,11 @@ function disk_parts(folder, mounts, dev_of_path)
     const out = [];
     const points = Array.from(new Set(mounts.map(v => v.point))).filter(v => (v !== folder) && mounts_read.inside_or_at(v, folder));
     for (const point of points.sort((a, b) => a.length - b.length)) {
+        if (mounts_read.mount_of(point, mounts).dev !== own.dev) {
+            continue;
+        }
         const dev = dev_of_path(point);
-        if ((mounts_read.mount_of(point, mounts).dev !== own.dev) || (dev === null) || seen.has(dev)) {
+        if ((dev === null) || seen.has(dev)) {
             continue;
         }
         seen.add(dev);
@@ -582,19 +589,23 @@ function dev_of(file)
 }
 
 // The folders right in this one that du is about to count: those on its disk, as du -x counts
-// them, and those the disk is mounted at again. A folder this user cannot list has none to
-// tell, and du as root counts them all the same.
-function folders_in(folder, parts)
+// them, and those the disk is mounted at again; another disk mounted here is told by the mount
+// table and never asked, as in disk_parts. A folder this user cannot list has none to tell, and
+// du as root counts them all the same.
+function folders_in(folder, parts, mounts, dev_of_path)
 {
+    const own = mounts_read.mount_of(folder, mounts);
+    const points = mounts.map(v => v.point).filter(v => (path.dirname(v) === folder));
+    const others = new Set(points.filter(v => ((own === null) || (mounts_read.mount_of(v, mounts).dev !== own.dev))));
     try {
-        const disk = fs.statSync(folder).dev;
+        const disk = dev_of_path(folder);
         const out = [];
         for (const entry of fs.readdirSync(folder, {withFileTypes: true})) {
             if (entry.isDirectory() === false) {
                 continue;
             }
             const where = path.join(folder, entry.name);
-            if ((dev_of(where) === disk) || parts.includes(where)) {
+            if (parts.includes(where) || ((others.has(where) === false) && (dev_of_path(where) === disk))) {
                 out.push(where);
             }
         }
@@ -670,6 +681,7 @@ agent_disk_usage.progress = agent_disk_usage_progress;
 agent_disk_usage.root = agent_disk_usage_root;
 agent_disk_usage.unread_of = unread_of;
 agent_disk_usage.disk_parts = disk_parts;
+agent_disk_usage.folders_in = folders_in;
 agent_disk_usage.tree_graft = tree_graft;
 agent_disk_usage.KEPT_LEAST = KEPT_LEAST;
 

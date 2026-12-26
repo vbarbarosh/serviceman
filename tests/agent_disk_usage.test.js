@@ -244,6 +244,32 @@ test('a folder du cannot read is found whichever way du names it', function () {
     assert.deepStrictEqual(agent_disk_usage.unread_of(text), ['/var/lib/docker', '/root', '/var/log/journal', '/proc/1/fd']);
 });
 
+test('another disk mounted in a folder is told by the mount table, and never asked itself', function (t) {
+    // A folder another machine shares is mounted by an sshfs the agent itself serves: a stat of
+    // it, waited for in the agent's own thread, is never answered
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-disk-usage-'));
+    t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+    for (const name of ['cache', 'Photos', 'work']) {
+        fs.mkdirSync(path.join(dir, name));
+    }
+    const mounts = [
+        {point: '/', dev: '8:1'},
+        {point: path.join(dir, 'cache'), dev: '8:1'},
+        {point: path.join(dir, 'Photos'), dev: '0:99'},
+    ];
+    const asked = [];
+    function dev_of(file) {
+        asked.push(path.basename(file));
+        return (path.basename(file) === 'cache') ? 33 : 31;
+    }
+    assert.deepStrictEqual(agent_disk_usage.disk_parts(dir, mounts, dev_of), [path.join(dir, 'cache')]);
+    assert.strictEqual(asked.includes('Photos'), false, 'as a count begins');
+
+    const coming = agent_disk_usage.folders_in(dir, [path.join(dir, 'cache')], mounts, dev_of);
+    assert.deepStrictEqual(coming.map(v => path.basename(v)).sort(), ['cache', 'work']);
+    assert.strictEqual(asked.includes('Photos'), false, 'nor as the page asks what is still to come');
+});
+
 // btrfs: / on @ and /home on @home are one filesystem (mountinfo's dev), but stat gives each
 // subvolume a dev of its own, so du -x stops at /home. /home and what is mounted under it from
 // the same disk are counted apart; another disk, a network share and the root subvolume bound
