@@ -1406,7 +1406,7 @@ say; a find box and the chips All, To mend and To look at narrow it. A click on 
 opens a page of what was found on that machine, <code>/security/&lt;name&gt;</code>: what stands behind each
 check, and a button that mends it where the machine&#39;s root half can (below), else one that opens
 the tab of the machine&#39;s page that does.
-Each machine is looked over once an hour, as soon as it connects, and on <strong>Refresh</strong>, which
+Each machine is looked over once an hour, as soon as it connects, and on <strong>Check now</strong>, which
 looks at every connected machine at once. A machine that is away keeps its last look, faded.
 Health has a Security column that leads there; nothing here counts as a problem.</p>
 <div class="table-wrap"><table>
@@ -1491,7 +1491,7 @@ it does it, the check as the look after it finds it:</p>
 </div>
 <p>A machine with no root half, or an agent from before 1.30.0, has no button: its check says how
 to do it by hand and opens the tab that does.</p>
-<p><code>GET /api/v1/security</code> is the page as JSON; <code>POST /api/v1/security/check</code> is Refresh, and
+<p><code>GET /api/v1/security</code> is the page as JSON; <code>POST /api/v1/security/check</code> is Check now, and
 answers the machines being looked at; <code>POST /api/v1/security/mend</code> <code>{&quot;remote&quot;, &quot;mend&quot;}</code>
 (<code>ssh_passwords_off</code>, <code>ssh_passwords_on</code>, <code>auto_updates_on</code>) is a click, one at a time a
 machine, and answers once the machine has been looked at again.</p>

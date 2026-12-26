@@ -28,7 +28,7 @@ const COLUMNS = [
 // as the last look at it found. A click on a row opens its page, /security/<name>: what stands
 // behind each check, and what mends it, a click where the machine's root half can (ssh's
 // passwords, automatic updates), else the tab of the machine's page that does. Each machine is
-// looked at once an hour and when it connects; Refresh looks at every one now.
+// looked at once an hour and when it connects; Check now looks at every one, as Health's does.
 const security_pane = {
     template: `
 <article id="detail" class="list security">
@@ -36,7 +36,7 @@ const security_pane = {
         <template #state><span v-if="(summary.text !== '')" class="page-head-count" :class="summary.state">{{ summary.text }}</span></template>
         <template #acts>
             <span class="page-head-when" :title="checked_title"><span v-if="(looking > 0)" class="spin"/>{{ checked_text }}</span>
-            <button type="button" :disabled="(asking || checking)" @click="check_again"><span v-if="(asking || checking)" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ ((asking || checking) ? 'Checking…' : 'Refresh') }}</button>
+            <button type="button" :disabled="(asking || checking)" @click="check_again"><span v-if="(asking || checking)" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ ((asking || checking) ? 'Checking…' : 'Check now') }}</button>
         </template>
     </page-head>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
@@ -76,7 +76,7 @@ const security_pane = {
     props: ['state'],
     emits: ['remote', 'tab'],
     data: function () {
-        // asked: Refresh was pressed and its looks have not shown in the status yet, so the
+        // asked: Check now was pressed and its looks have not shown in the status yet, so the
         // button says Checking from the click on, not a second later
         // mends: the mend a click started on each machine, until a look after it shows; the
         // status says it too, for a page opened meanwhile. mend_errors: why one failed, by

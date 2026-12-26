@@ -600,7 +600,7 @@ whether it is up to date.
   whatever the firewall there says.
 - The machine's agent reads the rest: the firewall, ssh's settings, the updates waiting, how long the
   release is supported, and the critical vulnerabilities on Ubuntu's own list.
-- Each machine is looked over once an hour, when it connects, and on **Refresh**.
+- Each machine is looked over once an hour, when it connects, and on **Check now**.
 
 ### Mend one
 

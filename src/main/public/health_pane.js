@@ -150,9 +150,9 @@ const health_pane = {
             const logline_on = this.rows_in('logline').some(v => v.checks.some(vv => (vv.key === 'store') && (vv.state !== 'none')));
             return [
                 {icon: 'monitor', label: 'Remotes', well: machines.length - away.length, all: machines.length, note: (away.length === 0) ? 'all linked' : `${away[0].name} offline${(away.length > 1) ? ` and ${away.length - 1} more` : ''}`, tone: (away.length === 0) ? '' : 'bad'},
-                {icon: 'layers', label: 'Services', well: services.length - failing.length, all: services.length, note: (failing.length === 0) ? 'all answer' : `${failing.length} do not answer`, tone: (failing.length === 0) ? '' : 'bad'},
+                {icon: 'layers', label: 'Services', well: services.length - failing.length, all: services.length, note: (failing.length === 0) ? 'all answer' : `${failing.length} ${(failing.length === 1) ? 'does' : 'do'} not answer`, tone: (failing.length === 0) ? '' : 'bad'},
                 {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines send to Logline' : 'Logline is not set up', tone: ''},
-                {icon: 'arrow', label: 'Forwards', well: forwards.length - deaf.length, all: forwards.length, note: (forwards.length === 0) ? 'none set up' : ((deaf.length === 0) ? 'all listen' : `${deaf.length} do not listen`), tone: (deaf.length === 0) ? '' : 'bad'},
+                {icon: 'arrow', label: 'Forwards', well: forwards.length - deaf.length, all: forwards.length, note: (forwards.length === 0) ? 'none set up' : ((deaf.length === 0) ? 'all listen' : `${deaf.length} ${(deaf.length === 1) ? 'does' : 'do'} not listen`), tone: (deaf.length === 0) ? '' : 'bad'},
             ];
         },
         // What is wrong, what to look at, or that nothing is. It counts things, not problems:

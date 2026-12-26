@@ -44,7 +44,7 @@ function problems_of_vulnerabilities(app, remote)
             remote: remote.name,
             subject: restart_only ? `${title} runs a kernel with a critical vulnerability: the fixed one waits for a restart` : `A fix is out for ${(fixable.length === 1) ? `${fixable[0].id} in ${fixable[0].what}` : `${fixable.length} critical vulnerabilities`} on ${title}`,
             cause: (fixable.length === 1) ? fixable[0].fix : `${named(fixable)}.`,
-            fix: restart_only ? 'Restart the machine, when it may: the kernel installed with the fix runs from then on.' : 'Install its updates: Install updates on Remotes, or its Configure tab; a fixed kernel then wants a restart.',
+            fix: restart_only ? 'Restart the machine, when it may: the kernel installed with the fix runs from then on.' : 'Install its updates, on Updates or in its Configure tab; a fixed kernel then wants a restart.',
             since: Math.min(...fixable.map(v => v.fix_at || v.found_at)),
             // What mends it with a click: a restart into the kernel installed, from its card
             mend: restart_only ? 'restart' : null,
