@@ -1328,7 +1328,7 @@ long ago its lists were fetched, with its own <strong>Find a machine</strong> an
 date, Needs you, Offline). Every machine with something to install is ticked at first, and each
 can be unticked, or several at once by a rectangle dragged over their rows, as in Files; one that
 Install cannot take has a dashed box, and what helps there instead
-stands at the end of its row: <strong>Restart <name>…</strong>, or <strong>Fetch and install</strong> on its Configure
+stands at the end of its row: <strong>Restart vps1…</strong>, or <strong>Fetch and install</strong> on its Configure
 tab. <strong>Install on N</strong> does on every machine ticked what Install them does on one. They all
 start at once, each its own apt, and the page shows a row each for how it goes and what apt said
 last; a row opens the machine&#39;s Configure tab with every line. The machine serviceman itself
@@ -1347,7 +1347,7 @@ rows it was following stay as last seen, <strong>not followed</strong>, and each
 what it has now. A machine&#39;s own <strong>Install them</strong>, on its Configure tab, waits and looks the same
 way.</p>
 <p>After an upgrade, every container that ran before it runs again: the ones Docker does not bring
-back, serviceman starts. A machine that wants a restart says so, with <strong>Restart <name>…</strong> beside
+back, serviceman starts. A machine that wants a restart says so, with <strong>Restart vps1…</strong> beside
 it (<a href="#a-restart-from-the-page">A restart from the page</a>); nothing restarts it by itself.</p>
 <p>The calls, for a script: <code>POST /api/v1/apt-upgrade</code> with <code>{&quot;remotes&quot;: [&quot;vps1&quot;, &quot;vps2&quot;]}</code>
 starts them and answers which started, which waits (<code>held</code>) and which were left out and why;
@@ -1356,9 +1356,10 @@ machine&#39;s are the Packages module&#39;s: <code>POST /api/v1/remotes/&lt;name
 and answers the stream of its lines, <code>{stream, url}</code>, read at <code>url</code> as it goes; <code>GET</code> at the
 same address is where it stands, and <code>POST …/packages/cancel</code> stops it.</p>
 <h2 id="a-restart-from-the-page"><a class="anchor" href="#a-restart-from-the-page" aria-hidden="true" tabindex="-1">#</a>A restart from the page</h2>
-<p>A machine whose fixed kernel waits for a restart is a red card on Health, and one whose installed
-update wants a restart says so on Updates and in its Configure tab: each offers
-<strong>Restart <name>…</strong>. It asks first, on a page under the one it was pressed on
+<p>Every machine with a root half has <strong>Restart vps1…</strong> on its <strong>Configure</strong> tab, whether anything
+there waits for a restart or not. A machine whose fixed kernel waits for one is a red card on
+Health too, and one whose installed update wants one says so on Updates: each has the same
+button. It asks first, on a page under the one it was pressed on
 (<code>/health/restart/&lt;name&gt;</code>, <code>/remotes/updates/restart/&lt;name&gt;</code>,
 <code>/remotes/&lt;name&gt;/configure/restart</code>), with what serviceman reads of the machine as the page
 opens: why, how long its last restart kept it away (its uptime), what comes back by itself (its
@@ -1367,7 +1368,7 @@ serviceman&#39;s services), what ends (containers with no policy, <code>on-failu
 ended with an error, kept terminals, whatever nothing starts at boot), and whether serviceman
 itself runs there, which then goes away with it. <strong>Restart now</strong> asks the machine&#39;s root half,
 which answers, then runs <code>systemctl reboot</code> (or <code>shutdown -r now</code>) a second later; a machine with
-no root half, or an agent from before it, is refused with how to do it by hand.</p>
+no root half has the line that gives it one in the button&#39;s place, and how to do it by hand.</p>
 <p>The card follows it: going down, restarting, back after how long, then a Security look at once,
 so the card goes as soon as the fixed kernel runs. One machine restarts at a time, the next button
 greyed until the last machine is back, so two that serve the same thing are never down together. A

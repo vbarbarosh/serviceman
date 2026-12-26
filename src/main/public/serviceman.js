@@ -687,10 +687,10 @@ const config_editor = {
 const remote_configure = {
     template: `
 <article id="detail" class="cfg">
-    <p class="muted">The agent, the updates and the screen of {{ view.name }}. Nothing runs by itself: every change is a button here.</p>
+    <p class="muted">The agent, the updates, a restart and the screen of {{ view.name }}. Nothing runs by itself: every change is a button here.</p>
     <p v-if="offline" class="alert">This machine is not connected. What is below is what it last said; nothing can be asked of it until its agent dials in again.</p>
-    <!-- The agent beside the updates and the screen while there is room; a picture of the screen
-         takes a row of its own, to be read -->
+    <!-- The agent beside the updates, the restart and the screen while there is room; a picture of
+         the screen takes a row of its own, to be read -->
     <div class="cfg-pair">
         <section class="card cfg-card">
             <div class="card-head cfg-head">
@@ -749,8 +749,6 @@ const remote_configure = {
                 <p v-else-if="(updates.pending === null)" class="muted">How many updates wait is not known: apt on this machine did not say.<template v-if="(lists !== null)"> It fetched its package lists {{ lists.ago }}.</template></p>
                 <p v-else-if="(updates.pending === 0)" class="muted">Everything apt knows of is installed{{ held_said }}.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted: Fetch the lists and install fetches them first</template>.</template></p>
                 <p v-else class="muted">{{ updates.pending }} to install<span v-if="(updates.security > 0)">, {{ updates.security }} of them security</span>{{ held_said }}. <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where the machine has snap, answering apt's questions as a person would and keeping every config file you changed.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted yet</template>.</template></p>
-                <p v-if="((updates !== null) && updates.reboot && ((restart_line() === null) || (restart_line().underway === false)))" class="muted">An installed update wants the machine restarted. <button type="button" class="cfg-act" :disabled="offline" @click="click_restart">Restart {{ view.name }}…</button></p>
-                <p v-if="(restart_line() !== null)" :class="((restart_line().tone === '') ? 'muted' : restart_line().tone)"><span v-if="restart_line().underway" class="spin"/>{{ restart_line().text }}</p>
                 <p v-if="(apt.phase === 'looking')" class="muted"><span class="spin"/>No answer from serviceman: looking whether the install began…</p>
                 <p v-else-if="(answering === false && apt.phase !== 'running')" class="muted">serviceman is not answering: Install them waits until it is back.</p>
                 <p v-if="(apt.phase === 'waiting')" class="muted">Waiting for its turn: the other machines asked from Remotes go first, for serviceman runs on this one and an upgrade of Docker restarts it.</p>
@@ -767,6 +765,20 @@ const remote_configure = {
                 </template>
                 <pre v-if="(apt.lines.length > 0)" class="tail" ref="apt_tail">{{ apt.lines.join('\\n') }}</pre>
             </template>
+        </section>
+        <section class="card cfg-card">
+            <div class="card-head cfg-head">
+                <h2><span class="cfg-icon" v-html="icon('power')"></span>Restart</h2>
+                <button v-if="(restart_able && root_half)" type="button" class="cfg-act" :class="{primary: restart_wanted}" :disabled="(offline || ((restart_line() !== null) && restart_line().underway))" @click="click_restart">Restart {{ view.name }}…</button>
+            </div>
+            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
+            <p v-else-if="(restart_able === false)" class="muted">The agent on this machine is from before restarting machines.</p>
+            <template v-else-if="(root_half === false)">
+                <p class="muted">Only a root half restarts a machine, and {{ view.name }} has none. This line, run there, gives it one; until then <code>sudo reboot</code> in its Shell restarts it by hand.</p>
+                <snip :text="root_install_text"/>
+            </template>
+            <p v-else class="muted"><template v-if="restart_wanted">An installed update wants the machine restarted. </template>{{ up_said }}Restart asks first, on a page that says what comes back by itself and what ends.</p>
+            <p v-if="(restart_line() !== null)" :class="((restart_line().tone === '') ? 'muted' : restart_line().tone)"><span v-if="restart_line().underway" class="spin"/>{{ restart_line().text }}</p>
         </section>
         <section class="card cfg-card" :class="{'cfg-pictured': (shot !== null)}">
             <div class="card-head cfg-head">
@@ -881,8 +893,29 @@ const remote_configure = {
         lists_old: function () {
             return (this.lists !== null) && this.lists.old;
         },
+        restart_able: function () {
+            const machine = this.view.machine;
+            return (machine !== null) && (machine.can !== null) && machine.can.includes('machine_restart');
+        },
+        root_half: function () {
+            const machine = this.view.machine;
+            return (machine !== null) && (machine.can !== null) && machine.can.includes('root');
+        },
+        restart_wanted: function () {
+            return restart_why(this.view) !== null;
+        },
+        // What the page that asks first says of why: with nothing there that waits for a restart,
+        // it is asked for all the same
         restart_why: function () {
-            return restart_why(this.view);
+            return this.restart_wanted ? restart_why(this.view) : 'you ask for it: no update there waits for one';
+        },
+        // How long it has been up; one away is up no more
+        up_said: function () {
+            const ms = this.known ? this.view.machine.uptime_ms : null;
+            if (this.offline || (ms === null) || (ms === undefined)) {
+                return '';
+            }
+            return `Up ${format_ms(ms)}, since ${clock_of(Date.now() - ms)}. `;
         },
         // What apt keeps back, phased updates above all, as a clause after the count: they come
         // when Ubuntu hands them out
@@ -930,7 +963,7 @@ const remote_configure = {
         click_restart: function () {
             page_under.open(['restart'], `Restart ${this.view.name}`);
         },
-        // The machine's restart, as the Updates part says it, or null
+        // The machine's restart, as its card says it, or null
         restart_line: function () {
             return restart_said((this.view.restart === undefined) ? null : this.view.restart, Date.now());
         },

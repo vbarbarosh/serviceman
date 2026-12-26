@@ -620,7 +620,7 @@ long ago its lists were fetched, with its own **Find a machine** and chips (To i
 date, Needs you, Offline). Every machine with something to install is ticked at first, and each
 can be unticked, or several at once by a rectangle dragged over their rows, as in Files; one that
 Install cannot take has a dashed box, and what helps there instead
-stands at the end of its row: **Restart <name>…**, or **Fetch and install** on its Configure
+stands at the end of its row: **Restart vps1…**, or **Fetch and install** on its Configure
 tab. **Install on N** does on every machine ticked what Install them does on one. They all
 start at once, each its own apt, and the page shows a row each for how it goes and what apt said
 last; a row opens the machine's Configure tab with every line. The machine serviceman itself
@@ -641,7 +641,7 @@ what it has now. A machine's own **Install them**, on its Configure tab, waits a
 way.
 
 After an upgrade, every container that ran before it runs again: the ones Docker does not bring
-back, serviceman starts. A machine that wants a restart says so, with **Restart <name>…** beside
+back, serviceman starts. A machine that wants a restart says so, with **Restart vps1…** beside
 it ([A restart from the page](#a-restart-from-the-page)); nothing restarts it by itself.
 
 The calls, for a script: `POST /api/v1/apt-upgrade` with `{"remotes": ["vps1", "vps2"]}`
@@ -653,9 +653,10 @@ same address is where it stands, and `POST …/packages/cancel` stops it.
 
 ## A restart from the page
 
-A machine whose fixed kernel waits for a restart is a red card on Health, and one whose installed
-update wants a restart says so on Updates and in its Configure tab: each offers
-**Restart <name>…**. It asks first, on a page under the one it was pressed on
+Every machine with a root half has **Restart vps1…** on its **Configure** tab, whether anything
+there waits for a restart or not. A machine whose fixed kernel waits for one is a red card on
+Health too, and one whose installed update wants one says so on Updates: each has the same
+button. It asks first, on a page under the one it was pressed on
 (`/health/restart/<name>`, `/remotes/updates/restart/<name>`,
 `/remotes/<name>/configure/restart`), with what serviceman reads of the machine as the page
 opens: why, how long its last restart kept it away (its uptime), what comes back by itself (its
@@ -664,7 +665,7 @@ serviceman's services), what ends (containers with no policy, `on-failure` ones 
 ended with an error, kept terminals, whatever nothing starts at boot), and whether serviceman
 itself runs there, which then goes away with it. **Restart now** asks the machine's root half,
 which answers, then runs `systemctl reboot` (or `shutdown -r now`) a second later; a machine with
-no root half, or an agent from before it, is refused with how to do it by hand.
+no root half has the line that gives it one in the button's place, and how to do it by hand.
 
 The card follows it: going down, restarting, back after how long, then a Security look at once,
 so the card goes as soon as the fixed kernel runs. One machine restarts at a time, the next button

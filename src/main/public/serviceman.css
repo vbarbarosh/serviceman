@@ -9721,14 +9721,23 @@ article.cfg > p {
     gap: 1rem;
 }
 
-/* The agent's card, the tallest, at the left of the other two */
+/* The agent's card, the tallest, at the left of the others; a picture of the screen, with a row
+   of its own, leaves it the two over it */
 @container cfg (min-width: 54rem) {
     .cfg-pair {
-        grid-template-rows: auto 1fr;
+        grid-template-rows: auto auto 1fr;
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .cfg-pair:not(:has(> .cfg-pictured)) > .cfg-card:first-child {
+    .cfg-pair > .cfg-card:first-child {
+        grid-row: span 3;
+    }
+
+    .cfg-pair:has(> .cfg-pictured) {
+        grid-template-rows: auto 1fr;
+    }
+
+    .cfg-pair:has(> .cfg-pictured) > .cfg-card:first-child {
         grid-row: span 2;
     }
 
