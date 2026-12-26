@@ -152,6 +152,7 @@ const vulnerabilities_serve = require('../../../../modules/vulnerabilities/serve
 const vulnerabilities_view = require('../helpers/vulnerabilities_view');
 const wall_copy = require('../helpers/wall_copy');
 const wants_html = require('../wants_html');
+const worst_first = require('../helpers/worst_first');
 
 const BODY_LIMIT_BYTES = 1024*1024;
 // A zip of an app folder, written to a file while it comes and read from there a file at a
@@ -3770,6 +3771,11 @@ function view_from_problem(problem)
         subject: problem.subject,
         cause: problem.cause,
         fix: problem.fix,
+        // The tab of its machine's page that mends it, and the container there it is about; null
+        // where the page of the service, or the machine's own, is the one to open
+        tab: (problem.tab === undefined) ? null : problem.tab,
+        container: (problem.container === undefined) ? null : problem.container,
+
         // The page that mends it, {text, href}, null where nothing does
         link: (problem.link === undefined) ? null : problem.link,
         // What its card mends it with, a click away: 'restart' (the machine), or null
@@ -3834,7 +3840,7 @@ function state_from_app(app)
         admin: app.config.logline.admin,
         admin_kept: secrets_read(app).global[app.config.logline.admin] !== undefined,
     };
-    const problems = Array.from(app.problems.values()).filter(v => v.shown && is_problem_said(app, v)).map(view_from_problem).sort((a, b) => (a.since - b.since));
+    const problems = worst_first(Array.from(app.problems.values()).filter(v => v.shown && is_problem_said(app, v)).map(view_from_problem));
     const forwards = app.config.forwards.map(v => view_from_forward(app, v));
     const agent_built = agent_bundle.built_at();
     const security = security_view(app, remotes, now);

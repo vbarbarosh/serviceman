@@ -574,8 +574,8 @@ What is wrong now, and what mends it. With nothing wrong, there is nothing here 
 ### Mend one
 
 1. A card says where the problem is, since when, and why.
-2. Its button does what helps, or opens the page that does: **Restart <name>…** for a machine that
-   waits for a restart.
+2. Its button does what helps, or opens the page that does: **Restart** with the machine's name for
+   one that waits for a restart, its **Configure** tab for updates to install.
 3. **Check now** looks again at once.
 
 ### Good to know

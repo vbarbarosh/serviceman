@@ -9,8 +9,8 @@ const NAMED = 3;
 // them. A new one whose fix is out is said once, as the fix. One with no fix that was seen
 // already is no problem: the Security page keeps it, orange.
 //
-//     out   [{key, kind, remote, subject, cause, fix, since, mend}]; mend is 'restart' where a
-//           restart of the machine mends it, null otherwise
+//     out   [{key, kind, remote, tab, subject, cause, fix, since, mend}]; mend is 'restart' where a
+//           restart of the machine mends it, null otherwise; tab the one of its page that does
 function problems_of_vulnerabilities(app, remote)
 {
     const look = app.security.seen.get(remote.name);
@@ -33,6 +33,7 @@ function problems_of_vulnerabilities(app, remote)
             cause: `${named(fresh)}: Ubuntu has no fix out for ${(fresh.length === 1) ? 'it' : 'them'} yet${fresh.some(v => v.state === 'pro') ? ', or only in Ubuntu Pro' : ''}.`,
             fix: 'Its Vulnerabilities tab says what each one hits, and Ubuntu\'s stopgap where it gives one; the fix is a problem here once it is out. Closing the problems bar marks them seen.',
             since: Math.max(...fresh.map(v => v.found_at)),
+            tab: 'vulnerabilities',
         });
     }
     const fixable = view.items.filter(fixable_of);
@@ -48,6 +49,7 @@ function problems_of_vulnerabilities(app, remote)
             since: Math.min(...fixable.map(v => v.fix_at || v.found_at)),
             // What mends it with a click: a restart into the kernel installed, from its card
             mend: restart_only ? 'restart' : null,
+            tab: restart_only ? 'vulnerabilities' : 'configure',
         });
     }
     return out;

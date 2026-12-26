@@ -10160,8 +10160,21 @@ button.icon-button:hover {
     color: var(--fg);
 }
 
-.health-tiles .ov-tile.ov-bad small.muted {
+/* What is wrong, in the note's place: a long name goes on in a second line, on a phone too */
+.health-tiles .ov-tile .ov-go {
+    margin-left: 0;
     color: var(--bad);
+    text-align: left;
+}
+
+.health-tiles .ov-tile small,
+.health-tiles .ov-tile .ov-go {
+    white-space: normal;
+}
+
+/* A tile leads to it: its head stands a little under the page's own */
+.health-tables .dt-card {
+    scroll-margin-top: 18px;
 }
 
 .card.problem {

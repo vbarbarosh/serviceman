@@ -1575,12 +1575,13 @@ module is <code>modules/volumes</code>, and its README has the API.</p>
 Home, shows what it found: one row per thing (a machine, a service, Logline and each
 machine&#39;s lines, a forward), and one check per thing it does, green when it works, orange when
 it works but wants a look, red when it does not, grey when there is nothing to say yet. What is
-wrong comes first, one card each: where it is, since when, why, and what mends it; a red bar
-under the page&#39;s header says so on every page and opens it. Its <strong>×</strong> puts it away once the
-problems are seen, in this browser; a problem not seen yet brings it back, and Health
-stays red on Home meanwhile. A problem shows once it is seen
-twice in a row, so a blip of a second is not one, and leaves on its own once it is mended. Each
-is written to the log too, <code>problem_begin</code> and <code>problem_end</code> (<a href="logs.html">The log</a>).</p>
+wrong comes first, one card each: where it is, since when, why, and what mends it. What does not
+work now is before what works and wants mending, a fix that is out. A red bar under the page&#39;s
+header says so on every page and opens it. Its <strong>×</strong> puts it away once the problems are seen, in
+this browser; a problem not seen yet brings it back, and Health stays red on Home meanwhile. A
+problem shows once it is seen twice in a row, so a blip of a second is not one, and leaves on its
+own once it is mended. Each is written to the log too, <code>problem_begin</code> and <code>problem_end</code>
+(<a href="logs.html">The log</a>).</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1622,8 +1623,9 @@ is written to the log too, <code>problem_begin</code> and <code>problem_end</cod
 </tr>
 </tbody></table>
 </div>
-<p>Health opens with four tiles: the machines linked, the services that answer, the machines whose
-lines reach Logline and the forwards that listen, each of how many, with the first that is not.
+<p>The word beside its name is the one Home and the bar say: how many problems, one a card. Four tiles
+follow: the machines linked, the services that answer, the machines whose lines reach Logline and
+the forwards that listen, each of how many, with a link to those that are not.
 <strong>Check now</strong> beside its header looks at once, without waiting for the minute
 (<code>POST /api/v1/health/check</code>, the owner&#39;s alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Machines and Services side by side,

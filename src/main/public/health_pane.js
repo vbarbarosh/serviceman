@@ -25,6 +25,9 @@ const PILLS = ['Link', 'State', 'Status'];
 // What a table's foot counts, one of it and more; Lines per machine counts its machines
 const COUNTED = {machines: ['remote', 'remotes'], services: ['service', 'services'], lines: ['machine', 'machines'], forwards: ['forward', 'forwards']};
 
+// The tabs of a machine's page a problem is mended on, as that page calls them
+const TAB_NAMES = {configure: 'Configure', docker: 'Docker', logs: 'Logs', vulnerabilities: 'Vulnerabilities'};
+
 // The tone of each state, as a pill draws it
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
 
@@ -42,9 +45,9 @@ const health_pane = {
             <button type="button" :disabled="checking" @click="check_now"><span v-if="checking" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ checking ? 'Checking…' : 'Check now' }}</button>
         </template>
     </page-head>
-    <!-- How each kind stands, at a glance: how many are well of how many, and the first that is not -->
+    <!-- How each kind stands, at a glance: how many are well of how many, and the way to what is not -->
     <div v-if="(health !== null)" class="ov-tiles health-tiles">
-        <overview-tile v-for="tile of tiles" :key="tile.label" :icon="tile.icon" :label="tile.label" :value="null" :note="tile.note" :tone="tile.tone">{{ tile.well }}<small>/ {{ tile.all }}</small></overview-tile>
+        <overview-tile v-for="tile of tiles" :key="tile.label" :icon="tile.icon" :label="tile.label" :value="null" :note="tile.note" :tone="((tile.wrong === '') ? '' : 'bad')" :go="((tile.wrong === '') ? null : (tile.wrong + '\u00a0→'))" @tab="tile_open(tile)">{{ tile.well }}<small>/ {{ tile.all }}</small></overview-tile>
     </div>
     <!-- What is wrong, a card each: what, where, for how long, why, and the way to mend it -->
     <section v-for="item of problems" :key="item.key" class="card problem" :class="((item.level === 'warn') ? 'problem-warn' : '')">
@@ -59,10 +62,10 @@ const health_pane = {
             <p class="problem-cause">{{ item.cause }}</p>
             <p class="problem-fix">
                 <span v-if="restart_underway(item)" class="problem-restart"><span class="spin"/><b>{{ restart_line(item).text }}</b></span>
-                <template v-else>{{ item.fix }}</template>
+                <template v-else>{{ item.fix }}{{ ' ' }}</template>
                 <!-- A restart mends it: the button opens the page that says first what goes down -->
                 <button v-if="((item.mend === 'restart') && (restart_underway(item) === false))" type="button" class="primary problem-act" :disabled="(restart_busy !== null)" :title="((restart_busy === null) ? '' : (restart_busy + ' is restarting: one machine at a time'))" @click="click_restart(item.remote)">Restart {{ item.remote }}…</button>
-                <button v-if="(item.service !== null)" type="button" class="link" @click="$emit('select', item.service)">Open {{ item.service }} →</button><button v-else-if="(item.remote !== null)" type="button" class="link" @click="$emit('remote', item.remote)">Open {{ item.remote }} →</button>
+                <button v-if="(open_text(item) !== null)" type="button" class="link" @click="click_open(item)">Open {{ open_text(item) }} →</button>
             </p>
             <p v-if="((item.mend === 'restart') && (restart_line(item) !== null) && (restart_underway(item) === false))" class="problem-link"><span :class="restart_line(item).tone">{{ restart_line(item).text }}</span></p>
             <p v-if="(item.link !== null)" class="problem-link"><a :href="item.link.href" target="_blank" rel="noopener">{{ item.link.text }} ↗</a></p>
@@ -72,7 +75,7 @@ const health_pane = {
     <!-- Each kind as a table card, Machines and Services side by side; a row's page has every check -->
     <div class="health-tables">
         <div v-for="(stack, i) of stacks" :key="i" class="health-stack">
-            <data-table v-for="area of stack" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
+            <data-table v-for="area of stack" :id="('health-' + area.key)" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
                 <template #cell="{row, column, more}">
                     <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
                     <template v-else>
@@ -101,8 +104,9 @@ const health_pane = {
 </article>
 `,
     components: {'data-table': data_table, 'name-cell': name_cell, 'overview-tile': overview_tile, 'page-head': page_head, 'restart-page': restart_page, 'state-pill': state_pill},
-    props: ['state'],
-    emits: ['remote', 'security', 'select'],
+    // tally: how many are wrong, as Home says it beside Health: {state, text} (health_tally_of)
+    props: ['state', 'tally'],
+    emits: ['remote', 'security', 'select', 'tab'],
     data: function () {
         return {checking: false};
     },
@@ -136,53 +140,42 @@ const health_pane = {
             return [this.areas.filter((v, i) => (i % 2 === 0)), this.areas.filter((v, i) => (i % 2 === 1))];
         },
         // The four tiles, as drawn: machines linked, services that answer, machines whose lines
-        // reach Logline, forwards that listen; how many are well of how many, and the first that
-        // is not, or that all are
+        // reach Logline, forwards that listen; how many are well of how many, and either that all
+        // are or what is wrong, in its table's words, and where that leads: one machine to its
+        // page, more to their table under it
         tiles: function () {
             const machines = this.rows_in('machines');
             const services = this.rows_in('services');
             const lines = this.rows_in('lines');
             const forwards = this.rows_in('forwards');
             const away = machines.filter(v => v.checks.some(vv => (vv.key === 'link') && (vv.state !== 'ok')));
-            const failing = services.filter(v => v.state === 'bad');
             const sending = lines.filter(v => v.state === 'ok');
-            const deaf = forwards.filter(v => v.state === 'bad');
             const logline_on = this.rows_in('logline').some(v => v.checks.some(vv => (vv.key === 'store') && (vv.state !== 'none')));
+            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length, all: machines.length, note: 'all linked', wrong: '', leads: null};
+            if (away.length === 1) {
+                Object.assign(linked, {note: '', wrong: `${away[0].name} offline`, leads: {remote: away[0].remote}});
+            }
+            if (away.length > 1) {
+                Object.assign(linked, {note: '', wrong: `${away.length} offline`, leads: {table: 'machines'}});
+            }
             return [
-                {icon: 'monitor', label: 'Remotes', well: machines.length - away.length, all: machines.length, note: (away.length === 0) ? 'all linked' : `${away[0].name} offline${(away.length > 1) ? ` and ${away.length - 1} more` : ''}`, tone: (away.length === 0) ? '' : 'bad'},
-                {icon: 'layers', label: 'Services', well: services.length - failing.length, all: services.length, note: (failing.length === 0) ? 'all answer' : `${failing.length} ${(failing.length === 1) ? 'does' : 'do'} not answer`, tone: (failing.length === 0) ? '' : 'bad'},
-                {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines send to Logline' : 'Logline is not set up', tone: ''},
-                {icon: 'arrow', label: 'Forwards', well: forwards.length - deaf.length, all: forwards.length, note: (forwards.length === 0) ? 'none set up' : ((deaf.length === 0) ? 'all listen' : `${deaf.length} ${(deaf.length === 1) ? 'does' : 'do'} not listen`), tone: (deaf.length === 0) ? '' : 'bad'},
+                linked,
+                Object.assign({icon: 'layers', label: 'Services'}, tile_of('services', services, 'all answer')),
+                {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines send to Logline' : 'Logline is not set up', wrong: '', leads: null},
+                Object.assign({icon: 'arrow', label: 'Forwards'}, tile_of('forwards', forwards, (forwards.length === 0) ? 'none set up' : 'all listen')),
             ];
         },
-        // What is wrong, what to look at, or that nothing is. It counts things, not problems:
-        // a thing is red the moment a look finds it so, a problem once two looks have. A problem
-        // no table has a row for (no https for the apps) is still said: never "Everything works"
-        // over a card of what does not
+        // How many are wrong, in the word Home says beside Health and the red bar over every page.
+        // All well is green here, and nothing set up yet is said
         summary: function () {
-            if (this.health === null) {
-                return {state: 'muted', text: ''};
-            }
-            const counts = this.health.counts;
-            const all = counts.bad + counts.warn + counts.none + counts.ok;
-            const items = [];
-            if (counts.bad > 0) {
-                items.push(`${counts.bad} of ${all} not working`);
-            }
-            if (counts.warn > 0) {
-                items.push(`${counts.warn} to look at`);
-            }
-            if ((items.length === 0) && (this.problems.length > 0)) {
-                return {state: 'bad', text: `${this.problems.length} ${(this.problems.length === 1) ? 'problem' : 'problems'}`};
+            if ((this.health === null) || (this.tally.state !== 'muted')) {
+                return this.tally;
             }
             // Nothing set up: no machine, service or forward; Logline alone may say it is not
-            if ((items.length === 0) && this.health.areas.every(v => (v.key === 'logline') || (v.rows.length === 0))) {
+            if (this.health.areas.every(v => (v.key === 'logline') || (v.rows.length === 0))) {
                 return {state: 'muted', text: 'Nothing set up yet'};
             }
-            if (items.length === 0) {
-                return {state: 'run', text: 'Everything works'};
-            }
-            return {state: (counts.bad > 0) ? 'bad' : 'warn', text: items.join(' · ')};
+            return {state: 'run', text: 'all well'};
         },
         checked_text: function () {
             if ((this.health === null) || (this.health.checked_at === null)) {
@@ -207,6 +200,28 @@ const health_pane = {
         click_restart: function (remote) {
             page_under.open(['restart', remote], `Restart ${remote}`);
         },
+        // What the page a problem is mended on is called: its service, the container it is about, a
+        // tab of its machine, the machine; null where there is none to open
+        open_text: function (item) {
+            if (item.service !== null) {
+                return item.service;
+            }
+            if (item.tab === null) {
+                return item.remote;
+            }
+            return (item.container === null) ? TAB_NAMES[item.tab] : item.container;
+        },
+        click_open: function (item) {
+            if (item.service !== null) {
+                this.$emit('select', item.service);
+            }
+            else if (item.tab !== null) {
+                this.$emit('tab', {remote: item.remote, tab: item.tab, container: item.container});
+            }
+            else {
+                this.$emit('remote', item.remote);
+            }
+        },
         // Check now: the look of each minute, at once; the status the page polls shows it
         check_now: async function () {
             this.checking = true;
@@ -220,6 +235,14 @@ const health_pane = {
             finally {
                 this.checking = false;
             }
+        },
+        // What a tile says is wrong: the one machine's page, or the table where they come first
+        tile_open: function (tile) {
+            if (tile.leads.remote !== undefined) {
+                this.$emit('remote', tile.leads.remote);
+                return;
+            }
+            document.getElementById(`health-${tile.leads.table}`).scrollIntoView({block: 'start'});
         },
         // A kind's rows in the order a table card shows them: what is wrong first, then what to
         // look at, then the rest as they come
@@ -342,5 +365,16 @@ const health_pane = {
         },
     },
 };
+
+// A tile of things that are well or not: how many are, or how many are not and their table
+function tile_of(table, rows, well_said)
+{
+    const bad = rows.filter(v => v.state === 'bad').length;
+    const out = {well: rows.length - bad, all: rows.length, note: well_said, wrong: '', leads: null};
+    if (bad > 0) {
+        Object.assign(out, {note: '', wrong: `${bad} not working`, leads: {table}});
+    }
+    return out;
+}
 
 export default health_pane;

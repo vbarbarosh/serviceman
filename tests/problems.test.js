@@ -56,6 +56,20 @@ test('a running container whose mounted files are gone will not come back after 
     assert.match(found[0].cause, /files it mounts are gone from vps1: \/home\/user\/logline\/log-ui\/index\.html, \/home\/user\/logline\/log-ui\/app\.js/);
 });
 
+// The page a card's link opens (health_pane)
+test('a problem says the tab that mends it, and the container it is about', function () {
+    const down = problems_from_containers('vps1', [container('a1', 'web', 'exited')], {a1: inspected('always', 'exited', 127, MOUNT_ERROR)}, []);
+    const gone = problems_from_containers('vps1', [container('d1', 'viewer', 'running')], {}, [{id: 'd1', source: '/home/user/viewer/index.html'}]);
+    assert.deepStrictEqual(down.concat(gone).map(v => [v.key, v.tab, v.container]), [['container_down:vps1:web', 'docker', 'web'], ['files_gone:vps1:viewer', 'docker', 'viewer']]);
+    const aside = {aside: {files: 3, bytes: 4096, full: false}};
+    const silent = Object.assign(logline('ok', '2026-10-16T08:40:00Z', 5, 1000), {last_sent_at: '2026-10-16T08:40:00Z'});
+    const lines = [
+        ...problems_from_logline('vps1', Object.assign(logline('401 no such token', null, 5, 1024*1024*1024), aside), NOW),
+        ...problems_from_logline('vps1', silent, NOW),
+    ];
+    assert.deepStrictEqual(lines.map(v => [v.key, v.tab]), ['refused', 'aside', 'full', 'silent'].map(v => [`logline_${v}:vps1`, 'logs']));
+});
+
 test('Logline refusing a machine is a problem, and the 401 of another address says to restart Docker', function () {
     const found = problems_from_logline('vps1', logline('401 not from an address this token was issued for', '2026-10-08T11:50:16Z', 690000, 250e6), NOW);
     assert.strictEqual(found.length, 1);

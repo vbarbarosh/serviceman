@@ -10,7 +10,7 @@ const overview_tile = {
     <span class="ov-label"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" v-html="icons[icon]"/>{{ label }}</span>
     <b><slot/></b>
     <div v-if="(share !== null)" class="meter" :class="level"><i :style="{width: (Math.max(2, Math.round(share*100)) + '%')}"></i></div>
-    <small class="muted">{{ note }}</small>
+    <small v-if="(note !== '')" class="muted">{{ note }}</small>
     <button v-if="(go !== undefined && go !== null)" type="button" class="link ov-go" @click="$emit('tab', tab)">{{ go }}</button>
 </div>
 `,

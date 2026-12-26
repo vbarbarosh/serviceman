@@ -128,7 +128,7 @@ service, its state, its addresses, its policy and its instances, and it does the
   service's are inside its running container, `docker exec` in a pane, one container at a time.
   `control.shell: false` takes the shells away.
 - **Home** — the first page, at `/`: everything there is, by name. On the left every page in one
-  list, with its count or the word of how it stands (`1 failed`, `2 to look at`), red or orange
+  list, with its count or the word of how it stands (`2 not working`, `2 to look at`), red or orange
   when it wants a look, and the page you came from marked. On the right every service and every
   machine, a cell each: a service is its letter in a colour of its own with the light of its
   state, its name and its address; a machine is drawn as what it is, a server, a laptop or a home

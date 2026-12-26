@@ -837,12 +837,13 @@ Every minute serviceman looks at everything it runs and knows, and the **Health*
 Home, shows what it found: one row per thing (a machine, a service, Logline and each
 machine's lines, a forward), and one check per thing it does, green when it works, orange when
 it works but wants a look, red when it does not, grey when there is nothing to say yet. What is
-wrong comes first, one card each: where it is, since when, why, and what mends it; a red bar
-under the page's header says so on every page and opens it. Its **×** puts it away once the
-problems are seen, in this browser; a problem not seen yet brings it back, and Health
-stays red on Home meanwhile. A problem shows once it is seen
-twice in a row, so a blip of a second is not one, and leaves on its own once it is mended. Each
-is written to the log too, `problem_begin` and `problem_end` ([The log](logs.md)).
+wrong comes first, one card each: where it is, since when, why, and what mends it. What does not
+work now is before what works and wants mending, a fix that is out. A red bar under the page's
+header says so on every page and opens it. Its **×** puts it away once the problems are seen, in
+this browser; a problem not seen yet brings it back, and Health stays red on Home meanwhile. A
+problem shows once it is seen twice in a row, so a blip of a second is not one, and leaves on its
+own once it is mended. Each is written to the log too, `problem_begin` and `problem_end`
+([The log](logs.md)).
 
 | It looks for                                       | How                                                                                                                  |
 |----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
@@ -855,8 +856,9 @@ is written to the log too, `problem_begin` and `problem_end` ([The log](logs.md)
 | A critical CVE, new or with a fix out              | The machine's last Security look against Ubuntu's list: a new one until the bar is closed on it, a fix out until it is in use. [Its vulnerabilities](#its-vulnerabilities). |
 | The apps' own ports without https                  | tailscale's answer to serviceman's last ask for the tailnet's certificate: its reason, what mends it, and a link to Tailscale's DNS page when HTTPS is off for the tailnet ([An app's own port](config.md#an-app-sent-to-serviceman)). Not shown while the Tailscale page has it said there alone. |
 
-Health opens with four tiles: the machines linked, the services that answer, the machines whose
-lines reach Logline and the forwards that listen, each of how many, with the first that is not.
+The word beside its name is the one Home and the bar say: how many problems, one a card. Four tiles
+follow: the machines linked, the services that answer, the machines whose lines reach Logline and
+the forwards that listen, each of how many, with a link to those that are not.
 **Check now** beside its header looks at once, without waiting for the minute
 (`POST /api/v1/health/check`, the owner's alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Machines and Services side by side,

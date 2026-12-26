@@ -8,7 +8,8 @@ const HOLD_MS = 50*1000;
 // What the checks found, kept as the problems the page shows. Each is said in the log when it
 // is first shown and again when it is gone, with how long it lasted.
 //
-//     found   [{key, kind, remote, subject, cause, fix, since}], since null when unknown
+//     found   [{key, kind, remote, subject, cause, fix, since}], since null when unknown; what its
+//             card leads to and mends it with besides (view_from_problem)
 function problems_apply(app, found, now)
 {
     const before = app.problems;

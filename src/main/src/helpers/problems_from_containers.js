@@ -31,6 +31,8 @@ function problems_from_containers(remote, list, inspect, gone)
                 cause: `${plural(missing.length, 'a file it mounts is', 'files it mounts are')} gone from ${remote}: ${missing.join(', ')}`,
                 fix: 'Put them back. It runs on what it holds open, until Docker or the machine restarts; then Docker makes empty folders in their place and it cannot start.',
                 since: null,
+                tab: 'docker',
+                container: name,
             });
         }
     }
@@ -73,6 +75,8 @@ function problem_failed(remote, name, full)
         cause: cause_of(full, mount),
         fix: (mount !== null) ? `Put ${mount[1]} back (Docker leaves an empty folder where a file was), then: docker start ${name}` : `docker logs ${name} says why; once that is mended: docker start ${name}`,
         since: (Number.isFinite(since) && (since > 0)) ? since : null,
+        tab: 'docker',
+        container: name,
     };
 }
 

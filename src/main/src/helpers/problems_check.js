@@ -1,6 +1,7 @@
 const health_of_firewall = require('./health_of_firewall');
 const health_of_logline = require('./health_of_logline');
 const log_event = require('./log_event');
+const logline_remote = require('./logline_remote');
 const problems_apply = require('./problems_apply');
 const problems_from_logline = require('./problems_from_logline');
 const problems_of_remote = require('./problems_of_remote');
@@ -89,14 +90,16 @@ async function check(app)
         // Logline's viewer away is Open Logline refused
         for (const [key, item] of list) {
             if (item.state === 'bad') {
+                const on = logline_machine(app);
                 found.push({
                     key: key.replace(/^logline:/, 'logline_down:'),
                     kind: 'logline',
-                    remote: null,
+                    remote: on,
                     subject: 'Logline\'s viewer does not answer',
                     cause: item.cause,
                     fix: 'See that Logline runs on its machine: its containers on that machine\'s Docker tab.',
                     since: null,
+                    tab: (on === null) ? null : 'docker',
                 });
             }
         }
@@ -104,6 +107,17 @@ async function check(app)
     await Promise.all(asked);
     problems_apply(app, found, now);
     app.health_seen = {checked_at: now, items: new Map(seen)};
+}
+
+// The name of the machine Logline runs on; null where no service says it, or it is away
+function logline_machine(app)
+{
+    try {
+        return logline_remote(app).name;
+    }
+    catch {
+        return null;
+    }
 }
 
 module.exports = problems_check;

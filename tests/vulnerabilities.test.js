@@ -118,6 +118,8 @@ test('a machine\'s CVEs are found by its look, shown in its column and tab, and 
             ['vulnerability_fix:vu1', 'A fix is out for CVE-2026-0001 in bash on vu1', `fixed in ${here.packages.bash}.1: install the updates (bash has ${here.packages.bash})`],
             ['vulnerability_new:vu1', 'New critical vulnerability on vu1: CVE-2026-0002 in kernel', 'CVE-2026-0002 (kernel, 9.1): Ubuntu has no fix out for it yet.'],
         ], 'a new one with a fix out is said once, as the fix');
+        const said = (await control(control_port, 'GET', '/api/v1/status')).body.problems.filter(v => (v.kind === 'vulnerability'));
+        assert.deepStrictEqual(said.map(v => [v.key, v.tab, v.container]).sort(), [['vulnerability_fix:vu1', 'configure', null], ['vulnerability_new:vu1', 'vulnerabilities', null]], 'the tab of its page that mends it');
         assert.ok(app.log_lines.some(v => /\[problem_begin\] remote=vu1 subject="New critical vulnerability on vu1: CVE-2026-0002 in kernel"/.test(v)), 'a new one is in the log');
 
         // The bar closed on them: seen for every page; the fix out stays a problem

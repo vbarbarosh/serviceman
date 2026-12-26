@@ -98,6 +98,7 @@ import service_state_word from './service_state_word.js';
 import service_tab_allowed from './service_tab_allowed.js';
 import service_tab_of from './service_tab_of.js';
 import services_pane from './services_pane.js';
+import services_tally_of from './services_tally_of.js';
 import settled from './settled.js';
 import shared_folders_pane from './shared_folders_pane.js';
 import snippet from './snippet.js';
@@ -2506,7 +2507,7 @@ const app = {
         <article v-else-if="boards_open" id="detail" class="form"><boards-pane :state="state" @saved="poll"/></article>
         <article v-else-if="apps_open" id="detail" class="form"><apps-pane :state="state" @create="create" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @select="select_named" @saved="poll" @walls="wall_new"/></article>
         <tailscale-pane v-else-if="tailscale_open" :state="state" @saved="poll"/>
-        <health-pane v-else-if="health_open" :state="state" @remote="remote_select_named" @security="security_show" @select="select_named"/>
+        <health-pane v-else-if="health_open" :state="state" :tally="health_tally" @remote="remote_select_named" @security="security_show" @select="select_named" @tab="remote_tab_show"/>
         <security-pane v-else-if="security_open" :state="state" @remote="remote_select_named" @tab="remote_tab_show"/>
         <logline-pane v-else-if="logline_open" :state="state" @remote="remote_logs_show" @saved="poll" @select="select_named"/>
         <authwall-pane v-else-if="authwall_open" :state="state" @create="create" @remote="remote_select_named" @saved="poll" @select="select_named"/>
@@ -2632,7 +2633,7 @@ const app = {
         };
     },
     computed: {
-        // What is wrong now, as the last look found it (problems_check), the oldest first
+        // What is wrong now, as the last look found it (problems_check), the worst first
         // serviceman's own name on the tailnet, null off one: where a new agent is told to dial
         tailnet_name: function () {
             return ((this.state === null) || (this.state.tailnet === undefined)) ? null : this.state.tailnet.name;
@@ -2941,9 +2942,9 @@ const app = {
             const offline = this.remotes_offline;
             const load_tests = (this.state.load_tests === undefined) ? 0 : this.state.load_tests.length;
             return {
-                health: health_tally_of(this.problems, this.state.health),
+                health: this.health_tally,
                 security: this.security_tally,
-                services: this.services_tally,
+                services: services_tally_of(this.state.services, this.state.remotes),
                 apps: tally(this.apps_count),
                 databases: tally(this.databases_count),
                 boards: tally(this.boards_count),
@@ -2961,14 +2962,9 @@ const app = {
                 'load-tests': tally(load_tests),
             };
         },
-        // The services: how many, or how many failed, red, when any did
-        services_tally: function () {
-            const total = this.state.services.length;
-            const failed = this.state.services.filter(v => v.phase === 'failed').length;
-            if (failed === 0) {
-                return tally(total);
-            }
-            return {text: `${failed} failed`, state: 'bad', title: `${failed} of ${total} failed`};
+        // How many things are wrong, in a word: on Home beside Health, and in Health's own head
+        health_tally: function () {
+            return health_tally_of(this.problems, this.state.health);
         },
         // Machines whose lines go to Logline
         logline_count: function () {
@@ -3509,10 +3505,14 @@ const app = {
             this.remote_tab = 'configure';
             this.remote_select_named(name);
         },
-        // A check of the Security page: the tab of the machine's page that mends it
+        // A check of the Security page, or a problem of Health's: the tab of the machine's page
+        // that mends it, and on Docker the page of the container it is about
         remote_tab_show: function (where) {
             this.remote_tab = where.tab;
             this.remote_select_named(where.remote);
+            if (typeof where.container === 'string') {
+                page_under.open(['containers', page_under.step_of(where.container)], where.container);
+            }
         },
         // A count on a machine's card: the list of that kind, holding only what the machine carries
         services_of_remote: function (name) {

@@ -29,6 +29,7 @@ function problems_from_logline(remote, status, now)
             cause: `it answers "${answer}"`,
             fix: fix_of(answer),
             since,
+            tab: 'logs',
         });
     }
     else if ((waiting !== undefined) && (waiting.lines > 0) && (status.last_sent_at !== null) && (now - Date.parse(status.last_sent_at) >= SILENT_MS)) {
@@ -40,6 +41,7 @@ function problems_from_logline(remote, status, now)
             cause: `${waiting.lines.toLocaleString('en-US')} lines wait, and the last went ${minutes(now - Date.parse(status.last_sent_at))} ago`,
             fix: 'Its Logs tab says what Logline answered last; the agent\'s log on the machine says more.',
             since: Date.parse(status.last_sent_at),
+            tab: 'logs',
         });
     }
     const aside = status.aside;
@@ -56,6 +58,7 @@ function problems_from_logline(remote, status, now)
             cause: `${mb(waiting.bytes)} of ${mb(status.cap_bytes)} wait to be sent`,
             fix: full ? 'New lines stay with Docker until there is room, and what Docker rotates away meanwhile is lost: let Logline take them first.' : 'Once it is full, collecting stops: let Logline take what waits first.',
             since,
+            tab: 'logs',
         });
     }
     return out;
@@ -90,6 +93,7 @@ function problem_of_aside(remote, aside, refused, since)
         cause: answered ? `Logline answered: ${aside.answer} · ${files} kept on the machine, in logline/spool/refused of its agent's folder` : `${files} of lines Logline refused ${(aside.files === 1) ? 'is' : 'are'} kept on the machine, in logline/spool/refused of its agent's folder`,
         fix,
         since: held ? since : (Number.isFinite(oldest) ? oldest : null),
+        tab: 'logs',
     };
 }
 
