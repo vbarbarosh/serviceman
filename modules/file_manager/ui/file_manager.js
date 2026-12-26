@@ -731,7 +731,7 @@ const file_manager = {
         },
         empty_text: function () {
             if (this.items.length === 0) {
-                return 'An empty folder. Upload files or a folder here, drop them anywhere on this page, or paste them with Ctrl+V.';
+                return 'An empty folder.';
             }
             if (this.filter !== '') {
                 return 'Nothing in this folder matches the filter.';

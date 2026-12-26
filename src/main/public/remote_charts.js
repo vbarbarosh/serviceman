@@ -61,7 +61,7 @@ const remote_charts = {
     <div class="ov-charts-head">
         <b>History</b>
         <span v-if="old" class="muted ov-charts-note">Charts need agent 1.9 or newer; this machine runs {{ (view.agent_version || 'an older one') }}. <button type="button" class="link" @click="$emit('tab', 'configure')">Update it in Configure →</button></span>
-        <span v-else class="ov-charts-note" :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span>
+        <span v-else class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
         <charts-range-switch v-if="(old === false)" :view="view" :range="charts.range" @range="$emit('range', $event)"/>
     </div>
     <div v-if="((data !== null) || loading)" class="ov-chart-grid">

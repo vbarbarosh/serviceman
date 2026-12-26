@@ -1036,7 +1036,8 @@ button.dt-menu[aria-expanded="true"] {
     font-size: 13px;
 }
 
-.dt-card > .data-table-empty {
+.dt-card > .data-table-empty,
+.dt-banded > .data-table-empty {
     padding: 18px 14px;
 }
 
@@ -1725,6 +1726,27 @@ main > section:has(> .db-browse) {
 
 .db-browse > article {
     overflow: visible;
+}
+
+/* The crumbs' strip goes on into the room these pages keep for a scrollbar, 15 px of it, where it
+   ended short of the window's edge. Only the page that scrolls paints there, so the strip's end
+   leaves with the crumbs as the page scrolls, and is there again under the slim row */
+main > section:has(> :is(#page:not(.fills), .db-browse)) {
+    background: linear-gradient(var(--bar) 52px, var(--line) 52px) top right / 15px 53px no-repeat;
+}
+
+@supports (animation-timeline: scroll()) {
+    main > section:has(> :is(#page:not(.fills), .db-browse)):not(:has(.item-slim.shown)) {
+        animation: crumbs-end linear both;
+        animation-timeline: scroll(self);
+        animation-range: 0px 53px;
+    }
+}
+
+@keyframes crumbs-end {
+    to {
+        background-position-y: -53px;
+    }
 }
 
 /* A form's Save sticks to the window's foot: the page that scrolls has no padding of its own for
@@ -2775,7 +2797,7 @@ main > section:has(> #page > #detail.fm) {
     gap: 14px;
     align-items: flex-start;
     min-width: 0;
-    margin: 16px var(--page-x) 0;
+    margin: 18px var(--page-x) 0;
     padding: 16px 18px 16px 21px;
     border-radius: 0;
 }
@@ -3216,6 +3238,16 @@ code {
 .bad {
     color: var(--bad);
     white-space: pre-wrap;
+}
+
+/* Olive 3's red keeps to a card or its band: straight on the olive page it reads at 4.2:1. So a
+   message in red has an alert's band there, with an alert's room, wherever it stands; a part
+   with a room of its own keeps it. The words under a field stay words: they turn red where they
+   are, and nothing moves */
+:where(:root[data-theme="dark"]) :where(p, div):where(:not(.sf-hint, .app-data-says, .form p)).bad {
+    padding: .45rem .7rem;
+    border-radius: 6px;
+    background: var(--bad-soft);
 }
 
 .warn {
@@ -3971,7 +4003,7 @@ pre.line-body.stderr {
     border-color: var(--bad);
 }
 
-.form p.bad {
+.form p.bad:where(:not(.sf-hint)) {
     margin: .35rem 0 0;
     font-size: .9rem;
 }
@@ -4779,7 +4811,7 @@ button.command-copy.done {
 article.ins {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
 }
 
 /* On a page longer than the window it scrolls: no card gives up its height for it */
@@ -6895,10 +6927,6 @@ main > section:has(.sf-side) {
     opacity: .45;
 }
 
-.svc-remove {
-    margin-top: .25rem;
-}
-
 /* One row of words and a button: all on its middle */
 .svc-remove .svc-head {
     align-items: center;
@@ -8623,7 +8651,7 @@ article.logline .card-body > p {
 .ll-away {
     width: 100%;
     max-width: 980px;
-    margin: 16px auto 0;
+    margin: 0 auto;
     padding: 18px 20px;
 }
 
@@ -8724,7 +8752,7 @@ article.ov-pane {
 .ov {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 18px;
 }
 
 .ov-head {
@@ -9246,6 +9274,12 @@ article.ov-pane {
     margin-top: 6px;
 }
 
+/* A machine away since serviceman started has no charts and no dots: with their room kept, Uptime
+   stood 18 px above CPU, Memory and Disk */
+.item-facts:not(:has(.spark, .meter)) + .item-uptime > .item-uptime-track:empty {
+    display: none;
+}
+
 .item-uptime-dots {
     display: flex;
     gap: 2px;
@@ -9486,7 +9520,7 @@ details.card > pre {
 article.cfg {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 18px;
     container: cfg / inline-size;
 }
 
@@ -9578,7 +9612,7 @@ article.cfg > p {
 article.rf {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 18px;
 }
 
 .rf-token {
@@ -9627,8 +9661,8 @@ textarea.secret-hidden {
 .dt-card > .card-head {
     flex-wrap: wrap;
     row-gap: 6px;
-    padding-top: 7px;
-    padding-bottom: 7px;
+    /* The tools' and the first column's 14 px from the card's edge, not a form's 18 */
+    padding: 7px 14px;
 }
 
 .list-card > .list-tools {
@@ -10416,7 +10450,6 @@ button.st-pill.problem-where {
     display: flex;
     flex-direction: column;
     gap: .6rem;
-    margin-bottom: 1rem;
     padding: .8rem 1rem;
 }
 
@@ -11401,11 +11434,7 @@ button.st-pill.problem-where {
     color: var(--bad);
 }
 
-/* Olive 3's red keeps to a card or its tag: straight on the olive page it reads at 4.2:1. A
-   message in red is its tag wherever it stands, and so is a red word in the heads that stand
-   on the page */
-:root[data-theme="dark"] p.bad,
-:root[data-theme="dark"] div.bad,
+/* A red word in the heads that stand on the page is a tag */
 :root[data-theme="dark"] :is(.list-head, .ov-charts-head) .bad {
     padding: .05rem .45rem;
     border-radius: 4px;

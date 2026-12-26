@@ -16,6 +16,15 @@ function page_text()
     return fs.readdirSync(PUBLIC).filter(v => v.endsWith('.js')).map(v => fs.readFileSync(path.join(PUBLIC, v), 'utf8')).join('\n');
 }
 
+// The page's own and its modules': everywhere a list is drawn
+function list_text()
+{
+    const modules = path.join(PUBLIC, '..', '..', '..', 'modules');
+    const folders = fs.readdirSync(modules).map(v => path.join(modules, v, 'ui')).filter(v => fs.existsSync(v));
+    const files = folders.flatMap(v => fs.readdirSync(v).map(vv => path.join(v, vv))).filter(v => v.endsWith('.js'));
+    return [page_text(), ...files.map(v => fs.readFileSync(v, 'utf8'))].join('\n');
+}
+
 // In a window 800 px wide the words on how the fleet stands wrapped into seven lines, and the bar
 // grew from 53 px to 167 over every page
 test('serviceman\'s bar is a row tall at any width, its words whole in their tooltip', function () {
@@ -35,6 +44,21 @@ test('every list to pick from has one arrow, with room beside it', function () {
     assert.match(css.slice(css.indexOf(rule)), /^[^}]*\n {4}background-position: right 10px center;\n[^}]*\n {4}appearance: none;\n\}/);
     assert.doesNotMatch(css.slice(css.indexOf(rule) + 1), /\bselect\b[^{}]*\{/, 'no place\'s rule after it');
     assert.doesNotMatch(page_text(), / ▾</, 'no arrow written as a letter');
+});
+
+// A folder with no files said so against its card's edge, 0 px from it: the room was given to the
+// words of one kind of card and the folder's list is in the other. A list shown only while it has
+// rows needs neither
+test('a list with nothing in it has a row\'s room round its words, whatever card it is in', function () {
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    const room = css.match(/\n((?:[^\n{}]+,\n)*[^\n{}]+) \{\n {4}padding: 18px 14px;\n\}/g).join('\n');
+    assert.match(room, /\.dt-card > \.data-table-empty/, 'a framed table\'s card');
+    assert.match(room, /\.dt-banded > \.data-table-empty/, 'a card that holds a table under tools of its own');
+    const tables = list_text().match(/<data-table(?:\s+[^\s=>"]+(?:="[^"]*")?)*\s*\/?>/g);
+    assert.ok(tables.length > 25, `${tables.length} tables`);
+    for (const table of tables.filter(v => /\sv-if="[^"]*\.length > 0/.test(v) === false)) {
+        assert.match(table, /\sframed[\s/>]|class="[^"]*\bdt-banded\b/, `one of the two cards: ${table.slice(0, 120)}`);
+    }
 });
 
 // The kit draws every category's page with one head, its icon, name and line from CATEGORIES;
