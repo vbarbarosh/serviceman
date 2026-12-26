@@ -7,6 +7,9 @@ import upload_queue from './upload_queue.js';
 // How often the copies between disks are asked about while one is under way
 const TRANSFERS_POLL_MS = 1000;
 
+// A copy none of whose bytes moved for this long says so: its speed is of the last three seconds
+const STILL_SHOWN_MS = 3000;
+
 // Files landing in the folder shown read it again at most this often: a thousand small files
 // are a thousand landings
 const REREAD_MS = 1000;
@@ -444,10 +447,11 @@ const file_manager = {
             return said.join(' · ');
         },
         // From the rate the copies have carried at, their pauses aside; null while it is too
-        // early to tell, or while a copy in line is not counted yet
+        // early to tell, while a copy in line is not counted yet, and while no byte moves
         transfer_left_ms: function () {
             const total = this.transfer_total;
-            if ((this.transfer_going === false) || (total.unweighed > 0) || (total.ms <= 2000) || (total.bytes_since <= 0)) {
+            const now = this.transfer_now;
+            if ((this.transfer_going === false) || (total.unweighed > 0) || (total.ms <= 2000) || (total.bytes_since <= 0) || now.busy || (now.unit !== undefined)) {
                 return null;
             }
             return Math.max(0, total.bytes - total.bytes_done)*total.ms/total.bytes_since;
@@ -517,7 +521,7 @@ const file_manager = {
                 return null;
             }
             const now = ((item.now === null) || (item.now === undefined)) ? {label: item.name, size: item.size, done: item.received} : item.now;
-            const out = {label: now.label, size: now.size, done: now.done, going: ['copying', 'paused'].includes(item.phase), said: '', bad: false, busy: false};
+            const out = {label: now.label, size: now.size, done: now.done, unit: now.unit, going: ['copying', 'paused'].includes(item.phase), said: '', bad: false, busy: false};
             if (item.phase === 'waiting') {
                 out.said = this.transfers_paused ? 'not started yet' : 'waits for a copy between other machines';
             }
@@ -528,6 +532,10 @@ const file_manager = {
             else if (item.phase === 'retrying') {
                 out.said = `${item.said} — trying again in ${item.wait_s}s`;
                 out.bad = true;
+            }
+            else if ((item.phase === 'copying') && (item.still_ms >= STILL_SHOWN_MS)) {
+                out.said = `waiting for ${this.target_label(item.waits_for)} · ${Math.floor(item.still_ms/1000)}s`;
+                out.busy = true;
             }
             return out;
         },

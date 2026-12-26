@@ -255,9 +255,16 @@ its last bytes is not cut. A tar that stood goes again whole the first time, and
 the next. The log says how far each end got, `transfer_stalled read= taken=`: the end that
 stood is the one to look at. Uploads from a page wait as long.
 
+The page says it before that. From three seconds on, the line under the copy reads `waiting for
+Laptop · 12s`: the disk that is to move next, the one the bytes come from while the other has
+taken all that came, else the one they go to; and no time left is told. A disk that took every
+byte and never answers stands too: its step is cut, and what it was sent is ended there with it,
+before it goes again. Pause and Cancel end such a step at once.
+
 The line under a copy names the file on its way and how far that file is. A file in parts is
 named by itself; the small files of a tar are named one after another, read from the tar's own
-headers as its bytes pass, so a folder of thousands of photos shows each photo going.
+headers as its bytes pass, so a folder of thousands of photos shows each photo going. Links have
+no bytes: they are counted, `1200 of 5000 links`.
 
 A folder is walked on its disk first (`tree`), then copied in steps, each carried on from
 after a drop:
@@ -267,14 +274,15 @@ after a drop:
   tar that fails goes file by file the next time;
 - each bigger file in parts, as a file alone;
 - its links last, made as they were (`link_create`), so no file of the copy is written through
-  one of them.
+  one of them: a hundred are asked for at once, after the folders they stand in, since each waits
+  for the disk's answer and thousands one after the other are minutes to a far machine.
 
 It lands as `<dir>/<its name>`. A folder there already is added to, and a file of the same name
 is written over, as a file copied alone is. A new file takes the run bits it had, so a script
 stays runnable. A file that cannot be read, a socket or a device is left out, and the copy
 says how many and which. A disk without `can('folder_copy')` (an older agent) gets every file
-in parts and the empty folders made one by one; when it is the one copied to, the links are
-left out and said. A folder is never copied into itself.
+in parts and the empty folders made each by itself, a hundred at once; when it is the one copied
+to, the links are left out and said. A folder is never copied into itself.
 
 A walk is its disk's own word, and the copy makes, writes and links under every path of it on
 the other disk. A walk that names a path that is not under the folder (one from the root, or
@@ -318,14 +326,15 @@ and the copy ends with its words.
 
 A disk that writes bytes may say how many of them it took, as they go: `write_tar(dir, source,
 taken)` and `part_write(dir, name, id, offset, source, taken)` call `taken(bytes)`. A machine's
-disk says it each time the agent answers for the bytes it wrote.
+disk says it each time the agent answers for the bytes it wrote. A `source` that ends with an
+error ends the write, and it may do so after its last byte, while the disk has not answered.
 
     // every request under /transfers goes here; the host checks who may ask first
     await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v => names.includes(v)});
 
 | Door | What it does |
 |---|---|
-| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now}], paused}`: `size` null until it is weighed; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}` |
+| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for}], paused}`: `size` null until it is weighed; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next |
 | `POST <base>` `{from: {disk, path}, to: {disk, dir}}` | a new copy; it waits for the ones before it |
 | `POST <base>/<id>/cancel` | the copy stops and its part goes |
 | `POST <base>/clear` | what is over is taken off the list |

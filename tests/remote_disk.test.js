@@ -27,12 +27,26 @@ test('a machine\'s answer to a file that is no JSON object fails the write and n
     assert.deepStrictEqual(await disk.write('/home/user', 'a.txt', stream.Readable.from([Buffer.from('a')])), {path: '/home/user/a.txt', size: 1});
 });
 
+// Gone with no error after its last byte, a stream is one that is done, and its machine goes on
+// writing what it was sent (agent_tunnel): the next try of a part would write beside it
+test('a write given up after its last byte is ended on the machine with the error, not as one that is done', async function () {
+    const sent = [];
+    const disk = disk_whose_machine_never_answers(sent);
+    for (const args of [['write_tar', '/home/user'], ['part_write', '/home/user', 'a.txt', 'abcdefgh', 0]]) {
+        const source = new stream.PassThrough({autoDestroy: false});
+        const answer = disk[args[0]](...args.slice(1), source);
+        source.end('a');
+        await new Promise(v => sent.at(-1).on('finish', v));
+        source.destroy(new Error('nothing moved for 30s'));
+        await assert.rejects(answer, {message: 'nothing moved for 30s'});
+        assert.strictEqual(sent.at(-1).errored.message, 'nothing moved for 30s');
+    }
+});
+
 // The disk of vps1, its link stood in for: whatever is sent is swallowed, then `said` comes back
 function disk_whose_machine_says(said)
 {
-    const tunnel_open_path = require.resolve('../src/main/src/helpers/tunnel_open');
-    const remote_disk_path = require.resolve('../src/main/src/helpers/remote_disk');
-    require.cache[tunnel_open_path] = {id: tunnel_open_path, filename: tunnel_open_path, loaded: true, exports: function () {
+    return disk_over(function () {
         return new stream.Duplex({
             read: function () {},
             write: function (chunk, encoding, callback) {
@@ -44,7 +58,29 @@ function disk_whose_machine_says(said)
                 callback();
             },
         });
-    }};
+    });
+}
+
+// The same disk, its machine taking every byte and saying nothing: each stream to it goes into
+// `sent`
+function disk_whose_machine_never_answers(sent)
+{
+    return disk_over(function () {
+        sent.push(new stream.Duplex({
+            read: function () {},
+            write: function (chunk, encoding, callback) {
+                callback();
+            },
+        }));
+        return sent.at(-1);
+    });
+}
+
+function disk_over(tunnel_open)
+{
+    const tunnel_open_path = require.resolve('../src/main/src/helpers/tunnel_open');
+    const remote_disk_path = require.resolve('../src/main/src/helpers/remote_disk');
+    require.cache[tunnel_open_path] = {id: tunnel_open_path, filename: tunnel_open_path, loaded: true, exports: tunnel_open};
     delete require.cache[remote_disk_path];
     const remote_disk = require('../src/main/src/helpers/remote_disk');
     return remote_disk({}, {name: 'vps1'});

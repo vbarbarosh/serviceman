@@ -1032,9 +1032,14 @@ are on, or when the disk they go to says it took them (<code>taken</code>), so a
 its last bytes is not cut. A tar that stood goes again whole the first time, and file by file
 the next. The log says how far each end got, <code>transfer_stalled read= taken=</code>: the end that
 stood is the one to look at. Uploads from a page wait as long.</p>
+<p>The page says it before that. From three seconds on, the line under the copy reads <code>waiting for Laptop · 12s</code>: the disk that is to move next, the one the bytes come from while the other has
+taken all that came, else the one they go to; and no time left is told. A disk that took every
+byte and never answers stands too: its step is cut, and what it was sent is ended there with it,
+before it goes again. Pause and Cancel end such a step at once.</p>
 <p>The line under a copy names the file on its way and how far that file is. A file in parts is
 named by itself; the small files of a tar are named one after another, read from the tar&#39;s own
-headers as its bytes pass, so a folder of thousands of photos shows each photo going.</p>
+headers as its bytes pass, so a folder of thousands of photos shows each photo going. Links have
+no bytes: they are counted, <code>1200 of 5000 links</code>.</p>
 <p>A folder is walked on its disk first (<code>tree</code>), then copied in steps, each carried on from
 after a drop:</p>
 <ul>
@@ -1043,14 +1048,15 @@ are empty; a tar is of the folder itself and is written into the folder the copy
 tar that fails goes file by file the next time;</li>
 <li>each bigger file in parts, as a file alone;</li>
 <li>its links last, made as they were (<code>link_create</code>), so no file of the copy is written through
-one of them.</li>
+one of them: a hundred are asked for at once, after the folders they stand in, since each waits
+for the disk&#39;s answer and thousands one after the other are minutes to a far machine.</li>
 </ul>
 <p>It lands as <code>&lt;dir&gt;/&lt;its name&gt;</code>. A folder there already is added to, and a file of the same name
 is written over, as a file copied alone is. A new file takes the run bits it had, so a script
 stays runnable. A file that cannot be read, a socket or a device is left out, and the copy
 says how many and which. A disk without <code>can(&#39;folder_copy&#39;)</code> (an older agent) gets every file
-in parts and the empty folders made one by one; when it is the one copied to, the links are
-left out and said. A folder is never copied into itself.</p>
+in parts and the empty folders made each by itself, a hundred at once; when it is the one copied
+to, the links are left out and said. A folder is never copied into itself.</p>
 <p>A walk is its disk&#39;s own word, and the copy makes, writes and links under every path of it on
 the other disk. A walk that names a path that is not under the folder (one from the root, or
 with a <code>..</code>, a <code>.</code> or an empty part) fails the copy at once and for good, before anything is
@@ -1087,7 +1093,8 @@ and the copy ends with its words.</p>
 });
 </code></pre>
 <p>A disk that writes bytes may say how many of them it took, as they go: <code>write_tar(dir, source, taken)</code> and <code>part_write(dir, name, id, offset, source, taken)</code> call <code>taken(bytes)</code>. A machine&#39;s
-disk says it each time the agent answers for the bytes it wrote.</p>
+disk says it each time the agent answers for the bytes it wrote. A <code>source</code> that ends with an
+error ends the write, and it may do so after its last byte, while the disk has not answered.</p>
 <pre><code>// every request under /transfers goes here; the host checks who may ask first
 await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; names.includes(v)});
 </code></pre>
@@ -1100,7 +1107,7 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 </thead>
 <tbody><tr>
 <td><code>GET &lt;base&gt;</code></td>
-<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now}], paused}</code>: <code>size</code> null until it is weighed; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code></td>
+<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for}], paused}</code>: <code>size</code> null until it is weighed; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next</td>
 </tr>
 <tr>
 <td><code>POST &lt;base&gt;</code> <code>{from: {disk, path}, to: {disk, dir}}</code></td>

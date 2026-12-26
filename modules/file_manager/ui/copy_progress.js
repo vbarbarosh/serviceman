@@ -19,10 +19,11 @@ const BIG_BYTES = 8*1024*1024;
 //         bytes_done  how many are in
 //         samples     [{x, y}]: the speed (y, bytes a second) at each point of the way (x, 0 to 1)
 //         left_ms     the time left, null while it cannot be told yet
-//         now         the file under way, or the last one: {label, done, size, going, said, bad, busy},
-//                     or null; going while its bytes go (unsaid: while the copy goes), said and
-//                     bad for why it waits, busy while said is work going on (a folder being
-//                     read); size null while not known
+//         now         the file under way, or the last one: {label, done, size, unit, going, said,
+//                     bad, busy}, or null; going while its bytes go (unsaid: while the copy goes),
+//                     said and bad for why it waits, busy while said is work going on (a folder
+//                     being read); size null while not known; unit what done and size count when
+//                     it is not bytes: link, folder
 //         summary     the head's line, when the copy says it its own way; else made of the above
 //         counting    true while that line is what there is to copy being counted
 //         unit        what its files are: file by default, layer for an image coming down
@@ -74,8 +75,7 @@ const copy_progress = {
             <span class="meter"><i :style="{width: (Math.max(2, Math.round(now_ratio*100)) + '%')}"/></span>
             <span v-if="((copy.now.said !== undefined) && (copy.now.said !== ''))" :class="(copy.now.bad ? 'bad' : 'muted')" :title="copy.now.said"><span v-if="(copy.now.busy === true)" class="spin"/>{{ copy.now.said }}</span>
             <span v-else-if="(copy.now.size === null)"></span>
-            <span v-else-if="now_going" class="muted">{{ format_bytes(copy.now.done) }} of {{ format_bytes(copy.now.size) }}</span>
-            <span v-else class="muted">{{ format_bytes(copy.now.size) }}</span>
+            <span v-else class="muted">{{ now_size }}</span>
         </span>
     </div>
     <slot/>
@@ -166,6 +166,16 @@ const copy_progress = {
         now_going: function () {
             const now = this.copy.now;
             return (now.going === undefined) ? (this.copy.state === 'going') : (now.going === true);
+        },
+        // "1.2GB of 2.9GB" of a file on its way, "1200 of 5000 links" of links being made; how
+        // much it was, once it is in
+        now_size: function () {
+            const now = this.copy.now;
+            if ((now.unit === undefined) || (now.unit === null)) {
+                return this.now_going ? `${format_bytes(now.done)} of ${format_bytes(now.size)}` : format_bytes(now.size);
+            }
+            const said = `${now.size} ${plural(now.size, now.unit, `${now.unit}s`)}`;
+            return this.now_going ? `${now.done} of ${said}` : said;
         },
         // An empty file is whole; one of a size not known yet has not started
         now_ratio: function () {

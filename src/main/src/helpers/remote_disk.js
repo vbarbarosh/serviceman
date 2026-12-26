@@ -118,13 +118,15 @@ function file_send(remote, target, source, taken)
         });
         // Whoever was sending it hung up: the machine is left with nothing rather than the
         // half of a file that arrived — and a part with as much as was written, which the next
-        // part asks about
+        // part asks about. It is told the error: a stream that goes without one after its last
+        // byte is one that is done, and what it was sent would still be written, beside the next
+        // try of it.
         source.on('aborted', function () {
             stream.destroy();
             reject(new Error('the copy was given up before the file was in'));
         });
         source.on('error', function (error) {
-            stream.destroy();
+            stream.destroy(error);
             reject(error);
         });
         source.pipe(stream);

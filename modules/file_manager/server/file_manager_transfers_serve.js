@@ -76,9 +76,11 @@ async function file_manager_transfers_serve(req, res, options)
 // A copy as the page sees it: no timers, no flags of the queue's own. `ms` is how long it has
 // run, its pauses aside and up to its end, on this host's clock, so a page with a clock of its
 // own can still tell the rate; samples are the speed across it, [{x, y}], for its graph, and now
-// what is on its way, {label, size, done}. A folder's size and received are of all its files;
-// files and files_done count them, and left says what was not copied: {links, others, unread,
-// names: [{path, said}]}. A size of null is a copy not weighed yet.
+// what is on its way, {label, size, done}, in bytes, or with a unit, `link` or `folder`, how many
+// of them there are and how many are made. still_ms is how long nothing of a copy under way has
+// moved, and waits_for the disk that is to move next. A folder's size and received are of all its
+// files; files and files_done count them, and left says what was not copied: {links, others,
+// unread, names: [{path, said}]}. A size of null is a copy not weighed yet.
 function item_view(item)
 {
     const now = Date.now();
@@ -99,6 +101,8 @@ function item_view(item)
         ms: (item.began_ms === null) ? 0 : Math.max(0, end - item.began_ms - item.paused_ms - paused),
         samples: item.samples,
         now: item.now,
+        still_ms: (item.phase === 'copying') ? now - item.moved_at : 0,
+        waits_for: item.waits_for,
         phase: item.phase,
         said: item.said,
         wait_s: item.wait_s,

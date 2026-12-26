@@ -29,6 +29,9 @@ const SMALL_FILE_BYTES = 32*1024*1024;
 // How much one tar of small files carries at most, in bytes and in names
 const BATCH_BYTES = 64*1024*1024;
 const BATCH_NAMES = 1000;
+// How many links, or empty folders, the disk copied to is asked to make at once: each waits for
+// that disk's answer, and one after the other thousands of them to a far machine take minutes
+const MADE_AT_ONCE = 100;
 // The names left out of a folder's copy that are kept by name; past these, only counted
 const LEFT_KEPT = 20;
 // How much of a path a walk's refusal says: the reason is kept with the copy, logged, and sent
@@ -75,6 +78,8 @@ const SAMPLES_MAX = 400;
 // bytes may say how many of them it took, as they go: write_tar(dir, source, taken) and
 // part_write(..., source, taken) call taken(bytes). Bytes coming in or bytes taken, either is
 // the copy moving; neither for stall_ms, and the step is cut and goes on from where it stood.
+// A step is cut by an error of its source, which ends the write whenever it comes, after the
+// source's last byte too.
 //
 // The queue is {items, paused, add(from, to), cancel(id), clear(), pause(), resume()}, where
 // from is {disk, path} and to is {disk, dir}.
@@ -179,6 +184,10 @@ function item_make(from, to)
         files_done: 0,
         left: {links: 0, others: 0, unread: 0, names: []},
         began_at: null,
+        // When something of it last moved, a byte, a link, a folder, or its try began; and which
+        // of the two disks is to move next
+        moved_at: null,
+        waits_for: from.disk,
         began_ms: null,
         ended_ms: null,
         // How long it stood paused, so its rate counts the time it ran
@@ -243,6 +252,8 @@ async function transfer_run(item, ctx)
     // A step that went somewhere: the next failure waits a second again
     function progressed() {
         failures = 0;
+        item.moved_at = Date.now();
+        item.waits_for = item.to.disk;
     }
     while (item.cancelled === false) {
         try {
@@ -250,7 +261,9 @@ async function transfer_run(item, ctx)
             if (item.cancelled) {
                 break;
             }
+            item.moved_at = Date.now();
             await weigh(item, ctx);
+            item.waits_for = item.to.disk;
             const from = disk_or_throw(disk_of, item.from.disk);
             const to = disk_or_throw(disk_of, item.to.disk);
             if (item.kind === 'dir') {
@@ -354,28 +367,18 @@ async function piece_copy(item, piece, from, to, ctx, moved)
         const source = from.read(piece.from_path, {start, end: last});
         // What the part has carried so far counts as it goes, so a big file's copy moves
         // smoothly and not a part at a time; a part that fails is read again from the disk's
-        // word. Counted on the way through, never by listening: a listener would set the bytes
-        // flowing before the disk is there to take them.
+        // word
         piece.flowing = 0;
         const watch = stall_watch(item, ctx, {step: 'part', path: piece.from_path}, function (error) {
-            source.destroy(error);
             counted.destroy(error);
         });
-        const counted = new stream.Transform({
-            transform: function (chunk, encoding, callback) {
-                piece.flowing += chunk.length;
-                watch.read(chunk.length);
-                moved();
-                callback(null, chunk);
-            },
+        const counted = bytes_counted(source, watch, function (chunk) {
+            piece.flowing += chunk.length;
+            moved();
         });
-        source.on('error', e => counted.destroy(e));
-        source.pipe(counted);
-        // Cancel and Pause end the part on its way at once, rather than when its link gives
-        // up: the stream the disk reads too, since the source may have handed it all its bytes
-        // already
+
+        // Cancel and Pause end the part on its way at once, rather than when its link gives up
         item.abort = function () {
-            source.destroy(new Error('the copy was stopped'));
             counted.destroy(new Error('the copy was stopped'));
         };
         let carried = 0;
@@ -385,6 +388,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
         }
         finally {
             watch.stop();
+            counted.destroy();
             piece.flowing = 0;
             delete item.abort;
         }
@@ -475,14 +479,10 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
             }
         }
         else if (step.kind === 'dirs') {
-            for (; step.done < step.names.length; step.done++) {
-                try {
-                    await kept.mkdir(kept_path(step.names[step.done]));
-                }
-                catch (error) {
-                    throw outside_error(item, step.names[step.done], error);
-                }
-            }
+            await many_make(item, step, v => step.names.slice(v, v + MADE_AT_ONCE), ctx, progressed, async function (names) {
+                item.now = {label: `${item.name}/${names[0]}/`, size: step.names.length, done: step.done, unit: 'folder'};
+                await folders_make(item, names, kept);
+            });
         }
         else if (step.kind === 'tar') {
             try {
@@ -514,30 +514,10 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
             }
         }
         else if (step.kind === 'links') {
-            // A link is made as itself and never followed, so what is held to the folder is
-            // where it stands: its own folder, made through the kept disk first, once for the
-            // links that stand side by side. The link is then asked of the disk itself: kept
-            // within the folder, it would refuse a link that is there already and points out
-            // of it, as a link may.
-            let held = null;
-            for (; step.done < step.links.length; step.done++) {
-                const link = step.links[step.done];
-                const dir = path.posix.dirname(link.path);
-                try {
-                    if (dir !== held) {
-                        await kept.mkdir(kept_path(dir));
-                        held = dir;
-                    }
-                    await to.link_create(`${root}/${link.path}`, link.target);
-                }
-                catch (error) {
-                    const refusal = outside_error(item, link.path, error);
-                    if ((refusal.lasting === true) || (RE_LASTING.test(error.message) === false)) {
-                        throw refusal;
-                    }
-                    left_add(item, link.path, error.message);
-                }
-            }
+            await many_make(item, step, v => links_together(step.links, v), ctx, progressed, async function (links) {
+                item.now = {label: `${item.name}/${links[0].path}`, size: step.links.length, done: step.done, unit: 'link'};
+                await links_make(item, links, to, kept);
+            });
         }
         walk.at++;
         walk.bytes_done += step_bytes(step);
@@ -546,6 +526,90 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
         progressed();
     }
     item.path = root;
+}
+
+// A step of many small things, folders or links, MADE_AT_ONCE of them at a time: next(done) gives
+// the ones that go together after the first `done`, and make(some) asks the disk for them, and
+// says on the line under the copy which one it is at. When one fails, so does the step, and the
+// next try begins with the same ones: to make what is there already costs nothing. Pause and
+// Cancel stop it before the next ones.
+async function many_make(item, step, next, ctx, progressed, make)
+{
+    let some = next(step.done);
+    while ((some.length > 0) && (item.cancelled === false)) {
+        paused_throw(ctx.queue);
+        await make(some);
+        step.done += some.length;
+        item.now.done = step.done;
+        progressed();
+        some = next(step.done);
+    }
+}
+
+async function folders_make(item, names, kept)
+{
+    await Promise.all(names.map(async function (name) {
+        try {
+            await kept.mkdir(kept_path(name));
+        }
+        catch (error) {
+            throw outside_error(item, name, error);
+        }
+    }));
+}
+
+// The links that go together after the first `at`: none of them stands under another. A true walk
+// stops at a link and names nothing under it; one that does is not to be trusted, and that link
+// has to be there before the disk can see that the next leads through it, and refuse it.
+function links_together(links, at)
+{
+    const paths = new Set();
+    const out = [];
+    for (const link of links.slice(at, at + MADE_AT_ONCE)) {
+        const parts = link.path.split('/');
+        for (let i = 1; i < parts.length; ++i) {
+            if (paths.has(parts.slice(0, i).join('/'))) {
+                return out;
+            }
+        }
+        paths.add(link.path);
+        out.push(link);
+    }
+    return out;
+}
+
+// A link is made as itself and never followed, so what is held to the folder is where it stands:
+// its own folder, made through the kept disk first, once for the links that stand in it. The link
+// is then asked of the disk itself: kept within the folder, it would refuse a link that is there
+// already and points out of it, as a link may. No link is asked for before every folder is made:
+// a folder on its way while a link is made could be made through that link, outside the copy.
+//
+// One that fails is looked at once all have answered: none is still on its way when they are
+// asked for again, and one left out for good is counted once.
+async function links_make(item, links, to, kept)
+{
+    const root = folder_of(item);
+    const dirs = Array.from(new Set(links.map(v => path.posix.dirname(v.path))));
+    const folders = await Promise.allSettled(dirs.map(v => kept.mkdir(kept_path(v))));
+    const tries = await Promise.allSettled(links.map(function (link) {
+        const folder = folders[dirs.indexOf(path.posix.dirname(link.path))];
+        return (folder.status === 'rejected') ? Promise.reject(folder.reason) : to.link_create(`${root}/${link.path}`, link.target);
+    }));
+    const left = [];
+    for (let i = 0; i < links.length; ++i) {
+        if (tries[i].status === 'fulfilled') {
+            continue;
+        }
+        const error = tries[i].reason;
+        const refusal = outside_error(item, links[i].path, error);
+        if ((refusal.lasting === true) || (RE_LASTING.test(error.message) === false)) {
+            throw refusal;
+        }
+        left.push({path: links[i].path, said: error.message});
+    }
+    for (const link of left) {
+        left_add(item, link.path, link.said);
+    }
 }
 
 // One big file of a folder, in parts, through the disk kept within the folder. One that cannot
@@ -608,27 +672,58 @@ async function tar_copy(item, step, from, kept, ctx, progressed)
     let carried = 0;
     item.now = (step.files.length > 0) ? {label: `${item.name}/${step.files[0].path}`, size: step.files[0].size, done: 0} : {label: `${item.name}/${step.dirs[0]}/`, size: null, done: 0};
     const watch = stall_watch(item, ctx, {step: 'tar', files: step.files.length, bytes: step.bytes}, function (error) {
-        source.destroy(error);
+        counted.destroy(error);
     });
-    source.on('data', function (chunk) {
+    const counted = bytes_counted(source, watch, function (chunk) {
         carried += chunk.length;
-        watch.read(chunk.length);
         item.received = walk.bytes_done + Math.min(step.bytes, carried);
         following = following && tar_now(item, parser, chunk);
     });
     // Cancel and Pause end the tar at once: the files that were whole stay, the one on its
     // way goes
     item.abort = function () {
-        source.destroy(new Error('the copy was stopped'));
+        counted.destroy(new Error('the copy was stopped'));
     };
     try {
-        await kept.write_tar(kept_path(''), source, watch.taken);
+        await kept.write_tar(kept_path(''), counted, watch.taken);
     }
     finally {
         watch.stop();
+        counted.destroy();
         delete item.abort;
     }
     progressed();
+}
+
+// The bytes of a step on their way from one disk to the other, the watch and `seen(chunk)` told of
+// each chunk as it passes. Counted on the way through, never by listening: a listener would set
+// the bytes flowing before the disk is there to take them.
+//
+// Destroyed with an error, it ends the step at both ends: the stream the bytes come from, and the
+// write on the other disk, which fails with that error. For that it stays open past its last byte
+// (autoDestroy): a stream that gave all it had closes by itself, and nobody hears when it is
+// destroyed after that. So a disk that took every byte and never answered held its copy for good,
+// and every copy behind it.
+function bytes_counted(source, watch, seen)
+{
+    const counted = new stream.Transform({
+        autoDestroy: false,
+        transform: function (chunk, encoding, callback) {
+            watch.read(chunk.length);
+            seen(chunk);
+            callback(null, chunk);
+        },
+        flush: function (callback) {
+            watch.whole();
+            callback();
+        },
+        destroy: function (error, callback) {
+            source.destroy(error);
+            callback(error);
+        },
+    });
+    source.on('error', e => counted.destroy(e));
+    return source.pipe(counted);
 }
 
 // The file a tar carries now, by its own header, as the copy's line: {label, size, done}, a
@@ -765,8 +860,8 @@ function path_said(value)
 }
 
 // What a folder's copy does, in order. Small files go in tars when both agents can, with the
-// folders that are empty; otherwise every file goes alone and the empty folders are made one
-// by one. Links come last, so no file of this copy is written through one of them.
+// folders that are empty; otherwise every file goes alone and the empty folders are made each
+// by itself. Links come last, so no file of this copy is written through one of them.
 function steps_of(item, walk, from, to, ctx)
 {
     const tars = can(from, 'folder_copy') && can(to, 'tar_put');
@@ -1031,14 +1126,18 @@ function wait_out(item, seconds)
 }
 
 // A step's bytes, watched from both ends: read(bytes) as they come from the disk they are on,
-// taken(bytes) as the disk they go to says it took them. When neither has moved for stall_ms,
-// cut(error) ends the step with an error that says so, error.stalled, and a line says how far
-// each end got: the end that stood is the one to look at. Answers {read, taken, stop}.
+// whole() once the last of them has come, taken(bytes) as the disk they go to says it took them.
+// When neither has moved for stall_ms, cut(error) ends the step with an error that says so,
+// error.stalled, and a line says how far each end got: the end that stood is the one to look at.
+// The copy says it meanwhile, waits_for: the disk the bytes come from while the other has taken
+// all that came, else the one they go to. Answers {read, whole, taken, stop}.
 function stall_watch(item, ctx, words, cut)
 {
-    const seen = {read: 0, taken: 0, moved_at: Date.now()};
+    const seen = {read: 0, taken: 0, whole: false};
+    item.moved_at = Date.now();
+    item.waits_for = item.from.disk;
     const timer = setInterval(function () {
-        const still_ms = Date.now() - seen.moved_at;
+        const still_ms = Date.now() - item.moved_at;
         if (still_ms < ctx.stall_ms) {
             return;
         }
@@ -1053,11 +1152,19 @@ function stall_watch(item, ctx, words, cut)
     return {
         read: function (bytes) {
             seen.read += bytes;
-            seen.moved_at = Date.now();
+            item.moved_at = Date.now();
+            item.waits_for = item.to.disk;
+        },
+        whole: function () {
+            seen.whole = true;
+            item.waits_for = item.to.disk;
         },
         taken: function (bytes) {
             seen.taken += bytes;
-            seen.moved_at = Date.now();
+            item.moved_at = Date.now();
+            if ((seen.whole === false) && (seen.taken >= seen.read)) {
+                item.waits_for = item.from.disk;
+            }
         },
         stop: function () {
             clearInterval(timer);
