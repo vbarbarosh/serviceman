@@ -63,10 +63,14 @@ function read_fact(view, charts, label)
     const value = (point === null) ? null : of(point);
     const dim = (view.phase !== 'online');
     const spark = head_spark(charts, of);
+
+    // What a chart's sizes are out of: its own last point's whole, however old that point is. A
+    // machine that measures nothing now has a chart and no newest point
+    const last = (spark === null) ? null : charts.points.findLast(v => (of(v) !== null));
     const range = CHARTS_RANGES.find(v => v.value === charts.range);
     const said = (range === undefined) ? charts.range : range.said;
     const when = dim ? `the ${said} before ${clock_of(charts.until)}` : `the last ${said}`;
-    const span = (spark === null) ? 'nothing measured' : span_said(spark, size, point);
+    const span = (spark === null) ? 'nothing measured' : span_said(spark, size, last);
     return {
         label,
         value: value_said(value, size, point),
@@ -74,7 +78,7 @@ function read_fact(view, charts, label)
         whole: (size !== null),
         share: (value === null) ? null : value/100,
         dim,
-        title: `${label}${(label === 'Disk') ? ', all its disks together' : ''}, ${when}: ${span} (its lines at ${lines_said(size, point)})`,
+        title: `${label}${(label === 'Disk') ? ', all its disks together' : ''}, ${when}: ${span} (its lines at ${lines_said(size, last)})`,
         spark: (spark === null) ? SPARK_EMPTY : spark,
     };
 }
@@ -101,7 +105,7 @@ function small_of(size, point, dim)
 }
 
 // The least and the most of a chart, as its number is said: 23%, 4 to 97%, 21 to 38 GB, 512 MB
-// to 1.2 GB; a size out of the whole of its newest point
+// to 1.2 GB; a size out of the whole of the chart's last point
 function span_said(spark, size, point)
 {
     if (size === null) {

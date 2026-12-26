@@ -107,6 +107,22 @@ test('a head says Memory and Disk in sizes, from a few megabytes to terabytes', 
     assert.strictEqual(remote_facts(view, hour)[1].title, 'Memory, the last hour: 2.5 to 3.2 GB (its lines at 8 GB and 4 GB)', 'one unit, said once');
 });
 
+// A machine that measured nothing for the last minutes (its agent began again, it woke from sleep):
+// its numbers are not said as now, and what it did measure is charted, in the sizes it has
+test('a head whose newest point is minutes old says no number, and charts what there is', async function () {
+    const remote_facts = await module_of('remote_facts');
+    const view = {phase: 'online', machine: {cpu_busy: null, mem: {free: null, total: 8e9}, disk: {free: null, total: 160e9}}};
+    const facts = remote_facts(view, hour_of(() => 0.5, [55, 56, 57, 58, 59]));
+    assert.deepStrictEqual(facts.map(v => v.value), ['—', '—', '—'], 'nothing is known of now');
+    assert.deepStrictEqual(facts.map(v => v.small), ['', '', '']);
+    assert.ok(facts.every(v => (v.spark.line !== '')), 'the minutes before are charted');
+    assert.deepStrictEqual(facts.map(v => v.title), [
+        'CPU, the last hour: 50% (its lines at 100% and 50%)',
+        'Memory, the last hour: 1.9 GB (its lines at 7.5 GB and 3.7 GB)',
+        'Disk, all its disks together, the last hour: 104 GB (its lines at 149 GB and 75 GB)',
+    ]);
+});
+
 // Before the first reading, and where there is none, the head says what the agent last said:
 // Memory and Disk in sizes there too, all its disks together where it counts them; away, dim
 test('a head with no reading says the agent\'s Memory and Disk in sizes', async function () {
