@@ -8336,7 +8336,7 @@ button.tag:hover {
 .palette {
     display: flex;
     flex-direction: column;
-    width: 42rem;
+    width: 52rem;
     max-width: 100%;
     max-height: 75vh;
     border: 1px solid var(--line);
@@ -8424,6 +8424,11 @@ button.palette-hit.on {
 
 .palette-text {
     white-space: nowrap;
+}
+
+/* How many more of a kind there are, under the first of them: it shows them all */
+.palette-more {
+    margin: .2rem 1rem .3rem;
 }
 
 .palette-text mark {

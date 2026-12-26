@@ -1,20 +1,62 @@
+import CATEGORIES from './categories.js';
 import board_host from './board_host.js';
+import control_call from './control_call.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
 import remote_title_of from './remote_title_of.js';
+import service_state_word from './service_state_word.js';
+import service_tab_allowed from './service_tab_allowed.js';
 import tailnet_name_of from './tailnet_name_of.js';
 
-// Ctrl K: one box that finds anything on the page by any word it carries — a service by its
-// name, address or image, a machine by its hostname, a folder by its path, a board by its
-// address or an app on it — and says what kind of thing each hit is. Enter opens the page the
-// hit belongs to.
+// Ctrl K: one box that finds anything on the page by the words it carries, in any order — a
+// service by its name, address or image, a machine by its hostname, a folder by its path, a board
+// by its address or an app on it, a database by its name or its server's, a page by its name or
+// what is done on it — and says what kind of thing each hit is. Enter opens the page the hit
+// belongs to.
 const KINDS = [
     {value: 'remote', label: 'Remotes', title: 'Remotes'},
     {value: 'service', label: 'Services', title: 'Services'},
     {value: 'board', label: 'Boards', title: 'Boards'},
+    {value: 'database', label: 'Databases', title: 'Databases'},
     {value: 'address', label: 'Addresses', title: 'Addresses'},
     {value: 'folder', label: 'Storage', title: 'Storage'},
+    {value: 'page', label: 'Pages', title: 'Pages'},
 ];
+
+// The pages that are no category's own list: the one of updates, and the form of each new thing
+const PAGES = [
+    {name: 'Updates', says: 'What each machine has to install, and which one wants a restart', path: '/remotes/updates'},
+    {name: 'New service', says: 'an image, a program, a folder of files, or what already runs', path: '/services/new'},
+    {name: 'New remote', says: 'add a machine: a command to run on it once', path: '/remotes/new'},
+    {name: 'New database', says: 'a server on a machine of yours, or one more in it', path: '/databases/new'},
+    {name: 'New shared folder', says: 'one folder, the same on every machine that mounts it', path: '/shared-folders/new'},
+    {name: 'New mount', says: 'a folder of one machine, mounted on another', path: '/mounts/new'},
+    {name: 'New forward', says: 'a port or a socket of one machine, brought to another', path: '/forwards/new'},
+    {name: 'New door name', says: 'a public name, a domain, and what answers it', path: '/networking/new'},
+    {name: 'New wall', says: 'how visitors sign in', path: '/authwall/new'},
+    {name: 'New secret', says: 'a password or a key, given to the services that need it', path: '/secrets/new'},
+    {name: 'New token', says: 'for an agent or a script, with the rights it has', path: '/tokens/new'},
+    {name: 'New load test', says: 'many users at once, sent at a service', path: '/load-tests/new'},
+];
+
+// What is done on a machine's page or a service's, for who types that and not its name
+const WORDS_BY_TAB = {
+    overview: 'charts cpu memory',
+    files: 'folders upload download copy',
+    logs: 'lines errors',
+    settings: 'title rename remove',
+    shell: 'terminal console command',
+    docker: 'containers images volumes networks',
+    firewall: 'open ports',
+    processes: 'kill running top',
+    disks: 'space full smart',
+    packages: 'apt install',
+    vulnerabilities: 'cve fixes',
+    configure: 'agent updates',
+};
+
+// Whose address differs from its key
+const PATH_BY_CATEGORY = {doors: '/networking'};
 
 // Hits shown per kind while every kind is shown; picking the kind shows all of them
 const HITS_PER_KIND = 6;
@@ -25,7 +67,7 @@ const find_palette = {
     <div class="palette" role="dialog" aria-label="Find">
         <div class="palette-q">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input ref="input" v-model="query" placeholder="Find a service, board, remote, address or folder" spellcheck="false" autocomplete="off" @keydown="key">
+            <input ref="input" v-model="query" placeholder="Find a service, remote, address or page" spellcheck="false" autocomplete="off" @keydown="key">
         </div>
         <div class="palette-kinds">
             <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === kind)}" @click="kind_pick(chip.value)">
@@ -42,6 +84,7 @@ const find_palette = {
                     <span class="muted">{{ hit.sub }}</span>
                     <span class="tag">{{ hit.kind }}</span>
                 </button>
+                <button v-if="(section.more > 0)" type="button" class="link palette-more" @click="kind_pick(section.kind)">{{ section.more }} more</button>
             </template>
             <p v-if="(sections.length === 0)" class="muted">Nothing matches.</p>
         </div>
@@ -54,10 +97,12 @@ const find_palette = {
     </div>
 </div>
 `,
-    props: ['state'],
+    // remote_tabs, service_tabs: the pages of a machine and of a service, [{key, label}]; a
+    // machine's with `online`, whether it has the page linked (true) or not (false) alone
+    props: ['state', 'remote_tabs', 'service_tabs'],
     emits: ['close', 'pick'],
     data: function () {
-        return {query: '', kind: 'all', at: 0, volumes: []};
+        return {query: '', kind: 'all', at: 0, volumes: [], engines: [], servers: []};
     },
     computed: {
         // Everything that can be found, each with the page it opens
@@ -65,6 +110,8 @@ const find_palette = {
             const out = [];
             const services = this.state.services;
             const remotes = this.state.remotes;
+            const ports = this.state.app_ports || {};
+            const tailnet = ((this.state.tailnet === undefined) || (this.state.tailnet === null)) ? null : this.state.tailnet.name;
             for (const remote of remotes) {
                 const machine = ((remote.machine === undefined) || (remote.machine === null)) ? null : remote.machine;
                 const count = services.filter(v => v.remotes.includes(remote.name)).length;
@@ -73,13 +120,19 @@ const find_palette = {
                 out.push({kind: 'remote', key: `remote ${remote.name}`, text: remote.title || remote.name, sub, words, phase: remote_dot(remote), target: {kind: 'remote', name: remote.name}});
             }
             for (const service of services) {
-                const sub = [service.publish.hosts[0] || '', service.phase].filter(v => v !== '').join(' · ');
+                const sub = [service.publish.hosts[0] || '', service_state_word(service)].filter(v => v !== '').join(' · ');
                 const words = [service.name, service.type, service.image || ''].concat(service.publish.hosts, service.remotes);
                 out.push({kind: 'service', key: `service ${service.name}`, text: service.title || service.name, sub, words, phase: service.phase, target: {kind: 'service', name: service.name}});
             }
             for (const service of services) {
                 for (const host of service.publish.hosts) {
                     out.push({kind: 'address', key: `address ${service.name} ${host}`, text: host, sub: `goes to ${service.title || service.name}`, words: [service.name], phase: null, target: {kind: 'service', name: service.name}});
+                }
+
+                // Its own port on serviceman's tailnet name
+                const listening = (ports[service.name] === undefined) ? null : ports[service.name];
+                if ((tailnet !== null) && (listening !== null)) {
+                    out.push({kind: 'address', key: `address tailnet ${service.name}`, text: `${tailnet}:${listening.port}`, sub: `goes to ${service.title || service.name} · on the tailnet`, words: [service.name], phase: null, target: {kind: 'service', name: service.name}});
                 }
             }
             for (const remote of remotes) {
@@ -102,25 +155,71 @@ const find_palette = {
                     out.push({kind: 'address', key: `address on ${board.name} ${name}`, text: board_host(board, name), sub: `goes to ${name} · board ${board.name}, ${where}`, words: board.machines, phase: null, target});
                 }
             }
+            for (const server of this.servers) {
+                const engine = this.engines.find(v => (v.value === server.engine));
+                const sub = `${(engine === undefined) ? server.engine : engine.label} · ${server.name} on ${remote_title_of(remotes, server.remote)}`;
+                for (const database of server.databases) {
+                    out.push({kind: 'database', key: `database ${server.name} ${database.name}`, text: database.name, sub, words: ['databases', server.remote], phase: null, target: {kind: 'page', path: path_of(['databases', server.name, database.name])}});
+                }
+            }
             for (const volume of this.volumes) {
                 const users = volume.used_by.map(v => v.service);
-                const sub = `on ${volume.machine}${(users.length === 0) ? '' : ` · kept for ${users.join(', ')}`}`;
+                const sub = `on ${remote_title_of(remotes, volume.machine)}${(users.length === 0) ? '' : ` · kept for ${users.join(', ')}`}`;
                 const target = (users.length === 0) ? {kind: 'storage', name: ''} : {kind: 'service', name: users[0]};
                 out.push({kind: 'folder', key: `folder ${volume.machine} ${volume.name}`, text: volume.name, sub, words: users.concat([volume.machine]), phase: null, target});
             }
+            out.push(...this.pages);
             return out;
         },
-        matched: function () {
-            const wanted = this.query.trim().toLowerCase();
-            if (wanted === '') {
-                return this.items;
+        // Every page there is: the categories', the forms', then each machine's and each service's
+        pages: function () {
+            const out = CATEGORIES.map(v => page_item(v.name, v.says, PATH_BY_CATEGORY[v.key] || `/${v.key}`, []));
+            for (const page of PAGES) {
+                out.push(page_item(page.name, page.says, page.path, []));
             }
-            return this.items.filter(v => [v.text, v.sub].concat(v.words).join(' ').toLowerCase().includes(wanted));
+            for (const remote of this.state.remotes) {
+                const online = (remote.phase === 'online');
+                const tabs = this.remote_tabs.filter(v => ((v.online === undefined) || (v.online === online)));
+                for (const tab of tabs) {
+                    out.push(page_item(tab.label, `of ${remote.title || remote.name}`, path_of(['remotes', remote.name].concat(tab_path(tab))), [remote.name, WORDS_BY_TAB[tab.key] || '']));
+                }
+            }
+            for (const service of this.state.services) {
+                const tabs = this.service_tabs.filter(v => service_tab_allowed(service, v.key));
+                for (const tab of tabs) {
+                    out.push(page_item(tab.label, `of ${service.title || service.name}`, path_of(['services', service.name].concat(tab_path(tab))), [service.name, WORDS_BY_TAB[tab.key] || '']));
+                }
+            }
+            return out;
         },
+        // What is looked for: each word typed, an address pasted whole by its host alone
+        wanted: function () {
+            return words_of(this.query);
+        },
+        // What has every word, in any order; first what has the address pasted, port and all, then
+        // what is named so
+        matched: function () {
+            const texts = this.wanted.map(v => v.text);
+            const whole = this.wanted.map(v => v.whole);
+            const ranked = [];
+            for (const item of this.items) {
+                const said = [item.text, item.sub].concat(item.words).join(' ').toLowerCase();
+                if (texts.every(v => said.includes(v))) {
+                    const name = item.text.toLowerCase();
+                    const rank = (whole.every(v => said.includes(v)) ? 0 : 2) + (texts.every(v => name.includes(v)) ? 0 : 1);
+                    ranked.push({item, rank});
+                }
+            }
+            return ranked.sort((a, b) => (a.rank - b.rank)).map(v => v.item);
+        },
+        // The kinds there are hits of, and the one picked
         chips: function () {
-            const out = [{value: 'all', label: 'Everything', count: this.matched.length}];
+            const out = [{value: 'all', label: 'All', count: this.matched.length}];
             for (const item of KINDS) {
-                out.push({value: item.value, label: item.label, count: this.matched.filter(v => v.kind === item.value).length});
+                const count = this.matched.filter(v => (v.kind === item.value)).length;
+                if ((count > 0) || (item.value === this.kind)) {
+                    out.push({value: item.value, label: item.label, count});
+                }
             }
             return out;
         },
@@ -132,10 +231,8 @@ const find_palette = {
                 if ((this.kind !== 'all') && (this.kind !== item.value)) {
                     continue;
                 }
-                let hits = this.matched.filter(v => v.kind === item.value);
-                if (this.kind === 'all') {
-                    hits = hits.slice(0, HITS_PER_KIND);
-                }
+                const found = this.matched.filter(v => (v.kind === item.value));
+                const hits = (this.kind === 'all') ? found.slice(0, HITS_PER_KIND) : found;
                 if (hits.length === 0) {
                     continue;
                 }
@@ -144,7 +241,7 @@ const find_palette = {
                     shown.push({key: hit.key, kind: hit.kind, sub: hit.sub, phase: hit.phase, target: hit.target, parts: this.parts_of(hit.text), index});
                     index++;
                 }
-                out.push({kind: item.value, title: item.title, hits: shown});
+                out.push({kind: item.value, title: item.title, hits: shown, more: found.length - hits.length});
             }
             return out;
         },
@@ -176,18 +273,24 @@ const find_palette = {
         },
     },
     methods: {
-        // The text cut where the query matches, so the match can be marked
+        // The text cut where the words typed are, so they can be marked
         parts_of: function (text) {
-            const wanted = this.query.trim().toLowerCase();
-            const at = (wanted === '') ? -1 : text.toLowerCase().indexOf(wanted);
-            if (at === -1) {
-                return [{text, hit: false}];
+            const name = text.toLowerCase();
+            const hits = new Array(text.length).fill(false);
+            for (const word of this.wanted) {
+                const at = name.indexOf(word.text);
+                if (at !== -1) {
+                    hits.fill(true, at, at + word.text.length);
+                }
             }
-            return [
-                {text: text.slice(0, at), hit: false},
-                {text: text.slice(at, at + wanted.length), hit: true},
-                {text: text.slice(at + wanted.length), hit: false},
-            ];
+            const out = [];
+            for (let i = 0; i < text.length; i++) {
+                if ((i === 0) || (hits[i] !== hits[i - 1])) {
+                    out.push({text: '', hit: hits[i]});
+                }
+                out[out.length - 1].text += text[i];
+            }
+            return out;
         },
         kind_pick: function (value) {
             this.kind = value;
@@ -209,7 +312,7 @@ const find_palette = {
             }
             if (event.key === 'Tab') {
                 event.preventDefault();
-                const values = ['all'].concat(KINDS.map(v => v.value));
+                const values = this.chips.map(v => v.value);
                 const step = event.shiftKey ? values.length - 1 : 1;
                 this.kind = values[(values.indexOf(this.kind) + step) % values.length];
                 return;
@@ -225,10 +328,20 @@ const find_palette = {
         pick: function (hit) {
             this.$emit('pick', hit.target);
         },
+        // The databases as serviceman keeps them: no machine is asked
+        servers_load: async function () {
+            try {
+                const loaded = await control_call('/api/v1/databases?live=0', 'GET');
+                this.engines = loaded.engines;
+                this.servers = loaded.servers;
+            }
+            catch {
+                this.servers = [];
+            }
+        },
         volumes_load: async function () {
             try {
-                const answer = await fetch('/api/v1/volumes', {cache: 'no-store'});
-                this.volumes = (await answer.json()).volumes;
+                this.volumes = (await control_call('/api/v1/volumes', 'GET')).volumes;
             }
             catch {
                 this.volumes = [];
@@ -240,7 +353,35 @@ const find_palette = {
     },
     created: function () {
         this.volumes_load();
+        this.servers_load();
     },
 };
+
+function page_item(text, sub, path, words)
+{
+    return {kind: 'page', key: `page ${path}`, text, sub, words, phase: null, target: {kind: 'page', path}};
+}
+
+// The Overview of a thing is its page's own address
+function tab_path(tab)
+{
+    return (tab.key === 'overview') ? [] : [tab.key];
+}
+
+function path_of(parts)
+{
+    return `/${parts.map(v => encodeURIComponent(v)).join('/')}`;
+}
+
+// The words typed, each {text, whole}: the same twice, but of an address pasted from a browser
+// text is its host, whole its port too. http://notes.localhost:3000/today is what answers at
+// notes.localhost, wherever the path leads
+function words_of(query)
+{
+    return query.trim().toLowerCase().split(/\s+/).filter(v => v !== '').map(function (word) {
+        const found = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?([^/?#:]+)(:\d+)?/.exec(word);
+        return (found === null) ? {text: word, whole: word} : {text: found[1], whole: `${found[1]}${found[2] || ''}`};
+    });
+}
 
 export default find_palette;

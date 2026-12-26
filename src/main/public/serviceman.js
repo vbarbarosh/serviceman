@@ -2439,9 +2439,9 @@ const app = {
 <header>
     <button type="button" class="brand" title="Home: everything there is, by name" @click="home_show">serviceman</button>
     <span v-if="(version !== null)" id="version" :title="('serviceman ' + version)">v{{ version }}</span>
-    <button type="button" id="find" title="Find anything by any word: a service, a board, a remote, an address, a folder" @click="find_show">
+    <button type="button" id="find" title="Find anything by its words: a service, a machine, a board, a database, an address, a folder, a page" @click="find_show">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <span>Find a service, board, remote, address or folder</span>
+        <span>Find a service, remote, address or page</span>
         <kbd>Ctrl K</kbd>
     </button>
     <span class="muted" id="summary" :title="summary">{{ summary }}</span>
@@ -2518,12 +2518,15 @@ const app = {
         <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @clone="clone" @door="networking_show" @forwards="forwards_show" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
         <services-pane v-else :state="state" :remote="list_remote" @create="create" @only="list_remote = $event" @select="select_named"/>
     </section>
-    <find-palette v-if="find_open" :state="state" @close="find_open = false" @pick="find_pick"/>
+    <find-palette v-if="find_open" :state="state" :remote_tabs="REMOTE_PAGES" :service_tabs="SERVICE_TABS" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
     components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
+            // A machine's pages, its Shell too, which its head opens and not a tab; and a service's
+            REMOTE_PAGES: REMOTE_TABS.concat([{key: 'shell', label: 'Shell', online: true}]),
+            SERVICE_TABS,
             state: null,
             selected_name: null,
             remote_name: null,
@@ -3544,6 +3547,10 @@ const app = {
             }
             if (target.kind === 'storage') {
                 this.volumes_show();
+                return;
+            }
+            if (target.kind === 'page') {
+                this.route_open(route_from_path(target.path, ''));
                 return;
             }
             if (target.kind === 'board') {
