@@ -5,6 +5,7 @@ import door_rules_write from './door_rules_write.js';
 import https_off_note from './https_off_note.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
+import service_dot from './service_dot.js';
 import state_pill from './state_pill.js';
 import walls_of from './walls_of.js';
 
@@ -255,7 +256,7 @@ const addresses_pane = {
                 note,
                 service: (service === null) ? '' : service.name,
                 service_title: (service === null) ? 'no such service' : (service.title || service.name),
-                phase: (service === null) ? 'failed' : service.phase,
+                phase: (service === null) ? 'failed' : service_dot(service, this.state.remotes),
                 remote: (remote === null) ? null : remote.name,
                 through: (remote === null) ? `serviceman :${port}` : `the door of ${remote.title || remote.name}`,
                 behind: (behind === undefined) ? null : behind,

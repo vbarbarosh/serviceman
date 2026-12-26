@@ -5,6 +5,8 @@ import logline_stage from './logline_stage.js';
 import logline_where_form from './logline_where_form.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import service_dot from './service_dot.js';
+import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
 import state_tone_of from './state_tone_of.js';
 import under_page from './under_page.js';
@@ -190,7 +192,7 @@ const logline_pane = {
                 return {pill: 'running', text: 'Set', detail: sending_text};
             }
             const where = remote_title(this.state.remotes, this.service.remotes);
-            return {pill: this.service.phase, text: this.service.phase, detail: `${sending_text} · runs as ${this.service.name}${(where === '') ? '' : ` on ${where}`}`};
+            return {pill: service_dot(this.service, this.state.remotes), text: service_state_word(this.service, this.state.remotes), detail: `${sending_text} · runs as ${this.service.name}${(where === '') ? '' : ` on ${where}`}`};
         },
         rows: function () {
             const now = Date.now();

@@ -5,7 +5,7 @@ import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import service_kind from './service_kind.js';
 import service_state_word from './service_state_word.js';
-import service_trouble_said, {machine_away_of} from './service_trouble_said.js';
+import service_trouble_said from './service_trouble_said.js';
 import state_pill from './state_pill.js';
 
 // Every service, one row each, in the kit's table card: its name over its title or what is
@@ -83,9 +83,9 @@ const services_pane = {
             const services = this.services_here;
             return [
                 {value: 'all', label: 'All', phase: null, count: services.length},
-                {value: 'running', label: 'Running', phase: 'running', count: services.filter(v => v.phase === 'running').length},
-                {value: 'stopped', label: 'Asleep', phase: 'stopped', count: services.filter(v => v.phase === 'stopped').length},
-                {value: 'attention', label: 'Needs you', phase: 'failed', count: services.filter(v => this.is_attention(v)).length},
+                {value: 'running', label: 'Running', phase: 'running', count: services.filter(v => this.show_of(v) === 'running').length},
+                {value: 'stopped', label: 'Asleep', phase: 'stopped', count: services.filter(v => this.show_of(v) === 'stopped').length},
+                {value: 'attention', label: 'Needs you', phase: 'failed', count: services.filter(v => this.show_of(v) === 'attention').length},
             ];
         },
         // The table's columns, each that may fold with when, the address last; on a phone the
@@ -104,9 +104,9 @@ const services_pane = {
         foot: function () {
             const services = this.services_here;
             const out = [{text: `${services.length} ${(services.length === 1) ? 'service' : 'services'}`, tone: ''}];
-            const running = services.filter(v => v.phase === 'running').length;
-            const asleep = services.filter(v => v.phase === 'stopped').length;
-            const attention = services.filter(v => this.is_attention(v)).length;
+            const running = services.filter(v => this.show_of(v) === 'running').length;
+            const asleep = services.filter(v => this.show_of(v) === 'stopped').length;
+            const attention = services.filter(v => this.show_of(v) === 'attention').length;
             if (running > 0) {
                 out.push({text: `${running} running`, tone: ''});
             }
@@ -126,13 +126,7 @@ const services_pane = {
     },
     methods: {
         is_shown: function (service, wanted) {
-            if ((this.show === 'running') && (service.phase !== 'running')) {
-                return false;
-            }
-            if ((this.show === 'stopped') && (service.phase !== 'stopped')) {
-                return false;
-            }
-            if ((this.show === 'attention') && (this.is_attention(service) === false)) {
+            if ((this.show !== 'all') && (this.show_of(service) !== this.show)) {
                 return false;
             }
             if (wanted === '') {
@@ -142,15 +136,17 @@ const services_pane = {
             const words = [service.name, service.title || '', service.type, service.phase, service.image || ''].concat(service.publish.hosts, service.remotes, titles).join(' ').toLowerCase();
             return words.includes(wanted);
         },
-        // What wants a look: it broke, it lost its machine or its machine is offline, or it gave
-        // up restarting
-        is_attention: function (service) {
-            return (service_trouble_said(service, this.remotes, this.state.now) !== '');
+        // The one chip a service is under: attention when something is wrong with it, whatever it
+        // does; else its phase, running or stopped; '' for one on its way between them
+        show_of: function (service) {
+            if (service_trouble_said(service, this.remotes, this.state.now) !== '') {
+                return 'attention';
+            }
+            return ['running', 'stopped'].includes(service.phase) ? service.phase : '';
         },
         row_of: function (service) {
             const host = (service.publish.hosts.length === 0) ? '' : service.publish.hosts[0];
             const kind = service_kind(service);
-            const away = (machine_away_of(service, this.remotes) !== null);
             const trouble = service_trouble_said(service, this.remotes, this.state.now);
             const tone = (trouble !== '') ? 'bad' : ((service.doing !== null) ? 'warn' : '');
             return {
@@ -167,7 +163,7 @@ const services_pane = {
                 // Where its port is brought, for a program with no address of its own
                 brought: this.brought_text(service),
                 type: service.type,
-                state: away ? 'machine offline' : service_state_word(service),
+                state: service_state_word(service, this.remotes),
             };
         },
         // The line under the name of one that works: what it is doing, orange; else its title, or

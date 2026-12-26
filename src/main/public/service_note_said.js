@@ -1,11 +1,14 @@
 import clock_of from './clock_of.js';
 import format_ms from './format_ms.js';
+import service_silent from './service_silent.js';
+import service_trouble_said from './service_trouble_said.js';
 
 // The lines of its own a note shows, the newest
 const LINES_SHOWN = 3;
 
 // What the note under a service's head says of how it stands, or null when the head says it
-// all: on its way up, stopped by you, failed, stopping badly over and over, or its machine away.
+// all: on its way up, stopped by you, failed, stopping badly over and over, its machine away, or
+// up with no answer.
 // The note says why and what to do; Start and Stop stay in the head.
 //
 //     view      the service as the status has it
@@ -20,16 +23,24 @@ const LINES_SHOWN = 3;
 // nothing says how far; action logs (All logs) or machine (See the machine)
 function service_note_said(view, machine, now)
 {
-    if ((view.type === 'external') || (view.type === 'files')) {
-        return null;
-    }
     // A program runs as one copy: the first says how it went
     const first = (view.instances.length === 0) ? null : view.instances[0];
     const lines = view.said.slice(-LINES_SHOWN);
     if ((machine !== null) && (machine.phase !== 'online')) {
         const since = ((machine.left_at === null) || (machine.left_at === undefined)) ? '' : ` since ${clock_of(machine.left_at, now)}`;
-        const then = (view.held === true) ? 'It stays stopped there until you start it.' : 'serviceman takes it up there as soon as the machine dials in again.';
+        const kept = (view.held === true) ? 'It stays stopped there until you start it.' : 'serviceman takes it up there as soon as the machine dials in again.';
+        const then = (view.type === 'external') ? 'It answers again once the machine is back.' : kept;
         return {tone: 'busy', icon: 'away', title: `${machine.name} is offline${since}`, text: `${then} Nothing is lost: its settings wait here.`, lines: [], progress: null, action: 'machine'};
+    }
+    const silent = service_silent(view);
+    if ((silent.length > 0) && (view.doing === null)) {
+        const ours = (view.type !== 'external');
+        const there = (silent[0].remote === null) ? 'there' : `on ${silent[0].remote}`;
+        const mend = ours ? 'Restart it; its log says why it stopped answering.' : `serviceman does not start it: see that it runs ${there}.`;
+        return {tone: 'bad', icon: 'bad', title: capital(service_trouble_said(view, [], now)), text: `${capital(silent[0].answer.detail)}. ${mend}`, lines: [], progress: null, action: ours ? 'logs' : ''};
+    }
+    if ((view.type === 'external') || (view.type === 'files')) {
+        return null;
     }
     // Stopping badly over and over: waiting for its next try, or on its way up again after one
     const again = (first !== null) && (first.restarts > 1) && ((first.next_try_ms !== null) || (view.phase === 'starting'));

@@ -3,6 +3,7 @@ import data_table from './data_table.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import service_dot from './service_dot.js';
 import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
@@ -109,7 +110,7 @@ const authwall_pane = {
     methods: {
         // A wall as its row: its team under its name, what it guards, the machine it runs on and
         // how it stands; a wall something asks and no service is called so, red, the reason under
-        // its name; a failed one, its edge red, its team still under its name
+        // its name; one that failed or does not answer, its edge red, its team still under its name
         row_of: function (item) {
             const every_app = (this.state.apps !== undefined) && (this.state.apps !== null) && (this.state.apps.auth === item.name);
             const guards = guards_text(item, every_app);
@@ -120,9 +121,10 @@ const authwall_pane = {
             }
             const line = (item.team !== '') ? item.team : ((item.name === WALL_NAME) ? 'the wall a fleet starts with' : '');
             const place = this.machine_of(service);
-            const word = service_state_word(service);
-            const pill_tone = (service.doing !== null) ? 'busy' : ({running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[service.phase] || 'idle');
-            return {name: item.name, line, tone: '', edge: ((service.phase === 'failed') ? 'bad' : ''), guards, machine: place.name, machine_title: place.title, pill: word, pill_tone, service: true};
+            const word = service_state_word(service, this.state.remotes);
+            const dot = service_dot(service, this.state.remotes);
+            const pill_tone = (service.doing !== null) ? 'busy' : ({running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[dot] || 'idle');
+            return {name: item.name, line, tone: '', edge: ((dot === 'failed') ? 'bad' : ''), guards, machine: place.name, machine_title: place.title, pill: word, pill_tone, service: true};
         },
         // The machine a wall runs on, linked when it is one of the remotes: {name, title}
         machine_of: function (service) {

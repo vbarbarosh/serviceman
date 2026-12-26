@@ -66,7 +66,7 @@ function probe(service, instance)
                 remote: instance.remote,
                 service: service.name,
                 subject: `${service.title || service.name} does not answer`,
-                cause: `nothing answers at ${where}: ${error.message}`,
+                cause: silence_said(where, error),
                 fix: (service.type === 'external') ? `It is not serviceman's to start: see that it runs ${(instance.remote === null) ? 'here' : `on ${instance.remote}`}.` : 'Restart it from its page; its log says why it stopped answering.',
                 since: null,
             };
@@ -74,6 +74,21 @@ function probe(service, instance)
         });
         request.end();
     });
+}
+
+// Why a copy gave no answer, in words where the error's code is known
+function silence_said(where, error)
+{
+    if (error.code === 'ECONNREFUSED') {
+        return `nothing listens at ${where}`;
+    }
+    if (error.code === 'ETIMEDOUT') {
+        return `${where} said nothing for ${TIMEOUT_MS/1000}s`;
+    }
+    if (error.code === 'ECONNRESET') {
+        return `${where} takes the connection and drops it with no answer`;
+    }
+    return `nothing answers at ${where}: ${error.message}`;
 }
 
 module.exports = problems_of_services;

@@ -179,7 +179,7 @@ function logline_of(status)
 
 function service(name, over)
 {
-    return Object.assign({name, title: null, type: 'docker', phase: 'running', gave_up: false, error: null, uptime_ms: 60000, instances: []}, over);
+    return Object.assign({name, title: null, type: 'docker', phase: 'running', gave_up: false, error: null, uptime_ms: 60000, remotes: [], policy: {start: 'on_demand'}, instances: []}, over);
 }
 
 function area(health, key)

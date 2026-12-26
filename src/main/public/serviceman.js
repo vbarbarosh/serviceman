@@ -87,6 +87,7 @@ import restart_why from './restart_why.js';
 import secrets_form from './secrets_form.js';
 import security_pane from './security_pane.js';
 import service_doors from './service_doors.js';
+import service_dot from './service_dot.js';
 import service_form from './service_form.js';
 import service_kind from './service_kind.js';
 import service_note from './service_note.js';
@@ -2126,8 +2127,9 @@ const service_page = {
             return out;
         },
         // How it stands, once, with its time: running · up 58s, stopped, failed, restarting ·
-        // 3rd time, waits for its machine
+        // 3rd time; no answer, machine offline
         state_pill: function () {
+            const word = service_state_word(this.view, this.remotes);
             if (this.machine_away) {
                 return {tone: 'busy', text: 'waits for its machine'};
             }
@@ -2139,9 +2141,9 @@ const service_page = {
             if ((this.view.phase === 'starting') && (first !== null) && (first.starting_ms !== null)) {
                 return {tone: 'busy', text: `starting · ${format_ms(first.starting_ms)}`};
             }
-            const word = service_state_word(this.view);
-            const up = ((this.view.phase === 'running') && (this.view.uptime_ms !== null) && (this.view.uptime_ms !== undefined)) ? ` · up ${format_ms(this.view.uptime_ms)}` : '';
-            const tone = {running: 'run', failed: 'bad', lost: 'bad'}[this.view.phase] || ((this.waiting) ? 'busy' : 'idle');
+            const dot = service_dot(this.view, this.remotes);
+            const up = ((dot === 'running') && (this.view.uptime_ms !== null) && (this.view.uptime_ms !== undefined)) ? ` · up ${format_ms(this.view.uptime_ms)}` : '';
+            const tone = {running: 'run', failed: 'bad', lost: 'bad'}[dot] || ((this.waiting) ? 'busy' : 'idle');
             return {tone, text: word + up};
         },
         // What the head offers by how it stands: running, Stop and Restart; on its way, Stop;
@@ -2668,7 +2670,7 @@ const app = {
             if (this.state === null) {
                 return 'reading…';
             }
-            const running = this.state.services.filter(v => v.phase === 'running').length;
+            const running = this.state.services.filter(v => service_dot(v, this.state.remotes) === 'running').length;
             const count = this.state.services.length;
             const items = [`${count} ${plural(count, 'service', 'services')}`, `${running} up`];
             if (this.state.remotes.length > 1) {

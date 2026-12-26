@@ -10,8 +10,9 @@ const upstream_said = require('./upstream_said');
 // and the page asks once a second; this is the tail that says what is happening now.
 const SAID_LINES = 12;
 
-// The picture of one service the control page and the waiting page read
-function view_from_service(service, now)
+// The picture of one service the control page and the waiting page read. `seen` is what the last
+// look heard (health_seen_now), for its copies' answers; left out, each is null
+function view_from_service(service, now, seen)
 {
     const state = service.state;
     const at = (now === undefined) ? Date.now() : now;
@@ -22,7 +23,7 @@ function view_from_service(service, now)
     }
     const instances = [];
     for (const instance of state.instances) {
-        instances.push(view_from_instance(service, instance, at));
+        instances.push(view_from_instance(service, instance, at, seen));
     }
     const running = instances.filter(v => v.phase === 'running');
     const out = {
@@ -142,8 +143,9 @@ function source_from_service(service)
     return {label: (service.upstream.socket === undefined) ? 'Answers at' : 'Its socket', text: upstream_said(service.upstream)};
 }
 
-function view_from_instance(service, instance, at)
+function view_from_instance(service, instance, at, seen)
 {
+    const answer = (seen === undefined) ? undefined : seen.items.get(`service:${service.name}:${instance.slot}`);
     return {
         slot: instance.slot,
         // The container a docker service runs in, by the name serviceman gives it: the page
@@ -157,6 +159,9 @@ function view_from_instance(service, instance, at)
         inflight: instance.inflight,
         requests: instance.requests,
         error: instance.last_error,
+        // Whether it answered at the last look, {state, text, detail} as Health has it: bad for no
+        // answer; null for one nobody has asked yet
+        answer: (answer === undefined) ? null : answer,
         // How it stands, for the page's note: how long its start has run so far, how long its
         // last run lasted and how it ended, its restarts in a row since when, and the next try
         starting_ms: ((instance.phase === 'starting') && (instance.began_at !== null)) ? (at - instance.began_at) : null,

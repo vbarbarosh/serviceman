@@ -19,7 +19,9 @@ import name_hue from './name_hue.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
 import service_address from './service_address.js';
+import service_dot from './service_dot.js';
 import service_kind from './service_kind.js';
+import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
 import tab_ink from './tab_ink.js';
 import to_clipboard from './to_clipboard.js';
@@ -41,9 +43,6 @@ const FORMS = {
     php: 'A PHP app',
     socket: 'An app on a socket',
 };
-
-// What a cell says of its app's state, in a visitor's words
-const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'its machine went', stopped: 'asleep'};
 
 // An app's page here has two tabs: Settings at /apps/<name>, Data at /apps/<name>/data
 const APP_TABS = [
@@ -168,8 +167,8 @@ const apps_pane = {
                     <span class="app-tile" :style="{'--hue': hue_of(app.name)}">{{ letter_of(app) }}</span>
                     <b>{{ app.title || app.name }}</b>
                     <span class="muted app-host"><svg v-if="(app.auth !== null)" class="app-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" role="img" :aria-label="('behind ' + app.auth)"><title>{{ ('Behind ' + app.auth + ': every visitor signs in first') }}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ host_of(app) }}</span>
+                    <span class="muted"><span class="dot" :class="dot_of(app)"></span>{{ update_of(app).said || word_of(app) }}</span>
                     <span v-if="(app.socket !== null)" class="muted app-host app-socket" :title="socket_place(app)">{{ socket_place(app) }}</span>
-                    <span v-else class="muted"><span class="dot" :class="app.phase"></span>{{ update_of(app).said || STATE_WORDS[app.phase] || app.phase }}</span>
                 </a>
                 <a v-if="(tailnet_of(app.name) !== '')" class="app-tailnet" :class="{http: (https_off !== null)}" :href="tailnet_of(app.name)" target="_blank" rel="noopener" :title="tailnet_title(app.name)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>tailnet :{{ port_of(app.name).port }}<template v-if="(https_off !== null)"> · http</template></a>
                 <span v-else-if="((port_of(app.name) !== null) && (port_of(app.name).error !== null))" class="app-tailnet bad" :title="('Port ' + port_of(app.name).port + ' does not listen: ' + port_of(app.name).error + '. Tried again every minute.')">tailnet :{{ port_of(app.name).port }} {{ (/EADDRINUSE/.test(port_of(app.name).error) ? 'taken' : 'closed') }}</span>
@@ -186,7 +185,7 @@ const apps_pane = {
             <template #cell="{row, column}">
                 <name-cell v-if="(column.key === 'name')" :icon="kind_icon(row)" :name="(row.title || row.name)" :line="line_of(row)"/>
                 <a v-else-if="(column.key === 'address')" class="dt-address" :href="(link_of(row) || null)" target="_blank" rel="noopener">{{ host_of(row) }}</a>
-                <state-pill v-else-if="(column.key === 'state')" :tone="pill_tone(row)" :text="(STATE_WORDS[row.phase] || row.phase)"/>
+                <state-pill v-else-if="(column.key === 'state')" :tone="pill_tone(row)" :text="word_of(row)"/>
             </template>
         </data-table>
         <div v-if="(apps.length === 0)" class="dt-empty-big">
@@ -217,7 +216,7 @@ const apps_pane = {
         <div class="item-card dt-page">
             <div class="item-top">
                 <h1 class="item-what dt-page-name"><name-cell :icon="kind_icon(settings)" :name="(settings.title || settings.name)" :line="line_of(settings)"/></h1>
-                <state-pill :tone="pill_tone(settings)" :text="(STATE_WORDS[settings.phase] || settings.phase)"/>
+                <state-pill :tone="pill_tone(settings)" :text="word_of(settings)"/>
                 <span class="item-acts">
                     <a v-if="(link_of(settings) !== '')" class="button" :href="link_of(settings)" target="_blank" rel="noopener">Open ↗</a>
                     <button type="button" title="Its logs, its files, and every setting it has" @click="$emit('select', settings.name)">Its service page</button>
@@ -255,7 +254,7 @@ const apps_pane = {
         // query: the search box's text; current: the cell among those shown that Enter opens
         // every_open: the card of every app's settings is open; view_as: cards or table; show:
         // the chip picked
-        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, APP_TABS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, updates: new Map(), wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0, STATE_WORDS};
+        return {every_open: false, view_as: 'cards', show: 'all', APPS_ICON: CATEGORIES.find(v => v.key === 'apps').icon, APP_COLUMNS, APP_TABS, FORMS, dragging: false, over: null, target: null, sent: null, php_given: null, copied: null, updates: new Map(), wall_busy: false, wall_error: '', tailnet_busy: false, tailnet_error: '', query: '', current: 0};
     },
     computed: {
         // What An app on a socket does, in its title
@@ -451,14 +450,18 @@ const apps_pane = {
         pill_tone: function (app) {
             return {bad: 'bad', warn: 'busy'}[this.app_tone(app)] || ((app.phase === 'running') ? 'run' : 'idle');
         },
-        // Which chip an app falls under: running, asleep, or needs you when it broke
-        show_of: function (app) {
-            if ((app.phase === 'failed') || (app.phase === 'lost')) {
-                return 'needs';
-            }
-            return (app.phase === 'running') ? 'running' : ((app.phase === 'stopped') ? 'asleep' : '');
+        dot_of: function (app) {
+            return service_dot(app, this.state.remotes);
         },
-        // An app's card edged red when it broke, orange while it starts or stops
+        word_of: function (app) {
+            return service_state_word(app, this.state.remotes);
+        },
+        // Which chip an app falls under: running, asleep, or needs you when it broke, its machine
+        // is away or it does not answer
+        show_of: function (app) {
+            return {failed: 'needs', lost: 'needs', running: 'running', stopped: 'asleep'}[this.dot_of(app)] || '';
+        },
+        // An app's card edged red when it needs you, orange while it starts or stops
         app_tone: function (app) {
             if (this.show_of(app) === 'needs') {
                 return 'bad';

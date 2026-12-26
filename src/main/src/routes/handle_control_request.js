@@ -63,6 +63,7 @@ const handle_shared_folders = require('./handle_shared_folders');
 const handle_sqlite_browse = require('./handle_sqlite_browse');
 const handle_token_uses = require('./handle_token_uses');
 const health_from_views = require('../helpers/health_from_views');
+const health_seen_now = require('../helpers/health_seen_now');
 const link_test = require('../helpers/link_test');
 const load_test_log_path = require('../helpers/load_test_log_path');
 const load_test_run = require('../helpers/load_test_run');
@@ -3803,6 +3804,10 @@ function https_off_of(app)
 // once, since when it began
 function is_problem_said(app, problem)
 {
+    // A copy that was stopped or started anew since the look is not the one that gave no answer
+    if (problem.key.startsWith('service_silent:') && (health_seen_now(app).items.has(problem.key.replace('service_silent:', 'service:')) === false)) {
+        return false;
+    }
     return (problem.kind !== 'tailnet') || ((app.config.apps.http_said !== false) && (app.config.apps.ports !== null));
 }
 
@@ -3811,9 +3816,10 @@ function state_from_app(app)
     const now = Date.now();
     // Stopped by hand: nothing but a start by hand starts it again (services_held)
     const held = services_held(app);
+    const heard = health_seen_now(app);
     const services = [];
     for (const service of app.services) {
-        services.push(Object.assign(view_from_service(service, now), {held: held.has(service.name)}));
+        services.push(Object.assign(view_from_service(service, now, heard), {held: held.has(service.name)}));
     }
     // Each machine as the page draws it, and whether serviceman itself runs there, which the
     // Updates page says before Install: that machine goes last, alone
@@ -3832,7 +3838,7 @@ function state_from_app(app)
     const forwards = app.config.forwards.map(v => view_from_forward(app, v));
     const agent_built = agent_bundle.built_at();
     const security = security_view(app, remotes, now);
-    const health = health_from_views({now, agent_built, logline, services, remotes, forwards, problems, security}, app.health_seen);
+    const health = health_from_views({now, agent_built, logline, services, remotes, forwards, problems, security}, heard);
     return {
         now,
         started_at: app.started_at,

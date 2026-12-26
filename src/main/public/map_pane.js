@@ -3,6 +3,8 @@ import agent_current from './agent_current.js';
 import page_head from './page_head.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
+import service_dot from './service_dot.js';
+import service_state_word from './service_state_word.js';
 
 // The columns of the map, left to right: what a visitor types, what answers it, where that
 // runs, and where the machines' lines go
@@ -236,10 +238,10 @@ function map_graph(state)
             service: service.name,
             label: service.title || service.name,
             sub: service.type,
-            phase: service_dot(service.phase),
+            phase: service_dot(service, state.remotes),
             host: false,
             behind: false,
-            hint: `${service.name} — ${service.type}, ${service.phase}`,
+            hint: `${service.name} — ${service.type}, ${service_state_word(service, state.remotes)}`,
         });
         for (const place of item.places) {
             edges.push({key: `s:${service.name}>m:${place}`, from: `s:${service.name}`, to: `m:${place}`, kind: item.kind});
@@ -281,12 +283,6 @@ function service_places(service, remotes)
         }
     }
     return (names.length === 0) ? [''] : names;
-}
-
-// The dot a service's phase is drawn with, as Services draws it; a resting one is the empty ring
-function service_dot(phase)
-{
-    return ['running', 'starting', 'stopping', 'failed', 'lost'].includes(phase) ? phase : 'stopped';
 }
 
 // A count with its word: 1 address, 2 addresses

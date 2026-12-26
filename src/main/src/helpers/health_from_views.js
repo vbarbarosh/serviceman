@@ -23,7 +23,7 @@ function health_from_views(views, seen)
     const problems = new Map(views.problems.map(v => [v.key, v]));
     const areas = [
         {key: 'machines', title: 'Remotes', rows: views.remotes.map(v => machine_row(v, views, seen, problems))},
-        {key: 'services', title: 'Services', rows: views.services.map(v => service_row(v, seen, problems))},
+        {key: 'services', title: 'Services', rows: views.services.map(v => service_row(v, views.remotes, seen, problems))},
         {key: 'logline', title: 'Logline', rows: [logline_row(views, seen)]},
         {key: 'lines', title: 'Lines per machine', rows: lines_rows(views, problems)},
         {key: 'forwards', title: 'Forwards', rows: views.forwards.map(v => forward_row(v, views.remotes))},
@@ -191,45 +191,74 @@ function doors_check(doors)
     return check('doors', 'Doors', 'ok', 'up to date', null);
 }
 
-function service_row(service, seen, problems)
+function service_row(service, remotes, seen, problems)
 {
-    const checks = [phase_check(service)];
+    const away = machine_away_of(service, remotes);
+    const answers = [];
     for (const instance of service.instances) {
-        if (instance.phase !== 'running') {
+        // Nobody asks one whose machine is away, nor one with no address of its own, a folder of
+        // files too
+        if ((away !== null) || (instance.phase !== 'running') || (instance.upstream === null)) {
             continue;
         }
         const where = (instance.remote === null) ? '' : ` on ${instance.remote}`;
         const key = `answers:${instance.slot}`;
+        const silence = (instance.remote === null) ? 'no' : `not${where}`;
         const problem = problems.get(`service_silent:${service.name}:${instance.slot}`);
         if (problem !== undefined) {
-            checks.push(from_problem(key, 'Answers', problem, (instance.remote === null) ? 'no' : `not${where}`));
+            answers.push(from_problem(key, 'Answers', problem, silence));
             continue;
         }
         const answer = seen_check(key, 'Answers', `service:${service.name}:${instance.slot}`, seen);
-        checks.push((answer.state === 'none') ? answer : Object.assign(answer, {text: `${answer.text}${where}`}));
+        answers.push(Object.assign(answer, {text: {none: answer.text, bad: silence}[answer.state] || `${answer.text}${where}`}));
     }
-    return row(`service:${service.name}`, service.title || service.name, {service: service.name}, checks);
+    return row(`service:${service.name}`, service.title || service.name, {service: service.name}, [phase_check(service, away, answers)].concat(answers));
 }
 
-// A service that is stopped is asleep, not broken: it starts on the next visit. Grey, as on its
-// own page: green is a running one
-function phase_check(service)
+// How a service stands, in the words the pages say it with (service_state_word). One that is
+// stopped is asleep, not broken: it starts on the next visit. Grey, as on its own page: green is
+// a running one
+function phase_check(service, away, answers)
 {
     const phase = service.phase;
+    if (away !== null) {
+        return check('phase', 'State', 'bad', 'machine offline', `The way to it is through ${away.title || away.name}, which is not linked.`);
+    }
     if (service.gave_up) {
         return check('phase', 'State', 'bad', 'gave up starting', service.error);
     }
     if ((phase === 'failed') || (phase === 'lost')) {
         return check('phase', 'State', 'bad', (phase === 'lost') ? 'its machine went' : 'failed', service.error);
     }
+    const silent = answers.filter(v => v.state === 'bad').length;
+    if (silent > 0) {
+        const well = answers.length - silent;
+        return check('phase', 'State', 'bad', (well === 0) ? 'no answer' : `${well} of ${answers.length} ${(well === 1) ? 'answers' : 'answer'}`, null);
+    }
     if (phase === 'running') {
         const up = (service.uptime_ms === null) ? '' : ` for ${format_duration_ms(service.uptime_ms)}`;
-        return check('phase', 'State', 'ok', `running${up}`, null);
+        return check('phase', 'State', 'ok', {external: 'answers', files: 'served'}[service.type] || `running${up}`, null);
     }
     if (phase === 'stopped') {
-        return check('phase', 'State', 'none', 'asleep', ((service.type === 'external') || (service.type === 'files')) ? null : 'Starts on the next visit.');
+        const sleeps = (service.policy.start === 'on_demand');
+
+        // The last thing asked of it did not go well, and it has not run since
+        if (service.error !== null) {
+            return check('phase', 'State', 'bad', sleeps ? 'asleep' : 'stopped', service.error);
+        }
+        return check('phase', 'State', 'none', sleeps ? 'asleep' : 'stopped', sleeps ? 'Starts on the next visit.' : null);
     }
     return check('phase', 'State', 'none', phase, null);
+}
+
+// The one machine a service runs on or is reached through, when it is not linked now, or null
+function machine_away_of(service, remotes)
+{
+    if ((service.type === 'files') || (service.remotes.length !== 1)) {
+        return null;
+    }
+    const found = remotes.find(v => v.name === service.remotes[0]);
+    return ((found !== undefined) && (found.phase !== 'online')) ? found : null;
 }
 
 // Logline itself: whether it takes lines, said by what the machines hear back from it (its

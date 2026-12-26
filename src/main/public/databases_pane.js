@@ -10,6 +10,7 @@ import forward_now_said from './forward_now_said.js';
 import item_facts from './item_facts.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import service_dot from './service_dot.js';
 import service_kind from './service_kind.js';
 import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
@@ -422,6 +423,7 @@ const databases_pane = {
                 return [];
             }
             const services = (this.state === null) ? [] : this.state.services;
+            const remotes = (this.state === null) ? [] : this.state.remotes;
             const envs = this.open_database.envs;
             const offline = (this.open_server.online === false);
             const couch = (this.open_server.engine === 'couchdb');
@@ -436,8 +438,8 @@ const databases_pane = {
                 }
                 const kind = service_kind(service);
                 const machine = ((service.remotes === undefined) || (service.remotes.length === 0)) ? 'serviceman' : service.remotes[0];
-                const word = offline ? 'machine offline' : service_state_word(service);
-                return Object.assign(row, {icon: kind.icon, line: `${kind.word} · ${machine}`, word, tone: TONES[word] || 'idle'});
+                const word = offline ? 'machine offline' : service_state_word(service, remotes);
+                return Object.assign(row, {icon: kind.icon, line: `${kind.word} · ${machine}`, word, tone: (service_dot(service, remotes) === 'failed') ? 'bad' : (TONES[word] || 'idle')});
             });
         },
         given_foot: function () {

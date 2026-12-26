@@ -17,7 +17,7 @@ test('Authwall: a row per wall, what it guards, where it runs, how it stands', a
             service('authwall-family', {title: 'the family', phase: 'stopped', remotes: ['vps1']}),
             service('notes', {type: 'files', auth: 'authwall'}),
         ],
-        remotes: [{name: 'vps1', title: 'vps1', inbound: {'grafana.example.com': {service: 'grafana', auth: 'authwall'}, 'shop.example.com': {service: 'shop', auth: 'authwall'}, 'old.example.com': {service: 'docs', auth: 'authwall-old'}, 'docs.example.com': 'docs'}}],
+        remotes: [{name: 'vps1', title: 'vps1', phase: 'online', inbound: {'grafana.example.com': {service: 'grafana', auth: 'authwall'}, 'shop.example.com': {service: 'shop', auth: 'authwall'}, 'old.example.com': {service: 'docs', auth: 'authwall-old'}, 'docs.example.com': 'docs'}}],
     });
     assert.deepStrictEqual(page.rows.map(v => [v.name, v.line, v.tone, v.guards, v.machine, v.machine_title, v.pill, v.pill_tone, v.service]), [
         ['authwall', 'the wall a fleet starts with', '', 'every app · 2 names', 'vps1', 'vps1', 'running', 'run', true],
@@ -41,7 +41,7 @@ test('Authwall: a failed wall, one starting, one on two machines, one asked by a
             service('notes', {type: 'files', auth: 'authwall-team-b'}),
             service('crm', {auth: 'gone'}),
         ],
-        remotes: [{name: 'laptop', title: 'Laptop', inbound: {}}, {name: 'vps1', title: '', inbound: {}}],
+        remotes: [{name: 'laptop', title: 'Laptop', phase: 'online', inbound: {}}, {name: 'vps1', title: '', phase: 'online', inbound: {}}],
     });
     assert.deepStrictEqual(page.rows.map(v => [v.name, v.line, v.tone, v.guards, v.machine, v.machine_title, v.pill, v.pill_tone]), [
         ['authwall-here', '', '', 'nothing yet', null, '—', 'answers', 'run'],
@@ -148,7 +148,7 @@ async function form_live(t)
 
 function service(name, more)
 {
-    return Object.assign({name, title: name, type: 'docker', phase: 'running', doing: null, auth: null, remotes: [], policy: {start: 'on_demand'}, publish: {hosts: []}}, more);
+    return Object.assign({name, title: name, type: 'docker', phase: 'running', doing: null, error: null, auth: null, remotes: [], policy: {start: 'on_demand'}, publish: {hosts: []}}, more);
 }
 
 async function page_of(state)

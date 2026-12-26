@@ -134,7 +134,7 @@ const home_pane = {
             return {
                 name: service.name,
                 text,
-                title: `${text}\n${service_state_word(service)} · ${service_kind(service).word}${where}`,
+                title: `${text}\n${service_state_word(service, this.state.remotes)} · ${service_kind(service).word}${where}`,
                 path: `/services/${encodeURIComponent(service.name)}`,
                 letter: Array.from(text)[0].toUpperCase(),
                 hue: name_hue(service.name),

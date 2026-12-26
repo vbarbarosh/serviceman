@@ -21,6 +21,8 @@ does, so a machine carries only what is used now.
 - Ten minutes after its last request it is stopped, unless its settings say another time. A
   container is stopped, not removed.
 - What runs already when serviceman starts is taken over, not started twice.
+- Every minute one that runs is asked the way a visitor asks it. With no answer it is red on every
+  page, and so is one whose machine is away; its own page says why, and what to do.
 
 ### Make one
 

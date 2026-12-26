@@ -21,7 +21,7 @@ test('a database\'s page says each part as drawn', async function () {
             {name: 'orders_test', bytes: 2048, tables: 0, apps: [], envs: {}, user: 'orders_test'},
         ]};
     const services = [service('shop', 'shell', 'vps2', 'machine'), Object.assign(service('docs', 'files', '', null), {remotes: []})];
-    const vm = vm_of(pane, {view: {engines, machines: [{remote: 'vps1', title: 'vps1', online: true}, {remote: 'vps2', title: 'vps2', online: true}], servers: [server]}, state: {services}, place: {page: 'database', server: 'mongodb-1', database: 'orders'}});
+    const vm = vm_of(pane, {view: {engines, machines: [{remote: 'vps1', title: 'vps1', online: true}, {remote: 'vps2', title: 'vps2', online: true}], servers: [server]}, state: {remotes: [], services}, place: {page: 'database', server: 'mongodb-1', database: 'orders'}});
 
     // A forward's state as its pill says it: active green, its machine offline red, set aside
     // grey, starting amber; what stands in its way said beside it when the word does not say it
