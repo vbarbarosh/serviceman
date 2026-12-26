@@ -1,6 +1,7 @@
 import agent_current from './agent_current.js';
 import answered_again from './answered_again.js';
 import clock_of from './clock_of.js';
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import machine_icons from './machine_icons.js';
 import name_cell from './name_cell.js';
@@ -11,6 +12,8 @@ import restart_why from './restart_why.js';
 import state_pill from './state_pill.js';
 import updates_lists from './updates_lists.js';
 
+// How long after a refusal whether an install is going on is asked for again
+const ASK_AGAIN_MS = 5000;
 // The Packages tab's cube
 const UPDATES_ICON = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4.5 7.5l8 4.5 8-4.5M12 12v9"/>';
 
@@ -39,6 +42,7 @@ const updates_page = {
     <p v-else-if="((mode === 'pick') && (answering === false))" class="muted">serviceman is not answering: Install waits until it is back.</p>
     <p v-if="forgotten" class="muted">serviceman restarted during the install (an upgrade of Docker on its own machine restarts it), and keeps no install over a restart: each row is as it was last seen, and the machine's Configure tab says what it has now.</p>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
+    <p v-if="((unread !== '') && answering && (looking === false))" class="alert">{{ unread }}</p>
     <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in; what apt has waiting on it shows up here." @selected="picked = $event">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name or title" spellcheck="false">
@@ -92,8 +96,8 @@ const updates_page = {
     data: function () {
         // mode: pick, the machines to install on; run, the install as serviceman has it.
         // picked: the names ticked, null until the first rows come, which tick every one with
-        // something to install
-        return {mode: 'pick', filter: '', show: 'all', picked: null, batch: null, known: false, skipped: [], error: null, sending: false, looking: false, cancelling: false, forgotten: false, closed: false, timer: null, UPDATES_ICON, PICK_COLUMNS, RUN_COLUMNS};
+        // something to install; unread: why whether an install is going on is not known, or ''
+        return {mode: 'pick', filter: '', show: 'all', picked: null, batch: null, known: false, unread: '', skipped: [], error: null, sending: false, looking: false, cancelling: false, forgotten: false, closed: false, timer: null, UPDATES_ICON, PICK_COLUMNS, RUN_COLUMNS};
     },
     computed: {
         // What each machine is drawn as, by its name
@@ -182,9 +186,10 @@ const updates_page = {
             clearTimeout(this.timer);
             try {
                 this.batch_take((await apt_all_read()).batch);
+                this.unread = '';
             }
-            catch {
-                // The next read says it; the page polls the rest the same way
+            catch (error) {
+                this.unread = `Whether an install is going on could not be read: ${error.message}`;
             }
             if (this.closed) {
                 return;
@@ -192,6 +197,10 @@ const updates_page = {
             if ((this.batch !== null) && (this.ended === false)) {
                 this.mode = 'run';
                 this.timer = setTimeout(() => this.read(), 1000);
+                return;
+            }
+            if (this.unread !== '') {
+                this.timer = setTimeout(() => this.read(), ASK_AGAIN_MS);
             }
         },
         // serviceman keeps no install over a restart: one followed here that its answer no longer
@@ -259,12 +268,12 @@ const updates_page = {
         cancel: async function () {
             this.cancelling = true;
             try {
-                await fetch('/api/v1/apt-cancel', {method: 'POST'});
+                await control_call('/api/v1/apt-cancel', 'POST');
                 await this.read();
             }
-            catch {
+            catch (error) {
                 // The rows go on being read: once serviceman is back, each says where it stands
-                this.error = 'Cancel got no answer from serviceman: a row still installing is one it did not stop.';
+                this.error = `Cancel: ${error.message}. A row still installing is one it did not stop.`;
             }
             finally {
                 this.cancelling = false;
@@ -405,13 +414,9 @@ function run_ended(run)
 }
 
 // The install of several machines as serviceman has it now, {batch}; throws while it is away
-async function apt_all_read()
+function apt_all_read()
 {
-    const answer = await fetch('/api/v1/apt-upgrade', {cache: 'no-store'});
-    if (answer.ok === false) {
-        throw new Error(`serviceman answered ${answer.status}`);
-    }
-    return answer.json();
+    return control_call('/api/v1/apt-upgrade', 'GET');
 }
 
 // Whether a press of Install began `batch`: one other than the install known before it. Where

@@ -2018,6 +2018,12 @@ main > section:has(> #page > #detail.fm) {
     padding: 20px 24px;
 }
 
+/* Why what was pressed in it was not taken on, under its buttons */
+.item-card > .item-refused {
+    margin: 0 24px 18px;
+    overflow-wrap: anywhere;
+}
+
 .item-tile {
     flex: none;
     display: grid;
@@ -2573,6 +2579,10 @@ main > section:has(> #page > #detail.fm) {
         flex-wrap: wrap;
         align-items: flex-start;
         padding: 16px;
+    }
+
+    .item-card > .item-refused {
+        margin: 0 16px 16px;
     }
 
     .dt-page-facts {
@@ -3253,6 +3263,23 @@ button:has(.spin) {
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+/* What stands where a list or a page will be until it is read: that it is on its way, or why it
+   could not be, and Try again (unread_note). A long word in a refusal breaks inside it */
+.unread-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    min-width: 0;
+    padding: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* On a page with no card around it: one of its own */
+.unread-note.card {
+    padding: 18px;
 }
 
 /* A machine's name, and beside it the look going on now, on one line */
@@ -8340,7 +8367,7 @@ input[type=checkbox]:disabled:checked::before {
     border-radius: 0;
 }
 
-.term-card > p {
+.term-card > :is(p, .unread-note) {
     order: 2;
     margin: 0;
     padding: 10px 14px;
@@ -8349,7 +8376,7 @@ input[type=checkbox]:disabled:checked::before {
     background: var(--panel-2);
 }
 
-.term-card > :not(:first-child, .term, p) {
+.term-card > :not(:first-child, .term, p, .unread-note) {
     order: 3;
     margin-top: 12px;
 }

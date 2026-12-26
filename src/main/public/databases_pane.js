@@ -1,5 +1,6 @@
 import browsed_engines from './browsed_engines.js';
 import clock_of from './clock_of.js';
+import control_call from './control_call.js';
 import database_env_given from './database_env_given.js';
 import database_give from './database_give.js';
 import database_new from './database_new.js';
@@ -16,6 +17,7 @@ import service_state_word from './service_state_word.js';
 import state_pill from './state_pill.js';
 import to_clipboard from './to_clipboard.js';
 import under_page from './under_page.js';
+import unread_note from './unread_note.js';
 
 // How often an open pane asks how the servers stand: one coming up says each step within seconds
 const REFRESH_MS = 3000;
@@ -53,8 +55,8 @@ const TONES = {running: 'run', served: 'run', answers: 'run', starting: 'busy', 
 const databases_pane = {
     template: `
 <article id="detail" class="list databases" :class="{form: (place_now.page === 'new')}">
-    <p v-if="(view === null)" class="muted"><span v-if="(load_error === '')" class="spin"/>{{ (load_error === '') ? 'reading…' : load_error }}</p>
-    <database-new v-else-if="(place_now.page === 'new')" :view="view" :restore="(place_now.restore || null)" :given="(place_now.given || [])" :remote="(place_now.remote || '')" @close="$emit('place', null)" @made="made" @machine="$emit('machine', $event)"/>
+    <unread-note v-if="((place !== null) && ((view === null) || (load_error !== '')))" :trouble="load_error" card @again="read"/>
+    <database-new v-if="(place_now.page === 'new')" :view="view" :restore="(place_now.restore || null)" :given="(place_now.given || [])" :remote="(place_now.remote || '')" @close="$emit('place', null)" @made="made" @machine="$emit('machine', $event)"/>
     <template v-else-if="(place_now.page === 'database')">
         <!-- The kit's item head: what it is, how it stands, its engine and where it runs, its
              numbers; what is done to the whole of it is at the foot -->
@@ -246,14 +248,14 @@ const databases_pane = {
             </div>
         </form>
     </template>
-    <template v-else>
+    <template v-else-if="(place_now.page === 'list')">
         <page-head category="databases" :count="databases_count">
             <template #acts>
                 <button type="button" class="primary" @click="$emit('place', {page: 'new'})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database</button>
             </template>
         </page-head>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-        <databases-table :rows="rows" :total="rows.length" empty_title="No databases yet" empty="A database server on a machine of yours, empty or with a sample, given to your apps by its URL." @open="row_open" @select="$emit('select', $event)">
+        <databases-table :rows="rows" :known="(view !== null)" :trouble="load_error" empty_title="No databases yet" empty="A database server on a machine of yours, empty or with a sample, given to your apps by its URL." @again="read" @open="row_open" @select="$emit('select', $event)">
             <template #empty_act><button type="button" class="primary" @click="$emit('place', {page: 'new'})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database</button></template>
         </databases-table>
     </template>
@@ -270,6 +272,7 @@ const databases_pane = {
         'page-head': page_head,
         'state-pill': state_pill,
         'under-page': under_page,
+        'unread-note': unread_note,
     },
     // place: what is open, null for the table; {page: 'new', restore, given, remote} for New
     // database; {page: 'database', server, database} for a database's page, database '' for a
@@ -290,10 +293,14 @@ const databases_pane = {
         return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null, list_top: 0};
     },
     computed: {
-        // The page open: a database that is not there any more shows the table
+        // The page open: a database that is not there any more shows the table; a page of one
+        // waits until the databases are read
         place_now: function () {
-            if ((this.place === null) || (this.view === null)) {
+            if (this.place === null) {
                 return {page: 'list'};
+            }
+            if (this.view === null) {
+                return {page: 'unread'};
             }
             if ((this.place.page === 'database') && (this.open_server === null)) {
                 return {page: 'list'};
@@ -305,10 +312,10 @@ const databases_pane = {
         },
         // A row per database, and one for each server with none to show
         rows: function () {
-            return database_rows(this.servers, this.view.engines);
+            return (this.view === null) ? [] : database_rows(this.servers, this.view.engines);
         },
         databases_count: function () {
-            return (this.view === null) ? '' : String(this.rows.filter(v => v.database !== '').length);
+            return (this.view === null) ? null : String(this.rows.filter(v => v.database !== '').length);
         },
         open_server: function () {
             if ((this.place === null) || (this.place.page !== 'database')) {
@@ -689,15 +696,11 @@ const databases_pane = {
     methods: {
         read: async function () {
             try {
-                const answer = await fetch('/api/v1/databases', {cache: 'no-store'});
-                if (answer.ok === false) {
-                    throw new Error(`the databases could not be read: ${answer.status}`);
-                }
-                this.view = await answer.json();
+                this.view = await control_call('/api/v1/databases', 'GET');
                 this.load_error = '';
             }
             catch (error) {
-                this.load_error = error.message;
+                this.load_error = `The databases could not be read: ${error.message}`;
             }
         },
         row_open: function (row) {

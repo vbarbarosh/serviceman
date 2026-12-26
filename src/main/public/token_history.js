@@ -148,7 +148,7 @@ const token_history = {
         },
         // False while the use the address names is still being read, or is said to be missing
         address_known: function () {
-            return (this.use_asked !== null) && this.rows_all.some(v => (v.id === this.use_asked));
+            return (this.use_asked === null) || this.rows_all.some(v => (v.id === this.use_asked));
         },
         // The time looked at, from and to in ms: the hour picked, the day, or all of it
         period: function () {

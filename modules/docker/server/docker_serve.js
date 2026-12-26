@@ -905,7 +905,9 @@ function engine_stream(connect, method, pathname)
 {
     return new Promise(function (resolve, reject) {
         const request = http.request({createConnection: connect, method, path: pathname, headers: {host: 'docker'}}, resolve);
-        request.on('error', reject);
+        request.on('error', function (error) {
+            reject(engine_missed(error));
+        });
         request.end();
     });
 }
@@ -922,9 +924,28 @@ function engine_call(connect, method, path, value)
             answer.on('end', () => resolve({status: answer.statusCode, body: Buffer.concat(chunks).toString('utf8')}));
             answer.on('error', reject);
         });
-        request.on('error', reject);
+        request.on('error', function (error) {
+            reject(engine_missed(error));
+        });
         request.end((body === null) ? undefined : body);
     });
+}
+
+// Why docker could not be dialled, in words: "connect ENOENT /var/run/docker.sock" is the
+// system's, and says nothing of docker
+function engine_missed(error)
+{
+    const [, code, at] = /^connect (ENOENT|ECONNREFUSED|EACCES) (.+)$/.exec(error.message) || [];
+    switch (code) {
+    case 'ENOENT':
+        return new Error(`this machine has no docker, ${at} is not there`);
+    case 'ECONNREFUSED':
+        return new Error(`docker does not run on this machine, nothing answers at ${at}`);
+    case 'EACCES':
+        return new Error(`the agent may not use docker on this machine: its user may not open ${at}`);
+    default:
+        return error;
+    }
 }
 
 // A GET whose answer is JSON, or the reason it is not

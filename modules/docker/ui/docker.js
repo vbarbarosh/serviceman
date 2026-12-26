@@ -4,6 +4,7 @@ import items_view from '../../items_view.js';
 import page_under from '../../page_under.js';
 import terminal from 'terminal/terminal.js';
 import under_page from '../../under_page.js';
+import unread_note from '../../unread_note.js';
 
 // Every container of one machine, each compose project together: what runs, from which
 // image, on which ports, since when — and the few things done to it most often. A project is
@@ -42,7 +43,7 @@ const docker = {
                 <button v-for="item of TABS" :key="item.value" type="button" class="chip" :class="{on: (tab === item.value)}" @click="tab_open(item.value)">{{ item.label }} <span class="muted">{{ count_of(item.value) }}</span></button>
             </span>
             <button v-if="(run !== null)" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" title="Its steps and what it printed" @click="run_open"><span v-if="(run.phase === 'running')" class="spin"/>{{ run.title }}: {{ (run.phase === 'running' ? 'running' : run.phase) }}</button>
-            <span v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</span>
+            <span v-if="((note !== '') && (listed !== null))" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</span>
             <span v-else-if="(tab === 'containers' && containers !== null)" class="muted">{{ summary }}</span>
             <div class="list-acts">
                 <template v-if="(pruning !== '')">
@@ -72,6 +73,8 @@ const docker = {
             </div>
         </div>
     </div>
+    <!-- The tab's list, till it is there -->
+    <unread-note v-if="(listed === null)" card :trouble="(bad ? ('The ' + tab + ' could not be read: ' + note) : '')" @again="tab_read"/>
     <!-- Containers as a tree: each compose project a branch that folds, its row its name, the
          disk it takes (a click says of what) and Update or Down and up for the whole
          project; a container of none a root. A row's buttons show where the pointer or the
@@ -259,7 +262,7 @@ const docker = {
     </under-page>
 </article>
 `,
-    components: {'docker-users': docker_users, 'file-manager': file_manager, 'items-view': items_view, terminal, 'under-page': under_page},
+    components: {'docker-users': docker_users, 'file-manager': file_manager, 'items-view': items_view, terminal, 'under-page': under_page, 'unread-note': unread_note},
     // base        where the API is: GET base/containers, POST base/containers/<id>/<action>…
     // offline     true greys out everything that asks the machine
     // theme       light or dark, for the File Manager's editor and the Terminal
@@ -312,6 +315,10 @@ const docker = {
         };
     },
     computed: {
+        // What the tab shown lists, null until it was read
+        listed: function () {
+            return this[this.tab];
+        },
         files_able: function () {
             return typeof this.files_base === 'function';
         },

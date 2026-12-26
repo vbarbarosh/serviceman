@@ -20,9 +20,11 @@ import charts_read from './charts_read.js';
 import charts_shown_of from './charts_shown_of.js';
 import chips_follow from './chips_follow.js';
 import clock_of from './clock_of.js';
+import config_entry from './config_entry.js';
 import config_read from './config_read.js';
 import config_tokens_back from './config_tokens_back.js';
 import config_tokens_hidden from './config_tokens_hidden.js';
+import control_call from './control_call.js';
 import copy_progress from 'file_manager/copy_progress.js';
 import count_words from './count_words.js';
 import crumbs_bar from './crumbs_bar.js';
@@ -89,6 +91,7 @@ import restart_said from './restart_said.js';
 import restart_why from './restart_why.js';
 import secrets_form from './secrets_form.js';
 import security_pane from './security_pane.js';
+import service_act from './service_act.js';
 import service_doors from './service_doors.js';
 import service_dot from './service_dot.js';
 import service_form from './service_form.js';
@@ -117,6 +120,7 @@ import to_clipboard from './to_clipboard.js';
 import tokens_form from './tokens_form.js';
 import under_crumbs from './under_crumbs.js';
 import under_room from './under_room.js';
+import unread_note from './unread_note.js';
 import updates_lists from './updates_lists.js';
 import updates_page from './updates_page.js';
 import volumes_pane from './volumes_pane.js';
@@ -130,6 +134,8 @@ const LINES_BACK_MS = 86400000;
 
 // How often a service's Logs tab asks for its new lines while it is live
 const LINES_EVERY_MS = 3000;
+// How long after a refusal Configure asks again whether an install is going on
+const APT_AGAIN_MS = 5000;
 // The page's phone width, as serviceman.css's own media queries say it
 const PHONE_QUERY = '(max-width: 600px)';
 // Config's mark, the pencil, for the editor card's head
@@ -543,7 +549,7 @@ const config_editor = {
         </div>
         <div class="ace" ref="ace"/>
         <footer>
-            <button type="button" :disabled="busy" @click="check">Check</button>
+            <button type="button" :disabled="(busy || (hash === null))" @click="check">Check</button>
             <button type="button" :disabled="busy" @click="load">Load again</button>
             <span v-if="(busy || (note !== ''))" class="editor-note" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <!-- Bright once there is something to save; pressed before, it takes on the file as it is now, changed by hand on the disk -->
@@ -559,8 +565,9 @@ const config_editor = {
     emits: ['saved'],
     data: function () {
         // kept: each token the editor draws as dots, and what it stands for (config_tokens_hidden)
-        // path: the file, as serviceman names it; base: the text as the file holds it, tokens as
-        // dots; changed: whether the editor holds anything else
+        // hash: which version of the file the editor holds, null until it is read; path: the
+        // file, as serviceman names it; base: the text as the file holds it, tokens as dots;
+        // changed: whether the editor holds anything else
         return {CONFIG_ICON, hash: null, path: '', base: '', changed: false, note: '', bad: false, busy: false, kept: []};
     },
     watch: {
@@ -573,10 +580,6 @@ const config_editor = {
             this.busy = true;
             try {
                 const loaded = await config_read();
-                if (loaded.error !== undefined) {
-                    this.report(loaded.error, true);
-                    return;
-                }
                 this.hash = loaded.hash;
                 this.path = loaded.path;
                 this.show(loaded.text);
@@ -589,8 +592,8 @@ const config_editor = {
                 this.report('', false);
                 this.ace.focus();
             }
-            catch {
-                this.report('serviceman is not answering', true);
+            catch (error) {
+                this.report(`The config could not be read: ${error.message}`, true);
             }
             finally {
                 this.busy = false;
@@ -598,11 +601,19 @@ const config_editor = {
         },
         check: async function () {
             const text = config_tokens_back(this.ace.getValue(), this.kept);
-            const answer = await fetch('/api/v1/config/check', {method: 'POST', body: JSON.stringify({text})});
-            const outcome = await answer.json();
-            this.report(outcome.ok ? 'the config reads fine' : outcome.error, outcome.ok === false);
+            try {
+                const outcome = await control_call('/api/v1/config/check', 'POST', {text});
+                this.report(outcome.ok ? 'the config reads fine' : outcome.error, outcome.ok === false);
+            }
+            catch (error) {
+                this.report(`Check: ${error.message}`, true);
+            }
         },
         save: async function () {
+            // Ctrl-S in an editor whose file was never read
+            if (this.hash === null) {
+                return;
+            }
             this.busy = true;
             const text = config_tokens_back(this.ace.getValue(), this.kept);
             try {
@@ -751,6 +762,7 @@ const remote_configure = {
                 <p v-else class="muted">{{ updates.pending }} to install<span v-if="(updates.security > 0)">, {{ updates.security }} of them security</span>{{ held_said }}. <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where the machine has snap, answering apt's questions as a person would and keeping every config file you changed.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted yet</template>.</template></p>
                 <p v-if="(apt.phase === 'looking')" class="muted"><span class="spin"/>No answer from serviceman: looking whether the install began…</p>
                 <p v-else-if="(answering === false && apt.phase !== 'running')" class="muted">serviceman is not answering: Install them waits until it is back.</p>
+                <p v-else-if="(apt_unread !== '')" class="bad">{{ apt_unread }}</p>
                 <p v-if="(apt.phase === 'waiting')" class="muted">Waiting for its turn: the other machines asked from Remotes go first, for serviceman runs on this one and an upgrade of Docker restarts it.</p>
                 <p v-if="(apt.phase === 'running')" class="muted"><span class="spin"/>installing… {{ apt.lines.length }} {{ plural(apt.lines.length, 'line', 'lines') }} so far</p>
                 <p v-if="(apt.phase === 'ok')" class="muted">done · {{ apt.lines.length }} {{ plural(apt.lines.length, 'line', 'lines') }}</p>
@@ -822,6 +834,8 @@ const remote_configure = {
             shooting: false,
             shot_tried: [],
             apt: {phase: 'idle', lines: [], error: null},
+            // Why whether an install is going on is not known, or ''
+            apt_unread: '',
             cancelling: false,
             apt_timer: null,
             // The stream of the run being followed, and what lets it go when the page does
@@ -1006,16 +1020,18 @@ const remote_configure = {
         apt_read: async function () {
             clearTimeout(this.apt_timer);
             try {
-                const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/packages/upgrade`, {cache: 'no-store'});
-                if (answer.ok) {
-                    const run = await answer.json();
-                    // Lines the stream brought are not taken back by a read that has fewer
-                    this.apt = Object.assign(run, {lines: (this.apt_following === null) ? run.lines : this.apt.lines});
-                    this.apt_scroll();
-                }
+                const run = await this.apt_run_read();
+
+                // Lines the stream brought are not taken back by a read that has fewer
+                this.apt = Object.assign(run, {lines: (this.apt_following === null) ? run.lines : this.apt.lines});
+                this.apt_unread = '';
+                this.apt_scroll();
             }
-            catch {
-                // The next tick asks again; the header already says when serviceman is away
+            catch (error) {
+                this.apt_unread = `Whether an install is going on could not be read: ${error.message}`;
+            }
+            if (this.apt_abort.signal.aborted) {
+                return;
             }
             if ((this.apt.phase === 'running') && (typeof this.apt.url === 'string')) {
                 this.apt_follow(this.apt.url);
@@ -1023,6 +1039,10 @@ const remote_configure = {
             }
             if ((this.apt.phase === 'running') || (this.apt.phase === 'waiting')) {
                 this.apt_timer = setTimeout(() => this.apt_read(), 1000);
+                return;
+            }
+            if (this.apt_unread !== '') {
+                this.apt_timer = setTimeout(() => this.apt_read(), APT_AGAIN_MS);
             }
         },
         // The run's lines from its stream: every one it has said, then each as it comes
@@ -1121,12 +1141,8 @@ const remote_configure = {
             this.apt = Object.assign(run, {phase: 'error', lines: [], containers: null, error: 'Not started: serviceman was away when Install them was pressed, a restart most often. It is back now: Install them again.'});
         },
         // The machine's run as serviceman has it now; throws while serviceman is away
-        apt_run_read: async function () {
-            const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/packages/upgrade`, {cache: 'no-store'});
-            if (answer.ok === false) {
-                throw new Error(`serviceman answered ${answer.status}`);
-            }
-            return answer.json();
+        apt_run_read: function () {
+            return control_call(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/packages/upgrade`, 'GET');
         },
         apt_stop: async function () {
             this.cancelling = true;
@@ -1563,7 +1579,7 @@ const remote_page = {
     <remote-databases v-else-if="(tab_now === 'databases')" :key="('databases-' + view.name)" :view="view" @databases="$emit('databases', $event)" @select="$emit('select', $event)"/>
     <remote-configure v-else-if="(tab_now === 'configure')" :key="('configure-' + view.name)" :view="view" :served="served" :answering="answering"/>
     <remote-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('settings-' + view.name + '-' + edit_key)" :original="original" :named_by="named_by" :boards="boards" @boards="$emit('boards')" @close="$emit('tab', 'overview')" @saved="settings_saved" @service="$emit('service', $event)"/>
-    <article v-else-if="(tab_now === 'settings')" id="detail"><p class="muted">reading the config…</p></article>
+    <article v-else-if="(tab_now === 'settings')" id="detail" class="list"><unread-note :trouble="original_trouble" card @again="original_load(view.name)"/></article>
     <remote-logline v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" @logline="$emit('logline')"/>
     <remote-docker v-else-if="(tab_now === 'docker')" :key="('docker-' + view.name)" :view="view" :theme="theme"/>
     <remote-firewall v-else-if="(tab_now === 'firewall')" :key="('firewall-' + view.name)" :view="view"/>
@@ -1582,7 +1598,7 @@ const remote_page = {
     </keep-alive>
 </div>
 `,
-    components: {'agent-pill': agent_pill, 'charts-rate-switch': charts_rate_switch, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'services-pane': services_pane, 'state-pill': state_pill, 'remote-databases': remote_databases, 'remote-configure': remote_configure, 'remote-docker': remote_docker, 'remote-firewall': remote_firewall, 'remote-files': remote_files, 'remote-form': remote_form, 'remote-install': remote_install, 'remote-logline': remote_logline, 'remote-overview': remote_overview, 'remote-disks': remote_disks, 'remote-packages': remote_packages, 'remote-processes': remote_processes, 'remote-shell': remote_shell, 'remote-uptime': remote_uptime, 'remote-vulnerabilities': remote_vulnerabilities},
+    components: {'agent-pill': agent_pill, 'charts-rate-switch': charts_rate_switch, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'services-pane': services_pane, 'state-pill': state_pill, 'remote-databases': remote_databases, 'remote-configure': remote_configure, 'remote-docker': remote_docker, 'remote-firewall': remote_firewall, 'remote-files': remote_files, 'remote-form': remote_form, 'remote-install': remote_install, 'remote-logline': remote_logline, 'remote-overview': remote_overview, 'remote-disks': remote_disks, 'remote-packages': remote_packages, 'remote-processes': remote_processes, 'remote-shell': remote_shell, 'remote-uptime': remote_uptime, 'remote-vulnerabilities': remote_vulnerabilities, 'unread-note': unread_note},
     // state: the whole status, for the table of its services
     props: ['view', 'answering', 'remotes', 'services', 'control', 'tailnet', 'tab', 'theme', 'served', 'logline', 'terminal', 'prefer', 'files_path', 'state'],
     emits: ['boards', 'browse', 'create', 'databases', 'files_path', 'logline', 'saved', 'select', 'select_named', 'service', 'tab'],
@@ -1593,11 +1609,12 @@ const remote_page = {
         // minutes at that rate, whose newest point is its numbers and History's too;
         // history_charts: History's span where it is not the head's, read every half minute.
         // Each {range: the range read, data: the answer, undefined before the first, null for
-        // none, error: why none or why not new, old: an agent from before charts}. named_by:
-        // what in the config names this machine, and boards: its app boards, read with its entry
-        // for Settings.
+        // none, error: why none or why not new, old: an agent from before charts}. original: its
+        // entry in the config, null until read, with original_trouble: why it could not be, or '';
+        // named_by: what in the config names this machine, and boards: its app boards, read with
+        // its entry for Settings.
         const kept = charts_kept();
-        return {original: null, named_by: [], boards: [], edit_key: 0, databases_count: null, menu_open: false, more_open: false, copied: false, charts_range: kept.range, charts_rate: kept.rate, head_charts: CHARTS_NONE, history_charts: CHARTS_NONE};
+        return {original: null, original_trouble: '', named_by: [], boards: [], edit_key: 0, databases_count: null, menu_open: false, more_open: false, copied: false, charts_range: kept.range, charts_rate: kept.rate, head_charts: CHARTS_NONE, history_charts: CHARTS_NONE};
     },
     computed: {
         icon: function () {
@@ -1893,14 +1910,24 @@ const remote_page = {
             }
         },
         original_load: async function (name) {
-            const loaded = await fetch('/api/v1/config', {cache: 'no-store'}).then(v => v.json());
-            const json = JSON.parse(loaded.text);
-            const found = (json.remotes || []).find(v => v.name === name) || null;
-            // The tab may have moved on while the config was coming; a late answer is nobody's
+            let found;
+
+            this.original_trouble = '';
+            try {
+                found = await config_entry('remotes', name);
+            }
+            catch (error) {
+                // The tab may have moved on while the config was coming; a late answer is nobody's
+                if (name === this.settings_name) {
+                    this.original = null;
+                    this.original_trouble = `Its settings could not be read: ${error.message}`;
+                }
+                return;
+            }
             if (name === this.settings_name) {
-                this.original = found;
-                this.named_by = remote_named_by(json, name);
-                this.boards = json.boards || [];
+                this.original = found.entry;
+                this.named_by = remote_named_by(found.config, name);
+                this.boards = found.config.boards || [];
                 this.edit_key++;
             }
         },
@@ -2068,6 +2095,8 @@ const service_page = {
                 </template>
             </div>
         </div>
+        <!-- Under its buttons: why the one pressed last was not taken on -->
+        <p v-if="(refused !== '')" class="alert item-refused" role="alert">{{ refused }}</p>
         <div class="tabbar">
             <nav class="tabs">
                 <button v-for="item of tabs" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key)}" @click="$emit('tab', item.key)">
@@ -2135,11 +2164,13 @@ const service_page = {
     </keep-alive>
 </div>
 `,
-    components: {'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-logs': service_logs, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill},
-    props: ['view', 'state', 'busy', 'port', 'remotes', 'names', 'walls', 'tab', 'theme', 'logline', 'control'],
+    components: {'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-logs': service_logs, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'unread-note': unread_note},
+    // refused: why the last thing asked of it was not taken on, or ''
+    props: ['view', 'state', 'busy', 'refused', 'port', 'remotes', 'names', 'walls', 'tab', 'theme', 'logline', 'control'],
     emits: ['browse', 'clone', 'door', 'forwards', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
     data: function () {
-        // original_state: reading, found, or none — a serviceman without a config file
+        // original: its entry in the config, null until read; original_trouble: why it could not
+        // be read, or ''
         // tied: the config's forwards that are part of it, as the file has them; forward_labels:
         // the label of every forward of the config
         // version_new: a new version of an app folder, a folder or a zip read and on its way
@@ -2148,7 +2179,7 @@ const service_page = {
         // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
         // for nothing
-        return {original: null, original_state: 'reading', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: ''};
+        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: ''};
     },
     computed: {
         kind: function () {
@@ -2306,7 +2337,6 @@ const service_page = {
             immediate: true,
             handler: function (name) {
                 this.original = null;
-                this.original_state = 'reading';
                 this.fetch_asking = false;
                 this.original_load(name);
             },
@@ -2358,15 +2388,23 @@ const service_page = {
             this.$emit('tab', 'settings');
         },
         original_load: async function (name) {
-            const loaded = await fetch('/api/v1/config', {cache: 'no-store'}).then(v => v.json());
-            // A serviceman with no config file has no entry to edit; the page says so
-            const json = (typeof loaded.text === 'string') ? JSON.parse(loaded.text) : null;
-            const found = (json === null) ? null : json.services.find(v => v.name === name) || null;
-            const forwards = ((json === null) || (Array.isArray(json.forwards) === false)) ? [] : json.forwards;
-            // The page may have moved on while the config was coming; a late answer is nobody's
+            let found;
+
+            this.original_trouble = '';
+            try {
+                found = await config_entry('services', name);
+            }
+            catch (error) {
+                // The page may have moved on while the config was coming; a late answer is nobody's
+                if (name === this.view.name) {
+                    this.original = null;
+                    this.original_trouble = `Its settings could not be read: ${error.message}`;
+                }
+                return;
+            }
+            const forwards = found.config.forwards || [];
             if (name === this.view.name) {
-                this.original = found;
-                this.original_state = (found === null) ? 'none' : 'found';
+                this.original = found.entry;
                 this.tied = forwards.filter(v => v.service === name);
                 this.forward_labels = forwards.map(v => ((v.label === undefined) ? v.name : v.label));
                 this.edit_key++;
@@ -2620,18 +2658,19 @@ const app = {
         <addresses-pane v-else-if="addresses_open" :state="state" :remote="list_remote" @create="create" @doors="networking_show" @only="list_remote = $event" @select="select_named" @settings="service_settings" @apps="apps_settings_show" @config="editor_seek_show"/>
         <updates-page v-else-if="updates_open" :state="state" :answering="answering" @configure="remote_configure_show"/>
         <remotes-pane v-else-if="remotes_open" :state="state" :answering="answering" @create="remote_new" @disks="remote_disks_show" @doors="addresses_of_remote" @folders="volumes_of_remote" @join="join_open" @select="remote_select_named" @services="services_of_remote" @updates="updates_show"/>
+        <article v-else-if="(join_form_open && (join_original === undefined))" id="detail" class="form"><unread-note :trouble="join_trouble" card @again="join_read"/></article>
         <join-form v-else-if="join_form_open" :key="join_key" :join="join_original" :tailnet="tailnet_name" :port="state.control.port" @close="remotes_show" @saved="poll"/>
         <remote-form v-else-if="remote_form_open" :key="remote_form_key" :original="null" :control="state.control" :tailnet="tailnet_name" @close="remote_form_close" @saved="remote_saved" @service_here="remote_service_here"/>
         <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :original="null" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
         <sqlite-browse v-else-if="((selected_remote !== null) && (sqlite_place !== null) && (sqlite_place.remote === selected_remote.name))" :key="sqlite_place.path" :place="sqlite_place" :view="selected_remote" @place="sqlite_place = $event" @remote="remote_select_named" @folder="sqlite_folder_open"/>
         <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :logline="(state.logline === undefined ? null : state.logline)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="files_path_take" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
-        <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @clone="clone" @door="networking_show" @forwards="forwards_show" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
+        <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :refused="(refused[selected.name] || '')" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @clone="clone" @door="networking_show" @forwards="forwards_show" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
         <services-pane v-else :state="state" :remote="list_remote" @create="create" @only="list_remote = $event" @select="select_named"/>
     </section>
     <find-palette v-if="find_open" :state="state" :remote_tabs="REMOTE_PAGES" :service_tabs="SERVICE_TABS" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
-    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
+    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'unread-note': unread_note, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
             // A machine's pages, its Shell too, which its head opens and not a tab; and a service's
@@ -2640,7 +2679,10 @@ const app = {
             state: null,
             selected_name: null,
             remote_name: null,
+            // By service: whether what was asked of it is on its way to serviceman, and why
+            // serviceman did not take the last on
             busy: {},
+            refused: {},
             theme: document.documentElement.dataset.theme,
             skin: storage_get('serviceman.skin') || '',
             skins: [],
@@ -2719,7 +2761,10 @@ const app = {
             // The Ctrl K box, over whatever is open
             find_open: false,
 
-            join_original: null,
+            // The config's join block, null for none, undefined until read; join_trouble: why it
+            // could not be, or ''
+            join_original: undefined,
+            join_trouble: '',
             join_key: 0,
             // The tab of the service page. It is the app's, not the page's, so the tab picked
             // on one service is the tab the next one opens on.
@@ -3198,6 +3243,10 @@ const app = {
             this.routed = true;
             this.route_replace = false;
             window.history.replaceState(null, '', path);
+        },
+        // Why the last thing asked of a service was not taken on is said until its page is left
+        selected_name: function (name, before) {
+            delete this.refused[before];
         },
         // A machine's page scrolls as one: where its list was is kept while a thing's page is in
         // its place, which begins at its top. A category's list keeps its own (serviceman.css)
@@ -3714,13 +3763,21 @@ const app = {
             this.shared_count_read();
             this.databases_count_read();
         },
-        join_open: async function () {
-            const loaded = await config_read();
+        join_open: function () {
             this.panes_close();
-            this.join_original = JSON.parse(loaded.text).join || null;
+            this.join_original = undefined;
             this.join_key++;
             this.join_form_open = true;
-            this.secrets_open = false;
+            this.join_read();
+        },
+        join_read: async function () {
+            this.join_trouble = '';
+            try {
+                this.join_original = JSON.parse((await config_read()).text).join || null;
+            }
+            catch (error) {
+                this.join_trouble = `Whether machines may join could not be read: ${error.message}`;
+            }
         },
         // One page at a time: whatever is open closes before the next one opens. The service
         // tab is not a pane — it stays picked across all of this.
@@ -3919,14 +3976,22 @@ const app = {
             this.form_open = true;
         },
         clone: async function (view) {
-            const loaded = await fetch('/api/v1/config', {cache: 'no-store'}).then(v => v.json());
-            const config = JSON.parse(loaded.text);
-            this.form_source = config.services.find(v => v.name === view.name) || null;
+            let found;
+
+            this.refused[view.name] = '';
+            try {
+                found = await config_entry('services', view.name);
+            }
+            catch (error) {
+                this.refused[view.name] = `Clone: ${error.message}`;
+                return;
+            }
+            this.form_source = found.entry;
             this.form_stash = null;
             this.form_restore = null;
             this.form_remote = null;
             this.form_key++;
-            this.form_open = (this.form_source !== null);
+            this.form_open = true;
         },
         start: function (view) {
             this.action(view, 'start');
@@ -3945,18 +4010,10 @@ const app = {
         },
         action: async function (view, action) {
             this.busy[view.name] = true;
-            try {
-                await fetch(`/api/v1/services/${encodeURIComponent(view.name)}/${action}`, {method: 'POST'});
-                await this.poll();
-            }
-            catch {
-                // serviceman went while it was answering. The header already says so, and the
-                // next poll shows whether the service did what it was asked.
-                this.answering = false;
-            }
-            finally {
-                this.busy[view.name] = false;
-            }
+            this.refused[view.name] = '';
+            this.refused[view.name] = await service_act(view.name, action);
+            await this.poll();
+            this.busy[view.name] = false;
         },
         // Saving ends on the service that was saved — which is where the answer to "did that
         // work" is: the phase, what it is doing, what it printed, and its address as a link.
@@ -4016,8 +4073,7 @@ const app = {
         },
         skins_load: async function () {
             try {
-                const answer = await fetch('/api/v1/skins', {cache: 'no-store'});
-                this.skins = (await answer.json()).skins;
+                this.skins = (await control_call('/api/v1/skins', 'GET')).skins;
             }
             catch {
                 // No answer means no picker; the page stays classic

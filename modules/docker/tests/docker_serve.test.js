@@ -5,6 +5,7 @@ const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const stream = require('stream');
 const test = require('node:test');
 
 test('the containers grouped by their labels; a container started, stopped, restarted; a project updated step by step', async function (t) {
@@ -231,13 +232,23 @@ test('free space takes a project down, removes its old images and brings it up; 
     assert.deepStrictEqual(broken[broken.length - 1], {end: 'failed', said: 'shop: down, then 1 of 1 old image removed (800B of 800B), then up -d, but shop-web-1 is not running'});
 });
 
-test('an engine that cannot be reached is a 502 with the reason', async function (t) {
-    const running = await serve(t, {connect: () => net.connect(path.join(os.tmpdir(), 'no-such-docker.sock')), run: async () => ({ok: true})});
-    const answer = await call(running, 'GET', '/docker/containers');
-    assert.strictEqual(answer.status, 502);
-    assert.match(JSON.parse(answer.body).error, /ENOENT/);
-    const disk = await call(running, 'GET', '/docker/disk');
-    assert.deepStrictEqual([disk.status, /ENOENT/.test(JSON.parse(disk.body).error)], [502, true]);
+// It said "connect ENOENT /var/run/docker.sock", which names no docker
+test('an engine that cannot be reached is a 502 with the reason, in words', async function (t) {
+    const socket = path.join(os.tmpdir(), 'no-such-docker.sock');
+    const running = await serve(t, {connect: () => net.connect(socket), run: async () => ({ok: true})});
+    for (const at of ['containers', 'disk']) {
+        const answer = await call(running, 'GET', `/docker/${at}`);
+        assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [502, `this machine has no docker, ${socket} is not there`]);
+    }
+    const cases = [
+        ['connect ECONNREFUSED /var/run/docker.sock', 'docker does not run on this machine, nothing answers at /var/run/docker.sock'],
+        ['connect EACCES /var/run/docker.sock', 'the agent may not use docker on this machine: its user may not open /var/run/docker.sock'],
+        ['laptop is not connected', 'laptop is not connected'],
+    ];
+    for (const [why, said] of cases) {
+        const refused = await serve(t, {connect: () => broken_stream(why), run: async () => ({ok: true})});
+        assert.strictEqual(JSON.parse((await call(refused, 'GET', '/docker/containers')).body).error, said);
+    }
 });
 
 // The part of the Engine API the module asks for, on a socket file of its own; more.images are
@@ -398,6 +409,14 @@ async function serve(t, options)
     await new Promise(v => server.listen(0, '127.0.0.1', v));
     t.after(() => new Promise(v => server.close(v)));
     return {port: server.address().port};
+}
+
+// A stream that never opens, for the reason given
+function broken_stream(why)
+{
+    const out = new stream.Duplex({read: function () {}, write: function () {}});
+    process.nextTick(() => out.destroy(new Error(why)));
+    return out;
 }
 
 function call(running, method, path_text, body)

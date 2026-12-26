@@ -1,3 +1,5 @@
+import config_entry from './config_entry.js';
+import control_call from './control_call.js';
 import door_name_taken from './door_name_taken.js';
 import door_rule_value from './door_rule_value.js';
 import door_rule_written from './door_rule_written.js';
@@ -332,20 +334,13 @@ const app_settings = {
         // the one named after it there
         socket_write: async function () {
             const socket = (this.socket === '') ? this.socket_default : this.socket;
-            const answer = await fetch(`/api/v1/apps/${encodeURIComponent(this.current)}/socket`, {method: 'PUT', body: JSON.stringify({socket, remote: this.where})});
-            if (answer.ok === false) {
-                throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
-            }
+            await control_call(`/api/v1/apps/${encodeURIComponent(this.current)}/socket`, 'PUT', {socket, remote: this.where});
         },
         // The service as the config has it, under its new name and behind its wall or not: on a
         // rename serviceman moves its files, the address made of its name, its door rules, its
         // secrets and its tokens with it
         service_write: async function (name) {
-            const loaded = await fetch('/api/v1/config', {cache: 'no-store'}).then(v => v.json());
-            const entry = (JSON.parse(loaded.text).services || []).find(v => v.name === this.current);
-            if (entry === undefined) {
-                throw new Error(`${this.current} is not in the config any more`);
-            }
+            const {entry} = await config_entry('services', this.current);
             const service = Object.assign({}, entry, {name});
             if (this.pick !== '') {
                 service.auth = this.pick;
@@ -353,10 +348,7 @@ const app_settings = {
             else {
                 delete service.auth;
             }
-            const answer = await fetch(`/api/v1/services/${encodeURIComponent(this.current)}`, {method: 'PUT', body: JSON.stringify({service})});
-            if (answer.ok === false) {
-                throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
-            }
+            await control_call(`/api/v1/services/${encodeURIComponent(this.current)}`, 'PUT', {service});
         },
     },
 };

@@ -10,6 +10,7 @@ import brought_said from './brought_said.js';
 import code_lines from './code_lines.js';
 import compose_from_image from './compose_from_image.js';
 import compose_port_said from './compose_port_said.js';
+import control_call from './control_call.js';
 import copy_progress from 'file_manager/copy_progress.js';
 import docker_run_parse from './docker_run_parse.js';
 import format_bytes from './format_bytes.js';
@@ -748,6 +749,7 @@ const service_form = {
                         </div>
                         <button type="button" class="add" @click="row_add(m.secrets, {name: '', value: '', copy_from: '', kept: false, length: 0})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>secret</button>
                         <p v-if="problems.secrets" class="bad">{{ problems.secrets }}</p>
+                        <p v-else-if="(secrets_trouble !== '')"><span class="bad">{{ secrets_trouble }}</span> <button type="button" class="link" @click="secrets_read">Try again</button></p>
                         <p v-else class="muted">The program reads one with <code>secrets &lt;name&gt;</code>. They are this service's own and never in the config.</p>
                     </div>
                 </template>
@@ -962,6 +964,8 @@ const service_form = {
             json_open: false,
             // The library on the rail, to copy a value from without ever seeing it here
             library: [],
+            // Why the secrets it has, and the library, could not be read, or ''
+            secrets_trouble: '',
             // Rows taken away here are removed on the machine when the card is saved
             secrets_gone: [],
             // A save that landed while a secret of it did not: the cards are then older than
@@ -1831,7 +1835,10 @@ const service_form = {
                 else if (app_folder === false) {
                     lines.push('nothing kept — it all goes with a restart');
                 }
-                if ((model.type === 'shell') && (model.secrets.length > 0)) {
+                if ((model.type === 'shell') && (this.secrets_trouble !== '')) {
+                    lines.push('its secrets could not be read');
+                }
+                else if ((model.type === 'shell') && (model.secrets.length > 0)) {
                     lines.push(plural_words(model.secrets.length, 'secret', 'secrets'));
                 }
             }
@@ -2148,7 +2155,7 @@ const service_form = {
             // any online machine carrying it, and nothing named of any machine that is online
             const first = model.places[0].text;
             const where = (first === '') ? '' : `&remote=${encodeURIComponent(first)}`;
-            const answer = await fetch(`/api/v1/image-ports?image=${encodeURIComponent(image)}${where}`).then(v => v.json()).catch(() => ({ports: []}));
+            const answer = await control_call(`/api/v1/image-ports?image=${encodeURIComponent(image)}${where}`, 'GET').catch(() => ({ports: []}));
             if ((image === this.m.image) && (answer.ports.length > 0)) {
                 this.detected_port = answer.ports[0];
                 // A new service takes the port the image names, unless one was typed
@@ -2427,6 +2434,30 @@ const service_form = {
             this.note = note;
             this.bad = bad;
         },
+        // The library to copy a value from, and the secrets it has: a row each, in what the cards
+        // say and in the copy an open one edits
+        secrets_read: async function () {
+            let loaded;
+
+            this.secrets_trouble = '';
+            try {
+                loaded = await control_call('/api/v1/secrets', 'GET');
+            }
+            catch (error) {
+                this.secrets_trouble = `The secrets could not be read: ${error.message}`;
+                return;
+            }
+            this.library = loaded.global.map(v => v.name);
+            const name = (this.original === null) ? '' : this.original.name;
+            const rows = loaded.services.filter(v => v.service === name).map(v => ({key: Math.random(), name: v.name, value: '', copy_from: '', kept: true, length: v.length}));
+            const models = [this.model, this.draft, (this.snapshot === null) ? null : this.snapshot.draft].filter(v => (v !== null));
+            for (const model of models) {
+                model.secrets.push(...rows.map(v => Object.assign({}, v)));
+            }
+            if ((this.original === null) && (this.source !== undefined) && (this.source !== null)) {
+                this.source_secret_count = loaded.services.filter(v => v.service === this.source.name).length;
+            }
+        },
     },
     created: async function () {
         // A new container or program runs on the machine it was added from, or the first there
@@ -2437,21 +2468,7 @@ const service_form = {
             this.model.places[0].text = this.place_default;
             this.place_given = this.place_default;
         }
-        try {
-            const answer = await fetch('/api/v1/secrets', {cache: 'no-store'});
-            const body = await answer.json();
-            this.library = body.global.map(v => v.name);
-            const name = (this.original === null) ? '' : this.original.name;
-            for (const item of body.services.filter(v => v.service === name)) {
-                this.model.secrets.push({key: Math.random(), name: item.name, value: '', copy_from: '', kept: true, length: item.length});
-            }
-            if ((this.original === null) && (this.source !== undefined) && (this.source !== null)) {
-                this.source_secret_count = body.services.filter(v => v.service === this.source.name).length;
-            }
-        }
-        catch {
-            this.library = [];
-        }
+        await this.secrets_read();
     },
 };
 

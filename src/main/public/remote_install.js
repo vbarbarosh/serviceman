@@ -1,4 +1,5 @@
 import agent_url_of from './agent_url_of.js';
+import config_entry from './config_entry.js';
 import snippet from './snippet.js';
 
 // What the one command does, said under it; the other ways to put the agent on a machine, a tab each
@@ -36,6 +37,7 @@ const remote_install = {
             <label class="ins-root"><input v-model="root_half" type="checkbox"><span><b>Root half too</b> <span class="muted">for mounts, the firewall and updates; it asks your password once</span></span></label>
         </div>
         <snip :text="install_text" :secret="token" prompt primary/>
+        <p v-if="(token_trouble !== '')" class="ins-hint"><span class="bad">{{ token_trouble }}</span> <button type="button" class="link" @click="token_read">Try again</button></p>
         <ul class="ins-facts">
             <li v-for="fact of FACTS" :key="fact"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{ fact }}</li>
         </ul>
@@ -72,7 +74,7 @@ const remote_install = {
     props: ['view', 'control', 'tailnet'],
     data: function () {
         // way: the tab of Other ways shown
-        return {token: null, door_key: null, typed: '', root_half: false, way: 'node', FACTS: INSTALL_FACTS, WAYS: INSTALL_WAYS};
+        return {token: null, token_trouble: '', door_key: null, typed: '', root_half: false, way: 'node', FACTS: INSTALL_FACTS, WAYS: INSTALL_WAYS};
     },
     computed: {
         token_text: function () {
@@ -178,16 +180,16 @@ const remote_install = {
         },
         // The command is only worth copying with the real token in it, and the config has it
         token_read: async function () {
+            this.token_trouble = '';
             if (this.view.phase === 'online') {
                 return;
             }
             try {
-                const loaded = await fetch('/api/v1/config', {cache: 'no-store'}).then(v => v.json());
-                const found = (JSON.parse(loaded.text).remotes || []).find(v => v.name === this.view.name);
-                this.token = (found === undefined) ? null : found.token;
+                this.token = (await config_entry('remotes', this.view.name)).entry.token;
             }
-            catch {
+            catch (error) {
                 this.token = null;
+                this.token_trouble = `Its token could not be read: ${error.message}`;
             }
         },
     },

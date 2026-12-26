@@ -21,7 +21,7 @@ import under_page from './under_page.js';
 const tokens_form = {
     template: `
 <article id="detail" class="list form">
-    <page-head category="tokens" :count="tokens.length">
+    <page-head category="tokens" :count="(known ? tokens.length : null)">
         <template #acts>
             <button type="button" class="primary" @click="click_new_token"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New token</button>
         </template>
@@ -33,7 +33,7 @@ const tokens_form = {
 
     <token-made v-if="(made !== null)" v-bind="made" :socket="socket" :port="port"/>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name.">
+    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a token" aria-label="Find a token by its label or its machines" spellcheck="false">
             <span class="dt-chips">
@@ -91,8 +91,9 @@ const tokens_form = {
             tokens: [],
             revoked: [],
             known: false,
+            trouble: '',
             remotes: [],
-            // The app folders a versions right can be kept to
+            // The app folders a versions right can be kept to, and the machine each is on
             services: [],
             services_on: {},
             socket: null,

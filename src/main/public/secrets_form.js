@@ -1,4 +1,5 @@
 import CATEGORIES from './categories.js';
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
@@ -16,13 +17,13 @@ import under_page from './under_page.js';
 const secrets_form = {
     template: `
 <article id="detail" class="list form">
-    <page-head category="secrets" :count="(global.length + services.length)">
+    <page-head category="secrets" :count="(known ? (global.length + services.length) : null)">
         <template #acts>
             <button type="button" class="primary" @click="click_new_secret"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New secret</button>
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows_shown" :rows_all="rows" :known="known" :row_key="row_key" :under="[]" :note="note" :note_bad="bad" framed :total="(global.length + services.length)" :foot="foot" :empty_icon="SECRETS_ICON" empty_title="No secrets yet" empty="A secret is written down once into the library and copied into the services given it; a service's own is made on its page.">
+    <data-table :columns="columns" :rows="rows_shown" :rows_all="rows" :known="known" :trouble="trouble" :row_key="row_key" :under="[]" :note="note" :note_bad="bad" framed :total="(global.length + services.length)" :foot="foot" :empty_icon="SECRETS_ICON" empty_title="No secrets yet" empty="A secret is written down once into the library and copied into the services given it; a service's own is made on its page." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a secret" aria-label="Find a secret by its name or its service" spellcheck="false">
             <span class="dt-chips">
@@ -54,6 +55,7 @@ const secrets_form = {
             global: [],
             services: [],
             known: false,
+            trouble: '',
             filter: '',
             show: 'all',
             busy: false,
@@ -106,11 +108,16 @@ const secrets_form = {
             return (row.service === null) ? row.name : `${row.name}@${row.service}`;
         },
         load: async function () {
-            const answer = await fetch('/api/v1/secrets', {cache: 'no-store'});
-            const body = await answer.json();
-            this.global = body.global;
-            this.services = body.services;
-            this.known = true;
+            this.trouble = '';
+            try {
+                const loaded = await control_call('/api/v1/secrets', 'GET');
+                this.global = loaded.global;
+                this.services = loaded.services;
+                this.known = true;
+            }
+            catch (error) {
+                this.trouble = `The secrets could not be read: ${error.message}`;
+            }
         },
         click_new_secret: function () {
             page_under.open(['new'], 'New secret');
@@ -135,6 +142,8 @@ const secrets_form = {
             if (this.bad === false) {
                 this.global = kept.global;
                 this.services = kept.services;
+                this.known = true;
+                this.trouble = '';
             }
         },
     },

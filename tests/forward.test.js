@@ -548,7 +548,7 @@ test('a forward\'s page stays, with what was typed on it, when the door does not
     let page_fetch_end = page_fetch_begin(await free_port());
     try {
         await section.drop(forwards[0]);
-        assert.deepStrictEqual({at: page_under.at, note: section.note, bad: section.bad, busy: section.busy}, {at: ['loki'], note: 'the answer never came back', bad: true, busy: false});
+        assert.deepStrictEqual({at: page_under.at, note: section.note, bad: section.bad, busy: section.busy}, {at: ['loki'], note: 'serviceman is not answering', bad: true, busy: false});
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, forwards, 'and the forward is still there');
 
         // The door back, the forward is forgotten, and the page reads the forwards anew

@@ -1,4 +1,5 @@
 import app_database_give from './app_database_give.js';
+import control_call from './control_call.js';
 import database_env_given from './database_env_given.js';
 import machine_card from './machine_card.js';
 import machine_icons from './machine_icons.js';
@@ -413,7 +414,7 @@ const database_new = {
             await this.send('POST', '/api/v1/databases', {name, engine: this.m.engine, version: this.m.version, remote: this.m.remote, sample: this.m.sample});
             for (;;) {
                 await new Promise(v => setTimeout(v, UP_EVERY_MS));
-                const view = await fetch('/api/v1/databases', {cache: 'no-store'}).then(v => v.json());
+                const view = await control_call('/api/v1/databases', 'GET');
                 const server = view.servers.find(v => v.name === name);
                 if (server === undefined) {
                     throw new Error(`${name} is gone`);

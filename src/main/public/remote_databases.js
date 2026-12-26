@@ -1,3 +1,4 @@
+import control_call from './control_call.js';
 import database_rows from './database_rows.js';
 import databases_table from './databases_table.js';
 
@@ -8,7 +9,7 @@ const remote_databases = {
 <article id="detail" class="list">
     <!-- The kit's table card, as Services on a machine: its title and count, New database here
          at its right end; with none yet, what would be here and how to bring the first up -->
-    <databases-table :rows="rows" :total="((answer === null) ? null : rows.length)" :title="('Databases on ' + (view.title || view.name))" :machine="false" :empty_title="((answer === null) ? '' : 'No database here yet')" :empty="((answer === null) ? note : 'New database here brings up a database server on this machine, empty or with a sample, given to your apps by its URL.')" @open="$emit('databases', {page: 'database', server: $event.server, database: $event.database})" @select="$emit('select', $event)">
+    <databases-table :rows="rows" :known="(answer !== null)" :trouble="trouble" :title="('Databases on ' + (view.title || view.name))" :machine="false" empty_title="No database here yet" empty="New database here brings up a database server on this machine, empty or with a sample, given to your apps by its URL." @again="load" @open="$emit('databases', {page: 'database', server: $event.server, database: $event.database})" @select="$emit('select', $event)">
         <template #head_acts><button type="button" class="link dt-head-act" :disabled="(view.phase !== 'online')" :title="((view.phase === 'online') ? 'A database whose data stays on this machine' : 'Once it is online')" @click="$emit('databases', {page: 'new', remote: view.name})"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database here</button></template>
         <template #empty_act><button type="button" class="primary" :disabled="(view.phase !== 'online')" @click="$emit('databases', {page: 'new', remote: view.name})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database here</button></template>
     </databases-table>
@@ -18,7 +19,7 @@ const remote_databases = {
     props: ['view'],
     emits: ['databases', 'select'],
     data: function () {
-        return {answer: null, note: 'reading…'};
+        return {answer: null, trouble: ''};
     },
     computed: {
         rows: function () {
@@ -30,12 +31,12 @@ const remote_databases = {
     },
     methods: {
         load: async function () {
+            this.trouble = '';
             try {
-                const answer = await fetch('/api/v1/databases', {cache: 'no-store'});
-                this.answer = await answer.json();
+                this.answer = await control_call('/api/v1/databases', 'GET');
             }
             catch (error) {
-                this.note = `Its databases were not read: ${error.message}`;
+                this.trouble = `Its databases could not be read: ${error.message}`;
             }
         },
     },

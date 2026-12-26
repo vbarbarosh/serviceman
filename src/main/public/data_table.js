@@ -3,6 +3,7 @@ import menu_pop from './menu_pop.js';
 import page_under from './page_under.js';
 import scroller_of from './scroller_of.js';
 import under_page from './under_page.js';
+import unread_note from './unread_note.js';
 
 import {Comment, Fragment} from 'vue';
 
@@ -45,7 +46,10 @@ import {Comment, Fragment} from 'vue';
 //     rows_all   every row there is, for a table shown filtered: the one open stays open when a
 //                chip leaves it out of the rows
 //     known      false until the list is read: what the address names is waited for till then,
-//                and a note_bad said meanwhile is why it cannot be shown
+//                and a note_bad said meanwhile is why it cannot be shown. With no row yet, the
+//                table says that it is being read, never that there is nothing
+//     trouble    why the list could not be read, or '': said in its place with Try again, over
+//                the rows where there are some from before
 //     page_facts false for a page that says all of it in a form of its own (slot page): the
 //                columns are not said over it
 //     acts       (row) => whether the row has actions, for a table where some rows have none
@@ -97,20 +101,21 @@ import {Comment, Fragment} from 'vue';
 //     empty_act   the primary action of a framed card's empty state
 //     foot_acts   what the footer holds at its end, for a list read a page at a time: Show older
 //
-// Emits: sort(key), selected(keys), branch(row)
+// Emits: sort(key), selected(keys), branch(row), again (Try again, after a trouble)
 const data_table = {
     template: `
 <div class="data-table-room" :class="{'card dt-card': framed}">
-    <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span v-if="((total !== null) || (rows.length > 0))" class="muted">{{ ((total === null) ? rows.length : total).toLocaleString('en-US') }}</span></h2><slot name="head_acts"/></div>
-    <div v-if="(framed && ($slots.tools !== undefined) && (empty_big === false))" class="dt-tools"><slot name="tools"/></div>
+    <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span v-if="(is_read && ((total !== null) || (rows.length > 0)))" class="muted">{{ ((total === null) ? rows.length : total).toLocaleString('en-US') }}</span></h2><slot name="head_acts"/></div>
+    <div v-if="(framed && ($slots.tools !== undefined) && is_read && (empty_big === false))" class="dt-tools"><slot name="tools"/></div>
+    <unread-note v-if="((trouble !== '') || (is_read === false))" :trouble="trouble" @again="$emit('again')"/>
     <div v-if="empty_big" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>
         <h3>{{ empty_title }}</h3>
         <p>{{ empty }}</p>
         <slot name="empty_act"/>
     </div>
-    <p v-else-if="(rows.length === 0)" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'Nothing matches.' : empty) }}</slot></p>
-    <fold-table v-else v-slot="fold" :order="fold_order">
+    <p v-else-if="(is_read && (rows.length === 0))" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'Nothing matches.' : empty) }}</slot></p>
+    <fold-table v-else-if="is_read" v-slot="fold" :order="fold_order">
         <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}">
             <thead>
                 <tr>
@@ -166,7 +171,7 @@ const data_table = {
         </table>
     </fold-table>
     <div v-if="(band !== null)" class="dt-band" :style="band_style" aria-hidden="true"></div>
-    <div v-if="(framed && (empty_big === false) && ((foot !== null) || (rows_shown.length < rows.length)))" class="dt-foot">
+    <div v-if="(framed && is_read && (empty_big === false) && ((foot !== null) || (rows_shown.length < rows.length)))" class="dt-foot">
         <span v-if="(foot !== null)" class="dt-foot-says"><template v-for="(part, i) of foot" :key="i"><template v-if="(i > 0)"> · </template><span :class="part.tone">{{ part.text }}</span></template></span>
         <span v-if="(rows_shown.length < rows.length)" class="dt-foot-more">
             <button type="button" @click="shown_more += 50">Show {{ Math.min(50, rows.length - rows_shown.length) }} more</button>
@@ -198,7 +203,7 @@ const data_table = {
     </under-page>
 </div>
 `,
-    components: {'fold-table': fold_table, 'menu-pop': menu_pop, 'under-page': under_page},
+    components: {'fold-table': fold_table, 'menu-pop': menu_pop, 'under-page': under_page, 'unread-note': unread_note},
     props: {
         columns: {type: Array, required: true},
         rows: {type: Array, required: true},
@@ -210,6 +215,7 @@ const data_table = {
         opens_text: {type: String, default: 'Open'},
         rows_all: {type: Array, default: null},
         known: {type: Boolean, default: true},
+        trouble: {type: String, default: ''},
         page_facts: {type: Boolean, default: true},
         acts: {type: Function, default: null},
         row_class: {type: Function, default: null},
@@ -235,7 +241,7 @@ const data_table = {
         note: {type: String, default: ''},
         note_bad: {type: Boolean, default: false},
     },
-    emits: ['sort', 'selected', 'branch'],
+    emits: ['sort', 'selected', 'branch', 'again'],
     data: function () {
         // all_shown: every row is shown past the limit
         // shown_more: the rows shown past a framed card's first fifty, fifty a click
@@ -301,10 +307,14 @@ const data_table = {
         rows_shown: function () {
             return ((this.limit_now === null) || this.all_shown) ? this.rows : this.rows.slice(0, this.limit_now + this.shown_more);
         },
+        // Whether there is a list to show: it was read, or some of it is here already
+        is_read: function () {
+            return this.known || (this.rows.length > 0);
+        },
         // Nothing at all, not nothing that matches: the card says what would be here and how
         // to make the first one
         empty_big: function () {
-            if ((this.framed === false) || (this.empty_title === '')) {
+            if ((this.framed === false) || (this.empty_title === '') || (this.is_read === false)) {
                 return false;
             }
             return (this.total === null) ? (this.rows.length === 0) : (this.total === 0);
@@ -360,7 +370,10 @@ const data_table = {
         },
         // Why the list was not read, while the address names a thing of it
         unread: function () {
-            return ((this.known === false) && (this.key_now !== null) && this.note_bad) ? this.note : '';
+            if (this.known || (this.key_now === null)) {
+                return '';
+            }
+            return this.trouble || (this.note_bad ? this.note : '');
         },
         // What the page says of the row: every column after its name and its state that has
         // anything to say for it, never one a spread cell took over

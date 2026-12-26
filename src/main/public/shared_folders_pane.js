@@ -10,6 +10,7 @@ import shared_machine_tiles from './shared_machine_tiles.js';
 import shared_mount_said from './shared_mount_said.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
+import unread_note from './unread_note.js';
 
 // How often an open pane asks how the mounts stand: a mount on its way lands within seconds
 const REFRESH_MS = 5000;
@@ -24,16 +25,14 @@ const shared_folders_pane = {
 <article id="detail" class="list shared-folders">
     <page-head category="shared-folders" :count="folders_count">
         <template #acts>
-            <button type="button" class="primary" :disabled="(home_ready === false)" :title="(home_ready ? '' : 'A shared folder needs its home first: set it up below')" @click="click_new_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared folder</button>
+            <button type="button" class="primary" :disabled="(home_ready === false)" :title="((home_ready || (view === null)) ? '' : 'A shared folder needs its home first: set it up below')" @click="click_new_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared folder</button>
         </template>
     </page-head>
     <!-- With no home yet, a band of its own over the empty list: what a home is, and the pick
          that sets one up -->
-    <div class="card sf-card sf-home" :class="{'sf-home-first': ((view !== null) && (home === null))}">
-        <template v-if="(view === null)">
-            <p class="muted"><span v-if="(load_error === '')" class="spin"/>{{ (load_error === '') ? 'reading…' : load_error }}</p>
-        </template>
-        <template v-else-if="((home === null) || (home.phase === 'failed'))">
+    <unread-note v-if="((view === null) || (load_error !== ''))" :trouble="load_error" card @again="refresh(true)"/>
+    <div v-if="(view !== null)" class="card sf-card sf-home" :class="{'sf-home-first': (home === null)}">
+        <template v-if="((home === null) || (home.phase === 'failed'))">
             <template v-if="(home === null)">
                 <h3><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Shared folders need a home first</h3>
                 <p>One of your VPSes: Redis keeps the names there and Garage keeps the bytes, both in docker, reached over the tailnet.</p>
@@ -88,12 +87,12 @@ const shared_folders_pane = {
             <shared-folder-page :folder="folder" :tiles="tiles" :deleting="(deleting === folder.name)" :busy="busy" :note="note" @delete="folder_delete(folder)" @delete_end="deleting = null" @remote="$emit('remote', $event)" @saved="saved" @unmount="unmount(folder, $event)"/>
         </template>
     </data-table>
-    <under-page v-if="home_ready" :at="['new']" name="New shared folder">
+    <under-page v-if="(home_ready || ((view === null) && (load_error !== '')))" :at="['new']" name="New shared folder" :trouble="((view === null) ? load_error : '')">
         <shared-folder-form :tiles="tiles" :home_title="home_title" @cancel="leave" @made="made"/>
     </under-page>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'shared-folder-form': shared_folder_form, 'shared-folder-page': shared_folder_page, 'state-pill': state_pill, 'under-page': under_page},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'shared-folder-form': shared_folder_form, 'shared-folder-page': shared_folder_page, 'state-pill': state_pill, 'under-page': under_page, 'unread-note': unread_note},
     props: ['state'],
     emits: ['changed', 'remote'],
     data: function () {
@@ -121,7 +120,7 @@ const shared_folders_pane = {
             return (this.home !== null) && (this.home.phase === 'ready');
         },
         folders_count: function () {
-            return (this.view === null) ? '' : this.view.folders.length;
+            return (this.view === null) ? null : this.view.folders.length;
         },
         folders: function () {
             return (this.view === null) ? [] : this.view.folders;
@@ -175,7 +174,7 @@ const shared_folders_pane = {
                 }
             }
             catch (error) {
-                this.load_error = `serviceman did not answer: ${error.message}`;
+                this.load_error = `The shared folders could not be read: ${error.message}`;
             }
         },
         // One change asked for: whether it was done; what it was refused for is said on the page

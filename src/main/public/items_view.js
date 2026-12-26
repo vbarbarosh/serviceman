@@ -9,6 +9,7 @@ import items_rows from './items_rows.js';
 import module_kind from './module_kind.js';
 import moment_of from './moment_of.js';
 import page_under from './page_under.js';
+import unread_note from './unread_note.js';
 
 // One kind of a module's items, as its manifest says they are: the list read from the module's
 // GET, which answers {items, commands, at}, drawn in the page's data-table. The manifest's kind
@@ -106,7 +107,7 @@ const items_view = {
         <slot name="tools" :items="all" :known="read_once"/>
         <span class="list-right">
             <span v-if="live" class="muted rows-still" :class="{on: rows_stand}" title="While you point at the rows they stay where they are, and the numbers in them go on. What started since comes once you point elsewhere.">rows held still</span>
-            <span v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
+            <span v-if="(read_once && (note !== ''))" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <span v-if="(is_tree && list_able)" class="seg">
                 <button type="button" :class="{on: (sort === null)}" title="Each under the one it belongs to" @click="sort = null">Tree</button>
                 <button type="button" :class="{on: (sort !== null)}" title="One list, sorted by a column: click its header" @click="list_show">List</button>
@@ -118,6 +119,7 @@ const items_view = {
             </template>
         </span>
     </div>
+    <unread-note v-if="((read_once === false) && (busy || bad))" :reading="reading" :trouble="(bad ? ('The ' + (kind || module) + ' could not be read: ' + note) : '')" @again="read"/>
     <div class="list-band"><slot name="summary" :items="all" :matches="matches" :answer="answer"/></div>
     <div v-if="(none_at_all && (empty_busy === false) && (empty_title !== ''))" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>
@@ -163,7 +165,7 @@ const items_view = {
     <div class="dt-foot list-foot"><slot name="foot" :items="all" :matches="matches" :answer="answer"/></div>
 </div>
 `,
-    components: {'command-copy': command_copy, 'data-table': data_table},
+    components: {'command-copy': command_copy, 'data-table': data_table, 'unread-note': unread_note},
     props: {
         base: {type: String, default: ''},
         items: {type: Array, default: null},
@@ -217,7 +219,7 @@ const items_view = {
         // The tools of a list it reads, or of one given that has something to offer: a find box,
         // a tree's folds beside it, the module's own buttons
         tools_shown: function () {
-            return (this.items === null) || this.searched || (this.$slots.tools !== undefined) || (this.note !== '');
+            return (this.items === null) || this.searched || (this.$slots.tools !== undefined);
         },
         // Whether what the address names can be looked for in it: read, and not being read for
         // the first time

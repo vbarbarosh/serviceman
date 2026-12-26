@@ -1,4 +1,5 @@
 import CATEGORIES from './categories.js';
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import machine_tiles from './machine_tiles.js';
 import name_cell from './name_cell.js';
@@ -16,7 +17,7 @@ const volumes_pane = {
 <article id="detail" class="list">
     <!-- No count here: the page has two lists, and each says its own -->
     <page-head category="storage"/>
-    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added.">
+    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :trouble="trouble" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a folder, a service or a machine" aria-label="Find a folder by its path, its service or its machine" spellcheck="false">
             <span class="dt-chips">
@@ -51,6 +52,7 @@ const volumes_pane = {
             STORAGE_ICON: CATEGORIES.find(v => v.key === 'storage').icon,
             volumes: [],
             known: false,
+            trouble: '',
             filter: '',
         };
     },
@@ -130,15 +132,14 @@ const volumes_pane = {
             return (found === undefined) ? name : (found.title || found.name);
         },
         load: async function () {
+            this.trouble = '';
             try {
-                const answer = await fetch('/api/v1/volumes', {cache: 'no-store'});
-                const body = await answer.json();
-                this.volumes = body.volumes;
+                this.volumes = (await control_call('/api/v1/volumes', 'GET')).volumes;
+                this.known = true;
             }
-            catch {
-                this.volumes = [];
+            catch (error) {
+                this.trouble = `The folders kept could not be read: ${error.message}`;
             }
-            this.known = true;
         },
     },
     created: function () {

@@ -1,4 +1,5 @@
 import clock_of from './clock_of.js';
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import machine_icon_of from './machine_icon_of.js';
@@ -45,6 +46,7 @@ const health_pane = {
             <button type="button" :disabled="checking" @click="check_now"><span v-if="checking" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ checking ? 'Checking…' : 'Check now' }}</button>
         </template>
     </page-head>
+    <p v-if="(refused !== '')" class="alert">{{ refused }}</p>
     <!-- How each kind stands, at a glance: how many are well of how many, and the way to what is not -->
     <div v-if="(health !== null)" class="ov-tiles health-tiles">
         <overview-tile v-for="tile of tiles" :key="tile.label" :icon="tile.icon" :label="tile.label" :value="null" :note="tile.note" :tone="((tile.wrong === '') ? '' : 'bad')" :go="((tile.wrong === '') ? null : (tile.wrong + '\u00a0→'))" @tab="tile_open(tile)">{{ tile.well }}<small>/ {{ tile.all }}</small></overview-tile>
@@ -108,7 +110,8 @@ const health_pane = {
     props: ['state', 'tally'],
     emits: ['remote', 'security', 'select', 'tab'],
     data: function () {
-        return {checking: false};
+        // refused: why Check now was not done, or ''
+        return {checking: false, refused: ''};
     },
     computed: {
         problems: function () {
@@ -225,12 +228,13 @@ const health_pane = {
         // Check now: the look of each minute, at once; the status the page polls shows it
         check_now: async function () {
             this.checking = true;
+            this.refused = '';
             try {
-                await fetch('/api/v1/health/check', {method: 'POST'});
+                await control_call('/api/v1/health/check', 'POST');
             }
-            catch {
-                // serviceman went while it was answering: the header says so, and the next
-                // minute's look comes all the same
+            catch (error) {
+                // The next minute's look comes all the same
+                this.refused = `Check now: ${error.message}`;
             }
             finally {
                 this.checking = false;

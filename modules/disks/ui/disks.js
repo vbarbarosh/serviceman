@@ -14,9 +14,9 @@ const disks = {
     template: `
 <article class="disks">
     <items-view ref="list" :base="base" module="disks" :offline="offline" :connected_at="connected_at" :filter="(show_all ? null : (v => v.disk))" :filter_name="(show_all ? 'all' : 'disks')" :row_class="v => ((v.disk === false) ? 'dim' : [])" :name_of="name_said" :step="step_of" empty="Nothing is mounted on this machine." none_shown="No disks of its own — everything mounted here is tmpfs, overlay or a loop image. The chip above shows them.">
-        <template #tools="{items}">
-            <b>{{ summary_of(items) }}</b>
-            <span class="dt-chips"><button type="button" class="chip" :class="{on: show_all}" :aria-pressed="(show_all ? 'true' : 'false')" :title="(show_all ? 'Show the disks alone' : 'Show tmpfs, overlay and loop mounts too')" @click="show_all = (show_all === false)"><span class="chip-check" aria-hidden="true"></span>Everything mounted <span class="muted">{{ items.length }}</span></button></span>
+        <template #tools="{items, known}">
+            <b v-if="(summary_of(items) !== '')">{{ summary_of(items) }}</b>
+            <span class="dt-chips"><button type="button" class="chip" :class="{on: show_all}" :aria-pressed="(show_all ? 'true' : 'false')" :title="(show_all ? 'Show the disks alone' : 'Show tmpfs, overlay and loop mounts too')" @click="show_all = (show_all === false)"><span class="chip-check" aria-hidden="true"></span>Everything mounted <span class="muted">{{ (known ? items.length : '') }}</span></button></span>
             <button v-if="items.some(v => v.disk)" type="button" title="Count what the folders of the main disk hold, biggest first" @click="usage_open(main_disk(items))">What takes the space</button>
         </template>
         <template #cell-mounts="{item, more}">
@@ -42,6 +42,8 @@ const disks = {
         // (path) => the address of a folder or a file in the host's Files, where it has one
         files_at: {type: Function, default: null},
     },
+    // folder: a folder or a file was clicked to be seen in Files, its path
+    emits: ['folder'],
     data: function () {
         // usage_device: the disk whose folders are counted, on its page; null for none.
         // usage_opened: the folders open in that tree, which a way to Files and Back finds open

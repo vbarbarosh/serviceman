@@ -2,6 +2,8 @@ import CATEGORIES from './categories.js';
 import app_data_env_free from './app_data_env_free.js';
 import app_data_value from './app_data_value.js';
 import app_kind_of from './app_kind_of.js';
+import config_entry from './config_entry.js';
+import control_call from './control_call.js';
 import database_env_given from './database_env_given.js';
 import storage_get from './storage_get.js';
 import storage_set from './storage_set.js';
@@ -58,6 +60,7 @@ const app_data_tab = {
         </span>
     </div>
     <p v-if="(error !== '')" class="app-data-line"><span class="bad">{{ error }}</span></p>
+    <p v-if="(servers_trouble !== '')" class="app-data-line"><span class="bad">{{ servers_trouble }}</span> · <button type="button" class="link" @click="servers_read">Try again</button></p>
     <p v-if="(removed !== null)" class="app-data-line">Removed {{ removed_title }} · <button type="button" class="link" :disabled="saving" @click="click_undo">Undo</button></p>
     <!-- With nothing yet: what it can be given, a tile each, and why not where it cannot -->
     <div v-if="(count === 0)" class="app-data-none">
@@ -152,7 +155,7 @@ const app_data_tab = {
         const picks = (this.app.databases === undefined) ? [] : this.app.databases.map(v => Object.assign({}, v));
         const folders = (this.app.folders === undefined) ? [] : this.app.folders.map(v => Object.assign({}, v));
         const store = ((this.app.store === undefined) || (this.app.store === null)) ? null : {server: this.app.store.server};
-        return {KIND_WORDS, picks, folders, store, servers: null, items: items_read(this.app.name), removed: null, saving: false, error: '', copied: ''};
+        return {KIND_WORDS, picks, folders, store, servers: null, servers_trouble: '', items: items_read(this.app.name), removed: null, saving: false, error: '', copied: ''};
     },
     computed: {
         kind: function () {
@@ -249,7 +252,7 @@ const app_data_tab = {
                 return this.database_none;
             }
             if (this.servers === null) {
-                return 'reading the databases…';
+                return this.servers_trouble || 'reading the databases…';
             }
             // One brought to its machine that a container there does not reach is said by name
             const reach = this.groups.flatMap(v => v.options).find(v => v.reach && (this.picks.some(vv => this.key_of(vv) === v.key) === false));
@@ -284,7 +287,7 @@ const app_data_tab = {
                 return 'A store for each user needs a wall in front of the app, to say who the user is: give it one in its Settings';
             }
             if (this.servers === null) {
-                return 'reading the databases…';
+                return this.servers_trouble || 'reading the databases…';
             }
             if (this.store_free === null) {
                 return 'No CouchDB is up: New database brings one up';
@@ -344,12 +347,12 @@ const app_data_tab = {
     },
     methods: {
         servers_read: async function () {
+            this.servers_trouble = '';
             try {
-                const answer = await fetch('/api/v1/databases', {cache: 'no-store'});
-                this.servers = (await answer.json()).servers;
+                this.servers = (await control_call('/api/v1/databases', 'GET')).servers;
             }
-            catch {
-                this.servers = [];
+            catch (error) {
+                this.servers_trouble = `The databases could not be read: ${error.message}`;
             }
         },
         click_add: function (key) {
@@ -475,11 +478,7 @@ const app_data_tab = {
             this.saving = true;
             this.error = '';
             try {
-                const loaded = await fetch('/api/v1/config', {cache: 'no-store'}).then(v => v.json());
-                const entry = (JSON.parse(loaded.text).services || []).find(v => v.name === this.app.name);
-                if (entry === undefined) {
-                    throw new Error(`${this.app.name} is not in the config any more`);
-                }
+                const {entry} = await config_entry('services', this.app.name);
                 const service = Object.assign({}, entry, {
                     databases: this.picks.map(v => ({server: v.server, database: v.database, env: v.env})),
                     folders: this.folders.filter(v => v.path !== '').map(v => ({path: v.path, env: v.env})),
@@ -495,10 +494,7 @@ const app_data_tab = {
                 else {
                     service.store = {server: this.store.server};
                 }
-                const answer = await fetch(`/api/v1/services/${encodeURIComponent(this.app.name)}`, {method: 'PUT', body: JSON.stringify({service})});
-                if (answer.ok === false) {
-                    throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
-                }
+                await control_call(`/api/v1/services/${encodeURIComponent(this.app.name)}`, 'PUT', {service});
                 this.$emit('saved', this.app.name);
             }
             catch (error) {

@@ -1,5 +1,6 @@
 import command_copy from './command_copy.js';
 import terminal from 'terminal/terminal.js';
+import unread_note from './unread_note.js';
 
 // How often the list of kept terminals is asked again while the tab is open
 const TERMINALS_POLL_MS = 5000;
@@ -7,6 +8,8 @@ const TERMINALS_POLL_MS = 5000;
 // How long a terminal whose link dropped waits for its machine to answer again
 const RECONNECT_TRIES = 30;
 const RECONNECT_MS = 1000;
+
+const NO_ANSWER = 'the answer never came back';
 
 // The row of a machine's terminals, as a terminal app has it: a tab each, × on each, + after; and
 // under it what × asks before it ends a program too
@@ -81,12 +84,13 @@ const remote_shell = {
 <article v-else id="detail" class="terminal term-card">
     <div>
         <p class="muted term-lead">Terminals kept running on {{ view.name }}: + opens one, × ends one.</p>
-        <term-tabs :items="shown" :pick="pick" :machine="view.name" :error="error" :commands="picked_commands" :asking="ask_shown" :ending="ending" @pick="pick = $event" @end="click_end" @end_yes="click_end_yes" @end_no="click_end_no" @create="create"/>
+        <term-tabs :items="shown" :pick="pick" :machine="view.name" :error="(none ? error : null)" :commands="picked_commands" :asking="ask_shown" :ending="ending" @pick="pick = $event" @end="click_end" @end_yes="click_end_yes" @end_no="click_end_no" @create="create"/>
     </div>
-    <p class="muted"><span v-if="(loaded === false)" class="spin"/>{{ (loaded ? ('No terminals on ' + view.name + ': + opens one, and it keeps running when the page closes.') : 'opening…') }}</p>
+    <p v-if="none" class="muted">No terminals on {{ view.name }}: + opens one, and it keeps running when the page closes.</p>
+    <unread-note v-else reading="opening…" :trouble="trouble" @again="again"/>
 </article>
 `,
-    components: {'term-tabs': term_tabs, terminal},
+    components: {'term-tabs': term_tabs, terminal, 'unread-note': unread_note},
     // terminal  the terminal the address names, or the one last open on this machine
     // prefer    the terminal last open on any machine: opened here too when this one has it
     // base      the Terminal module's API, when it is not this host's for the machine (module-host)
@@ -95,10 +99,10 @@ const remote_shell = {
     data: function () {
         // `pick` is the terminal shown; `made` are the ones this page opened that the list has
         // not heard of yet; `gone` the ones it ended that the list may still name; `url` the
-        // stream the one shown is joined through, and `joining` counts the joins asked for, so
-        // only the last one's answer is taken; `ending` and `asking` are what a × waits for
-        // (term_tabs)
-        return {pick: null, made: [], gone: [], items: [], url: null, joining: 0, loaded: false, error: null, ending: '', asking: null};
+        // stream the one shown is joined through, `joining` counts the joins asked for, so only
+        // the last one's answer is taken, and `unjoined` is why it was refused, '' for none;
+        // `ending` and `asking` are what a × waits for (term_tabs)
+        return {pick: null, made: [], gone: [], items: [], url: null, joining: 0, loaded: false, error: null, unjoined: '', ending: '', asking: null};
     },
     computed: {
         terms_base: function () {
@@ -121,6 +125,17 @@ const remote_shell = {
         ask_shown: function () {
             return ((this.asking !== null) && this.shown.some(v => v.name === this.asking.name)) ? this.asking : null;
         },
+        // The machine said it keeps no terminal
+        none: function () {
+            return this.loaded && (this.pick === null);
+        },
+        // Why there is no terminal to show, '' while it is only on its way
+        trouble: function () {
+            if (this.pick !== null) {
+                return (this.unjoined === '') ? '' : `The terminal could not be opened: ${this.unjoined}`;
+            }
+            return (this.error === null) ? '' : `The terminals could not be read: ${this.error}`;
+        },
         // What joins the terminal shown by hand, once the list has heard of it
         picked_commands: function () {
             const found = this.items.find(v => v.name === this.pick);
@@ -136,6 +151,13 @@ const remote_shell = {
         },
     },
     methods: {
+        again: function () {
+            if (this.pick === null) {
+                this.terminals_load();
+                return;
+            }
+            this.join();
+        },
         // Opening a name that is not running makes it, so a new terminal is only a new pick: the
         // lowest number no terminal has
         create: function () {
@@ -186,8 +208,8 @@ const remote_shell = {
                     this.error = (await answer.json()).error;
                 }
             }
-            catch (error) {
-                this.error = error.message;
+            catch {
+                this.error = NO_ANSWER;
             }
         },
         // The terminal shown closed: `exit` was typed in it, or the link to the machine dropped
@@ -212,6 +234,7 @@ const remote_shell = {
         join: async function () {
             const name = this.pick;
             const asked = ++this.joining;
+            this.unjoined = '';
             if (name === null) {
                 this.url = null;
                 return;
@@ -223,14 +246,16 @@ const remote_shell = {
                     return;
                 }
                 if (answer.ok === false) {
-                    this.error = body.error;
+                    this.url = null;
+                    this.unjoined = body.error;
                     return;
                 }
                 this.url = body.url;
             }
-            catch (error) {
+            catch {
                 if (asked === this.joining) {
-                    this.error = error.message;
+                    this.url = null;
+                    this.unjoined = NO_ANSWER;
                 }
             }
         },
@@ -278,8 +303,8 @@ const remote_shell = {
                 }
                 this.loaded = true;
             }
-            catch (error) {
-                this.error = error.message;
+            catch {
+                this.error = NO_ANSWER;
             }
         },
     },

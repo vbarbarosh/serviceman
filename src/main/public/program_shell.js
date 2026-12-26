@@ -1,9 +1,12 @@
 import program_place from './program_place.js';
 import terminal from 'terminal/terminal.js';
+import unread_note from './unread_note.js';
 
 // How long a shell whose link dropped waits for its machine to answer again
 const RECONNECT_TRIES = 30;
 const RECONNECT_MS = 1000;
+
+const NO_ANSWER = 'the answer never came back';
 
 // A program's shell: a terminal kept on its machine, named after the service and opened in its
 // folder. It is one of the machine's terminals, so its Shell tab lists it too, and leaving the
@@ -23,11 +26,10 @@ const program_shell = {
     <p v-if="(place.remote === null)" class="muted">{{ place.why }}</p>
     <p v-else-if="(place.remote.phase !== 'online')" class="muted">{{ place.remote.name }} is not connected: its shell opens here when it is back.</p>
     <p v-else-if="ended" class="muted">The shell ended. <button type="button" class="link" @click="open">Open again</button></p>
-    <p v-else-if="(error !== null)" class="bad">{{ error }} <button type="button" class="link" @click="open">Try again</button></p>
-    <p v-else class="muted"><span class="spin"/>opening…</p>
+    <unread-note v-else reading="opening…" :trouble="((error === null) ? '' : ('The shell could not be opened: ' + error))" @again="open"/>
 </article>
 `,
-    components: {terminal},
+    components: {terminal, 'unread-note': unread_note},
     props: ['view', 'remotes', 'theme'],
     data: function () {
         // url: the stream the terminal is joined through; ended: `exit` was typed in it
@@ -79,8 +81,8 @@ const program_shell = {
                 }
                 this.url = body.url;
             }
-            catch (error) {
-                this.error = error.message;
+            catch {
+                this.error = NO_ANSWER;
             }
         },
         // The shell closed: `exit` was typed in it, or the link to the machine dropped. The

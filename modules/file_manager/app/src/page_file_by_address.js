@@ -22,6 +22,7 @@ const page_file_by_address = Object.assign({
     '/page_under.js': path.join(MAIN, 'page_under.js'),
     '/scroller_of.js': path.join(MAIN, 'scroller_of.js'),
     '/under_page.js': path.join(MAIN, 'under_page.js'),
+    '/unread_note.js': path.join(MAIN, 'unread_note.js'),
 }, ui_files_read());
 
 // The module's page half: each file of its folder, under _/file_manager/

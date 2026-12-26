@@ -1,8 +1,10 @@
 import clock_of from './clock_of.js';
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import page_head from './page_head.js';
 import state_pill from './state_pill.js';
+import unread_note from './unread_note.js';
 
 // tailscale's mark, nine dots, for its tiles
 const TS_ICON = '<circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>';
@@ -44,7 +46,7 @@ const tailscale_pane = {
             <button type="button" :disabled="loading" @click="load">{{ (loading ? 'Asking…' : 'Refresh') }}</button>
         </template>
     </page-head>
-    <p v-if="(error !== '')" class="bad">{{ error }}</p>
+    <unread-note v-if="((view === null) || (error !== ''))" :trouble="error" card @again="load"/>
     <template v-if="(view !== null)">
         <!-- Not on a tailnet, or not signed in yet: one card that says so, as drawn -->
         <div v-if="(view.here === false)" class="card ts-state">
@@ -89,7 +91,7 @@ const tailscale_pane = {
     </template>
 </article>
 `,
-    components: {'data-table': data_table, 'page-head': page_head, 'state-pill': state_pill},
+    components: {'data-table': data_table, 'page-head': page_head, 'state-pill': state_pill, 'unread-note': unread_note},
     props: {
         state: {type: Object, required: true},
     },
@@ -178,15 +180,11 @@ const tailscale_pane = {
         load: async function () {
             this.loading = true;
             try {
-                const answer = await fetch('/api/v1/tailscale');
-                if (answer.ok === false) {
-                    throw new Error(`serviceman answered ${answer.status}`);
-                }
-                this.view = await answer.json();
+                this.view = await control_call('/api/v1/tailscale', 'GET');
                 this.error = '';
             }
             catch (error) {
-                this.error = `The Tailscale page could not be read: ${error.message}`;
+                this.error = `Tailscale could not be read: ${error.message}`;
             }
             finally {
                 this.loading = false;

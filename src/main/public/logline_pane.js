@@ -1,3 +1,4 @@
+import control_call from './control_call.js';
 import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import logline_days from './logline_days.js';
@@ -220,12 +221,10 @@ const logline_pane = {
         state_tone_of,
         place_read: async function () {
             try {
-                const answer = await fetch('/api/v1/logline/place');
-                const body = await answer.json();
-                this.place = answer.ok ? body : {error: body.error};
+                this.place = await control_call('/api/v1/logline/place', 'GET');
             }
-            catch {
-                this.place = {error: 'serviceman did not answer'};
+            catch (error) {
+                this.place = {error: error.message};
             }
         },
         // The update as it goes: one JSON object a line, {step, steps, name, text}, {text} and
