@@ -1,5 +1,6 @@
 const body_fields = require('../body_fields');
 const crypto = require('crypto');
+const database_drop_sql = require('../helpers/database_drop_sql');
 const database_engines = require('../helpers/database_engines');
 const database_forwards_put = require('../helpers/database_forwards_put');
 const database_list = require('../helpers/database_list');
@@ -32,6 +33,7 @@ const RE_NAME = /^[a-z][a-z0-9-]{0,39}$/;
 const RE_DATABASE = /^[a-z][a-z0-9_]{0,31}$/;
 const RE_SERVER = /^\/api\/v1\/databases\/([^/]+)$/;
 const RE_SERVER_DATABASES = /^\/api\/v1\/databases\/([^/]+)\/databases$/;
+const RE_SERVER_DATABASE = /^\/api\/v1\/databases\/([^/]+)\/databases\/([^/]+)$/;
 const RE_SERVER_FORWARDS = /^\/api\/v1\/databases\/([^/]+)\/forwards$/;
 const RE_SERVER_URL = /^\/api\/v1\/databases\/([^/]+)\/url$/;
 const RE_SERVER_CERTIFICATE = /^\/api\/v1\/databases\/([^/]+)\/certificate$/;
@@ -41,6 +43,7 @@ const LIST_FRESH_MS = 10000;
 // GET /api/v1/databases (query)                    the servers, each one's databases as it says them; live=0 as last read, asked once when never
 // POST /api/v1/databases (body)                    {name, engine, version, remote, sample}: a server brought up there, filled with the sample
 // POST /api/v1/databases/<server>/databases (body) {name}: an empty database in it, with a user of its own
+// DELETE /api/v1/databases/<server>/databases/<database>  that database and its user; the server and the others stay
 // PUT /api/v1/databases/<server>/forwards (body)   {forwards: [{to, tls, allow}]}: where its port shows up on other machines, and on its public port
 // GET /api/v1/databases/<server>/url (query)       database, remote or public=1: {url}, its user's URL, password and all, for a program on that machine or anywhere
 // GET /api/v1/databases/<server>/certificate       its public port's authority, <server>-ca.pem, for a client to check the server by
@@ -61,6 +64,11 @@ async function handle_databases(app, req, res, url)
     const server = RE_SERVER_DATABASES.exec(url.pathname);
     if ((server !== null) && (req.method === 'POST')) {
         await database_create(app, req, res, route_param(server[1]));
+        return true;
+    }
+    const dropped = RE_SERVER_DATABASE.exec(url.pathname);
+    if ((dropped !== null) && (req.method === 'DELETE')) {
+        await database_drop(app, res, route_param(dropped[1]), route_param(dropped[2]));
         return true;
     }
     const forwards = RE_SERVER_FORWARDS.exec(url.pathname);
@@ -193,6 +201,50 @@ async function database_create(app, req, res, name)
     app.database_lists.delete(name);
     log_event(app, 'database_make', {database: name, name: database, remote: server.remote});
     send_json(res, 201, await view_of(app, true));
+}
+
+// One database goes, with the user serviceman made for it and that user's password; the server
+// and its other databases stay. Only one the server lists goes, never the engine's own. An app
+// that picked it stops at its next start, saying so (database_url).
+async function database_drop(app, res, name, database)
+{
+    const server = databases_read(app).servers.find(v => v.name === name);
+    if (server === undefined) {
+        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        return;
+    }
+    if (server.engine === 'couchdb') {
+        send_json(res, 409, {error: `${name} is a CouchDB: its databases are made by the app given it, and go with the server`});
+        return;
+    }
+    const remote = app.remote_by_name[server.remote];
+    if ((server.phase !== 'up') || (remote === undefined) || (remote.state.phase !== 'online')) {
+        send_json(res, 409, {error: `${name} is not up on ${title_of(app, server.remote)} now`});
+        return;
+    }
+    const connect = docker_exec_connect(app, remote);
+    const there = await database_list(connect, server);
+    if (there.some(v => v.name === database) === false) {
+        send_json(res, 404, {error: `${name} has no database called ${JSON.stringify(database)}`});
+        return;
+    }
+    const user = server.users[database];
+    try {
+        await database_sql(connect, server, database_drop_sql(server.engine, database, (user === undefined) ? null : user.user));
+    }
+    catch (error) {
+        send_json(res, 502, {error: `${name} did not remove ${database}: ${error.message}`});
+        return;
+    }
+    const databases = databases_read(app);
+    const kept = databases.servers.find(v => v.name === name);
+    if (kept !== undefined) {
+        delete kept.users[database];
+        databases_write(app, databases);
+    }
+    app.database_lists.delete(name);
+    log_event(app, 'database_drop', {database: name, name: database, remote: server.remote});
+    send_json(res, 200, await view_of(app, true));
 }
 
 // Where its port shows up on other machines: {forwards: [{to}]}, each `to` a machine and a port

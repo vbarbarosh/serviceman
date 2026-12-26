@@ -80,7 +80,7 @@ where it is reached from. Under it, two cards side by side, one above the other 
 Then **Reached from**, its own machine, each other one its port is brought to and its public
 port, a line each with how it stands, in a pill (active, starting, set aside, or its machine
 offline), and **Copy URL**; on a phone a line's buttons take a row of their own at its foot. Then
-the databases beside it in its server, and **Remove…**, a strip at the foot ([Remove](#remove)).
+the databases beside it in its server, and two **Remove…** strips at the foot ([Remove](#remove)).
 Coming up, its steps are listed, the one now turning; failed, a red note says why, with **Bring
 it up again**; its machine away, a red note says so, and its numbers are the last read, with
 when. A server with no database in it yet is a page of its own, with
@@ -529,12 +529,18 @@ database's page: an edit on **Forwards** keeps its TLS and who it lets in, and t
 
 ## Remove
 
-**Remove…**, at the foot of a database's page, removes its server. It asks where it stands: it
-names the container and the volume that go, the databases beside it that go too and the apps
-given them, asks for the server's name typed again, then takes its container and its volume
-away, with every database in it, and the unnamed volumes its image declares (a MongoDB's
-`/data/configdb`). An app that picked one of them stops at its next start, saying so. A machine
-that is offline keeps them: Remove is refused until it is back.
+At the foot of a database's page are two strips, each with a **Remove…** of its own. It asks
+where it stands: what goes, what stays, the apps given it, and the name of what goes typed again.
+
+- **The database** goes with its data and with the user serviceman made for it, password and
+  all. Its server and the databases beside it stay as they are. One made by hand in the server is
+  removed the same way.
+- **Its server** goes with every database in it: its container, its volume, and the unnamed
+  volumes its image declares (a MongoDB's `/data/configdb`). A CouchDB has this strip alone, since
+  its databases are its app's, and so has a server with no database in it.
+
+An app that picked a database loses it at once, and stops at its next start, saying which one is
+gone. A machine that is offline keeps them: Remove is refused until it is back.
 
 ## For whoever runs it
 

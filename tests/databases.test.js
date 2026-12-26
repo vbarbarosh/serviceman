@@ -194,6 +194,8 @@ test('a CouchDB is brought up with its admin and its secret, as one row an app p
     const refused = await control(world, 'POST', '/api/v1/databases/couch-1/databases', {name: 'notes'});
     assert.strictEqual(refused.status, 409);
     assert.match(refused.body.error, /its databases are made by the app given it, as its admin/);
+    const kept_with_it = await control(world, 'DELETE', '/api/v1/databases/couch-1/databases/admin');
+    assert.deepStrictEqual([kept_with_it.status, kept_with_it.body], [409, {error: 'couch-1 is a CouchDB: its databases are made by the app given it, and go with the server'}]);
 
     // An app whose store for each user it is shows on its page among the apps given it, and the
     // page knows when its databases were read, for while its machine is away
@@ -309,6 +311,60 @@ test('a MongoDB is brought up empty, and a database made in it is its user\'s al
     const cmds = JSON.stringify([...engine.execs.values()].map(v => v.spec.Cmd));
     assert.deepStrictEqual(secrets.filter(v => cmds.includes(v)), [], 'no password on a command line');
     assert.deepStrictEqual(Object.keys(container.files), []);
+});
+
+// One database of a server's goes with its data and its user; the server and the others stay. Only
+// what the server lists goes: never a database of the engine's own, nor a name it does not have
+test('one database is removed with its user, and its server and the others stay', async function (t) {
+    const world = await world_start(t);
+    const engine = world.docker.engine;
+    const scripts = {
+        mysql: 'DROP DATABASE IF EXISTS `shop`;\nDROP USER IF EXISTS \'shop\'@\'%\';\n',
+        postgresql: 'DROP DATABASE IF EXISTS "shop" WITH (FORCE);\nDO $$ BEGIN DROP ROLE IF EXISTS "shop"; EXCEPTION WHEN dependent_objects_still_exist THEN NULL; END $$;\n',
+        mongodb: 'db.getSiblingDB("shop").dropAllUsers();\ndb.getSiblingDB("shop").dropDatabase();\n',
+    };
+    for (const [kind, version] of [['mysql', '8.4'], ['postgresql', '17'], ['mongodb', '8.0']]) {
+        const name = `${kind}-1`;
+        const container = `serviceman-db-${name}`;
+        await control(world, 'POST', '/api/v1/databases', {name, engine: kind, version, remote: 'laptop'});
+        await view_until(world, v => (v.servers.find(vv => vv.name === name).phase === 'up'));
+        for (const database of ['shop', 'notes']) {
+            assert.strictEqual((await control(world, 'POST', `/api/v1/databases/${name}/databases`, {name: database})).status, 201);
+        }
+
+        // Made by hand in the server, with no user serviceman knows of, and a name to quote
+        engine.containers.get(container).databases.add('Old-"shop`');
+        world.app.database_lists.delete(name);
+
+        for (const nothing of ['orders', 'postgres', 'mysql', 'admin', 'SHOP', '%zz']) {
+            const refused = await control(world, 'DELETE', `/api/v1/databases/${name}/databases/${nothing}`);
+            assert.deepStrictEqual([refused.status, refused.body], [404, {error: `${name} has no database called ${JSON.stringify(nothing)}`}]);
+        }
+
+        const removed = await control(world, 'DELETE', `/api/v1/databases/${name}/databases/shop`);
+        assert.strictEqual(removed.status, 200, JSON.stringify(removed.body));
+        assert.deepStrictEqual(removed.body.servers.find(v => v.name === name).databases.map(v => v.name).sort(), ['Old-"shop`', 'notes']);
+        assert.strictEqual(engine.sql.filter(v => (v.container === container) && v.sql.includes('shop') && /drop/i.test(v.sql)).pop().sql, scripts[kind]);
+        assert.deepStrictEqual([engine.containers.has(container), engine.volumes.has(container)], [true, true]);
+        const kept = JSON.parse(fs.readFileSync(path.join(world.state_dir, 'databases.json'), 'utf8')).servers.find(v => v.name === name);
+        assert.deepStrictEqual(Object.keys(kept.users), ['notes'], 'its password is kept no more');
+        assert.strictEqual((await control(world, 'DELETE', `/api/v1/databases/${name}/databases/shop`)).status, 404, 'gone already');
+
+        const old = await control(world, 'DELETE', `/api/v1/databases/${name}/databases/${encodeURIComponent('Old-"shop`')}`);
+        assert.strictEqual(old.status, 200, JSON.stringify(old.body));
+        const said = engine.sql.filter(v => (v.container === container) && v.sql.includes('Old-') && /drop/i.test(v.sql)).pop().sql;
+        assert.strictEqual(said, {mysql: 'DROP DATABASE IF EXISTS `Old-"shop```;\n', postgresql: 'DROP DATABASE IF EXISTS "Old-""shop`" WITH (FORCE);\n', mongodb: 'db.getSiblingDB("Old-\\"shop`").dropAllUsers();\ndb.getSiblingDB("Old-\\"shop`").dropDatabase();\n'}[kind]);
+
+        // Made again under the same name, it is a new one: its user and its password too
+        assert.strictEqual((await control(world, 'POST', `/api/v1/databases/${name}/databases`, {name: 'shop'})).status, 201);
+    }
+
+    assert.strictEqual((await control(world, 'DELETE', '/api/v1/databases/mysql-9/databases/shop')).status, 404);
+
+    // Its machine away: refused, as nothing there could be told
+    world.app.remote_by_name.laptop.state.phase = 'offline';
+    const away = await control(world, 'DELETE', '/api/v1/databases/mysql-1/databases/shop');
+    assert.deepStrictEqual([away.status, away.body], [409, {error: 'mysql-1 is not up on laptop now'}]);
 });
 
 // A server's port shows up on another machine as a forward that is part of it: written from the

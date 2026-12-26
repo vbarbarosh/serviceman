@@ -48,8 +48,36 @@ test('a database\'s page says each part as drawn', async function () {
     assert.strictEqual(rows['From a container'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">serviceman-db-mongodb-1:27017</span><wbr><span class="db-nw">/orders</span></code>');
     assert.strictEqual(rows['From vps1 itself'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">127.0.0.1:41337</span><wbr><span class="db-nw">/orders</span></code>');
     assert.deepStrictEqual([rows['Its user'], rows['Its data']], ['<code>orders</code> · on this database alone', '<code>serviceman-db-mongodb-1</code> volume, at <code>/data/db</code>']);
-    assert.strictEqual(vm.remove_said, 'Removes its server, mongodb-1, and orders_test with it: its container on vps1 stops and their data goes; shop finds no database at its next start.');
-    assert.deepStrictEqual(vm.remove_rows.map(v => `${v.label}: ${v.code}${v.text}`), ['Its container: serviceman-db-mongodb-1 stops and goes', 'Its data: serviceman-db-mongodb-1 volume, 1 KB, goes for good', 'Beside it: orders_test', 'Apps given it: shop: no database at the next start']);
+
+    // Remove, a strip each: the database with its user, then its server with every database in it
+    function removes() {
+        return vm.removes.map(v => `${v.title}. ${v.said}`);
+    }
+    assert.deepStrictEqual(removes(), [
+        'Remove orders. Its data, 1 KB, and its user go for good; shop finds no database at its next start. Its server, mongodb-1, stays, and orders_test in it.',
+        'Remove mongodb-1, its server. Its container on vps1 stops, and every database in it goes for good: orders and orders_test; shop finds no database at its next start.',
+    ]);
+    assert.deepStrictEqual(vm.removes.map(v => v.rows.map(vv => `${vv.label}: ${vv.code}${vv.text}`)), [
+        ['Its data: 1 KB, goes for good', 'Its user: orders goes, and its password with it', 'Apps given it: shop: no database at the next start', 'What stays: mongodb-1, its server, with orders_test'],
+        ['Its container: serviceman-db-mongodb-1 stops and goes', 'Its data: serviceman-db-mongodb-1 volume, 3 KB, goes for good', 'Its databases: orders, orders_test', 'Apps given it: shop: no database at the next start'],
+    ]);
+
+    // Beside many, the strip counts them, and what is asked names each one; made by hand in the
+    // server, it has no user serviceman knows; the last one leaves its server empty
+    const [orders, orders_test] = server.databases;
+    server.databases = [Object.assign({}, orders, {apps: [], user: null})];
+    assert.deepStrictEqual(removes(), [
+        'Remove orders. Its data, 1 KB, goes for good. Its server, mongodb-1, stays, empty.',
+        'Remove mongodb-1, its server. Its container on vps1 stops, and orders goes with it for good.',
+    ]);
+    assert.deepStrictEqual(vm.removes[0].rows.map(v => `${v.label}: ${v.text}`), ['Its data: 1 KB, goes for good', 'Apps given it: none', 'What stays: mongodb-1, its server, empty']);
+    server.databases = ['orders', 'a', 'b', 'c', 'd', 'e'].map(v => Object.assign({}, orders, {name: v, apps: []}));
+    assert.deepStrictEqual(removes(), [
+        'Remove orders. Its data, 1 KB, and its user go for good. Its server, mongodb-1, stays, and a, b, c and 2 more in it.',
+        'Remove mongodb-1, its server. Its container on vps1 stops, and every database in it goes for good: orders, a, b and 3 more.',
+    ]);
+    assert.strictEqual(vm.removes[1].rows[2].text, 'orders, a, b, c, d, e');
+    server.databases = [orders, orders_test];
 
     // Browse: its data, read and changed as its own user, a MongoDB's, once it is up and its machine
     // here
@@ -61,11 +89,14 @@ test('a database\'s page says each part as drawn', async function () {
     vm.browse_open();
     assert.deepStrictEqual(emitted, [['place', {page: 'browse', server: 'mongodb-1', database: 'orders', collection: ''}]]);
 
-    // Its machine away: Remove waits for it, the apps find it again when it is back
+    // Its machine away, its databases not read: Remove waits for it, the apps find it again when
+    // it is back
     server.online = false;
     assert.strictEqual(vm.browse_why, 'vps1 is offline: its data is read when it is back');
     assert.strictEqual(vm.given_foot, '1 app · it finds the database again when vps1 is back');
-    assert.match(vm.remove_said, /^Removes its server, mongodb-1, and orders_test with it, once vps1 is back: its container stops/);
+    server.databases = [];
+    assert.deepStrictEqual(removes(), ['Remove mongodb-1. Once vps1 is back, its container stops and its data goes for good.']);
+    server.databases = [orders, orders_test];
     server.online = true;
 
     // A CouchDB: its admin with its secret, and the apps whose store it is, finding it at /_couch;
@@ -76,7 +107,7 @@ test('a database\'s page says each part as drawn', async function () {
     assert.deepStrictEqual(vm.given_rows.map(v => `${v.name}: ${v.codes.join(' and ')}${v.after}`), ['shop: COUCHDB_URL and COUCHDB_SECRET', 'docs: /_couch a store for each user']);
     assert.strictEqual(vm.given_foot, '2 apps · every user its wall signs in has a database of their own');
     assert.strictEqual(vm.reach_rows[0].html, '<code>COUCHDB_URL</code> and <code>COUCHDB_SECRET</code> · the secret signs a user\'s name');
-    assert.strictEqual(vm.remove_said, 'Removes its server, mongodb-1: every user\'s database goes with it; shop and docs find no store at their next start.');
+    assert.deepStrictEqual(removes(), ['Remove mongodb-1, its server. Its container on vps1 stops, and every user\'s database goes for good; shop and docs find no store at their next start.'], 'its one row is its admin, which goes with it alone');
 
     // Coming up: the step said now turning, those before it done
     Object.assign(server, {engine: 'postgresql', version: '17', sample: 'sakila', phase: 'starting', said: 'fetching Sakila'});
@@ -91,7 +122,7 @@ test('a database\'s page says each part as drawn', async function () {
     vm.place = {page: 'database', server: 'mongodb-1', database: ''};
     assert.strictEqual(vm.server_only, true);
     assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 0', 'Reached from 2 machines']);
-    assert.strictEqual(vm.remove_said, 'Removes its container and its volume on vps1.');
+    assert.deepStrictEqual(removes(), ['Remove mongodb-1. Removes its container and its volume on vps1.']);
 });
 
 // /databases/<server>/<database>/give, a link kept or a reload: the page of the apps to give it to,
@@ -128,9 +159,10 @@ test('the apps to give a database to are shown once it can be given, and why not
     assert.deepStrictEqual(said(), {known: true, lost: true, trouble: 'There is no gone in postgresql-1 now.'});
 });
 
-// Asked at the page's foot, no window over it. Its server's name typed whole is what lets it go;
-// refused, it says why where it was asked, with what was typed kept
-test('Remove asks for the server\'s name where it stands', async function (t) {
+// Asked at the page's foot, no window over it. The name of what goes, typed whole, is what lets it
+// go: the database's own, or its server's; refused, it says why where it was asked, with what was
+// typed kept
+test('Remove asks for the name of what goes where it stands: the database\'s, or its server\'s', async function (t) {
     const server = {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'vps1', title: 'vps1', online: true, phase: 'up', port: 3306, forwards: [], databases: [{name: 'shop', bytes: 1, tables: 1, apps: [], envs: {}, user: 'shop'}]};
     const removed = [];
     let refusal = 'vps1 did not answer';
@@ -138,24 +170,33 @@ test('Remove asks for the server\'s name where it stands', async function (t) {
         removed.push(url);
         return (refusal === '') ? answer_make(200, {}) : answer_make(409, {error: refusal});
     });
-    page.vm.click_remove();
-    page.vm.removing.typed = 'mysql';
-    await page.vm.click_remove_yes();
-    assert.deepStrictEqual(removed, [], 'half its name');
-    await page.vm.click_remove_no();
-    assert.strictEqual(page.vm.removing, null);
+    for (const [what, name, others, url, said] of [
+        ['database', 'shop', ['sho', 'mysql-1', ''], '/api/v1/databases/mysql-1/databases/shop', 'shop is removed from mysql-1.'],
+        ['server', 'mysql-1', ['mysql', 'shop', ''], '/api/v1/databases/mysql-1', 'mysql-1 is removed.'],
+    ]) {
+        page.vm.click_remove(what);
+        for (const other of others) {
+            page.vm.removing.typed = other;
+            await page.vm.click_remove_yes();
+        }
+        assert.deepStrictEqual(removed, [], 'half its name, and the name of the other');
+        await page.vm.click_remove_no();
+        assert.strictEqual(page.vm.removing, null);
 
-    page.vm.click_remove();
-    assert.deepStrictEqual(page.vm.removing, {typed: '', busy: false, error: ''}, 'asked anew, nothing left typed');
-    page.vm.removing.typed = 'mysql-1';
-    await page.vm.click_remove_yes();
-    assert.deepStrictEqual(page.vm.removing, {typed: 'mysql-1', busy: false, error: 'vps1 did not answer'});
-    refusal = '';
-    page.emitted.length = 0;
-    await page.vm.click_remove_yes();
-    assert.deepStrictEqual(removed, ['/api/v1/databases/mysql-1', '/api/v1/databases/mysql-1']);
-    assert.deepStrictEqual(page.emitted, [['changed'], ['place', null]], 'out to the list, which says so');
-    assert.strictEqual(page.vm.note, 'mysql-1 is removed.');
+        page.vm.click_remove(what);
+        assert.deepStrictEqual(page.vm.removing, {what, typed: '', busy: false, error: ''}, 'asked anew, nothing left typed');
+        page.vm.removing.typed = name;
+        refusal = 'vps1 did not answer';
+        await page.vm.click_remove_yes();
+        assert.deepStrictEqual(page.vm.removing, {what, typed: name, busy: false, error: 'vps1 did not answer'});
+        refusal = '';
+        page.emitted.length = 0;
+        await page.vm.click_remove_yes();
+        assert.deepStrictEqual(removed.splice(0), [url, url]);
+        assert.deepStrictEqual(page.emitted, [['changed'], ['place', null]], 'out to the list, which says so');
+        assert.strictEqual(page.vm.note, said);
+        page.vm.removing = null;
+    }
 });
 
 // The pane alive on a database's page, the databases answered with these servers, and a removal

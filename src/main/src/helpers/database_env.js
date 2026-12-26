@@ -27,6 +27,9 @@ function database_env(app, remote, service, inside)
         if (server === undefined) {
             throw new Error(`${service.name} picked ${row.database} on ${row.server}, and no database server is called ${row.server} now: see Databases`);
         }
+        if ((server.phase === 'up') && (server.users[row.database] === undefined)) {
+            throw new Error(`${service.name} picked ${row.database} on ${row.server}, and ${row.server} has no database ${row.database} made by serviceman now: pick another in its Data tab`);
+        }
         out[row.env] = database_url(app, server, row.database, remote.name, inside);
         if (server.engine === 'couchdb') {
             out[secret_env(row.env)] = server.secret;

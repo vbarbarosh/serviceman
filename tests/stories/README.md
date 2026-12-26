@@ -55,6 +55,10 @@ of its own, and a change to how serviceman works is weighed against them.
   puts the shop on the databases' network, and `docker compose up -d` makes it from them; a
   folder with an override of its own refuses the pick →
   `docker_folder_takes_a_picked_database_into_its_env.md`, `docker_folder_takes_a_picked_database_into_its_env.test.js`
+- Lena removes the database she made to try something: it goes with its user, the MySQL it was in
+  stays up, her shop goes on with its own beside it, and the app that still picks the one gone
+  says so at its start →
+  `one_database_of_a_server_is_removed_and_the_others_stay.md`, `one_database_of_a_server_is_removed_and_the_others_stay.test.js`
 - Leo opens Tokens for the first time and presses the book beside its name: Documentation opens
   on that topic, what a token is, a picture and the steps to make one, and every other section
   has its own; all of it comes from the serviceman he runs, with nothing fetched from anywhere →

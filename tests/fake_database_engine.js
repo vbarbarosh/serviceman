@@ -7,8 +7,9 @@ const http = require('http');
 // make-believe, MySQL's or PostgreSQL's: a ping answers once the container runs, and SQL run as a
 // file makes the databases its CREATE lines name, drops those its DROP lines name, and answers
 // the list of them; every SQL run is kept, in `sql`. Its MongoDB the same, a mongosh script
-// making the databases its createUser lines are made in, and the data browser's answered. Every request is kept, with its
-// body, for the test to read what went where.
+// making the databases its createUser lines are made in and dropping those its dropDatabase lines
+// name, and the data browser's answered. Every request is kept, with its body, for the test to
+// read what went where.
 async function fake_database_engine(socket)
 {
     const engine = {images: new Set(), networks: new Set(), volumes: new Set(), containers: new Map(), execs: new Map(), requests: [], fail_ping: false, fail_build: false, sql: [], next: 1, host_port: 41337};
@@ -133,8 +134,11 @@ function exec_route(engine, req, res, parts)
         const sql = container.files[file].toString('utf8');
         delete container.files[file];
         engine.sql.push({container: container.name, cmd: cmd[2], sql});
-        for (const found of sql.matchAll(/DROP DATABASE IF EXISTS [`"]?([A-Za-z0-9_]+)[`"]?/g)) {
-            container.databases.delete(found[1]);
+        for (const found of sql.matchAll(/DROP DATABASE IF EXISTS (?:`((?:[^`]|``)+)`|"((?:[^"]|"")+)")/g)) {
+            container.databases.delete((found[1] === undefined) ? found[2].replaceAll('""', '"') : found[1].replaceAll('``', '`'));
+        }
+        for (const found of sql.matchAll(/getSiblingDB\(("(?:[^"\\]|\\.)+")\)\.dropDatabase\(/g)) {
+            container.databases.delete(JSON.parse(found[1]));
         }
         for (const found of sql.matchAll(/CREATE (?:DATABASE|SCHEMA)(?: IF NOT EXISTS)? [`"]?([A-Za-z0-9_]+)[`"]?/g)) {
             container.databases.add(found[1]);

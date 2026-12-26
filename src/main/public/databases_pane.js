@@ -226,21 +226,21 @@ const databases_pane = {
                     </tr>
                 </tbody>
             </table>
-            <p class="db-foot muted">{{ (others.length === 1) ? '1 database' : (others.length + ' databases') }} · Remove takes {{ (others.length === 1) ? 'it' : 'them' }} too</p>
         </section>
-        <!-- Remove at the foot, asked in place: what goes, and the server's name typed again -->
-        <form ref="remove" class="card db-remove" @submit.prevent="click_remove_yes" @keydown.esc="click_remove_no">
-            <b>Remove {{ open_title }}{{ (removing === null) ? '' : '?' }}</b>
-            <span class="muted">{{ remove_said }}</span>
-            <button v-if="(removing === null)" ref="remove_ask" type="button" class="danger" :disabled="((open_server.phase === 'removing') || (open_server.online === false))" :title="remove_away" @click="click_remove">Remove…</button>
+        <!-- Remove at the foot, a strip each: the database with its user, then its server with every
+             database in it. Asked in place: what goes, what stays, and its name typed again -->
+        <form v-for="item of removes" :key="item.what" class="card db-remove" @submit.prevent="click_remove_yes" @keydown.esc="click_remove_no">
+            <b>{{ item.title }}{{ item.asked ? '?' : '' }}</b>
+            <span class="muted">{{ item.said }}</span>
+            <button v-if="(item.asked === false)" :ref="('remove_' + item.what)" type="button" class="danger" :disabled="((open_server.phase === 'removing') || (open_server.online === false) || ((removing !== null) && removing.busy))" :title="remove_away" @click="click_remove(item.what)">Remove…</button>
             <div v-else class="db-remove-asks">
                 <dl class="ask-rows">
-                    <template v-for="row of remove_rows" :key="row.label"><dt>{{ row.label }}</dt><dd><code v-if="(row.code !== '')">{{ row.code }}</code>{{ row.text }}</dd></template>
+                    <template v-for="row of item.rows" :key="row.label"><dt>{{ row.label }}</dt><dd><code v-if="(row.code !== '')">{{ row.code }}</code>{{ row.text }}</dd></template>
                 </dl>
-                <label class="db-remove-type"><b>Type {{ open_server.name }} to remove it</b><input ref="remove_name" v-model.trim="removing.typed" :placeholder="open_server.name" :disabled="removing.busy" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></label>
+                <label class="db-remove-type"><b>Type {{ item.name }} to remove it</b><input ref="remove_name" v-model.trim="removing.typed" :placeholder="item.name" :disabled="removing.busy" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"></label>
                 <p v-if="(removing.error !== '')" class="bad" role="alert">{{ removing.error }}</p>
                 <div class="db-remove-acts">
-                    <button type="submit" class="danger" :disabled="((removing.typed !== open_server.name) || removing.busy || (open_server.online === false))" :title="remove_away">{{ removing.busy ? 'Removing…' : ('Remove ' + open_server.name) }}</button>
+                    <button type="submit" class="danger" :disabled="((removing.typed !== item.name) || removing.busy || (open_server.online === false))" :title="remove_away">{{ removing.busy ? 'Removing…' : ('Remove ' + item.name) }}</button>
                     <button type="button" :disabled="removing.busy" @click="click_remove_no">Cancel</button>
                 </div>
             </div>
@@ -281,8 +281,8 @@ const databases_pane = {
     },
     emits: ['changed', 'machine', 'place', 'remote', 'select'],
     data: function () {
-        // removing: Remove asked at the foot of a database's page, {typed, busy, error}, typed its
-        // server's name again; adding: a machine its port
+        // removing: Remove asked at the foot of a database's page, {what, typed, busy, error}: what,
+        // 'database' or 'server', with its name typed again; adding: a machine its port
         // is brought to, being picked, {remote, port}; opening: its public port being opened or
         // changed, {port, tls, allow}, allow as typed; forward_note what a write of them, or a
         // Copy URL, said; copied: the machine whose URL Copy URL put on the clipboard last, PUBLIC
@@ -325,7 +325,7 @@ const databases_pane = {
         open_title: function () {
             return (this.open_database === null) ? this.open_server.name : this.open_database.name;
         },
-        // The databases beside it in its server, which its Remove takes too
+        // The databases beside it in its server
         others: function () {
             return this.open_server.databases.filter(v => v !== this.open_database);
         },
@@ -551,43 +551,77 @@ const databases_pane = {
             out.push({label: 'Its data', html: `<code>serviceman-db-${esc(server.name)}</code> volume, at <code>${DATA_PATHS[server.engine] || 'its data folder'}</code>`, dim: false});
             return out;
         },
-        // What Remove does, in a line at the page's foot
+        // What can be removed here, a strip each at the page's foot: the database open, with its
+        // user, then its server, with every database in it. A CouchDB's one row is its admin, which
+        // goes with its server alone; one that is not up, or has no database, is removed whole too
+        removes: function () {
+            const server = this.open_server;
+            const asked = (this.removing === null) ? '' : this.removing.what;
+            const out = [];
+            if ((this.open_database !== null) && (server.engine !== 'couchdb')) {
+                const name = this.open_database.name;
+                out.push({what: 'database', name, title: `Remove ${name}`, said: this.drop_said, rows: this.drop_rows, asked: (asked === 'database')});
+            }
+            const title = `Remove ${server.name}${(this.open_database === null) ? '' : ', its server'}`;
+            out.push({what: 'server', name: server.name, title, said: this.remove_said, rows: this.remove_rows, asked: (asked === 'server')});
+            return out;
+        },
+        // What removing the database takes and leaves, in a line at the page's foot
+        drop_said: function () {
+            const database = this.open_database;
+            const goes = (database.user === null) ? 'goes' : 'and its user go';
+            const beside = (this.others.length === 0) ? 'empty' : `and ${names_said(this.others.map(v => v.name))} in it`;
+            return `Its data, ${database_rows.size(database.bytes)}, ${goes} for good${without_said(database.apps, 'database')}. Its server, ${this.open_server.name}, stays, ${beside}.`;
+        },
+        // What goes with the database and what stays, a row each, as Remove asks
+        drop_rows: function () {
+            const database = this.open_database;
+            const out = [{label: 'Its data', code: '', text: `${database_rows.size(database.bytes)}, goes for good`}];
+            if (database.user !== null) {
+                out.push({label: 'Its user', code: database.user, text: ' goes, and its password with it'});
+            }
+            const beside = (this.others.length === 0) ? 'empty' : `with ${this.others.map(v => v.name).join(', ')}`;
+            out.push({label: 'Apps given it', code: '', text: apps_left(database.apps)});
+            out.push({label: 'What stays', code: '', text: `${this.open_server.name}, its server, ${beside}`});
+            return out;
+        },
+        // What removing the server takes, in a line at the page's foot
         remove_said: function () {
             const server = this.open_server;
-            const others = this.others.map(v => v.name);
+            const names = server.databases.map(v => v.name);
             const apps = [...new Set(server.databases.flatMap(v => v.apps))];
-            const with_it = (others.length === 0) ? '' : `, and ${others.join(', ')} with it`;
-            const when = (server.online === false) ? `, once ${server.title} is back` : '';
-            const where = (server.online === false) ? 'its container stops' : `its container on ${server.title} stops`;
-            const data = (others.length === 0) ? 'its data goes' : 'their data goes';
             if (this.server_only) {
                 return `Removes its container and its volume on ${server.title}.`;
             }
+            const stops = (server.online === false) ? `Once ${server.title} is back, its container stops` : `Its container on ${server.title} stops,`;
+            if (names.length === 0) {
+                return `${stops} and its data goes for good.`;
+            }
             if (server.engine === 'couchdb') {
                 const users = apps.concat((server.stores || []).filter(v => apps.includes(v) === false));
-                const store = (users.length === 0) ? '' : `; ${users.join(' and ')} ${(users.length === 1) ? 'finds' : 'find'} no store at ${(users.length === 1) ? 'its' : 'their'} next start`;
-                return `Removes its server, ${server.name}${when}: every user's database goes with it${store}.`;
+                return `${stops} and every user's database goes for good${without_said(users, 'store')}.`;
             }
-            const left = (apps.length === 0) ? '' : `; ${apps.join(' and ')} ${(apps.length === 1) ? 'finds' : 'find'} no database at ${(apps.length === 1) ? 'its' : 'their'} next start`;
-            return `Removes its server, ${server.name}${with_it}${when}: ${where} and ${data}${left}.`;
+            const goes = (names.length === 1) ? `${names[0]} goes with it for good` : `every database in it goes for good: ${names_said(names)}`;
+            return `${stops} and ${goes}${without_said(apps, 'database')}.`;
         },
         // Why it cannot be removed now, or null
         remove_away: function () {
             return (this.open_server.online === false) ? `${this.open_server.title} is offline: removed once it is back` : null;
         },
-        // What goes, a row each, as Remove asks
+        // What goes with the server, a row each, as Remove asks
         remove_rows: function () {
             const server = this.open_server;
+            const names = server.databases.map(v => v.name);
             const apps = [...new Set(server.databases.flatMap(v => v.apps))];
-            const size = (this.open_database === null) ? '' : `, ${database_rows.size(this.open_database.bytes)}`;
+            const size = (names.length === 0) ? '' : `, ${database_rows.size(server.databases.reduce((sum, v) => sum + v.bytes, 0))}`;
             const out = [
                 {label: 'Its container', code: `serviceman-db-${server.name}`, text: ' stops and goes'},
                 {label: 'Its data', code: `serviceman-db-${server.name}`, text: ` volume${size}, goes for good`},
             ];
-            if (this.others.length > 0) {
-                out.push({label: 'Beside it', code: '', text: this.others.map(v => v.name).join(', ')});
+            if ((names.length > 0) && (server.engine !== 'couchdb')) {
+                out.push({label: 'Its databases', code: '', text: names.join(', ')});
             }
-            out.push({label: 'Apps given it', code: '', text: (apps.length === 0) ? 'none' : `${apps.join(', ')}: no database at the next start`});
+            out.push({label: 'Apps given it', code: '', text: apps_left(apps)});
             return out;
         },
         // Its port brought to other machines, and its public port, apart
@@ -722,37 +756,41 @@ const databases_pane = {
         },
         // Asked where it is: the card opens whole in view, the keys in the box of the name, and
         // Cancel gives them back to the button
-        click_remove: function () {
-            this.removing = {typed: '', busy: false, error: ''};
+        click_remove: function (what) {
+            this.removing = {what, typed: '', busy: false, error: ''};
             this.remove_show();
         },
         remove_show: async function () {
             await this.$nextTick();
-            if (this.$refs.remove_name) {
-                this.$refs.remove_name.focus({preventScroll: true});
-                this.$refs.remove.scrollIntoView({block: 'nearest'});
+            for (const input of (this.$refs.remove_name || [])) {
+                input.focus({preventScroll: true});
+                input.closest('form').scrollIntoView({block: 'nearest'});
             }
         },
         click_remove_no: async function () {
             if ((this.removing === null) || this.removing.busy) {
                 return;
             }
+            const ref = `remove_${this.removing.what}`;
             this.removing = null;
             await this.$nextTick();
-            if (this.$refs.remove_ask) {
-                this.$refs.remove_ask.focus({preventScroll: true});
+            for (const button of (this.$refs[ref] || [])) {
+                button.focus({preventScroll: true});
             }
         },
         click_remove_yes: async function () {
             const removing = this.removing;
-            const name = this.open_server.name;
-            if ((removing === null) || (removing.typed !== name) || removing.busy) {
+            const item = this.removes.find(v => v.asked);
+            if ((item === undefined) || (removing.typed !== item.name) || removing.busy) {
                 return;
             }
+            const server = this.open_server.name;
+            const dropped = (item.what === 'database');
+            const path = `/api/v1/databases/${encodeURIComponent(server)}`;
             removing.busy = true;
             removing.error = '';
             try {
-                const answer = await fetch(`/api/v1/databases/${encodeURIComponent(name)}`, {method: 'DELETE'});
+                const answer = await fetch(dropped ? `${path}/databases/${encodeURIComponent(item.name)}` : path, {method: 'DELETE'});
                 if (answer.ok === false) {
                     throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
                 }
@@ -760,7 +798,7 @@ const databases_pane = {
                 this.$emit('changed');
                 this.$emit('place', null);
                 await this.$nextTick();
-                this.note = `${name} is removed.`;
+                this.note = dropped ? `${item.name} is removed from ${server}.` : `${item.name} is removed.`;
                 this.bad = false;
             }
             catch (error) {
@@ -936,6 +974,33 @@ const databases_pane = {
 function secret_of(env)
 {
     return (/_URL(_\d+)?$/.test(env)) ? env.replace(/_URL(_\d+)?$/, '_SECRET$1') : `${env}_SECRET`;
+}
+
+// Names in a sentence: "a", "a and b", "a, b, c and d", and past four the first three and how many
+// more there are
+function names_said(names)
+{
+    const more = (names.length > 4);
+    const shown = more ? names.slice(0, 3) : names.slice(0, -1);
+    const last = more ? `${names.length - 3} more` : names[names.length - 1];
+    return (names.length === 1) ? last : `${shown.join(', ')} and ${last}`;
+}
+
+// What the apps that lose a database, or a CouchDB's store, meet: the end of what Remove says,
+// '' for none
+function without_said(apps, what)
+{
+    if (apps.length === 0) {
+        return '';
+    }
+    const one = (apps.length === 1);
+    return `; ${names_said(apps)} ${one ? 'finds' : 'find'} no ${what} at ${one ? 'its' : 'their'} next start`;
+}
+
+// The same, as Remove's row says it when it asks: every app by name
+function apps_left(apps)
+{
+    return (apps.length === 0) ? 'none' : `${apps.join(', ')}: no database at the next start`;
 }
 
 // Text as HTML: what a database's page writes with v-html, a name from a row, never trusted as markup

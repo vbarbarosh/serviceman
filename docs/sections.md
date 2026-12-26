@@ -120,7 +120,8 @@ yours, empty or filled with a sample.
   the internet too.
 - Passwords stay in `data/databases.json`, never in the config. **Copy URL** copies an address with
   the password in it.
-- **Remove…** takes the server away with every database in it, once you have typed its name.
+- **Remove…** at the foot of a database takes that one alone. Under it, its server has a
+  **Remove…** of its own, which takes every database in it. Each asks for the name of what goes.
 - A SQLite file is opened from a machine's **Files**, to read.
 
 ### Read more

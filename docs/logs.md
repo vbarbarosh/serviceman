@@ -536,6 +536,7 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 | `database_up_end_ok`      | It is up; `port=` its port on that machine's 127.0.0.1.               |
 | `database_up_end_error`   | Bringing it up failed; `reason=` what failed: the machine, docker, MySQL or the sample. |
 | `database_make`           | A database was made in a server, with a user of its own.              |
+| `database_drop`           | A database was removed with its user: `database=` its server, which stays with the others, `name=` the database. |
 | `database_remove`         | A server was removed: its container and its volume, every database in it. |
 | `database_url_given`      | **Copy URL** asked for a database's URL, its password in it: `name=` the database, `remote=` the machine it is for. The URL is not written. |
 | `database_forwards`       | Where a server's port shows up on other machines was written: `forwards=` its forwards now, `removed=` those taken out. |
