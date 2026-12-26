@@ -1,6 +1,8 @@
 const assert = require('assert');
 const path = require('path');
 const test = require('node:test');
+const {createSSRApp} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const MINUTE = 60000;
@@ -146,8 +148,45 @@ test('a head with no reading says the agent\'s Memory and Disk in sizes', async 
 test('a service\'s head says its machine\'s Memory and Disk in sizes', async function () {
     const machine_facts = await module_of('machine_facts');
     const GB = 1024**3;
-    const remote = {phase: 'online', machine: {cpu_busy: 0.4, mem: {free: 21*GB, total: 62*GB}, disk: {free: 228*GB, total: 438*GB}}};
+    const remote = {name: 'server', phase: 'online', machine: {cpu_busy: 0.4, mem: {free: 21*GB, total: 62*GB}, disk: {free: 228*GB, total: 438*GB}}};
     assert.deepStrictEqual(machine_facts(remote).map(v => `${v.label} ${v.value} ${v.small}`.trim()), ['CPU 40%', 'Memory 41 GB of 62 GB', 'Disk 210 GB of 438 GB']);
     assert.deepStrictEqual(machine_facts(remote).map(v => v.whole === true), [false, true, true], 'a phone keeps a size\'s whole');
     assert.deepStrictEqual(machine_facts(Object.assign({}, remote, {phase: 'away'})), [], 'none while it is away');
 });
+
+// "Memory 9.9 GB of 16 GB" on the page of a small program read as its own; only a title said
+// that it was the whole machine's
+test('a service\'s head says whose Memory it is, and a machine\'s own head does not', async function () {
+    const machine_facts = await module_of('machine_facts');
+    const remote_facts = await module_of('remote_facts');
+    const machine = {cpu_busy: 0.4, mem: {free: 6e9, total: 16e9}, disk: {free: 5e11, total: 9e11}};
+    const view = {name: 'laptop', phase: 'online', left_at: null, machine};
+    const requests = {label: 'Requests', value: '2', small: 'served', share: null, title: ''};
+    const of_service = [requests, ...machine_facts(view)];
+    assert.deepStrictEqual(await labels_of(of_service), ['Requests', 'CPU of laptop', 'Memory of laptop', 'Disk of laptop']);
+    assert.deepStrictEqual(await labels_of(remote_facts(view, null)), ['CPU', 'Memory', 'Disk']);
+
+    // The slim row has room for its name once, before the first of its numbers
+    const said = await slim_of(of_service);
+    assert.match(said, /^Requests 2 laptop CPU 40% Mem \S+ GB Disk \S+ GB$/);
+    assert.match(await slim_of(remote_facts(view, null)), /^CPU 40% Mem \S+ GB Disk \S+ GB$/);
+});
+
+// What a head's facts are called, as it draws them
+async function labels_of(facts)
+{
+    const html = await renderToString(createSSRApp(await module_of('item_facts'), {facts}));
+    return Array.from(html.matchAll(/<dt>(.*?)<\/dt>/g), v => text_of(v[1]));
+}
+
+// The numbers of a head folded into its slim row, as they are read
+async function slim_of(facts)
+{
+    const html = await renderToString(createSSRApp(await module_of('item_slim'), {icon: '', name: 'tasks', state: {tone: 'run', text: 'running'}, facts, tabs: [], tab: 'overview'}));
+    return text_of(/<span class="item-slim-facts">([\s\S]*?)<nav /.exec(html)[1]);
+}
+
+function text_of(html)
+{
+    return html.replace(/<!--.*?-->/g, '').replace(/<\/span><span/g, '</span> <span').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}

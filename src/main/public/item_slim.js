@@ -16,7 +16,8 @@ const LABELS_SHORT = {Memory: 'Mem'};
 //     icon     the inside of a 24x24 stroked svg
 //     name     what the head says in its h1
 //     state    the head's pill: {tone, text}; the row says its first word, before ' · '
-//     facts    the head's facts (item_facts): [{label, value, dim, title}, …]
+//     facts    the head's facts (item_facts): [{label, of, value, dim, title}, …]; whose they
+//              are is said once, before the first of them
 //     tabs     the tabs in the head's foot: [{key, label, icon, count}, …]
 //     more     the tabs under its More ▾, as many
 //     tab      the key of the tab open
@@ -32,7 +33,7 @@ const item_slim = {
             <state-pill :tone="state.tone" :text="word"/>
         </span>
         <span v-if="(facts.length > 0)" class="item-slim-facts">
-            <span v-for="fact of facts" :key="fact.label" :title="fact.title"><span class="muted">{{ label_short(fact.label) }}</span> <b :class="{dim: (fact.dim === true)}">{{ fact.value }}</b></span>
+            <span v-for="(fact, i) of facts" :key="fact.label" :title="fact.title"><span class="muted"><span v-if="of_said(i)" class="item-slim-of">{{ fact.of }}</span> {{ label_short(fact.label) }}</span> <b :class="{dim: (fact.dim === true)}">{{ fact.value }}</b></span>
         </span>
         <nav ref="room" class="item-slim-tabs">
             <template v-if="(fold === false)">
@@ -93,6 +94,11 @@ const item_slim = {
     methods: {
         label_short: function (label) {
             return LABELS_SHORT[label] || label;
+        },
+        // Whether a fact is the first of another thing's: the ones after it are read with it
+        of_said: function (i) {
+            const of = this.facts[i].of;
+            return (of !== undefined) && ((i === 0) || (this.facts[i - 1].of !== of));
         },
         // A tab picked here opens at its top, the head over it again, as a page opens: kept
         // folded, a pane that is read in after it opens (Settings reads the config) would land

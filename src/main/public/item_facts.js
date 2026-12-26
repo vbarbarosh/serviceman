@@ -5,16 +5,19 @@ import share_level from './share_level.js';
 // beside the value, and under it a small chart of its range where it has one (head_spark),
 // else a bar, amber from 0.8 and red from 0.92 as a filling disk's. A dim fact is the last
 // number known: its chart grey with no dot, and no bar. A phone shows the value alone, but for
-// a note that is the whole the value is out of (whole: true).
+// a note that is the whole the value is out of (whole: true). A fact of something else than the
+// page's own thing says whose it is (of): Memory of server, on the page of a program that runs
+// there.
 //
-//     facts    [{label: 'Memory', value: '2.8 GB', small: 'of 8 GB', whole: true, share: 0.35,
-//               title: '…', dim: false, mono: false, spark: null or head_spark's, empty while
-//               read, icon: the inside of a 24x24 stroked svg before the label, or none}, …]
+//     facts    [{label: 'Memory', of: 'server', value: '2.8 GB', small: 'of 8 GB', whole: true,
+//               share: 0.35, title: '…', dim: false, mono: false, spark: null or head_spark's,
+//               empty while read, icon: the inside of a 24x24 stroked svg before the label, or
+//               none}, …]
 const item_facts = {
     template: `
 <dl class="item-facts">
-    <div v-for="fact of facts" :key="fact.label" :title="fact.title">
-        <dt><svg v-if="fact.icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="fact.icon"/>{{ fact.label }}</dt>
+    <div v-for="fact of facts" :key="fact.label" :class="{'fact-of': fact.of}" :title="fact.title">
+        <dt><svg v-if="fact.icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="fact.icon"/>{{ fact.label }}<template v-if="fact.of"> of {{ fact.of }}</template></dt>
         <dd :class="{dim: (fact.dim === true)}">{{ fact.value }}<small v-if="(fact.small !== '')" :class="{mono: (fact.mono === true), whole: (fact.whole === true)}">{{ fact.small }}</small></dd>
         <span v-if="((fact.spark !== null) && (fact.spark !== undefined))" class="spark" :class="{dim: (fact.dim === true)}">
             <svg :viewBox="('0 0 ' + SPARK_W + ' ' + SPARK_H)" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" :d="fact.spark.area"/><path class="spark-line" :d="fact.spark.line"/></svg>

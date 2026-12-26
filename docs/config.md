@@ -72,7 +72,8 @@ and when, the starts in a row, whether serviceman stopped trying), stopping badl
 leaves out both them and **All logs**. A new version or an image on its way is shown there too,
 with its bar. Its
 head says how it runs: how long it is up, in its state, then its requests once it has an
-address, and the CPU, memory and disk of the machine it runs on, the whole machine's, each with
+address, and the CPU, memory and disk of the machine it runs on, the whole machine's and named so
+(**Memory of server**), each with
 its bar. Its **Overview** shows what no other tab shows: its newest lines, as serviceman keeps
 them of what it printed, with **All logs** to its **Logs** tab, which is Logline's. What runs and
 its addresses are on its **Settings** tab, and a folder of files or an app already running,
