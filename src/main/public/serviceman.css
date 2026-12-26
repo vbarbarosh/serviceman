@@ -3464,6 +3464,11 @@ button.lines-chip.on {
     align-self: start;
 }
 
+/* The newest lines serviceman keeps, under why Logline has none, on the note's left edge */
+.lines-card .svc-tail {
+    padding: 14px 16px;
+}
+
 .lines-split > .lines {
     position: relative;
 }

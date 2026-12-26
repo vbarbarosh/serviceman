@@ -49,6 +49,7 @@ import link_test_panel from './link_test_panel.js';
 import load_tests_pane from './load_tests_pane.js';
 import log_folders from './log_folders.js';
 import logline_link from './logline_link.js';
+import logline_none_said from './logline_none_said.js';
 import logline_pane from './logline_pane.js';
 import logline_stage from './logline_stage.js';
 import machine_facts from './machine_facts.js';
@@ -159,10 +160,15 @@ const CATEGORY_SHOW = {
 // "warn" has a red or amber edge. A click on a line opens it beside the list, as the viewer
 // does: its time to the day, its fields, its labels (a click keeps only the lines with one),
 // its surroundings (the lines of 2 minutes either side of it) and its words to copy; the rows
-// are one line each then.
+// are one line each then. Where Logline is not set, or has none of its lines, the newest that
+// serviceman keeps of what it printed stand here: a service that failed is read here first.
 const service_logs = {
     template: `
 <article id="detail" class="logs service-logs" @keydown.esc="line_close">
+    <section v-if="((url === null) && (tail.length > 0))" class="card">
+        <div class="card-head"><h2>Its newest lines</h2></div>
+        <pre class="svc-tail">{{ tail.join('\\n') }}</pre>
+    </section>
     <section v-if="(url === null)" class="card">
         <div class="dt-empty-big">
             <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="LOGLINE_ICON"/></span>
@@ -182,10 +188,14 @@ const service_logs = {
             <button v-if="(around !== null)" type="button" class="lines-chip on" title="Back to the last 24 hours, the find and the labels as they were" @click="around_leave">2 minutes either side of <b>{{ around.time }}</b><span class="lines-chip-x" aria-hidden="true">✕</span></button>
             <button v-for="label of labels" :key="(label.name + '\\u0000' + label.value)" type="button" class="lines-chip on" :title="('Every line again, not only those with ' + label.name + ' ' + label.value)" @click="label_toggle(label.name, label.value)">{{ label.name }} <b>{{ label.value }}</b><span class="lines-chip-x" aria-hidden="true">✕</span></button>
         </div>
-        <p v-if="(error !== '')" class="bad lines-note">{{ error }}{{ (rows === null) ? '' : ' The lines below are the last it gave.' }}</p>
+        <p v-if="(error !== '')" class="bad lines-note">{{ error }}{{ error_then }}</p>
+        <pre v-if="((error !== '') && (rows === null) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
         <p v-if="(rows === null)" v-show="(error === '')" class="muted lines-note"><span class="spin"/>reading its lines from Logline…</p>
         <div v-else class="lines-split" :class="{opened: (opened !== null)}">
-            <p v-if="(rows.length === 0)" class="muted lines-note">{{ empty_text }}</p>
+            <div v-if="(rows.length === 0)">
+                <p class="muted lines-note">{{ empty_text }}</p>
+                <pre v-if="(tail.length > 0)" class="svc-tail">{{ tail.join('\\n') }}</pre>
+            </div>
             <div v-else ref="lines" class="lines" role="log" :aria-label="('The lines of ' + name)" @scroll="scrolled">
                 <div v-for="(row, i) of rows" :key="i" class="line" :class="[row.kind, {on: ((opened !== null) && (row.key === opened.key)), mid: ((around !== null) && (row.key === around.key))}]" tabindex="0" :title="((opened === null) ? '' : row.text)" @click="line_open(row, $event)" @keydown.enter.prevent="line_open(row, $event)">
                     <span class="line-time" :title="row.when">{{ row.time }}</span>
@@ -224,7 +234,8 @@ const service_logs = {
 </article>
 `,
     // theme: dark or light, the page's own; kept for the page's call, the rows follow the page
-    props: ['view', 'logline', 'theme'],
+    // remotes: the machines' views, as the status has them
+    props: ['view', 'logline', 'remotes', 'theme'],
     data: function () {
         // rows: null until Logline first answers; at_end: whether the list is scrolled to its
         // foot, where new lines keep it
@@ -242,6 +253,19 @@ const service_logs = {
         },
         url: function () {
             return logline_link(this.logline, 'service', this.view.name, this.view.remotes);
+        },
+        // The newest lines serviceman keeps of what it printed: none while something is looked for
+        // among Logline's
+        tail: function () {
+            const looking = (this.find.trim() !== '') || (this.labels.length > 0) || (this.around !== null);
+            return (looking || (this.view.said === undefined)) ? [] : this.view.said;
+        },
+        // After why Logline did not answer: what stands under it
+        error_then: function () {
+            if (this.rows !== null) {
+                return ' The lines below are the last it gave.';
+            }
+            return (this.tail.length === 0) ? '' : ' The newest lines serviceman keeps of it:';
         },
         live_title: function () {
             if (this.around !== null) {
@@ -268,7 +292,7 @@ const service_logs = {
             const span = (this.around === null) ? 'the last 24 hours' : `the 2 minutes either side of ${this.around.time}`;
             const find = this.find.trim();
             if ((find === '') && (this.labels.length === 0)) {
-                return `No line from ${this.name} in ${span}.`;
+                return `${logline_none_said(this.view, this.remotes, span)}${(this.tail.length === 0) ? '' : ' The newest lines serviceman keeps of it:'}`;
             }
             const holds = (find === '') ? '' : ` holds “${find}”`;
             const has = this.labels.map(v => `${v.name} ${v.value}`).join(', ');
@@ -2015,10 +2039,8 @@ const service_page = {
             <service-script v-if="(view.app_folder !== null)" :view="view"/>
         </template>
     </service-form>
-    <article v-else-if="(tab_now === 'settings')" id="detail" class="list svc">
-        <p class="muted">{{ original_state === 'none' ? 'This serviceman runs without a config file, so nothing about the service can be changed from here.' : 'reading the config…' }}</p>
-    </article>
-    <service-logs v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" :logline="logline" :theme="theme"/>
+    <article v-else-if="(tab_now === 'settings')" id="detail" class="list svc"><unread-note :trouble="original_trouble" card @again="original_load(view.name)"/></article>
+    <service-logs v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" :logline="logline" :remotes="remotes" :theme="theme"/>
     <service-files v-else-if="(tab_now === 'files')" :key="('files-' + view.name)" :view="view" :remotes="remotes" :control="control" :theme="theme" @browse="$emit('browse', $event)"/>
     <program-shell v-else-if="(tab_now === 'shell' && view.type === 'shell')" :key="('program-shell-' + view.name)" :view="view" :remotes="remotes" :theme="theme"/>
     <service-shell v-else-if="(tab_now === 'shell')" :key="('shell-' + view.name)" :view="view" :theme="theme"/>

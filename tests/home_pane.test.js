@@ -173,6 +173,7 @@ test('what is wrong with a service, in a line; nothing for one that works, sleep
     assert.strictEqual(said('a', {phase: 'starting', doing: 'pulling'}), '');
     assert.strictEqual(said('a', {error: 'an old one'}), '', 'it runs again: the error it had is past');
     assert.strictEqual(said('a', {phase: 'failed', error: 'exited with code 1'}), 'exited with code 1');
+    assert.strictEqual(said('a', {phase: 'failed', error: 'a: its program ended (code 1) before anything answered'}), 'its program ended (code 1) before anything answered', 'its name stands right above: not said again');
     assert.strictEqual(said('a', {phase: 'failed'}), 'failed');
     assert.strictEqual(said('a', {phase: 'lost'}), 'lost');
     assert.strictEqual(said('a', {phase: 'stopped', gave_up: true, error: 'gave up'}), 'gave up');

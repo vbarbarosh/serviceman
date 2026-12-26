@@ -14,7 +14,8 @@ function service_trouble_said(service, remotes, now)
         return ((away.left_at === null) || (away.left_at === undefined)) ? 'machine offline' : `machine offline since ${clock_of(away.left_at, now)}`;
     }
     if ((service.phase === 'failed') || (service.phase === 'lost') || (service.gave_up === true) || ((service.error !== null) && (service.phase !== 'running'))) {
-        return service.error || service_state_word(service);
+        // Its reason opens with its name, for the log: here it stands right under that name
+        return (service.error || '').replace(`${service.name}: `, '') || service_state_word(service);
     }
     return '';
 }
