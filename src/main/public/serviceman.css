@@ -662,10 +662,15 @@ button:disabled:hover {
     white-space: nowrap;
 }
 
-/* An address says most at its end: in a service's list it takes the room its row has */
-.svc-doors .dt-name-main,
-.svc-doors .dt-name-line {
-    max-width: 30rem;
+/* A long name, or the line under it, makes its column no wider than this. In a column that is
+   wider all the same, the table having room to spare, it is read further, and whole where it fits */
+.fold-room > table > tbody > tr > td:not(.dt-clip):has(.dt-name) {
+    max-width: var(--dt-name-column, 390px);
+}
+
+/* An address says most at its end: in a service's list its column is a wide one */
+.svc-doors {
+    --dt-name-column: 550px;
 }
 
 /* The one table of every page (data_table.js): no frame and no rounding, hairline rows, small
@@ -874,7 +879,6 @@ button.dt-menu[aria-expanded="true"] {
 
 .dt-page-name .dt-name-main,
 .dt-page-name .dt-name-line {
-    max-width: none;
     white-space: normal;
 }
 
@@ -1140,7 +1144,6 @@ button.dt-menu[aria-expanded="true"] {
 
 .dt-name-main,
 .dt-name-line {
-    max-width: 320px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1361,6 +1364,7 @@ a.dt-address + .tag {
         display: flex;
         gap: 10px;
         align-items: flex-start;
+        max-width: none;
         margin-bottom: 6px;
     }
 
@@ -1435,11 +1439,6 @@ a.dt-address + .tag {
 
     .dt-name-main,
     .dt-name-line {
-        max-width: 210px;
-    }
-
-    /* A reason has two lines here: a phone has no pointer to read in its title what was cut */
-    .dt-name-line:is(.bad, .warn) {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -4216,11 +4215,6 @@ pre.line-body.stderr {
         overflow: hidden;
         text-overflow: ellipsis;
     }
-}
-
-.tu-history .dt-name-main,
-.tu-history .dt-name-line {
-    max-width: none;
 }
 
 /* How many times the same came, under the time of the last of them */
@@ -8676,10 +8670,9 @@ article.logline .card-body > p {
     word-break: break-all;
 }
 
-/* A folder's path says most at its end: it takes the room its row has */
-.log-folders .dt-name-main,
-.log-folders .dt-name-line {
-    max-width: 30rem;
+/* A folder's path says most at its end: its column is a wide one */
+.log-folders {
+    --dt-name-column: 550px;
 }
 
 /* What Logline's lines take: a bar a day up to today, red for the days a delete would take; the

@@ -71,6 +71,17 @@ test('every category has its page head, by its own key', async function () {
     }
 });
 
+// A folder's path 409 px long was cut at 320 with 450 px free beside it, and on a phone an address
+// lost its port: what is limited is how far a name may widen its column
+test('a long name is cut where its column ends, never at a width of its own', function () {
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    const rules = css.replace(/\/\*[^]*?\*\//g, '').match(/[^{}]*\{[^{}]*\}/g);
+    const names = rules.filter(v => /\.dt-name-(main|line)\b[^{]*\{/.test(v));
+    assert.ok(names.length > 3, `${names.length} rules`);
+    assert.deepStrictEqual(names.filter(v => /[\s;{](max-)?width:/.test(v)).map(v => v.trim()), []);
+    assert.ok(rules.some(v => /td:not\(\.dt-clip\):has\(\.dt-name\) \{\n {4}max-width: /.test(v)), 'the column\'s limit');
+});
+
 // How a section works and how to use it is said in Documentation, one press away: the book stands
 // beside every name, at the same place, and no page folds out words of its own under its head
 test('every section\'s head has the book that opens its topic, and nothing else explains it', async function () {
