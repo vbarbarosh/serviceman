@@ -1158,6 +1158,7 @@ async function straight_step(item, from, words, ctx, fetch, moved)
         throw new Error('the copy was stopped');
     }
     let going = null;
+    let is_over = false;
     let read = 0;
     let taken = 0;
     const held = ctx.straight.get(item.id);
@@ -1169,6 +1170,10 @@ async function straight_step(item, from, words, ctx, fetch, moved)
     };
     try {
         going = fetch(source, function (line) {
+            // Given up, its disk may still say a word: the copy goes another way by now
+            if (is_over) {
+                return;
+            }
             held.away = 0;
             way_say(item, ctx, 'straight', '');
             if (line.whole === true) {
@@ -1213,6 +1218,7 @@ async function straight_step(item, from, words, ctx, fetch, moved)
         throw error;
     }
     finally {
+        is_over = true;
         watch.stop();
         delete item.abort;
     }
