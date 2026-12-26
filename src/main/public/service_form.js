@@ -509,6 +509,7 @@ const service_form = {
                 <b class="svc-run-label">The command</b>
                 <code-lines :text="cmd.text" :marks="cmd_diff.marks" label="The command" placeholder="node server.js" :class="{wrong: problems.command}" @update:text="cmd_text"/>
                 <p v-if="problems.command" class="bad">{{ problems.command }}</p>
+                <p v-else-if="((m.argv !== '') && (m.command === ''))" class="muted">It runs <code>{{ m.argv }}</code>, the <code>argv</code> of its entry in the config. A line written here takes its place.</p>
                 <p v-else class="muted">Run by <code>/bin/sh -c</code> as written: a whole shell expression, on one line or many.</p>
                 <div class="svc-run-pair">
                     <label>Working directory<input v-model.trim="m.cwd" placeholder="a folder of serviceman's own" spellcheck="false"></label>
@@ -1097,7 +1098,7 @@ const service_form = {
             }
             const now = this.model_now();
             const missing = {
-                source: {docker: (now.image === '') ? 'Which image, first' : '', app: (this.app_files === null) ? 'Pick the app first' : '', program: (now.command === '') ? 'The line that runs it, first' : '', files: (now.folder === '') ? 'Which folder, first' : '', socket: '', external: (now.upstream === '') ? 'Where it answers, first' : ''}[this.what],
+                source: {docker: (now.image === '') ? 'Which image, first' : '', app: (this.app_files === null) ? 'Pick the app first' : '', program: ((now.command === '') && (now.argv === '')) ? 'The line that runs it, first' : '', files: (now.folder === '') ? 'Which folder, first' : '', socket: '', external: (now.upstream === '') ? 'Where it answers, first' : ''}[this.what],
                 machine: (now.places[0].text === '') ? 'Pick a machine first' : '',
             }[key] || '';
             if ((missing === '') && (key === 'source') && (now.name === '')) {
@@ -1535,7 +1536,7 @@ const service_form = {
             if (this.tried && ((model.type === 'docker') || (model.type === 'shell')) && (places.length === 0) && (this.places.length > 0)) {
                 out.places = 'It runs on a machine with an agent — pick one.';
             }
-            if (this.tried && (this.model_now().type === 'shell') && (this.model_now().command === '')) {
+            if (this.tried && (this.model_now().type === 'shell') && (this.model_now().command === '') && (this.model_now().argv === '')) {
                 out.command = 'A program needs the line that runs it.';
             }
             // A line that ends in \ goes on in the next: a # on it makes a comment of the rest of
@@ -1736,10 +1737,11 @@ const service_form = {
                 }
             }
             if ((id === 'runs') && (model.type === 'shell')) {
-                lines.push((model.command === '') ? 'no command yet' : model.command);
+                const command = model.command || model.argv;
+                lines.push(command || 'no command yet');
                 // Its working directory, the user it runs as and how many options, as the Overview
                 // reads them
-                const parts = service_command_parts(model.command);
+                const parts = service_command_parts(command);
                 const facts = [(model.cwd === '') ? '' : `in ${model.cwd}`, (this.run_user === '') ? '' : `as the user ${this.run_user}`, (parts.options.length === 0) ? '' : `${parts.options.length} ${(parts.options.length === 1) ? 'option' : 'options'}`].filter(v => v !== '');
                 if (facts.length > 0) {
                     lines.push(facts.join(' · '));
@@ -2050,7 +2052,7 @@ const service_form = {
         // What the second step said, in a few words: the image, the app, the line, the folder,
         // the socket or the address it answers at
         source_answer: function (now) {
-            return ({docker: now.image, app: (this.app_files === null) ? '' : this.app_files.label, program: now.command, files: now.folder, socket: now.socket, external: now.upstream})[this.what] || '';
+            return ({docker: now.image, app: (this.app_files === null) ? '' : this.app_files.label, program: now.command || now.argv, files: now.folder, socket: now.socket, external: now.upstream})[this.what] || '';
         },
         source_sub: function (now) {
             if ((this.what === 'docker') && now.image_folder) {
@@ -2327,6 +2329,7 @@ const service_form = {
             const wrong = this.sections.find(v => v.wrong);
             if (wrong !== undefined) {
                 this.section_open(wrong.id);
+                this.tried = true;
                 return false;
             }
             const model = this.model_now();
@@ -2549,6 +2552,9 @@ function form_from_service(service)
         socket: '',
         folder: '',
         command: '',
+        // The program and its arguments, given in the config with no shell between: shown, and
+        // changed there
+        argv: '',
         user: '',
         secrets: [],
         start_tries: '',
@@ -2618,6 +2624,7 @@ function form_from_service(service)
     out.socket = service.socket || '';
     out.folder = service.folder || '';
     out.command = service.command || '';
+    out.argv = Array.isArray(service.argv) ? service.argv.join(' ') : '';
     out.cwd = service.cwd || '';
     out.compose = (service.type === 'docker') && (typeof service.cwd === 'string');
     out.user = service.user || '';
