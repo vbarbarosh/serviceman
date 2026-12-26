@@ -44,7 +44,9 @@ import home_pane from './home_pane.js';
 import item_facts from './item_facts.js';
 import item_slim from './item_slim.js';
 import join_form from './join_form.js';
+import line_day_over from './line_day_over.js';
 import line_row from './line_row.js';
+import lines_older_link from './lines_older_link.js';
 import link_test_panel from './link_test_panel.js';
 import load_tests_pane from './load_tests_pane.js';
 import log_folders from './log_folders.js';
@@ -122,6 +124,10 @@ import walls_of from './walls_of.js';
 import {createApp} from 'vue';
 
 const POLL_MS = 1000;
+
+// How far back a service's Logs tab shows its lines
+const LINES_BACK_MS = 86400000;
+
 // How often a service's Logs tab asks for its new lines while it is live
 const LINES_EVERY_MS = 3000;
 // The page's phone width, as serviceman.css's own media queries say it
@@ -158,9 +164,9 @@ const CATEGORY_SHOW = {
 };
 
 // A service's Logs tab: the lines it wrote in the last day, read from Logline by serviceman
-// (service_lines), a row each, oldest first and the newest at the foot, as its viewer shows
-// them; a find in them, live while it is on, and Logline's viewer one click away for the rest:
-// other days, its groups. What it wrote to stderr is pink, and a line that says "error" or
+// (service_lines), a row each under its day, oldest first and the newest at the foot, as its
+// viewer shows them; a find in them, live while it is on and the list at its foot, and the viewer
+// one click away for older ones. What it wrote to stderr is pink, and a line that says "error" or
 // "warn" has a red or amber edge. A click on a line opens it beside the list, as the viewer
 // does: its time to the day, its fields, its labels (a click keeps only the lines with one),
 // its surroundings (the lines of 2 minutes either side of it) and its words to copy; the rows
@@ -183,9 +189,10 @@ const service_logs = {
     <section v-else class="card lines-card" :class="{opened: (opened !== null)}">
         <div class="dt-tools lines-tools">
             <input v-model="find" type="search" placeholder="Find in its lines" :aria-label="('Find in the lines of ' + name)" spellcheck="false" @input="find_typed">
-            <button type="button" class="lines-live" :class="{on: live}" :aria-pressed="String(live)" :title="live_title" @click="live_toggle"><span class="dot" :class="(live ? 'running' : '')"/>{{ live ? 'live' : 'stopped' }}</button>
+            <button type="button" class="lines-live" :class="{on: follows}" :aria-pressed="String(follows)" :title="live_title" @click="live_toggle"><span class="dot" :class="(follows ? 'running' : '')"/>{{ follows ? 'live' : 'stopped' }}</button>
             <span class="muted lines-count">{{ count_text }}<span v-if="(rows !== null)" class="lines-span"> · {{ span_text }}</span></span>
-            <a class="lines-open" :href="url" target="_blank" rel="noopener">Open in Logline ↗</a>
+            <a v-if="((rows !== null) && (rows.length === 0))" class="lines-open" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
+            <a v-else class="lines-open" :href="url" target="_blank" rel="noopener">Open in Logline ↗</a>
         </div>
         <div v-if="((around !== null) || (labels.length > 0))" class="lines-only">
             <span class="muted">Only</span>
@@ -196,15 +203,16 @@ const service_logs = {
         <pre v-if="((error !== '') && (rows === null) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
         <p v-if="(rows === null)" v-show="(error === '')" class="muted lines-note"><span class="spin"/>reading its lines from Logline…</p>
         <div v-else class="lines-split" :class="{opened: (opened !== null)}">
-            <div v-if="(rows.length === 0)">
-                <p class="muted lines-note">{{ empty_text }}</p>
-                <pre v-if="(tail.length > 0)" class="svc-tail">{{ tail.join('\\n') }}</pre>
-            </div>
+            <p v-if="(rows.length === 0)" class="muted lines-note">{{ empty_text }}</p>
             <div v-else ref="lines" class="lines" role="log" :aria-label="('The lines of ' + name)" @scroll="scrolled">
-                <div v-for="(row, i) of rows" :key="i" class="line" :class="[row.kind, {on: ((opened !== null) && (row.key === opened.key)), mid: ((around !== null) && (row.key === around.key))}]" tabindex="0" :title="((opened === null) ? '' : row.text)" @click="line_open(row, $event)" @keydown.enter.prevent="line_open(row, $event)">
-                    <span class="line-time" :title="row.when">{{ row.time }}</span>
-                    <span class="line-text" :class="{stderr: row.stderr}">{{ row.text }}</span>
-                </div>
+                <a class="lines-older" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
+                <template v-for="(row, i) of rows" :key="i">
+                    <div v-if="(line_day_over(rows, i) !== '')" class="lines-day">{{ line_day_over(rows, i) }}</div>
+                    <div class="line" :class="[row.kind, {on: ((opened !== null) && (row.key === opened.key)), mid: ((around !== null) && (row.key === around.key))}]" tabindex="0" :title="((opened === null) ? '' : row.text)" @click="line_open(row, $event)" @keydown.enter.prevent="line_open(row, $event)">
+                        <span class="line-time" :title="row.when">{{ row.time }}</span>
+                        <span class="line-text" :class="{stderr: row.stderr}">{{ row.text }}</span>
+                    </div>
+                </template>
             </div>
             <aside v-if="(opened !== null)" ref="detail" class="line-detail" :aria-label="('The line of ' + opened.time + ' opened')">
                 <div class="line-detail-head">
@@ -233,6 +241,7 @@ const service_logs = {
                 <p v-if="((opened.group === '') && (opened.subject === ''))" class="muted line-note">Not in the rules’ form, so no group and no subject: only its labels tell it apart</p>
             </aside>
         </div>
+        <pre v-if="((rows !== null) && (rows.length === 0) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
         <p v-if="((rows !== null) && (rows.length > 0))" class="muted lines-foot">{{ foot_text }} · pink: its stderr · a red or amber edge: “error” or “warn” in the line</p>
     </section>
 </article>
@@ -275,7 +284,21 @@ const service_logs = {
             if (this.around !== null) {
                 return 'Stopped on its surroundings: a click goes back to the last 24 hours, new lines coming in';
             }
+            if (this.live && (this.at_end === false)) {
+                return 'Stopped while you read further up: a click goes back to the newest line, new ones coming in';
+            }
             return this.live ? 'New lines come in every 3 seconds: a click stops them' : 'Stopped: a click brings new lines in again';
+        },
+        // New lines come in at the list's foot. Read further up it stands still, as Logline's viewer
+        // does: of a list as long as this one may be, each new line pushes the oldest one out, and
+        // every other would move under the eye.
+        follows: function () {
+            return this.live && this.at_end;
+        },
+        // The viewer, at the lines from before the ones here
+        older_url: function () {
+            const before = (this.rows.length === 0) ? (Date.now() - LINES_BACK_MS) : this.rows[0].time_ms;
+            return lines_older_link(this.logline, this.view, {before, find: this.find.trim(), labels: this.labels});
         },
         count_text: function () {
             if (this.rows === null) {
@@ -315,26 +338,30 @@ const service_logs = {
         clearTimeout(this.copy_timer);
     },
     methods: {
+        line_day_over,
         // Live: the lines read again every few seconds, while the page is in front
         tick: function () {
-            if (this.live && (document.visibilityState === 'visible')) {
+            if (this.follows && (document.visibilityState === 'visible')) {
                 this.read();
             }
         },
-        // Live again from the surroundings goes back to the last 24 hours, where new lines come
+        // Live again from the surroundings goes back to the last 24 hours, where new lines come,
+        // and from further up in the list to its foot
         live_toggle: function () {
             if (this.around !== null) {
                 this.around_leave();
                 this.live = true;
                 return;
             }
-            this.live = !this.live;
+            this.live = !this.follows;
             if (this.live) {
+                this.at_end = true;
                 this.read();
             }
         },
-        // A find is asked once the typing stops
+        // A find is asked once the typing stops, and shows the newest lines of it
         find_typed: function () {
+            this.at_end = true;
             clearTimeout(this.typed);
             this.typed = setTimeout(this.read, 300);
         },
@@ -379,7 +406,7 @@ const service_logs = {
             const box = this.$refs.lines;
             const row = box ? box.querySelector('.line.on') : null;
             if (row !== null) {
-                box.scrollTop = row.offsetTop;
+                box.scrollTop = row.offsetTop - box.querySelector('.lines-day').offsetHeight;
                 box.scrollIntoView({block: 'start'});
             }
         },

@@ -860,12 +860,18 @@ A service's **Logs in Logline** shows the lines of the machines its config names
 machine's token, so a machine cannot put its lines under a service it does not run. A service
 run here, with no machine named, is shown by its name alone.
 
-Its **Logs** tab shows the same lines in the page, a row each: its time, and its words as they
-were written. A line that came on stderr is pink; one that says "error" has a red edge on its
-left, one that says "warn" or "warning" an amber one, as does one whose severity says so. Above
-them, a find box (any case), **live** (new lines every 3 seconds while the page is in front; a
-click stops them), how many lines the last 24 hours hold, and **Open in Logline ↗** for the whole
-viewer. It shows the last 500; the count says when there are more.
+Its **Logs** tab shows the same lines in the page, a row each, under the day they are of: its
+time, and its words as they were written. A line that came on stderr is pink; one that says
+"error" has a red edge on its left, one that says "warn" or "warning" an amber one, as does one
+whose severity says so. Above them, a find box (any case), **live** (new lines every 3 seconds
+while the page is in front; a click stops them), how many lines the last 24 hours hold, and
+**Open in Logline ↗** for the whole viewer. It shows the last 500; the count says when there are
+more.
+
+Read further up, the list stands still and says **stopped**: its foot, or a click on that word,
+has the new lines come in again. At its top, **Older lines in Logline ↗** opens the viewer on the
+line the list begins with, the find and the labels with it, to read on from there; where the last
+24 hours have no line to show, it stands in the place of **Open in Logline ↗**.
 
 A click on a line opens it beside the list, as Logline's viewer opens one, and the rows are one
 line each while it is open; on a phone it opens under the list. It shows the line's time to the

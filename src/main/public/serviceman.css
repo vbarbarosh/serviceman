@@ -3447,7 +3447,9 @@ article.service-logs {
     flex: 1 1 0;
     min-height: 0;
     overflow: auto;
-    padding: 6px 0;
+    padding: 0 0 6px;
+    /* A line the keyboard comes to is not left under the day that stands over it */
+    scroll-padding-top: 2.4em;
     background: var(--code);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
@@ -3470,6 +3472,30 @@ article.service-logs {
 
 .lines > .line.line-warn {
     border-left-color: var(--busy);
+}
+
+/* The way to the lines from before the first one here, above it */
+.lines-older {
+    display: block;
+    padding: 10px 16px;
+    color: var(--link);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.lines-older:hover {
+    text-decoration: underline;
+}
+
+/* The day of the lines under it, a line saying the hour alone: in view as long as one of them is */
+.lines-day {
+    position: sticky;
+    top: 0;
+    padding: 4px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--code);
+    color: var(--muted);
+    font-weight: 600;
 }
 
 .line-time {
@@ -3550,7 +3576,11 @@ button.lines-chip.on {
     align-self: start;
 }
 
-/* The newest lines serviceman keeps, under why Logline has none, on the note's left edge */
+/* The newest lines serviceman keeps, right under why Logline has none, on the note's left edge */
+.lines-split:has(> .lines-note) {
+    flex: none;
+}
+
 .lines-card .svc-tail {
     padding: 14px 16px;
 }
@@ -3759,6 +3789,12 @@ pre.line-body.stderr {
         grid-template-columns: minmax(0, 1fr);
         gap: 0;
         padding: 3px 12px 3px 9px;
+    }
+
+    .lines-older,
+    .lines-day {
+        padding-right: 12px;
+        padding-left: 12px;
     }
 }
 
