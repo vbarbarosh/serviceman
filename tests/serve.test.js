@@ -2180,7 +2180,7 @@ test('a secret the door refuses stays in the form as it was typed, and the door\
         form.name = 'google-oauth';
         await form.save();
         assert.deepStrictEqual({name: form.name, note: form.note, busy: form.busy}, {name: 'google-oauth', note: '', busy: false});
-        assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].said, v[1].kept.global]), [['made', 'google-oauth is kept', [{name: 'google-oauth', length: value.length}]]]);
+        assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].said, v[1].kept.global]), [['made', 'google-oauth is kept', [{name: 'google-oauth', length: value.length, given_to: []}]]]);
 
         // serviceman away: that is said too, and nothing typed is lost
         await running.close();
@@ -2226,6 +2226,11 @@ test('a service\'s secret the door refuses is said in the door\'s words, and its
         assert.strictEqual(await secret_rows_write('ticker', [secret_row('credentials', 'the new one', '')], gone), null);
         assert.deepStrictEqual(gone, []);
         assert.deepStrictEqual(await secrets_kept(running), ['ticker/copied:16', 'ticker/credentials:11', 'ticker/db-password:540']);
+
+        // The library says who was given each: who holds the same value, not one as long
+        await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/secrets', method: 'POST', body: JSON.stringify({name: 'as-long', value: 'x'.repeat(16)})});
+        const kept = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/secrets'});
+        assert.deepStrictEqual(JSON.parse(kept.body).global, [{name: 'as-long', length: 16, given_to: []}, {name: 'library-one', length: 16, given_to: ['ticker']}]);
 
         // serviceman away: that is said, nothing typed is lost, and what was to be taken away
         // waits for the next Save

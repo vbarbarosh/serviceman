@@ -34,9 +34,9 @@ const secrets_form = {
         </template>
         <template #empty_act><button type="button" class="primary" @click="click_new_secret"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New secret</button></template>
         <template #cell="{row, column}">
-            <name-cell v-if="(column.key === 'name')" :icon="SECRETS_ICON" :name="row.name" :line="((row.service === null) ? 'the library' : ('held by ' + row.service))" mono/>
+            <name-cell v-if="(column.key === 'name')" :icon="SECRETS_ICON" :name="row.name" :line="((row.service === null) ? 'the library' : 'for one service')" mono/>
             <span v-else-if="(column.key === 'length')">{{ row.length }} characters</span>
-            <span v-else-if="(column.key === 'users')" class="muted">{{ row.users }}</span>
+            <span v-else-if="(column.key === 'users')" class="muted"><span class="dt-ph-words">given to </span>{{ row.users }}</span>
         </template>
         <template #actions="{row, ask}">
             <button type="button" class="danger" :disabled="busy" @click="ask(row.question, 'Forget it', () => drop(row.service, row.name))">Take it away…</button>
@@ -75,7 +75,7 @@ const secrets_form = {
             return [
                 {key: 'name', label: 'Name'},
                 {key: 'length', label: 'Length', fold: 1, align: 'right', phone: 'hide'},
-                {key: 'users', label: 'Given to', fold: 2, hide: v => (v.users === ''), phone: 'row'},
+                {key: 'users', label: 'Given to', fold: 2, phone: 'row'},
             ];
         },
         // The footer: how many, in the library and held by services
@@ -85,8 +85,8 @@ const secrets_form = {
         },
         // The library first, then each service's own
         rows: function () {
-            const library = this.global.map(v => ({name: v.name, service: null, length: v.length, users: this.users_text(v.name), question: `Forget ${v.name}? Services holding a copy keep theirs.`}));
-            const own = this.services.map(v => ({name: v.name, service: v.service, length: v.length, users: '', question: `Forget it? ${v.service} will not find it any more.`}));
+            const library = this.global.map(v => ({name: v.name, service: null, length: v.length, users: v.given_to.join(', ') || 'no service', question: `Forget ${v.name}? Services holding a copy keep theirs.`}));
+            const own = this.services.map(v => ({name: v.name, service: v.service, length: v.length, users: v.service, question: `Forget it? ${v.service} will not find it any more.`}));
             return library.concat(own);
         },
         // The rows the chips and the find box leave
@@ -111,17 +111,6 @@ const secrets_form = {
             this.global = body.global;
             this.services = body.services;
             this.known = true;
-        },
-        // This page is told how long a value is and never what it is, so it cannot say who
-        // holds a copy of one — two secrets of a size are not the same secret. It says what it
-        // does know, which is enough to find the one you meant.
-        users_text: function (name) {
-            const found = this.global.find(v => v.name === name);
-            const users = [...new Set(this.services.filter(v => v.length === found.length).map(v => v.service))];
-            if (users.length === 0) {
-                return 'no service holds one this long';
-            }
-            return `${users.join(', ')} ${(users.length === 1) ? 'holds' : 'hold'} one this long`;
         },
         click_new_secret: function () {
             page_under.open(['new'], 'New secret');

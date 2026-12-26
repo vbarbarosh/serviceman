@@ -2369,14 +2369,18 @@ async function handle_zip(app, req, res, name)
 }
 
 // GET /api/v1/secrets
-// What is kept, and how long each value is. Never the values: a page that can show a secret is
-// a page that can leak one, and there is no reason to look at what you already put there.
+// What is kept, how long each value is, and who was given it. Never the values: a page that can
+// show a secret is a page that can leak one, and there is no reason to look at what you already
+// put there.
 function secrets_list(app, res)
 {
     const kept = secrets_read(app);
     const global = [];
     for (const name of Object.keys(kept.global).sort()) {
-        global.push({name, length: kept.global[name].length});
+        // Who was given it: whoever holds the same value. The page is told their names, no value
+        const value = kept.global[name];
+        const given_to = Object.keys(kept.services).filter(v => Object.values(kept.services[v]).includes(value)).sort();
+        global.push({name, length: value.length, given_to});
     }
     const services = [];
     for (const service of Object.keys(kept.services).sort()) {
