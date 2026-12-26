@@ -534,6 +534,10 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
 - A file of a stream is done when the stream ends whole. A stream cut or still for 30 seconds
   lists the folders of its files: what is there at its size and date is done, the rest goes
   again.
+- Once all of a copy is in, its panel is one line over the list, `12 files uploaded` or
+  `2 files copied to vps2, backups`, and how much: the graph, the figures and the rows fold into
+  it. What one line cannot say keeps its rows and its count: something failed, was left out or
+  was stopped, or the copies went to several places.
 - A file that lands in the folder shown reads it again, at most once a second and in place: the
   ticks stay. One that lands deeper changes nothing the list shows, and reads nothing.
 - A file dropped anywhere else on the page never opens in the tab and loses it.

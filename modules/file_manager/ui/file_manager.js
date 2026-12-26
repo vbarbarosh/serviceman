@@ -577,6 +577,7 @@ const file_manager = {
                 files: total.files,
                 files_done: total.files_done,
                 failed: total.failed,
+                over: this.transfer_over,
                 bytes: total.bytes,
                 bytes_done: total.bytes_done,
                 samples: this.transfer_samples,
@@ -635,6 +636,24 @@ const file_manager = {
                 }
             }
             return rows.slice(-COPY_FAILED_ROWS);
+        },
+        // What the copies came to, for the one line they are once they are over: "2 files copied to
+        // vps2", 3.1MB. null while one of them is on its way, and where a line cannot say it: some
+        // failed or were stopped, left something out, or went to several places
+        transfer_over: function () {
+            const items = this.transfers_here;
+            const places = new Set(items.map(v => this.transfer_where(v)));
+            if ((places.size !== 1) || items.some(v => ((v.phase !== 'ok') || (v.said !== '')))) {
+                return null;
+            }
+            const total = this.transfer_total;
+            const is_files = items.every(v => (v.kind === 'file'));
+            const kind = is_files ? 'files' : (items.every(v => (v.kind === 'dir')) ? 'folders' : 'items');
+            const what = (items.length === 1) ? items[0].name : `${items.length} ${kind}`;
+            return {
+                title: `${what} copied ${Array.from(places)[0]}`,
+                summary: is_files ? format_bytes(total.bytes) : `${total.files.toLocaleString('en-US')} ${plural(total.files, 'file', 'files')} · ${format_bytes(total.bytes)}`,
+            };
         },
         open_root: function () {
             return this.open_base ? this.open_base : `${this.base}/file`;
@@ -863,12 +882,22 @@ const file_manager = {
                 files: total.files,
                 files_done: total.files_done,
                 failed: total.failed,
+                over: this.upload_over,
                 bytes: total.bytes,
                 bytes_done: total.bytes_done,
                 samples: this.queue.samples,
                 left_ms: this.copy_left_ms,
                 now: (shown === null) ? null : {label: shown.label, done: shown.sent, size: shown.size, going: (shown.phase === 'copying'), said: (shown.phase === 'retrying') ? this.copy_retry(shown) : '', bad: (shown.phase === 'retrying')},
             };
+        },
+        // The same of the uploads: "12 files uploaded", 34MB
+        upload_over: function () {
+            const copies = this.queue.copies;
+            if (copies.some(v => (v.phase !== 'ok'))) {
+                return null;
+            }
+            const what = (copies.length === 1) ? copies[0].label : `${copies.length.toLocaleString('en-US')} files`;
+            return {title: `${what} uploaded`, summary: format_bytes(this.copy_total.bytes)};
         },
         // A drop being read: what it holds so far, in the panel Uploads will take over, so
         // nothing under it moves when the copy takes its place

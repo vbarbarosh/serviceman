@@ -259,10 +259,12 @@ p.fm-foot {
    the file under way, and rows under it: the files that failed, the other copies */
 .fm-uploads {
     padding: .7rem .9rem;
+    interpolate-size: allow-keywords;
 }
 
 .fm-uploads > .list-head {
     flex-wrap: wrap;
+    align-items: center;
     margin-bottom: .4rem;
 }
 
@@ -414,6 +416,34 @@ p.fm-foot {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* A copy that is over is its head, one line: what drew its way folds into it through every height
+   between, and so do the rows under it where that line says them all */
+.fm-uploads > :is(.list-head, .fm-graph, .fm-facts, .fm-copy, .fm-rows) {
+    transition: height .3s ease, min-height .3s ease, margin .3s ease, border-width .3s ease, opacity .3s ease, visibility .3s;
+}
+
+.fm-uploads.over > :is(.fm-graph, .fm-facts, .fm-copy),
+.fm-uploads.said > .fm-rows {
+    height: 0;
+    min-height: 0;
+    margin-block: 0;
+    border-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.fm-uploads.said > .list-head,
+.fm-uploads.over:not(:has(> .fm-copy-note, > .fm-rows > *)) > .list-head {
+    margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fm-uploads > :is(.list-head, .fm-graph, .fm-facts, .fm-copy, .fm-rows) {
+        transition: none;
+    }
 }
 
 /* A row is the path, as wide as it needs, and its state at the row's end: a small bar and its

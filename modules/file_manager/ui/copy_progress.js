@@ -6,11 +6,14 @@ const BIG_BYTES = 8*1024*1024;
 
 // One copy as one panel, the same for every copy a page shows (uploads, a copy between
 // machines, a new version of an app): what it is and how far it is, the speed across it as a
-// file manager on the desktop draws it, the time and the files left, and the file under way.
+// file manager on the desktop draws it, the time and the files left, and the file under way. Once
+// it is over it is its head alone: what it came to, in one line.
 //
 // Props
 //     copy = {
 //         title       what is copied where: Uploads, Copy to vps2
+//         over        the head's words once all of it is in: {title: '2 files copied to vps2',
+//                     summary: '3.1MB'}; none, or null, and they are the ones it had on the way
 //         state       counting | going | paused | retrying | done | failed | stopped
 //         files       how many files, null while not counted
 //         files_done  how many are in
@@ -37,9 +40,9 @@ const BIG_BYTES = 8*1024*1024;
 //     default   rows under the panel: the files that failed, the other copies
 const copy_progress = {
     template: `
-<div class="card fm-uploads">
+<div class="card fm-uploads" :class="{over: is_over, said: is_said}">
     <div class="list-head">
-        <b>{{ copy.title }}</b>
+        <b>{{ (is_said ? copy.over.title : copy.title) }}</b>
         <span v-if="(copy.state === 'paused')" class="fm-paused">Paused</span>
         <span class="muted fm-copy-summary" :title="summary"><span v-if="summary_busy" class="spin"/>{{ summary }}</span>
         <div class="list-acts"><slot name="acts"/></div>
@@ -80,7 +83,7 @@ const copy_progress = {
             <span v-else class="muted">{{ now_size }}</span>
         </span>
     </div>
-    <slot/>
+    <div class="fm-rows"><slot/></div>
 </div>
 `,
     props: ['copy'],
@@ -101,6 +104,13 @@ const copy_progress = {
         big: function () {
             return ((this.copy.files !== null) && (this.copy.files > 1)) || ((this.copy.bytes !== null) && (this.copy.bytes > BIG_BYTES)) || (this.copy.unit === 'layer');
         },
+        // Nothing more of it is on its way, all of it in or not
+        is_over: function () {
+            return ['done', 'stopped'].includes(this.copy.state);
+        },
+        is_said: function () {
+            return (this.copy.state === 'done') && Boolean(this.copy.over);
+        },
         units: function () {
             return ((this.copy.unit === undefined) || (this.copy.unit === null)) ? ['file', 'files'] : [this.copy.unit, `${this.copy.unit}s`];
         },
@@ -113,6 +123,9 @@ const copy_progress = {
         // so, however it says the rest.
         summary: function () {
             const copy = this.copy;
+            if (this.is_said) {
+                return copy.over.summary;
+            }
             if ((copy.summary !== undefined) && (copy.summary !== null) && (copy.summary !== '')) {
                 return (copy.state === 'stopped') ? `${copy.summary} · stopped` : copy.summary;
             }
