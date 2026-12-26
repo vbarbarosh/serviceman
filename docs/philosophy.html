@@ -826,10 +826,13 @@ whose two ends are one machine is joined by its agent
 (<a href="remotes.html#both-ends-on-one-machine">Both ends on one machine</a>), a forward and a mount between
 two machines go straight from agent to agent
 (<a href="remotes.html#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a>,
-<a href="mounts.html#how-it-works">Mounts</a>), and an app board is answered by the agent of each machine it
-is on, straight to its apps (<a href="config.html#app-boards">App boards</a>). Still through serviceman: a
-forward or a mount whose agents cannot reach each other, and a request to serviceman&#39;s own door
-for a service on another machine.</p>
+<a href="mounts.html#how-it-works">Mounts</a>), so does a file or a folder copied from one machine to another
+in Files (<a href="remotes.html#copies-between-machines">Copies between machines</a>), and an app board is
+answered by the agent of each machine it is on, straight to its apps
+(<a href="config.html#app-boards">App boards</a>). Still through serviceman: a forward, a mount or a copy
+whose agents cannot reach each other, a file uploaded or downloaded on its page, and a request
+to serviceman&#39;s own door for a service on another machine. A copy is run by serviceman even
+where it goes straight: each part is asked for from here, and none goes while serviceman is away.</p>
 <h2 id="the-page-shows-the-command"><a class="anchor" href="#the-page-shows-the-command" aria-hidden="true" tabindex="-1">#</a>The page shows the command</h2>
 <p>What follows from it: a part of the page that shows something from a machine, or does
 something to it, carries the command that does the same by hand, one click from the

@@ -1974,6 +1974,27 @@ A forward carries bytes and nothing else: what is spoken over it is between the 
 <p>A program serviceman runs on a machine brings its port to another in its own form: <strong>Its port on
 another machine</strong> writes the forward beside the program, which then goes with it, renamed and
 removed with it (<a href="config.html#its-port-on-another-machine">Its port on another machine</a>).</p>
+<h3 id="copies-between-machines"><a class="anchor" href="#copies-between-machines" aria-hidden="true" tabindex="-1">#</a>Copies between machines</h3>
+<p><strong>Copy to…</strong> in Files copies a file or a folder from one machine to another. serviceman runs the
+copy, and the bytes go straight between the two agents, as a forward&#39;s do: serviceman has the
+agent of the machine copied from open that file or folder, under a secret made for this copy,
+and asks the agent of the other to fetch it there, part by part, over the tailnet on port
+<code>7303</code>. It hears how far each part is, and carries none of it.</p>
+<ul>
+<li><strong>What is open is that file or folder,</strong> to that secret, while the copy goes: a path outside
+it, through a link or <code>..</code> too, is refused, and each refusal is a line in the machine&#39;s log.
+It is shut when the copy is over, cancelled, paused or failed, and when that machine&#39;s link to
+serviceman ends.</li>
+<li><strong>Through serviceman when it has to.</strong> Two machines that do not reach each other, one of them
+off the tailnet or its peer port off, and an agent from before straight copies: the bytes go
+over the two links, as they did before, from where the copy stands. The copy says which way it
+goes, and why when it is not straight.</li>
+<li><strong>Within one machine</strong> its agent reads and writes its own disk, and the bytes go nowhere.</li>
+<li><strong>For a machine whose firewall asks:</strong> the one copied from takes connections on <code>7303</code> from
+the tailnet; the one copied to only dials.</li>
+</ul>
+<p>How a copy goes on after a drop, and what is left out of a folder:
+<a href="modules/file_manager.html#copies-between-disks">Copies between disks</a>.</p>
 <h3 id="both-ends-on-one-machine"><a class="anchor" href="#both-ends-on-one-machine" aria-hidden="true" tabindex="-1">#</a>Both ends on one machine</h3>
 <p><code>from</code> and <code>to</code> may be the same machine: an address it reaches, brought to its own loopback.
 Its agent then joins the two itself, and each connection goes straight to the address, over the
@@ -2067,10 +2088,10 @@ as much as this host trusts whoever reaches its control page: whoever holds the 
 there holds every machine as its agent&#39;s user, and as root where the root half is. A token
 made for an agent on the Tokens page is narrower: its machines, its rights, its folders.</p>
 <p>Nor does the agent dial the <code>--url</code> alone. It sends the machine&#39;s log lines to Logline where
-that is set up, dials the other machines&#39; peer port (7303) for a name one of them serves, and
-fetches juicefs from its release on GitHub the first time a shared folder is mounted. A forward&#39;s
-listener is the one way a connection on the machine reaches the host, and only under a
-forward&#39;s label.</p>
+that is set up, dials the other machines&#39; peer port (7303) for a name one of them serves or a
+copy from one of them, and fetches juicefs from its release on GitHub the first time a shared
+folder is mounted. A forward&#39;s listener is the one way a connection on the machine reaches the
+host, and only under a forward&#39;s label.</p>
 <h2 id="not-built-yet"><a class="anchor" href="#not-built-yet" aria-hidden="true" tabindex="-1">#</a>Not built yet</h2>
 <ul>
 <li>A compose stack cannot be run by an agent.</li>

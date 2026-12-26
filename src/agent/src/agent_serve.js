@@ -1,5 +1,6 @@
 const agent_apt = require('./agent_apt');
 const agent_built = require('./agent_built');
+const agent_copy_grant = require('./agent_copy_grant');
 const agent_dir_create = require('./agent_dir_create');
 const agent_disk_list = require('./agent_disk_list');
 const agent_disk_usage = require('./agent_disk_usage');
@@ -207,6 +208,7 @@ async function agent_serve(options, socket, group, status)
         agent_doors_state.link = null;
     }
     streams_drop(state);
+    agent_copy_grant.link_end(state);
 }
 
 function frame_read(options, state, kind, body, group)
@@ -369,6 +371,10 @@ function asked_words(message)
     if ((message.method === 'file_part_finish') || (message.method === 'file_part_remove')) {
         return {dir: params.dir, name: params.name, id: params.id};
     }
+    if ((message.method === 'copy_grant') || (message.method === 'copy_grant_end')) {
+        // Never the secret
+        return {id: params.id, path: params.path};
+    }
     if (message.method === 'program_step') {
         return {cwd: params.cwd, line: params.line};
     }
@@ -421,6 +427,9 @@ function answered_words(message, value)
     }
     if (message.method === 'program_probe') {
         return {running: answer.running};
+    }
+    if (message.method === 'copy_grant_end') {
+        return {bytes: answer.bytes};
     }
     return {};
 }
@@ -511,6 +520,12 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'file_part_remove') {
         return await agent_file_part_remove(params);
+    }
+    if (method === 'copy_grant') {
+        return agent_copy_grant(state, params);
+    }
+    if (method === 'copy_grant_end') {
+        return agent_copy_grant.end(String(params.id));
     }
     if (method === 'link_create') {
         return await agent_link_create(params);

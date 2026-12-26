@@ -60,3 +60,7 @@ of its own, and a change to how serviceman works is weighed against them.
   an app at `games.localhost`, opened on a list of the games, each a page served as it is there;
   a week later **Update** on its card brings the one she pushed since →
   `github_repository_of_games_is_an_app_by_its_address.md`, `github_repository_of_games_is_an_app_by_its_address.test.js`
+- Olga copies her films and her photos from an old server to a new one with **Copy to…** in
+  Files: the two servers' agents carry the bytes between them, straight, both folders arrive
+  whole, and serviceman, on her laptop, reads next to nothing of them →
+  `folders_copied_between_two_servers_go_straight_from_one_to_the_other.md`, `folders_copied_between_two_servers_go_straight_from_one_to_the_other.test.js`

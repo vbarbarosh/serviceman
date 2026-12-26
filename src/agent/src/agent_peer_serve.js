@@ -4,10 +4,12 @@ const agent_door_upgrade = require('./agent_door_upgrade');
 const agent_doors_state = require('./agent_doors_state');
 const agent_http_error = require('./agent_http_error');
 const agent_path_expand = require('./agent_path_expand');
+const agent_peer_copy = require('./agent_peer_copy');
 const agent_peer_stream = require('./agent_peer_stream');
 const agent_say = require('./agent_say');
+const agent_secret_same = require('./agent_secret_same');
 const agent_service_target = require('./agent_service_target');
-const crypto = require('crypto');
+const agent_stream_refuse = require('./agent_stream_refuse');
 const http = require('http');
 const is_tailnet_address = require('../../helpers/is_tailnet_address');
 const log_uid = require('../../helpers/log_uid');
@@ -28,7 +30,8 @@ const where = {now: null};
 // thing between a caller and every service here, and the tailnet is who may be a caller at all.
 //
 // A forward or a mount whose far end is here is asked for the same way, as a stream
-// (peer_stream): the bytes go straight between the two machines' agents.
+// (peer_stream): the bytes go straight between the two machines' agents. So is a step of a copy
+// from here to another machine, with a secret of that copy's own (agent_peer_copy).
 function agent_peer_serve(options, group)
 {
     const port = (options.peer_port === '') ? PEER_PORT : parseInt(options.peer_port, 10);
@@ -59,6 +62,10 @@ function agent_peer_serve(options, group)
                 socket.destroy();
             });
             if (String(req.headers.upgrade || '').toLowerCase() === agent_peer_stream.STREAM_UPGRADE) {
+                if (req.url.startsWith('/copy/')) {
+                    agent_peer_copy(req, socket, head);
+                    return;
+                }
                 peer_stream(req, socket, head);
                 return;
             }
@@ -124,7 +131,7 @@ function peer_service(req)
     const service = String(req.headers['x-serviceman-service'] || '');
     delete req.headers['x-serviceman-peer'];
     delete req.headers['x-serviceman-service'];
-    if ((table === null) || (same(token, table.token) === false)) {
+    if ((table === null) || (agent_secret_same(token, table.token) === false)) {
         return {status: 403, refused: 'not a machine of this fleet'};
     }
     const where_is = table.services[service];
@@ -146,7 +153,7 @@ function peer_stream(req, socket, head)
     agent_say(group, 'group_spawn', undefined);
     agent_say(group, 'peer_stream', {kind: found.kind || '', name: found.name || '', refused: found.refused});
     if (found.refused !== undefined) {
-        stream_refuse(socket, found.status, found.refused);
+        agent_stream_refuse(socket, found.status, found.refused);
         return;
     }
     if (found.kind === 'mount') {
@@ -157,7 +164,7 @@ function peer_stream(req, socket, head)
     const far = net.connect(Object.assign({allowHalfOpen: true}, (dial.path === undefined) ? {host: (dial.host === undefined) ? '127.0.0.1' : dial.host, port: dial.port} : {path: agent_path_expand(dial.path)}));
     function refused(error) {
         agent_say(group, 'peer_stream_error', {reason: error.message});
-        stream_refuse(socket, 502, error.message);
+        agent_stream_refuse(socket, 502, error.message);
     }
     far.once('error', refused);
     far.once('connect', function () {
@@ -200,7 +207,7 @@ function stream_of(req)
     const table = agent_doors_state.table;
     const token = String(req.headers['x-serviceman-peer'] || '');
     // A machine nobody was told to ask has no token, and nobody opens anything on it
-    if ((table === null) || (typeof table.token !== 'string') || (same(token, table.token) === false)) {
+    if ((table === null) || (typeof table.token !== 'string') || (agent_secret_same(token, table.token) === false)) {
         return {status: 403, refused: 'not a machine of this fleet'};
     }
     const matched = /^\/(forward|mount)\/([^/?]+)$/.exec(req.url);
@@ -221,24 +228,6 @@ function stream_of(req)
         return {kind, name, status: 404, refused: `${table.self} has no ${kind} named ${name} to open`};
     }
     return {kind, name, entry};
-}
-
-function stream_refuse(socket, status, reason)
-{
-    const body = Buffer.from(reason);
-    socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: ${body.length}\r\nconnection: close\r\n\r\n${reason}`);
-}
-
-// Whether two tokens are one, in the same time whatever they are; a machine that keeps no token
-// (null: nobody is told to ask it) matches no caller, whatever word it sends
-function same(given, wanted)
-{
-    if (typeof wanted !== 'string') {
-        return false;
-    }
-    const a = Buffer.from(given);
-    const b = Buffer.from(wanted);
-    return (a.length === b.length) && (a.length > 0) && crypto.timingSafeEqual(a, b);
 }
 
 module.exports = agent_peer_serve;

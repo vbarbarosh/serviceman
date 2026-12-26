@@ -55,10 +55,13 @@ whose two ends are one machine is joined by its agent
 ([Both ends on one machine](remotes.md#both-ends-on-one-machine)), a forward and a mount between
 two machines go straight from agent to agent
 ([A port or a socket from one machine to another](remotes.md#a-port-or-a-socket-from-one-machine-to-another),
-[Mounts](mounts.md#how-it-works)), and an app board is answered by the agent of each machine it
-is on, straight to its apps ([App boards](config.md#app-boards)). Still through serviceman: a
-forward or a mount whose agents cannot reach each other, and a request to serviceman's own door
-for a service on another machine.
+[Mounts](mounts.md#how-it-works)), so does a file or a folder copied from one machine to another
+in Files ([Copies between machines](remotes.md#copies-between-machines)), and an app board is
+answered by the agent of each machine it is on, straight to its apps
+([App boards](config.md#app-boards)). Still through serviceman: a forward, a mount or a copy
+whose agents cannot reach each other, a file uploaded or downloaded on its page, and a request
+to serviceman's own door for a service on another machine. A copy is run by serviceman even
+where it goes straight: each part is asked for from here, and none goes while serviceman is away.
 
 ## The page shows the command
 

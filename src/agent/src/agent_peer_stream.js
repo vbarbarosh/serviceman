@@ -9,17 +9,19 @@ const AWAY_MS = 30000;
 // The upgrade a stream is asked with, beside a websocket's on the same port
 const STREAM_UPGRADE = 'serviceman-stream';
 
-// The peers that did not answer lately, by address and port: {'100.64.0.20:7303': until_ms}
+// The peers that did not answer lately, by address and port, and what came of asking them:
+// {'100.64.0.20:7303': {until_ms, reason}}
 const away = {};
 
 // A stream to another machine's agent, straight over the tailnet, for a forward or a mount of
 // this machine whose far end is there: asked with the token serviceman gave that machine, it is
 // joined there to the service or the folder (agent_peer_serve), and is a socket here once that
-// end is open. Its addresses are tried in turn.
+// end is open. Its addresses are tried in turn. A step of a copy from there is asked with the
+// copy's own secret (agent_copy_ask).
 //
 //     peer    {addresses, port, token}, as serviceman told it
-//     kind    'forward' or 'mount'
-//     name    the forward's or the mount's name
+//     kind    'forward', 'mount' or 'copy'
+//     name    the forward's or the mount's name, or the copy's id
 //
 // Throws with `code` EPEERREFUSED when the peer was reached and the service there refused, with
 // its reason; EPEERAWAY when no address answered as an agent of this fleet — the caller then goes
@@ -29,8 +31,8 @@ async function agent_peer_stream(peer, kind, name)
     let last = null;
     for (const host of peer.addresses) {
         const where = `${host}:${peer.port}`;
-        if ((away[where] !== undefined) && (away[where] > Date.now())) {
-            last = `${where} did not answer lately`;
+        if ((away[where] !== undefined) && (away[where].until_ms > Date.now())) {
+            last = `${where}: ${away[where].reason}`;
             continue;
         }
         try {
@@ -41,7 +43,7 @@ async function agent_peer_stream(peer, kind, name)
                 throw error;
             }
             if (error.reached !== true) {
-                away[where] = Date.now() + AWAY_MS;
+                away[where] = {until_ms: Date.now() + AWAY_MS, reason: error.message};
             }
             last = `${where}: ${error.message}`;
         }

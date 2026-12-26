@@ -370,6 +370,8 @@ minute, and they would bury the rest.
 | `mount_socket_close`      | A mount taken out of the config stopped listening.          |
 | `peer_stream`             | Another machine's agent asked this one for a forward or a mount, straight, by its name; `refused` and why when it is not one serviceman wrote here, or the token is not this machine's. |
 | `peer_stream_error`       | The service it leads to refused, or broke off, and why.     |
+| `peer_copy_refused`       | Somebody asked this machine for a copy that is not open here, or with a secret that is not that copy's: its `id` as asked, and why. |
+| `peer_copy_ask_refused`   | A copy open here was asked for what is not in the file or the folder it copies, and why. |
 | `root_stuck`              | The machine's root half took a ping and answered nothing in 5 s: its one thread has stopped. Every job asks it again first and fails at once while it stays so; `bin/status` says `root stuck`. |
 | `root_back`               | The root half answers again.                                |
 
@@ -458,6 +460,18 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 | `apt_all_end`          | Every one of them ended: `ok=` and `failed=` how many.          |
 | `apt_all_error`        | Running them broke, and why.                                     |
 | `apt_cancel_error`     | Cancel all could not reach a machine to stop its run.            |
+
+### Copies between machines
+
+| Sender                 | What it says                                                     |
+|------------------------|------------------------------------------------------------------|
+| `transfer_begin`       | A copy of a file or a folder had its turn: its `id=`, `from=` which machine and `path=`, `to=` which one and `dir=`. |
+| `transfer_way`         | How its bytes go now: `way=straight`, from one machine's agent to the other's, or `way=serviceman`, over the two links, and `why=` they do not go straight. Said when it changes. |
+| `transfer_stalled`     | Its bytes stood still for 30 s, and the step was cut: `read=` and `taken=` how far each end got, `way=straight` when they went that way. |
+| `transfer_paused`, `transfer_resumed` | It was paused where it stood, and goes on.        |
+| `transfer_end_ok`      | It is over: where it landed, its `bytes=`, and `left=` how many names of a folder were left out. |
+| `transfer_end_error`   | It failed for good, and why.                                     |
+| `transfer_cancelled`   | It was given up.                                                 |
 
 ### Forwards
 

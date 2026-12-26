@@ -1211,6 +1211,29 @@ A program serviceman runs on a machine brings its port to another in its own for
 another machine** writes the forward beside the program, which then goes with it, renamed and
 removed with it ([Its port on another machine](config.md#its-port-on-another-machine)).
 
+### Copies between machines
+
+**Copy to…** in Files copies a file or a folder from one machine to another. serviceman runs the
+copy, and the bytes go straight between the two agents, as a forward's do: serviceman has the
+agent of the machine copied from open that file or folder, under a secret made for this copy,
+and asks the agent of the other to fetch it there, part by part, over the tailnet on port
+`7303`. It hears how far each part is, and carries none of it.
+
+- **What is open is that file or folder,** to that secret, while the copy goes: a path outside
+  it, through a link or `..` too, is refused, and each refusal is a line in the machine's log.
+  It is shut when the copy is over, cancelled, paused or failed, and when that machine's link to
+  serviceman ends.
+- **Through serviceman when it has to.** Two machines that do not reach each other, one of them
+  off the tailnet or its peer port off, and an agent from before straight copies: the bytes go
+  over the two links, as they did before, from where the copy stands. The copy says which way it
+  goes, and why when it is not straight.
+- **Within one machine** its agent reads and writes its own disk, and the bytes go nowhere.
+- **For a machine whose firewall asks:** the one copied from takes connections on `7303` from
+  the tailnet; the one copied to only dials.
+
+How a copy goes on after a drop, and what is left out of a folder:
+[Copies between disks](../modules/file_manager/README.md#copies-between-disks).
+
 ### Both ends on one machine
 
 `from` and `to` may be the same machine: an address it reaches, brought to its own loopback.
@@ -1320,10 +1343,10 @@ there holds every machine as its agent's user, and as root where the root half i
 made for an agent on the Tokens page is narrower: its machines, its rights, its folders.
 
 Nor does the agent dial the `--url` alone. It sends the machine's log lines to Logline where
-that is set up, dials the other machines' peer port (7303) for a name one of them serves, and
-fetches juicefs from its release on GitHub the first time a shared folder is mounted. A forward's
-listener is the one way a connection on the machine reaches the host, and only under a
-forward's label.
+that is set up, dials the other machines' peer port (7303) for a name one of them serves or a
+copy from one of them, and fetches juicefs from its release on GitHub the first time a shared
+folder is mounted. A forward's listener is the one way a connection on the machine reaches the
+host, and only under a forward's label.
 
 ## Not built yet
 

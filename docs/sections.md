@@ -173,7 +173,8 @@ there, the agent, dials serviceman and does what it is told.
 
 - The agent dials out, so the machine opens no port, needs no public address and holds no key of
   yours.
-- Orders, logs, files and terminals all ride that one link.
+- Orders, logs, files and terminals all ride that one link. A file or a folder copied from one
+  machine to another in **Files** goes straight between the two where they reach each other.
 - When the link drops, everything on the machine goes on running. The agent dials again after a
   second, then less and less often, down to once in 30 seconds, and what runs is taken over as it is.
 

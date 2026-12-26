@@ -2,6 +2,7 @@ const EventEmitter = require('events');
 const agent_exec_bits = require('./agent_exec_bits');
 const agent_fs_path = require('./agent_fs_path');
 const fs = require('fs');
+const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const path = require('path');
 const tar_parser = require('../../../modules/file_manager/server/tar_parser');
 
@@ -26,6 +27,9 @@ function agent_tar_put(target)
     // One chunk is written after the other, each answered when it is on the disk
     let chain = Promise.resolve();
     out.destroyed = false;
+
+    // The file on its way, for whoever says how far it is: {name, size, done}, size null for a folder
+    out.now = null;
     out.setNoDelay = function () {};
     out.write = function (chunk, done) {
         let events;
@@ -62,7 +66,9 @@ function agent_tar_put(target)
         out.destroyed = true;
         // A part that cannot be dropped, a folder put under its name meanwhile, stays: nobody
         // is left to hear of it, and a promise that fails in nobody's hands stops the agent
-        chain = chain.then(part_drop).catch(function () {});
+        chain = chain.then(part_drop).catch(ignore).then(function () {
+            out.emit('close');
+        });
     };
 
     function step(work) {
@@ -88,9 +94,11 @@ function agent_tar_put(target)
                 return;
             }
             if (piece.type === 'dir') {
+                out.now = {name: piece.name, size: null, done: 0};
                 fs.mkdirSync(agent_fs_path(path.join(dir, piece.name), target.root), {recursive: true});
             }
             else if (piece.type === 'file') {
+                out.now = {name: piece.name, size: piece.size, done: 0};
                 await file_open(piece);
             }
             else if (piece.type === 'data') {
@@ -129,6 +137,7 @@ function agent_tar_put(target)
             at += said.bytesWritten;
         }
         bytes += chunk.length;
+        out.now.done += chunk.length;
     }
 
     // The last byte is in: the file takes its name and the time it had where it came from,

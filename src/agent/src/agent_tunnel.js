@@ -1,3 +1,4 @@
+const agent_copy_fetch = require('./agent_copy_fetch');
 const agent_file_get = require('./agent_file_get');
 const agent_file_part_put = require('./agent_file_part_put');
 const agent_file_put = require('./agent_file_put');
@@ -140,6 +141,9 @@ function target_socket(target)
     }
     if (target.tar !== undefined) {
         return agent_tar_get(target.tar);
+    }
+    if (target.copy !== undefined) {
+        return agent_copy_fetch(target.copy);
     }
     if (target.watch !== undefined) {
         return agent_fs_watch(target.watch);

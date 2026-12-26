@@ -1,3 +1,4 @@
+const log_bind = require('./log_bind');
 const object_from_line = require('../../../helpers/object_from_line');
 const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
@@ -9,6 +10,8 @@ const FS_TIMEOUT_MS = 15000;
 // A delete walks the whole folder: an app's node_modules on a slow disk is minutes. Given up
 // sooner, the agent goes on deleting, and a new version written there meanwhile loses files.
 const REMOVE_TIMEOUT_MS = 600000;
+// The longest line a machine fetching a copy says of it: a path of its disk and a few numbers
+const SAID_LINE_BYTES = 256*1024;
 
 // The disk of one machine as the File Manager module asks for it. Every call goes over the
 // link its agent dialled, and the bytes are kept nowhere on this host. The agent answers as
@@ -83,6 +86,19 @@ function remote_disk(app, remote, options)
         part_remove: function (dir, name, id) {
             return remote_call(app, remote, 'file_part_remove', {dir, name, id, root}, FS_TIMEOUT_MS);
         },
+        // One file or folder of this disk opened to the machine it is copied to, and shut
+        copy_grant: function (id, secret, asked) {
+            return remote_call(app, remote, 'copy_grant', {id, secret, path: asked}, FS_TIMEOUT_MS);
+        },
+        copy_grant_end: function (id) {
+            return remote_call(app, remote, 'copy_grant_end', {id}, FS_TIMEOUT_MS);
+        },
+        part_fetch: function (source, dir, name, id, offset, heard) {
+            return copy_fetch(remote, Object.assign({part: {dir, name, id, offset, root}}, source), heard);
+        },
+        tar_fetch: function (source, dir, heard) {
+            return copy_fetch(remote, Object.assign({tar_put: {dir, root}}, source), heard);
+        },
     };
 }
 
@@ -131,6 +147,54 @@ function file_send(remote, target, source, taken)
         });
         source.pipe(stream);
     });
+}
+
+// A step of a copy this machine's agent fetches by itself (agent_copy_fetch), its bytes past
+// this host: {answer, destroy}. answer settles with the last thing it says: {said, lost}. heard,
+// called with {read, taken, whole, now} as it goes, hears how far it is; destroy(error) ends the
+// step.
+function copy_fetch(remote, target, heard)
+{
+    const stream = tunnel_open(remote, {copy: target});
+
+    // What is said of the copy as it goes is said under the copy's group, not the link's
+    const moved = log_bind(heard);
+    const answer = new Promise(function (resolve, reject) {
+        let rest = '';
+        let last = null;
+        stream.on('data', function (chunk) {
+            const lines = (rest + chunk.toString('utf8')).split('\n');
+            rest = lines.pop();
+            if (rest.length > SAID_LINE_BYTES) {
+                stream.destroy(new Error('the machine said of the copy a line without an end'));
+                return;
+            }
+            for (const text of lines) {
+                const line = object_from_line(text);
+                if ((line !== null) && (line.said !== undefined)) {
+                    last = line;
+                }
+                else if ((line !== null) && Number.isFinite(line.read) && Number.isFinite(line.taken)) {
+                    moved(line);
+                }
+            }
+        });
+        stream.on('error', reject);
+        stream.on('end', function () {
+            if ((last === null) || (last.said === null) || (typeof last.said !== 'object')) {
+                reject(new Error('the machine said nothing about the copy'));
+                return;
+            }
+            resolve(last);
+        });
+
+        // Closed with no error and no end, it is over all the same: a step nobody answers for
+        // would hold up every copy behind it
+        stream.on('close', function () {
+            reject(new Error('the copy\'s stream was closed before the machine answered'));
+        });
+    });
+    return {answer, destroy: v => stream.destroy(v)};
 }
 
 module.exports = remote_disk;

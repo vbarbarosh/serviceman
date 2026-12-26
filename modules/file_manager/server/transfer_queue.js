@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const object_from_line = require('../../../src/helpers/object_from_line');
 const path = require('path');
 const stream = require('stream');
@@ -47,6 +48,10 @@ const FINISH_SLACK_MS = 10*60*1000;
 // wait as long (upload_queue).
 const STALL_MS = 30*1000;
 
+// How many steps go through the host, at most, before a disk that did not answer the other is
+// asked for the straight way again
+const AWAY_STEPS_MAX = 63;
+
 // The speed across a copy, for its graph: sampled every second, as how fast the last three
 // seconds went; past the most points kept, every other one goes
 const SAMPLE_MS = 1000;
@@ -68,6 +73,11 @@ const SAMPLES_MAX = 400;
 //     disk_of(name, within)   the disk of that name, or null while it cannot be reached. With
 //                          `within`, a folder, the same disk kept within it, for a folder's
 //                          copy (disk_kept); a host that cannot keep it so throws, saying why
+//     straight_of(from, to)    whether the bytes of a copy may go from the one disk straight to the
+//                          other, past this host: {peer, why}. why is '' when they may, and the
+//                          reason in words when not; peer, where the disk copied from is reached
+//                          by the other, as part_fetch and tar_fetch take it, null for a copy
+//                          within one disk. Without straight_of every byte goes through here
 //     log(event, fields)   what was done, for the host's own log
 //     part_bytes           how big a part is; 32 MB by default
 //     small_bytes          how big a file of a folder may be and still go in a tar; 32 MB
@@ -81,6 +91,11 @@ const SAMPLES_MAX = 400;
 // A step is cut by an error of its source, which ends the write whenever it comes, after the
 // source's last byte too.
 //
+// A disk whose copies may go straight has copy_grant(id, secret, path) and copy_grant_end(id),
+// which open one file or folder of it to the other disk and shut it, and part_fetch(source, dir,
+// name, id, offset, heard) and tar_fetch(source, dir, heard), which bring a step from there by
+// itself: {answer, destroy}, as straight_step says.
+//
 // The queue is {items, paused, add(from, to), cancel(id), clear(), pause(), resume()}, where
 // from is {disk, path} and to is {disk, dir}.
 function transfer_queue(options)
@@ -89,6 +104,10 @@ function transfer_queue(options)
     const out = {items: [], running: false, paused: false};
     const ctx = {
         disk_of: options.disk_of,
+        straight_of: options.straight_of,
+        // The straight way of each copy under way, by its id: {secret, off, away, skip} (straight_open).
+        // Kept here and not with the copy, so its secret is in nothing that is shown.
+        straight: new Map(),
         log,
         part_bytes: (options.part_bytes === undefined) ? PART_BYTES : options.part_bytes,
         small_bytes: (options.small_bytes === undefined) ? SMALL_FILE_BYTES : options.small_bytes,
@@ -201,6 +220,9 @@ function item_make(from, to)
         said: '',
         wait_s: 0,
         path: null,
+        // How its bytes go, 'straight' or 'serviceman', and why not straight; null before the first
+        way: null,
+        way_why: '',
         cancelled: false,
         // The file on its way: {from_path, dir, name, path, id, size, mode, received,
         // finish_sent_at}; dir and path as the disk it is written through is told them
@@ -233,6 +255,7 @@ async function queue_run(queue, ctx)
             }
             // A folder's walk is many names, and nobody asks for them once it is over
             item.walk = null;
+            ctx.straight.delete(item.id);
         }
     }
     finally {
@@ -314,6 +337,9 @@ async function transfer_run(item, ctx)
                 failures = 0;
             }
         }
+        finally {
+            straight_close(item, ctx);
+        }
     }
     if (item.phase === 'ok') {
         return;
@@ -364,6 +390,9 @@ async function piece_copy(item, piece, from, to, ctx, moved)
         paused_throw(ctx.queue);
         const start = piece.received;
         const last = Math.min(piece.size, start + ctx.part_bytes) - 1;
+        if ((piece.broke !== true) && await piece_straight(item, piece, last, from, to, ctx, moved)) {
+            continue;
+        }
         const source = from.read(piece.from_path, {start, end: last});
         // What the part has carried so far counts as it goes, so a big file's copy moves
         // smoothly and not a part at a time; a part that fails is read again from the disk's
@@ -390,6 +419,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
             watch.stop();
             counted.destroy();
             piece.flowing = 0;
+            piece.broke = false;
             delete item.abort;
         }
         moved();
@@ -403,7 +433,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
         // stays a part, as a failed copy's does, and nothing lands under its name; a folder
         // leaves the file out and says so.
         if (start + carried <= last) {
-            throw new Error(`the file got shorter while it was copied: it had ${piece.size} bytes when the copy began, and ended at ${start + carried}`);
+            throw shorter_error(piece, start + carried);
         }
     }
     if (item.cancelled) {
@@ -491,8 +521,9 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
             catch (error) {
                 // A tar cut by Pause goes again whole: the files it had landed are written over.
                 // So does one that stood still the first time: the link stood, not its files.
+                // One that stood on its straight way goes through here next, and is not counted.
                 if (ctx.queue.paused || ((error.stalled === true) && (step.stalled !== true))) {
-                    step.stalled = (error.stalled === true);
+                    step.stalled = (error.stalled === true) && (error.straight !== true);
                     item.received = walk.bytes_done;
                     throw error;
                 }
@@ -666,11 +697,15 @@ async function tar_copy(item, step, from, kept, ctx, progressed)
 {
     const walk = item.walk;
     const names = step.files.map(v => v.path).concat(step.dirs);
+    item.now = (step.files.length > 0) ? {label: `${item.name}/${step.files[0].path}`, size: step.files[0].size, done: 0} : {label: `${item.name}/${step.dirs[0]}/`, size: null, done: 0};
+    if (await tar_straight(item, step, names, from, kept, ctx)) {
+        progressed();
+        return;
+    }
     const source = from.tar(item.from.path, names, {paths: true});
     const parser = tar_parser();
     let following = true;
     let carried = 0;
-    item.now = (step.files.length > 0) ? {label: `${item.name}/${step.files[0].path}`, size: step.files[0].size, done: 0} : {label: `${item.name}/${step.dirs[0]}/`, size: null, done: 0};
     const watch = stall_watch(item, ctx, {step: 'tar', files: step.files.length, bytes: step.bytes}, function (error) {
         counted.destroy(error);
     });
@@ -693,6 +728,24 @@ async function tar_copy(item, step, from, kept, ctx, progressed)
         delete item.abort;
     }
     progressed();
+}
+
+// The same tar, fetched straight from the disk it is on: true when it is in, false when it is to
+// go through here. The disk that writes it says which file is on its way.
+async function tar_straight(item, step, names, from, kept, ctx)
+{
+    const walk = item.walk;
+    const done = await straight_step(item, from, {step: 'tar', files: step.files.length, bytes: step.bytes}, ctx, function (source, heard) {
+        const tar = {dir: path_asked(item, source, item.from.path), names, paths: true};
+        return kept.tar_fetch(Object.assign({tar}, source), kept_path(''), heard);
+    }, function (line) {
+        item.received = walk.bytes_done + Math.min(step.bytes, line.taken);
+        const now = line.now;
+        if ((now !== null) && (typeof now === 'object') && (typeof now.name === 'string') && Number.isFinite(now.done)) {
+            item.now = Number.isFinite(now.size) ? {label: `${item.name}/${now.name}`, size: now.size, done: now.done} : {label: `${item.name}/${now.name}/`, size: null, done: 0};
+        }
+    });
+    return (done !== null);
 }
 
 // The bytes of a step on their way from one disk to the other, the watch and `seen(chunk)` told of
@@ -751,6 +804,201 @@ function tar_now(item, parser, chunk)
         }
     }
     return true;
+}
+
+function shorter_error(piece, ended_at)
+{
+    return new Error(`the file got shorter while it was copied: it had ${piece.size} bytes when the copy began, and ended at ${ended_at}`);
+}
+
+// One part of a file, up to its byte `last`, fetched straight from the disk it is on. True when
+// it went, and piece.received says how much of the file is in: all of the part, or, its way
+// broken halfway (piece.broke), as much as came, the next part then going through here. False
+// when nothing went.
+async function piece_straight(item, piece, last, from, to, ctx, moved)
+{
+    const start = piece.received;
+    const done = await straight_step(item, from, {step: 'part', path: piece.from_path}, ctx, function (source, heard) {
+        const read = {path: path_asked(item, source, piece.from_path), start, end: last};
+        return to.part_fetch(Object.assign({read}, source), piece.dir, piece.name, piece.id, start, heard);
+    }, function (line) {
+        piece.flowing = line.taken;
+        moved();
+    });
+    piece.flowing = 0;
+    if (done === null) {
+        return false;
+    }
+    piece.received = done.said.received;
+    piece.broke = (done.lost !== undefined);
+    moved();
+    if ((piece.broke === false) && (piece.received <= last)) {
+        throw shorter_error(piece, piece.received);
+    }
+    return true;
+}
+
+// The bytes of one step, brought by the disk they go to straight from the disk they are on: they
+// never pass here. Answers what that disk says at the end, {said, lost}: `lost` is why the way
+// between the two broke halfway, for a part that is in as far as said.received. Null when they
+// did not go, no byte of them written: the step goes through here at once, and that is no try
+// that failed. The copy says which way it goes, and why (way_say).
+//
+// fetch(source, heard) starts it. source is {peer, id, secret}, or {} for a copy within one
+// disk, and heard({read, taken, whole, now}) is told how far it is, again and again. moved, called
+// with the same, hears only what came further: a line that says nothing moved is no movement.
+async function straight_step(item, from, words, ctx, fetch, moved)
+{
+    const source = await straight_open(item, from, ctx);
+    if (source === null) {
+        return null;
+    }
+    paused_throw(ctx.queue);
+    if (item.cancelled) {
+        throw new Error('the copy was stopped');
+    }
+    let going = null;
+    let read = 0;
+    let taken = 0;
+    const held = ctx.straight.get(item.id);
+    const watch = stall_watch(item, ctx, Object.assign({way: 'straight'}, words), function (error) {
+        going.destroy(error);
+    });
+    item.abort = function () {
+        going.destroy(new Error('the copy was stopped'));
+    };
+    try {
+        going = fetch(source, function (line) {
+            held.away = 0;
+            way_say(item, ctx, 'straight', '');
+            if (line.whole === true) {
+                watch.whole();
+            }
+            if ((line.read > read) || (line.taken > taken)) {
+                watch.read(Math.max(0, line.read - read));
+                watch.taken(Math.max(0, line.taken - taken));
+                read = Math.max(read, line.read);
+                taken = Math.max(taken, line.taken);
+                moved(line);
+            }
+            watch.heard();
+        });
+        const done = await going.answer;
+        way_say(item, ctx, 'straight', '');
+        if (done.lost !== undefined) {
+            straight_lost(item, ctx, done.lost);
+        }
+        return done;
+    }
+    catch (error) {
+        if (error.code === 'EPEERAWAY') {
+            // To hear that nobody answers may take seconds: it is asked again after one step,
+            // then after three, seven…
+            held.away++;
+            held.skip = Math.min(AWAY_STEPS_MAX, 2**held.away - 1);
+            way_say(item, ctx, 'serviceman', `${item.to.disk} does not reach ${item.from.disk} at ${error.message}`);
+            return null;
+        }
+        if (error.code === 'EPEERLOST') {
+            straight_lost(item, ctx, error.message);
+            return null;
+        }
+
+        // A way that opens and then carries nothing would hold every step up as long: the rest
+        // of the copy goes through here
+        if (error.stalled === true) {
+            error.straight = true;
+            held.off = `${error.message} on the way from ${item.from.disk} to ${item.to.disk}`;
+        }
+        throw error;
+    }
+    finally {
+        watch.stop();
+        delete item.abort;
+    }
+}
+
+// What the disk copied to needs to fetch a step by itself, or null when the bytes go through
+// here. The disk copied from is told first: it opens what is copied, and nothing else, to
+// whoever names this copy and its secret, once a try. What is known of the way meanwhile:
+//
+//     secret    what the copy is opened with, null while it is not
+//     off       why it is not asked again before the copy is over
+//     away      how many times in a row nobody answered there, and `skip`, how many steps go
+//               through here before it is asked again
+async function straight_open(item, from, ctx)
+{
+    if (ctx.straight_of === undefined) {
+        return null;
+    }
+    if (ctx.straight.has(item.id) === false) {
+        ctx.straight.set(item.id, {secret: null, off: '', away: 0, skip: 0});
+    }
+    const held = ctx.straight.get(item.id);
+    const {peer, why} = ctx.straight_of(item.from.disk, item.to.disk);
+    if ((held.off !== '') || (why !== '')) {
+        way_say(item, ctx, 'serviceman', (held.off === '') ? why : held.off);
+        return null;
+    }
+    if (peer === null) {
+        return {};
+    }
+    if (held.skip > 0) {
+        held.skip--;
+        return null;
+    }
+    if (held.secret === null) {
+        const secret = crypto.randomBytes(32).toString('hex');
+        await from.copy_grant(item.id, secret, item.from.path);
+        held.secret = secret;
+    }
+    return {peer, id: item.id, secret: held.secret};
+}
+
+// What the copy opened on the disk it comes from is shut: with each try, over or not, and when
+// its way broke, since that disk may have forgotten it. The next step that goes opens it again.
+function straight_close(item, ctx)
+{
+    const held = ctx.straight.get(item.id);
+    if (held === undefined) {
+        return;
+    }
+    held.away = 0;
+    held.skip = 0;
+    if (held.secret === null) {
+        return;
+    }
+    held.secret = null;
+    const from = ctx.disk_of(item.from.disk);
+
+    // Away, it has shut it by itself: what it opened ends with its link
+    if (from !== null) {
+        from.copy_grant_end(item.id).catch(ignore);
+    }
+}
+
+function straight_lost(item, ctx, why)
+{
+    straight_close(item, ctx);
+    way_say(item, ctx, 'serviceman', `the way from ${item.from.disk} to ${item.to.disk} broke: ${why}`);
+}
+
+// Which way the copy's bytes go now, and a line when that changes
+function way_say(item, ctx, way, why)
+{
+    if ((item.way === way) && (item.way_why === why)) {
+        return;
+    }
+    item.way = way;
+    item.way_why = why;
+    ctx.log('transfer_way', Object.assign({id: item.id, from: item.from.disk, to: item.to.disk, way}, (why === '') ? {} : {why}));
+}
+
+// A path of the disk copied from as it is asked straight: from what that disk opened, `.` being
+// the file or the folder copied itself. Within one disk nothing is opened, and it is the path.
+function path_asked(item, source, full)
+{
+    return (source.peer === undefined) ? full : kept_path(path.posix.relative(item.from.path, full));
 }
 
 // Every name under a folder, as the disk it is on walks it: {files, dirs, links, others,
@@ -1130,13 +1378,25 @@ function wait_out(item, seconds)
 // When neither has moved for stall_ms, cut(error) ends the step with an error that says so,
 // error.stalled, and a line says how far each end got: the end that stood is the one to look at.
 // The copy says it meanwhile, waits_for: the disk the bytes come from while the other has taken
-// all that came, else the one they go to. Answers {read, whole, taken, stop}.
+// all that came, else the one they go to.
+//
+// The bytes of a step on its straight way pass this host by: the disk they go to says how far
+// they are, several times a second whether they move or not, and heard() is told each time.
+// Silent from one look to the next, that disk is the one that stands.
+//
+// Answers {read, whole, taken, heard, stop}.
 function stall_watch(item, ctx, words, cut)
 {
-    const seen = {read: 0, taken: 0, whole: false};
+    const seen = {read: 0, taken: 0, whole: false, heard: null};
     item.moved_at = Date.now();
     item.waits_for = item.from.disk;
     const timer = setInterval(function () {
+        if (seen.heard === false) {
+            item.waits_for = item.to.disk;
+        }
+        if (seen.heard === true) {
+            seen.heard = false;
+        }
         const still_ms = Date.now() - item.moved_at;
         if (still_ms < ctx.stall_ms) {
             return;
@@ -1165,6 +1425,10 @@ function stall_watch(item, ctx, words, cut)
             if ((seen.whole === false) && (seen.taken >= seen.read)) {
                 item.waits_for = item.from.disk;
             }
+        },
+        heard: function () {
+            seen.heard = true;
+            item.waits_for = (seen.whole || (seen.taken < seen.read)) ? item.to.disk : item.from.disk;
         },
         stop: function () {
             clearInterval(timer);

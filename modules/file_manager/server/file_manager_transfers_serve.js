@@ -80,7 +80,9 @@ async function file_manager_transfers_serve(req, res, options)
 // of them there are and how many are made. still_ms is how long nothing of a copy under way has
 // moved, and waits_for the disk that is to move next. A folder's size and received are of all its
 // files; files and files_done count them, and left says what was not copied: {links, others,
-// unread, names: [{path, said}]}. A size of null is a copy not weighed yet.
+// unread, names: [{path, said}]}. A size of null is a copy not weighed yet. way is how its bytes
+// go: 'straight' from one disk to the other, or 'serviceman', through this host, and way_why then
+// says why, in words; null before its first byte.
 function item_view(item)
 {
     const now = Date.now();
@@ -107,6 +109,8 @@ function item_view(item)
         said: item.said,
         wait_s: item.wait_s,
         path: item.path,
+        way: item.way,
+        way_why: item.way_why,
     };
 }
 

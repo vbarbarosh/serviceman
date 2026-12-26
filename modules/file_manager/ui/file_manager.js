@@ -487,6 +487,21 @@ const file_manager = {
             }
             return Math.max(0, total.bytes - total.bytes_done)*total.ms/total.bytes_since;
         },
+        // How the bytes of the copy shown go to the other machine, and why not straight. A copy
+        // within one machine goes nowhere, and says nothing of it.
+        transfer_facts: function () {
+            const item = this.transfer_shown;
+            if ((item === null) || (item.from.disk === item.to.disk)) {
+                return [];
+            }
+            if (item.way === 'straight') {
+                return [{name: 'Route', said: 'straight, machine to machine'}];
+            }
+            if (item.way === 'serviceman') {
+                return [{name: 'Route', said: (item.way_why === '') ? 'through serviceman' : `through serviceman: ${item.way_why}`}];
+            }
+            return [{name: 'Route', said: '…'}];
+        },
         // The speed across every copy, each copy's own graph laid where its bytes fall among all
         transfer_samples: function () {
             const total = this.transfer_total.bytes;
@@ -561,6 +576,7 @@ const file_manager = {
                 samples: this.transfer_samples,
                 left_ms: this.transfer_left_ms,
                 now: this.transfer_now,
+                facts: this.transfer_facts,
             };
         },
         // The file line: what is on its way, and while nothing is, why

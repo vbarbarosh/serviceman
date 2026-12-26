@@ -30,6 +30,7 @@ const control_same_origin = require('../control_same_origin');
 const control_token_live = require('../helpers/control_token_live');
 const control_token_refusal = require('../helpers/control_token_refusal');
 const control_token_status = require('../helpers/control_token_status');
+const copy_straight_of = require('../helpers/copy_straight_of');
 const crypto = require('crypto');
 const databases_read = require('../helpers/databases_read');
 const disks_serve = require('../../../../modules/disks/server/disks_serve');
@@ -1520,6 +1521,9 @@ function transfers_of(app)
                     throw new Error(`the agent on ${name} is from before a folder's copy is kept within its folder — its page says how it updates`);
                 }
                 return remote_disk(app, remote, {root: [within]});
+            },
+            straight_of: function (from, to) {
+                return copy_straight_of(app, from, to);
             },
             log: function (event, fields) {
                 log_event(app, event, fields);

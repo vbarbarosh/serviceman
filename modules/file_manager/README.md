@@ -213,6 +213,11 @@ counts, the list and each request.
         link_create(path, target)                 -> {created}
         can(feature)                              -> true when the disk does it: folder_copy, tar_put
 
+        copy_grant(id, secret, path)              -> {}           for a straight copy (below)
+        copy_grant_end(id)                        -> {bytes}
+        part_fetch(source, dir, name, id, offset, heard) -> {answer, destroy}
+        tar_fetch(source, dir, heard)             -> {answer, destroy}
+
         watch(path, {tree, skip})                 -> a readable stream of JSON lines
     }
 
@@ -237,14 +242,15 @@ itself and may throw at once.
 
 ## Copies between disks
 
-A file or a folder goes from one disk to another through the server, which runs the copy: a
-page that closes does not stop it. The copy reads a file in ranges from one disk and writes it
-in parts to the other (32 MB each), so a disk that drops is waited for, and the copy carries
-on from where the other disk says it stands. One copy runs at a time, in the order they were
-asked for. Each is weighed as soon as it is asked for (a file's size, a folder walked), so the
-page counts every copy in line, not only the one under way. Pause stops the copy under way
-where it stands and starts no other; Resume carries it on from where the disk says it stands,
-and a tar of small files cut by Pause goes again whole.
+A file or a folder is copied from one disk to another by the server, which runs the copy: a page
+that closes does not stop it. The bytes go straight from the one disk to the other where the two
+reach each other, and through the server where they do not (below). The copy reads a file in
+ranges from one disk and writes it in parts to the other (32 MB each), so a disk that drops is
+waited for, and the copy carries on from where the other disk says it stands. One copy runs at a
+time, in the order they were asked for. Each is weighed as soon as it is asked for (a file's
+size, a folder walked), so the page counts every copy in line, not only the one under way. Pause
+stops the copy under way where it stands and starts no other; Resume carries it on from where
+the disk says it stands, and a tar of small files cut by Pause goes again whole.
 
 A copy whose bytes stand still for 30 s is cut as a dropped link would cut it, and goes on by
 itself from where the disk says it stands, saying `nothing moved for 30s` and its countdown
@@ -311,12 +317,49 @@ target is made already, wherever it points. A file copied alone is written as be
 link of its name too. A host that cannot keep a disk within a folder throws from `disk_of`,
 and the copy ends with its words.
 
+### Straight from one disk to the other
+
+The queue runs every copy the same way, step after step: a part of a file, a tar of small ones.
+With `straight_of` the bytes of a step need not pass the server: the disk copied **to** is asked
+to fetch the step itself from the disk it is on (`part_fetch`, `tar_fetch`), and writes it as it
+writes one the server sends, kept within the same folder. It tells how many bytes it read and
+wrote as they go, and which file of a tar is on its way, so the line under the copy, Pause,
+Cancel and a copy that stands still work as before.
+
+- **What the disk copied from opens** is the file or the folder of that one copy
+  (`copy_grant`), to whoever says the copy's `id` and a secret made for it, 32 random bytes,
+  new with every try. Any other path, through a link or `..` too, is refused. The grant ends
+  when the try is over, whatever came of it (`copy_grant_end`), and by itself when that disk's
+  link to the server ends. The secret is in no list, no answer and no log.
+- **Through the server, at once,** goes a step whose two disks do not reach each other, and no
+  try is counted as failed for it. They are asked again after one step, then three, seven, up to
+  63. A way that breaks halfway leaves what came: the next part goes through the server from
+  there, a tar whole, and the one after is asked straight again. A way that opens and carries
+  nothing for 30 s is cut as any copy is, and the rest of that copy goes through the server.
+- **Within one disk** nothing is opened: it reads and writes by itself.
+- **The copy says which way it goes:** `way` is `straight` or `serviceman`, through the server,
+  and `way_why` then says why in words: `laptop does not reach server at 100.64.0.20:7303: no
+  answer within 3 s`, `server's agent is older than straight copies: update it`. It is of the
+  step on its way, or of the last one once the copy is over. The page says it as **Route**,
+  beside the time and the files left.
+- **Which of the two stands,** when one does, is told as in any copy (`waits_for`): the disk
+  that fetches says how far it is four times a second, whether anything moved or not, so one
+  that waits for the other is told from one that stands itself.
+
+The host gives the queue its disks, and says which of them may fetch from which:
+
     const queue = transfer_queue({
         disk_of: function (name, within) {
             // the disk of that name, or null while it cannot be reached; with `within`, a
             // folder, the same disk kept within it, for a folder's copy: it starts there,
             // and refuses with `EACCES: "<the path>" is outside …` whatever a path names,
             // through links too, that is not inside; throw when it cannot be kept so
+        },
+        straight_of: function (from, to) {
+            // {peer, why}: whether the disk named `to` may fetch from the disk named `from`
+            // by itself. `why` is '' when it may, or the reason in words; `peer` is where it
+            // finds that disk, handed on to part_fetch and tar_fetch, null within one disk.
+            // Without straight_of every byte goes through the server, and `way` stays null
         },
         log: function (event, fields) {
         },
@@ -334,7 +377,7 @@ error ends the write, and it may do so after its last byte, while the disk has n
 
 | Door | What it does |
 |---|---|
-| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for}], paused}`: `size` null until it is weighed; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next |
+| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}`: `size` null until it is weighed; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next; `way` how its bytes go, `straight`, `serviceman` or null before the first, and `way_why` why not straight |
 | `POST <base>` `{from: {disk, path}, to: {disk, dir}}` | a new copy; it waits for the ones before it |
 | `POST <base>/<id>/cancel` | the copy stops and its part goes |
 | `POST <base>/clear` | what is over is taken off the list |
@@ -480,6 +523,10 @@ as `--slim-h`, and the bar, stuck while names are ticked, stands under it.
   connected with an agent that keeps parts. A folder's copy is written through `remote_disk`
   with `root`, the folder the copy makes, which the machine's agent keeps (`fs_root`); to an
   agent from before it no folder is copied, and the copy says how the agent updates
+- `src/main/src/helpers/copy_straight_of.js` says whether a copy goes straight: both agents
+  do it (`copy_straight`), and the one copied from listens for its peers, on the tailnet. The
+  agent copied to asks it there (`agent_copy_fetch`, `agent_copy_ask`), and that one answers
+  for what serviceman had it open and nothing else (`agent_peer_copy`, `agent_copy_grant`)
 - `src/main/public/serviceman.js` has `remote_files`, the Remote tab, which wraps the component
   and gives it Browse on a SQLite file, greyed on a machine whose agent reads none; a click
   opens the file's page, `/remotes/<name>/files/browse?path=<file>`

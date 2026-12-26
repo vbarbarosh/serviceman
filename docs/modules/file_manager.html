@@ -998,6 +998,11 @@ list; list again after <code>resync</code>, and after the stream ends and is ope
     link_create(path, target)                 -&gt; {created}
     can(feature)                              -&gt; true when the disk does it: folder_copy, tar_put
 
+    copy_grant(id, secret, path)              -&gt; {}           for a straight copy (below)
+    copy_grant_end(id)                        -&gt; {bytes}
+    part_fetch(source, dir, name, id, offset, heard) -&gt; {answer, destroy}
+    tar_fetch(source, dir, heard)             -&gt; {answer, destroy}
+
     watch(path, {tree, skip})                 -&gt; a readable stream of JSON lines
 }
 </code></pre>
@@ -1016,14 +1021,15 @@ folder&#39;s copy is written through a disk kept the same way, within the folder
 <p>The calls that answer with an object may return a promise. <code>read</code> and <code>tar</code> return the stream
 itself and may throw at once.</p>
 <h2 id="copies-between-disks"><a class="anchor" href="#copies-between-disks" aria-hidden="true" tabindex="-1">#</a>Copies between disks</h2>
-<p>A file or a folder goes from one disk to another through the server, which runs the copy: a
-page that closes does not stop it. The copy reads a file in ranges from one disk and writes it
-in parts to the other (32 MB each), so a disk that drops is waited for, and the copy carries
-on from where the other disk says it stands. One copy runs at a time, in the order they were
-asked for. Each is weighed as soon as it is asked for (a file&#39;s size, a folder walked), so the
-page counts every copy in line, not only the one under way. Pause stops the copy under way
-where it stands and starts no other; Resume carries it on from where the disk says it stands,
-and a tar of small files cut by Pause goes again whole.</p>
+<p>A file or a folder is copied from one disk to another by the server, which runs the copy: a page
+that closes does not stop it. The bytes go straight from the one disk to the other where the two
+reach each other, and through the server where they do not (below). The copy reads a file in
+ranges from one disk and writes it in parts to the other (32 MB each), so a disk that drops is
+waited for, and the copy carries on from where the other disk says it stands. One copy runs at a
+time, in the order they were asked for. Each is weighed as soon as it is asked for (a file&#39;s
+size, a folder walked), so the page counts every copy in line, not only the one under way. Pause
+stops the copy under way where it stands and starts no other; Resume carries it on from where
+the disk says it stands, and a tar of small files cut by Pause goes again whole.</p>
 <p>A copy whose bytes stand still for 30 s is cut as a dropped link would cut it, and goes on by
 itself from where the disk says it stands, saying <code>nothing moved for 30s</code> and its countdown
 while it waits. A link may stay up and carry nothing, and such a copy never failed by itself:
@@ -1079,12 +1085,46 @@ before. Links are made as before, with the target they had: a link already there
 target is made already, wherever it points. A file copied alone is written as before, through a
 link of its name too. A host that cannot keep a disk within a folder throws from <code>disk_of</code>,
 and the copy ends with its words.</p>
+<h3 id="straight-from-one-disk-to-the-other"><a class="anchor" href="#straight-from-one-disk-to-the-other" aria-hidden="true" tabindex="-1">#</a>Straight from one disk to the other</h3>
+<p>The queue runs every copy the same way, step after step: a part of a file, a tar of small ones.
+With <code>straight_of</code> the bytes of a step need not pass the server: the disk copied <strong>to</strong> is asked
+to fetch the step itself from the disk it is on (<code>part_fetch</code>, <code>tar_fetch</code>), and writes it as it
+writes one the server sends, kept within the same folder. It tells how many bytes it read and
+wrote as they go, and which file of a tar is on its way, so the line under the copy, Pause,
+Cancel and a copy that stands still work as before.</p>
+<ul>
+<li><strong>What the disk copied from opens</strong> is the file or the folder of that one copy
+(<code>copy_grant</code>), to whoever says the copy&#39;s <code>id</code> and a secret made for it, 32 random bytes,
+new with every try. Any other path, through a link or <code>..</code> too, is refused. The grant ends
+when the try is over, whatever came of it (<code>copy_grant_end</code>), and by itself when that disk&#39;s
+link to the server ends. The secret is in no list, no answer and no log.</li>
+<li><strong>Through the server, at once,</strong> goes a step whose two disks do not reach each other, and no
+try is counted as failed for it. They are asked again after one step, then three, seven, up to
+63. A way that breaks halfway leaves what came: the next part goes through the server from
+there, a tar whole, and the one after is asked straight again. A way that opens and carries
+nothing for 30 s is cut as any copy is, and the rest of that copy goes through the server.</li>
+<li><strong>Within one disk</strong> nothing is opened: it reads and writes by itself.</li>
+<li><strong>The copy says which way it goes:</strong> <code>way</code> is <code>straight</code> or <code>serviceman</code>, through the server,
+and <code>way_why</code> then says why in words: <code>laptop does not reach server at 100.64.0.20:7303: no answer within 3 s</code>, <code>server&#39;s agent is older than straight copies: update it</code>. It is of the
+step on its way, or of the last one once the copy is over. The page says it as <strong>Route</strong>,
+beside the time and the files left.</li>
+<li><strong>Which of the two stands,</strong> when one does, is told as in any copy (<code>waits_for</code>): the disk
+that fetches says how far it is four times a second, whether anything moved or not, so one
+that waits for the other is told from one that stands itself.</li>
+</ul>
+<p>The host gives the queue its disks, and says which of them may fetch from which:</p>
 <pre><code>const queue = transfer_queue({
     disk_of: function (name, within) {
         // the disk of that name, or null while it cannot be reached; with `within`, a
         // folder, the same disk kept within it, for a folder&#39;s copy: it starts there,
         // and refuses with `EACCES: &quot;&lt;the path&gt;&quot; is outside …` whatever a path names,
         // through links too, that is not inside; throw when it cannot be kept so
+    },
+    straight_of: function (from, to) {
+        // {peer, why}: whether the disk named `to` may fetch from the disk named `from`
+        // by itself. `why` is &#39;&#39; when it may, or the reason in words; `peer` is where it
+        // finds that disk, handed on to part_fetch and tar_fetch, null within one disk.
+        // Without straight_of every byte goes through the server, and `way` stays null
     },
     log: function (event, fields) {
     },
@@ -1107,7 +1147,7 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 </thead>
 <tbody><tr>
 <td><code>GET &lt;base&gt;</code></td>
-<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for}], paused}</code>: <code>size</code> null until it is weighed; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next</td>
+<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}</code>: <code>size</code> null until it is weighed; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next; <code>way</code> how its bytes go, <code>straight</code>, <code>serviceman</code> or null before the first, and <code>way_why</code> why not straight</td>
 </tr>
 <tr>
 <td><code>POST &lt;base&gt;</code> <code>{from: {disk, path}, to: {disk, dir}}</code></td>
@@ -1302,6 +1342,10 @@ which reads it with this module&#39;s <code>tar_parser</code>, and says so as <c
 connected with an agent that keeps parts. A folder&#39;s copy is written through <code>remote_disk</code>
 with <code>root</code>, the folder the copy makes, which the machine&#39;s agent keeps (<code>fs_root</code>); to an
 agent from before it no folder is copied, and the copy says how the agent updates</li>
+<li><code>src/main/src/helpers/copy_straight_of.js</code> says whether a copy goes straight: both agents
+do it (<code>copy_straight</code>), and the one copied from listens for its peers, on the tailnet. The
+agent copied to asks it there (<code>agent_copy_fetch</code>, <code>agent_copy_ask</code>), and that one answers
+for what serviceman had it open and nothing else (<code>agent_peer_copy</code>, <code>agent_copy_grant</code>)</li>
 <li><code>src/main/public/serviceman.js</code> has <code>remote_files</code>, the Remote tab, which wraps the component
 and gives it Browse on a SQLite file, greyed on a machine whose agent reads none; a click
 opens the file&#39;s page, <code>/remotes/&lt;name&gt;/files/browse?path=&lt;file&gt;</code></li>

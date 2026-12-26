@@ -29,6 +29,7 @@ const BIG_BYTES = 8*1024*1024;
 //         unit        what its files are: file by default, layer for an image coming down
 //         ratio       how far it is, 0 to 1, for a copy whose bytes are not all known; else null
 //         note        one more line under the head, '' for none; note_bad for an error's colour
+//         facts       [{name, said}], said beside the time and the files left; none by default
 //     }
 //
 // Slots
@@ -64,6 +65,7 @@ const copy_progress = {
         <div class="fm-facts">
             <span><b>Time left</b> {{ left }}</span>
             <span><b>{{ (units[0] === 'file') ? 'Files' : 'Layers' }} left</b> {{ files_left }}</span>
+            <span v-for="fact of copy.facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span>
         </div>
     </template>
     <!-- The file under way, with its own bar; between two files the last one stays, so the

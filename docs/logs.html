@@ -1428,6 +1428,14 @@ minute, and they would bury the rest.</p>
 <td>The service it leads to refused, or broke off, and why.</td>
 </tr>
 <tr>
+<td><code>peer_copy_refused</code></td>
+<td>Somebody asked this machine for a copy that is not open here, or with a secret that is not that copy&#39;s: its <code>id</code> as asked, and why.</td>
+</tr>
+<tr>
+<td><code>peer_copy_ask_refused</code></td>
+<td>A copy open here was asked for what is not in the file or the folder it copies, and why.</td>
+</tr>
+<tr>
 <td><code>root_stuck</code></td>
 <td>The machine&#39;s root half took a ping and answered nothing in 5 s: its one thread has stopped. Every job asks it again first and fails at once while it stays so; <code>bin/status</code> says <code>root stuck</code>.</td>
 </tr>
@@ -1673,6 +1681,44 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 <tr>
 <td><code>apt_cancel_error</code></td>
 <td>Cancel all could not reach a machine to stop its run.</td>
+</tr>
+</tbody></table>
+</div>
+<h3 id="copies-between-machines"><a class="anchor" href="#copies-between-machines" aria-hidden="true" tabindex="-1">#</a>Copies between machines</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sender</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>transfer_begin</code></td>
+<td>A copy of a file or a folder had its turn: its <code>id=</code>, <code>from=</code> which machine and <code>path=</code>, <code>to=</code> which one and <code>dir=</code>.</td>
+</tr>
+<tr>
+<td><code>transfer_way</code></td>
+<td>How its bytes go now: <code>way=straight</code>, from one machine&#39;s agent to the other&#39;s, or <code>way=serviceman</code>, over the two links, and <code>why=</code> they do not go straight. Said when it changes.</td>
+</tr>
+<tr>
+<td><code>transfer_stalled</code></td>
+<td>Its bytes stood still for 30 s, and the step was cut: <code>read=</code> and <code>taken=</code> how far each end got, <code>way=straight</code> when they went that way.</td>
+</tr>
+<tr>
+<td><code>transfer_paused</code>, <code>transfer_resumed</code></td>
+<td>It was paused where it stood, and goes on.</td>
+</tr>
+<tr>
+<td><code>transfer_end_ok</code></td>
+<td>It is over: where it landed, its <code>bytes=</code>, and <code>left=</code> how many names of a folder were left out.</td>
+</tr>
+<tr>
+<td><code>transfer_end_error</code></td>
+<td>It failed for good, and why.</td>
+</tr>
+<tr>
+<td><code>transfer_cancelled</code></td>
+<td>It was given up.</td>
 </tr>
 </tbody></table>
 </div>
