@@ -201,7 +201,7 @@ const tokens_form = {
         },
         // A new value, shown to copy: over the list for a token just made, whose form is done with
         made_read: async function (loaded) {
-            this.made = {label: loaded.item.label, token: loaded.token};
+            this.made = {label: loaded.item.label, token: loaded.token, rights: loaded.item.rights};
             this.made_id = loaded.item.id;
             page_under.leave();
             await this.load();
@@ -211,7 +211,7 @@ const tokens_form = {
             if (loaded === null) {
                 return;
             }
-            this.made = {label: loaded.item.label, token: loaded.token};
+            this.made = {label: loaded.item.label, token: loaded.token, rights: loaded.item.rights};
             this.made_id = item.id;
             await this.load();
         },
