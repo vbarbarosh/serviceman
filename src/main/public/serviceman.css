@@ -3987,6 +3987,18 @@ pre.line-body.stderr {
     margin-bottom: .5rem;
 }
 
+/* A line that is a row of its own, or ends one, needs no more room under it than other rows have */
+.form .grid > .line,
+.form .grid > div > .line:last-child {
+    margin-bottom: 0;
+}
+
+/* Choices beside each other, and words around a number and its unit, go on to the next line where
+   there is no room: on a phone the last ones ran out of the card */
+.form .line:has(> .tab, > .dur) {
+    flex-wrap: wrap;
+}
+
 /* A picker in a row of controls is as wide as its longest option, so what follows it stays
    beside it instead of wrapping to the next line */
 .form .line > select {

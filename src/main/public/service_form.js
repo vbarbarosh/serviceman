@@ -213,9 +213,9 @@ const duration = {
         parts: function () {
             return duration_parts(this.modelValue, this.placeholder);
         },
-        // An empty box still has a unit to show, and it is the one the default is written in
+        // An empty box shows the default it stands in for, in grey, and the unit it is written in
         fallback: function () {
-            return duration_parts('', this.placeholder);
+            return duration_parts(this.placeholder);
         },
         n: {
             get: function () {
