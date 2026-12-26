@@ -786,6 +786,7 @@ ui/copy_progress.js            one copy as a panel: the graph, speed, time and f
 ui/copy_sampler.js             the speed across a copy, sampled for that graph
 ui/upload_queue.js             the uploads, kept by the page so they outlive the component
 ui/rename_said.js              what the bar says of a rename or a move that did not all go
+ui/place_said.js               what it says of the folder a copy or a move is to go into
 ui/data_transfer_read.js       what a drop or a paste carries, a folder read file by file
 ui/file_manager.css            the component&#39;s rules
 vendor_src/codemirror.js       what the editor takes from CodeMirror, for the host to bundle
@@ -1313,7 +1314,7 @@ import file_manager from &#39;file_manager/file_manager.js&#39;;
 </tr>
 <tr>
 <td><code>targets</code></td>
-<td>the disks a file may be copied to, its own first: <code>[{value, label}]</code>; Copy to… opens on the first each time</td>
+<td>the disks a file may be copied to, its own first: <code>[{value, label, title, base, online}]</code>, <code>title</code> its plain name, <code>base</code> where its own API is, <code>online</code> false for one that takes the copy once it is back; Copy to… opens on the first each time</td>
 </tr>
 <tr>
 <td><code>acts</code></td>
@@ -1340,6 +1341,23 @@ it opens is the host&#39;s. <code>refusal</code>, when one is set, keeps the but
 (<code>modules/data_browser/ui/sqlite_file_act.js</code>): a <code>.sqlite</code>, <code>.sqlite3</code> or <code>.db</code> file, or one
 whose first bytes are <code>SQLite format 3</code> and a zero. It opens the file&#39;s tables and rows, read
 by its machine&#39;s agent (<a href="../databases.html#a-sqlite-file">A SQLite file</a>).</p>
+<h3 id="the-folder-a-copy-or-a-move-goes-into"><a class="anchor" href="#the-folder-a-copy-or-a-move-goes-into" aria-hidden="true" tabindex="-1">#</a>The folder a copy or a move goes into</h3>
+<p><strong>Copy to…</strong> and <strong>Move to…</strong> ask for a folder, and the folders of the disk it is on stand under
+the field, read from that disk&#39;s own API:</p>
+<ul>
+<li>A press goes into one, and what is in it is the next to pick from; the first row goes up. A name
+begun marks the first folder it fits, and Enter or Tab finishes it; the arrows mark another.
+Enter with none marked is <strong>Copy</strong> or <strong>Move</strong>, and Esc closes the list, then the question.</li>
+<li>They stand as Files counts them (<code>shoot 2</code> before <code>shoot 10</code>), those that begin as written
+first. One with a dot before its name shows once the dot is written, and of more than a hundred
+the first hundred, narrowed by writing on.</li>
+<li>The last five folders copied into, on whichever disk, come first, until something is written.
+This browser keeps them.</li>
+<li>What is at the place is said under the bar before anything goes: a folder that is not there,
+which a copy makes and a move does not, so a move is not offered; a file; a folder the disk&#39;s
+user may not read; a disk that is away, which takes the copy once it is back.</li>
+</ul>
+<p>The field is the host&#39;s <code>folder_field.js</code>, served at its root as <code>data_table.js</code> is.</p>
 <h3 id="files-and-folders-from-outside"><a class="anchor" href="#files-and-folders-from-outside" aria-hidden="true" tabindex="-1">#</a>Files and folders from outside</h3>
 <p>What the dialogs take, a drop takes, as the rulebook&#39;s UIM-04 to UIM-06 ask:</p>
 <ul>

@@ -2453,6 +2453,68 @@ main > section:has(> #page > #detail.fm) {
     opacity: .5;
 }
 
+/* A field for a folder (folder_field), its machine's folders under it as the rows of a menu, to
+   be picked. The list scrolls inside; its place, its width and its height are written on it. */
+.folder-field {
+    display: inline-flex;
+    min-width: 0;
+}
+
+.folder-field > input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.folder-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* A long list is scrolled, its rows as tall as in a short one */
+.folder-list > * {
+    flex: none;
+}
+
+/* Whose folders they are, over them */
+.folder-list-head {
+    padding: 6px 10px 4px;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.folder-list > button.marked {
+    background: var(--hover);
+}
+
+.folder-list-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A place offered: its path whole, and its machine at the row's end, under the path where the two
+   do not fit side by side */
+.folder-list-place {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+/* Why there is no folder to pick, or that there are more */
+.folder-list-says {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
 .item-line a.mono {
     color: var(--link);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

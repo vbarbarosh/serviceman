@@ -34,6 +34,7 @@ const SHARED = [
     '/remote_shell.js',
     '/data_table.js',
     '/fold_table.js',
+    '/folder_field.js',
     '/format_bytes.js',
     '/format_count.js',
     '/format_ms.js',

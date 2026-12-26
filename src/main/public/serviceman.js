@@ -1236,16 +1236,19 @@ const remote_files = {
         // machine is the copy most often meant; then the others, and one that is not connected
         // now takes the copy when it is back
         targets: function () {
-            const out = [{value: this.view.name, label: `${this.view.title || this.view.name} (this machine)`}];
+            const here = this.view.title || this.view.name;
+            const out = [{value: this.view.name, label: `${here} (this machine)`, title: here, base: this.base, online: this.offline === false}];
             for (const item of ((this.remotes === undefined) ? [] : this.remotes)) {
                 if (item.name !== this.view.name) {
-                    out.push({value: item.name, label: (item.phase === 'online') ? (item.title || item.name) : `${item.title || item.name} (${item.phase})`});
+                    const title = item.title || item.name;
+                    const online = item.phase === 'online';
+                    out.push({value: item.name, label: online ? title : `${title} (${item.phase})`, title, base: remote_fs_base(item.name), online});
                 }
             }
             return out;
         },
         base: function () {
-            return `/api/v1/remotes/${encodeURIComponent(this.view.name)}/fs`;
+            return remote_fs_base(this.view.name);
         },
         offline: function () {
             return this.view.phase !== 'online';
@@ -1460,6 +1463,12 @@ function remote_tab_allowed(view, tab)
         return view.phase !== 'online';
     }
     return true;
+}
+
+// Where a machine's Files answer: what is in its folders, and what is done there
+function remote_fs_base(name)
+{
+    return `/api/v1/remotes/${encodeURIComponent(name)}/fs`;
 }
 
 // One remote as one page, the way a service is one: tabs above, the pick kept by the app so

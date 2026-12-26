@@ -207,6 +207,21 @@ input.fm-typed {
     outline: 0;
 }
 
+/* A folder's path wants room: its field takes what the bar has left, up to a line's length */
+.fm-bar .folder-field {
+    flex: 1 1 18rem;
+    max-width: 36rem;
+}
+
+.fm-bar .folder-field > input:not([type="search"]) {
+    width: 100%;
+}
+
+/* A folder in its list is as tall as its path, not as a button of the bar */
+.fm-bar .folder-list > button {
+    height: auto;
+}
+
 .fm-bar .bad {
     white-space: normal;
 }

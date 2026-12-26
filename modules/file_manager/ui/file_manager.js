@@ -1,7 +1,11 @@
 import copy_progress from './copy_progress.js';
 import data_table from '../../data_table.js';
 import data_transfer_read from './data_transfer_read.js';
+import folder_field from '../../folder_field.js';
+import place_said from './place_said.js';
 import rename_said from './rename_said.js';
+import storage_get from '../../storage_get.js';
+import storage_set from '../../storage_set.js';
 import there_in from './there_in.js';
 import there_said from './there_said.js';
 import upload_queue from './upload_queue.js';
@@ -27,6 +31,10 @@ const COPIES_SHOWN = 6;
 
 // The files a copy would write over that have a row before all of them are asked for
 const THERE_SHOWN = 4;
+
+// The folders copied into lately, kept in this browser for the next copy: how many, and where
+const LATELY_KEPT = 5;
+const LATELY_KEY = 'serviceman.file_manager.lately';
 
 const THERE_COLUMNS = [
     {key: 'path', label: 'Name', wraps: true},
@@ -159,17 +167,17 @@ const file_manager = {
             </template>
             <template v-else-if="(mode === 'move')">
                 <span>Move {{ chosen_text }} to</span>
-                <input ref="ask" v-model.trim="move_to" placeholder="the folder to move to" spellcheck="false" @keyup.enter="move" @keyup.esc="mode = ''">
-                <button type="button" class="primary" :disabled="(acting || offline || move_to === '' || move_to === path)" @click="move">Move</button>
+                <folder-field ref="ask" v-model="move_to" :base="base" none_says="make it first, with New folder" placeholder="the folder to move to" aria-label="The folder to move to" @found="ask_found = $event" @enter="move" @escape="mode = ''"/>
+                <button type="button" class="primary" :disabled="(acting || offline || move_to === '' || move_to === path || ask_refusal !== '')" @click="move">Move</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(mode === 'copy')">
                 <span>Copy {{ chosen_text }} to</span>
-                <select v-model="copy_disk" aria-label="The machine to copy to">
+                <select v-model="copy_disk" aria-label="The machine to copy to" @pointerdown="disk_pressed = true" @keydown="disk_pressed = false" @change="disk_picked">
                     <option v-for="item of targets" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
-                <input ref="ask" v-model.trim="copy_dir" placeholder="the folder there" spellcheck="false" @keyup.enter="copy_start" @keyup.esc="mode = ''">
-                <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '' || copy_here)" :title="(copy_here ? 'Already in that folder: pick another machine or another folder' : '')" @click="copy_start">Copy</button>
+                <folder-field ref="ask" v-model="copy_dir" :base="copy_target.base" :where="copy_target.title" none_says="the copy makes it" :lately="copy_lately" placeholder="the folder there" aria-label="The folder there" @found="ask_found = $event" @lately="lately_take" @enter="copy_start" @escape="mode = ''"/>
+                <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '' || copy_here || ask_refusal !== '')" :title="(copy_here ? 'Already in that folder: pick another machine or another folder' : '')" @click="copy_start">Copy</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(mode === 'delete')">
@@ -347,12 +355,13 @@ const file_manager = {
     //            folder when none. Another one named later is gone to.
     // transfers  where the host's copies between disks are; none, and no file is copied away
     // disk       this disk's name among them
-    // targets    the other disks a file may be copied to: [{value, label}]
+    // targets    the disks a file may be copied to: [{value, label, title, base, online}], title
+    //            its plain name, base where its folders are read, as this disk's are
     // acts       what the host does with a file of a kind, beside Download: [{act, label, title,
     //            names, head, refusal}]. A file whose name `names` matches (a RegExp), or whose
     //            first bytes are `head`, read when it is ticked alone, has a button `label`;
     //            `refusal`, when there is one, keeps it greyed, saying why. None by default.
-    components: {'copy-progress': copy_progress, 'data-table': data_table},
+    components: {'copy-progress': copy_progress, 'data-table': data_table, 'folder-field': folder_field},
     props: ['base', 'theme', 'offline', 'open_base', 'title', 'user', 'home_title', 'start', 'transfers', 'disk', 'targets', 'acts'],
     // path       the folder now shown, each time another one is, for the host to keep: in the
     //            address, say, where a reload finds it and gives it back as `start`. With true
@@ -439,6 +448,13 @@ const file_manager = {
             COPIES_SHOWN,
             copy_disk: '',
             copy_dir: '',
+            // The machine to copy to was picked with a press, not with the keys
+            disk_pressed: false,
+            // What is at the folder a move or a copy is to go into, as its field found it; null
+            // while none is asked for
+            ask_found: null,
+            // The folders copied into lately, the newest first: [{disk, dir}]
+            lately: [],
             // The first bytes of the files read for `acts`, by file_key_of: as text, a byte a
             // character
             heads: {},
@@ -464,6 +480,29 @@ const file_manager = {
         // The very folder the names stand in, as the question opens: there is nothing to bring there
         copy_here: function () {
             return (this.copy_disk === this.disk) && (this.copy_dir.replace(/(.)\/+$/, '$1') === this.path);
+        },
+        // The machine a copy goes to; one forgotten since the question opened is not there
+        copy_target: function () {
+            return this.targets.find(v => v.value === this.copy_disk) || {title: this.copy_disk, base: '', online: false};
+        },
+        // The folders copied into lately, offered before any is written: those on machines still
+        // there, and not the very folder shown
+        copy_lately: function () {
+            const out = [];
+            for (const item of this.lately) {
+                const target = this.targets.find(v => v.value === item.disk);
+                if ((target !== undefined) && ((item.disk !== this.disk) || (item.dir !== this.path))) {
+                    out.push({key: `${item.disk}:${item.dir}`, path: item.dir, label: target.label, disk: item.disk});
+                }
+            }
+            return out;
+        },
+        // What is to be known of the folder a move or a copy goes into, null for nothing
+        ask_place: function () {
+            if ((this.ask_found === null) || ((this.mode !== 'move') && (this.mode !== 'copy'))) {
+                return null;
+            }
+            return place_said(this.ask_found, (this.mode === 'copy') ? this.copy_target : null);
         },
         copy_able: function () {
             return Boolean(this.transfers) && Array.isArray(this.targets) && (this.targets.length > 0);
@@ -800,7 +839,7 @@ const file_manager = {
             if ((this.mode === 'rename') && (this.new_name !== this.chosen_names[0]) && this.items.some(v => v.name === this.new_name)) {
                 return `${this.new_name} is there already. A rename replaces nothing: type another name, or delete that one first.`;
             }
-            return '';
+            return ((this.ask_place !== null) && this.ask_place.stops) ? this.ask_place.text : '';
         },
         empty_text: function () {
             if (this.items.length === 0) {
@@ -828,8 +867,15 @@ const file_manager = {
         },
         // The bar says what went wrong, or what an action did; reading a folder says nothing
         // when it works, since the list is the answer
+        // What was done, then what is wrong, then what is to be known of the place asked for
         note_shown: function () {
-            return (this.act_note !== '') ? this.act_note : (this.bad ? this.note : '');
+            if (this.act_note !== '') {
+                return this.act_note;
+            }
+            if (this.bad) {
+                return this.note;
+            }
+            return (this.ask_place === null) ? '' : this.ask_place.text;
         },
         note_bad: function () {
             return (this.act_note !== '') ? this.act_bad : this.bad;
@@ -1464,6 +1510,7 @@ const file_manager = {
         // The bar turns into the one question; its field is where the typing goes
         mode_open: function (mode) {
             this.mode = mode;
+            this.ask_found = null;
             this.act_report('', false);
             if (mode === 'folder') {
                 this.folder_name = '';
@@ -1476,6 +1523,7 @@ const file_manager = {
             if (mode === 'copy') {
                 this.copy_dir = this.path;
                 this.copy_disk = this.targets[0].value;
+                this.lately = lately_read();
             }
             const self = this;
             this.$nextTick(function () {
@@ -1570,7 +1618,7 @@ const file_manager = {
             await this.carry([[this.chosen_names[0], `${this.path}/${this.new_name}`]], 'renamed');
         },
         move: async function () {
-            if (this.acting || this.offline || (this.move_to === '') || (this.move_to === this.path)) {
+            if (this.acting || this.offline || (this.move_to === '') || (this.move_to === this.path) || (this.ask_refusal !== '')) {
                 return;
             }
             await this.carry(this.chosen_names.map(v => [v, `${this.move_to}/${v}`]), 'moved');
@@ -1830,7 +1878,7 @@ const file_manager = {
         // One copy for each file or folder ticked, into the folder named on the machine picked;
         // the host runs them one after another. What they would write over is asked first.
         copy_start: async function () {
-            if (this.acting || (this.copy_disk === '') || (this.copy_dir === '') || this.copy_here) {
+            if (this.acting || (this.copy_disk === '') || (this.copy_dir === '') || this.copy_here || (this.ask_refusal !== '')) {
                 return;
             }
             const from = {disk: this.disk, dir: this.path, names: this.chosen_names};
@@ -1850,6 +1898,7 @@ const file_manager = {
                 for (const name of from.names.filter(v => (answer === 'over') || (there.taken.includes(v) === false))) {
                     await this.transfers_ask('', {from: {disk: from.disk, path: `${from.dir}/${name}`}, to, there: answer});
                 }
+                lately_keep(to);
                 this.mode = '';
                 this.chosen = {};
             }
@@ -1862,6 +1911,18 @@ const file_manager = {
                 await this.transfers_read();
             }
             this.$nextTick(this.copies_look);
+        },
+        // The machine picked with a press, its folders are the next to pick from. With the keys
+        // each arrow picks another one, so they stay where they are.
+        disk_picked: function () {
+            if (this.disk_pressed) {
+                this.$refs.ask.focus();
+            }
+        },
+        // A folder copied into before: its machine and the folder, in one press
+        lately_take: function (item) {
+            this.copy_disk = item.disk;
+            this.copy_dir = item.path;
         },
         transfers_ask: async function (tail, body) {
             const answer = await fetch(`${this.transfers}${tail}`, {method: 'POST', body: JSON.stringify(body)});
@@ -2252,6 +2313,25 @@ function format_date(ms)
     const date = new Date(ms);
     const year = (date.getFullYear() === new Date().getFullYear()) ? '' : ` ${date.getFullYear()}`;
     return `${date.getDate()} ${date.toLocaleString('en', {month: 'short'})}${year} ${date.toTimeString().slice(0, 5)}`;
+}
+
+// The folders copied into lately, the newest first: [{disk, dir}]. What was kept another way, or
+// by hand, is none.
+function lately_read()
+{
+    try {
+        const kept = JSON.parse(storage_get(LATELY_KEY) || '[]');
+        return kept.filter(v => (typeof v.disk === 'string') && (typeof v.dir === 'string')).slice(0, LATELY_KEPT);
+    }
+    catch {
+        return [];
+    }
+}
+
+function lately_keep(place)
+{
+    const others = lately_read().filter(v => (v.disk !== place.disk) || (v.dir !== place.dir));
+    storage_set(LATELY_KEY, JSON.stringify([place, ...others].slice(0, LATELY_KEPT)));
 }
 
 function age_text(ms)

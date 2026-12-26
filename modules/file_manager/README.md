@@ -34,6 +34,7 @@ reached over the link that machine's agent dialled.
     ui/copy_sampler.js             the speed across a copy, sampled for that graph
     ui/upload_queue.js             the uploads, kept by the page so they outlive the component
     ui/rename_said.js              what the bar says of a rename or a move that did not all go
+    ui/place_said.js               what it says of the folder a copy or a move is to go into
     ui/data_transfer_read.js       what a drop or a paste carries, a folder read file by file
     ui/file_manager.css            the component's rules
     vendor_src/codemirror.js       what the editor takes from CodeMirror, for the host to bundle
@@ -498,7 +499,7 @@ The page half: the host serves `ui/` and maps it, with Vue and a CodeMirror bund
 | `start` | the folder shown, or a file, shown ticked in its folder; the disk's starting folder when none. Another one given later is gone to |
 | `transfers` | where the host's copies between disks are; without it there is no Copy to… |
 | `disk` | this disk's name among them |
-| `targets` | the disks a file may be copied to, its own first: `[{value, label}]`; Copy to… opens on the first each time |
+| `targets` | the disks a file may be copied to, its own first: `[{value, label, title, base, online}]`, `title` its plain name, `base` where its own API is, `online` false for one that takes the copy once it is back; Copy to… opens on the first each time |
 | `acts` | what the host does with a file of a kind, beside Download (below); none by default |
 
 It emits `path`, the folder it shows, each time it shows another one, and whether `start` led
@@ -523,6 +524,25 @@ serviceman and module-host give it **Browse** on a SQLite file, which the Data m
 (`modules/data_browser/ui/sqlite_file_act.js`): a `.sqlite`, `.sqlite3` or `.db` file, or one
 whose first bytes are `SQLite format 3` and a zero. It opens the file's tables and rows, read
 by its machine's agent ([A SQLite file](../../docs/databases.md#a-sqlite-file)).
+
+### The folder a copy or a move goes into
+
+**Copy to…** and **Move to…** ask for a folder, and the folders of the disk it is on stand under
+the field, read from that disk's own API:
+
+- A press goes into one, and what is in it is the next to pick from; the first row goes up. A name
+  begun marks the first folder it fits, and Enter or Tab finishes it; the arrows mark another.
+  Enter with none marked is **Copy** or **Move**, and Esc closes the list, then the question.
+- They stand as Files counts them (`shoot 2` before `shoot 10`), those that begin as written
+  first. One with a dot before its name shows once the dot is written, and of more than a hundred
+  the first hundred, narrowed by writing on.
+- The last five folders copied into, on whichever disk, come first, until something is written.
+  This browser keeps them.
+- What is at the place is said under the bar before anything goes: a folder that is not there,
+  which a copy makes and a move does not, so a move is not offered; a file; a folder the disk's
+  user may not read; a disk that is away, which takes the copy once it is back.
+
+The field is the host's `folder_field.js`, served at its root as `data_table.js` is.
 
 ### Files and folders from outside
 
