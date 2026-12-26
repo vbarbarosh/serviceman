@@ -182,7 +182,7 @@ const apps_pane = {
                 <p v-if="(update_of(app).error !== '')" class="bad app-update-error">{{ update_of(app).error }}</p>
             </li>
         </ul>
-        <data-table v-if="((shown.length > 0) && (view_as === 'table'))" :columns="APP_COLUMNS" :rows="shown" row_key="name" :on_row="click_settings" :row_class="(app => ((app_tone(app) === '') ? [] : ('dt-' + app_tone(app))))">
+        <data-table v-if="((shown.length > 0) && (view_as === 'table'))" class="dt-banded" :columns="APP_COLUMNS" :rows="shown" row_key="name" :on_row="click_settings" :row_class="(app => ((app_tone(app) === '') ? [] : ('dt-' + app_tone(app))))">
             <template #cell="{row, column}">
                 <name-cell v-if="(column.key === 'name')" :icon="kind_icon(row)" :name="(row.title || row.name)" :line="line_of(row)"/>
                 <a v-else-if="(column.key === 'address')" class="dt-address" :href="(link_of(row) || null)" target="_blank" rel="noopener">{{ host_of(row) }}</a>
