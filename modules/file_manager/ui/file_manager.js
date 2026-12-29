@@ -16,6 +16,9 @@ const TRANSFERS_POLL_MS = 1000;
 // A copy none of whose bytes moved for this long says so: its speed is of the last three seconds
 const STILL_SHOWN_MS = 3000;
 
+// What a file takes of a disk is whole blocks, and nearly every one has them this big
+const BLOCK_BYTES = 4096;
+
 // Files landing in the folder shown read it again at most this often: a thousand small files
 // are a thousand landings
 const REREAD_MS = 1000;
@@ -253,6 +256,20 @@ const file_manager = {
             <span class="fm-copy-state bad" :title="item.said">{{ item.said }}</span>
         </div>
     </copy-progress>
+    <!-- Copies that do not fit where they go, those ticked together as one: what fits of them, or
+         nothing. They wait for the answer in line, with the page closed too. -->
+    <div v-for="ask of copy_asks" :key="ask.id" class="card fm-uploads fm-room">
+        <div class="list-head">
+            <b>{{ ask.title }}</b>
+            <span class="muted fm-copy-summary">{{ ask.summary }}</span>
+        </div>
+        <p class="fm-room-what">{{ ask.text }}</p>
+        <div class="fm-room-acts">
+            <button v-if="ask.fits" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy all of it</button>
+            <button v-else-if="(ask.fit_files > 0)" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy what fits: {{ ask.fit_files.toLocaleString('en-US') }} {{ plural(ask.fit_files, 'file', 'files') }}, {{ format_bytes(ask.fit_bytes) }}</button>
+            <button type="button" :disabled="acting" @click="copy_refuse(ask)">Don't copy</button>
+        </div>
+    </div>
     <!-- Copies between this disk and another, run by the server: they go on with the page closed.
          All of them are one copy, as Uploads is: one count, Pause, the file on its way -->
     <copy-progress v-if="(transfers_here.length > 0)" ref="copies" :copy="transfer_copy">
@@ -507,9 +524,18 @@ const file_manager = {
         copy_able: function () {
             return Boolean(this.transfers) && Array.isArray(this.targets) && (this.targets.length > 0);
         },
-        // One taken off the line before it began has nothing to show
+        // One taken off the line before it began has nothing to show, and one that asks has a card
+        // of its own (copy_asks)
         transfers_here: function () {
-            return this.transfer_items.filter(v => ((v.from.disk === this.disk) || (v.to.disk === this.disk)) && ((v.phase !== 'cancelled') || (v.ms > 0)));
+            return this.transfer_items.filter(v => ((v.from.disk === this.disk) || (v.to.disk === this.disk)) && ((v.phase !== 'cancelled') || (v.ms > 0)) && (v.phase !== 'asks'));
+        },
+        // The copies that wait for an answer since they do not fit, those asked for together as one
+        copy_asks: function () {
+            const batches = new Map();
+            for (const item of this.transfer_items.filter(v => (v.phase === 'asks') && ((v.from.disk === this.disk) || (v.to.disk === this.disk)))) {
+                batches.set(item.batch, (batches.get(item.batch) || []).concat([item]));
+            }
+            return Array.from(batches.values(), this.copy_ask);
         },
         transfer_going: function () {
             return this.transfers_here.some(transfer_going_of);
@@ -519,7 +545,7 @@ const file_manager = {
         // A copy not weighed yet (a folder still walked) is counted once it is, and one stopped
         // while others went on counts for what it carried: the rest of it is not coming.
         transfer_total: function () {
-            const out = {files: 0, files_done: 0, failed: 0, bytes: 0, bytes_done: 0, unweighed: 0, ms: 0, bytes_since: 0, ratio: 0};
+            const out = {files: 0, files_done: 0, failed: 0, room: 0, bytes: 0, bytes_done: 0, unweighed: 0, ms: 0, bytes_since: 0, ratio: 0};
             const stopped = this.transfers_here.every(v => (v.phase === 'cancelled'));
             for (const item of this.transfers_here) {
                 const dir = (item.kind === 'dir');
@@ -538,6 +564,7 @@ const file_manager = {
                 const files = cut ? done : (dir ? item.files : 1);
                 out.files += files;
                 out.files_done += done;
+                out.room += item.left.room || 0;
                 out.bytes += cut ? item.received : item.size;
                 out.bytes_done += (item.phase === 'ok') ? item.size : item.received;
                 // What a folder left out, and what a copy that failed did not carry
@@ -567,6 +594,9 @@ const file_manager = {
             }
             if (total.failed > 0) {
                 said.push(`${total.failed} failed`);
+            }
+            if (total.room > 0) {
+                said.push(`${total.room.toLocaleString('en-US')} did not fit`);
             }
             return said.join(' · ');
         },
@@ -718,7 +748,7 @@ const file_manager = {
                 for (const name of left.names) {
                     rows.push({id: `${item.id}/${name.path}`, name: `${item.name}/${name.path}`, said: name.said, title: `${item.name}/${name.path}\n${name.said}`});
                 }
-                if ((left.unread > left.names.length) || (left.links > 0) || (left.others > 0)) {
+                if ((left.unread + (left.room || 0) > left.names.length) || (left.links > 0) || (left.others > 0)) {
                     rows.push({id: item.id, name: item.name, said: item.said, title: this.transfer_done_title(item)});
                 }
             }
@@ -1807,12 +1837,13 @@ const file_manager = {
             const file = (key === 'there') ? row : row.from;
             return (file === null) ? '' : this.mtime_title(file);
         },
-        // Before a copy of more than one file: does it fit on that disk, in bytes and in inodes
-        // (a file and a folder are one each)? When not, the page asks: what fits, in the order
-        // they go, or nothing. A disk that cannot say lets everything go. files: [{file, dir}]
+        // Before a copy: does it fit on that disk, in bytes and in inodes (a file and a folder are
+        // one each)? When not, the page asks: what fits, in the order they go, or nothing. A disk
+        // that cannot say lets everything go. files: [{file, dir}]
         room_check: async function (path, files, dirs) {
             const folders = folders_all(files.map(v => v.dir).concat(dirs).filter(v => v !== ''));
             const bytes = files.reduce((sum, v) => sum + v.file.size, 0);
+            const needs = files.reduce((sum, v) => sum + blocks_of(v.file.size), 0) + folders.length*BLOCK_BYTES;
             let room = null;
             try {
                 const answer = await fetch(`${this.base}/room?path=${encodeURIComponent(path)}`, {cache: 'no-store'});
@@ -1822,12 +1853,12 @@ const file_manager = {
                 room = null;
             }
             const inodes_short = (room !== null) && (room.inodes_free !== null) && (files.length + folders.length > room.inodes_free);
-            if ((room === null) || ((bytes <= room.bytes_free) && (inodes_short === false))) {
+            if ((room === null) || ((needs <= room.bytes_free) && (inodes_short === false))) {
                 return {files, dirs};
             }
             const fit = files_that_fit(files, room);
             const said = [`Not room enough on ${this.title ? this.title : 'this disk'} for all of it.`];
-            said.push(`${format_bytes(room.bytes_free)} free, this needs ${format_bytes(bytes)}.`);
+            said.push(`${format_bytes(room.bytes_free)} free, this needs ${format_bytes(needs)}.`);
             if (room.inodes_free !== null) {
                 said.push(`Inodes: ${files.length + folders.length} needed, ${room.inodes_free} free.`);
             }
@@ -1859,7 +1890,7 @@ const file_manager = {
                 wanted = (answer === 'keep') ? there.rest : files_asked;
             }
             const sorted = wanted.slice().sort((a, b) => file_label(a).localeCompare(file_label(b), undefined, {numeric: true}));
-            const room = ((sorted.length > 1) || (dirs_asked.length > 0)) ? await this.room_check(path, sorted, dirs_asked) : {files: sorted, dirs: dirs_asked};
+            const room = await this.room_check(path, sorted, dirs_asked);
             if (room === null) {
                 return;
             }
@@ -1875,8 +1906,9 @@ const file_manager = {
             const why = await this.queue.folders_make(path, made);
             this.act_report((why === '') ? `${made.length} ${plural(made.length, 'folder', 'folders')} made` : why, (why !== ''));
         },
-        // One copy for each file or folder ticked, into the folder named on the machine picked;
-        // the host runs them one after another. What they would write over is asked first.
+        // One copy for each file or folder ticked, into the folder named on the machine picked, all
+        // asked for at once: the host holds them together against the room there is, and runs them
+        // one after another. What they would write over is asked first.
         copy_start: async function () {
             if (this.acting || (this.copy_disk === '') || (this.copy_dir === '') || this.copy_here || (this.ask_refusal !== '')) {
                 return;
@@ -1895,8 +1927,9 @@ const file_manager = {
                     return;
                 }
                 this.act_report('asking for the copies…', false, true);
-                for (const name of from.names.filter(v => (answer === 'over') || (there.taken.includes(v) === false))) {
-                    await this.transfers_ask('', {from: {disk: from.disk, path: `${from.dir}/${name}`}, to, there: answer});
+                const names = from.names.filter(v => (answer === 'over') || (there.taken.includes(v) === false));
+                if (names.length > 0) {
+                    await this.transfers_ask('', {from: {disk: from.disk, dir: from.dir, names}, to, there: answer});
                 }
                 lately_keep(to);
                 this.mode = '';
@@ -1911,6 +1944,49 @@ const file_manager = {
                 await this.transfers_read();
             }
             this.$nextTick(this.copies_look);
+        },
+        // The question of copies that do not fit, in words, from the first of them: what it says of
+        // the room is of all
+        copy_ask: function (items) {
+            const [first] = items;
+            const {bytes_free, inodes_free, bytes, files, fit_bytes, fit_files, fits} = first.short;
+            const where = this.target_label(first.to.disk);
+            const said = fits ? [`There is room on ${where} for all of it now.`] : [`Not room enough on ${where} for all of it.`];
+            said.push(`${format_bytes(bytes_free)} free, this needs ${format_bytes(bytes)}.`);
+            if ((inodes_free !== null) && (files >= inodes_free)) {
+                said.push(`It has room for ${inodes_free.toLocaleString('en-US')} more files and folders.`);
+            }
+            return {
+                id: first.batch,
+                items,
+                title: `Copy ${(items.length === 1) ? first.name : `${items.length} items`} ${this.transfer_where(first)}`,
+                summary: `${files.toLocaleString('en-US')} ${plural(files, 'file', 'files')} · ${format_bytes(items.reduce((sum, v) => sum + v.size, 0))}`,
+                text: said.join(' '),
+                fits,
+                fit_files,
+                fit_bytes,
+            };
+        },
+        copy_fit: function (ask) {
+            return this.copy_answer(`/${ask.items[0].id}/fit`);
+        },
+        copy_refuse: async function (ask) {
+            for (const item of ask.items) {
+                await this.copy_answer(`/${item.id}/cancel`);
+            }
+        },
+        copy_answer: async function (tail) {
+            this.acting = true;
+            try {
+                await this.transfers_ask(tail, {});
+            }
+            catch (error) {
+                this.act_report(error.message, true);
+            }
+            finally {
+                this.acting = false;
+                await this.transfers_read();
+            }
         },
         // The machine picked with a press, its folders are the next to pick from. With the keys
         // each arrow picks another one, so they stay where they are.
@@ -1949,7 +2025,8 @@ const file_manager = {
                 seen.disconnect();
             }
         },
-        // What the host says about the copies; asked again every second while one is under way.
+        // What the host says about the copies; asked again every second while one is under way, or
+        // asks: another page may have answered, or there is room by now.
         // A copy that lands in the folder shown, or under it, reads the folder again; a small one
         // is over before it was ever read under way.
         transfers_read: async function () {
@@ -1973,7 +2050,7 @@ const file_manager = {
             catch {
                 // The next read tries again
             }
-            if (this.transfer_going) {
+            if (this.transfer_going || (this.copy_asks.length > 0)) {
                 this.transfers_timer = setTimeout(this.transfers_read, TRANSFERS_POLL_MS);
             }
         },
@@ -2178,26 +2255,36 @@ function folders_all(dirs)
     return Array.from(seen);
 }
 
-// The files, in the order they go, as far as the room on the disk reaches: its bytes, less a
-// hundredth for what a file system keeps for itself, and its inodes, a folder one each
+// The files that find room on the disk, in the order they go: its bytes, less a hundredth, since a
+// disk full to its last byte stops whatever else writes there, and its inodes, a folder one each. One
+// too big is passed over, and those after it that fit go, as in a copy between machines
+// (transfer_fit). A file takes whole blocks of a disk, and a folder one.
 function files_that_fit(files, room)
 {
     const out = {files: [], bytes: 0};
     const folders = new Set();
     const bytes_max = room.bytes_free*0.99;
+    let taken = 0;
     for (const item of files) {
         const fresh = folders_all((item.dir === '') ? [] : [item.dir]).filter(v => folders.has(v) === false);
         const inodes = out.files.length + folders.size + fresh.length + 1;
-        if ((out.bytes + item.file.size > bytes_max) || ((room.inodes_free !== null) && (inodes > room.inodes_free))) {
-            break;
+        const needs = blocks_of(item.file.size) + fresh.length*BLOCK_BYTES;
+        if ((taken + needs > bytes_max) || ((room.inodes_free !== null) && (inodes > room.inodes_free))) {
+            continue;
         }
         for (const dir of fresh) {
             folders.add(dir);
         }
+        taken += needs;
         out.files.push(item);
         out.bytes += item.file.size;
     }
     return out;
+}
+
+function blocks_of(size)
+{
+    return Math.ceil(size/BLOCK_BYTES)*BLOCK_BYTES;
 }
 
 // ['a', 'a/b', 'a/b/c', 'd'] -> ['a/b/c', 'd']: each folder no other one is inside of

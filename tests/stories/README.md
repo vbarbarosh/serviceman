@@ -105,3 +105,6 @@ of its own, and a change to how serviceman works is weighed against them.
   note and mode, it starts there at the same address, and what the laptop had stays until she
   deletes it from the app's page →
   `app_moves_from_the_laptop_to_a_vps_with_its_files.md`, `app_moves_from_the_laptop_to_a_vps_with_its_files.test.js`
+- Sol copies his films to a VPS that has room for some of them: nothing goes until he answers, and
+  one press brings those that fit, whole, and says how many did not →
+  `copy_that_does_not_fit_asks_and_brings_what_fits.md`, `copy_that_does_not_fit_asks_and_brings_what_fits.test.js`

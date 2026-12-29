@@ -70,8 +70,8 @@ function remote_disk(app, remote, options)
         mounts: async function (full) {
             return (await remote_call(app, remote, 'fs_mounts', {path: full, root}, FS_TIMEOUT_MS)).items;
         },
-        room: function (dir) {
-            return remote_call(app, remote, 'fs_room', {path: ((dir === null) || (dir === '')) ? home : dir, root}, FS_TIMEOUT_MS);
+        room: function (dir, asked) {
+            return remote_call(app, remote, 'fs_room', {path: ((dir === null) || (dir === '')) ? home : dir, root, dev: (asked === undefined) ? undefined : asked.dev}, FS_TIMEOUT_MS);
         },
         write_tar: function (dir, source, taken) {
             return file_send(remote, {tar_put: {dir, root, exact}}, source, taken);

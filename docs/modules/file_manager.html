@@ -1008,6 +1008,8 @@ list; list again after <code>resync</code>, and after the stream ends and is ope
     dir_modes([{path, mode}])                 -&gt; {}           for an exact copy (below)
     link_create(path, target)                 -&gt; {created}
     can(feature)                              -&gt; true when the disk does it: folder_copy, tar_put
+    room(dir, {dev})                          -&gt; {bytes_free, inodes_free}   with dev, dev too: the
+                                              same for every folder of one file system
 
     copy_grant(id, secret, path)              -&gt; {}           for a straight copy (below)
     copy_grant_end(id)                        -&gt; {bytes}
@@ -1043,7 +1045,9 @@ reach each other, and through the server where they do not (below). The copy rea
 ranges from one disk and writes it in parts to the other (32 MB each), so a disk that drops is
 waited for, and the copy carries on from where the other disk says it stands. One copy runs at a
 time, in the order they were asked for. Each is weighed as soon as it is asked for (a file&#39;s
-size, a folder walked), so the page counts every copy in line, not only the one under way. Pause
+size, a folder walked), so the page counts every copy in line, not only the one under way; and it
+is held against the room there is where it goes before its first byte does
+(<a href="#room-for-it">Room for it</a>). Pause
 stops the copy under way where it stands and starts no other; Resume carries it on from where
 the disk says it stands, and a tar of small files cut by Pause goes again whole.</p>
 <p>A copy whose bytes stand still for 30 s is cut as a dropped link would cut it, and goes on by
@@ -1187,7 +1191,7 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 </thead>
 <tbody><tr>
 <td><code>GET &lt;base&gt;</code></td>
-<td><code>{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, kept, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}</code>: <code>size</code> null until it is weighed; <code>kept</code> how many files were there already and stayed, counted in none of the other figures; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next; <code>way</code> how its bytes go, <code>straight</code>, <code>serviceman</code> or null before the first, and <code>way_why</code> why not straight</td>
+<td><code>{items: [{id, batch, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, kept, received, phase, short, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}</code>: <code>size</code> null until it is weighed; <code>batch</code> the same for all that was asked for at once, and <code>short</code> what one that <code>asks</code> asks (<a href="#room-for-it">Room for it</a>); <code>kept</code> how many files were there already and stayed, counted in none of the other figures; <code>ms</code> how long it ran, its pauses aside; <code>samples</code> the speed across it, <code>[{x, y}]</code>, sampled every second; <code>now</code> what is on its way, <code>{label, size, done}</code>, in bytes, or with a <code>unit</code>, <code>link</code> or <code>folder</code>, how many there are and are made; <code>still_ms</code> how long nothing of a copy under way has moved, and <code>waits_for</code> the disk that is to move next; <code>way</code> how its bytes go, <code>straight</code>, <code>serviceman</code> or null before the first, and <code>way_why</code> why not straight</td>
 </tr>
 <tr>
 <td><code>POST &lt;base&gt;/there</code> <code>{from: {disk, dir, names}, to: {disk, dir}}</code></td>
@@ -1196,6 +1200,14 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 <tr>
 <td><code>POST &lt;base&gt;</code> <code>{from: {disk, path}, to: {disk, dir}, there}</code></td>
 <td>a new copy; it waits for the ones before it. <code>there</code> is <code>over</code>, a file that is there is written over, as with none said, or <code>keep</code>, it stays as it is</td>
+</tr>
+<tr>
+<td><code>POST &lt;base&gt;</code> <code>{from: {disk, dir, names}, to: {disk, dir}, there}</code></td>
+<td>the same for several names of one folder, a copy each: <code>{items}</code>. They are held against the room there is together, and one answer is for all of them</td>
+</tr>
+<tr>
+<td><code>POST &lt;base&gt;/&lt;id&gt;/fit</code></td>
+<td>the answer to one that <code>asks</code>: what fits of it, and of all asked for with it, goes; cancel is the other one. 404 when it asks nothing</td>
 </tr>
 <tr>
 <td><code>POST &lt;base&gt;/&lt;id&gt;/cancel</code></td>
@@ -1215,9 +1227,28 @@ await file_manager_transfers_serve(req, res, {queue, tail, disk_known: v =&gt; n
 </tr>
 </tbody></table>
 </div>
-<p><code>phase</code> is <code>waiting</code>, <code>copying</code>, <code>retrying</code> (with <code>said</code> and <code>wait_s</code>), <code>paused</code>, <code>ok</code>,
-<code>cancelled</code> or <code>error</code>. A copy given up while nothing else is to come ends the pause, so the
+<p><code>phase</code> is <code>waiting</code>, <code>asks</code> (it does not fit, and waits for an answer), <code>copying</code>, <code>retrying</code> (with
+<code>said</code> and <code>wait_s</code>), <code>paused</code>, <code>ok</code>, <code>cancelled</code> or <code>error</code>. A copy given up while nothing else is to come ends the pause, so the
 next one asked for starts.</p>
+<h3 id="room-for-it"><a class="anchor" href="#room-for-it" aria-hidden="true" tabindex="-1">#</a>Room for it</h3>
+<p>A disk full to its last byte stops whatever else writes there, a database or a log. So a copy is
+weighed first, every file of its folder counted, and held against the room there is where it goes,
+together with all that was asked for at once: its bytes, less those of the files it writes over,
+and its inodes, a file and a folder one each. A file is counted in whole blocks of 4 KB, as disks
+give them out, and a folder as one: 20,000 files of 100 bytes take 80 MB. What the copies before it in line still bring to the
+same file system counts as taken. When all of it fits it goes, with no word of this.</p>
+<p>When it does not, not a byte of it goes. Its copies wait with the phase <code>asks</code>, and those behind them
+in line go on. <code>short</code> says what a person needs to decide: <code>{copies, bytes_free, inodes_free, bytes, files, fit_bytes, fit_files, fits, looked_ms}</code>, how many copies it is about, how much is free, how much all of it needs, and how much of
+it fits. The page asks it in a card, on the Files of either machine: <code>Not room enough on vps1 for all of it. 41GB free, this needs 80GB.</code>, with <strong>Copy what fits</strong>, how many files and how big, and
+<strong>Don&#39;t copy</strong>. The question waits as long as it takes, over a restart too. While a page shows it,
+the room is looked at again every three seconds; once there is room for all of it, <code>fits</code> is true and
+the card offers <strong>Copy all of it</strong>, and still nothing goes by itself.</p>
+<p>What fits is told file by file, in the order they go: one too big is passed over, and those after it
+that have room go, until a hundredth of what was free is left. The copy says at its end how many did
+not fit, and names the first twenty. On its turn, an hour later maybe, a copy is held against the
+room once more, and asks then if it has to.</p>
+<p>A disk that cannot say its room (<code>room</code> missing, or an agent from before 1.14.0) lets everything go.
+An exact copy never asks: whoever makes one looks at the room itself.</p>
 <h3 id="what-is-there-already"><a class="anchor" href="#what-is-there-already" aria-hidden="true" tabindex="-1">#</a>What is there already</h3>
 <p>A copy writes over the files of its names that are there, and one of them may be the newer: a
 report mended on the machine it goes to. So the page asks <code>&lt;base&gt;/there</code> first, and only then
@@ -1400,10 +1431,10 @@ the browser cannot read is a failed row in Uploads, the rest still goes.</li>
 before it is. A drop counted within 0.3 s shows no Counting card.</li>
 <li>What is there already is asked about before anything goes, for a drop, a file picked and
 <strong>Copy to…</strong> alike (<a href="#what-is-there-already">What is there already</a>).</li>
-<li>Before more than one file goes, <code>&lt;base&gt;/room</code> says whether the disk has the bytes and the
-inodes for them (a file and a folder are one each). When not, Uploads asks: <strong>Copy what fits</strong>,
-as far as they reach in the order they go, or <strong>Don&#39;t copy</strong>. A disk that cannot say lets
-everything go.</li>
+<li>Before anything goes, one file alone too, <code>&lt;base&gt;/room</code> says whether the disk has the bytes and
+the inodes for it (a file and a folder are one each). When not, Uploads asks: <strong>Copy what fits</strong>,
+each file that has room, in the order they go, or <strong>Don&#39;t copy</strong>. A disk that cannot say lets
+everything go. <strong>Copy to…</strong> asks the same (<a href="#room-for-it">Room for it</a>).</li>
 <li>The files taken at once go as one stream, a tar (below), in pieces of about a minute each at
 the speed seen (1 to 64 MB, halved on a 413), since a server cuts a request at five minutes and
 a proxy may refuse a big body. A file over 64 MB, a single file, and every file of a disk that

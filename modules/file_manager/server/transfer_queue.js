@@ -4,6 +4,7 @@ const object_from_line = require('../../../src/helpers/object_from_line');
 const path = require('path');
 const stream = require('stream');
 const tar_parser = require('./tar_parser');
+const transfer_fit = require('./transfer_fit');
 
 // A part of a copy between two disks. The link to a disk has no body limit, so a part is only
 // how much a dropped connection costs.
@@ -39,6 +40,9 @@ const MADE_AT_ONCE = 100;
 // The names left out of a folder's copy that are kept by name; past these, only counted
 const LEFT_KEPT = 20;
 
+// What is said of a file that did not fit
+const NO_ROOM = 'no room for it';
+
 // How many of the files a copy would write over are named before it is asked for; all are counted
 const THERE_NAMED = 50;
 
@@ -69,7 +73,14 @@ const SAMPLE_MS = 1000;
 const SAMPLE_SPAN_MS = 3000;
 const SAMPLES_MAX = 400;
 
-const PHASES = ['waiting', 'copying', 'retrying', 'paused', 'ok', 'cancelled', 'error'];
+// What a file takes of a disk is whole blocks, and nearly every one has them this big
+const BLOCK_BYTES = 4096;
+
+// How long what a question says of the room stands, while a page looks at it, before the disk is
+// asked again
+const ROOM_LOOK_MS = 3000;
+
+const PHASES = ['waiting', 'asks', 'copying', 'retrying', 'paused', 'ok', 'cancelled', 'error'];
 
 // What a copy written down has in each field (item_keep), and what a step of its folder's walk
 // has, as they are held to when a host that starts again reads them (shape_fits)
@@ -95,6 +106,7 @@ const RECORD = {
     piece: shape_or_null({from_path: 'text', dir: 'text', name: 'text', path: 'text', id: 'text', size: 'number', mode: 'number?', mtime_ms: 'number?', received: 'number', finish_sent_at: 'number?'}),
     walk: shape_or_null({at: 'number', steps: 'number', bytes_done: 'number', done: 'number?', left: 'flag?', stalled: 'flag?'}),
     without: ['text'],
+    short: shape_or_null({copies: 'number', bytes_free: 'number', inodes_free: 'number?', bytes: 'number', files: 'number', fit_bytes: 'number', fit_files: 'number', fits: 'flag', looked_ms: 'number'}),
 };
 const STEP = {
     file: {path: 'text', size: 'number', mode: 'number?', mtime_ms: 'number?'},
@@ -114,6 +126,12 @@ const STEP = {
 // Pause stops the copy under way where it is, as a dropped link would, and starts no other;
 // Resume carries it on from where the disk says it stands.
 //
+// Weighed, a copy is held against the room there is where it goes, with all that was asked for
+// together with it (add_names): when they do not fit, not a byte of them goes. They stand in line
+// with a question, phase `asks`, and what is behind them goes on; fit brings what fits of them, and
+// cancel nothing. On its turn a copy is held against the room once more, since an hour may have
+// passed. A disk that cannot say its room, room(dir), lets everything go.
+//
 //     options = {disk_of, log, part_bytes}
 //     disk_of(name, within, exact)   the disk of that name, or null while it cannot be reached. With
 //                          `within`, a folder, the same disk kept within it, for a folder's
@@ -128,6 +146,7 @@ const STEP = {
 //     part_bytes           how big a part is; 32 MB by default
 //     small_bytes          how big a file of a folder may be and still go in a tar; 32 MB
 //     stall_ms             how long its bytes may stand still before a step is cut; 30 s
+//     block_bytes          how big a block of the disk copied to is, for what fits on it; 4 KB
 //     store                where the queue is kept over a restart of the host (transfer_store):
 //                          the copies in it are here again at once, and go on from the step and
 //                          the part they reached. Without it a restart forgets them
@@ -145,8 +164,8 @@ const STEP = {
 // name, id, offset, heard) and tar_fetch(source, dir, heard), which bring a step from there by
 // itself: {answer, destroy}, as straight_step says.
 //
-// The queue is {items, paused, there(from, to), add(from, to, keep, more), cancel(id), clear(),
-// pause(), resume()}, where from is {disk, path} and to is {disk, dir}, or {disk, dir, name} to
+// The queue is {items, paused, there(from, to), add(from, to, keep, more), add_names({disk, dir,
+// names}, to, keep), fit(id), look(), cancel(id), clear(), pause(), resume()}, where from is {disk, path} and to is {disk, dir}, or {disk, dir, name} to
 // land under another name than its own. A copy writes over the files that are there already; with
 // keep they stay as they are, and it brings the rest. there tells, before any copy is asked for,
 // which files of some names of a folder these are (there_read).
@@ -175,22 +194,62 @@ function transfer_queue(options)
         part_bytes: (options.part_bytes === undefined) ? PART_BYTES : options.part_bytes,
         small_bytes: (options.small_bytes === undefined) ? SMALL_FILE_BYTES : options.small_bytes,
         stall_ms: (options.stall_ms === undefined) ? STALL_MS : options.stall_ms,
+        block_bytes: (options.block_bytes === undefined) ? BLOCK_BYTES : options.block_bytes,
         queue: out,
         weighed: Promise.resolve(),
+
+        // The looks at the room under way, by what was asked for together
+        looks: new Map(),
         store: options.store,
     };
     out.there = function (from, to) {
         return there_read(from, to, ctx);
     };
-    out.add = function (from, to, keep = false, more = {}) {
-        const item = Object.assign(item_make(from, to), {keep, exact: (more.exact === true), without: (more.without === undefined) ? [] : more.without});
+    function put(item) {
         item.place = 1 + Math.max(0, ...out.items.map(v => v.place));
         out.items.push(item);
         item_keep(item, ctx);
         // One copy weighed after the other, beside the one under way: a page counts it at once
         ctx.weighed = ctx.weighed.then(() => weigh(item, ctx)).catch(function () {});
+        return item;
+    }
+
+    out.add = function (from, to, keep = false, more = {}) {
+        const item = put(Object.assign(item_make(from, to), {keep, exact: (more.exact === true), without: (more.without === undefined) ? [] : more.without}));
+        ctx.weighed = ctx.weighed.then(() => batch_asks(item, ctx)).catch(ignore);
         queue_run(out, ctx);
         return item;
+    };
+
+    // Names of one folder, ticked together: a copy each, and one question for all of them
+    out.add_names = function (from, to, keep = false) {
+        const batch = crypto.randomBytes(8).toString('hex');
+        const items = from.names.map(v => put(Object.assign(item_make({disk: from.disk, path: path.posix.join(from.dir, v)}, to), {keep, batch})));
+        ctx.weighed = ctx.weighed.then(() => batch_asks(items[0], ctx)).catch(ignore);
+        queue_run(out, ctx);
+        return items;
+    };
+
+    // The answer to a question: what fits of all that was asked for with this one goes on in line
+    out.fit = function (id) {
+        const found = out.items.find(v => (v.id === id) && (v.phase === 'asks'));
+        if (found === undefined) {
+            return false;
+        }
+        for (const item of out.items.filter(v => (v.batch === found.batch) && (v.phase === 'asks'))) {
+            Object.assign(item, {fit: true, phase: 'waiting', short: null, said: ''});
+            item_keep(item, ctx);
+        }
+        queue_run(out, ctx);
+        return true;
+    };
+
+    // Somebody looks at the list: what its questions say of the room is held to what there is now
+    out.look = function () {
+        for (const item of out.items.filter(v => (v.phase === 'asks') && (Date.now() - v.short.looked_ms >= ROOM_LOOK_MS))) {
+            item.short.looked_ms = Date.now();
+            batch_asks(item, ctx).catch(ignore);
+        }
     };
     out.cancel = function (id) {
         const item = out.items.find(v => v.id === id);
@@ -198,7 +257,7 @@ function transfer_queue(options)
             return false;
         }
         item.cancelled = true;
-        if (item.phase === 'waiting') {
+        if ((item.phase === 'waiting') || (item.phase === 'asks')) {
             item.phase = 'cancelled';
         }
         item_keep(item, ctx);
@@ -376,8 +435,12 @@ function item_from_record(record)
     if ((out.began_ms !== null) && (out.paused_at === null) && Number.isFinite(record.saved_ms)) {
         out.paused_ms += Math.max(0, Date.now() - record.saved_ms);
     }
-    out.phase = 'waiting';
-    out.said = '';
+
+    // One that asks asks still
+    if (out.phase !== 'asks') {
+        out.phase = 'waiting';
+        out.said = '';
+    }
     out.wait_s = 0;
     if (out.walk !== null) {
         out.stood = out.walk;
@@ -497,10 +560,10 @@ function shape_or_null(shape)
     return {or_null: shape};
 }
 
-// Still to come: waiting its turn, under way, or paused halfway
+// Still to come: waiting its turn or an answer, under way, or paused halfway
 function going(item)
 {
-    return ['waiting', 'copying', 'retrying', 'paused'].includes(item.phase);
+    return ['waiting', 'asks', 'copying', 'retrying', 'paused'].includes(item.phase);
 }
 
 // One copy as the queue keeps it, before it starts. For a folder, size and received count the
@@ -521,10 +584,17 @@ function item_make(from, to)
         received: 0,
         files: null,
         files_done: 0,
-        left: {links: 0, others: 0, unread: 0, names: []},
+        left: {links: 0, others: 0, unread: 0, room: 0, names: []},
         // Whether a file that is there already stays as it is, and how many did
         keep: false,
         kept: 0,
+        // What was asked for together with it, one question for all; what that says of the room, null
+        // while there is none: {copies, bytes_free, inodes_free, bytes, files, fit_bytes, fit_files,
+        // fits, looked_ms}, copies how many it is about, fits once there is room for all of it after
+        // all; and whether it was answered, so that only what fits goes
+        batch: id,
+        short: null,
+        fit: false,
         // Whether it has every mode as it was, and all of it or none; and the folders of it that go
         // another way
         exact: false,
@@ -579,9 +649,13 @@ async function queue_run(queue, ctx)
             }
             finally {
                 sampler_stop();
-                item.ended_ms = Date.now();
+                item.ended_ms = (item.phase === 'asks') ? null : Date.now();
                 item_keep(item, ctx);
             }
+            if (item.phase === 'asks') {
+                continue;
+            }
+
             // A folder's walk is many names, and nobody asks for them once it is over
             item.walk = null;
             ctx.straight.delete(item.id);
@@ -607,6 +681,7 @@ async function transfer_run(item, ctx)
     }
     item_keep(item, ctx);
     let failures = 0;
+    let looked = false;
     // A step that went somewhere: the next failure waits a second again
     function progressed() {
         failures = 0;
@@ -622,6 +697,19 @@ async function transfer_run(item, ctx)
             item.moved_at = Date.now();
             await weigh(item, ctx);
             item.waits_for = item.to.disk;
+            if ((looked === false) && (item.received === 0)) {
+                if (await batch_asks(item, ctx)) {
+                    item.began_ms = null;
+                    return;
+                }
+
+                // Left out for want of room, or given up meanwhile
+                if ((item.phase === 'error') || item.cancelled) {
+                    break;
+                }
+                item.phase = 'copying';
+                looked = true;
+            }
             const from = disk_or_throw(disk_of, item.from.disk);
             const to = disk_or_throw(disk_of, item.to.disk);
             if (item.kind === 'box') {
@@ -682,7 +770,7 @@ async function transfer_run(item, ctx)
             straight_close(item, ctx);
         }
     }
-    if (item.phase === 'ok') {
+    if ((item.phase === 'ok') || (item.phase === 'error')) {
         return;
     }
     item.phase = 'cancelled';
@@ -703,6 +791,118 @@ async function transfer_run(item, ctx)
         return;
     }
     to.part_remove(item.piece.dir, item.piece.name, item.piece.id).catch(function () {});
+}
+
+// Whether this copy, and all that was asked for with it, waits for an answer: together they do not
+// fit where they go. One look at a time, however many ask.
+function batch_asks(item, ctx)
+{
+    if (ctx.looks.has(item.batch) === false) {
+        ctx.looks.set(item.batch, batch_look(item, ctx).finally(() => ctx.looks.delete(item.batch)));
+    }
+    return ctx.looks.get(item.batch);
+}
+
+async function batch_look(item, ctx)
+{
+    // What stands in for something else exactly is held against the room by whoever asks for it
+    if (item.exact || (item.from.box === true)) {
+        return false;
+    }
+    const batch = ctx.queue.items.filter(v => (v === item) || ((v.batch === item.batch) && ['waiting', 'asks'].includes(v.phase) && (v.began_ms === null)));
+    for (const one of batch) {
+        // One that cannot be weighed says why on its turn
+        await weigh(one, ctx).catch(ignore);
+    }
+    const weighed = batch.filter(v => (v.size !== null) && (v.cancelled === false) && going(v));
+    const to = ctx.disk_of(item.to.disk);
+    const room = ((to === null) || (weighed.length === 0)) ? null : await room_left(item, to, ctx);
+    if (room === null) {
+        return false;
+    }
+    const before = weighed.find(v => (v.phase === 'asks'));
+    if ((before !== undefined) && (before.short.bytes_free === room.bytes_free) && (before.short.inodes_free === room.inodes_free) && (before.short.copies === weighed.length)) {
+        // Nothing changed since: the same answer, without a look at each file
+        return true;
+    }
+    let found = transfer_fit(weighed, room, ctx.block_bytes, () => null);
+    if (found.left.size > 0) {
+        // What is there already is read only now: a folder of many files takes a while
+        found = transfer_fit(weighed, room, ctx.block_bytes, await sizes_there(weighed, to, ctx));
+    }
+    if ((found.left.size === 0) && (before === undefined)) {
+        return false;
+    }
+    if (weighed.every(v => v.fit)) {
+        for (const one of weighed) {
+            const files = transfer_fit.trim(one, found.left);
+            if (files === null) {
+                Object.assign(one, {phase: 'error', said: NO_ROOM, ended_ms: Date.now()});
+                item_keep(one, ctx);
+                continue;
+            }
+            for (const file of files) {
+                left_named(one, 'room', file.path, NO_ROOM);
+            }
+            if (files.length > 0) {
+                await walk_keep(one, ctx);
+            }
+        }
+        ctx.log('transfer_fits', {id: item.id, to: item.to.disk, files: found.fit_files, bytes: found.fit_bytes, left: found.left.size});
+        return false;
+    }
+    const short = Object.assign({}, found, room, {left: undefined, copies: weighed.length, fits: (found.left.size === 0), looked_ms: Date.now()});
+    for (const one of weighed) {
+        Object.assign(one, {phase: 'asks', short, said: `not room enough on ${item.to.disk}`});
+        item_keep(one, ctx);
+    }
+    if (before === undefined) {
+        ctx.log('transfer_asks', {id: item.id, to: item.to.disk, dir: item.to.dir, files: found.files, bytes: found.bytes, free: room.bytes_free});
+    }
+    return true;
+}
+
+// The room there is where a copy goes, less what those before it in line still bring to the same
+// file system: {bytes_free, inodes_free}, null where the disk cannot say
+async function room_left(item, to, ctx)
+{
+    if (to.room === undefined) {
+        return null;
+    }
+    let room;
+    try {
+        room = await to.room(item.to.dir, {dev: true});
+    }
+    catch {
+        return null;
+    }
+    let {bytes_free, inodes_free} = room;
+    for (const one of ctx.queue.items.filter(v => going(v) && (v.phase !== 'asks') && (v.batch !== item.batch) && (v.place < item.place) && (v.to.disk === item.to.disk) && (v.size !== null))) {
+        const there = await to.room(one.to.dir, {dev: true}).catch(() => null);
+        if ((there !== null) && (there.dev === room.dev)) {
+            bytes_free = Math.max(0, bytes_free - (one.size - one.received));
+            inodes_free = (inodes_free === null) ? null : Math.max(0, inodes_free - (((one.files === null) ? 1 : one.files) - one.files_done));
+        }
+    }
+    return {bytes_free, inodes_free};
+}
+
+// How big what stands now where the files of some copies go: (item, file) -> its size, null for none
+async function sizes_there(items, to, ctx)
+{
+    const names = new Map();
+    for (const item of items.filter(v => (v.keep === false))) {
+        if (item.kind === 'dir') {
+            names.set(item, await names_there(item, to, ctx));
+            continue;
+        }
+        const stat = await stat_there(item, to);
+        names.set(item, new Map((stat === null) ? [] : [[item.piece.path, stat]]));
+    }
+    return function (item, file) {
+        const found = names.has(item) ? names.get(item).get(file.path) : undefined;
+        return ((found === undefined) || (found.kind !== 'file')) ? null : found.size;
+    };
 }
 
 // A folder copied into itself would never end, and / has no name to land under
@@ -1804,7 +2004,13 @@ function step_files(step)
 // A name that was not copied: counted, and kept by name while there are few
 function left_add(item, name, error)
 {
-    item.left.unread++;
+    left_named(item, 'unread', name, error);
+}
+
+// One name of a folder that is not copied, counted as what it is, and kept by its name while few are
+function left_named(item, key, name, error)
+{
+    item.left[key] = (item.left[key] || 0) + 1;
     if (item.left.names.length < LEFT_KEPT) {
         item.left.names.push({path: name, said: error});
     }
@@ -1812,7 +2018,7 @@ function left_add(item, name, error)
 
 function left_count(item)
 {
-    return item.left.links + item.left.others + item.left.unread;
+    return item.left.links + item.left.others + item.left.unread + (item.left.room || 0);
 }
 
 // What a folder's copy left out, in a few words; nothing when it left nothing
@@ -1827,6 +2033,9 @@ function left_said(item)
     }
     if (item.left.links > 0) {
         said.push(`${item.left.links} ${plural(item.left.links, 'link', 'links')} left out: ${item.to.disk}'s agent makes no links yet`);
+    }
+    if ((item.left.room || 0) > 0) {
+        said.push(`${item.left.room} ${plural(item.left.room, 'file', 'files')} did not fit`);
     }
     if (item.left.others > 0) {
         said.push(`${item.left.others} ${plural(item.left.others, 'socket or device', 'sockets or devices')} left out`);

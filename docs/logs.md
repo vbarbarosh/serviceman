@@ -487,6 +487,8 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 | Sender                 | What it says                                                     |
 |------------------------|------------------------------------------------------------------|
 | `transfer_begin`       | A copy of a file or a folder had its turn: its `id=`, `from=` which machine and `path=`, `to=` which one and `dir=`. |
+| `transfer_asks`        | It does not fit where it goes, and waits for an answer: `bytes=` what all asked for with it needs, `free=` what there is. |
+| `transfer_fits`        | Told to, it brings what fits: `files=`, `bytes=`, and `left=` how many files do not. |
 | `transfer_way`         | How its bytes go now: `way=straight`, from one machine's agent to the other's, or `way=serviceman`, over the two links, and `why=` they do not go straight. Said when it changes. |
 | `transfer_stalled`     | Its bytes stood still for 30 s, and the step was cut: `read=` and `taken=` how far each end got, `way=straight` when they went that way. |
 | `transfer_paused`, `transfer_resumed` | It was paused where it stood, and goes on.        |

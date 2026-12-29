@@ -45,14 +45,14 @@ test('the rest is copied without the names that are there themselves, and all of
     await settled();
     page.there_answer('keep');
     await kept;
-    assert.deepStrictEqual(asked.slice(1).map(v => [v.ask, v.from.path, v.to.dir, v.there]), [['', '/home/user/trip', '/srv', 'keep']]);
+    assert.deepStrictEqual(asked.slice(1).map(v => [v.ask, v.from.dir, v.from.names, v.to.dir, v.there]), [['', '/home/user', ['trip'], '/srv', 'keep']]);
     assert.deepStrictEqual([page.mode, page.chosen_names], ['', []]);
 
     const over = copy_press(page, ['notes.txt', 'trip']);
     await settled();
     page.there_answer('over');
     await over;
-    assert.deepStrictEqual(asked.slice(3).map(v => [v.ask, v.from.path, v.to.dir, v.there]), [['', '/home/user/notes.txt', '/srv', 'over'], ['', '/home/user/trip', '/srv', 'over']]);
+    assert.deepStrictEqual(asked.slice(3).map(v => [v.ask, v.from.dir, v.from.names, v.to.dir, v.there]), [['', '/home/user', ['notes.txt', 'trip'], '/srv', 'over']], 'asked for at once, so that they are weighed together');
 });
 
 test('with nothing of it there the copy goes with no question, and a machine that cannot be asked says why', async function (t) {

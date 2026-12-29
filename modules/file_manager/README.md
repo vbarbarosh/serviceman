@@ -223,6 +223,8 @@ counts, the list and each request.
         dir_modes([{path, mode}])                 -> {}           for an exact copy (below)
         link_create(path, target)                 -> {created}
         can(feature)                              -> true when the disk does it: folder_copy, tar_put
+        room(dir, {dev})                          -> {bytes_free, inodes_free}   with dev, dev too: the
+                                                  same for every folder of one file system
 
         copy_grant(id, secret, path)              -> {}           for a straight copy (below)
         copy_grant_end(id)                        -> {bytes}
@@ -264,7 +266,9 @@ reach each other, and through the server where they do not (below). The copy rea
 ranges from one disk and writes it in parts to the other (32 MB each), so a disk that drops is
 waited for, and the copy carries on from where the other disk says it stands. One copy runs at a
 time, in the order they were asked for. Each is weighed as soon as it is asked for (a file's
-size, a folder walked), so the page counts every copy in line, not only the one under way. Pause
+size, a folder walked), so the page counts every copy in line, not only the one under way; and it
+is held against the room there is where it goes before its first byte does
+([Room for it](#room-for-it)). Pause
 stops the copy under way where it stands and starts no other; Resume carries it on from where
 the disk says it stands, and a tar of small files cut by Pause goes again whole.
 
@@ -419,17 +423,45 @@ error ends the write, and it may do so after its last byte, while the disk has n
 
 | Door | What it does |
 |---|---|
-| `GET <base>` | `{items: [{id, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, kept, received, phase, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}`: `size` null until it is weighed; `kept` how many files were there already and stayed, counted in none of the other figures; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next; `way` how its bytes go, `straight`, `serviceman` or null before the first, and `way_why` why not straight |
+| `GET <base>` | `{items: [{id, batch, from: {disk, path}, to: {disk, dir}, name, kind, size, files, files_done, left, kept, received, phase, short, said, wait_s, ms, began_at, path, samples, now, still_ms, waits_for, way, way_why}], paused}`: `size` null until it is weighed; `batch` the same for all that was asked for at once, and `short` what one that `asks` asks ([Room for it](#room-for-it)); `kept` how many files were there already and stayed, counted in none of the other figures; `ms` how long it ran, its pauses aside; `samples` the speed across it, `[{x, y}]`, sampled every second; `now` what is on its way, `{label, size, done}`, in bytes, or with a `unit`, `link` or `folder`, how many there are and are made; `still_ms` how long nothing of a copy under way has moved, and `waits_for` the disk that is to move next; `way` how its bytes go, `straight`, `serviceman` or null before the first, and `way_why` why not straight |
 | `POST <base>/there` `{from: {disk, dir, names}, to: {disk, dir}}` | before a copy: which files of these names of a folder are there already, `{files, there, newer, same, taken, names}` ([What is there already](#what-is-there-already)); nothing is copied |
 | `POST <base>` `{from: {disk, path}, to: {disk, dir}, there}` | a new copy; it waits for the ones before it. `there` is `over`, a file that is there is written over, as with none said, or `keep`, it stays as it is |
+| `POST <base>` `{from: {disk, dir, names}, to: {disk, dir}, there}` | the same for several names of one folder, a copy each: `{items}`. They are held against the room there is together, and one answer is for all of them |
+| `POST <base>/<id>/fit` | the answer to one that `asks`: what fits of it, and of all asked for with it, goes; cancel is the other one. 404 when it asks nothing |
 | `POST <base>/<id>/cancel` | the copy stops and its part goes |
 | `POST <base>/clear` | what is over is taken off the list |
 | `POST <base>/pause` | the copy under way stops where it stands, and no other starts: `{paused}` |
 | `POST <base>/resume` | the copies go on: `{paused}` |
 
-`phase` is `waiting`, `copying`, `retrying` (with `said` and `wait_s`), `paused`, `ok`,
-`cancelled` or `error`. A copy given up while nothing else is to come ends the pause, so the
+`phase` is `waiting`, `asks` (it does not fit, and waits for an answer), `copying`, `retrying` (with
+`said` and `wait_s`), `paused`, `ok`, `cancelled` or `error`. A copy given up while nothing else is to come ends the pause, so the
 next one asked for starts.
+
+### Room for it
+
+A disk full to its last byte stops whatever else writes there, a database or a log. So a copy is
+weighed first, every file of its folder counted, and held against the room there is where it goes,
+together with all that was asked for at once: its bytes, less those of the files it writes over,
+and its inodes, a file and a folder one each. A file is counted in whole blocks of 4 KB, as disks
+give them out, and a folder as one: 20,000 files of 100 bytes take 80 MB. What the copies before it in line still bring to the
+same file system counts as taken. When all of it fits it goes, with no word of this.
+
+When it does not, not a byte of it goes. Its copies wait with the phase `asks`, and those behind them
+in line go on. `short` says what a person needs to decide: `{copies, bytes_free, inodes_free, bytes,
+files, fit_bytes, fit_files, fits, looked_ms}`, how many copies it is about, how much is free, how much all of it needs, and how much of
+it fits. The page asks it in a card, on the Files of either machine: `Not room enough on vps1 for all
+of it. 41GB free, this needs 80GB.`, with **Copy what fits**, how many files and how big, and
+**Don't copy**. The question waits as long as it takes, over a restart too. While a page shows it,
+the room is looked at again every three seconds; once there is room for all of it, `fits` is true and
+the card offers **Copy all of it**, and still nothing goes by itself.
+
+What fits is told file by file, in the order they go: one too big is passed over, and those after it
+that have room go, until a hundredth of what was free is left. The copy says at its end how many did
+not fit, and names the first twenty. On its turn, an hour later maybe, a copy is held against the
+room once more, and asks then if it has to.
+
+A disk that cannot say its room (`room` missing, or an agent from before 1.14.0) lets everything go.
+An exact copy never asks: whoever makes one looks at the room itself.
 
 ### What is there already
 
@@ -589,10 +621,10 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
   before it is. A drop counted within 0.3 s shows no Counting card.
 - What is there already is asked about before anything goes, for a drop, a file picked and
   **Copy to…** alike ([What is there already](#what-is-there-already)).
-- Before more than one file goes, `<base>/room` says whether the disk has the bytes and the
-  inodes for them (a file and a folder are one each). When not, Uploads asks: **Copy what fits**,
-  as far as they reach in the order they go, or **Don't copy**. A disk that cannot say lets
-  everything go.
+- Before anything goes, one file alone too, `<base>/room` says whether the disk has the bytes and
+  the inodes for it (a file and a folder are one each). When not, Uploads asks: **Copy what fits**,
+  each file that has room, in the order they go, or **Don't copy**. A disk that cannot say lets
+  everything go. **Copy to…** asks the same ([Room for it](#room-for-it)).
 - The files taken at once go as one stream, a tar (below), in pieces of about a minute each at
   the speed seen (1 to 64 MB, halved on a 413), since a server cuts a request at five minutes and
   a proxy may refuse a big body. A file over 64 MB, a single file, and every file of a disk that
