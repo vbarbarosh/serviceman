@@ -2184,6 +2184,9 @@ and which services keep what in it.</p>
 </code></pre>
 <p>serviceman keeps those values in <code>data/secrets.json</code> — mode 600, beside what it writes about
 itself, <strong>never in the config</strong> — and they are made on the control page, not in a file.</p>
+<p><strong>The secrets of a service that is gone stay</strong> under its name, for the day it is added again, until
+you take them away on the <strong>Secrets</strong> page. A token comes by none of them: while they are there, its
+<a href="#an-app-put-on-a-machine-in-one-call">new app</a> of that name is refused with a <code>409</code>.</p>
 <p><strong>A secret made on a service&#39;s page is that service&#39;s own.</strong> Nothing else can read it, and it
 cannot be reused elsewhere: two services may both hold a <code>token</code>, and they are not the same
 token. The <strong>Secrets</strong> page, on <strong>Home</strong>, holds a <em>library</em> beside them — values written down once,

@@ -121,6 +121,27 @@ test('a token not kept to its apps has every app folder run in an image on the m
     assert.deepStrictEqual((await rig.put('mine', app_files('x'), {}, nowhere)).body.error, 'the token "an agent of no machine" may not see vps1');
 });
 
+test('a name whose secrets stayed when its service went is refused to a token, whose app would read them; the owner may use it again', async function (t) {
+    const rig = await app_folder_rig(t);
+    const token = await rig.token_make('an agent');
+    assert.strictEqual((await rig.put('notes', app_files('Notes 1'))).status, 201);
+    assert.strictEqual((await rig.call('POST', '/api/v1/secrets', {service: 'notes', name: 'TOKEN', value: 'of the owner'})).status, 200);
+    assert.strictEqual((await rig.call('DELETE', '/api/v1/apps/notes')).status, 200);
+    fs.rmSync(rig.folder_of('notes'), {recursive: true});
+
+    const refused = await rig.put('notes', app_files('Of the agent'), {}, token);
+    assert.deepStrictEqual(refused, {status: 409, body: {error: 'notes has secrets here already, left by a service that was there: give this one another name, or take them away on the Secrets page first', step: 'check', said: []}});
+    assert.deepStrictEqual([rig.config_kept().services, fs.existsSync(rig.folder_of('notes'))], [[], false]);
+
+    // Added again by the owner it has them; taken away, the name is anybody's
+    assert.strictEqual((await rig.put('notes', app_files('Notes 2'))).status, 201);
+    assert.strictEqual((await rig.call('DELETE', '/api/v1/apps/notes')).status, 200);
+    fs.rmSync(rig.folder_of('notes'), {recursive: true});
+    assert.strictEqual((await rig.call('POST', '/api/v1/secrets', {service: 'notes', name: 'TOKEN', value: ''})).status, 200);
+    assert.strictEqual((await rig.put('notes', app_files('Of the agent'), {}, token)).status, 201);
+    assert.deepStrictEqual(await rig.page_of('notes'), [200, 'Of the agent']);
+});
+
 test('a token revoked while its app is made is cut, and nothing of the app is left', async function (t) {
     const rig = await app_folder_rig(t);
     const token = await rig.token_make('an agent');

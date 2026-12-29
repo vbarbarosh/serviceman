@@ -31,6 +31,7 @@ const service_zip_replace = require('./service_zip_replace');
 const state_from_service = require('./state_from_service');
 const stream = require('stream');
 const tar_stream = require('./tar_stream');
+const token_finds_secrets = require('./token_finds_secrets');
 const token_sees_service = require('./token_sees_service');
 
 const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
@@ -161,7 +162,8 @@ async function app_make(app, name, given, zip, token, signal)
 // Where a new app goes and what it is there, or why it cannot: {remote, folder, entry, service,
 // in_config}, entry its entry in the config file, service what serviceman reads of it, in_config
 // whether the config has it by now. Nothing of another app may be there under its name: neither a
-// folder with files in it, nor a container, which its start would throw away
+// folder with files in it, nor a container, which its start would throw away, nor secrets, which a
+// token's app would read
 async function place_of(app, name, given, token)
 {
     const remote = remote_checked(app, given.remote, token);
@@ -181,6 +183,9 @@ async function place_of(app, name, given, token)
     const entry = entry_of(app, name, folder, given);
     const item = (await config_locked(app, () => config_with(app, entry))).config.services.find(v => v.name === name);
     const service = Object.assign({}, item, {state: state_from_service(item)});
+    if (token_finds_secrets(app, token, name)) {
+        throw failure(409, 'check', `${name} has secrets here already, left by a service that was there: give this one another name, or take them away on the Secrets page first`);
+    }
     if ((await folder_read(app, remote, folder)).length > 0) {
         throw failure(409, 'check', `${folder} on ${remote.name} holds files already, left by an app that was there: give this one another name, or take them away first`);
     }

@@ -1230,6 +1230,10 @@ A program that needs a key, a token or a client secret asks for it by name:
 serviceman keeps those values in `data/secrets.json` — mode 600, beside what it writes about
 itself, **never in the config** — and they are made on the control page, not in a file.
 
+**The secrets of a service that is gone stay** under its name, for the day it is added again, until
+you take them away on the **Secrets** page. A token comes by none of them: while they are there, its
+[new app](#an-app-put-on-a-machine-in-one-call) of that name is refused with a `409`.
+
 **A secret made on a service's page is that service's own.** Nothing else can read it, and it
 cannot be reused elsewhere: two services may both hold a `token`, and they are not the same
 token. The **Secrets** page, on **Home**, holds a *library* beside them — values written down once,
