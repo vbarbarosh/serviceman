@@ -158,7 +158,7 @@ const tailscale_pane = {
             const certificate = this.view.certificate;
             return ((certificate.https_off === undefined) || (certificate.https_off === null)) ? null : certificate.https_off;
         },
-        // Whether Apps, Addresses, Health and the page of apps say that the apps' tailnet links
+        // Whether Services, Addresses, Health and the page of apps say that the apps' tailnet links
         // are http ("apps": {"http_said"}), or this page alone
         http_said: function () {
             return (this.http_picked !== null) ? this.http_picked : (this.state.apps.http_said !== false);

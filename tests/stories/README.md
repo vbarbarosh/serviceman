@@ -80,7 +80,7 @@ of its own, and a change to how serviceman works is weighed against them.
   characters, and a press on a line plays the terminal from there; a file `asciinema` plays and
   one `grep` reads have the same →
   `terminal_of_an_agent_is_played_the_next_morning.md`, `terminal_of_an_agent_is_played_the_next_morning.test.js`
-- Nora pastes the address of her public repository of games into **From GitHub** on Apps: it is
+- Nora pastes the address of her public repository of games into **From GitHub** on Services: it is
   an app at `games.localhost`, opened on a list of the games, each a page served as it is there;
   a week later **Update** on its card brings the one she pushed since →
   `github_repository_of_games_is_an_app_by_its_address.md`, `github_repository_of_games_is_an_app_by_its_address.test.js`

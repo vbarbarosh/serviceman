@@ -3,7 +3,7 @@ const service_is_app = require('./service_is_app');
 // When a save sets the apps domain, or moves it, every app gets its name under it written in,
 // as an app made after the domain has it from the start: va.apps.example.com beside
 // va.localhost. A domain moved takes its old names away; one taken away takes them all. A name
-// another service already answers is left to it. The apps are what Apps shows: a folder of
+// another service already answers is left to it. The apps are what service_is_app says: a folder of
 // files, an app folder run as bin/run, a program on a socket.
 //
 //     json     the config being saved, as JSON: its apps' publish blocks are written here

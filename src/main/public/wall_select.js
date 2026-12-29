@@ -4,8 +4,8 @@ const NEW = '+';
 
 // The wall something stands behind, picked from a list: none, each wall there is (its team
 // beside it), or a new one. The last option picks nothing: it asks for the Authwall page's form
-// (create), and the list stays on what it was. One list wherever a wall is picked: an app's
-// Settings, the top of Apps, a service's Sign-in.
+// (create), and the list stays on what it was. One list wherever a wall is picked: a
+// service's Sign-in, the settings of every app.
 const wall_select = {
     template: `
 <select class="wall-select" :value="modelValue" :disabled="disabled" :aria-label="label" @change="change_wall($event.target)">

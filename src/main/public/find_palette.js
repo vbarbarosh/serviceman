@@ -44,6 +44,7 @@ const PAGES = [
 // What is done on a machine's page or a service's, for who types that and not its name
 const WORDS_BY_TAB = {
     overview: 'charts cpu memory',
+    data: 'databases folders variables given',
     files: 'folders upload download copy',
     logs: 'lines errors',
     settings: 'title rename remove',
@@ -59,6 +60,9 @@ const WORDS_BY_TAB = {
 
 // Whose address differs from its key
 const PATH_BY_CATEGORY = {doors: '/networking'};
+
+// What else a category is asked for by: a card that opens a service is an app to who looks for it
+const WORDS_BY_CATEGORY = {services: 'apps cards'};
 
 // Hits shown per kind while every kind is shown; picking the kind shows all of them
 const HITS_PER_KIND = 6;
@@ -175,7 +179,7 @@ const find_palette = {
         },
         // Every page there is: the categories', the forms', then each machine's and each service's
         pages: function () {
-            const out = CATEGORIES.map(v => page_item(v.name, v.says, PATH_BY_CATEGORY[v.key] || `/${v.key}`, []));
+            const out = CATEGORIES.map(v => page_item(v.name, v.says, PATH_BY_CATEGORY[v.key] || `/${v.key}`, [WORDS_BY_CATEGORY[v.key] || '']));
             for (const page of PAGES) {
                 out.push(page_item(page.name, page.says, page.path, []));
             }

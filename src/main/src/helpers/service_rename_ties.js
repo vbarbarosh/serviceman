@@ -10,7 +10,7 @@ const TOKEN_LISTS = ['services', 'apps'];
 
 // What else carries a service's name, moved to its new one. In the config about to be written:
 // the machines' door rules that answer for it, or put it in front of another as its wall, the
-// services it stands in front of as their own wall, Apps' wall for every app, and the boards it
+// services it stands in front of as their own wall, the wall in front of every app, and the boards it
 // is on. Once that config is found good: its secrets, the tokens whose new versions are kept to
 // it, the token that made it, which goes on sending its new versions under the new name, and what is
 // known of its moves to other machines (service_moves).
@@ -29,7 +29,8 @@ function service_rename_ties(app, json, before, after)
             service.auth = after;
         }
     }
-    // The wall Apps puts in front of the page of apps and every app
+
+    // The wall in front of the page of apps and every app
     if ((json.apps !== null) && (typeof json.apps === 'object') && (json.apps.auth === before)) {
         json.apps.auth = after;
     }

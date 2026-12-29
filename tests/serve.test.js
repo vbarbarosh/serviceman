@@ -303,8 +303,8 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
     const running = await serviceman_start([{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}]);
     const KNOWN = [
         '/tokens/k3v9', '/tokens/new', '/tokens/k3v9/change', '/tokens/k3v9/20260102_030405_123_0k3f', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
-        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/apps/notes', '/apps/notes/data', '/boards/apps',
-        '/apps/new/file-browser', '/apps/new/github', '/apps/new/php', '/apps/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
+        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/services/site/data', '/boards/apps',
+        '/services/new/file-browser', '/services/new/github', '/services/new/php', '/services/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
         '/health/machines/vps1', '/logline/days/2026-12-22',
@@ -317,7 +317,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/remotes/vps1/docker/run', '/remotes/vps1/docker/free/notes',
     ];
     const WRONG = [
-        '/tokens/k3v9/change/more', '/apps/new/zip', '/apps/notes/files', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas',
+        '/tokens/k3v9/change/more', '/services/new/zip', '/services/new/github/more', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas',
         '/services/site/settings/addresses', '/services/ghost/settings/addresses/new', '/services/site/logs/addresses/new',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/logline/where/x', '/remotes/vps1/logs/folders',
@@ -334,6 +334,33 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: wrong});
             assert.strictEqual(missing.status, 404, wrong);
         }
+    }
+    finally {
+        await running.close();
+    }
+});
+
+// Apps was a page of its own till Services took it in: a link kept from then, in a browser or in a
+// note, leads to where that is now, on this serviceman whatever its path says
+test('an address of Apps leads to where it is on Services', async function () {
+    const running = await serviceman_start([{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}]);
+    try {
+        const moved = [];
+        for (const before of ['/apps', '/apps/', '/apps/site', '/apps/site/data', '/apps/my%20site', '/apps/new', '/apps/new/github', '/docs/apps', '/apps//example.com/']) {
+            const {status, headers} = await fetch_host({port: running.control_port, host: '127.0.0.1', path: before});
+            moved.push(`${status} ${before} ${headers.location}`);
+        }
+        assert.deepStrictEqual(moved, [
+            '302 /apps /services',
+            '302 /apps/ /services',
+            '302 /apps/site /services/site/settings',
+            '302 /apps/site/data /services/site/data',
+            '302 /apps/my%20site /services/my%20site/settings',
+            '302 /apps/new /services/new',
+            '302 /apps/new/github /services/new/github',
+            '302 /docs/apps /docs/services',
+            '302 /apps//example.com/ /services',
+        ]);
     }
     finally {
         await running.close();
@@ -364,7 +391,7 @@ test('the control page lists the services and starts and stops them', async func
         const page_source = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'public', 'serviceman.js'), 'utf8');
         const written = Array.from(new Set(Array.from(page_source.matchAll(/return ['`]\/([a-z-]+)/g), v => v[1]))).filter(v => v !== 'api').sort();
         const read_back = Array.from(new Set(Array.from(page_source.matchAll(/route\.kind === '([a-z-]+)'/g), v => v[1]))).filter(v => v !== 'home').sort();
-        assert.ok(written.includes('apps') && (written.length > 15), `the panes the page writes: ${written.join(' ')}`);
+        assert.ok(written.includes('services') && (written.length > 15), `the panes the page writes: ${written.join(' ')}`);
         assert.deepStrictEqual(read_back, written, 'a pane the page writes in its address and does not open from it');
         function tabs_of(pick) {
             const found = page_source.match(new RegExp(`this\\.${pick} = \\[([^\\]]+)\\]\\.includes`));
@@ -392,6 +419,7 @@ test('the control page lists the services and starts and stops them', async func
             ['/remotes/ghost', 'No machine is called ghost: it was removed or renamed, or never was', '<a href="/remotes">Remotes</a>'],
             ['/databases/ghost', 'No database server is called ghost: it was removed or renamed, or never was', '<a href="/databases">Databases</a>'],
             ['/services/one/nothing', '/services/one/nothing', '<a href="/services">Services</a>'],
+            ['/services/new/zip', '/services/new/zip', '<a href="/services">Services</a>'],
             ['/services/<b>', 'No service is called %3Cb%3E: it was removed or renamed, or never was', '<a href="/services">Services</a>'],
         ]) {
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: encodeURI(wrong)});

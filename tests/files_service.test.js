@@ -1,6 +1,7 @@
 const app_files_put = require('../src/main/src/helpers/app_files_put');
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
+const component_drive = require('./component_drive');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const control_route_right = require('../src/main/src/helpers/control_route_right');
 const doors_table = require('../src/main/src/helpers/doors_table');
@@ -440,7 +441,7 @@ test('an app renamed on its page takes its folder and its addresses with it', as
     assert.strictEqual((await fetch_host({port, host: 'site.localhost', path: '/'})).body, '<title>Own</title>');
 });
 
-// A rename, as the Apps card's Settings sends it, of an app run from its own folder: the address
+// A rename, as an app's Settings send it, of an app run from its own folder: the address
 // made of its name, the door rules that answer for it or put it in front of another, its secrets
 // and the tokens kept to it all follow it. Before, the save was refused (a door rule named a
 // service nobody had), and the secrets and tokens stayed under the old name.
@@ -483,7 +484,7 @@ test('an app run from its own folder renamed takes its address, door rules, secr
     assert.strictEqual(notes.some(v => v.includes('removed from the config')), false, 'a rename, not a removal: no uninstall line runs');
 });
 
-// A folder dropped on the Apps page is zipped there: serviceman's own reader takes that zip as
+// A folder dropped on Services is zipped there: serviceman's own reader takes that zip as
 // it takes any, names with letters past ASCII and folders under folders included
 test('a folder zipped by the page is read by serviceman as a page\'s files', async function () {
     const zip_blob = (await import(path.join(__dirname, '..', 'src', 'main', 'public', 'zip_blob.js'))).default;
@@ -505,9 +506,9 @@ test('a folder zipped by the page is read by serviceman as a page\'s files', asy
     assert.strictEqual(Buffer.concat(chunks).toString(), 'console.log(1);');
 });
 
-// An app folder given to the Apps card is no page: what the card says names where one is made,
+// An app folder given to the drop card is no page: what the card says names where one is made,
 // and a zip that is neither is told no more than that it has no page
-test('an app folder given to the Apps card is refused with where an app folder is made', async function () {
+test('an app folder given to the drop card is refused with where an app folder is made', async function () {
     const files_zip_items = require('../src/main/src/helpers/files_zip_items');
     const zip_bytes = require('./fixtures/zip_bytes');
     const app = zip_bytes([
@@ -519,13 +520,13 @@ test('an app folder given to the Apps card is refused with where an app folder i
     await assert.rejects(files_zip_items('site.zip', neither), /^Error: site\.zip has no index\.html, at its top or in its one folder: a page starts with it\.$/);
 });
 
-// What is given to the Apps card goes as serviceman takes it: a page, 2.html, as an app of its
+// What is given to the drop card goes as serviceman takes it: a page, 2.html, as an app of its
 // own with the page as its index.html (1.0.94 sent it as it was, and serviceman called it a
 // broken zip), a zip as it is once it reads, and what is neither is said on the card with its own
 // name, nothing sent
-test('the Apps card sends a page as an app of its own, a zip as it is, and says what is neither; a cell sends its app\'s new version', async function () {
+test('the drop card sends a page as an app of its own, a zip as it is, and says what is neither; an app\'s own card sends its new version', async function () {
     const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
-    const apps_pane = (await import(path.join(PUBLIC, 'apps_pane.js'))).default;
+    const service_drop = (await import(path.join(PUBLIC, 'service_drop.js'))).default;
     const zip_blob = (await import(path.join(PUBLIC, 'zip_blob.js'))).default;
     const files_zip_items = require('../src/main/src/helpers/files_zip_items');
     const zip_entries = require('../src/main/src/helpers/zip_entries');
@@ -537,8 +538,8 @@ test('the Apps card sends a page as an app of its own, a zip as it is, and says 
     };
     try {
         const hi = {name: 'hi', type: 'shell', app_folder: '/srv/hi', publish: {hosts: ['hi.localhost']}};
-        const card = Object.assign({state: {listen: {port: 3000}, apps: null}, apps: [hi], domain: null, names_on: false, sent: null}, apps_pane.methods);
-        await apps_pane.methods.give.call(card, {file: new File(['<!doctype html><title>Two</title>'], '2.html')});
+        const card = component_drive(service_drop, {state: {listen: {port: 3000}, apps: null, services: [hi], remotes: []}});
+        await card.give({file: new File(['<!doctype html><title>Two</title>'], '2.html')}, null);
         assert.strictEqual(card.sent.error, '');
         assert.strictEqual(sent.length, 1);
         assert.strictEqual(sent[0].url, '/api/v1/apps/2', 'named after the page, its .html off');
@@ -546,7 +547,7 @@ test('the Apps card sends a page as an app of its own, a zip as it is, and says 
         assert.deepStrictEqual(items.items.map(v => [v.path, v.size]), [['index.html', 33]]);
 
         const zip = Buffer.from(await (await zip_blob([{path: 'notes/index.html', file: new Blob(['<title>Notes</title>'])}])).arrayBuffer());
-        await apps_pane.methods.give.call(card, {file: new File([zip], 'My Notes.zip')});
+        await card.give({file: new File([zip], 'My Notes.zip')}, null);
         assert.strictEqual(card.sent.error, '');
         assert.strictEqual(sent[1].url, '/api/v1/apps/my-notes');
         assert.ok(sent[1].body.equals(zip), 'a zip goes as it is');
@@ -559,38 +560,38 @@ test('the Apps card sends a page as an app of its own, a zip as it is, and says 
             [{several: 3}, '3 things were dropped at once: drop one, a .zip, a folder or an .html page. Files that go together go as their folder.'],
         ];
         for (const [given, said] of refused) {
-            await apps_pane.methods.give.call(card, given);
+            await card.give(given, null);
             assert.strictEqual(card.sent.error, said);
             assert.strictEqual(card.sent.busy, false);
         }
         assert.strictEqual(sent.length, 2, 'nothing refused was sent');
 
-        // Given for an app already here, from its cell, it goes under that app's name, whatever
+        // Given for an app already here, from its card, it goes under that app's name, whatever
         // the file is called
-        await apps_pane.methods.give.call(card, {file: new File(['<!doctype html><title>Draft</title>'], 'draft.html')}, 'journal');
+        await card.give({file: new File(['<!doctype html><title>Draft</title>'], 'draft.html')}, 'journal');
         assert.strictEqual(card.sent.error, '');
         assert.strictEqual(sent[2].url, '/api/v1/apps/journal');
-        await apps_pane.methods.give.call(card, {file: new File([zip], 'notes2.zip')}, 'board');
+        await card.give({file: new File([zip], 'notes2.zip')}, 'board');
         assert.strictEqual(sent[3].url, '/api/v1/apps/board');
         assert.strictEqual(card.sent.name, 'board');
         // An app run from its own folder takes its zip as it is, or its folder zipped without
         // its data/, at its own new-version route; a page is no version of it, and goes nowhere
-        await apps_pane.methods.give.call(card, {file: new File([zip], 'whatever.zip')}, 'hi');
+        await card.give({file: new File([zip], 'whatever.zip')}, 'hi');
         assert.strictEqual(card.sent.error, '');
         assert.strictEqual(sent[4].url, '/api/v1/services/hi/zip');
         assert.ok(sent[4].body.equals(zip));
         assert.strictEqual(card.sent.link, 'http://hi.localhost:3000/');
-        await apps_pane.methods.give.call(card, {folder: [{path: 'hi/bin/run', file: new File(['#!/bin/sh'], 'run')}, {path: 'hi/data/keys.json', file: new File(['{}'], 'keys.json')}]}, 'hi');
+        await card.give({folder: [{path: 'hi/bin/run', file: new File(['#!/bin/sh'], 'run')}, {path: 'hi/data/keys.json', file: new File(['{}'], 'keys.json')}]}, 'hi');
         assert.strictEqual(card.sent.error, '');
         assert.deepStrictEqual(zip_entries(sent[5].body).filter(v => v.dir === false).map(v => v.name), ['hi/bin/run'], 'its data/ stays on its machine');
-        await apps_pane.methods.give.call(card, {file: new File(['<p>x</p>'], 'page.html')}, 'hi');
+        await card.give({file: new File(['<p>x</p>'], 'page.html')}, 'hi');
         assert.strictEqual(card.sent.error, 'page.html: hi runs from its own folder, so its new version is a .zip of that folder, or the folder itself.');
         assert.strictEqual(sent.length, 6);
 
         // The picker sits outside the card that takes a new app: a click on it bubbles, and the
-        // card's own click took the pick of a cell's New version for a new app (notes2.zip made
+        // card's own click took the pick of an app's New version for a new app (notes2.zip made
         // an app notes2 instead of board's new version)
-        const card_html = apps_pane.template.slice(apps_pane.template.indexOf('<div class="app-drop"'));
+        const card_html = service_drop.template.slice(service_drop.template.indexOf('<div class="app-drop"'));
         const card_end = card_html.indexOf('\n    </div>');
         assert.ok((card_end > 0) && (card_html.indexOf('ref="zip"') > card_end), 'the file input is not inside .app-drop');
     }

@@ -96,12 +96,12 @@ const database_new = {
                 <span class="sf-li-end"><code v-if="m.given.includes(item.name)">{{ env_name }}</code><span v-else-if="item.disabled" class="muted">{{ item.why }}</span></span>
             </label>
         </div>
-        <p v-if="(app_cards.length === 0)" class="sf-hint">No app yet: an app picks it later, in its Data tab on Apps.</p>
+        <p v-if="(app_cards.length === 0)" class="sf-hint">No app yet: an app picks it later, in its Data tab.</p>
         <template v-else-if="(m.given.length > 0)">
             <p class="sf-hint">{{ m.given[0] }} gets, at every start</p>
             <code class="db-url">{{ url_shown }}</code>
         </template>
-        <p v-else class="sf-hint">None is fine too: an app picks it later, in its Data tab on Apps; its password stays with serviceman.</p>
+        <p v-else class="sf-hint">None is fine too: an app picks it later, in its Data tab; its password stays with serviceman.</p>
     </template>
     <template #check>
         <div v-if="((m.engine !== 'couchdb') && (m.sample === ''))" class="sf-field">
@@ -336,7 +336,7 @@ const database_new = {
         rest_cards: function () {
             return [
                 {id: 'reach', title: 'Reached from', text: 'its machine only', note: 'its apps there; nothing outside'},
-                {id: 'adminer', title: 'Adminer', text: 'to look inside', note: ADMINER_NOTES[this.m.engine] || 'an app on Apps, given it'},
+                {id: 'adminer', title: 'Adminer', text: 'to look inside', note: ADMINER_NOTES[this.m.engine] || 'an app of its own, given it'},
             ];
         },
     },

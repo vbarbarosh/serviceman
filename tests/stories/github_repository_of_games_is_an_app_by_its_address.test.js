@@ -14,7 +14,7 @@ describe('GitHub repository of games is an app by its address | stories', functi
 
     it('is made from the address alone, opens on a list of the games, and has the new one after Update', async function (t) {
         const app_github_add = (await import(path.join(PUBLIC, 'app_github_add.js'))).default;
-        const apps_pane = (await import(path.join(PUBLIC, 'apps_pane.js'))).default;
+        const services_pane = (await import(path.join(PUBLIC, 'services_pane.js'))).default;
         const games = ['snake', 'tetris'];
         await github_start(t, '/you/games/archive/HEAD.zip', games);
         const rig = await story_rig(t, {
@@ -44,9 +44,9 @@ describe('GitHub repository of games is an app by its address | stories', functi
         assert.strictEqual(links_of((await rig.visit('games.localhost', '/')).body).length, 2, 'nothing is taken unasked');
         const status = (await rig.call('GET', '/api/v1/status')).body;
         const app = status.services.find(v => v.name === 'games');
-        const pane = component_drive(apps_pane, {state: status});
-        await pane.click_update(app);
-        assert.deepStrictEqual(pane.update_of(app), {busy: false, said: 'updated', error: ''});
+        const pane = component_drive(services_pane, {state: status});
+        await pane.github_update(app);
+        assert.deepStrictEqual(pane.updates.get('games'), {busy: false, said: 'updated', error: ''});
         assert.deepStrictEqual(links_of((await rig.visit('games.localhost', '/')).body), ['snake/index.html', 'tetris/index.html', 'worm/index.html']);
     });
 

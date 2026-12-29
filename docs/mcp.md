@@ -8,7 +8,7 @@ agent may send to, with their links.
 
 The box needs node, serviceman's control socket and a token, and nothing of serviceman's
 repository: serviceman hands the server out as one file, with no dependencies. The call it makes
-is the one the page's **Apps** makes,
+is the one a drop on the page's **Services** makes,
 [An app sent to serviceman](config.md#an-app-sent-to-serviceman), with a token that may send
 apps and nothing more.
 

@@ -22,7 +22,7 @@ test('a new row takes its variable, or the same name with the first free number'
     assert.strictEqual(app_data_env_free(['DATABASE_URL', 'DATABASE_URL_3'], 'DATABASE_URL'), 'DATABASE_URL_2', 'the first free one');
 });
 
-// The words an app's kind is said and found by on Apps, and what the Data tab tells apart by
+// The words an app's kind is said and found by on Services, and what the Data tab tells apart by
 test('an app\'s kind in the words of the New service form', async function () {
     const app_kind_of = (await import('../src/main/public/app_kind_of.js')).default;
     assert.strictEqual(app_kind_of({type: 'files', socket: null, app_folder: null}), 'page');

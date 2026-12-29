@@ -570,7 +570,7 @@ test('a server left coming up by a restart is failed, and it can be brought up a
     assert.strictEqual(twice.status, 409, 'one that is up is not brought up over');
 });
 
-// A PHP file dropped on Apps: an app folder on the machine, run in serviceman's PHP image, an
+// A PHP file dropped on Services: an app folder on the machine, run in serviceman's PHP image, an
 // Adminer's with its login beside it; the image made once through the machine's docker
 test('a PHP file becomes an app folder on the machine, an Adminer with its login; its image is made once', async function (t) {
     const world = await world_start(t);

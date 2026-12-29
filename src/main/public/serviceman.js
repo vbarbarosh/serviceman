@@ -4,13 +4,15 @@ import agent_current from './agent_current.js';
 import agent_pill from './agent_pill.js';
 import answered_again from './answered_again.js';
 import app_data_apart from './app_data_apart.js';
+import app_data_tab from './app_data_tab.js';
 import app_entries_read from './app_entries_read.js';
 import app_files_pick from './app_files_pick.js';
 import app_files_send from './app_files_send.js';
 import app_folder_read from './app_folder_read.js';
+import app_page_put from './app_page_put.js';
 import app_setup_text from './app_setup_text.js';
 import app_zip_read from './app_zip_read.js';
-import apps_pane from './apps_pane.js';
+import apps_wall from './apps_wall.js';
 import authwall_pane from './authwall_pane.js';
 import boards_pane from './boards_pane.js';
 import charts_kept from './charts_kept.js';
@@ -96,6 +98,7 @@ import restart_why from './restart_why.js';
 import secrets_form from './secrets_form.js';
 import security_pane from './security_pane.js';
 import service_act from './service_act.js';
+import service_address from './service_address.js';
 import service_doors from './service_doors.js';
 import service_dot from './service_dot.js';
 import service_form from './service_form.js';
@@ -121,6 +124,7 @@ import state_tone_of from './state_tone_of.js';
 import storage_get from './storage_get.js';
 import storage_set from './storage_set.js';
 import tab_ink from './tab_ink.js';
+import tailnet_link from './tailnet_link.js';
 import tailscale_pane from './tailscale_pane.js';
 import to_clipboard from './to_clipboard.js';
 import tokens_form from './tokens_form.js';
@@ -151,7 +155,6 @@ const LOGLINE_ICON = CATEGORIES.find(v => (v.key === 'logline')).icon;
 // The method that opens each category, by its key in categories.js
 const CATEGORY_SHOW = {
     'services': 'services_show',
-    'apps': 'apps_show',
     'databases': 'databases_show',
     'boards': 'boards_show',
     'remotes': 'remotes_show',
@@ -2073,6 +2076,7 @@ const SERVICE_TABS = [
     {key: 'logs', label: 'Logs', icon: '<path d="M4 6h16M4 11h11M4 16h16M4 21h8"/>'},
     {key: 'settings', label: 'Settings', icon: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/>'},
     {key: 'files', label: 'Files', icon: '<path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>'},
+    {key: 'data', label: 'Data', icon: CATEGORIES.find(v => v.key === 'databases').icon},
     {key: 'shell', label: 'Shell', icon: '<path d="M5 7l5 5-5 5"/><path d="M13 17h6"/>'},
 ];
 
@@ -2081,8 +2085,8 @@ const SERVICE_TABS = [
 // it scrolls on them too, as a machine's does. Files scrolls with the page, as a machine's does
 const SERVICE_TABS_FILLING = ['logs', 'shell'];
 
-// No Update from GitHub asked of a service: {service, busy, said, error}
-const GITHUB_NONE = {service: '', busy: false, said: '', error: ''};
+// No files taken anew by a service, from GitHub or from this computer: {service, busy, said, error}
+const RENEWED_NONE = {service: '', busy: false, said: '', error: ''};
 
 // One service as one page: tabs pick what is below, the actions stand to the right of them,
 // and the tab picked here is the app's, so it follows from service to service
@@ -2102,8 +2106,10 @@ const service_page = {
                 <div class="item-line">
                     <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
                     <span>{{ kind_said }}<template v-if="(place !== null)"> on <button type="button" class="link" @click="$emit('remote', place.name)">{{ place.name }}</button></template><template v-if="(github_at !== '')"> from <a class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a></template></span>
-                    <a v-if="(address !== null)" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
+                    <a v-if="(address.host !== '')" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
                     <span v-else>no address</span>
+                    <span v-if="(view.auth !== null)" title="Every visitor signs in there first, at every address it has">behind {{ view.auth }}</span>
+                    <tailnet-link :state="state" :name="view.name"/>
                 </div>
             </div>
             <!-- What its tiles said, in the head's empty part: its requests, its copies, its
@@ -2116,7 +2122,7 @@ const service_page = {
                 </template>
                 <button v-else-if="(acts === 'going')" type="button" :disabled="(busy === true)" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
                 <button v-else-if="(acts === 'stopped')" type="button" class="primary" :disabled="waiting" @click="$emit('start', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>Start</button>
-                <button v-if="(github_at !== '')" type="button" :disabled="github_now.busy" :title="('What is at ' + view.github + ' now, in place of what ' + view.name + ' has')" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>{{ github_now.busy ? 'Updating…' : 'Update from GitHub' }}</button>
+                <button v-if="(github_at !== '')" type="button" :disabled="renewed_now.busy" :title="('What is at ' + view.github + ' now, in place of what ' + view.name + ' has')" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>{{ renewed_now.busy ? 'Updating…' : 'Update from GitHub' }}</button>
                 <span class="item-menu-wrap">
                     <button type="button" class="item-dots" aria-label="More for this service" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                     <span v-if="menu_open" class="item-menu" role="menu">
@@ -2128,6 +2134,10 @@ const service_page = {
                             <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as its folder on this computer: everything but data/ is replaced" @click="menu_pick(() => $refs.folder.click())">New version, a folder…</button>
                             <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as a zip: everything but data/ is replaced" @click="menu_pick(() => $refs.zip.click())">New version, a zip…</button>
                         </template>
+                        <template v-if="((view.type === 'files') && (github_at === ''))">
+                            <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as its folder on this computer: every file it has is replaced" @click="menu_pick(() => $refs.page_folder.click())">New version, a folder…</button>
+                            <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as a zip or as one .html page: every file it has is replaced" @click="menu_pick(() => $refs.page_file.click())">New version, a zip or a page…</button>
+                        </template>
                         <a v-if="(logline_url !== null)" role="menuitem" :href="logline_url" target="_blank" rel="noopener" title="This service's lines in Logline, the last 24 hours" @click="menu_open = false">Logs in Logline ↗</a>
                         <button type="button" role="menuitem" @click="menu_pick(() => settings_at('name'))">Rename</button>
                         <button type="button" role="menuitem" class="danger-item" @click="menu_pick(() => settings_at('remove'))">Remove…</button>
@@ -2137,12 +2147,16 @@ const service_page = {
                     <input ref="folder" type="file" webkitdirectory hidden @change="version_picked">
                     <input ref="zip" type="file" accept=".zip,application/zip" hidden @change="version_picked">
                 </template>
+                <template v-if="((view.type === 'files') && (github_at === ''))">
+                    <input ref="page_folder" type="file" webkitdirectory hidden @change="page_picked">
+                    <input ref="page_file" type="file" accept=".zip,application/zip,.html,.htm,text/html" hidden @change="page_picked">
+                </template>
             </div>
         </div>
         <!-- Under its buttons: why the one pressed last was not taken on -->
         <p v-if="(refused !== '')" class="alert item-refused" role="alert">{{ refused }}</p>
-        <p v-if="(github_now.error !== '')" class="alert item-refused" role="alert">Not updated, {{ view.name }} is as it was: {{ github_now.error }}</p>
-        <p v-if="(github_now.said !== '')" class="item-refused muted" role="status">{{ github_now.said }}</p>
+        <p v-if="(renewed_now.error !== '')" class="alert item-refused" role="alert">Not updated, {{ view.name }} is as it was: {{ renewed_now.error }}</p>
+        <p v-if="(renewed_now.said !== '')" class="item-refused muted" role="status">{{ renewed_now.said }}</p>
         <div class="tabbar">
             <nav class="tabs">
                 <button v-for="item of tabs" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key)}" @click="$emit('tab', item.key)">
@@ -2199,7 +2213,7 @@ const service_page = {
     <service-overview v-if="(tab_now === 'overview')" :view="view" @logs="$emit('tab', 'logs')" @settings="$emit('tab', 'settings')"/>
     <!-- Its settings, a card each, edited and saved in place; Remove last; then the names a
          machine's door answers for it, and a new version from a script -->
-    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key + '-' + settings_start)" :remotes="remotes" :names="names" :walls="walls" :original="original" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @walls="$emit('walls')">
+    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key + '-' + settings_start)" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @walls="$emit('walls')">
         <template #after>
             <service-doors :view="view" :state="state" @door="$emit('door', $event)"/>
             <service-script v-if="(view.app_folder !== null)" :view="view"/>
@@ -2208,15 +2222,16 @@ const service_page = {
     <article v-else-if="(tab_now === 'settings')" id="detail" class="list svc"><unread-note :trouble="original_trouble" card @again="original_load(view.name)"/></article>
     <service-logs v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" :logline="logline" :remotes="remotes" :theme="theme"/>
     <service-files v-else-if="(tab_now === 'files')" :key="('files-' + view.name)" :view="view" :remotes="remotes" :control="control" :theme="theme" @browse="$emit('browse', $event)"/>
+    <article v-else-if="(tab_now === 'data')" id="detail" class="list"><app-data-tab :key="view.name" :app="view" :host="address.host" @new_database="$emit('new_database', $event)" @saved="$emit('changed')"/></article>
     <program-shell v-else-if="(tab_now === 'shell' && view.type === 'shell')" :key="('program-shell-' + view.name)" :view="view" :remotes="remotes" :theme="theme"/>
     <service-shell v-else-if="(tab_now === 'shell')" :key="('shell-' + view.name)" :view="view" :theme="theme"/>
     </keep-alive>
 </div>
 `,
-    components: {'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-logs': service_logs, 'service-move-notes': service_move_notes, 'service-move-page': service_move_page, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'unread-note': unread_note},
+    components: {'app-data-tab': app_data_tab, 'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-logs': service_logs, 'service-move-notes': service_move_notes, 'service-move-page': service_move_page, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'tailnet-link': tailnet_link, 'unread-note': unread_note},
     // refused: why the last thing asked of it was not taken on, or ''
     props: ['view', 'state', 'busy', 'refused', 'port', 'remotes', 'names', 'walls', 'tab', 'theme', 'logline', 'control'],
-    emits: ['browse', 'changed', 'clone', 'door', 'forwards', 'machine', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
+    emits: ['browse', 'changed', 'clone', 'door', 'forwards', 'machine', 'new_database', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
     data: function () {
         // original: its entry in the config, null until read; original_trouble: why it could not
         // be read, or ''
@@ -2227,9 +2242,9 @@ const service_page = {
         // it is for, done and error); version_copy: its files on their way, as every copy is shown
         // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
-        // for nothing; github: how the last Update from GitHub asked here went, and of which service;
+        // for nothing; renewed: how the files taken anew here last went, and of which service;
         // move_to: the machine its Move page opens with, '' for none
-        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', github: GITHUB_NONE, move_to: ''};
+        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', renewed: RENEWED_NONE, move_to: ''};
     },
     computed: {
         kind: function () {
@@ -2240,9 +2255,9 @@ const service_page = {
         github_at: function () {
             return ((this.view.github === null) || (this.view.github === undefined)) ? '' : this.view.github.replace('https://', '');
         },
-        // How its last Update from GitHub went: this service's own, the page walks between services
-        github_now: function () {
-            return (this.github.service === this.view.name) ? this.github : GITHUB_NONE;
+        // How its files were taken anew last: this service's own, the page walks between services
+        renewed_now: function () {
+            return (this.renewed.service === this.view.name) ? this.renewed : RENEWED_NONE;
         },
         // What it is, as the line under its name begins: a program, a docker image
         kind_said: function () {
@@ -2252,15 +2267,9 @@ const service_page = {
             }
             return `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
         },
-        // Its first address, to open; null for none
+        // Where it opens, as its card opens it
         address: function () {
-            const hosts = this.view.publish.hosts;
-            if (hosts.length === 0) {
-                return null;
-            }
-            const port = (this.port === 80) ? '' : `:${this.port}`;
-            const host = hosts[0];
-            return {host, url: `http://${host.replace(/\/.*$/, '')}${port}${host.includes('/') ? host.slice(host.indexOf('/')) : ''}`};
+            return service_address(this.view, this.state);
         },
         // Its machine is away: it waits for it
         machine_away: function () {
@@ -2357,7 +2366,7 @@ const service_page = {
             }
             return (this.view.policy.start === 'always') ? 'stopped' : 'asleep';
         },
-        // Its tabs: Overview, Logs, Settings, Files, Shell, those it has
+        // Its tabs: Overview, Logs, Settings, Files, Data, Shell, those it has
         tabs: function () {
             return SERVICE_TABS.filter(v => service_tab_allowed(this.view, v.key));
         },
@@ -2430,6 +2439,7 @@ const service_page = {
         document.removeEventListener('keydown', this.menus_away);
     },
     methods: {
+        apps_wall,
         menu_pick: function (then) {
             this.menu_open = false;
             then();
@@ -2447,17 +2457,30 @@ const service_page = {
             this.$emit('update', this.view);
         },
         // Its files as they are in its repository now, in the place of those it has, as Update does it
-        // on its card on Apps
+        // on its card
         github_update: async function () {
             const {name, github} = this.view;
-            this.github = Object.assign({}, GITHUB_NONE, {service: name, busy: true});
+            await this.files_renew(name, () => control_call(`/api/v1/apps/${encodeURIComponent(name)}/github`, 'PUT', {address: github}), 'as they are on GitHub now');
+        },
+        // A page of files, its new version picked here, as New version… does it on its card
+        page_picked: async function (event) {
+            const {name} = this.view;
+            const given = await app_files_pick(event.target);
+            event.target.value = '';
+            if (given !== null) {
+                await this.files_renew(name, () => app_page_put(name, given), 'in the place of those it had');
+            }
+        },
+        // `send` gives it other files, and it says under its buttons how many came, or why none did
+        files_renew: async function (name, send, how) {
+            this.renewed = Object.assign({}, RENEWED_NONE, {service: name, busy: true});
             try {
-                const done = await control_call(`/api/v1/apps/${encodeURIComponent(name)}/github`, 'PUT', {address: github});
+                const done = await send();
                 const files = (done.files === 1) ? 'one file' : `${done.files.toLocaleString('en-US')} files`;
-                this.github = Object.assign({}, GITHUB_NONE, {service: name, said: `Updated at ${clock_of(Date.now(), Date.now())}: ${files}, ${format_bytes(done.bytes)}, as they are on GitHub now.`});
+                this.renewed = Object.assign({}, RENEWED_NONE, {service: name, said: `Updated at ${clock_of(Date.now(), Date.now())}: ${files}, ${format_bytes(done.bytes)}, ${how}.`});
             }
             catch (error) {
-                this.github = Object.assign({}, GITHUB_NONE, {service: name, error: error.message});
+                this.renewed = Object.assign({}, RENEWED_NONE, {service: name, error: error.message});
             }
         },
         // Move to another machine, a level under its page, with that machine picked, '' for none
@@ -2639,7 +2662,10 @@ function route_from_path(pathname, search)
     if ((parts.length === 0) || (parts[0] === 'categories')) {
         return {kind: 'home', name: '', tab: '', item: '', remote: null, under: []};
     }
-    if (((parts[0] === 'services') || (parts[0] === 'remotes') || (parts[0] === 'databases')) && (parts.length > 1)) {
+
+    // The form of a new app is a page under Services' list, New service one of its own
+    const is_form = (parts[0] === 'services') && (parts[1] === 'new') && (parts.length > 2);
+    if (((parts[0] === 'services') || (parts[0] === 'remotes') || (parts[0] === 'databases')) && (parts.length > 1) && (is_form === false)) {
         return {kind: parts[0], name: parts[1], tab: (parts[2] === undefined) ? '' : parts[2], item: (parts[3] === undefined) ? '' : parts[3], remote: null, path: new URLSearchParams(search).get('path'), collection: new URLSearchParams(search).get('collection'), under: under_from_parts(parts)};
     }
     return {kind: parts[0], name: '', tab: '', item: '', remote, under: parts.slice(1)};
@@ -2731,7 +2757,6 @@ const app = {
         <article v-else-if="forwards_open" id="detail" class="form"><forwards-section :state="state" @saved="poll"/></article>
         <article v-else-if="mounts_open" id="detail" class="form"><mounts-section :state="state" @saved="poll"/></article>
         <article v-else-if="boards_open" id="detail" class="form"><boards-pane :state="state" @saved="poll"/></article>
-        <article v-else-if="apps_open" id="detail" class="form"><apps-pane :state="state" @create="create" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @select="select_named" @saved="poll" @walls="wall_new"/></article>
         <tailscale-pane v-else-if="tailscale_open" :state="state" @saved="poll"/>
         <health-pane v-else-if="health_open" :state="state" :tally="health_tally" @remote="remote_select_named" @security="security_show" @select="select_named" @tab="remote_tab_show"/>
         <security-pane v-else-if="security_open" :state="state" @remote="remote_select_named" @tab="remote_tab_show"/>
@@ -2739,22 +2764,22 @@ const app = {
         <authwall-pane v-else-if="authwall_open" :state="state" @create="create" @remote="remote_select_named" @saved="poll" @select="select_named"/>
         <load-tests-pane v-else-if="load_tests_open" :state="state" @remote="remote_select_named" @saved="poll" @select="select_named"/>
         <map-pane v-else-if="map_open" :state="state" @remote="remote_select_named" @select="select_named"/>
-        <addresses-pane v-else-if="addresses_open" :state="state" :remote="list_remote" @create="create" @doors="networking_show" @only="list_remote = $event" @select="select_named" @settings="service_settings" @apps="apps_settings_show" @config="editor_seek_show"/>
+        <addresses-pane v-else-if="addresses_open" :state="state" :remote="list_remote" @create="create" @doors="networking_show" @only="list_remote = $event" @select="select_named" @settings="service_settings" @every="services_every_show" @config="editor_seek_show"/>
         <updates-page v-else-if="updates_open" :state="state" :answering="answering" @configure="remote_configure_show"/>
         <remotes-pane v-else-if="remotes_open" :state="state" :answering="answering" @create="remote_new" @disks="remote_disks_show" @doors="addresses_of_remote" @folders="volumes_of_remote" @join="join_open" @select="remote_select_named" @services="services_of_remote" @updates="updates_show"/>
         <article v-else-if="(join_form_open && (join_original === undefined))" id="detail" class="form"><unread-note :trouble="join_trouble" card @again="join_read"/></article>
         <join-form v-else-if="join_form_open" :key="join_key" :join="join_original" :tailnet="tailnet_name" :port="state.control.port" @close="remotes_show" @saved="poll"/>
         <remote-form v-else-if="remote_form_open" :key="remote_form_key" :original="null" :control="state.control" :tailnet="tailnet_name" @close="remote_form_close" @saved="remote_saved" @service_here="remote_service_here"/>
-        <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :original="null" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
+        <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :wall_every="apps_wall(state)" :original="null" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
         <sqlite-browse v-else-if="((selected_remote !== null) && (sqlite_place !== null) && (sqlite_place.remote === selected_remote.name))" :key="sqlite_place.path" :place="sqlite_place" :view="selected_remote" @place="sqlite_place = $event" @remote="remote_select_named" @folder="sqlite_folder_open"/>
         <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :logline="(state.logline === undefined ? null : state.logline)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="files_path_take" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
-        <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :refused="(refused[selected.name] || '')" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @changed="poll" @clone="clone" @door="networking_show" @forwards="forwards_show" @machine="remote_new" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
-        <services-pane v-else :state="state" :remote="list_remote" @create="create" @only="list_remote = $event" @select="select_named"/>
+        <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :refused="(refused[selected.name] || '')" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @changed="poll" @clone="clone" @door="networking_show" @forwards="forwards_show" @machine="remote_new" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
+        <services-pane v-else :state="state" :remote="list_remote" :every="services_every" @create="create" @only="list_remote = $event" @saved="poll" @select="select_named" @walls="wall_new"/>
     </section>
     <find-palette v-if="find_open" :state="state" :remote_tabs="REMOTE_PAGES" :service_tabs="SERVICE_TABS" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
-    components: {'addresses-pane': addresses_pane, 'apps-pane': apps_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'unread-note': unread_note, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
+    components: {'addresses-pane': addresses_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'unread-note': unread_note, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
             // A machine's pages, its Shell too, which its head opens and not a tab; and a service's
@@ -2828,7 +2853,6 @@ const app = {
             networking_open: false,
             forwards_open: false,
             mounts_open: false,
-            apps_open: false,
             boards_open: false,
             remotes_open: false,
             // Updates, the page under Remotes (/remotes/updates)
@@ -2842,6 +2866,8 @@ const app = {
             tokens_count: '',
             // The one machine Services, Storage or Addresses is narrowed to, from its card
             list_remote: null,
+            // Services opens with the settings of every app shown
+            services_every: false,
             // The Ctrl K box, over whatever is open
             find_open: false,
 
@@ -2992,9 +3018,6 @@ const app = {
             if (this.boards_open) {
                 return '/boards';
             }
-            if (this.apps_open) {
-                return '/apps';
-            }
             if (this.logline_open) {
                 return '/logline';
             }
@@ -3090,9 +3113,6 @@ const app = {
             if (this.boards_open) {
                 return 'boards';
             }
-            if (this.apps_open) {
-                return 'apps';
-            }
             if (this.logline_open) {
                 return 'logline';
             }
@@ -3178,7 +3198,6 @@ const app = {
                 health: this.health_tally,
                 security: this.security_tally,
                 services: services_tally_of(this.state.services, this.state.remotes),
-                apps: tally(this.apps_count),
                 databases: tally(this.databases_count),
                 boards: tally(this.boards_count),
                 remotes: (offline > 0) ? {text: `${offline} offline`, state: 'bad', title: `${offline} of ${this.state.remotes.length} not linked now`} : tally(this.state.remotes.length),
@@ -3215,11 +3234,6 @@ const app = {
         // The walls there are, for every list a wall is picked from
         walls: function () {
             return (this.state === null) ? [] : walls_of(this.state);
-        },
-        // The small apps: the folders of files serviceman serves, the apps run from a folder of
-        // their own, and the ones on a socket file
-        apps_count: function () {
-            return this.state.services.length;
         },
         boards_count: function () {
             return (this.state.boards === undefined) ? 0 : this.state.boards.length;
@@ -3352,6 +3366,7 @@ const app = {
         },
     },
     methods: {
+        apps_wall,
         phase_short,
         // A fresh link has no number yet, so it is not given one
         latency_text: function (view) {
@@ -3363,6 +3378,16 @@ const app = {
         tick: async function () {
             await this.poll();
             setTimeout(() => this.tick(), POLL_MS);
+        },
+        // Back and Forward. An address of Apps, a step from before Services took that page in, is asked
+        // of serviceman, which says where it is now
+        route_back: function () {
+            const {pathname, search} = window.location;
+            if (/^\/apps(\/|$)/.test(pathname)) {
+                window.location.reload();
+                return;
+            }
+            this.route_open(route_from_path(pathname, search));
         },
         // Opens what the address names. Nothing here asks serviceman for anything: the panes
         // that need something fetch it themselves, which is why this can run before the first
@@ -3390,7 +3415,7 @@ const app = {
                 }
                 this.selected_name = route.name;
                 this.remote_name = null;
-                this.service_tab = ['settings', 'logs', 'files', 'shell'].includes(route.tab) ? route.tab : 'overview';
+                this.service_tab = ['settings', 'logs', 'files', 'data', 'shell'].includes(route.tab) ? route.tab : 'overview';
                 return;
             }
             if (route.kind === 'remotes') {
@@ -3478,10 +3503,6 @@ const app = {
             }
             if (route.kind === 'mounts') {
                 this.mounts_open = true;
-                return;
-            }
-            if (route.kind === 'apps') {
-                this.apps_open = true;
                 return;
             }
             if (route.kind === 'boards') {
@@ -3700,18 +3721,9 @@ const app = {
             this.panes_close();
             this.mounts_open = true;
         },
-        apps_show: function () {
-            this.panes_close();
-            this.apps_open = true;
-        },
         boards_show: function () {
             this.panes_close();
             this.boards_open = true;
-        },
-        // One app's own page on Apps: where its names are set
-        apps_settings_show: function (name) {
-            this.apps_show();
-            page_under.open([page_under.step_of(name)], name);
         },
         remotes_show: function () {
             this.panes_close();
@@ -3819,6 +3831,11 @@ const app = {
             this.selected_name = null;
             this.remote_name = null;
         },
+        // Services with the settings of every app open: where each is given a port of its own
+        services_every_show: function () {
+            this.services_show();
+            this.services_every = true;
+        },
         // The library's secrets, the values written down once for any service to be given
         secrets_count_read: async function () {
             try {
@@ -3882,7 +3899,6 @@ const app = {
             this.networking_open = false;
             this.forwards_open = false;
             this.mounts_open = false;
-            this.apps_open = false;
             this.boards_open = false;
             this.logline_open = false;
             this.health_open = false;
@@ -3897,6 +3913,7 @@ const app = {
             this.docs_open = false;
             this.home_open = false;
             this.list_remote = null;
+            this.services_every = false;
             page_under.back_to([]);
         },
         tab_pick: function (tab) {
@@ -4205,7 +4222,7 @@ const app = {
     },
     created: function () {
         this.route_open(route_from_path(window.location.pathname, window.location.search));
-        window.addEventListener('popstate', () => this.route_open(route_from_path(window.location.pathname, window.location.search)));
+        window.addEventListener('popstate', this.route_back);
         this.skins_load();
         this.tick();
         window.addEventListener('keydown', this.find_key);

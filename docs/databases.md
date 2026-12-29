@@ -246,7 +246,7 @@ in New database does.
 
 ## An app picks one
 
-In an app's **Settings** on Apps, its **Data** tab: **+ Database** lists the databases of every
+On an app's page, its **Data** tab: **+ Database** lists the databases of every
 server, those with a user serviceman made to pick, on the app's own machine or, for a program,
 on another whose port is [brought to its machine](#its-port-on-another-machine); the others
 greyed, saying why; **New database…** opens New database with the app ticked. A database's own
@@ -296,7 +296,7 @@ visitor is in `X-Auth-User` and drops any a visitor sends, so the plugin lets in
 wall let in. Without a wall it lets nobody in and says so; a server typed in its form is
 never reached. Its Data tab says which of the two it is.
 
-The single `adminer.php` does the same: dropped on **Apps**, it runs on the machine picked, in
+The single `adminer.php` does the same: dropped on **Services**, it runs on the machine picked, in
 serviceman's PHP image ([a PHP file](config.md#a-php-file)), and its folder holds the plugin and
 the `adminer-plugins.php` that Adminer loads beside itself. Its container is made on
 `serviceman-databases`, by an agent that can (an older one joins it once it is made).
@@ -435,7 +435,7 @@ async function todos_read()
 }
 ```
 
-To run it: drop `index.html` on **Apps**, give the page a wall in its **Settings** (Sign-in), and
+To run it: drop `index.html` on **Services**, give the page a wall in its **Settings** (Sign-in), and
 pick a CouchDB in its **Data** tab with **+ Store for each user**. Then give it a public address on
 the machine that CouchDB runs on (its page, **Public addresses**): the store is answered at that
 machine's door, and only there. Each user who signs in gets a list of their own; two users never

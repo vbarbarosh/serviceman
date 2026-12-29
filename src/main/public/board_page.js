@@ -6,7 +6,7 @@ const WORDS_APPS = {
     all: 'Every app',
     here: 'On the board',
     find: 'Find an app',
-    none: 'No app yet: one dropped on Apps shows here.',
+    none: 'No app yet: one dropped on Services shows here.',
     empty: 'Drag an app here, or press its +',
     put: 'Put it on the board',
     off: 'Take it off the board',

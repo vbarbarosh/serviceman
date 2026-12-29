@@ -1034,7 +1034,7 @@ kept in <code>data/samples/</code> under its sha256, and loaded only when its sh
 it found, and nothing of it is run. The sample&#39;s database gets a user of its own, as one made
 in New database does.</p>
 <h2 id="an-app-picks-one"><a class="anchor" href="#an-app-picks-one" aria-hidden="true" tabindex="-1">#</a>An app picks one</h2>
-<p>In an app&#39;s <strong>Settings</strong> on Apps, its <strong>Data</strong> tab: <strong>+ Database</strong> lists the databases of every
+<p>On an app&#39;s page, its <strong>Data</strong> tab: <strong>+ Database</strong> lists the databases of every
 server, those with a user serviceman made to pick, on the app&#39;s own machine or, for a program,
 on another whose port is <a href="#its-port-on-another-machine">brought to its machine</a>; the others
 greyed, saying why; <strong>New database…</strong> opens New database with the app ticked. A database&#39;s own
@@ -1076,7 +1076,7 @@ the container as it starts (<code>src/main/adminer/serviceman_database.php</code
 visitor is in <code>X-Auth-User</code> and drops any a visitor sends, so the plugin lets in only whom the
 wall let in. Without a wall it lets nobody in and says so; a server typed in its form is
 never reached. Its Data tab says which of the two it is.</p>
-<p>The single <code>adminer.php</code> does the same: dropped on <strong>Apps</strong>, it runs on the machine picked, in
+<p>The single <code>adminer.php</code> does the same: dropped on <strong>Services</strong>, it runs on the machine picked, in
 serviceman&#39;s PHP image (<a href="config.html#a-php-file">a PHP file</a>), and its folder holds the plugin and
 the <code>adminer-plugins.php</code> that Adminer loads beside itself. Its container is made on
 <code>serviceman-databases</code>, by an agent that can (an older one joins it once it is made).</p>
@@ -1235,7 +1235,7 @@ store, as it reads them all:</p>
     return all.rows.map(v =&gt; v.doc).filter(v =&gt; v.type === &#39;todo&#39;);
 }
 </code></pre>
-<p>To run it: drop <code>index.html</code> on <strong>Apps</strong>, give the page a wall in its <strong>Settings</strong> (Sign-in), and
+<p>To run it: drop <code>index.html</code> on <strong>Services</strong>, give the page a wall in its <strong>Settings</strong> (Sign-in), and
 pick a CouchDB in its <strong>Data</strong> tab with <strong>+ Store for each user</strong>. Then give it a public address on
 the machine that CouchDB runs on (its page, <strong>Public addresses</strong>): the store is answered at that
 machine&#39;s door, and only there. Each user who signs in gets a list of their own; two users never

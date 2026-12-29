@@ -141,7 +141,7 @@ if [ "$1" = "ip" ]; then echo ${TAILNET.ip}; else echo '{"Self": {"DNSName": "${
 test('a page of apps with no app says where one comes from', function () {
     const app = {services: [], app_ports_here: {}, tailnet_cert: {context: null, error: null}, config: config_from_json({control: {host: 'serviceman.localhost'}, services: []}, '/srv')};
     assert.match(render_apps_page(app, {way: 'domain', domain: 'apps.test'}, 'apps.test'), /0 apps under apps\.test.*No app here yet: one sent to serviceman under apps\.test lands here/s);
-    assert.match(render_apps_page(app, {way: 'here', domain: null}, 'apps.localhost:3000'), /0 apps on this computer.*No app here yet: one dropped on serviceman's Apps page lands here/s);
+    assert.match(render_apps_page(app, {way: 'here', domain: null}, 'apps.localhost:3000'), /0 apps on this computer.*No app here yet: one dropped on serviceman's Services page lands here/s);
     assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /0 apps on every device of your tailnet/);
 });
 

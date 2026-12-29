@@ -13,6 +13,7 @@ const app_github_put = require('../helpers/app_github_put');
 const app_php_put = require('../helpers/app_php_put');
 const app_socket_put = require('../helpers/app_socket_put');
 const app_token_refusal = require('../helpers/app_token_refusal');
+const apps_path_now = require('../helpers/apps_path_now');
 const apt_all_run = require('../helpers/apt_all_run');
 const apt_run = require('../helpers/apt_run');
 const body_bytes_read = require('../body_bytes_read');
@@ -258,13 +259,16 @@ const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fre
 // The addresses the control page has, besides the front: a pane with a word of its own, and a
 // page per service and per machine with its tabs. Anything else is a mistyped address, and gets
 // a 404 rather than the front page — which opens whatever it opens first, and looks like an answer.
-const PAGE_PANES = ['categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'apps', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
+const PAGE_PANES = ['categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
 const PAGE_LISTS = {
     databases: {name: 'Databases', one: 'database server', has: (app, name) => databases_read(app).servers.some(v => (v.name === name))},
     remotes: {name: 'Remotes', one: 'machine', has: (app, name) => (app.remote_by_name[name] !== undefined)},
     services: {name: 'Services', one: 'service', has: (app, name) => (app.service_by_name[name] !== undefined)},
 };
-const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'shell'];
+const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'data', 'shell'];
+
+// The forms of a new app, each a page under the list of services: /services/new/github
+const SERVICE_FORMS = ['file-browser', 'github', 'php', 'socket'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
 // What opens under a page's list, in the address after the page's own, * being a thing of the
 // list, whatever its name: its page at /tokens/<id>, the form of a new one at /tokens/new; a
@@ -272,7 +276,6 @@ const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 
 // it acts what it asks, /health/restart/<name>
 const PANE_UNDER = {
     addresses: ['*'],
-    apps: ['*', '*/data', 'new/file-browser', 'new/github', 'new/php', 'new/socket'],
     authwall: ['new'],
     boards: ['*'],
     docs: ['*', '*/*'],
@@ -869,6 +872,14 @@ async function control_answer(app, req, res)
         await serve_static_file(app, MODULE_SITES[module_name[1]], {url: req.url.slice(mount.length), method: req.method, headers: req.headers}, res, mount);
         return;
     }
+
+    // An address of Apps, a page Services took in, leads to where that is now
+    const moved = apps_path_now(url.pathname);
+    if (moved !== null) {
+        res.writeHead(302, {location: moved, 'cache-control': 'no-store'});
+        res.end();
+        return;
+    }
     // An address of the page's is the page, dots in it and all: /networking/echo.example.com
     if (page_known(app, url.pathname)) {
         await serve_static_file(app, CONTROL_SITE, {url: '/', method: req.method, headers: req.headers}, res);
@@ -892,7 +903,7 @@ function page_missing(app, pathname)
     if (found === null) {
         return {said: pathname, list: null};
     }
-    const said = found.has(app, name) ? pathname : `No ${found.one} is called ${name}: it was removed or renamed, or never was`;
+    const said = ((name === 'new') || found.has(app, name)) ? pathname : `No ${found.one} is called ${name}: it was removed or renamed, or never was`;
     return {said, list: {name: found.name, href: `/${list}`}};
 }
 
@@ -948,11 +959,12 @@ function page_known(app, pathname)
     if (parts.length > 3) {
         return false;
     }
+    if ((parts[0] === 'services') && (parts[1] === 'new')) {
+        return (parts[2] === undefined) || SERVICE_FORMS.includes(parts[2]);
+    }
     if (parts[0] === 'services') {
-        const named = (parts[1] === 'new') || (app.service_by_name[parts[1]] !== undefined);
-
         // Its Move to another machine is a page under it, and no tab
-        return named && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]) || (parts[2] === 'move'));
+        return (app.service_by_name[parts[1]] !== undefined) && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]) || (parts[2] === 'move'));
     }
     if (parts[0] === 'remotes') {
         // Updates, a page of its own under Remotes, with no tabs
@@ -2746,7 +2758,7 @@ async function config_write(app, req, res)
 // none; an app's own wall stays its own either way. `tailnet` false takes the apps off the
 // tailnet, no port of their own there ("ports": null), to be reached by localhost through a
 // machine's board; true gives them their ports back. `http_said` false says that the apps'
-// tailnet links are http on the Tailscale page alone, not on Apps, Addresses, Health or the page
+// tailnet links are http on the Tailscale page alone, not on Services, Addresses, Health or the page
 // of apps; true says it everywhere again
 async function apps_settings_update(app, req, res)
 {
@@ -3921,7 +3933,7 @@ function state_from_app(app)
     };
 }
 
-// Each app's own port as it is now (app_ports_here), for Apps to give each its tailnet link
+// Each app's own port as it is now (app_ports_here), for its card and its page to link to it
 function app_ports_view(app)
 {
     const out = {};

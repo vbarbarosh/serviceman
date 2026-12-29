@@ -2077,6 +2077,7 @@ main > section:has(> #page > #detail.fm) {
     margin-top: 6px;
     color: var(--muted);
     font-size: 15px;
+    overflow-wrap: anywhere;
 }
 
 /* Its parts are told apart by a dot, at the end of the one before: a part that goes on to the next
@@ -2723,7 +2724,7 @@ main > section:has(> #page > #detail.fm) {
     }
 
     /* With its ⋯ alone there is nothing to give a row to: it stands beside the name */
-    .item-acts:has(> .item-menu-wrap:only-child) {
+    .item-acts:has(> .item-menu-wrap:first-child) {
         width: auto;
     }
 
@@ -7311,6 +7312,12 @@ main > section:has(.sf-side) {
 /* One row of words and a button: all on its middle */
 .svc-remove .svc-head {
     align-items: center;
+}
+
+/* A long name goes on in the next row of its own, not out of the card */
+.svc-remove .svc-head > b {
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .svc-sec.changed {
@@ -11918,21 +11925,13 @@ button.st-pill.problem-where {
     box-decoration-break: clone;
 }
 
-/* Apps: a card to drop an app's zip or folder on, its three other ways on its right, what came of
-   it, and the apps as cards in a card of their own */
+/* Services: a card to drop an app's zip or folder on, its three other ways on its right, what came
+   of it, and the services as cards in the table's card */
 /* One column, as wide as the page and never wider, whatever a card's content would want */
-section.apps-pane {
+.service-drop {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
-}
-
-.apps-pane > section.card {
-    display: block;
-    min-width: 0;
-}
-
-.apps-pane .apps-drop-card,
-.apps-pane .apps-every {
-    margin-bottom: 18px;
+    gap: 18px;
 }
 
 .apps-pane .app-drop {
@@ -11994,53 +11993,60 @@ section.apps-pane {
     margin-left: auto;
 }
 
-.apps-pane .apps-none {
-    margin: 0;
-    padding: 18px 14px;
-}
-
-.apps-pane .apps-list > .data-table-room {
-    margin: 0;
-}
-
 /* On a phone the cards are one a row, the tile on their left, as drawn */
 @media (max-width: 600px) {
-    section.apps-pane .app-drop {
+    article.apps-pane .app-drop {
+        gap: 12px;
         margin: 10px;
-        padding: 16px;
+        padding: 14px;
     }
 
-    section.apps-pane .app-drop-ways {
+    /* The words beside the icon, not under it: the list is what one comes for */
+    article.apps-pane .app-drop-text {
+        flex-basis: 0;
+    }
+
+    article.apps-pane .app-drop-icon {
+        align-self: flex-start;
+        width: 40px;
+        height: 40px;
+    }
+
+    article.apps-pane .app-drop-ways {
         width: 100%;
         margin-left: 0;
     }
 
-    section.apps-pane .app-drop-ways > button {
+    article.apps-pane .app-drop-ways > button {
         flex: auto;
         justify-content: center;
         font-size: 13px;
         white-space: nowrap;
     }
 
-    section.apps-pane .app-cells {
+    article.apps-pane .app-cells {
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         padding: 10px;
     }
 
-    section.apps-pane .app-cell {
+    article.apps-pane .app-cell {
         display: grid;
         grid-template-columns: 44px minmax(0, 1fr);
         column-gap: 12px;
     }
 
-    section.apps-pane .app-cell > .app-tile {
+    article.apps-pane .app-cell > .app-tile {
         grid-row: span 3;
         align-self: center;
         width: 44px;
         height: 44px;
         margin: 0;
         font-size: 19px;
+    }
+
+    article.apps-pane .app-cell > .app-socket {
+        grid-column: 2;
     }
 }
 
@@ -12057,7 +12063,6 @@ section.apps-pane {
 }
 
 .apps-pane .app-sent {
-    margin: 0 0 1rem;
     padding: .7rem 1rem;
     overflow-wrap: anywhere;
 }
@@ -12267,46 +12272,49 @@ section.apps-pane {
     margin-right: .35rem;
 }
 
-/* Its own port on serviceman's tailnet name, a link of its own between the card's link and
-   what can be done to it; the whole address is in its title and in Settings */
-.apps-pane .app-tailnet {
+/* Its own port on serviceman's tailnet name, a link of its own: on its card between the card's link
+   and what can be done to it, in its page's head beside its address; the whole address is in its
+   title */
+.app-tailnet {
     overflow: hidden;
-    margin: 0 .8rem .55rem;
     color: var(--muted);
-    font-size: .85rem;
     white-space: nowrap;
     text-overflow: ellipsis;
     text-decoration: none;
     transition: color .12s ease;
 }
 
-.apps-pane a.app-tailnet:hover {
+.app-cells .app-tailnet {
+    margin: 0 .8rem .55rem;
+    font-size: .85rem;
+}
+
+a.app-tailnet:hover {
     color: var(--accent);
 }
 
-.apps-pane .app-tailnet svg {
+.app-tailnet svg {
     margin-right: .3rem;
     vertical-align: -2px;
 }
 
-.apps-pane .app-tailnet.bad {
+.app-tailnet.bad {
     color: var(--bad);
 }
 
 /* Over http while the tailnet gives no certificate: why is in its title, and in the note on top */
-.apps-pane .app-tailnet.http,
+.app-tailnet.http,
 .app-http-why {
     color: var(--busy-text);
 }
 
-/* Why the apps' tailnet links open over http, on Apps and Addresses: a lock, the words, and
+/* Why the apps' tailnet links open over http, on Services and Addresses: a lock, the words, and
    the page that turns HTTPS on, which goes under the words on a phone */
 .https-off-note {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: .6rem 1rem;
-    margin: .75rem 0 1rem;
     padding: .7rem 1rem;
     border: 1px solid color-mix(in srgb, var(--busy) 45%, transparent);
     border-radius: 6px;
@@ -12408,18 +12416,6 @@ section.apps-pane {
 .apps-pane .app-sent-socket button {
     margin-left: .4rem;
     padding: .1rem .55rem;
-}
-
-/* An app's public addresses, on its Settings: an address and how it is reached, Remove at its
-   right; a long one wraps in its own column */
-.app-pub {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.app-pub > .sf-li > .link {
-    flex: none;
 }
 
 /* An app's Data: a card, what adds a row at its head, and a row for each thing it is given: what

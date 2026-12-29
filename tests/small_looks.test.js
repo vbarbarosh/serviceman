@@ -30,8 +30,9 @@ test('Config: Save stands out once something is changed, and can be pressed all 
     assert.doesNotMatch(editor, />Close</);
 });
 
+// The hidden inputs a page of files picks its new version with stand beside the ⋯
 test('on a phone a ⋯ that is all a head can do stands beside the name', function () {
-    assert.match(text_of('src/main/public/serviceman.css'), /\n    \.item-acts:has\(> \.item-menu-wrap:only-child\) \{\n        width: auto;\n    \}/);
+    assert.match(text_of('src/main/public/serviceman.css'), /\n    \.item-acts:has\(> \.item-menu-wrap:first-child\) \{\n        width: auto;\n    \}/);
 });
 
 // "Services on server" stood under a head that says Home server, beside "Databases on Home server"

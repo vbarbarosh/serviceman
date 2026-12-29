@@ -20,7 +20,7 @@ const PORT = 8080;
 const RE_ADMINER = /\bnamespace\s+Adminer\s*;/;
 const PLUGIN = path.join(__dirname, '..', '..', 'adminer', 'serviceman_database.php');
 
-// A PHP file dropped on Apps: an app folder of its own on a machine, run in serviceman's PHP
+// A PHP file dropped on Services: an app folder of its own on a machine, run in serviceman's PHP
 // image (php_image_make) by PHP's own server, every request going to the file. The folder holds
 // the file and bin/run; an Adminer's holds its login too (src/main/adminer), which opens it on
 // the database its Data tab picks. A new name becomes a program in that image at the names an

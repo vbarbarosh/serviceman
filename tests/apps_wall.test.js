@@ -1,6 +1,8 @@
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const app_ports_here = require('../src/main/src/helpers/app_ports_here');
 const assert = require('assert');
+const component_drive = require('./component_drive');
+const component_from_file = require('./component_from_file');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const door_inbound = require('../src/main/src/helpers/door_inbound');
 const fetch_host = require('./fetch_host');
@@ -16,10 +18,10 @@ const view_from_service = require('../src/main/src/helpers/view_from_service');
 
 const TAILNET = {name: 'serviceman.tail1234.ts.net', ip: '100.64.0.20'};
 
-// The wall Apps names is a service of the config; every app with no wall of its own takes it, a
+// The wall apps.auth names is a service of the config; every app with no wall of its own takes it, a
 // service that is no app does not, the wall itself is never behind itself, and an app's own
 // wall stays its own. The view says which is which, so an app's own box is never written with
-// the wall Apps gave it.
+// the wall of every app.
 test('apps.auth puts every app with no wall of its own behind it, and nothing else', function () {
     const config = config_from_json({apps: {auth: 'authwall'}, services: [
         {name: 'authwall', type: 'files', publish: {host: 'authwall.test'}},
@@ -45,13 +47,46 @@ test('apps.auth puts every app with no wall of its own behind it, and nothing el
 
     const json = {apps: {auth: 'authwall'}, services: [{name: 'authwall'}], remotes: []};
     service_rename_ties(null, json, 'authwall', 'wall');
-    assert.strictEqual(json.apps.auth, 'wall', 'a rename of the wall carries Apps\' wall with it');
+    assert.strictEqual(json.apps.auth, 'wall', 'a rename of the wall carries the wall of every app with it');
+});
+
+// A service's form reads for itself what an app is, to say which wall one that picks none stands
+// behind: it says it of those serviceman puts behind the wall of every app, and of no other
+test('the form names the wall of every app for those serviceman puts behind it, and no other', async function () {
+    const service_form = await component_from_file('service_form.js', 'service_form');
+    const publish = {host: 'one.test', port: 8080};
+    const kinds = [
+        {type: 'files', publish: {host: 'one.test'}},
+        {type: 'shell', remote: 'laptop', command: 'bin/run', cwd: '/srv/one', publish},
+        {type: 'shell', remote: 'laptop', command: 'bin/run', cwd: 'one', publish},
+        {type: 'shell', remote: 'laptop', command: 'node server.js', cwd: '/srv/one', publish},
+        {type: 'external', remote: 'laptop', socket: '~/one.sock', publish: {host: 'one.test'}},
+        {type: 'external', upstream: '192.0.2.1:80', publish: {host: 'one.test'}},
+        {type: 'docker', remote: 'laptop', image: 'demo/one', publish},
+    ];
+    const behind_every = [];
+    for (const kind of kinds) {
+        for (const who of [{name: 'one'}, {name: 'one', auth: 'gate'}, {name: 'authwall'}]) {
+            const entry = {...who, ...kind};
+            const walls = ['authwall', 'gate'].filter(v => (v !== who.name)).map(v => ({name: v, type: 'external', upstream: '192.0.2.1:81', publish: {host: `${v}.test`}}));
+            const config = config_from_json({apps: {auth: 'authwall'}, services: [entry, ...walls], remotes: [{name: 'laptop', token: 'laptop'.repeat(8)}]}, '/srv');
+            const {auth, auth_from} = config.services[0];
+            const form = component_drive(service_form, {original: entry, names: [], remotes: [], tied: [], stands: 'served', wall_every: 'authwall'});
+            const said = form.summary_of('address', form.model).lines.find(v => v.startsWith('behind ')) || '';
+            const is_every = (auth_from === 'apps');
+            assert.strictEqual(said, (auth === null) ? '' : `behind ${auth}, ${is_every ? 'as every app' : 'at every address'}`, JSON.stringify(entry));
+            if (is_every) {
+                behind_every.push(`${entry.name} ${entry.type} ${entry.cwd || entry.socket || ''}`);
+            }
+        }
+    }
+    assert.deepStrictEqual(behind_every, ['one files ', 'one shell /srv/one', 'one external ~/one.sock']);
 });
 
 // On serviceman's own door: the page of apps asks the wall first, at apps.localhost and at
 // serviceman's tailnet name, its sign-in the wall's on the name typed; an app asks it at its name
 // and at its own port; a service that is no app is not asked for; signed in, all of it answers
-test('the page of apps and every app ask the wall Apps names, on each name and port', async function (t) {
+test('the page of apps and every app ask the wall in front of them all, on each name and port', async function (t) {
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-tailscale-'));
     fs.writeFileSync(path.join(bin, 'tailscale'), `#!/bin/sh
 if [ "$1" = "ip" ]; then echo ${TAILNET.ip}; else echo '{"Self": {"DNSName": "${TAILNET.name}."}}'; fi
@@ -99,8 +134,8 @@ if [ "$1" = "ip" ]; then echo ${TAILNET.ip}; else echo '{"Self": {"DNSName": "${
 });
 
 // Through a machine's door, the apps domain's page is behind the rule's wall where it names one,
-// and behind Apps' wall where it does not; its /auth is that wall's
-test('the apps domain through a door: the rule\'s wall, else the one Apps names', function () {
+// and behind the wall of every app where it does not; its /auth is that wall's
+test('the apps domain through a door: the rule\'s wall, else the one of every app', function () {
     const config = config_from_json({
         apps: {domain: 'apps.example.com', auth: 'authwall'},
         remotes: [
@@ -122,7 +157,8 @@ test('the apps domain through a door: the rule\'s wall, else the one Apps names'
     assert.deepStrictEqual(door('vps2', '/'), {home: true, wall: 'gate', service: null}, 'a rule that names a wall keeps it');
 });
 
-// The box on top of Apps: saved into the config, put to work at once, and taken off the same way
+// The list in the settings of every app: saved into the config, put to work at once, and taken off
+// the same way
 test('PUT /api/v1/apps puts the page and every app behind the wall, and takes them out', async function (t) {
     const wall = await wall_make(t);
     const state = state_make(t, ['notes']);

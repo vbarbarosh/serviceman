@@ -33,7 +33,7 @@ test('a service opens on its Overview too', async function (t) {
     page.select_named('notes');
     page.tab_pick('logs');
     assert.strictEqual(page.route_page, '/services/notes/logs');
-    for (const leave of ['services_show', 'home_show', 'apps_show']) {
+    for (const leave of ['services_show', 'home_show', 'authwall_show']) {
         page[leave]();
         page.select_named('shop');
         assert.strictEqual(page.route_page, '/services/shop', leave);

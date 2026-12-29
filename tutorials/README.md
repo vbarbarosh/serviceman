@@ -19,7 +19,7 @@ Every video is said in one voice, the same from one video to the next:
 | File | What it shows |
 |------|---------------|
 | [00-authwall.md](00-authwall.md) | authwall set up once, as a docker image: every tutorial after it starts there |
-| [01-a-static-site.md](01-a-static-site.md) | A zip of HTML given on **Apps**, open at once, then behind authwall |
+| [01-a-static-site.md](01-a-static-site.md) | A zip of HTML given on **Services**, open at once, then behind authwall |
 | [02-a-proxy-into-a-socket.md](02-a-proxy-into-a-socket.md) | A program with no port, reached through a socket file, behind authwall |
 | [03-something-already-running.md](03-something-already-running.md) | A dashboard already on a port, given an address and a sign-in |
 | [04-an-app-folder-on-a-machine.md](04-an-app-folder-on-a-machine.md) | An app folder with `bin/run` on a machine, asleep until a visit |

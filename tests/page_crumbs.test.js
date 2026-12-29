@@ -38,6 +38,7 @@ test('a tab of an item is a crumb after its name, the name a way back to its Ove
         {label: 'Files', to: null},
     ]);
     assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'laptop', title: '', tab: 'shell'}).map(v => v.label), ['laptop', 'Shell']);
+    assert.deepStrictEqual(page_crumbs({page: 'service', name: 'my-site', title: 'My site', tab: 'data'}).map(v => v.label), ['My site', 'Data']);
 });
 
 // Remotes ▾ › vps1 › Files › shop.db: a SQLite file browsed is under its machine's Files, which

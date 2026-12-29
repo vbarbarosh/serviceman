@@ -169,13 +169,13 @@ test('a machine\'s page shows six tabs, the rest under More', function () {
     assert.match(text, /class="item-card"/, 'its head is the kit\'s card');
 });
 
-// A service's head says it once, its tabs in the card's foot: Overview, Logs, Settings, Files, Shell
+// A service's head says it once, its tabs in the card's foot: Overview, Logs, Settings, Files, Data, Shell
 test('a service\'s page has its tabs in its head\'s card, Settings among them', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const found = /const SERVICE_TABS = \[([\s\S]*?)\n\];/.exec(text);
     assert.notStrictEqual(found, null, 'the service\'s tabs are listed');
     const keys = found[1].split('\n').filter(v => v.includes('key: ')).map(v => /key: '([a-z]+)'/.exec(v)[1]);
-    assert.deepStrictEqual(keys, ['overview', 'logs', 'settings', 'files', 'shell']);
+    assert.deepStrictEqual(keys, ['overview', 'logs', 'settings', 'files', 'data', 'shell']);
 });
 
 // A service's Overview shows what no other tab of its page shows, its newest lines: what runs
@@ -199,11 +199,11 @@ test('a service with no lines of its own has no Overview, and opens on Settings'
     const image = {type: 'docker', phase: 'stopped'};
     const folder = {type: 'files', phase: 'running'};
     const app = {type: 'external', phase: 'running'};
-    const tabs = ['overview', 'logs', 'settings', 'files', 'shell'];
+    const tabs = ['overview', 'logs', 'settings', 'files', 'data', 'shell'];
     assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(program, v)), tabs);
-    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(image, v)), ['overview', 'logs', 'settings']);
-    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(folder, v)), ['settings']);
-    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(app, v)), ['settings']);
+    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(image, v)), ['overview', 'logs', 'settings', 'data']);
+    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(folder, v)), ['settings', 'data']);
+    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(app, v)), ['settings', 'data']);
     assert.deepStrictEqual([service_tab_of(program, 'shell'), service_tab_of(image, 'shell'), service_tab_of(folder, 'overview'), service_tab_of(app, 'logs'), service_tab_of(folder, 'settings')], ['shell', 'overview', 'settings', 'settings', 'settings']);
 });
 

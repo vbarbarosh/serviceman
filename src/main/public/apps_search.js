@@ -5,16 +5,18 @@
 // holds: a part holds when it is found in the app's name, in one of its words or in its
 // address; with ^ or $ it is tried against each of them alone; with ! it holds only when it
 // is found in none. Apps whose parts all hold without the address come first, in the order
-// given. What is typed and what is searched are lowered and transliterated, so почта finds
+// given; those found only by more than that, an image or an address beside the first, come last.
+// What is typed and what is searched are lowered and transliterated, so почта finds
 // Pochta. No imports: the page of apps puts this file in its own <script> as it is.
 //
-//     apps   [{name, words: [], address}]
+//     apps   [{name, words: [], address, more: []}], more left out for none
 //     text   what the search box holds
 export default function apps_search(apps, text)
 {
     const rows = apps.map(function (app) {
         const names = [app.name, ...app.words].map(text_searched);
-        return {app, names, fields: [...names, text_searched(app.address)]};
+        const shown = [...names, text_searched(app.address)];
+        return {app, names, shown, fields: [...shown, ...(app.more || []).map(text_searched)]};
     });
     const tops = [];
     let found = apps.slice();
@@ -32,6 +34,7 @@ function matches(rows, expr)
     const tests = expr.split('/').filter(Boolean).map(test_from_part);
     const by_name = [];
     const by_address = [];
+    const by_more = [];
     for (const row of rows) {
         if (tests.every(v => is_held(v, row.fields)) === false) {
             continue;
@@ -39,11 +42,14 @@ function matches(rows, expr)
         if (tests.every(v => is_held(v, row.names))) {
             by_name.push(row.app);
         }
-        else {
+        else if (tests.every(v => is_held(v, row.shown))) {
             by_address.push(row.app);
         }
+        else {
+            by_more.push(row.app);
+        }
     }
-    return [...by_name, ...by_address];
+    return [...by_name, ...by_address, ...by_more];
 }
 
 // A part without its marks, and what they ask: ^ at the start, $ at the end, an odd number of

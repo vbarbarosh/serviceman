@@ -91,7 +91,7 @@ test('a machine that cannot run it is shown, says why, and is not the one picked
     assert.strictEqual(php.remote, 'laptop');
 });
 
-// Dropped on Apps, the file is a step done; opened by its address, after a reload, it is asked for
+// Dropped on Services, the file is a step done; opened by its address, after a reload, it is asked for
 test('a PHP app starts at its machine with a file, and at its file without', async function (t) {
     const asks = api_mocked(t, () => [201, {name: 'adminer-2', made: true}]);
     const file = new File(['<?php\nnamespace Adminer;\n'], 'adminer.php');
@@ -199,29 +199,20 @@ test('Enter goes to the next step, stops at one that waits, and makes it where a
     assert.strictEqual(asks.length, 1);
 });
 
-// Their addresses are Apps' own: a form's is no app that went, and an app called new has another
-test('Apps knows its forms\' addresses from an app\'s', async function (t) {
-    const apps_pane = await page_import('apps_pane.js');
+// Each has an address under Services; one there is no form for is said to be none, as on any list
+test('Services knows its forms\' addresses from any other under it', async function (t) {
     const page_under = await page_import('page_under.js');
+    const service_drop = await page_import('service_drop.js');
     t.after(() => page_under.back_to([]));
-    const pane = component_drive(apps_pane, {state: {services: [{name: 'new', title: 'New'}, {name: 'notes', title: 'Notes'}], remotes: []}});
-    const said = [];
-    for (const at of [[], ['new', 'socket'], ['new', 'file-browser'], ['new', 'github'], ['new', 'php'], ['new', 'toString'], ['new'], ['notes'], ['~new'], ['gone']]) {
+    const drop = component_drive(service_drop, {state: {services: [], remotes: []}});
+    const missing = [];
+    for (const at of [[], ['new', 'socket'], ['new', 'file-browser'], ['new', 'github'], ['new', 'php'], ['new', 'toString'], ['new', 'zip'], ['new']]) {
         page_under.back_to(at);
-        said.push([at.join('/'), pane.missing, (pane.settings === null) ? null : pane.settings.name]);
+        if (drop.missing !== null) {
+            missing.push(at.join('/'));
+        }
     }
-    assert.deepStrictEqual(said, [
-        ['', null, null],
-        ['new/socket', null, null],
-        ['new/file-browser', null, null],
-        ['new/github', null, null],
-        ['new/php', null, null],
-        ['new/toString', 'new', null],
-        ['new', 'new', null],
-        ['notes', null, 'notes'],
-        ['~new', null, 'new'],
-        ['gone', 'gone', null],
-    ]);
+    assert.deepStrictEqual(missing, ['new/toString', 'new/zip', 'new']);
 });
 
 async function page_import(name)
@@ -229,7 +220,7 @@ async function page_import(name)
     return (await import(path.join(PUBLIC, name))).default;
 }
 
-// A form as Apps gives it: laptop online with docker, beside what `props` says otherwise
+// A form as Services gives it: laptop online with docker, beside what `props` says otherwise
 async function form_of(name, props)
 {
     const form = await page_import(name);

@@ -3,8 +3,7 @@
 // 24x24 stroked svg. Each but Documentation itself has its topic there, at /docs/<key>, which the
 // book in its head opens (doc_link): `## <name>` in docs/sections.md.
 const CATEGORIES = [
-    {key: 'services', name: 'Services', group: 'What runs', menu: 1, says: 'What serviceman runs, where it runs and how it stands', icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
-    {key: 'apps', name: 'Apps', group: 'What runs', menu: 0, says: 'Every service as a card that opens it; drop a page or a folder to make one', icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'},
+    {key: 'services', name: 'Services', group: 'What runs', menu: 1, says: 'What serviceman runs and how it stands; drop a page or a folder to make one', icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
     {key: 'databases', name: 'Databases', group: 'What runs', menu: 2, says: 'Database servers on your machines, given to the apps that need them', icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>'},
     {key: 'boards', name: 'Boards', group: 'What runs', menu: 0, says: 'Apps put together on one page by dragging, published on a machine', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6" y="7" width="5" height="4" rx="1"/><rect x="13" y="7" width="5" height="4" rx="1"/><path d="M6 15h12"/>'},
     {key: 'remotes', name: 'Remotes', group: 'Remotes', menu: 3, says: 'The machines whose agents dialled in, and how each one stands', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'},

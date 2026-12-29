@@ -85,8 +85,8 @@ A name is looked up as this computer's DNS answers it, every 30 seconds while th
 ✗ is what was measured not to work (no DNS answer, another program on the port, `apps.dns` not
 set), said under it; ? is a DNS answer that leads elsewhere, said with both addresses: a cloud
 machine's public address is often on none of its own interfaces, so serviceman does not call it
-broken. **Set in** opens where the name is written: an app's **Settings** on **Apps**, a
-service's settings, the config at its `apps` domain, or **Doors**.
+broken. **Set in** opens where the name is written: the service's **Settings**, the settings of
+every app on **Services**, the config at its `apps` domain, or **Doors**.
 
 ## Policy
 

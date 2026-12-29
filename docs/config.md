@@ -636,9 +636,9 @@ before anything of the service is touched, even whether it is up; a no sends the
 ```
 
 A door's rule may name a wall too: a service with its own asks its own, once, in place of the
-rule's. On **Apps** it is the **Sign-in** list in an app's **Settings**, and the same list is
-**Sign-in** in the **Addresses** card of any service's page: open, or behind one of the walls
-there are; an app behind one has a lock before its address. A door's name is put behind a wall
+rule's. It is the **Sign-in** list in the **Addresses** card of the service's **Settings**: open, or
+behind one of the walls there are; one behind a wall has a lock before the address on its card. A
+door's name is put behind a wall
 on its own page: **Behind**, where a click on its row on **Addresses** leads. The **Authwall**
 page is one table of the walls: each wall, what it guards (every app, its services, its names),
 the machine it runs on, and how it stands.
@@ -1540,8 +1540,8 @@ a connection, from `/` or `~/` (`~` the home of the user the agent runs as there
 as a forward's socket that lands there is: `sockets/agency.sock` is `data/sockets/agency.sock`
 under `bin/run`, the folder its container shares, and every card says it so. Its folder there is
 made by serviceman, owned as `data/` is, so the program can listen in it at once. A machine's door
-hands its names to serviceman, which carries them in. This is what **Apps** adds as **An app on a
-socket**.
+hands its names to serviceman, which carries them in. This is what **An app on a socket** adds, on
+**Services**.
 
 ```json
 {
@@ -1602,30 +1602,32 @@ other with a `403` that says so; `GET /api/v1/apps` answers the apps it may send
 `{name, kind, address, public}` ([Apps from a coding agent](mcp.md#the-token)). A token given
 `apps_read` alone lists every app and sends none.
 
-**On serviceman's page** it is one drop: **Apps** has a card to drop the zip, the folder or one
+**On serviceman's page** it is one drop: **Services** has a card to drop the zip, the folder or one
 `.html` page on (or click and pick a zip or a page), named after the file, `My Notes.zip` as
 `my-notes`, `2.html` as `2`. The card answers with the link that opens the app here and Open, and
-the name it has outside; under it, every app as a cell, a click opening it, and a search box over
-the cells (**Finding an app**, below). A folder dropped is
+the name it has outside; under it, every service as a card, a click opening it, and a search box over
+them (**Finding a service**, below). A folder dropped is
 zipped in the page and sent the same way, and so is a page, as the `index.html` of an app of its
 own. What is none of them is said on the card at once, for what it is (`photo.png: it is a PNG
 picture, not a zip`, a zip cut short, several things dropped at once), and nothing is sent;
 serviceman says the same of a body that is no zip.
 
-**Apps** shows every service as a card that opens it at its address, whatever runs it: the apps
-that run from a folder of their own, as the New service form makes them ([a new version of an app
-folder](#a-new-version-of-an-app-folder)), a program run as `bin/run` in its folder, here or on a
-machine; a docker image, a program, something already running. **New version…** and a drop on the
-card are for a page and an app folder, the kinds that take one; the own port and the names under
-the apps domain stay theirs and an app on a socket's.
+**Services** shows every service as a card that opens it at its address, whatever runs it, or, by
+**Table**, as a row each. Three kinds of them are apps: a page of files; an app folder, a program run
+as `bin/run` in a folder of its own, here or on a machine, as the New service form makes it ([a new
+version of an app folder](#a-new-version-of-an-app-folder)); and an app on a socket. What is said of
+every app holds for these: a name under the apps domain, a port of its own on the tailnet and the
+wall in front of every app are given to them, and to no docker image, plain program or something
+already running. **New version…** and a drop on the card are for a page and an app folder, the kinds
+that take one.
 
-**An app on a socket**, in the drop card on **Apps**, adds one whose program listens on a socket file
+**An app on a socket**, in the drop card on **Services**, adds one whose program listens on a socket file
 ([something listening on a socket file](#something-listening-on-a-socket-file)). It is a page of
-its own, `/apps/new/socket`, step by step: its name, then where its socket is, serviceman's own
+its own, `/services/new/socket`, step by step: its name, then where its socket is, serviceman's own
 `data/` folder (chosen as it opens) or a machine, and the file, `data/sockets/<name>.sock` or
-`~/<name>.sock` there unless another is typed. It answers at once at the names an app gets, a card
-on Apps saying the file to set the program to, with **Copy**, and that it waits for the program:
-the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its cell says the file the same way and has **Copy socket** in place of
+`~/<name>.sock` there unless another is typed. It answers at once at the names an app gets, a line
+over the cards saying the file to set the program to, with **Copy**, and that it waits for the program:
+the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its card says the file the same way and has **Copy socket** in place of
 **New version…**; its **Settings** change the socket too. The same through the control door, with a token given the `apps` right:
 a token puts an app on a machine it sees alone, and at the socket named after the app, `~/agency.sock` there or
 `data/sockets/agency.sock` on serviceman's side, since a visitor of the app's names is passed into whatever listens on that
@@ -1633,20 +1635,21 @@ file; any other file, `/var/run/docker.sock` say, is the owner's to name, and re
 
     curl -X PUT -d '{"socket": "~/agency.sock", "remote": "laptop"}' -H "Authorization: Bearer $TOKEN" --unix-socket data/serviceman.sock http://localhost/api/v1/apps/agency/socket
 
-A cell is its app's: **New version…** picks a zip or a page for it, and a zip, a folder or a page
-dropped on the cell goes the same way, as that app's new version whatever the file is called. An
+A card is its app's: **New version…** picks a zip or a page for it, and a zip, a folder or a page
+dropped on the card goes the same way, as that app's new version whatever the file is called. An
 app of its own folder takes a zip or its folder, never a page: it goes in as its page's **New
-zip…** puts it, its `data/` kept as it is on its machine, and the cell says once it runs.
-**Settings**, or a click on its row where Apps is shown as a table, opens the app's own page,
-`/apps/<name>`, with its name, its **Sign-in**, one of the walls or none
+version, a zip…** puts it, its `data/` kept as it is on its machine, and a line over the cards says
+once it runs.
+**Details**, or a click on its row in the table, opens the service's page, `/services/<name>`, where
+everything else of it is. In its **Settings** are its name, its **Sign-in**, one of the walls or none
 ([behind a wall at every address](#behind-a-wall-at-every-address)), and its public addresses,
-the names a machine's door answers for it, and nothing more; one Save, beside what it writes,
-writes them all, and Back or **Apps** over it leaves them as they were. The rest of the service is
-on the service's page, linked at its head. A new address goes through the door that answers most
-names already, behind `authwall` where there is one; one that door answers with another service
-is refused.
+the names a machine's door answers for it: **New address** asks the name, the machine whose door
+answers it, and the wall in front, `authwall` where there is one; a name that door answers with
+another service is refused. The addresses of Apps, a page that Services took in, lead on:
+`/apps/<name>` to the service's **Settings**, `/apps/<name>/data` to its **Data** and `/apps` to the
+list.
 
-Its **Data** tab, `/apps/<name>/data`, is what the app is given, a row each, every row one
+Its **Data** tab, `/services/<name>/data`, is what the app is given, a row each, every row one
 variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
 cannot. **+ Database** picks a database of the [Databases](databases.md) page on the
 app's own machine, or, for a program, one [brought to it](databases.md#its-port-on-another-machine), `DATABASE_URL` unless renamed (a MongoDB's `MONGODB_URL`): it is written into
@@ -1727,27 +1730,29 @@ say, or whose port does not listen, says so and opens nothing; the same search b
 cells. `apps` is `apps.` and the rest of
 serviceman's own name, as an app is named (`apps.example.org` beside `serviceman.example.org`). A name a service has is that service's,
 and the page answers only at `/`. Through a machine's door neither name is a page: there only
-the domain's is, where a rule gives it (above). **Apps** says both addresses on top, each with
-its **Copy**.
+the domain's is, where a rule gives it (above). **Settings**, at the top of **Services**, says both
+addresses, each with its **Copy**.
 
-**Finding an app.** The search box over the cells on **Apps** and on the page of apps finds as
-navplace's does. What is typed narrows the cells to the apps that have it in their name, their
-kind (`page`, `app folder`, `socket`) or their address, those found by name first; a letter typed
-anywhere on the page goes to the box. ↑ and ↓ move the outline among the cells found, and Enter
-opens the outlined one as a click on it does. Each word is a search of its own: the cells show
-the last word's, and Enter opens the first app of every word before it too, `notes mail` both.
+**Finding a service.** The search box on **Services** and on the page of apps finds as navplace's
+does. What is typed narrows the cards to those that have it in their name, their kind (`page`,
+`app folder`, `socket`), their machine or their address, those found by name first, and on Services
+to those that have it in their image or in another address of theirs, the last; a letter typed
+anywhere on the page goes to the box. ↑ and ↓ move the outline among those found, and Enter
+opens the outlined one as a click on it does: at its address on a card, its page in the table. Each
+word is a search of its own: the cards show the last word's, and Enter opens the first one of every
+word before it too, `notes mail` both.
 Inside a word `/` joins parts that must all hold (`app/laptop`), `^` and `$` hold a part to the
 start or the end of a name, and `!` turns a part around (`app/!laptop`). Upper and lower case are
 the same, and Cyrillic letters are found by Latin ones, `pochta` finding Почта.
 
-**The page and every app behind a wall:** one list in the card **Settings** opens on **Apps**,
+**The page and every app behind a wall:** one list in the card **Settings** opens on **Services**,
 **This page and every app**, under those addresses, puts the page of apps and every app behind the wall picked, an app
 sent tomorrow too. The page asks it first on each of its names, and `/auth/…` there is the wall's
 own, so the sign-in comes up on the name you typed; each app asks it at every address it has, as
 its own pick would ([behind a wall at every address](#behind-a-wall-at-every-address)). An app
 with a wall of its own keeps that one, and the wall itself is never put behind itself. While one
-is picked there, an app with none of its own says "as every app" in its **Settings**; back to
-open, each app is as its own pick says.
+is picked there, an app with none of its own says "as every app" in its **Settings**, and in New
+service; back to open, each app is as its own pick says.
 Through a machine's door, a rule that names a wall keeps it. In the config it is one field,
 the name of the wall's service:
 
@@ -1764,7 +1769,7 @@ The same through the control door: `PUT /api/v1/apps` with `{"auth": "authwall"}
 **On your tailnet, with nothing to set up:** every app has a port of its own on serviceman, so
 every device of the tailnet opens it by serviceman's tailnet name, `notes` at
 `http://serviceman.tail1234.ts.net:3400/`, with no domain, no DNS and nothing typed in Tailscale's
-admin. **Apps** shows each one's link on its card, under **tailnet**, and its **Settings** the whole
+admin. **Services** shows each one's link on its card, under **tailnet**, and its page beside its
 address. Whatever name a request on that port carries, it is that app's, behind the wall the app
 stands behind, and nothing else is reached there: no other service, never the control page.
 
@@ -1779,7 +1784,7 @@ and once a day after, keeps it in memory, and every app's own port answers https
 context, so the browser lets it use the microphone, the camera, screen recording and the
 clipboard. The same port answers plain http too: a program is answered where it asked, and a
 browser's page visit by serviceman's tailnet name, its first word or its tailnet address is sent
-on to https (`307`). **Apps**, **Addresses** and the page of apps link the https address. The
+on to https (`307`). **Services**, **Addresses** and the page of apps link the https address. The
 tailnet gives certificates once HTTPS is turned on in its DNS settings, in Tailscale's admin, and
 tailscale lists the names it gives one for (`CertDomains` in `tailscale status --json`): while
 serviceman's name is not among them, serviceman asks for none, since tailscale would only refuse
@@ -1788,15 +1793,15 @@ Until then, or with no tailscale, the ports answer http as before, and the log s
 (`tailnet_cert_error`, [Logs](logs.md)). Where there is none, **Health** has a card with its
 reason and what mends it ([When something is wrong](remotes.md#when-something-is-wrong)), and the
 bar on every page says it too, from its second check on, a minute after a start; HTTPS off for the
-tailnet comes with a link to Tailscale's DNS page, where it is turned on. **Apps** and
+tailnet comes with a link to Tailscale's DNS page, where it is turned on. **Services** and
 **Addresses** say it at once, in a note over their tailnet links, with tailscale's own words and
-that link; each app's tailnet link says it is http and why, wherever it is shown: **Apps**, an
-app's **Settings**, **Addresses** and the page of apps.
+that link; each app's tailnet link says it is http and why, wherever it is shown: its card, its
+page, **Addresses** and the page of apps.
 
 **Or said on the Tailscale page alone.** **Say that the apps' tailnet links are http** on the
 Tailscale page, set off (`"apps": {"http_said": false}`; `PUT /api/v1/apps` with
 `{"http_said": false}`), says it there alone, in a line beside the switch with the link to
-Tailscale's DNS page: Apps and Addresses show no note, no tailnet link says http, the page of apps
+Tailscale's DNS page: Services and Addresses show no note, no tailnet link says http, the page of apps
 says nothing of it, and neither Health nor the bar lists or counts it. The links stay as they are,
 over http; the log says why as before. Set on, every page says it again at its next look, with no
 restart.
@@ -1807,14 +1812,14 @@ agent joins straight to the app's port here: nothing goes into the public log of
 and nothing passes through serviceman ([Both ends on one machine](remotes.md#both-ends-on-one-machine)).
 A phone runs no agent, and is left with https.
 
-**Or off the tailnet, by localhost alone.** **On the tailnet** in Apps' **Settings**, set off, gives the apps
-no port of their own (`"apps": {"ports": null}`; `PUT /api/v1/apps` with `{"tailnet": false}`):
-no device of the tailnet opens one by serviceman's name, the page of apps is not answered there,
-no certificate is asked of tailscale, so serviceman's name goes into no public log, Health warns
-of none missing and the Tailscale page says none is wanted, and Apps and Addresses show no
-tailnet link. A machine with an agent opens them by localhost through a board
-published on it ([App boards](#app-boards)); a device with no agent, a phone, opens none. Set on,
-they have their ports again.
+**Or off the tailnet, by localhost alone.** **On the tailnet**, in the **Settings** at the top of
+**Services**, set off, gives the apps no port of their own (`"apps": {"ports": null}`;
+`PUT /api/v1/apps` with `{"tailnet": false}`): no device of the tailnet opens one by serviceman's
+name, the page of apps is not answered there, no certificate is asked of tailscale, so serviceman's
+name goes into no public log, Health warns of none missing and the Tailscale page says none is
+wanted, and Services and Addresses show no tailnet link. A machine with an agent opens them by
+localhost through a board published on it ([App boards](#app-boards)); a device with no agent, a
+phone, opens none. Set on, they have their ports again.
 
 **The Tailscale page,** on Home, shows everything serviceman does with tailscale in its image,
 in three cards: on the tailnet and by what name, with its address, tailscale's version and the
@@ -1849,14 +1854,14 @@ The address is what `tailscale ip -4` says, asked until it says one (the image h
 nameserver**, **Custom**, serviceman's tailnet address, **Restrict to domain** `apps.example.com`.
 Every device of the tailnet then opens `http://notes.apps.example.com:3000/`, serviceman's own
 port, which the tailnet reaches in its container, and the page of cells at
-`http://apps.example.com:3000/`; nothing of it is reached from outside the tailnet. **Apps**
+`http://apps.example.com:3000/`; nothing of it is reached from outside the tailnet. **Services**
 leads with that link once `dns` is set. A change of `dns` or `address` waits for a restart.
 
 ### An app from GitHub
 
-**From GitHub**, in the drop card on **Apps**, makes an app of a public repository whose pages are
+**From GitHub**, in the drop card on **Services**, makes an app of a public repository whose pages are
 ready to open: small games, say, each an HTML page in a folder of its own. Its page,
-`/apps/new/github`, asks the repository's address, as the browser shows it, and the app's name,
+`/services/new/github`, asks the repository's address, as the browser shows it, and the app's name,
 filled in from the address. serviceman fetches the zip that **Download ZIP** gives there and keeps
 its files as those of [an app sent to it](#an-app-sent-to-serviceman), in `apps/<name>`. They are
 served as they are: nothing in the repository is built or run, so one with no `.html` file is
@@ -1895,8 +1900,8 @@ place.
 
 ### A PHP file
 
-One `.php` file dropped on **Apps**, `adminer.php` say, is an app that runs on a machine of yours:
-a page of its own, `/apps/new/php`, asks which machine, one that is online with docker, and its
+One `.php` file dropped on **Services**, `adminer.php` say, is an app that runs on a machine of yours:
+a page of its own, `/services/new/php`, asks which machine, one that is online with docker, and its
 name; opened again by its address, it asks for the file too. serviceman puts an app folder of its
 own in the agent's services folder there, the file and a `bin/run` that serves
 it with PHP's own server, every request going to the file, and runs it in `serviceman-php:8.4`:
@@ -1925,8 +1930,8 @@ app folder does:
 
 ### A file browser
 
-**A file browser**, in the drop card on **Apps**, puts serviceman's own File Manager on a machine of yours, as an
-app folder of its own, over one folder there. Its page, `/apps/new/file-browser`, asks which
+**A file browser**, in the drop card on **Services**, puts serviceman's own File Manager on a machine of yours, as an
+app folder of its own, over one folder there. Its page, `/services/new/file-browser`, asks which
 machine, which folder, one kept for it or one of that machine
 [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never one of the
 system's own, and its name. It opens on that folder, which it shows as `/` and

@@ -139,7 +139,7 @@ header p.http-why {
 }
 `;
 
-// The search Apps finds its cells with (src/main/public/apps_search.js), put in the page as it is
+// The search Services finds its cards with (src/main/public/apps_search.js), put in the page as it is
 const APPS_SEARCH = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'apps_search.js'), 'utf8');
 
 // The search box at work as navplace's is: what is typed narrows the cells, a letter typed
@@ -253,7 +253,7 @@ function render_apps_page(app, page, asked)
     });
     const none = (page.way === 'domain') ? `No app here yet: one sent to serviceman under ${html_escape(page.domain)} lands here.`
         : (page.way === 'board') ? 'No app on this board yet: one dragged onto it on serviceman\'s Boards page lands here.'
-            : 'No app here yet: one dropped on serviceman\'s Apps page lands here.';
+            : 'No app here yet: one dropped on serviceman\'s Services page lands here.';
     const list = (items.length === 0) ? `<p class="none">${none}</p>` : `<input class="search" type="search" placeholder="find an app by its name, kind or address; Enter opens it" spellcheck="false" aria-label="Find an app; Enter opens the first" autofocus>
 <p class="none" hidden>No app has that in its name, kind or address.</p>
 <ul class="cells">${items.join('')}</ul>
@@ -295,7 +295,7 @@ function here_of(app, service, hosts)
     return hosts.find(v => v.split('/')[0].endsWith('.localhost')) || hosts[0];
 }
 
-// The words a cell is found by besides its name, as Apps finds its cells: its kind, its own
+// The words a cell is found by besides its name, as Services finds its cards: its kind, its own
 // name, the machines it is on
 function words_of(service)
 {
@@ -335,7 +335,7 @@ function cells_of(app, page, name_asked, port)
         }
         const own = app.app_ports_here[service.name];
         if ((own === undefined) || (own.error !== null)) {
-            // As Apps says it: another program holds it, or it closed
+            // As its card on Services says it: another program holds it, or it closed
             const why = (own === undefined) ? 'no port of its own' : (/EADDRINUSE/.test(own.error) ? 'its port is taken' : 'its port is closed');
             out.push({service, title, address: (own === undefined) ? 'no port' : `port ${own.port}`, href: null, why});
             continue;

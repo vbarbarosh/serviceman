@@ -18,7 +18,7 @@ const WAY_ICONS = {ok: '<path d="M5 12l5 5 9-10"/>', bad: '<path d="M6 6l12 12M1
 const WAY_TONES = {ok: 'run', bad: 'bad', unsure: 'warn', none: '', checking: ''};
 
 // Where a name is set, as the link says it
-const SET_IN_WORDS = {settings: 'Settings', apps: 'Apps', config: 'Config', doors: 'Doors'};
+const SET_IN_WORDS = {settings: 'Settings', every: 'Services', config: 'Config', doors: 'Doors'};
 
 // Every name a request can arrive on, one row each, and the service that answers it — through
 // serviceman's own door, an app's own port, or the door of a machine — with its whole way: who
@@ -63,7 +63,7 @@ const addresses_pane = {
                     <option value="">nothing: anyone may reach it</option>
                     <option v-for="item of walls" :key="item.name" :value="item.name">{{ item.name }}</option>
                 </select>
-                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address: its Settings, on Apps') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
+                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address, as its Settings say') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
                 <span v-else class="muted">{{ (more ? 'nothing — anyone may reach it' : '—') }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'on')" :tone="on_of(row).tone" :text="on_of(row).text"/>
@@ -79,7 +79,7 @@ const addresses_pane = {
     components: {'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
     // remote: the one machine whose door names the list is narrowed to, or null for every address
     props: ['state', 'remote'],
-    emits: ['apps', 'config', 'create', 'doors', 'only', 'select', 'settings'],
+    emits: ['config', 'create', 'doors', 'every', 'only', 'select', 'settings'],
     data: function () {
         // ways: each row's way by its key (address_ways), null until serviceman first says;
         // ways_error: why it did not
@@ -178,10 +178,6 @@ const addresses_pane = {
         // The walls a door's name may be put behind, as the Authwall page lists them
         walls: function () {
             return walls_of(this.state);
-        },
-        // The apps, as the Apps page lists them: where their names are set
-        app_names: function () {
-            return (this.state === null) ? [] : this.state.services.filter(v => (v.type === 'files') || (v.app_folder !== null) || ((v.socket !== null) && (v.socket !== undefined))).map(v => v.name);
         },
         rows_here: function () {
             if (this.place_title === null) {
@@ -367,22 +363,19 @@ const addresses_pane = {
             }
             return `Found by ${way.found}`;
         },
-        // Where the name is set: a door's names on Doors, an app's own port on Apps, a name under
-        // the apps domain in the config, an app's other names on Apps, any other service's in
-        // its settings
+        // Where the name is set: a door's names on Doors, an app's own port in the settings of every
+        // app, on Services, a name under the apps domain in the config, any other in its service's
+        // settings
         set_in_of: function (row) {
             if (row.kind === 'door') {
                 return 'doors';
             }
             if (row.kind === 'port') {
-                return 'apps';
+                return 'every';
             }
             const domain = ((this.state.apps === undefined) || (this.state.apps === null)) ? null : this.state.apps.domain;
             const name = row.address.split('/')[0];
-            if ((domain !== null) && name.endsWith(`.${domain}`)) {
-                return 'config';
-            }
-            return this.app_names.includes(row.service) ? 'apps' : 'settings';
+            return ((domain !== null) && name.endsWith(`.${domain}`)) ? 'config' : 'settings';
         },
         set_in_words: function (row) {
             return SET_IN_WORDS[this.set_in_of(row)];
@@ -392,8 +385,8 @@ const addresses_pane = {
             if (set_in === 'settings') {
                 return `The settings of ${row.service_title}, where its addresses are`;
             }
-            if (set_in === 'apps') {
-                return (row.kind === 'port') ? `Apps: serviceman gives each app its own port, from the config's apps.ports up` : `Apps, with the Settings of ${row.service_title} open`;
+            if (set_in === 'every') {
+                return 'Services, at the settings of every app: serviceman gives each its own port, from the config\'s apps.ports up';
             }
             if (set_in === 'config') {
                 return 'The config, at the apps domain: every app is named under it';
@@ -405,8 +398,8 @@ const addresses_pane = {
             if (set_in === 'settings') {
                 this.$emit('settings', row.service);
             }
-            else if (set_in === 'apps') {
-                this.$emit('apps', (row.service === '') ? null : row.service);
+            else if (set_in === 'every') {
+                this.$emit('every');
             }
             else if (set_in === 'config') {
                 this.$emit('config', '"apps"');

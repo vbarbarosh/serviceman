@@ -182,7 +182,8 @@ async function request_answer(app, req, res, host, quiet, door)
     // A board published on the machine it came through is one there, at the board's own name
     const board_page = ((door !== null) && (door.board !== undefined)) ? {way: 'board', domain: null, board: door.board} : null;
     const page = (board_page !== null) ? board_page : (((page_name !== null) && ((door === null) || (page_name.way === 'domain'))) ? page_name : null);
-    // Behind the wall Apps names, its sign-in on the page's own names; a door has asked its own
+
+    // Behind the wall of every app, its sign-in on the page's own names; a door has asked its own
     if ((page !== null) && (door === null)) {
         found = wall_route.apps_page(app, pathname);
     }

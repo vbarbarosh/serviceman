@@ -1,36 +1,59 @@
 const assert = require('assert');
 const component_drive = require('./component_drive');
-const fs = require('fs');
-const path = require('path');
+const component_from_file = require('./component_from_file');
 const test = require('node:test');
 
-const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const GAMES = {name: 'games', type: 'files', publish: {host: 'games.localhost'}, github: 'https://github.com/you/games'};
 
 // The page of an app from GitHub said "a folder of files, kept by serviceman", and Update was on
-// its card on Apps alone: whoever opened its page saw neither the repository nor a way to take
-// what was pushed to it
+// its card alone: whoever opened its page saw neither the repository nor a way to take what was
+// pushed to it
 test('the page of an app from GitHub names its repository and updates from it', async function (t) {
     const asked = [];
     const page = await page_of(t, asked, {name: 'games', github: GAMES.github});
     assert.strictEqual(page.github_at, 'github.com/you/games');
     const going = page.github_update();
-    assert.deepStrictEqual([page.github_now.busy, page.github_now.said, page.github_now.error], [true, '', '']);
+    assert.deepStrictEqual([page.renewed_now.busy, page.renewed_now.said, page.renewed_now.error], [true, '', '']);
     await going;
     assert.deepStrictEqual(asked, [{url: '/api/v1/apps/games/github', method: 'PUT', body: {address: GAMES.github}}]);
-    assert.strictEqual(page.github_now.busy, false);
-    assert.match(page.github_now.said, /^Updated at \d\d:\d\d: 1,204 files, 3\.1MB, as they are on GitHub now\.$/);
+    assert.strictEqual(page.renewed_now.busy, false);
+    assert.match(page.renewed_now.said, /^Updated at \d\d:\d\d: 1,204 files, 3\.1MB, as they are on GitHub now\.$/);
 
     const {template} = await component_from_file('serviceman.js', 'service_page');
-    assert.match(template, /<button v-if="\(github_at !== ''\)" type="button" :disabled="github_now\.busy"[^>]*@click="github_update">/);
+    assert.match(template, /<button v-if="\(github_at !== ''\)" type="button" :disabled="renewed_now\.busy"[^>]*@click="github_update">/);
 });
 
 test('an update GitHub does not give says why, and says nothing on another service\'s page', async function (t) {
     const page = await page_of(t, [], {name: 'gone', github: 'https://github.com/you/gone'});
     await page.github_update();
-    assert.deepStrictEqual([page.github_now.busy, page.github_now.said, page.github_now.error], [false, '', 'GitHub has no public repository you/gone']);
+    assert.deepStrictEqual([page.renewed_now.busy, page.renewed_now.said, page.renewed_now.error], [false, '', 'GitHub has no public repository you/gone']);
     page.view = {name: 'notes', github: null};
-    assert.deepStrictEqual([page.github_at, page.github_now.error, page.github_now.said], ['', '', ''], 'the page walks between services');
+    assert.deepStrictEqual([page.github_at, page.renewed_now.error, page.renewed_now.said], ['', '', ''], 'the page walks between services');
+});
+
+// A page sent from this computer had New version… on its card alone
+test('the page of an app sent as files takes its new version, picked there', async function (t) {
+    globalThis.DataTransfer = class DataTransfer {};
+    t.after(() => delete globalThis.DataTransfer);
+    const asked = [];
+    const page = component_drive(await component_from_file('serviceman.js', 'service_page'), {view: {name: 'my-site', github: null}, remotes: []});
+    t.mock.method(globalThis, 'fetch', async function (url, options) {
+        asked.push([options.method, url, page.renewed_now.busy]);
+        return new Response(JSON.stringify({made: false, files: 1, bytes: 2048}), {status: 200});
+    });
+    const picker = {files: [new File(['<title>Two</title>'], 'draft.html')], value: 'draft.html'};
+    await page.page_picked({target: picker});
+    assert.deepStrictEqual(asked, [['PUT', '/api/v1/apps/my-site', true]], 'as itself, whatever the file is called');
+    assert.match(page.renewed_now.said, /^Updated at \d\d:\d\d: one file, 2\.0KB, in the place of those it had\.$/);
+    assert.strictEqual(picker.value, '', 'the same file can be picked again');
+
+    picker.files = [];
+    await page.page_picked({target: picker});
+    assert.strictEqual(asked.length, 1, 'nothing picked, nothing sent');
+    picker.files = [new File(['not a zip'], 'site.zip')];
+    await page.page_picked({target: picker});
+    assert.deepStrictEqual([asked.length, page.renewed_now.busy, page.renewed_now.said], [1, false, '']);
+    assert.match(page.renewed_now.error, /^site\.zip: /);
 });
 
 test('its Settings hold the repository, and an app sent as a folder is given one there', async function () {
@@ -67,19 +90,4 @@ async function page_of(t, asked, view)
 async function form_of(entry)
 {
     return component_drive(await component_from_file('service_form.js', 'service_form'), {original: entry, names: [], remotes: [], tied: [], stands: 'served'});
-}
-
-// A component of a page file, which only a browser can import whole: the file's code, given what it
-// imports, but for what only the page's import map finds
-async function component_from_file(file, name)
-{
-    const text = fs.readFileSync(path.join(PUBLIC, file), 'utf8');
-    const names = [];
-    const values = [];
-    for (const [, imported, from] of text.matchAll(/^import (\w+) from '([^']+)';$/gm)) {
-        names.push(imported);
-        values.push(await import(path.join(PUBLIC, from)).then(v => v.default, () => undefined));
-    }
-    const code = text.replace(/^import .*$/gm, '').replace(/^(const page = createApp|export default )/m, `return ${name};\n// $1`);
-    return new Function(...names, `'use strict';\n${code}`)(...values);
 }

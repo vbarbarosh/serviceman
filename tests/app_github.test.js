@@ -213,23 +213,26 @@ test('the config keeps the address of a repository one way, and takes no other',
 test('Update on an app\'s card takes it again, and that card says how it goes', async function (t) {
     let answer = [200, {name: 'games', made: false}];
 
-    const apps_pane = (await import(path.join(PUBLIC, 'apps_pane.js'))).default;
+    const service_cells = (await import(path.join(PUBLIC, 'service_cells.js'))).default;
+    const services_pane = (await import(path.join(PUBLIC, 'services_pane.js'))).default;
     const games = {name: 'games', title: 'games', type: 'files', app_folder: null, github: 'https://github.com/you/games'};
     const other = Object.assign({}, games, {name: 'constructor'});
-    const pane = component_drive(apps_pane, {state: {services: [games, other], remotes: []}});
+    const state = {services: [games, other], remotes: []};
+    const pane = component_drive(services_pane, {state});
+    const cells = component_drive(service_cells, {state, rows: [], updates: pane.updates});
     const asks = [];
     t.mock.method(globalThis, 'fetch', async function (address, options) {
-        asks.push([options.method, address, options.body, pane.update_of(games), pane.update_of(other).said]);
+        asks.push([options.method, address, options.body, cells.update_of('games'), cells.update_of('constructor').said]);
         return new Response(JSON.stringify(answer[1]), {status: answer[0]});
     });
-    assert.deepStrictEqual(pane.update_of(games), {busy: false, said: '', error: ''});
-    await pane.click_update(games);
+    assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: '', error: ''});
+    await pane.github_update(games);
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/apps/games/github', '{"address":"https://github.com/you/games"}', {busy: true, said: 'updating…', error: ''}, '']]);
-    assert.deepStrictEqual(pane.update_of(games), {busy: false, said: 'updated', error: ''});
+    assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'updated', error: ''});
     answer = [404, {error: 'GitHub has no public repository you/games'}];
-    await pane.click_update(games);
-    assert.deepStrictEqual(pane.update_of(games), {busy: false, said: 'not updated', error: 'GitHub has no public repository you/games'});
-    assert.deepStrictEqual([pane.update_of(other).said, pane.sent], ['', null], 'nothing is said over the cards, which would move the button');
+    await pane.github_update(games);
+    assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'not updated', error: 'GitHub has no public repository you/games'});
+    assert.strictEqual(cells.update_of('constructor').said, '');
 });
 
 // A serviceman with a service of another kind, far, and GitHub as it asks it: `zips` has the files

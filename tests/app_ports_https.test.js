@@ -280,7 +280,7 @@ test('with the apps off the tailnet no certificate is asked, and none is said mi
 
 // "apps": {"http_said": false}, the switch on the Tailscale page: the apps' tailnet links over
 // http are said there alone. The page's state carries no https_off and no problem for it, so
-// Apps, Addresses, Health and the bar say nothing; it is still found and logged as it was, and
+// Services, Addresses, Health and the bar say nothing; it is still found and logged as it was, and
 // set back on it is said again at the page's next look, since when it began
 test('with http said on the Tailscale page alone, the page\'s state and Health say nothing of it', async function (t) {
     assert.strictEqual(config_from_json({services: []}, '/srv/serviceman').apps.http_said, true, 'said everywhere unless set');
@@ -313,7 +313,7 @@ test('with http said on the Tailscale page alone, the page\'s state and Health s
 
     const off = await status_of(servers);
     assert.strictEqual(off.apps.http_said, false);
-    assert.strictEqual(off.tailnet.https_off, null, 'no note on Apps or Addresses, no http on a link');
+    assert.strictEqual(off.tailnet.https_off, null, 'no note on Services or Addresses, no http on a link');
     assert.deepStrictEqual(off.problems, [], 'Health neither lists nor counts it, nor does the bar');
 
     app.config.apps.http_said = true;

@@ -1,6 +1,6 @@
 # 05. A public name through a door
 
-A site already on **Apps**, behind authwall, given a public name in its **Settings**, through
+A site already on **Services**, behind authwall, given a public name in its **Settings**, through
 the door of a machine that takes traffic from outside. That machine's door asks authwall
 first, so a visitor signs in on the public name itself.
 
@@ -25,21 +25,21 @@ pointing at it, as a public name would point at a machine's front.
 
 ### 1. have
 
-- **Do:** open **Apps**, `http://serviceman.localhost:3001/apps`.
-- **See:** my-site's card, a lock beside its address.
-- **Say:** my-site is on Apps, behind authwall, on this computer only. Now it gets a public name.
+- **Do:** open **Services**, `http://serviceman.localhost:3001/services`.
+- **See:** my-site's card, a lock before its address.
+- **Say:** my-site is on Services, behind authwall, on this computer only. Now it gets a public name.
 
 ### 2. addr
 
-- **Do:** **Settings** on my-site's card; under **Public address** type `my-site.example.test`.
-- **See:** the new address, with the machine whose door will answer it.
-- **Say:** In its Settings, type the public address.
+- **Do:** **Details** on my-site's card; beside **Public addresses**, **New address**; under **Name** type `my-site.example.test`.
+- **See:** the machines whose door may answer it, laptop picked.
+- **Say:** In its Settings, a new public address: type the name.
 
 ### 3. door
 
-- **Do:** leave **laptop** as the door it goes through; **Save**.
-- **See:** the window closes; laptop's door table names my-site for that name, asking authwall first.
-- **Say:** It goes through laptop's door. Save, and laptop's door learns the name, with authwall in front of it.
+- **Do:** leave **laptop** as the door it goes through; **Next**, then **Add the address**.
+- **See:** **Public addresses** has the name, at the door of laptop, authwall in front.
+- **Say:** It goes through laptop's door. Add it, and laptop's door learns the name, with authwall in front of it.
 
 ### 4. front
 

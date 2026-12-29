@@ -152,8 +152,9 @@ function config_from_json(json, base_dir)
             throw new Error(`services: ${JSON.stringify(service.name)} is behind itself — a wall and what it guards are two services`);
         }
     }
-    // The wall Apps names stands in front of the page of apps and of every app with no wall of
-    // its own, one sent tomorrow too: each takes it here, marked as the one Apps gave, so every
+
+    // The wall apps.auth names stands in front of the page of apps and of every app with no wall
+    // of its own, one sent tomorrow too: each takes it here, marked as the one of every app, so every
     // way to an app asks it (its names, its own port, a door, a websocket). The wall itself is
     // never put behind itself, an app though it may be.
     if (out.apps.auth !== null) {
@@ -264,7 +265,7 @@ function config_from_json(json, base_dir)
 // none; 0 gives each one whichever port is free, as a listen.port of 0 does, and is the default
 // beside one.
 //
-// While tailscale gives no certificate those ports answer http, and serviceman says so on Apps,
+// While tailscale gives no certificate those ports answer http, and serviceman says so on Services,
 // Addresses, Health and the page of apps. http_said false says it on the Tailscale page alone.
 //
 //     {domain, dns, address, ports, auth, http_said}   null for each one not given; http_said

@@ -1553,9 +1553,9 @@ before anything of the service is touched, even whether it is up; a no sends the
 ]
 </code></pre>
 <p>A door&#39;s rule may name a wall too: a service with its own asks its own, once, in place of the
-rule&#39;s. On <strong>Apps</strong> it is the <strong>Sign-in</strong> list in an app&#39;s <strong>Settings</strong>, and the same list is
-<strong>Sign-in</strong> in the <strong>Addresses</strong> card of any service&#39;s page: open, or behind one of the walls
-there are; an app behind one has a lock before its address. A door&#39;s name is put behind a wall
+rule&#39;s. It is the <strong>Sign-in</strong> list in the <strong>Addresses</strong> card of the service&#39;s <strong>Settings</strong>: open, or
+behind one of the walls there are; one behind a wall has a lock before the address on its card. A
+door&#39;s name is put behind a wall
 on its own page: <strong>Behind</strong>, where a click on its row on <strong>Addresses</strong> leads. The <strong>Authwall</strong>
 page is one table of the walls: each wall, what it guards (every app, its services, its names),
 the machine it runs on, and how it stands.</p>
@@ -2466,8 +2466,8 @@ a connection, from <code>/</code> or <code>~/</code> (<code>~</code> the home of
 as a forward&#39;s socket that lands there is: <code>sockets/agency.sock</code> is <code>data/sockets/agency.sock</code>
 under <code>bin/run</code>, the folder its container shares, and every card says it so. Its folder there is
 made by serviceman, owned as <code>data/</code> is, so the program can listen in it at once. A machine&#39;s door
-hands its names to serviceman, which carries them in. This is what <strong>Apps</strong> adds as <strong>An app on a
-socket</strong>.</p>
+hands its names to serviceman, which carries them in. This is what <strong>An app on a socket</strong> adds, on
+<strong>Services</strong>.</p>
 <pre><code class="language-json">{
     &quot;name&quot;: &quot;agency&quot;,
     &quot;type&quot;: &quot;external&quot;,
@@ -2527,46 +2527,49 @@ control port, with the owner&#39;s token or one given the <code>apps</code> righ
 other with a <code>403</code> that says so; <code>GET /api/v1/apps</code> answers the apps it may send to, each
 <code>{name, kind, address, public}</code> (<a href="mcp.html#the-token">Apps from a coding agent</a>). A token given
 <code>apps_read</code> alone lists every app and sends none.</p>
-<p><strong>On serviceman&#39;s page</strong> it is one drop: <strong>Apps</strong> has a card to drop the zip, the folder or one
+<p><strong>On serviceman&#39;s page</strong> it is one drop: <strong>Services</strong> has a card to drop the zip, the folder or one
 <code>.html</code> page on (or click and pick a zip or a page), named after the file, <code>My Notes.zip</code> as
 <code>my-notes</code>, <code>2.html</code> as <code>2</code>. The card answers with the link that opens the app here and Open, and
-the name it has outside; under it, every app as a cell, a click opening it, and a search box over
-the cells (<strong>Finding an app</strong>, below). A folder dropped is
+the name it has outside; under it, every service as a card, a click opening it, and a search box over
+them (<strong>Finding a service</strong>, below). A folder dropped is
 zipped in the page and sent the same way, and so is a page, as the <code>index.html</code> of an app of its
 own. What is none of them is said on the card at once, for what it is (<code>photo.png: it is a PNG picture, not a zip</code>, a zip cut short, several things dropped at once), and nothing is sent;
 serviceman says the same of a body that is no zip.</p>
-<p><strong>Apps</strong> shows every service as a card that opens it at its address, whatever runs it: the apps
-that run from a folder of their own, as the New service form makes them (<a href="#a-new-version-of-an-app-folder">a new version of an app
-folder</a>), a program run as <code>bin/run</code> in its folder, here or on a
-machine; a docker image, a program, something already running. <strong>New version…</strong> and a drop on the
-card are for a page and an app folder, the kinds that take one; the own port and the names under
-the apps domain stay theirs and an app on a socket&#39;s.</p>
-<p><strong>An app on a socket</strong>, in the drop card on <strong>Apps</strong>, adds one whose program listens on a socket file
+<p><strong>Services</strong> shows every service as a card that opens it at its address, whatever runs it, or, by
+<strong>Table</strong>, as a row each. Three kinds of them are apps: a page of files; an app folder, a program run
+as <code>bin/run</code> in a folder of its own, here or on a machine, as the New service form makes it (<a href="#a-new-version-of-an-app-folder">a new
+version of an app folder</a>); and an app on a socket. What is said of
+every app holds for these: a name under the apps domain, a port of its own on the tailnet and the
+wall in front of every app are given to them, and to no docker image, plain program or something
+already running. <strong>New version…</strong> and a drop on the card are for a page and an app folder, the kinds
+that take one.</p>
+<p><strong>An app on a socket</strong>, in the drop card on <strong>Services</strong>, adds one whose program listens on a socket file
 (<a href="#something-listening-on-a-socket-file">something listening on a socket file</a>). It is a page of
-its own, <code>/apps/new/socket</code>, step by step: its name, then where its socket is, serviceman&#39;s own
+its own, <code>/services/new/socket</code>, step by step: its name, then where its socket is, serviceman&#39;s own
 <code>data/</code> folder (chosen as it opens) or a machine, and the file, <code>data/sockets/&lt;name&gt;.sock</code> or
-<code>~/&lt;name&gt;.sock</code> there unless another is typed. It answers at once at the names an app gets, a card
-on Apps saying the file to set the program to, with <strong>Copy</strong>, and that it waits for the program:
-the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its cell says the file the same way and has <strong>Copy socket</strong> in place of
+<code>~/&lt;name&gt;.sock</code> there unless another is typed. It answers at once at the names an app gets, a line
+over the cards saying the file to set the program to, with <strong>Copy</strong>, and that it waits for the program:
+the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its card says the file the same way and has <strong>Copy socket</strong> in place of
 <strong>New version…</strong>; its <strong>Settings</strong> change the socket too. The same through the control door, with a token given the <code>apps</code> right:
 a token puts an app on a machine it sees alone, and at the socket named after the app, <code>~/agency.sock</code> there or
 <code>data/sockets/agency.sock</code> on serviceman&#39;s side, since a visitor of the app&#39;s names is passed into whatever listens on that
 file; any other file, <code>/var/run/docker.sock</code> say, is the owner&#39;s to name, and refused to a token (<code>403</code>).</p>
 <pre><code>curl -X PUT -d &#39;{&quot;socket&quot;: &quot;~/agency.sock&quot;, &quot;remote&quot;: &quot;laptop&quot;}&#39; -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock http://localhost/api/v1/apps/agency/socket
 </code></pre>
-<p>A cell is its app&#39;s: <strong>New version…</strong> picks a zip or a page for it, and a zip, a folder or a page
-dropped on the cell goes the same way, as that app&#39;s new version whatever the file is called. An
+<p>A card is its app&#39;s: <strong>New version…</strong> picks a zip or a page for it, and a zip, a folder or a page
+dropped on the card goes the same way, as that app&#39;s new version whatever the file is called. An
 app of its own folder takes a zip or its folder, never a page: it goes in as its page&#39;s <strong>New
-zip…</strong> puts it, its <code>data/</code> kept as it is on its machine, and the cell says once it runs.
-<strong>Settings</strong>, or a click on its row where Apps is shown as a table, opens the app&#39;s own page,
-<code>/apps/&lt;name&gt;</code>, with its name, its <strong>Sign-in</strong>, one of the walls or none
+version, a zip…</strong> puts it, its <code>data/</code> kept as it is on its machine, and a line over the cards says
+once it runs.
+<strong>Details</strong>, or a click on its row in the table, opens the service&#39;s page, <code>/services/&lt;name&gt;</code>, where
+everything else of it is. In its <strong>Settings</strong> are its name, its <strong>Sign-in</strong>, one of the walls or none
 (<a href="#behind-a-wall-at-every-address">behind a wall at every address</a>), and its public addresses,
-the names a machine&#39;s door answers for it, and nothing more; one Save, beside what it writes,
-writes them all, and Back or <strong>Apps</strong> over it leaves them as they were. The rest of the service is
-on the service&#39;s page, linked at its head. A new address goes through the door that answers most
-names already, behind <code>authwall</code> where there is one; one that door answers with another service
-is refused.</p>
-<p>Its <strong>Data</strong> tab, <code>/apps/&lt;name&gt;/data</code>, is what the app is given, a row each, every row one
+the names a machine&#39;s door answers for it: <strong>New address</strong> asks the name, the machine whose door
+answers it, and the wall in front, <code>authwall</code> where there is one; a name that door answers with
+another service is refused. The addresses of Apps, a page that Services took in, lead on:
+<code>/apps/&lt;name&gt;</code> to the service&#39;s <strong>Settings</strong>, <code>/apps/&lt;name&gt;/data</code> to its <strong>Data</strong> and <code>/apps</code> to the
+list.</p>
+<p>Its <strong>Data</strong> tab, <code>/services/&lt;name&gt;/data</code>, is what the app is given, a row each, every row one
 variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
 cannot. <strong>+ Database</strong> picks a database of the <a href="databases.html">Databases</a> page on the
 app&#39;s own machine, or, for a program, one <a href="databases.html#its-port-on-another-machine">brought to it</a>, <code>DATABASE_URL</code> unless renamed (a MongoDB&#39;s <code>MONGODB_URL</code>): it is written into
@@ -2636,25 +2639,27 @@ say, or whose port does not listen, says so and opens nothing; the same search b
 cells. <code>apps</code> is <code>apps.</code> and the rest of
 serviceman&#39;s own name, as an app is named (<code>apps.example.org</code> beside <code>serviceman.example.org</code>). A name a service has is that service&#39;s,
 and the page answers only at <code>/</code>. Through a machine&#39;s door neither name is a page: there only
-the domain&#39;s is, where a rule gives it (above). <strong>Apps</strong> says both addresses on top, each with
-its <strong>Copy</strong>.</p>
-<p><strong>Finding an app.</strong> The search box over the cells on <strong>Apps</strong> and on the page of apps finds as
-navplace&#39;s does. What is typed narrows the cells to the apps that have it in their name, their
-kind (<code>page</code>, <code>app folder</code>, <code>socket</code>) or their address, those found by name first; a letter typed
-anywhere on the page goes to the box. ↑ and ↓ move the outline among the cells found, and Enter
-opens the outlined one as a click on it does. Each word is a search of its own: the cells show
-the last word&#39;s, and Enter opens the first app of every word before it too, <code>notes mail</code> both.
+the domain&#39;s is, where a rule gives it (above). <strong>Settings</strong>, at the top of <strong>Services</strong>, says both
+addresses, each with its <strong>Copy</strong>.</p>
+<p><strong>Finding a service.</strong> The search box on <strong>Services</strong> and on the page of apps finds as navplace&#39;s
+does. What is typed narrows the cards to those that have it in their name, their kind (<code>page</code>,
+<code>app folder</code>, <code>socket</code>), their machine or their address, those found by name first, and on Services
+to those that have it in their image or in another address of theirs, the last; a letter typed
+anywhere on the page goes to the box. ↑ and ↓ move the outline among those found, and Enter
+opens the outlined one as a click on it does: at its address on a card, its page in the table. Each
+word is a search of its own: the cards show the last word&#39;s, and Enter opens the first one of every
+word before it too, <code>notes mail</code> both.
 Inside a word <code>/</code> joins parts that must all hold (<code>app/laptop</code>), <code>^</code> and <code>$</code> hold a part to the
 start or the end of a name, and <code>!</code> turns a part around (<code>app/!laptop</code>). Upper and lower case are
 the same, and Cyrillic letters are found by Latin ones, <code>pochta</code> finding Почта.</p>
-<p><strong>The page and every app behind a wall:</strong> one list in the card <strong>Settings</strong> opens on <strong>Apps</strong>,
+<p><strong>The page and every app behind a wall:</strong> one list in the card <strong>Settings</strong> opens on <strong>Services</strong>,
 <strong>This page and every app</strong>, under those addresses, puts the page of apps and every app behind the wall picked, an app
 sent tomorrow too. The page asks it first on each of its names, and <code>/auth/…</code> there is the wall&#39;s
 own, so the sign-in comes up on the name you typed; each app asks it at every address it has, as
 its own pick would (<a href="#behind-a-wall-at-every-address">behind a wall at every address</a>). An app
 with a wall of its own keeps that one, and the wall itself is never put behind itself. While one
-is picked there, an app with none of its own says &quot;as every app&quot; in its <strong>Settings</strong>; back to
-open, each app is as its own pick says.
+is picked there, an app with none of its own says &quot;as every app&quot; in its <strong>Settings</strong>, and in New
+service; back to open, each app is as its own pick says.
 Through a machine&#39;s door, a rule that names a wall keeps it. In the config it is one field,
 the name of the wall&#39;s service:</p>
 <pre><code class="language-json">&quot;apps&quot;: {&quot;auth&quot;: &quot;authwall&quot;},
@@ -2667,7 +2672,7 @@ the name of the wall&#39;s service:</p>
 <p><strong>On your tailnet, with nothing to set up:</strong> every app has a port of its own on serviceman, so
 every device of the tailnet opens it by serviceman&#39;s tailnet name, <code>notes</code> at
 <code>http://serviceman.tail1234.ts.net:3400/</code>, with no domain, no DNS and nothing typed in Tailscale&#39;s
-admin. <strong>Apps</strong> shows each one&#39;s link on its card, under <strong>tailnet</strong>, and its <strong>Settings</strong> the whole
+admin. <strong>Services</strong> shows each one&#39;s link on its card, under <strong>tailnet</strong>, and its page beside its
 address. Whatever name a request on that port carries, it is that app&#39;s, behind the wall the app
 stands behind, and nothing else is reached there: no other service, never the control page.</p>
 <pre><code class="language-json">&quot;apps&quot;: {&quot;ports&quot;: 3400}
@@ -2679,7 +2684,7 @@ and once a day after, keeps it in memory, and every app&#39;s own port answers h
 context, so the browser lets it use the microphone, the camera, screen recording and the
 clipboard. The same port answers plain http too: a program is answered where it asked, and a
 browser&#39;s page visit by serviceman&#39;s tailnet name, its first word or its tailnet address is sent
-on to https (<code>307</code>). <strong>Apps</strong>, <strong>Addresses</strong> and the page of apps link the https address. The
+on to https (<code>307</code>). <strong>Services</strong>, <strong>Addresses</strong> and the page of apps link the https address. The
 tailnet gives certificates once HTTPS is turned on in its DNS settings, in Tailscale&#39;s admin, and
 tailscale lists the names it gives one for (<code>CertDomains</code> in <code>tailscale status --json</code>): while
 serviceman&#39;s name is not among them, serviceman asks for none, since tailscale would only refuse
@@ -2688,14 +2693,14 @@ Until then, or with no tailscale, the ports answer http as before, and the log s
 (<code>tailnet_cert_error</code>, <a href="logs.html">Logs</a>). Where there is none, <strong>Health</strong> has a card with its
 reason and what mends it (<a href="remotes.html#when-something-is-wrong">When something is wrong</a>), and the
 bar on every page says it too, from its second check on, a minute after a start; HTTPS off for the
-tailnet comes with a link to Tailscale&#39;s DNS page, where it is turned on. <strong>Apps</strong> and
+tailnet comes with a link to Tailscale&#39;s DNS page, where it is turned on. <strong>Services</strong> and
 <strong>Addresses</strong> say it at once, in a note over their tailnet links, with tailscale&#39;s own words and
-that link; each app&#39;s tailnet link says it is http and why, wherever it is shown: <strong>Apps</strong>, an
-app&#39;s <strong>Settings</strong>, <strong>Addresses</strong> and the page of apps.</p>
+that link; each app&#39;s tailnet link says it is http and why, wherever it is shown: its card, its
+page, <strong>Addresses</strong> and the page of apps.</p>
 <p><strong>Or said on the Tailscale page alone.</strong> <strong>Say that the apps&#39; tailnet links are http</strong> on the
 Tailscale page, set off (<code>&quot;apps&quot;: {&quot;http_said&quot;: false}</code>; <code>PUT /api/v1/apps</code> with
 <code>{&quot;http_said&quot;: false}</code>), says it there alone, in a line beside the switch with the link to
-Tailscale&#39;s DNS page: Apps and Addresses show no note, no tailnet link says http, the page of apps
+Tailscale&#39;s DNS page: Services and Addresses show no note, no tailnet link says http, the page of apps
 says nothing of it, and neither Health nor the bar lists or counts it. The links stay as they are,
 over http; the log says why as before. Set on, every page says it again at its next look, with no
 restart.</p>
@@ -2704,14 +2709,14 @@ secure context through a forward on its own loopback, <code>http://notes.localho
 agent joins straight to the app&#39;s port here: nothing goes into the public log of certificates,
 and nothing passes through serviceman (<a href="remotes.html#both-ends-on-one-machine">Both ends on one machine</a>).
 A phone runs no agent, and is left with https.</p>
-<p><strong>Or off the tailnet, by localhost alone.</strong> <strong>On the tailnet</strong> in Apps&#39; <strong>Settings</strong>, set off, gives the apps
-no port of their own (<code>&quot;apps&quot;: {&quot;ports&quot;: null}</code>; <code>PUT /api/v1/apps</code> with <code>{&quot;tailnet&quot;: false}</code>):
-no device of the tailnet opens one by serviceman&#39;s name, the page of apps is not answered there,
-no certificate is asked of tailscale, so serviceman&#39;s name goes into no public log, Health warns
-of none missing and the Tailscale page says none is wanted, and Apps and Addresses show no
-tailnet link. A machine with an agent opens them by localhost through a board
-published on it (<a href="#app-boards">App boards</a>); a device with no agent, a phone, opens none. Set on,
-they have their ports again.</p>
+<p><strong>Or off the tailnet, by localhost alone.</strong> <strong>On the tailnet</strong>, in the <strong>Settings</strong> at the top of
+<strong>Services</strong>, set off, gives the apps no port of their own (<code>&quot;apps&quot;: {&quot;ports&quot;: null}</code>;
+<code>PUT /api/v1/apps</code> with <code>{&quot;tailnet&quot;: false}</code>): no device of the tailnet opens one by serviceman&#39;s
+name, the page of apps is not answered there, no certificate is asked of tailscale, so serviceman&#39;s
+name goes into no public log, Health warns of none missing and the Tailscale page says none is
+wanted, and Services and Addresses show no tailnet link. A machine with an agent opens them by
+localhost through a board published on it (<a href="#app-boards">App boards</a>); a device with no agent, a
+phone, opens none. Set on, they have their ports again.</p>
 <p><strong>The Tailscale page,</strong> on Home, shows everything serviceman does with tailscale in its image,
 in three cards: on the tailnet and by what name, with its address, tailscale&#39;s version and the
 way out to the tailnet (tailscale&#39;s proxy, or straight), or the link to sign this machine in while
@@ -2740,12 +2745,12 @@ tailnet address, and refuses any other name.</p>
 nameserver</strong>, <strong>Custom</strong>, serviceman&#39;s tailnet address, <strong>Restrict to domain</strong> <code>apps.example.com</code>.
 Every device of the tailnet then opens <code>http://notes.apps.example.com:3000/</code>, serviceman&#39;s own
 port, which the tailnet reaches in its container, and the page of cells at
-<code>http://apps.example.com:3000/</code>; nothing of it is reached from outside the tailnet. <strong>Apps</strong>
+<code>http://apps.example.com:3000/</code>; nothing of it is reached from outside the tailnet. <strong>Services</strong>
 leads with that link once <code>dns</code> is set. A change of <code>dns</code> or <code>address</code> waits for a restart.</p>
 <h3 id="an-app-from-github"><a class="anchor" href="#an-app-from-github" aria-hidden="true" tabindex="-1">#</a>An app from GitHub</h3>
-<p><strong>From GitHub</strong>, in the drop card on <strong>Apps</strong>, makes an app of a public repository whose pages are
+<p><strong>From GitHub</strong>, in the drop card on <strong>Services</strong>, makes an app of a public repository whose pages are
 ready to open: small games, say, each an HTML page in a folder of its own. Its page,
-<code>/apps/new/github</code>, asks the repository&#39;s address, as the browser shows it, and the app&#39;s name,
+<code>/services/new/github</code>, asks the repository&#39;s address, as the browser shows it, and the app&#39;s name,
 filled in from the address. serviceman fetches the zip that <strong>Download ZIP</strong> gives there and keeps
 its files as those of <a href="#an-app-sent-to-serviceman">an app sent to it</a>, in <code>apps/&lt;name&gt;</code>. They are
 served as they are: nothing in the repository is built or run, so one with no <code>.html</code> file is
@@ -2775,8 +2780,8 @@ address, it is <strong>Update</strong>:</p>
 <p>An app given a <code>folder</code> of your own has no <strong>Update</strong>: it would put the repository in that folder&#39;s
 place.</p>
 <h3 id="a-php-file"><a class="anchor" href="#a-php-file" aria-hidden="true" tabindex="-1">#</a>A PHP file</h3>
-<p>One <code>.php</code> file dropped on <strong>Apps</strong>, <code>adminer.php</code> say, is an app that runs on a machine of yours:
-a page of its own, <code>/apps/new/php</code>, asks which machine, one that is online with docker, and its
+<p>One <code>.php</code> file dropped on <strong>Services</strong>, <code>adminer.php</code> say, is an app that runs on a machine of yours:
+a page of its own, <code>/services/new/php</code>, asks which machine, one that is online with docker, and its
 name; opened again by its address, it asks for the file too. serviceman puts an app folder of its
 own in the agent&#39;s services folder there, the file and a <code>bin/run</code> that serves
 it with PHP&#39;s own server, every request going to the file, and runs it in <code>serviceman-php:8.4</code>:
@@ -2800,8 +2805,8 @@ app folder does:</p>
 }
 </code></pre>
 <h3 id="a-file-browser"><a class="anchor" href="#a-file-browser" aria-hidden="true" tabindex="-1">#</a>A file browser</h3>
-<p><strong>A file browser</strong>, in the drop card on <strong>Apps</strong>, puts serviceman&#39;s own File Manager on a machine of yours, as an
-app folder of its own, over one folder there. Its page, <code>/apps/new/file-browser</code>, asks which
+<p><strong>A file browser</strong>, in the drop card on <strong>Services</strong>, puts serviceman&#39;s own File Manager on a machine of yours, as an
+app folder of its own, over one folder there. Its page, <code>/services/new/file-browser</code>, asks which
 machine, which folder, one kept for it or one of that machine
 <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>, never one of the
 system&#39;s own, and its name. It opens on that folder, which it shows as <code>/</code> and

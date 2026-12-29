@@ -55,8 +55,8 @@ serviceman passes it, in an element `#who`.
 
 ### 6. wall
 
-- **Do:** on **Apps**, **Settings** on chat's card; under **Sign-in** pick **behind authwall**; **Save**.
-- **See:** a lock beside chat's address on its card.
+- **Do:** on **Services**, **Details** on chat's card; in its **Settings**, **Edit** on **Addresses**; under **Sign-in** pick **behind authwall**; **Save**.
+- **See:** "behind authwall" beside its address, and on Services a lock before the address on its card.
 - **Say:** One pick in its Settings puts chat behind authwall.
 
 ### 7. signin

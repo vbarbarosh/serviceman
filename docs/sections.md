@@ -8,7 +8,8 @@ at the foot of Home's list, has them all.
 
 A service is one thing that answers at an address: a docker image, a program, a folder of files, or
 something that runs already. It starts when somebody asks for its address and stops when nobody
-does, so a machine carries only what is used now.
+does, so a machine carries only what is used now. The page shows each as a card that opens it, or
+all of them as a table, and a page of yours is online once you drop it there.
 
 ![A sleeping service takes no CPU and no memory. The first request starts it, a page says so until it answers, and it sleeps again once nobody has asked for a while.](img/sections/services.svg)
 
@@ -31,14 +32,39 @@ does, so a machine carries only what is used now.
 3. Give it an address. The form says who may open it there.
 4. **Check** shows all of it before anything is made. **Create** makes it.
 
+### Put a page online
+
+![A page dropped here is served by serviceman, and a .php file is run by a machine you pick. Both answer at an address of their own at once.](img/sections/apps.svg)
+
+- Drop it on the card at the top, or click the card and pick it. A `.zip` with `index.html` at its
+  top, a folder or one `.html` page is served by serviceman itself. Nothing runs, so it answers at
+  once.
+- One `.php` file runs in a PHP container on a machine you pick.
+- It is named after the file, and its name becomes its address: `My Notes.zip` answers at
+  `my-notes.localhost` on the computer serviceman runs on, and at `my-notes.apps.example.com` too
+  once the config has a domain for apps. The card answers with the link that opens it.
+- **From GitHub** does the same with a public repository that has pages ready to open. **An app on a
+  socket** adds a program that listens on a socket file, and **A file browser** opens a folder of a
+  machine.
+- A new version goes on the page's own card: drop it there, or press **New version…**. It is swapped
+  in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`.
+- One from GitHub has **Update** there instead: it takes what is in the repository now. Its own page
+  has the same, **Update from GitHub**.
+
 ### Good to know
 
+- **Details**, on a card, opens the service's own page: how it stands, its logs, its settings, its
+  files and its data. In the **Table** a click on its row does.
 - A change to what a service runs waits for its next start: **Save, restart later**, or **Save and
   restart**.
 - After **Stop**, a service that starts on demand still wakes at its next visit. One that is always
   up stays stopped until you press **Start**.
 - After two failed starts in a row serviceman stops trying and says why. **Start**, a change to its
   settings, or its machine coming back lets it try again.
+- **Settings**, at the top, has what holds for every app, which is a page, an app folder or a program
+  on a socket: the wall in front of them all, their ports on your tailnet, and the address of a page
+  that lists them, to keep open in a browser.
+- A script or a coding agent sends an app with one call and a token.
 - **Remove…** takes a service out of serviceman. A container goes on running. A program stops, and
   if serviceman made its folder, for an install line, that folder is deleted with everything in it:
   the page says so and asks. What it keeps in **Storage** stays.
@@ -46,51 +72,12 @@ does, so a machine carries only what is used now.
 ### Read more
 
 - In full: [A service](config.md#a-service), [Policy](config.md#policy),
-  [What a request meets](overview.md#what-a-request-meets).
-- See also: [Addresses](#addresses), [Storage](#storage), [Secrets](#secrets).
-
-## Apps
-
-Every service as a card that opens it, whatever runs it. It is also the shortest way to put a page
-online: drop it here, and it has an address.
-
-![A page dropped here is served by serviceman, and a .php file is run by a machine you pick. Both answer at an address of their own at once.](img/sections/apps.svg)
-
-### How it works
-
-- A `.zip` with `index.html` at its top, a folder or one `.html` page is served by serviceman
-  itself. Nothing runs, so it answers at once.
-- A public repository on GitHub with pages ready to open is served the same way, from its address.
-- One `.php` file runs in a PHP container on a machine you pick.
-- Its name becomes its address. `notes` answers at `notes.localhost` on the computer serviceman runs
-  on, and at `notes.apps.example.com` too once the config has a domain for apps.
-
-### Add one
-
-1. Drop the file or the folder on the card at the top, or click the card and pick it. The app is
-   named after the file: `My Notes.zip` is `my-notes`.
-2. The card answers with the link that opens the app.
-3. Anything else is not dropped: **From GitHub** takes the address of a repository, **New service**
-   makes an app folder, a docker image or a program, and **An app on a socket** adds a program that
-   listens on a socket file.
-
-### Good to know
-
-- A new version goes on the app's own card: drop it there, or press **New version…**. It is swapped
-  in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`.
-- An app from GitHub has **Update** there instead: it takes what is in the repository now. Its
-  page under Services has the same, **Update from GitHub**.
-- **Settings**, at the top, has what holds for every app: the wall in front of them all, their ports
-  on your tailnet, and the address of a page that lists them all, to keep open in a browser.
-- An app's own **Settings** has its name, its **Sign-in** and its public addresses.
-- A script or a coding agent sends an app with one call and a token.
-
-### Read more
-
-- In full: [An app sent to serviceman](config.md#an-app-sent-to-serviceman),
+  [What a request meets](overview.md#what-a-request-meets),
+  [An app sent to serviceman](config.md#an-app-sent-to-serviceman),
   [An app from GitHub](config.md#an-app-from-github), [A PHP file](config.md#a-php-file),
   [Apps from a coding agent](mcp.md).
-- See also: [Boards](#boards), [Authwall](#authwall), [Tokens](#tokens).
+- See also: [Addresses](#addresses), [Authwall](#authwall), [Boards](#boards), [Storage](#storage),
+  [Secrets](#secrets), [Tokens](#tokens).
 
 ## Databases
 
@@ -130,7 +117,7 @@ yours, empty or filled with a sample.
 ### Read more
 
 - In full: [Databases](databases.md), [Data](../modules/data_browser/README.md).
-- See also: [Apps](#apps), [Forwards](#forwards), [Storage](#storage).
+- See also: [Services](#services), [Forwards](#forwards), [Storage](#storage).
 
 ## Boards
 
@@ -166,7 +153,7 @@ camera and the clipboard work with no certificate.
 ### Read more
 
 - In full: [App boards](config.md#app-boards).
-- See also: [Apps](#apps), [Remotes](#remotes).
+- See also: [Services](#services), [Remotes](#remotes).
 
 ## Remotes
 
@@ -438,7 +425,7 @@ anywhere, and nobody else does.
 
 1. Open the sign-in link the page shows, or give the image a key in `TS_AUTHKEY` before it starts.
 2. The page then says serviceman's name and address there, and how its certificate stands.
-3. Every app has its port at once. **Settings**, on Apps, switches them all off, and on again.
+3. Every app has its port at once. **Settings**, on Services, switches them all off, and on again.
 
 ### Good to know
 
@@ -450,7 +437,7 @@ anywhere, and nobody else does.
 
 - In full:
   [serviceman in a container, with tailscale inside](deploy.md#serviceman-in-a-container-with-tailscale-inside).
-- See also: [Addresses](#addresses), [Apps](#apps).
+- See also: [Addresses](#addresses), [Services](#services).
 
 ## Authwall
 
@@ -470,7 +457,8 @@ changed.
 
 1. Press **New wall**: the team it is for, then its first user, or none yet. **Create wall** makes it,
    as a copy of the service `authwall`.
-2. On **Apps**, open the app's **Settings** and pick the wall under **Sign-in**.
+2. In the app's **Settings**, on its page, press **Edit** on **Addresses** and pick the wall under
+   **Sign-in**.
 3. For a name of a machine's door alone, pick it on the name's page, under **Behind**.
 
 ### Good to know
@@ -484,7 +472,7 @@ changed.
 - In full: [Behind a wall at every address](config.md#behind-a-wall-at-every-address),
   [A wall per team](config.md#a-wall-per-team),
   [A wall in front of a name](remotes.md#a-wall-in-front-of-a-name).
-- See also: [Apps](#apps), [Doors](#doors), [Addresses](#addresses).
+- See also: [Services](#services), [Doors](#doors), [Addresses](#addresses).
 
 ## Secrets
 

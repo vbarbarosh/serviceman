@@ -100,6 +100,7 @@ import {Comment, Fragment} from 'vue';
 //     head_acts   what the band of a framed card's title holds at its end: Service here
 //     empty_act   the primary action of a framed card's empty state
 //     foot_acts   what the footer holds at its end, for a list read a page at a time: Show older
+//     rows        {rows}: the rows shown, drawn by the page its own way in the table's place, as cards
 //
 // Emits: sort(key), selected(keys), branch(row), again (Try again, after a trouble)
 const data_table = {
@@ -115,7 +116,8 @@ const data_table = {
         <slot name="empty_act"/>
     </div>
     <p v-else-if="(is_read && (rows.length === 0))" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'Nothing matches.' : empty) }}</slot></p>
-    <fold-table v-else-if="is_read" v-slot="fold" :order="fold_order">
+    <slot v-else-if="is_read" name="rows" :rows="rows_shown">
+    <fold-table v-slot="fold" :order="fold_order">
         <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}">
             <thead>
                 <tr>
@@ -170,6 +172,7 @@ const data_table = {
             </tbody>
         </table>
     </fold-table>
+    </slot>
     <div v-if="(band !== null)" class="dt-band" :style="band_style" aria-hidden="true"></div>
     <div v-if="(framed && is_read && (empty_big === false) && ((foot !== null) || (rows_shown.length < rows.length)))" class="dt-foot">
         <span v-if="(foot !== null)" class="dt-foot-says"><template v-for="(part, i) of foot" :key="i"><template v-if="(i > 0)"> · </template><span :class="part.tone">{{ part.text }}</span></template></span>

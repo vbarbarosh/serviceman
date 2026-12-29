@@ -50,6 +50,6 @@ docker; nothing called `authwall` yet.
 
 ### 6. ready
 
-- **Do:** open **Apps**, **Settings** on any app.
+- **Do:** open **Services**, **Details** on any app; in its **Settings**, **Edit** on **Addresses**.
 - **See:** its **Sign-in** list, **behind authwall · family** in it, and **Authwall** on Home.
 - **Say:** Now every app's Settings can put it behind authwall. The tutorials after this one start here.

@@ -367,7 +367,7 @@ const service_form = {
                 <div class="kind-tiles two" role="radiogroup" aria-label="Who may open it">
                     <button type="button" role="radio" class="kind-tile" :class="{on: (m.auth === '')}" :aria-checked="(m.auth === '')" @click="m.auth = ''">
                         <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
-                        <b>Anyone</b><span class="muted">no sign-in; anyone who has the address</span>
+                        <b>{{ ((wall_default === '') ? 'Anyone' : 'As every app') }}</b><span class="muted">{{ ((wall_default === '') ? 'no sign-in; anyone who has the address' : ('behind ' + wall_default + ': only who signs in')) }}</span>
                     </button>
                     <button type="button" role="radio" class="kind-tile" :class="{on: (m.auth !== '')}" :aria-checked="(m.auth !== '')" :disabled="(walls_here.length === 0)" @click="signed_in_pick">
                         <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5v3.5"/></svg></span>
@@ -696,7 +696,7 @@ const service_form = {
                 </template>
                 <label>Sign-in</label>
                 <div>
-                    <wall-select v-model="m.auth" :walls="(walls || [])" none="open: no sign-in" :self="m.name" @create="$emit('walls')"/>
+                    <wall-select v-model="m.auth" :walls="(walls || [])" :none="((wall_default === '') ? 'open: no sign-in' : ('as every app: behind ' + wall_default))" :self="m.name" @create="$emit('walls')"/>
                     <p class="muted">Behind a wall, every visitor signs in first, at every address it has.</p>
                 </div>
                 <template v-if="((m.type === 'docker') || (m.type === 'shell'))">
@@ -918,7 +918,7 @@ const service_form = {
 `,
     components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
     // folder: the one serviceman keeps its own things in, as its owner sees it (data); walls:
-    // walls_of(state), for the Sign-in list
+    // walls_of(state), for the Sign-in list; wall_every: the one in front of every app, '' for none
     // tied: the config file's forwards that are part of the service, as the file has them;
     // forward_labels: the label of every forward of the config, for a new one's to be its own
     // restore: what a new service's form held when Add a machine left it, {model, what, step,
@@ -930,7 +930,7 @@ const service_form = {
     // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
     // nobody says
     // runs_in: the folder a program that exists runs in, as the status names it, null for none
-    props: ['remotes', 'names', 'walls', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands', 'runs_in'],
+    props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands', 'runs_in'],
     emits: ['close', 'databases', 'machine', 'move', 'restart', 'saved', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
@@ -1158,6 +1158,15 @@ const service_form = {
             }
             return out;
         },
+        // The wall it stands behind with none of its own: the one in front of every app, for what
+        // serviceman takes for one (service_is_app): a folder of files, a program on a socket, an app
+        // folder run by its bin/run; '' for none. The wall itself is behind nothing
+        wall_default: function () {
+            const {name, type, command, cwd, socket} = this.model_now();
+            const is_folder = (type === 'shell') && (command === 'bin/run') && ((this.what === 'app') || cwd.startsWith('/'));
+            const is_app = is_folder || (type === 'files') || ((type === 'external') && (socket !== ''));
+            return (is_app && (name !== this.wall_every)) ? (this.wall_every || '') : '';
+        },
         walls_here: function () {
             return ((this.walls === undefined) || (this.walls === null)) ? [] : this.walls;
         },
@@ -1174,7 +1183,8 @@ const service_form = {
             }
             const hosts = now.hosts.map(v => v.text).filter(v => v !== '');
             out.push({key: 'address', step: 'address', icon: GLOBE_ICON, text: (hosts.length === 0) ? 'No address yet' : hosts.join(', '), mono: (hosts.length > 0), sub: ''});
-            out.push({key: 'who', step: 'address', icon: SHIELD_ICON, text: (now.auth === '') ? 'Anyone' : 'Signed in only', mono: false, sub: (now.auth === '') ? 'no sign-in' : `behind ${now.auth}`});
+            const wall = now.auth || this.wall_default;
+            out.push({key: 'who', step: 'address', icon: SHIELD_ICON, text: (wall === '') ? 'Anyone' : 'Signed in only', mono: false, sub: (wall === '') ? 'no sign-in' : `behind ${wall}`});
             return out;
         },
         // What a new one has at serviceman's defaults, each a card that opens its part of the
@@ -1876,6 +1886,9 @@ const service_form = {
                 }
                 if (model.auth !== '') {
                     lines.push(`behind ${model.auth}, at every address`);
+                }
+                else if (this.wall_default !== '') {
+                    lines.push(`behind ${this.wall_default}, as every app`);
                 }
                 if (hosts.some(v => v.includes('/'))) {
                     if (model.strip_prefix) {

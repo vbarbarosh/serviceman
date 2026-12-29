@@ -26,7 +26,7 @@ const wall_route = require('./wall_route');
 //              service answers on, which the service may take off
 //     home     a rule of "*" asked for the apps domain itself, which no service has: the page of
 //              its apps answers it (render_apps_page), behind the rule's wall or else the one
-//              Apps names
+//              in front of every app
 //     board    a board published on that machine, by name, asked at its name under .localhost
 //              (board_rules): the page of its apps answers it, home too
 function door_inbound(app, req, host, pathname)
@@ -40,8 +40,9 @@ function door_inbound(app, req, host, pathname)
     if ((rule === null) || rule.off) {
         return {service: null, wall: null, off: (rule !== null) && rule.off, route: null};
     }
-    // A board published on that machine: the page of its apps, behind the wall Apps names, as
-    // the page of every app is
+
+    // A board published on that machine: the page of its apps, behind the wall in front of
+    // every app, as the page of them all is
     if (rule.board !== undefined) {
         const found = wall_route.apps_page(app, pathname);
         return {service: (found.route === null) ? null : found.route.service, wall: found.wall, off: false, route: found.route, home: true, board: rule.board};
@@ -49,7 +50,7 @@ function door_inbound(app, req, host, pathname)
     if (rule.service === '*') {
         let found = wall_route(app, host, pathname, route_from_request(app, host, pathname), rule.auth);
         // The apps domain itself, which no service has: the page of its apps, behind the rule's
-        // wall, or else the one Apps names, its sign-in that wall's on the domain
+        // wall, or else the one in front of every app, its sign-in that wall's on the domain
         if ((found.route === null) && (found.wall === null) && (app.config.apps.domain !== null) && (host === app.config.apps.domain)) {
             found = wall_route.apps_page(app, pathname);
         }

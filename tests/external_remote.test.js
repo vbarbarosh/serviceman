@@ -100,7 +100,7 @@ async function until(ready)
     }
 }
 
-// An app whose program listens on a socket file, added from Apps: serviceman passes every request
+// An app whose program listens on a socket file, added on Services: serviceman passes every request
 // into that file, on this host and on a machine of ours through its link, as a forward carries a
 // connection. Its names are an app's; nothing is started, and nothing answers until the app
 // listens.

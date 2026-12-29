@@ -21,7 +21,7 @@ client id and secret.
 - `google`, a step: authwall-google: Google only, the emails listed
 - `staff`, a step: authwall-staff: only the users named
 - `demo`, a step: authwall-demo as it is: anybody signs up
-- `apps`, a step: the three pages given on Apps
+- `apps`, a step: the three pages given on Services
 - `pick`, a step: each app's Sign-in on its wall
 - `visit`, a question: is the visitor signed in at that app? No; yes: `straight`, the app at once
 - `signin`, a step: the app's own wall asks, on the app's own name
@@ -86,17 +86,17 @@ a password, with no magic link that would never arrive. A stranger's sign-up is 
 
 ### 6. apps
 
-- **Do:** open **Apps**; click the drop card and pick `team-board.html`; again with
+- **Do:** open **Services**; click the drop card and pick `team-board.html`; again with
   `staff-notes.html`, then `demo-board.html`.
 - **See:** three cards, `team-board`, `staff-notes` and `demo-board`, each running at its own address.
 - **Say:** Three small apps, one page each, one for each team.
 
 ### 7. pick
 
-- **Do:** **Settings** on team-board's card; under **Sign-in** pick **behind authwall-google · Google**;
-  **Save**. The same for staff-notes, **behind authwall-staff · Staff**, and demo-board,
+- **Do:** **Details** on team-board's card; in its **Settings**, **Edit** on **Addresses**; under
+  **Sign-in** pick **behind authwall-google · Google**; **Save**. The same for staff-notes, **behind authwall-staff · Staff**, and demo-board,
   **behind authwall-demo · Demo**.
-- **See:** a lock beside each app's address.
+- **See:** on Services, a lock before each app's address.
 - **Say:** Each app picks its team's wall in its Settings.
 
 ### 8. signin

@@ -87,7 +87,7 @@ test('Home, Services, Addresses, Authwall and Databases draw it as Health does',
     assert.deepStrictEqual([cell.dot, cell.tone, cell.line, cell.url], ['failed', 'bad', 'does not answer on laptop', '']);
 
     const list = component_drive(services_pane, {state, remote: null, embedded: false});
-    const row = list.rows[0];
+    const row = list.rows.find(v => v.name === 'printer');
     assert.deepStrictEqual([row.tone, row.pill, row.state, row.line], ['bad', 'bad', 'no answer', 'does not answer on laptop']);
     assert.deepStrictEqual(list.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Running 1', 'Asleep 0', 'Needs you 1'], 'each service is under one chip');
     assert.deepStrictEqual(list.foot.map(v => v.text), ['2 services', '1 running', '1 needs you']);
@@ -185,6 +185,7 @@ function service(name, answers)
         name,
         title: null,
         type: 'external',
+        image: null,
         phase: 'running',
         doing: null,
         progress_text: null,

@@ -41,7 +41,7 @@ const board_palette = {
             if (this.apps_shown.length > 0) {
                 return 'Drag an app onto a board\'s row; the board\'s page arranges them.';
             }
-            return (this.apps.length === 0) ? 'No app yet: one dropped on Apps lands here.' : 'No app has that in its name.';
+            return (this.apps.length === 0) ? 'No app yet: one dropped on Services lands here.' : 'No app has that in its name.';
         },
     },
     methods: {

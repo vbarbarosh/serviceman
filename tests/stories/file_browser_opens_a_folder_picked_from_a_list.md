@@ -1,7 +1,7 @@
 # A file browser opens a folder picked from a list
 
 Quinn's server keeps the photos of her family, a folder for every year, somewhere under `srv`.
-Her sister wants to look through them. On Apps she picks **A file browser**, her server, and
+Her sister wants to look through them. On Services she picks **A file browser**, her server, and
 **A folder of the machine**. She does not know by heart what the folder is called.
 
 ## Expected

@@ -44,14 +44,14 @@ folder with `bin/run` starting a small server on `PORT`, titled "Notes", which s
 
 ### 4. asleep
 
-- **Do:** open **Apps**.
+- **Do:** open **Services**.
 - **See:** notes-app's card, asleep.
-- **Say:** On Apps it is asleep: nothing runs until somebody visits.
+- **Say:** On Services it is asleep: nothing runs until somebody visits.
 
 ### 5. wall
 
-- **Do:** **Settings** on notes-app's card; under **Sign-in** pick **behind authwall**; **Save**.
-- **See:** a lock beside its address on its card.
+- **Do:** **Details** on notes-app's card; in its **Settings**, **Edit** on **Addresses**; under **Sign-in** pick **behind authwall**; **Save**.
+- **See:** "behind authwall" beside its address, and on Services a lock before the address on its card.
 - **Say:** One pick in its Settings puts it behind authwall.
 
 ### 6. page

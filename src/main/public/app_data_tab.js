@@ -42,7 +42,7 @@ const ENGINES = {
     mongodb: {label: 'MongoDB', scheme: 'mongodb', port: 27017},
 };
 
-// An app's Data tab, on its page (/apps/<name>/data): what the app is given, a row each, every
+// A service's Data tab (/services/<name>/data): what the app is given, a row each, every
 // row filling one variable of its env; with nothing yet, a tile for each thing it can be given.
 // A database and a folder are real, kept in the app's config and handed to it at every start: a
 // database of the Databases page, picked from a list, as its own user's URL, which this page

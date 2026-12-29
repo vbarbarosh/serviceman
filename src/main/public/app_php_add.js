@@ -20,7 +20,7 @@ const RE_PHP = /\.php$/i;
 // every request going to the file; the first start on a machine makes that image, a minute or
 // two. An Adminer is said so: its Data tab gives it the database it opens on.
 //
-//     given      the file dropped or picked on Apps, null when the form was opened by its address:
+//     given      the file dropped or picked on Services, null when the form was opened by its address:
 //                it asks for one then
 //     remotes    every machine, for its docker
 //     tiles      the same, as machine_tiles makes them
