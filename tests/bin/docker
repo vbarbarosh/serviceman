@@ -16,6 +16,9 @@ const BOX_INSIDE = '/moved';
 // Where a container sees the folder of its program, its line run there
 const INSIDE = '/app';
 
+// Where a container sees its secrets, the `secrets` command beside them on the machine (secrets_mounts)
+const INSIDE_SECRETS = '/run/serviceman/secrets.tsv';
+
 // The file compose reads in a folder, of the names it looks for, in its order
 const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'];
 
@@ -430,7 +433,15 @@ function inspect(argv)
         process.stdout.write(`${JSON.stringify({Status: found.running ? 'running' : 'exited', Running: found.running, ExitCode: found.exit || 0})}\n`);
         return;
     }
-    process.stdout.write(`${found.running}|${found.image}|${found.label}|${found.spec}|${found.image_id || 'sha256:1'}\n`);
+    const has_secrets = (mounted_at(found, INSIDE_SECRETS) !== undefined);
+    process.stdout.write(`${found.running}|${found.image}|${found.label}|${found.spec}|${found.image_id || 'sha256:1'}|${found.user || ''}|${has_secrets ? 'secrets' : ''}|${mounted_at(found, INSIDE) || ''}\n`);
+}
+
+// What of this computer a container sees at a path; undefined for nothing
+function mounted_at(options, inside)
+{
+    const found = (options.volumes || []).map(v => v.split(':')).find(v => (v[1] === inside));
+    return (found === undefined) ? undefined : found[0];
 }
 
 // One `--volume` of a container as inspect says it
@@ -471,6 +482,7 @@ async function run(argv)
             spec: options.spec,
             port: options.port,
             volumes: options.volumes,
+            user: argv.includes('--user') ? argv[argv.indexOf('--user') + 1] : '',
             line: options.line,
             env: options.env,
             host_port,
@@ -531,6 +543,10 @@ function env_of(options, dir)
     const out = Object.assign({}, process.env, options.env);
     for (const name of Object.keys(options.env).filter(v => (options.env[v] === INSIDE))) {
         out[name] = dir;
+    }
+    const secrets = mounted_at(options, INSIDE_SECRETS);
+    if (secrets !== undefined) {
+        Object.assign(out, {SERVICEMAN_SECRETS: secrets, PATH: `${path.dirname(secrets)}:${out.PATH}`});
     }
     return out;
 }

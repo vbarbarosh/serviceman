@@ -1168,6 +1168,10 @@ folder.</p>
 <td>A secret was taken away.</td>
 </tr>
 <tr>
+<td><code>secrets_file_remove_error</code></td>
+<td>The file of a program&#39;s secrets could not be taken off its machine once it had none; it was started all the same.</td>
+</tr>
+<tr>
 <td><code>service_gave_up</code></td>
 <td>It failed to start too many times in a row; it is left alone.</td>
 </tr>
@@ -1297,7 +1301,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>docker_recreate</code></td>
-<td>The definition changed, so the container was replaced.</td>
+<td>The definition changed, or a program got its first secret or lost its last one, so the container was replaced.</td>
 </tr>
 <tr>
 <td><code>volume_create</code></td>

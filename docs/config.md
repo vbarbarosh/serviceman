@@ -1174,7 +1174,8 @@ kept here never goes out to a page and back.
 At start, the secrets of a service are put on the machine that runs it — `600`, in the agent's
 folder — with a `secrets` command beside them: on the program's PATH when it runs on the
 machine, mounted at `/usr/local/bin/secrets` when it runs in a container. A service with no
-secrets gets no file and no command at all.
+secrets gets no file and no command at all: its first secret, and the last one taken away, make its
+container anew at the next start, and with the last one its file goes from the machine.
 
 ### An image as the environment
 

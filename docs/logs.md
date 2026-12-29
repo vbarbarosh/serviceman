@@ -275,6 +275,7 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `container_killed`        | A container took its whole stop timeout, so docker killed it. |
 | `secret_written`          | A secret was kept, by name. Never the value.                |
 | `secret_removed`          | A secret was taken away.                                    |
+| `secrets_file_remove_error` | The file of a program's secrets could not be taken off its machine once it had none; it was started all the same. |
 | `service_gave_up`         | It failed to start too many times in a row; it is left alone. |
 | `service_try_again`       | Something changed, so the count starts over.                |
 | `service_scale_up`        | Another copy was warmed: the queue, or the pool being busy. |
@@ -307,7 +308,7 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `docker_stderr`           | The same, from its error output.                            |
 | `docker_run`              | A container was created.                                    |
 | `docker_start`            | A container that already existed was started again.         |
-| `docker_recreate`         | The definition changed, so the container was replaced.      |
+| `docker_recreate`         | The definition changed, or a program got its first secret or lost its last one, so the container was replaced. |
 | `volume_create`           | A folder was made for a bind mount, on the remote.          |
 | `program_step_begin`      | A lifecycle line is running: `step=install`, `stop`, …      |
 | `program_step_end_ok`     | It finished, and how long it took.                          |

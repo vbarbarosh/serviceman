@@ -8,9 +8,11 @@ const docker_spec_hash = require('./docker_spec_hash');
 const docker_upstream = require('./docker_upstream');
 const image_pull = require('./image_pull');
 const log_event = require('./log_event');
+const program_container_fits = require('./program_container_fits');
 const program_container_look = require('./program_container_look');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
+const secrets_file_remove = require('./secrets_file_remove');
 const service_said = require('./service_said');
 const volume_paths_create = require('./volume_paths_create');
 const wait_http_answer = require('./wait_http_answer');
@@ -32,11 +34,14 @@ async function program_docker_start(app, remote, given, instance, secrets)
     const container = docker_container_name(service, instance.slot);
     const spec = docker_spec_hash(service);
     const found = await docker_inspect(app, remote, container);
-    if (found.exists && (found.label === service.name) && (found.spec !== spec)) {
+    if (found.exists && (found.label === service.name) && (program_container_fits(remote, service, found, (secrets !== null)) === false)) {
         log_event(app, 'docker_recreate', {service: service.name, container, remote: remote.name});
         await docker_shell(app, remote, ['rm', '--force', container]);
         found.exists = false;
         found.running = false;
+    }
+    if (secrets === null) {
+        await secrets_file_remove(app, remote, service);
     }
     if (found.exists === false) {
         await volume_paths_create(app, remote, service);
