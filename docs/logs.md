@@ -281,7 +281,11 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `service_scale_down`      | A copy was stopped: the pool is bigger than the work.       |
 | `service_replace_begin`   | An app folder takes the new version sent to `<folder>.new`, and what it was doing. |
 | `service_replace_end_ok`  | The new version is in and started; `data_dropped` when it brought a `data/` of its own, set aside. |
-| `service_replace_end_error` | What refused or failed: nothing waiting, a `.old` left, `bin/configure` or `bin/build`. |
+| `service_replace_end_error` | What refused or failed: nothing waiting, a `.old` left, `bin/configure`, `bin/build` or the start; and whether the version before is back. |
+| `service_replace_back`    | The new version failed, at which `step=` and why: the version before goes back in its place. |
+| `service_replace_back_error` | The version before could not be put back in its place, and why. |
+| `service_replace_leftovers_error` | What only the new compose file ran could not be taken away. |
+| `service_replace_old_error` | The new version runs, and the one before could not be removed: it stays at `folder=`. |
 | `service_move_begin`      | A service moves to another machine: `from=`, `to=` and how many bytes go. |
 | `service_move_continued`  | A restart of serviceman was in the middle of it: it goes on from `step=`. |
 | `service_move_end_ok`     | It answers on its new machine, and how long it took.        |

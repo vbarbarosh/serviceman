@@ -30,7 +30,7 @@ const FORMS = {
 };
 
 // Nothing on its way, and nothing said of what went: every one sent starts from it
-const SENT_NONE = {name: '', bytes: 0, busy: false, error: '', made: false, link: '', other: '', doing: ''};
+const SENT_NONE = {name: '', bytes: 0, busy: false, error: '', said: [], made: false, link: '', other: '', doing: ''};
 
 // The shortest way to a new service, on top of their list: a zip, a folder or one .html page dropped
 // on the card (or picked) goes to serviceman under the name of the file, and the card answers with the
@@ -65,7 +65,10 @@ const service_drop = {
     <input ref="zip" type="file" accept=".zip,application/zip,.html,.htm,text/html,.php" hidden @change="picked">
     <div v-if="(sent !== null)" class="card app-sent" :class="{bad: (sent.error !== '')}">
         <p v-if="sent.busy" class="muted"><span class="spin"/>{{ sent.name }}: {{ (sent.doing ? sent.doing : 'sending ' + format_bytes(sent.bytes)) }}…</p>
-        <p v-else-if="(sent.error !== '')" class="bad">{{ sent.error }}</p>
+        <template v-else-if="(sent.error !== '')">
+            <p class="bad">{{ sent.error }}</p>
+            <pre v-if="(sent.said.length > 0)" class="svc-note-lines">{{ sent.said.join('\\n') }}</pre>
+        </template>
         <template v-else>
             <p v-if="(sent.socket !== undefined)" class="app-sent-head"><span class="dot"></span><b>{{ sent.name }}</b> is added: it answers once your app listens on its socket</p>
             <p v-else class="app-sent-head"><span class="dot running"></span><b>{{ sent.name }}</b> {{ sent.made ? 'is ready' : 'has its new version' }}</p>
@@ -254,7 +257,8 @@ const service_drop = {
         },
         // A new version of an app that runs from its own folder: its zip, or its folder zipped
         // here without its data/, goes to serviceman, which puts it in place on its machine,
-        // keeps the data/ there, sets it up and starts it; the answer comes once it runs
+        // keeps the data/ there, sets it up and starts it; the answer comes once it runs, or once
+        // the version before is back, with what the one that failed printed
         give_own: async function (given, app, bytes) {
             const {name} = app;
             this.sent = Object.assign({}, SENT_NONE, {name, bytes, busy: true, doing: `sending ${format_bytes(bytes)}, then putting it in place and starting it`});
@@ -267,7 +271,7 @@ const service_drop = {
                 this.sent = Object.assign({}, SENT_NONE, {name, bytes, link: service_address(app, this.state).url});
             }
             catch (error) {
-                this.sent = Object.assign({}, SENT_NONE, {name, bytes, error: error.message});
+                this.sent = Object.assign({}, SENT_NONE, {name, bytes, error: error.message, said: error.said || []});
             }
         },
     },

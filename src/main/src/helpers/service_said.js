@@ -32,10 +32,17 @@ function service_said(app, words)
         }
         return;
     }
+    service.state.said_count++;
     service.state.said.push(words.text);
     while (service.state.said.length > KEEP_LINES) {
         service.state.said.shift();
     }
 }
+
+// What was said of a service since `from`, its said_count at that time: the newest `most` lines
+service_said.since = function (service, from, most) {
+    const lines = Math.min(service.state.said_count - from, most);
+    return (lines === 0) ? [] : service.state.said.slice(-lines);
+};
 
 module.exports = service_said;

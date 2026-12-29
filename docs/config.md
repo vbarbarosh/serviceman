@@ -867,11 +867,24 @@ or overwritten:** what the app keeps lives there, and it is all that outlives a 
 2. serviceman stops the app, whatever it is doing: running, starting, or failed and waiting to
    be started again;
 3. it sets the folder aside as `<folder>.old` and puts `<folder>.new` in its place;
-4. `data/` is moved over from the old folder, over any `data/` the new files brought, and the old
-   folder goes;
+4. `data/` is moved over from the old folder, over any `data/` the new files brought;
 5. `bin/configure`, then `bin/build`, run in it, for those of the two it holds; not in a docker
    service's folder, which its compose file makes ready, and whose `bin/` is its own;
-6. the new version starts, whatever the app was doing before.
+6. the new version starts, whatever the app was doing before;
+7. once it is started, which for an app with a port means that it answers, `<folder>.old` goes. One
+   that cannot be removed, a file of another user in it, is a line in serviceman's log
+   (`service_replace_old_error`): the new version runs all the same. Until then the two versions
+   stand side by side, with what the `bin/configure` of each made, and the disk needs room for both.
+
+**A new version that does not work gives way to the version before.** When step 5 or 6 fails, a
+`bin/build` that ends badly, a program that ends or never answers, serviceman undoes the steps: what
+the new version started is stopped, `data/` goes back into the old folder, the new files go back to
+`<folder>.new`, the old folder is the folder again, and the old version starts, whatever the app was
+doing before. It is not set up again: what its `bin/configure` made is in its folder. In a docker
+service's folder, what only the new compose file ran is taken away with `docker compose up --no-start
+--remove-orphans`, and `docker compose up -d` brings the old one up. Whoever sent the new version is
+told both, that the version before is back and why the new one failed, with the last lines it
+printed. `data/` is one folder, so what a new version changed in it before it failed stays changed.
 
 `data/` is the app's alone, and a new version's own `data/` never reaches it: a folder picked
 from a working copy holds that computer's saves, keys (a `settings.json`) and `data/logs/`,
@@ -883,16 +896,24 @@ at step 4: a `data/` among them is taken only by an app that has none, and other
 which the answer and the log say as `data_dropped`.
 
 Nothing starts the app from step 2 until step 6: a restart it was waiting for is called off,
-a request that wakes it waits and gets the new version, and a second new version is refused
-until this one is in. `bin/run` never meets a folder whose `bin/configure` has not finished.
+a request that wakes it waits and gets the new version, or the one before when the new one cannot
+be set up, and a second new version is refused until this one is in or the one before is back.
+`bin/run` never meets a folder whose `bin/configure` has not finished.
 
-There is no way back once the folders are swapped. A new version whose `bin/configure` or
-`bin/build` fails stays in place, with `data/` in it, and is not started: the app shows as
-failed, with what the step said, and a request is answered with that, until **Start** runs it
-as it is or another new version comes. Only a swap that cannot be made (the folder will not
-move) leaves the old version where it was, stopped until something wakes it.
+The way back can fail too: the old folder will not move, its machine is gone, or the old version does
+not start either, and the error says that as well. With the old folder still at `<folder>.old`, the
+new version is not started: the app shows as failed, a request is answered with the reason, until
+**Start** runs what is in the folder as it is.
+
+A `<folder>.old` that is there when the next version comes, because serviceman was stopped in the
+middle or could not remove it, is told by what it holds. With a `data/` in it, or with no folder in
+its place, its swap was cut short, and it may be all there is of the app: the new version is refused
+until somebody has looked. Any other is the version kept before, and goes.
+
 `POST /api/v1/services/<name>/replace` is step 2 onwards, for whoever put the files there; it
-answers once the new version has started, or with what failed.
+answers once the new version has started, or with what failed. The files of a version that failed lie
+at `<folder>.new`, with what its `bin/configure` made, so the same call tries them again, put right
+there or as they are; the next version clears them.
 
 **From a script, all of it in one call:** the zip as the body of a `PUT`, with the owner's token
 or one with the `versions` right on the app's machine ([a token for every caller](deploy.md#a-token-for-every-caller)).
@@ -907,14 +928,30 @@ written to a file in the temp dir as it comes and read from there a file at a ti
 costs disk, not memory: a zip of 400 MB takes some 50 MB while it goes. A zip64 (above 4 GiB, or
 more than 65535 files) is read as any other. A sender that hangs up (Ctrl+C on `curl`) stops it while the
 zip is checked or sent to the machine: the app stays as it was, and the next zip goes at once.
-From the swap on it goes to the end, since a folder swapped and not set up cannot start. It answers
+From the swap on it goes to the end, the new version running or the one before back. It answers
 when the new version runs: `200` with the service as the page shows it, `data_files` how many
 files of the zip's own `data/` stayed out, `files` and `bytes` what went. What fails is said with
 its status: `400` for a zip that is no app, broken, or not a zip at all, `403` for a token that
 does not see the machine or is kept to other apps, `409` when the app is busy (another zip on its way
-included: one goes at a time) or a `<folder>.old` is left from before,
-`413` for a zip above 64 GiB, `507` when serviceman's disk has no room for it, and `502` when `bin/configure` or `bin/build` failed, the new
-version then in place but not set up, as on the page.
+included: one goes at a time) or a `<folder>.old` left from before stands in the way,
+`413` for a zip above 64 GiB, `507` when serviceman's disk has no room for it, and `502` when the
+new version failed.
+
+A version that was put in place and failed is answered with more than the words, by this call and by
+`/replace`:
+
+    {
+        "error": "the new version of ai-lab failed, and the version before is back and runs: bin/build failed — no space left on device",
+        "kept": "old",
+        "step": "build",
+        "said": ["bundling 214 files", "no space left on device"]
+    }
+
+`kept` is `old` when the version before is back and started, `null` when that failed too: `error`
+says how far it came. `step` is what failed, `configure`, `build` or `start`, an install line that
+runs both being `configure`, or `send` where the files could not be put in the folder's place. `said`
+is the last lines, 40 at most, of what that step or the program printed, in the order it printed
+them. What is refused before the app is stopped has `error` alone: nothing was replaced.
 
 An app folder's `data/` is its working space and its storage, with nothing to set: **Storage** lists it beside
 what other services keep, and nothing but a person removes it. What the app writes to

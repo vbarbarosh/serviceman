@@ -47,7 +47,8 @@ all of them as a table, and a page of yours is online once you drop it there.
   socket** adds a program that listens on a socket file, and **A file browser** opens a folder of a
   machine.
 - A new version goes on the page's own card: drop it there, or press **New version…**. It is swapped
-  in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`.
+  in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`, and one
+  whose new version does not start is back on the old one by itself.
 - One from GitHub has **Update** there instead: it takes what is in the repository now. Its own page
   has the same, **Update from GitHub**.
 

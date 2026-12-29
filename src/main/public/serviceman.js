@@ -2219,10 +2219,11 @@ const service_page = {
         <p v-else-if="version_new.done">{{ version_new.label }} is the app now, with its data/ as it was.</p>
         <p v-else>
             <code>{{ version_new.label }}</code> <span class="muted">— {{ version_new.files === 1 ? 'one file' : version_new.files + ' files' }}, {{ size_text(version_new.size) }}.</span>
-            Everything in <code>{{ view.version_folder }}</code> but <code>data/</code> is replaced{{ setup_text(version_new) }}, and <code>data/</code> is put back; the app is down meanwhile, and starts on the new version.
+            Everything in <code>{{ view.version_folder }}</code> but <code>data/</code> is replaced{{ setup_text(version_new) }}, and <code>data/</code> is put back; the app is down meanwhile, and starts on the new version. One that does not start gives way to the version before.
         </p>
         <p v-if="(version_new.problem === null && version_new.data_files !== null)" class="warn">Its own <code>data/</code>{{ data_text(version_new) }} stays on this computer: <code>data/</code> is the app's alone, and nothing is sent into it. What the app ships goes outside <code>data/</code>.</p>
         <p v-if="(version_new.error !== null)" class="err">{{ version_new.error }}</p>
+        <pre v-if="(version_new.said.length > 0)" class="svc-note-lines">{{ version_new.said.join('\\n') }}</pre>
         <copy-progress v-if="(version_copy !== null)" :copy="version_copy"/>
         <div class="acts">
             <button v-if="(version_new.error !== null)" type="button" class="primary" :disabled="version_busy" @click="version_replace">Try again</button>
@@ -2263,7 +2264,8 @@ const service_page = {
         // the label of every forward of the config
         // version_new: a new version of an app folder, a folder or a zip read and on its way
         // (app_entries_read without its own data/, with how many files that held, the service
-        // it is for, done and error); version_copy: its files on their way, as every copy is shown
+        // it is for, done, error, and said, the lines one that failed printed); version_copy: its
+        // files on their way, as every copy is shown
         // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
         // for nothing; renewed: how the files taken anew here last went, and of which service;
@@ -2595,7 +2597,7 @@ const service_page = {
             }
             this.version_note = '';
             this.version_copy = null;
-            this.version_new = Object.assign(apart.app, {data_files: apart.data_files, service: this.view.name, done: false, error: null});
+            this.version_new = Object.assign(apart.app, {data_files: apart.data_files, service: this.view.name, done: false, error: null, said: []});
             if (apart.app.problem === null) {
                 await this.version_replace();
             }
@@ -2613,6 +2615,7 @@ const service_page = {
             let sent = false;
             this.version_busy = true;
             zip.error = null;
+            zip.said = [];
             this.version_copy = {title: `${zip.label} to ${machine}`, state: 'waiting', files: zip.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'reading the files…', note_bad: false};
             try {
                 await fetch(`/api/v1/remotes/${encodeURIComponent(machine)}/fs/delete`, {method: 'POST', body: JSON.stringify({path: `${folder}.new`})});
@@ -2622,13 +2625,14 @@ const service_page = {
                 const answer = await fetch(`/api/v1/services/${encodeURIComponent(name)}/replace`, {method: 'POST'});
                 const said = await answer.json();
                 if (answer.ok === false) {
+                    zip.said = said.said || [];
                     throw new Error(said.error);
                 }
                 zip.done = true;
             }
             catch (error) {
-                // Before the files are all there, nothing of the app was touched; after, what
-                // serviceman says is where it stopped
+                // Before the files are all there, nothing of the app was touched; after, serviceman
+                // says why the new version failed and which one is there now
                 zip.error = sent ? error.message : `${error.message} — nothing was replaced: ${name} is as it was.`;
             }
             finally {

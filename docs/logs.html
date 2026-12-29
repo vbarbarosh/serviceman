@@ -1193,7 +1193,23 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_replace_end_error</code></td>
-<td>What refused or failed: nothing waiting, a <code>.old</code> left, <code>bin/configure</code> or <code>bin/build</code>.</td>
+<td>What refused or failed: nothing waiting, a <code>.old</code> left, <code>bin/configure</code>, <code>bin/build</code> or the start; and whether the version before is back.</td>
+</tr>
+<tr>
+<td><code>service_replace_back</code></td>
+<td>The new version failed, at which <code>step=</code> and why: the version before goes back in its place.</td>
+</tr>
+<tr>
+<td><code>service_replace_back_error</code></td>
+<td>The version before could not be put back in its place, and why.</td>
+</tr>
+<tr>
+<td><code>service_replace_leftovers_error</code></td>
+<td>What only the new compose file ran could not be taken away.</td>
+</tr>
+<tr>
+<td><code>service_replace_old_error</code></td>
+<td>The new version runs, and the one before could not be removed: it stays at <code>folder=</code>.</td>
 </tr>
 <tr>
 <td><code>service_move_begin</code></td>

@@ -82,6 +82,8 @@ async function start_after_stop(app, service, instance)
     // crossed off and the next one tried — that is what a list of remotes is for
     const refused = [];
     for (;;) {
+        // What a program printed as it ended on the machine tried before is not of this one
+        instance.ended_said = null;
         try {
             const remote = remote_reserve(app, service, instance, refused);
             return await start_on(app, service, instance, remote, time0);

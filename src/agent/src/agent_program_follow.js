@@ -11,7 +11,7 @@ const KEEP_LINES = 400;
 const READ_EVERY_MS = 500;
 // The last words sent with the word that it ended: why it ended is in them, and once it has
 // ended no one can ask for them any more
-const END_LINES = 20;
+const END_LINES = 40;
 // A file a program writes for weeks is emptied at this size; what it said is in the agent's
 // log by then, line by line
 const FILE_MAX_BYTES = 8*1024*1024;

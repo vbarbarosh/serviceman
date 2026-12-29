@@ -1,5 +1,5 @@
 const docker_container_name = require('./docker_container_name');
-const docker_folder_argv = require('./docker_folder_argv');
+const docker_folder_stop = require('./docker_folder_stop');
 const docker_shell = require('./docker_shell');
 const format_seconds = require('../../../helpers/format_seconds');
 const log_event = require('./log_event');
@@ -20,8 +20,7 @@ async function docker_stop(app, remote, service, slot)
     const seconds = Math.max(1, Math.round(timeout_ms/1000));
     const time0 = Date.now();
     // One kept as a folder is stopped as it is started, by its compose.yaml
-    const argv = (service_compose_folder(service) === null) ? ['stop', '--timeout', String(seconds), container_name] : docker_folder_argv(service, ['stop', '--timeout', String(seconds)]);
-    const answer = await docker_shell(app, remote, argv);
+    const answer = (service_compose_folder(service) === null) ? await docker_shell(app, remote, ['stop', '--timeout', String(seconds), container_name]) : await docker_folder_stop(app, remote, service, seconds);
     if ((answer.ok === false) && (answer.stderr.includes('No such container') === false)) {
         throw new Error(`docker stop failed: ${answer.stderr}`);
     }

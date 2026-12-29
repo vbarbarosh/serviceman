@@ -44,6 +44,12 @@ async function main()
         process.stdout.write(Object.values(state_read().containers).filter(v => (v.project === project)).map(v => `${v.project_dir}\n`).join(''));
         return;
     }
+    if ((command === 'ps') && argv.some(v => v.startsWith('label=com.docker.compose.project.working_dir='))) {
+        // The running containers of that folder, by what stands for their id here
+        const dir = argv.find(v => v.startsWith('label=com.docker.compose.project.working_dir=')).split('=')[2];
+        process.stdout.write(compose_names(dir).filter(v => state_read().containers[v].running).map(v => `${v}\n`).join(''));
+        return;
+    }
     if (command === 'info') {
         // Where it keeps its volumes, the one thing a test asks of it
         process.stdout.write(`${path.dirname(process.env.SERVICEMAN_TEST_STATE)}\n`);
@@ -103,8 +109,11 @@ async function main()
         logs(argv);
         return;
     }
+    if ((command === 'compose') && (argv[1] === '--project-directory') && compose_refused(argv[2])) {
+        return;
+    }
     if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'up')) {
-        await compose_up(argv[2]);
+        await compose_up(argv[2], argv.includes('--no-start'), argv.includes('--remove-orphans'));
         return;
     }
     if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'stop')) {
@@ -499,14 +508,20 @@ function remove(argv)
 // holds: its image pulled when it is not here yet, its container made as `docker run` would make
 // it, named as compose names it (container_name, or <folder>-<service>-1), with what the folder
 // gives it beside its image (compose_given), made again when its image is no longer the one the
-// name stands for or it is given something else, started when it is stopped, left when it runs
-async function compose_up(dir)
+// name stands for or it is given something else, started when it is stopped, left when it runs.
+// `--no-start` leaves it made and not running; `--remove-orphans` takes away the containers of the
+// folder whose service its compose file has no more.
+async function compose_up(dir, no_start, remove_orphans)
 {
     const text = compose_text(dir);
     const service = (text.match(/^services:\s*\n\s+([a-z0-9_-]+):/m) || [null, 'web'])[1];
     const name = compose_value(text, 'container_name') || `${path.basename(dir)}-${service}-1`;
     const image = compose_value(text, 'image');
     const given = compose_given(dir, text);
+    for (const orphan of compose_names(dir).filter(v => remove_orphans && (state_read().containers[v].compose_service !== service))) {
+        remove(['rm', orphan]);
+        process.stderr.write(` Container ${orphan}  Removed\n`);
+    }
     if ((state_read().image_ids || {})[image] === undefined) {
         pull(['pull', image]);
     }
@@ -531,10 +546,30 @@ async function compose_up(dir)
             state.containers[name].given = given;
         });
     }
-    else if (found.running === false) {
+    else if ((found.running === false) && (no_start === false)) {
         await start(['start', name]);
     }
+    if (no_start) {
+        // Made as `docker run` makes it, which starts it too
+        stop(['stop', name]);
+        process.stderr.write(` Container ${name}  Created\n`);
+        return;
+    }
     process.stderr.write(` Container ${name}  Started\n`);
+}
+
+// A compose file with a fault in it: compose says so whatever it was asked, and does nothing. Here
+// the fault is one, `services` spelled wrong, in the words of compose 2.40.
+function compose_refused(dir)
+{
+    const file = COMPOSE_FILES.map(v => path.join(dir, v)).find(v => fs.existsSync(v));
+    const typed = (file === undefined) ? null : fs.readFileSync(file, 'utf8').match(/^(serv\w*):/m);
+    if ((typed === null) || (typed[1] === 'services')) {
+        return false;
+    }
+    process.stderr.write(`validating ${file}:  additional properties '${typed[1]}' not allowed\n`);
+    process.exitCode = 1;
+    return true;
 }
 
 // What compose gives the container of a folder beside its image, as a test's files say it: the

@@ -1032,7 +1032,8 @@ machines, a shell on each of them that goes anywhere, so treat such a token like
 to them. <code>versions</code> sends a new version of an app folder on its machines, as a zip
 (<code>PUT /api/v1/services/&lt;name&gt;/zip</code>,
 <a href="config.html#a-new-version-of-an-app-folder">A new version of an app folder</a>): what it sends
-runs there as the app, so it is a key to those apps. <strong>New versions</strong> asks which app folders it
+runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
+last lines it printed. <strong>New versions</strong> asks which app folders it
 is for, <strong>every app folder</strong> a tick of its own (in the API, <code>services</code> left empty), and a
 service&#39;s page makes one for that service alone, <strong>Make a token for …</strong>, with the curl line
 beside it. <code>apps</code> sends an app of files, a new one or a new version

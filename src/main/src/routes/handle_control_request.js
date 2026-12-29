@@ -2168,7 +2168,7 @@ function handle_action(app, req, res, name, action)
             send_json(res, 200, Object.assign(view_from_service(service), {data_dropped: done.data_dropped}));
         }, function (error) {
             log_event(app, 'control_error', {service: service.name, reason: error.message});
-            send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
+            send_json(res, (error.status === undefined) ? 502 : error.status, new_version_error(error));
         });
         return;
     }
@@ -2413,12 +2413,22 @@ async function handle_zip(app, req, res, name)
         }
         catch (error) {
             log_event(app, 'control_error', {service: service.name, reason: error.message});
-            send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
+            send_json(res, (error.status === undefined) ? 502 : error.status, new_version_error(error));
         }
     }
     finally {
         fs.rmSync(dir, {recursive: true, force: true});
     }
+}
+
+// A new version that was not taken, as both of its calls answer it. One that was put in place and
+// failed has more than the words: which version is there now, the step it failed at and the last
+// lines of what that printed (service_replace); one refused before anything was stopped has not.
+//
+//     {error: '…', kept: 'old', step: 'start', said: ['…']}
+function new_version_error(error)
+{
+    return (error.kept === undefined) ? {error: error.message} : {error: error.message, kept: error.kept, step: error.step, said: error.said};
 }
 
 // GET /api/v1/secrets

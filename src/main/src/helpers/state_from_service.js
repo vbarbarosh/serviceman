@@ -10,6 +10,9 @@ function state_from_service(service)
         last_error: null,
         // What was said while it was coming up, for whoever is waiting on the page
         said: [],
+        // How many lines were said of it in all, so that those of one step of its work can be told
+        // from the ones before it (service_said.since)
+        said_count: 0,
         // What serviceman is doing to it right now, in words, when that is nothing the phase
         // can say: fetching the program takes minutes and the service is stopped the whole time
         doing: null,
@@ -91,6 +94,8 @@ function instance_new(slot)
         asked_to_stop: false,
         // How its program ended while it was starting (program_ended): the start fails on it
         ended_starting: null,
+        // The last lines of a program that ended while it was starting, as its agent sent them
+        ended_said: null,
         // When its start began, while it starts; how long its last run lasted and how it ended
         // ('code 1', 'SIGKILL'), for the page's note on how it stands
         began_at: null,

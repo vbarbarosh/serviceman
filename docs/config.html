@@ -1802,12 +1802,23 @@ and nothing is sent;</li>
 <li>serviceman stops the app, whatever it is doing: running, starting, or failed and waiting to
 be started again;</li>
 <li>it sets the folder aside as <code>&lt;folder&gt;.old</code> and puts <code>&lt;folder&gt;.new</code> in its place;</li>
-<li><code>data/</code> is moved over from the old folder, over any <code>data/</code> the new files brought, and the old
-folder goes;</li>
+<li><code>data/</code> is moved over from the old folder, over any <code>data/</code> the new files brought;</li>
 <li><code>bin/configure</code>, then <code>bin/build</code>, run in it, for those of the two it holds; not in a docker
 service&#39;s folder, which its compose file makes ready, and whose <code>bin/</code> is its own;</li>
-<li>the new version starts, whatever the app was doing before.</li>
+<li>the new version starts, whatever the app was doing before;</li>
+<li>once it is started, which for an app with a port means that it answers, <code>&lt;folder&gt;.old</code> goes. One
+that cannot be removed, a file of another user in it, is a line in serviceman&#39;s log
+(<code>service_replace_old_error</code>): the new version runs all the same. Until then the two versions
+stand side by side, with what the <code>bin/configure</code> of each made, and the disk needs room for both.</li>
 </ol>
+<p><strong>A new version that does not work gives way to the version before.</strong> When step 5 or 6 fails, a
+<code>bin/build</code> that ends badly, a program that ends or never answers, serviceman undoes the steps: what
+the new version started is stopped, <code>data/</code> goes back into the old folder, the new files go back to
+<code>&lt;folder&gt;.new</code>, the old folder is the folder again, and the old version starts, whatever the app was
+doing before. It is not set up again: what its <code>bin/configure</code> made is in its folder. In a docker
+service&#39;s folder, what only the new compose file ran is taken away with <code>docker compose up --no-start --remove-orphans</code>, and <code>docker compose up -d</code> brings the old one up. Whoever sent the new version is
+told both, that the version before is back and why the new one failed, with the last lines it
+printed. <code>data/</code> is one folder, so what a new version changed in it before it failed stays changed.</p>
 <p><code>data/</code> is the app&#39;s alone, and a new version&#39;s own <code>data/</code> never reaches it: a folder picked
 from a working copy holds that computer&#39;s saves, keys (a <code>settings.json</code>) and <code>data/logs/</code>,
 which have no place in the running app. The page does not send it at all: it stays on your
@@ -1817,15 +1828,21 @@ with no <code>data/</code> yet makes its own. Files put in <code>&lt;folder&gt;.
 at step 4: a <code>data/</code> among them is taken only by an app that has none, and otherwise left out,
 which the answer and the log say as <code>data_dropped</code>.</p>
 <p>Nothing starts the app from step 2 until step 6: a restart it was waiting for is called off,
-a request that wakes it waits and gets the new version, and a second new version is refused
-until this one is in. <code>bin/run</code> never meets a folder whose <code>bin/configure</code> has not finished.</p>
-<p>There is no way back once the folders are swapped. A new version whose <code>bin/configure</code> or
-<code>bin/build</code> fails stays in place, with <code>data/</code> in it, and is not started: the app shows as
-failed, with what the step said, and a request is answered with that, until <strong>Start</strong> runs it
-as it is or another new version comes. Only a swap that cannot be made (the folder will not
-move) leaves the old version where it was, stopped until something wakes it.
-<code>POST /api/v1/services/&lt;name&gt;/replace</code> is step 2 onwards, for whoever put the files there; it
-answers once the new version has started, or with what failed.</p>
+a request that wakes it waits and gets the new version, or the one before when the new one cannot
+be set up, and a second new version is refused until this one is in or the one before is back.
+<code>bin/run</code> never meets a folder whose <code>bin/configure</code> has not finished.</p>
+<p>The way back can fail too: the old folder will not move, its machine is gone, or the old version does
+not start either, and the error says that as well. With the old folder still at <code>&lt;folder&gt;.old</code>, the
+new version is not started: the app shows as failed, a request is answered with the reason, until
+<strong>Start</strong> runs what is in the folder as it is.</p>
+<p>A <code>&lt;folder&gt;.old</code> that is there when the next version comes, because serviceman was stopped in the
+middle or could not remove it, is told by what it holds. With a <code>data/</code> in it, or with no folder in
+its place, its swap was cut short, and it may be all there is of the app: the new version is refused
+until somebody has looked. Any other is the version kept before, and goes.</p>
+<p><code>POST /api/v1/services/&lt;name&gt;/replace</code> is step 2 onwards, for whoever put the files there; it
+answers once the new version has started, or with what failed. The files of a version that failed lie
+at <code>&lt;folder&gt;.new</code>, with what its <code>bin/configure</code> made, so the same call tries them again, put right
+there or as they are; the next version clears them.</p>
 <p><strong>From a script, all of it in one call:</strong> the zip as the body of a <code>PUT</code>, with the owner&#39;s token
 or one with the <code>versions</code> right on the app&#39;s machine (<a href="deploy.html#a-token-for-every-caller">a token for every caller</a>).
 The service&#39;s page shows this line, and <strong>Make a token for …</strong> there makes a token kept to that
@@ -1838,14 +1855,28 @@ written to a file in the temp dir as it comes and read from there a file at a ti
 costs disk, not memory: a zip of 400 MB takes some 50 MB while it goes. A zip64 (above 4 GiB, or
 more than 65535 files) is read as any other. A sender that hangs up (Ctrl+C on <code>curl</code>) stops it while the
 zip is checked or sent to the machine: the app stays as it was, and the next zip goes at once.
-From the swap on it goes to the end, since a folder swapped and not set up cannot start. It answers
+From the swap on it goes to the end, the new version running or the one before back. It answers
 when the new version runs: <code>200</code> with the service as the page shows it, <code>data_files</code> how many
 files of the zip&#39;s own <code>data/</code> stayed out, <code>files</code> and <code>bytes</code> what went. What fails is said with
 its status: <code>400</code> for a zip that is no app, broken, or not a zip at all, <code>403</code> for a token that
 does not see the machine or is kept to other apps, <code>409</code> when the app is busy (another zip on its way
-included: one goes at a time) or a <code>&lt;folder&gt;.old</code> is left from before,
-<code>413</code> for a zip above 64 GiB, <code>507</code> when serviceman&#39;s disk has no room for it, and <code>502</code> when <code>bin/configure</code> or <code>bin/build</code> failed, the new
-version then in place but not set up, as on the page.</p>
+included: one goes at a time) or a <code>&lt;folder&gt;.old</code> left from before stands in the way,
+<code>413</code> for a zip above 64 GiB, <code>507</code> when serviceman&#39;s disk has no room for it, and <code>502</code> when the
+new version failed.</p>
+<p>A version that was put in place and failed is answered with more than the words, by this call and by
+<code>/replace</code>:</p>
+<pre><code>{
+    &quot;error&quot;: &quot;the new version of ai-lab failed, and the version before is back and runs: bin/build failed — no space left on device&quot;,
+    &quot;kept&quot;: &quot;old&quot;,
+    &quot;step&quot;: &quot;build&quot;,
+    &quot;said&quot;: [&quot;bundling 214 files&quot;, &quot;no space left on device&quot;]
+}
+</code></pre>
+<p><code>kept</code> is <code>old</code> when the version before is back and started, <code>null</code> when that failed too: <code>error</code>
+says how far it came. <code>step</code> is what failed, <code>configure</code>, <code>build</code> or <code>start</code>, an install line that
+runs both being <code>configure</code>, or <code>send</code> where the files could not be put in the folder&#39;s place. <code>said</code>
+is the last lines, 40 at most, of what that step or the program printed, in the order it printed
+them. What is refused before the app is stopped has <code>error</code> alone: nothing was replaced.</p>
 <p>An app folder&#39;s <code>data/</code> is its working space and its storage, with nothing to set: <strong>Storage</strong> lists it beside
 what other services keep, and nothing but a person removes it. What the app writes to
 <code>data/logs/</code> goes to Logline wherever its machine sends its lines there: the agent reads every

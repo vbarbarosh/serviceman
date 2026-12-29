@@ -2291,10 +2291,10 @@ test('a service\'s secret the door refuses is said in the door\'s words, and its
     }
 });
 
-// There is no way back once the folders are swapped: a new version whose bin/configure fails
-// is the app from then on, data/ in it, the old one gone, and the service says why; it is not
-// started, by a request either, until somebody asks
-test('an app folder whose new version cannot be configured keeps the new version, not set up', async function () {
+// The version before is kept until the new one runs: one whose bin/configure fails gives the
+// folder back, data/ in it, and the old version is started again, whoever sent the new one told
+// why. The ways this ends are in service_replace.test.js.
+test('an app folder whose new version cannot be configured runs the version before again', async function () {
     const port = await free_port();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-app-'));
     const folder = path.join(dir, 'appdir');
@@ -2311,21 +2311,18 @@ test('an app folder whose new version cannot be configured keeps the new version
         await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
         const replaced = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/replace', method: 'POST'});
         assert.strictEqual(replaced.status, 502);
-        assert.match(JSON.parse(replaced.body).error, /v2 cannot be set up here/);
-        assert.strictEqual(service_phase(service), 'stopped', 'not started: bin/run in a folder that is not set up is a crash');
+        assert.match(JSON.parse(replaced.body).error, /the version before is back and runs: .*v2 cannot be set up here/);
+        assert.strictEqual(service_phase(service), 'running', 'the version before is started');
         const view = view_from_service(service);
-        assert.strictEqual(view.gave_up, true, 'the page shows it failed');
-        assert.match(view.error, /v2 cannot be set up here.*the new version is in place, but not set up/);
+        assert.deepStrictEqual([view.gave_up, view.error], [false, null], 'nothing is wrong with what runs now');
 
-        assert.ok(fs.existsSync(path.join(folder, 'server.js')));
-        assert.match(fs.readFileSync(path.join(folder, 'server.js'), 'utf8'), /'v2 '/, 'the new version is the folder');
+        assert.match(fs.readFileSync(path.join(folder, 'server.js'), 'utf8'), /'v1 '/, 'the version before is the folder');
         assert.strictEqual(fs.readFileSync(path.join(folder, 'data', 'kept.txt'), 'utf8'), 'written by v1', 'data/ is in it');
-        assert.strictEqual(fs.existsSync(`${folder}.new`), false);
-        assert.strictEqual(fs.existsSync(`${folder}.old`), false, 'the old version is gone');
+        assert.match(fs.readFileSync(path.join(`${folder}.new`, 'server.js'), 'utf8'), /'v2 '/, 'the files that failed are kept beside it');
+        assert.strictEqual(fs.existsSync(`${folder}.old`), false);
 
         const asked = await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
-        assert.strictEqual(asked.status, 502, 'a request is told why, and runs nothing');
-        assert.strictEqual(service_phase(service), 'stopped');
+        assert.deepStrictEqual([asked.status, asked.body], [200, 'v1 configured, data: written by v1'], 'a request is answered by it');
     }
     finally {
         await running.close();
@@ -2335,7 +2332,7 @@ test('an app folder whose new version cannot be configured keeps the new version
 
 // The New service form's line for an app folder sets it up as the rules have a fresh checkout
 // made ready: bin/configure, then bin/build, each when the folder has it. A new version that
-// brings bin/build is built; one whose bin/build fails leaves the version it had running.
+// brings bin/build is built; one whose bin/build fails gives way to the version it had running.
 test('an app folder is configured, then built, before it runs, and so is its new version', async function () {
     const app_setup_line = (await import(path.join(__dirname, '..', 'src', 'main', 'public', 'app_setup_line.js'))).default;
     const port = await free_port();
@@ -2363,9 +2360,9 @@ test('an app folder is configured, then built, before it runs, and so is its new
         const failed = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/replace', method: 'POST'});
         assert.strictEqual(failed.status, 502);
         assert.match(JSON.parse(failed.body).error, /v3 does not build/);
-        assert.strictEqual(service_phase(running.app.service_by_name.appdir), 'stopped', 'v3 is in place, not built, and not started');
-        assert.ok(fs.existsSync(path.join(folder, 'configured.txt')), 'v3 was configured before its build failed');
-        assert.match(fs.readFileSync(path.join(folder, 'server.js'), 'utf8'), /'v3 '/);
+        assert.ok(fs.existsSync(path.join(`${folder}.new`, 'configured.txt')), 'v3 was configured before its build failed');
+        const third = await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
+        assert.strictEqual(third.body, 'v2 configured, built, data: brought by v2', 'v2 is back, as it was built');
     }
     finally {
         await running.close();

@@ -47,6 +47,9 @@ function end_take(app, remote, message)
         return;
     }
     program_said_last(app, remote, message);
+    if (instance.start_under_way && Array.isArray(message.said)) {
+        instance.ended_said = message.said.filter(v => typeof v === 'string');
+    }
     const code = (message.code === undefined) ? null : message.code;
     const signal = (message.signal === undefined) ? null : message.signal;
 

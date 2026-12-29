@@ -4282,6 +4282,16 @@ pre.line-body.stderr {
     color: var(--bad);
 }
 
+/* What a new version that failed printed, 40 lines at most: read by scrolling, so that the bar and
+   its buttons stay in sight */
+.version-bar .svc-note-lines,
+.app-sent .svc-note-lines {
+    max-height: 20rem;
+    margin-bottom: 10px;
+    overflow-y: auto;
+    color: var(--fg);
+}
+
 .version-bar .acts {
     display: flex;
     flex-wrap: wrap;

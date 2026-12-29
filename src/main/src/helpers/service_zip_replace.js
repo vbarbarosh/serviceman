@@ -16,14 +16,15 @@ const tar_stream = require('./tar_stream');
 // service_replace puts them in the folder's place, sets them up and starts the app. The caller
 // hears when the new version runs, or what failed: a zip that is no app is refused before
 // anything is sent, with the sentence the page would show, as error.status 400; what the swap
-// refuses or fails at comes with its own status.
+// refuses or fails at comes with its own status, and with what service_replace says of a version
+// that failed (kept, step, said).
 //
 // The service is busy from the first step: a second zip sent meanwhile is refused with 409,
 // since clearing <folder>.new under one still being written leaves that one half its files.
 //
 // The sender hanging up stops it, up to the swap: the zip is no longer checked or sent, the
 // app stays as it was, and what reached <folder>.new is cleared by the next zip. From the swap
-// on it goes to the end, since a folder swapped and not set up is an app that cannot start.
+// on it goes to the end: the new version runs, or the one before is back.
 //
 //     zip     the path of the zip, read from the disk a file at a time
 //     token   the control token the call came with, undefined for the owner: it may send a new

@@ -239,7 +239,8 @@ Even on this machine, and through the control socket, nothing gets in without a 
   to them. `versions` sends a new version of an app folder on its machines, as a zip
   (`PUT /api/v1/services/<name>/zip`,
   [A new version of an app folder](config.md#a-new-version-of-an-app-folder)): what it sends
-  runs there as the app, so it is a key to those apps. **New versions** asks which app folders it
+  runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
+  last lines it printed. **New versions** asks which app folders it
   is for, **every app folder** a tick of its own (in the API, `services` left empty), and a
   service's page makes one for that service alone, **Make a token for …**, with the curl line
   beside it. `apps` sends an app of files, a new one or a new version

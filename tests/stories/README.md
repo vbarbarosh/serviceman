@@ -116,3 +116,7 @@ of its own, and a change to how serviceman works is weighed against them.
   its links lead to what is beside it there, the text of it is a press away, and a counter and a
   script in it do nothing →
   `readme_on_a_server_is_read_without_leaving_the_page.md`, `readme_on_a_server_is_read_without_leaving_the_page.test.js`
+- Vera sends the next version of the family's shopping list, an app folder on her VPS, and it ends
+  the moment it is started there: the list answers as it did, with every line in it, her script is
+  told why in the program's own words, and the version put right goes in →
+  `new_version_that_does_not_start_leaves_the_app_as_it_was.md`, `new_version_that_does_not_start_leaves_the_app_as_it_was.test.js`

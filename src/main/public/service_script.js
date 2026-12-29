@@ -10,7 +10,7 @@ const service_script = {
 <div class="card svc-status svc-script">
     <div class="row-of svc-state">
         <b>A new version from a script</b>
-        <span class="muted">one call puts a zip in place, as New zip… does: its data/ is left out, the app restarts</span>
+        <span class="muted">one call puts a zip in place, as New zip… does: its data/ is left out, the app restarts, and a version that does not start gives way to the one before</span>
     </div>
     <div class="tk-made-row">
         <code>{{ curl_line }}</code>
