@@ -1802,7 +1802,8 @@ and nothing is sent;</li>
 <li>serviceman stops the app, whatever it is doing: running, starting, or failed and waiting to
 be started again;</li>
 <li>it sets the folder aside as <code>&lt;folder&gt;.old</code> and puts <code>&lt;folder&gt;.new</code> in its place;</li>
-<li><code>data/</code> is moved over from the old folder, over any <code>data/</code> the new files brought;</li>
+<li><code>data/</code> is moved over from the old folder, over any <code>data/</code> the new files brought; one that is a
+link, to a folder on another disk, goes as the link it is, also while that disk is away;</li>
 <li><code>bin/configure</code>, then <code>bin/build</code>, run in it, for those of the two it holds; not in a docker
 service&#39;s folder, which its compose file makes ready, and whose <code>bin/</code> is its own;</li>
 <li>the new version starts, whatever the app was doing before;</li>

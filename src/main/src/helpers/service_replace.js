@@ -104,7 +104,7 @@ async function folder_check(app, {remote, folder, fresh, old})
     if (await exists(disk, old) === false) {
         return;
     }
-    if (await exists(disk, `${old}/data`) || (await exists(disk, folder) === false)) {
+    if (await data_exists(disk, old) || (await exists(disk, folder) === false)) {
         throw status_error(409, `${old} is left from a replacement that did not finish: look in it, and remove it once nothing in it is needed`);
     }
     try {
@@ -255,8 +255,8 @@ async function folder_swap(app, swap)
 {
     const {remote, folder, fresh, old} = swap;
     const disk = remote_disk(app, remote);
-    const has_data = await exists(disk, `${folder}/data`);
-    if (has_data && await exists(disk, `${fresh}/data`)) {
+    const has_data = await data_exists(disk, folder);
+    if (has_data && await data_exists(disk, fresh)) {
         await disk.remove(`${fresh}/data`);
         swap.data_dropped = true;
     }
@@ -273,7 +273,8 @@ async function folder_swap_undo(app, {remote, folder, fresh, renames})
 {
     const disk = remote_disk(app, remote);
     for (const [from, to] of renames.slice().reverse()) {
-        if (await exists(disk, to) === false) {
+        const is_made = (to === `${folder}/data`) ? await data_exists(disk, folder) : await exists(disk, to);
+        if (is_made === false) {
             continue;
         }
         if ((from === fresh) && await exists(disk, fresh)) {
@@ -300,6 +301,14 @@ async function compose_leftovers_remove(app, service, remote)
     catch (error) {
         log_event(app, 'service_replace_leftovers_error', {service: service.name, reason: error.message});
     }
+}
+
+// Whether the folder holds a data/. A link to another disk leads nowhere while that disk is away,
+// and is the app's data/ all the same: the list of the folder has its name, a stat would follow it.
+async function data_exists(disk, folder)
+{
+    const {items} = await disk.list(folder);
+    return items.some(v => v.name === 'data');
 }
 
 async function exists(disk, asked)

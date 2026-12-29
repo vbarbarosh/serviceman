@@ -867,7 +867,8 @@ or overwritten:** what the app keeps lives there, and it is all that outlives a 
 2. serviceman stops the app, whatever it is doing: running, starting, or failed and waiting to
    be started again;
 3. it sets the folder aside as `<folder>.old` and puts `<folder>.new` in its place;
-4. `data/` is moved over from the old folder, over any `data/` the new files brought;
+4. `data/` is moved over from the old folder, over any `data/` the new files brought; one that is a
+   link, to a folder on another disk, goes as the link it is, also while that disk is away;
 5. `bin/configure`, then `bin/build`, run in it, for those of the two it holds; not in a docker
    service's folder, which its compose file makes ready, and whose `bin/` is its own;
 6. the new version starts, whatever the app was doing before;

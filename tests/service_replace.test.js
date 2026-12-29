@@ -66,6 +66,48 @@ test('a new version whose bin/build fails says so, by both calls', async functio
     assert.deepStrictEqual([refused.status, Object.keys(refused.body)], [400, ['error']]);
 });
 
+// data may be a link to a folder on another disk. While that disk is away the link leads nowhere,
+// and it is the app's data/ all the same: left behind with the old folder, it would be gone
+test('a data that is a link goes along with the app, also while the disk it leads to is away', async function (t) {
+    const world = await world_start(t, {lifecycle: {install: SETUP_LINE}});
+    const {rig, folder} = world;
+    const disk = path.join(rig.dir, 'disk');
+    fs.renameSync(path.join(folder, 'data'), disk);
+    fs.symlinkSync(disk, path.join(folder, 'data'));
+    fs.renameSync(disk, `${disk}.away`);
+
+    const failed = await zip_put(world, version('v2', {'bin/configure': '#!/bin/sh\nexit 1\n'}));
+    assert.deepStrictEqual([failed.status, failed.body.kept], [502, 'old'], JSON.stringify(failed.body));
+    assert.strictEqual(await visit(world), 'v1 configured, data: none');
+    assert.strictEqual(fs.readlinkSync(path.join(folder, 'data')), disk, 'back with the version before');
+
+    // A link of the new files' own is a data/ they brought: left out, as any is
+    fs.rmSync(`${folder}.new`, {recursive: true});
+    version_write(`${folder}.new`, version('v3'));
+    fs.symlinkSync('nowhere', path.join(`${folder}.new`, 'data'));
+    const replaced = await rig.call('POST', '/api/v1/services/notes/replace');
+    assert.deepStrictEqual([replaced.status, replaced.body.data_dropped], [200, true], JSON.stringify(replaced.body));
+    assert.strictEqual(fs.readlinkSync(path.join(folder, 'data')), disk, 'over to the new version');
+    fs.renameSync(`${disk}.away`, disk);
+    assert.strictEqual(await visit(world), 'v3 configured, data: hers');
+});
+
+// The same of the whole folder: what it holds cannot be seen, so nothing is put in its place
+test('an app whose whole folder is a link to a disk that is away takes no new version', async function (t) {
+    const world = await world_start(t, {lifecycle: {install: SETUP_LINE}});
+    const {rig, folder} = world;
+    const disk = path.join(rig.dir, 'disk');
+    fs.renameSync(folder, `${disk}.away`);
+    fs.symlinkSync(disk, folder);
+
+    const sent = await zip_put(world, version('v2'));
+    assert.deepStrictEqual([sent.status, sent.body.kept], [502, null], JSON.stringify(sent.body));
+    assert.match(sent.body.error, /ENOENT/);
+    assert.strictEqual(fs.readlinkSync(folder), disk);
+    fs.renameSync(`${disk}.away`, disk);
+    assert.strictEqual(await visit(world), 'v1 configured, data: hers');
+});
+
 // It runs, and nothing answers on its port: it is ended before its folder is taken from under it
 test('a new version that never answers is stopped, and the one before runs again', async function (t) {
     const world = await world_start(t, {policy: {start_timeout: '5s'}});
@@ -192,14 +234,15 @@ test('a version before that does not start either is back in its folder, and bot
     assert.match((await service_of(rig)).error, /its program ended \(code 1\)/, 'its page says what is true of the one in place');
 });
 
-// A data/ that leads nowhere is none that could be set aside, and stands where the app's own goes
-test('folders that cannot change places are put back as they were, and the app runs again', async function (t) {
+// The new files' folder takes no data/ in: nothing may be written there
+test('folders that cannot change places are put back as they were, and the app runs again', {skip: process.getuid() === 0}, async function (t) {
     const world = await world_start(t);
     const {rig, folder} = world;
     version_write(`${folder}.new`, version('v2'));
-    fs.symlinkSync('nowhere', path.join(`${folder}.new`, 'data'));
+    fs.chmodSync(`${folder}.new`, 0o555);
     const replaced = await rig.call('POST', '/api/v1/services/notes/replace');
-    assert.deepStrictEqual([replaced.status, replaced.body], [502, {error: 'the new version of notes could not be put in its place, and the version before is back and runs: remote laptop: data is there already', kept: 'old', step: 'send', said: []}]);
+    fs.chmodSync(`${folder}.new`, 0o755);
+    assert.deepStrictEqual([replaced.status, replaced.body], [502, {error: `the new version of notes could not be put in its place, and the version before is back and runs: remote laptop: EACCES: permission denied, rename '${folder}.old/data' -> '${folder}/data'`, kept: 'old', step: 'send', said: []}]);
     assert.strictEqual((await service_of(rig)).phase, 'running');
     assert.strictEqual(await visit(world), 'v1 configured, data: hers');
     assert.deepStrictEqual([fs.existsSync(`${folder}.old`), fs.existsSync(path.join(`${folder}.new`, 'server.js'))], [false, true]);
@@ -363,7 +406,8 @@ function version(name, files)
             const fs = require('fs');
             require('http').createServer(function (req, res) {
                 const configured = fs.existsSync('configured.txt') ? 'configured' : 'not configured';
-                res.end((req.url === '/pid') ? String(process.pid) : '${name} ' + configured + ', data: ' + fs.readFileSync('data/notes.txt', 'utf8'));
+                const data = fs.existsSync('data/notes.txt') ? fs.readFileSync('data/notes.txt', 'utf8') : 'none';
+                res.end((req.url === '/pid') ? String(process.pid) : '${name} ' + configured + ', data: ' + data);
             }).listen(Number(process.env.PORT), '127.0.0.1');
         `,
     }, files);
