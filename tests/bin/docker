@@ -198,9 +198,13 @@ function state_read()
 // is a whole read of this file and a whole write of it back. Two that overlap lose one of the
 // two changes, which showed up as an image being pulled twice and a test failing now and then.
 // The write is taken behind a lock, so the read that decides it is the read it is based on.
+// And the file is put in its place at once: what only reads it takes no lock, and would find half of
+// it now and then, with no container there.
 function state_write(state)
 {
-    fs.writeFileSync(process.env.SERVICEMAN_TEST_STATE, JSON.stringify(state, null, 4));
+    const file = process.env.SERVICEMAN_TEST_STATE;
+    fs.writeFileSync(`${file}.new`, JSON.stringify(state, null, 4));
+    fs.renameSync(`${file}.new`, file);
 }
 
 // One change to the file, from the state as it is at this moment
