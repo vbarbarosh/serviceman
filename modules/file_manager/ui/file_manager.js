@@ -2,6 +2,7 @@ import copy_progress from './copy_progress.js';
 import data_table from '../../data_table.js';
 import data_transfer_read from './data_transfer_read.js';
 import folder_field from '../../folder_field.js';
+import markdown_view from './markdown_view.js';
 import place_said from './place_said.js';
 import rename_said from './rename_said.js';
 import storage_get from '../../storage_get.js';
@@ -54,6 +55,12 @@ const WIDEST_AGE_MS = 364*86400*1000;
 
 // A file larger than this is opened in a tab, not read into the page
 const EDIT_MAX_BYTES = 10*1024*1024;
+
+// A Markdown file larger than this is shown as its text alone: drawn whole it would hold the page
+const RENDERED_MAX_BYTES = 1024*1024;
+
+// Whether a Markdown file opens as it reads, or as its text: as the last one was looked at here
+const RENDERED_KEY = 'serviceman.file_manager.rendered';
 
 // What a disk says of a rename or a move onto a name that is taken, which it never replaces
 const RE_TAKEN = / is there already$/;
@@ -314,7 +321,7 @@ const file_manager = {
                 <svg v-if="(row.kind === 'dir')" class="dt-icon fm-dir" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
                 <svg v-else class="dt-icon fm-file" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9z"/><path d="M13 3v6h6"/></svg>
                 <b v-if="(row.kind === 'dir')">{{ row.name }}</b>
-                <a v-else :href="file_url(row)" target="_blank" rel="noreferrer" :title="(is_editable(row) ? 'Open it here — Ctrl-click opens it in a tab' : 'Open it in a tab of its own')" @click.stop="name_click(row, $event)">{{ row.name }}</a>
+                <a v-else :href="file_url(row)" target="_blank" rel="noreferrer" :title="(is_editable(row) ? ('Open it here — Ctrl-click opens it ' + opens_said) : ('Open it ' + opens_said))" @click.stop="name_click(row, $event)">{{ row.name }}</a>
             </template>
             <template v-else-if="(column.key === 'size')">{{ (row.kind === 'dir' ? '—' : (row.size === null ? '' : format_bytes(row.size))) }}</template>
             <span v-else class="muted" :title="mtime_title(row)">{{ (row.mtime_ms === null ? '' : format_ms_ago(now - row.mtime_ms)) }}</span>
@@ -326,7 +333,7 @@ const file_manager = {
     <template v-else>
         <!-- Its bar and the note under it, one head as the list's -->
         <div class="fm-head">
-            <div class="list-tools fm-bar picked">
+            <div class="list-tools fm-bar picked" :class="{'fm-bar-rendered': is_rendered}">
                 <template v-if="(edit_ask === 'conflict')">
                     <span class="bad">{{ open_file.name }} changed on the disk since it was opened here.</span>
                     <button type="button" class="danger" :disabled="saving" @click="save(true)">Overwrite it</button>
@@ -342,13 +349,18 @@ const file_manager = {
                 <template v-else>
                     <b>{{ open_file.name }}</b>
                     <span class="muted">{{ file_meta }}</span>
+                    <!-- A Markdown file as it reads, or its text to be edited -->
+                    <span v-if="can_render" class="seg">
+                        <button type="button" :class="{on: is_rendered}" :aria-pressed="(is_rendered ? 'true' : 'false')" title="As it reads" @click="click_rendered">Rendered</button>
+                        <button type="button" :class="{on: (is_rendered === false)}" :aria-pressed="(is_rendered ? 'false' : 'true')" title="Its text, to be edited" @click="click_markdown">Markdown</button>
+                    </span>
                     <span v-if="dirty" class="fm-dirty">● not saved</span>
                     <span class="list-right">
                         <select v-model="language" aria-label="Language" :disabled="(open_file.state !== 'ready')">
                             <option v-for="item of LANGUAGES" :key="item.value" :value="item.value">{{ item.label }}</option>
                         </select>
                         <button type="button" class="chip" :class="{on: wrap}" :aria-pressed="(wrap ? 'true' : 'false')" title="Wrap long lines" @click="wrap = !wrap"><span class="chip-check" aria-hidden="true"></span>wrap</button>
-                        <a class="button" :href="file_url(open_file)" target="_blank" rel="noreferrer">Open in a tab</a>
+                        <a class="button" :href="file_url(open_file)" target="_blank" rel="noreferrer">Open {{ opens_said }}</a>
                         <button type="button" class="primary" :disabled="(dirty === false || saving || offline)" title="Ctrl+S" @click="save(false)"><span v-if="saving" class="spin"/>{{ saving ? 'saving…' : 'Save' }}</button>
                         <button type="button" @click="file_close">Close</button>
                     </span>
@@ -360,10 +372,11 @@ const file_manager = {
         <div v-else-if="(open_file.state === 'binary')" class="card fm-editor-msg">
             <p><b>{{ open_file.name }}</b> is not text, so it is not opened here.</p>
             <p v-if="(open_acts.length > 0)" class="fm-acts"><button v-for="act of open_acts" :key="act.act" type="button" class="primary" :disabled="(offline || (act.refusal !== undefined))" :title="((act.refusal === undefined) ? act.title : act.refusal)" @click="click_act(act, open_file)">{{ act.label }}</button></p>
-            <p><a :href="file_url(open_file)" target="_blank" rel="noreferrer">Open it in a tab</a> · <a :href="download_one(open_file)" download>Download it</a></p>
+            <p><a :href="file_url(open_file)" target="_blank" rel="noreferrer">Open it {{ opens_said }}</a> · <a :href="download_one(open_file)" download>Download it</a></p>
         </div>
         <div v-else-if="(open_file.state === 'error')" class="card fm-editor-msg bad">{{ open_file.error }}</div>
-        <div v-show="(open_file.state === 'ready')" ref="editor" class="card fm-editor"></div>
+        <markdown-view v-if="((open_file.state === 'ready') && is_rendered)" :text="rendered_text" :path="open_file.path" :file_url="path_url" :picture_url="picture_url" @open="link_open"/>
+        <div v-show="((open_file.state === 'ready') && (is_rendered === false))" ref="editor" class="card fm-editor"></div>
     </template>
     <!-- Files and folders dropped anywhere on the file manager are copied into the folder shown.
          Fixed over the part of it in view, wherever the page is scrolled. -->
@@ -372,6 +385,8 @@ const file_manager = {
 `,
     // base       where the API is: GET base?path=, base/file/<path>, base/tar, POST base/upload…
     // open_base  where a file opens in a tab of its own, its path appended; base/file by default
+    // opens_in   where that is, in the host's words, `in a tab` by default: a desktop app hands the
+    //            file to another program, and says so
     // title      the name of the place, for the question before a delete
     // user       who the files are written as, for the hint on a drop
     // home_title what the home button says it goes to
@@ -385,8 +400,8 @@ const file_manager = {
     //            names, head, refusal}]. A file whose name `names` matches (a RegExp), or whose
     //            first bytes are `head`, read when it is ticked alone, has a button `label`;
     //            `refusal`, when there is one, keeps it greyed, saying why. None by default.
-    components: {'copy-progress': copy_progress, 'data-table': data_table, 'folder-field': folder_field},
-    props: ['base', 'theme', 'offline', 'open_base', 'title', 'user', 'home_title', 'start', 'transfers', 'disk', 'targets', 'acts'],
+    components: {'copy-progress': copy_progress, 'data-table': data_table, 'folder-field': folder_field, 'markdown-view': markdown_view},
+    props: ['base', 'theme', 'offline', 'open_base', 'opens_in', 'title', 'user', 'home_title', 'start', 'transfers', 'disk', 'targets', 'acts'],
     // path       the folder now shown, each time another one is, for the host to keep: in the
     //            address, say, where a reload finds it and gives it back as `start`. With true
     //            when it is where `start` led, and no step of its own.
@@ -402,6 +417,9 @@ const file_manager = {
             open_file: null,
             // The text as it was read or last saved, to tell an edit from a revert
             original_text: '',
+            // The open file is shown as it reads, and the text it is drawn from, edits in it
+            is_rendered: false,
+            rendered_text: '',
             dirty: false,
             saving: false,
             // The question the editor bar is asking: close, leave, reload or conflict
@@ -782,12 +800,20 @@ const file_manager = {
         open_root: function () {
             return this.open_base ? this.open_base : `${this.base}/file`;
         },
+        opens_said: function () {
+            return this.opens_in ? this.opens_in : 'in a tab';
+        },
         parent: function () {
             if ((this.path === null) || (this.path === '/')) {
                 return null;
             }
             const at = this.path.lastIndexOf('/');
             return (at === 0) ? '/' : this.path.slice(0, at);
+        },
+        // Whether the open file can be shown as it reads: a Markdown one, and no book
+        can_render: function () {
+            const file = this.open_file;
+            return ['loading', 'ready'].includes(file.state) && (language_of(file.name) === 'markdown') && (file.size <= RENDERED_MAX_BYTES);
         },
         // What the editor bar says about the open file, beside its name
         file_meta: function () {
@@ -1182,7 +1208,8 @@ const file_manager = {
         // opens the nearest one on its way, for a page that only says so has nowhere to go; the
         // list of that one tells the two apart. It goes over a read under way: the browser's Back
         // may be pressed twice in a row.
-        open_nearest: async function (where) {
+        // With `read`, a file that opens here is opened, as a link to it in another file asks.
+        open_nearest: async function (where, read) {
             const place = ++this.place;
             let at = where;
             this.named = where;
@@ -1203,7 +1230,7 @@ const file_manager = {
             const name = where.slice(above.length).split('/')[0];
             const item = this.items.find(v => v.name === name);
             if ((item !== undefined) && (item.kind === 'file') && (where === `${above}${name}`)) {
-                await this.file_show(name);
+                await (((read === true) && this.is_editable(item)) ? this.file_open(item) : this.file_show(name));
             }
             else if ((item !== undefined) && (item.kind === 'dir')) {
                 this.act_report(`${above}${name} may not be opened${this.user ? ` as ${this.user}` : ''}: the folder it is in is shown`, true);
@@ -1279,15 +1306,15 @@ const file_manager = {
         },
         // Every walk to another folder comes here: an open file with changes asks first. One that
         // is only named, no row or crumb of this list, may be a file, or be there no more.
-        go: function (where, named) {
+        go: function (where, named, read) {
             if ((this.open_file !== null) && this.dirty) {
-                this.leave_to = [where, named];
+                this.leave_to = [where, named, read];
                 this.edit_ask = 'leave';
                 return;
             }
             this.file_forget();
             if (named === true) {
-                this.open_nearest(where);
+                this.open_nearest(where, read);
                 return;
             }
             this.open(where);
@@ -1318,6 +1345,29 @@ const file_manager = {
         },
         download_one: function (file) {
             return `${this.base}/file${url_path(file.path)}`;
+        },
+        // Where a rendered file's links and pictures lead, by their paths on the disk
+        path_url: function (path) {
+            return `${this.open_root}${url_path(path)}`;
+        },
+        picture_url: function (path) {
+            return this.download_one({path});
+        },
+        link_open: function (path) {
+            this.go(path, true, true);
+        },
+        click_rendered: function () {
+            this.rendered_text = this.editor ? this.editor.state.doc.toString() : this.original_text;
+            this.is_rendered = true;
+            storage_set(RENDERED_KEY, 'true');
+        },
+        // The editor is made the first time its text is asked for, and kept with its edits
+        click_markdown: async function () {
+            this.is_rendered = false;
+            storage_set(RENDERED_KEY, 'false');
+            if (!this.editor) {
+                await this.editor_make(this.original_text);
+            }
         },
         // The host's acts a file has: by its name, or by its first bytes once they are read
         acts_of: function (file) {
@@ -1361,6 +1411,7 @@ const file_manager = {
             this.edit_report('', false);
             this.dirty = false;
             this.language = language_of(item.name);
+            this.is_rendered = this.can_render && (storage_get(RENDERED_KEY) !== 'false');
             let bytes;
             try {
                 const answer = await fetch(this.download_one(this.open_file), {cache: 'no-store'});
@@ -1373,6 +1424,7 @@ const file_manager = {
             catch (error) {
                 this.open_file.state = 'error';
                 this.open_file.error = error.message;
+                this.is_rendered = false;
                 return;
             }
             // A zero byte near the start is a file that is not text, whatever its name says; its
@@ -1380,12 +1432,17 @@ const file_manager = {
             if (bytes.subarray(0, 8000).includes(0)) {
                 this.heads[file_key_of(this.open_file)] = head_text_of(bytes.subarray(0, 64));
                 this.open_file.state = 'binary';
+                this.is_rendered = false;
                 return;
             }
             this.original_text = new TextDecoder('utf-8').decode(bytes);
+            this.rendered_text = this.original_text;
             this.open_file.size = bytes.length;
             this.open_file.state = 'ready';
-            await this.editor_make(this.original_text);
+            this.is_rendered = this.is_rendered && this.can_render;
+            if (this.is_rendered === false) {
+                await this.editor_make(this.original_text);
+            }
         },
         file_close: function () {
             if (this.dirty) {

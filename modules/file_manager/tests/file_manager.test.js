@@ -141,6 +141,64 @@ test('what a copy brought shows in the folder it landed in, or under', async fun
     assert.strictEqual(await lists_after(4, 'server', '/a'), 0, 'another machine');
 });
 
+// A README is opened to be read: it is drawn, and the editor is made once its text is asked for.
+// The one chosen last is how the next file opens
+test('a Markdown file opens as it reads, and as its text once that was asked for', async function (t) {
+    const kept = new Map();
+    globalThis.addEventListener = function () {};
+    globalThis.localStorage = {getItem: v => (kept.has(v) ? kept.get(v) : null), setItem: (name, value) => kept.set(name, value)};
+    globalThis.getComputedStyle = function (element) {
+        return {overflowY: element.overflow_y};
+    };
+    t.after(function () {
+        for (const name of ['addEventListener', 'localStorage', 'getComputedStyle']) {
+            delete globalThis[name];
+        }
+    });
+    const file_manager = (await import('../ui/file_manager.js')).default;
+    const items = [{name: 'README.md', kind: 'file', size: 7, mtime_ms: 0}, {name: 'notes.txt', kind: 'file', size: 7, mtime_ms: 0}, {name: 'book.md', kind: 'file', size: 6*300000, mtime_ms: 0}];
+    t.mock.method(globalThis, 'fetch', async function (address) {
+        const where = new URL(address, 'http://page').searchParams.get('path');
+        if (where === null) {
+            const text = address.endsWith('/book.md') ? 'words '.repeat(items[2].size/6) : '# Hello';
+            return {ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode(text).buffer};
+        }
+        return ['/a', '/a/docs'].includes(where) ? answer(200, {path: where, items}) : answer(502, {error: 'ENOTDIR: not a directory'});
+    });
+    const vm = vm_of(file_manager, {base: '/b', start: '', offline: false}, element_of(null, 0));
+    const made = [];
+    vm.editor_make = async function (text) {
+        made.push(text);
+        vm.editor = {state: {doc: '# Hello, edited'}, destroy: function () {}};
+    };
+    await vm.open('/a');
+    await vm.file_open(items[0]);
+    assert.deepStrictEqual([vm.can_render, vm.is_rendered, vm.rendered_text, made], [true, true, '# Hello', []]);
+
+    // Its text, and back: what was changed in it is drawn
+    await vm.click_markdown();
+    assert.deepStrictEqual([vm.is_rendered, made], [false, ['# Hello']]);
+    vm.click_rendered();
+    assert.deepStrictEqual([vm.is_rendered, vm.rendered_text], [true, '# Hello, edited']);
+    await vm.click_markdown();
+    assert.strictEqual(made.length, 1, 'the editor is kept, with its edits');
+    vm.file_close();
+    await vm.file_open(items[0]);
+    assert.deepStrictEqual([vm.is_rendered, made.length], [false, 2], 'the last one looked at was its text');
+    vm.click_rendered();
+
+    // A link of it to another file, and what is no Markdown, or too long to be drawn whole
+    vm.link_open('/a/docs/README.md');
+    await settled();
+    await settled();
+    assert.deepStrictEqual([vm.path, vm.open_file.path, vm.is_rendered], ['/a/docs', '/a/docs/README.md', true]);
+    assert.deepStrictEqual([vm.path_url('/a/b c.md'), vm.picture_url('/a/b c.png')], ['/b/file/a/b%20c.md', '/b/file/a/b%20c.png']);
+    for (const item of items.slice(1)) {
+        await vm.file_open(item);
+        assert.deepStrictEqual([item.name, vm.can_render, vm.is_rendered], [item.name, false, false]);
+    }
+});
+
 // The file manager's root as the page lays it out: its top `top` px from the window's, in a box
 // that scrolls it (`parent`) or in none; `brought` counts the times it was scrolled into view
 function element_of(parent, top)

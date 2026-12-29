@@ -924,6 +924,161 @@ p.fm-foot {
     margin: .3rem 0;
 }
 
+/* The language and the wrapping are the editor's */
+.fm-bar-rendered > .list-right > :is(select, .chip) {
+    display: none;
+}
+
+/* A Markdown file as it reads, in the editor's place: a line of some ninety letters, each kind of
+   block with its room under it, and what is wider than the text scrolling by itself */
+.fm > .fm-doc {
+    flex: 1 1 auto;
+    min-height: 20rem;
+    margin: 0;
+    padding: 1.4rem 1.6rem 1.8rem;
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    overflow: auto;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+}
+
+.fm-doc > * {
+    max-width: 54rem;
+}
+
+.fm-doc > :first-child {
+    margin-top: 0;
+}
+
+.fm-doc :is(p, ul, ol, dl, pre, blockquote, table, details),
+.fm-doc > div {
+    margin: 0 0 .9rem;
+}
+
+.fm-doc :is(ul, ol) {
+    padding-left: 1.6rem;
+}
+
+.fm-doc :is(li, blockquote, td) > :last-child {
+    margin-bottom: 0;
+}
+
+.fm-doc li + li {
+    margin-top: .3rem;
+}
+
+.fm-doc li > :is(ul, ol) {
+    margin: .3rem 0 0;
+}
+
+.fm-doc li > input[type=checkbox] {
+    width: auto;
+    margin: 0 .35rem 0 0;
+    vertical-align: -.1em;
+}
+
+/* Brought into view by a link of the file, a heading stands under the bar that is stuck there */
+.fm-doc :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.8rem 0 .7rem;
+    line-height: 1.3;
+    scroll-margin-top: calc(var(--slim-h, 0px) + 5rem);
+}
+
+.fm-doc h1 {
+    font-size: 1.6rem;
+}
+
+.fm-doc h2 {
+    font-size: 1.3rem;
+}
+
+.fm-doc h3 {
+    font-size: 1.1rem;
+}
+
+.fm-doc :is(h4, h5, h6) {
+    font-size: 1rem;
+}
+
+.fm-doc a {
+    color: var(--link, var(--accent));
+}
+
+.fm-doc code {
+    padding: .05rem .3rem;
+    border-radius: 4px;
+    background: var(--hover);
+    font-size: .9em;
+}
+
+.fm-doc pre {
+    padding: .75rem .9rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--code, var(--bg));
+    overflow: auto;
+    font-size: 13px;
+    white-space: pre;
+}
+
+.fm-doc pre > code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+}
+
+.fm-doc blockquote {
+    padding-left: .9rem;
+    border-left: 3px solid var(--line);
+    color: var(--muted);
+}
+
+.fm-doc hr {
+    margin: 1.4rem 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+.fm-doc img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+/* As wide as its cells ask for, and no wider than the text: the rest of it scrolls */
+.fm-doc table {
+    display: block;
+    width: max-content;
+    max-width: min(100%, 54rem);
+    border-collapse: collapse;
+    overflow-x: auto;
+    font-size: 14px;
+}
+
+.fm-doc :is(th, td) {
+    padding: .4rem .75rem;
+    border: 1px solid var(--line);
+    vertical-align: top;
+}
+
+.fm-doc th:not([align]) {
+    text-align: left;
+}
+
+/* What the file says of itself at its head, `name: value`: quieter than its text */
+.fm-doc > .fm-doc-header {
+    margin-bottom: 1.3rem;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.fm-doc-header th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* What the host does with a file of this kind, above the ways to open or save it */
 .fm-acts {
     display: flex;

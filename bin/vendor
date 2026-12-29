@@ -16,6 +16,7 @@ cp node_modules/vue/dist/vue.esm-browser.prod.js src/main/public/vendor/
 cp node_modules/@xterm/xterm/lib/xterm.mjs src/main/public/vendor/
 cp node_modules/@xterm/xterm/css/xterm.css src/main/public/vendor/
 cp node_modules/@xterm/addon-fit/lib/addon-fit.mjs src/main/public/vendor/
+cp node_modules/marked/lib/marked.esm.js src/main/public/vendor/marked.mjs
 cp node_modules/ace-builds/src-min-noconflict/ace.js src/main/public/vendor/ace/
 cp node_modules/ace-builds/src-min-noconflict/mode-json.js src/main/public/vendor/ace/
 cp node_modules/ace-builds/src-min-noconflict/worker-json.js src/main/public/vendor/ace/

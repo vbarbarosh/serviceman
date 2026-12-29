@@ -792,6 +792,7 @@ ui/upload_queue.js             the uploads, kept by the page so they outlive the
 ui/rename_said.js              what the bar says of a rename or a move that did not all go
 ui/place_said.js               what it says of the folder a copy or a move is to go into
 ui/data_transfer_read.js       what a drop or a paste carries, a folder read file by file
+ui/markdown_view.js            a Markdown file as it reads, in the editor&#39;s place
 ui/file_manager.css            the component&#39;s rules
 vendor_src/codemirror.js       what the editor takes from CodeMirror, for the host to bundle
 tests/                         the API over a disk held in memory
@@ -1314,11 +1315,11 @@ await file_manager_serve(req, res, {
     },
 });
 </code></pre>
-<p>The page half: the host serves <code>ui/</code> and maps it, with Vue and a CodeMirror bundle made from
-<code>vendor_src/codemirror.js</code>, in its import map:</p>
+<p>The page half: the host serves <code>ui/</code> and maps it, with Vue, <code>marked</code> (its <code>lib/marked.esm.js</code>) and a
+CodeMirror bundle made from <code>vendor_src/codemirror.js</code>, in its import map:</p>
 <pre><code>&lt;link rel=&quot;stylesheet&quot; href=&quot;/modules/file_manager/file_manager.css&quot;&gt;
 &lt;script type=&quot;importmap&quot;&gt;
-{&quot;imports&quot;: {&quot;codemirror&quot;: &quot;/vendor/codemirror.mjs&quot;, &quot;file_manager/&quot;: &quot;/modules/file_manager/&quot;, &quot;vue&quot;: &quot;/vendor/vue.esm-browser.prod.js&quot;}}
+{&quot;imports&quot;: {&quot;codemirror&quot;: &quot;/vendor/codemirror.mjs&quot;, &quot;file_manager/&quot;: &quot;/modules/file_manager/&quot;, &quot;marked&quot;: &quot;/vendor/marked.mjs&quot;, &quot;vue&quot;: &quot;/vendor/vue.esm-browser.prod.js&quot;}}
 &lt;/script&gt;
 
 import file_manager from &#39;file_manager/file_manager.js&#39;;
@@ -1347,6 +1348,10 @@ import file_manager from &#39;file_manager/file_manager.js&#39;;
 <tr>
 <td><code>open_base</code></td>
 <td>where a file opens in a tab of its own, its path appended; <code>&lt;base&gt;/file</code> by default</td>
+</tr>
+<tr>
+<td><code>opens_in</code></td>
+<td>where that is, in the host&#39;s words, <code>in a tab</code> by default: <strong>Open in a tab</strong>. A desktop app that hands the file to another program says <code>in its own program</code></td>
 </tr>
 <tr>
 <td><code>title</code></td>
@@ -1389,6 +1394,18 @@ somebody come back to it; the folder an address led to takes that address&#39;s 
 history, a file&#39;s or none, where any other folder is a step of its own. A <code>start</code> that is not
 there any more opens the nearest folder on its way that is, and says so, and so does one the
 disk&#39;s user may not open.</p>
+<h3 id="a-markdown-file-rendered"><a class="anchor" href="#a-markdown-file-rendered" aria-hidden="true" tabindex="-1">#</a>A Markdown file, rendered</h3>
+<p>A Markdown file up to 1 MB opens as it reads, and <strong>Rendered</strong> and <strong>Markdown</strong> beside its name go
+between that and its text in the editor; the last one chosen is how the next file opens, kept in
+this browser. Edits are drawn before they are saved. A header of <code>name: value</code> lines between two
+<code>---</code> is a small table over the text. A link to another file of the disk opens it here, or shows it
+in its folder where it does not open here; one to a heading goes to it, named as GitHub names them;
+one to another site opens in a tab. Pictures are told from the file&#39;s own folder.</p>
+<p>The file may come from anywhere, and the page may do all its owner can. So nothing of the file&#39;s
+HTML is put on the page: each element is made anew, of a short list of kinds and attributes
+(<code>TAGS</code>, <code>RE_ATTRIBUTES</code> in <code>ui/markdown_view.js</code>), without ids, classes, styles or scripts. A tag
+that is not among them is its words alone. A picture of another site is a link to it, and is not
+fetched: that would tell the site who opened the file.</p>
 <h3 id="a-hosts-own-acts-on-a-file"><a class="anchor" href="#a-hosts-own-acts-on-a-file" aria-hidden="true" tabindex="-1">#</a>A host&#39;s own acts on a file</h3>
 <p>The module knows nothing of what a file is to its host. <code>acts</code> names what the host does with a
 file of a kind, each <code>{act, label, title, names, head, refusal}</code>: a file whose name <code>names</code>

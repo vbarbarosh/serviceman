@@ -41,6 +41,7 @@ reached over the link that machine's agent dialled.
     ui/rename_said.js              what the bar says of a rename or a move that did not all go
     ui/place_said.js               what it says of the folder a copy or a move is to go into
     ui/data_transfer_read.js       what a drop or a paste carries, a folder read file by file
+    ui/markdown_view.js            a Markdown file as it reads, in the editor's place
     ui/file_manager.css            the component's rules
     vendor_src/codemirror.js       what the editor takes from CodeMirror, for the host to bundle
     tests/                         the API over a disk held in memory
@@ -539,12 +540,12 @@ The server half, mounted at a base:
         },
     });
 
-The page half: the host serves `ui/` and maps it, with Vue and a CodeMirror bundle made from
-`vendor_src/codemirror.js`, in its import map:
+The page half: the host serves `ui/` and maps it, with Vue, `marked` (its `lib/marked.esm.js`) and a
+CodeMirror bundle made from `vendor_src/codemirror.js`, in its import map:
 
     <link rel="stylesheet" href="/modules/file_manager/file_manager.css">
     <script type="importmap">
-    {"imports": {"codemirror": "/vendor/codemirror.mjs", "file_manager/": "/modules/file_manager/", "vue": "/vendor/vue.esm-browser.prod.js"}}
+    {"imports": {"codemirror": "/vendor/codemirror.mjs", "file_manager/": "/modules/file_manager/", "marked": "/vendor/marked.mjs", "vue": "/vendor/vue.esm-browser.prod.js"}}
     </script>
 
     import file_manager from 'file_manager/file_manager.js';
@@ -557,6 +558,7 @@ The page half: the host serves `ui/` and maps it, with Vue and a CodeMirror bund
 | `theme` | `light` or `dark`, for the editor |
 | `offline` | true greys out everything that asks the disk |
 | `open_base` | where a file opens in a tab of its own, its path appended; `<base>/file` by default |
+| `opens_in` | where that is, in the host's words, `in a tab` by default: **Open in a tab**. A desktop app that hands the file to another program says `in its own program` |
 | `title` | the name of the place, in the question before a delete |
 | `user` | who the files are written as, in the hint on a drop |
 | `home_title` | what the home button says it goes to |
@@ -573,6 +575,21 @@ somebody come back to it; the folder an address led to takes that address's plac
 history, a file's or none, where any other folder is a step of its own. A `start` that is not
 there any more opens the nearest folder on its way that is, and says so, and so does one the
 disk's user may not open.
+
+### A Markdown file, rendered
+
+A Markdown file up to 1 MB opens as it reads, and **Rendered** and **Markdown** beside its name go
+between that and its text in the editor; the last one chosen is how the next file opens, kept in
+this browser. Edits are drawn before they are saved. A header of `name: value` lines between two
+`---` is a small table over the text. A link to another file of the disk opens it here, or shows it
+in its folder where it does not open here; one to a heading goes to it, named as GitHub names them;
+one to another site opens in a tab. Pictures are told from the file's own folder.
+
+The file may come from anywhere, and the page may do all its owner can. So nothing of the file's
+HTML is put on the page: each element is made anew, of a short list of kinds and attributes
+(`TAGS`, `RE_ATTRIBUTES` in `ui/markdown_view.js`), without ids, classes, styles or scripts. A tag
+that is not among them is its words alone. A picture of another site is a link to it, and is not
+fetched: that would tell the site who opened the file.
 
 ### A host's own acts on a file
 

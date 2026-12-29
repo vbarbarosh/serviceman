@@ -15,6 +15,7 @@ const page_file_by_address = Object.assign({
     '/_/app/files_app.js': path.join(PUBLIC, 'files_app.js'),
     '/_/serviceman.css': path.join(MAIN, 'serviceman.css'),
     '/_/vendor/codemirror.mjs': path.join(MAIN, 'vendor/codemirror.mjs'),
+    '/_/vendor/marked.mjs': path.join(MAIN, 'vendor/marked.mjs'),
     '/_/vendor/vue.esm-browser.prod.js': path.join(MAIN, 'vendor/vue.esm-browser.prod.js'),
     '/data_table.js': path.join(MAIN, 'data_table.js'),
     '/fold_table.js': path.join(MAIN, 'fold_table.js'),
