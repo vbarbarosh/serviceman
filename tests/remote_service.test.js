@@ -105,6 +105,82 @@ test('a service waits for its remote, comes up when the agent dials in, and is o
     }
 });
 
+// Its machine dials in, after a restart of serviceman say, and an open page asks the service
+// before serviceman has looked whether it runs there. Found running, it was taken up a second
+// time, with new connections: what it was answering broke off, a 502 to whoever waited for it
+test('a service that answers already is not taken up again, and keeps the hour it has been up', async function (t) {
+    const running = await serviceman_start([
+        {name: 'early', type: 'docker', remote: 'vps1', publish: {host: 'early.test', port: 8080}, image: 'demo/early'},
+    ]);
+    t.after(running.close);
+    await running.agent_start();
+    const service = running.app.service_by_name.early;
+    const [instance] = service.state.instances;
+    assert.strictEqual((await fetch_host({port: running.port, host: 'early.test', path: '/'})).status, 200);
+
+    // The time it came up as the last serviceman wrote it down
+    const started_at = Date.now() - 3600000;
+    instance.started_before = started_at;
+    const answer = fetch_host({port: running.port, host: 'early.test', path: '/slow/1500'});
+    await wait_until(() => instance.inflight > 0);
+    await service_probe(running.app, service);
+    assert.strictEqual((await answer).status, 200);
+    assert.deepStrictEqual([instance.phase, instance.started_at, instance.started_before], ['running', started_at, null]);
+});
+
+// Its container runs from the first moment, and the program in it listens a second later: said
+// to run, it was asked at once, and a visitor saw an error in place of the wait
+test('a service on its way up is not said to run because its container is found', async function (t) {
+    const running = await serviceman_start([
+        {name: 'slow', type: 'docker', remote: 'vps1', publish: {host: 'slow.test', port: 8080}, image: 'demo/slow'},
+    ]);
+    t.after(running.close);
+    await running.agent_start({SERVICEMAN_TEST_BOOT_MS: '1500'});
+    const service = running.app.service_by_name.slow;
+    const answer = fetch_host({port: running.port, host: 'slow.test', path: '/'});
+    await wait_until(() => running.app.log_lines.some(v => /\[agent_call_stdout\] serviceman-slow/.test(v)));
+    await service_probe(running.app, service);
+    assert.strictEqual(service_phase(service), 'starting');
+    assert.deepStrictEqual([(await answer).status, service_phase(service)], [200, 'running']);
+});
+
+// Its container runs until the program in it has ended: said to run, it was given the next
+// visitor, who saw it break off, in place of the wait for its next start
+test('a service on its way down is not said to run because its container is still there', async function (t) {
+    const running = await serviceman_start([
+        {name: 'slow', type: 'docker', remote: 'vps1', publish: {host: 'slow.test', port: 8080}, image: 'demo/slow'},
+    ]);
+    t.after(running.close);
+    await running.agent_start({SERVICEMAN_TEST_STOP_MS: '1500'});
+    const service = running.app.service_by_name.slow;
+    assert.strictEqual((await fetch_host({port: running.port, host: 'slow.test', path: '/'})).status, 200);
+    const stopped = service_stop(running.app, service, 'the test asked');
+    await service_probe(running.app, service);
+    assert.strictEqual(service_phase(service), 'stopping');
+    const answer = fetch_host({port: running.port, host: 'slow.test', path: '/'});
+    await stopped;
+    assert.deepStrictEqual([(await answer).status, service_phase(service)], [200, 'running']);
+});
+
+// Allowed on two machines, it ran on the first when the second dialled in: that cut what it was
+// answering, and its page said that it had just come up
+test('another machine of a running service dials in, and the service runs on as it was', async function (t) {
+    const running = await serviceman_start([
+        {name: 'either', type: 'docker', remotes: ['vps1', 'vps2'], publish: {host: 'either.test', port: 8080}, image: 'demo/either'},
+    ], [{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
+    t.after(running.close);
+    await running.agent_start('vps1', TOKEN);
+    const [instance] = running.app.service_by_name.either.state.instances;
+    assert.strictEqual((await fetch_host({port: running.port, host: 'either.test', path: '/'})).status, 200);
+    const started_at = Date.now() - 3600000;
+    instance.started_at = started_at;
+
+    const answer = fetch_host({port: running.port, host: 'either.test', path: '/slow/2500'});
+    await running.agent_start('vps2', TOKEN2);
+    assert.strictEqual((await answer).status, 200);
+    assert.deepStrictEqual([instance.remote, instance.started_at], ['vps1', started_at]);
+});
+
 test('a service asks for a tag, and the machine that carries it takes the work', async function () {
     const running = await serviceman_start([
         {name: 'tagged', type: 'docker', remotes: ['#gpu'], publish: {host: 'tagged.test', port: 8080}, image: 'demo/tagged'},

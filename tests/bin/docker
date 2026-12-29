@@ -451,6 +451,10 @@ function stop(argv)
         process.stderr.write(`Error: No such container: ${name}\n`);
         process.exit(1);
     }
+    if (process.env.SERVICEMAN_TEST_STOP_MS !== undefined) {
+        // A program that takes its time to end, and its container runs until it has
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.SERVICEMAN_TEST_STOP_MS));
+    }
     kill_pid(found.pid);
     state_change(function (now) {
         now.containers[name].running = false;

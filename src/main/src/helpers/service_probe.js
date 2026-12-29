@@ -9,7 +9,10 @@ const shell_probe_on = require('./shell_probe_on');
 
 // On boot: instances that are already up stay up, with their idle clocks started now and the
 // time they came up as the last serviceman wrote it down. An instance the link lost and found
-// again keeps its clocks: the container never stopped.
+// again keeps its clocks: the container never stopped. One a visit started before it was found
+// here, or that runs while another of its machines dials in, is left as it is: taken up again
+// it would lose the connections its answers come on, one on its way up would be asked before it
+// listens, and one on its way down would be given the next visitor.
 async function service_probe(app, service)
 {
     if (service_never_started(service) || service_waits_for_remote(app, service)) {
@@ -23,6 +26,12 @@ async function service_probe(app, service)
             // It was out of reach, and now that it can be looked at, it is not there
             if (instance.phase === 'lost') {
                 instance_stopped(instance);
+            }
+            continue;
+        }
+        if (['running', 'starting', 'stopping'].includes(instance.phase)) {
+            if (started_before !== null) {
+                instance.started_at = started_before;
             }
             continue;
         }
