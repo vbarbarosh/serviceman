@@ -184,7 +184,7 @@ const file_manager = {
             </template>
             <template v-else-if="(mode === 'move')">
                 <span>Move {{ chosen_text }} to</span>
-                <folder-field ref="ask" v-model="move_to" :base="base" none_says="make it first, with New folder" placeholder="the folder to move to" aria-label="The folder to move to" @found="ask_found = $event" @enter="move" @escape="mode = ''"/>
+                <folder-field ref="ask" v-model="move_to" :base="base" beside none_says="make it first, with New folder" placeholder="the folder to move to" aria-label="The folder to move to" @found="ask_found = $event" @enter="move" @escape="mode = ''"/>
                 <button type="button" class="primary" :disabled="(acting || offline || move_to === '' || move_to === path || ask_refusal !== '')" @click="move">Move</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
@@ -193,7 +193,7 @@ const file_manager = {
                 <select v-model="copy_disk" aria-label="The machine to copy to" @pointerdown="disk_pressed = true" @keydown="disk_pressed = false" @change="disk_picked">
                     <option v-for="item of targets" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
-                <folder-field ref="ask" v-model="copy_dir" :base="copy_target.base" :where="copy_target.title" none_says="the copy makes it" :lately="copy_lately" placeholder="the folder there" aria-label="The folder there" @found="ask_found = $event" @lately="lately_take" @enter="copy_start" @escape="mode = ''"/>
+                <folder-field ref="ask" v-model="copy_dir" :base="copy_target.base" :where="copy_target.title" beside none_says="the copy makes it" :lately="copy_lately" placeholder="the folder there" aria-label="The folder there" @found="ask_found = $event" @lately="lately_take" @enter="copy_start" @escape="mode = ''"/>
                 <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '' || copy_here || ask_refusal !== '')" :title="(copy_here ? 'Already in that folder: pick another machine or another folder' : '')" @click="copy_start">Copy</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>

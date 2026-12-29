@@ -35,6 +35,27 @@ test('the folders of a machine stand under the field, and one picked is gone int
     assert.strictEqual(vm.text, '/home/user/media/photos/');
 });
 
+// A thing is moved most often to a folder beside its own, and the list had only those inside it: the
+// other ones were a press on Up away, with nothing to say so
+test('the folders beside the one given are offered until something is written', async function (t) {
+    const {vm} = await field_open(t, {modelValue: '/home/user/media', beside: true});
+    assert.deepStrictEqual(names(vm), ['Up to /home/user', 'photos', 'trip 2', 'trip 10', 'music'], 'after those in it, the one given and one with a dot before its name left out');
+    write(vm, '/home/user/media/tr');
+    await settled();
+    assert.deepStrictEqual(names(vm), ['trip 2', 'trip 10']);
+
+    const again = await field_open(t, {modelValue: '/home/user/media', beside: true});
+    await again.vm.take(row(again.vm, 'music'));
+    await settled();
+    assert.deepStrictEqual([again.vm.text, again.vm.rows_beside], ['/home/user/music/', []], 'gone into, as any other');
+
+    // Nothing is beside the top, nor beside one that is not there; a form that asks for none has none
+    for (const [props, expected] of [[{modelValue: '/', beside: true}, []], [{modelValue: '/srv/photos', beside: true}, []], [{modelValue: '/home/user/media'}, []], [{modelValue: '/srv', base: '/server/fs', beside: true}, ['home']]]) {
+        const other = await field_open(t, props);
+        assert.deepStrictEqual(other.vm.rows_beside.map(v => v.name), expected, JSON.stringify(props));
+    }
+});
+
 test('a name begun is finished with Enter or Tab, and Enter on one written whole is the form\'s', async function (t) {
     const {vm, emitted} = await field_open(t, {modelValue: '/home/user'});
     write(vm, '/home/user/m');

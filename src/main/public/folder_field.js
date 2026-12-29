@@ -40,6 +40,8 @@ let made = 0;
 //                  is to be said of them, part a pattern of their names, *.log, or ''
 //     lately       places to offer first, while nothing is written: [{key, path, label}], the
 //                  label standing beside the path
+//     beside       while nothing is written, the folders beside the one given are offered too, under
+//                  those in it: another year, another project, where a thing is most often moved to
 //
 // Emits: update:modelValue(path); found({path, is, why}), what is at the path, each time the list
 // is closed and nothing more is written: is 'dir', 'not_empty' for one a form after an empty one
@@ -60,6 +62,10 @@ const folder_field = {
         <span class="folder-list-head">{{ title }}</span>
         <button v-for="row of rows_folders" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[row.kind]"/><span class="folder-list-name" :class="{whole: (row.kind !== 'dir')}">{{ row.name }}</span></button>
         <span v-if="(says !== '')" class="folder-list-says"><span v-if="reading" class="spin"/>{{ says }}</span>
+        <template v-if="(rows_beside.length > 0)">
+            <span class="folder-list-head">Beside it, in {{ up }}</span>
+            <button v-for="row of rows_beside" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS.dir"/><span class="folder-list-name">{{ row.name }}</span></button>
+        </template>
     </span>
 </span>
 `,
@@ -74,6 +80,7 @@ const folder_field = {
         full: {type: Boolean, default: false},
         files_say: {type: Function, default: null},
         lately: {type: Array, default: () => []},
+        beside: {type: Boolean, default: false},
     },
     emits: ['update:modelValue', 'found', 'lately', 'enter', 'escape'],
     data: function () {
@@ -159,6 +166,19 @@ const folder_field = {
             }
             return out;
         },
+        // The folder whose folders stand beside the one given, as it is read; '' for none to offer
+        dir_beside: function () {
+            const is_there = this.beside && this.given && (this.reading === false) && (this.listing.is === 'dir');
+            return (is_there && (this.up !== '')) ? folder_text(this.up) : '';
+        },
+        rows_beside: function () {
+            const over = this.read[this.dir_beside];
+            if ((this.dir_beside === '') || !over || (over.is !== 'dir')) {
+                return [];
+            }
+            const names = over.dirs.filter(v => (v.startsWith('.') === false) && (`${this.dir_beside}${v}` !== this.dir_path));
+            return names.slice(0, SHOWN).map(v => ({key: `beside ${v}`, kind: 'dir', name: v, path: `${this.dir_beside}${v}`}));
+        },
         // What the row that ends the picking takes, one that is not there too; '' for none: no such
         // row, or no folder the form could have
         use_path: function () {
@@ -201,7 +221,7 @@ const folder_field = {
             return out;
         },
         rows: function () {
-            return this.rows_lately.concat(this.rows_folders);
+            return this.rows_lately.concat(this.rows_folders, this.rows_beside);
         },
         marked: function () {
             return this.rows.find(v => v.key === this.mark) || null;
@@ -278,6 +298,11 @@ const folder_field = {
         },
         dir: function (dir) {
             this.folder_read(dir);
+        },
+        dir_beside: function (dir) {
+            if (dir !== '') {
+                this.folder_read(dir);
+            }
         },
         settled: {
             handler: function (found) {

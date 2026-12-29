@@ -619,6 +619,8 @@ the field, read from that disk's own API:
   the first hundred, narrowed by writing on.
 - The last five folders copied into, on whichever disk, come first, until something is written.
   This browser keeps them.
+- Until then the folders beside the one shown stand under those in it, **Beside it, in …**: another
+  year, another project, where a thing is most often moved to. A press goes into one.
 - What is at the place is said under the bar before anything goes: a folder that is not there,
   which a copy makes and a move does not, so a move is not offered; a file; a folder the disk's
   user may not read; a disk that is away, which takes the copy once it is back.
