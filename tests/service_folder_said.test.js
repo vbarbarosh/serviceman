@@ -63,7 +63,18 @@ test('a new name or another machine says where what a program wrote in its folde
     assert.strictEqual(renamed.save_way.warns, 'It installs itself again under that name: what it wrote in its folder on Laptop stays there, under the old one.');
     assert.strictEqual((await form_of(OWN, {name: 'pad'})).save_way.warns, '');
     const moved = await form_of(MADE, {places: [{key: 1, text: 'server'}]});
-    assert.strictEqual(moved.save_way.says, 'board runs on Laptop until it restarts, then on Home server; what it kept stays on Laptop.');
+    assert.strictEqual(moved.save_way.says, 'board stops on Laptop, and the next visit starts it on Home server; what it kept stays on Laptop.');
+});
+
+// "It runs on Laptop until it restarts", the page said, and there it ran for good: a save that
+// takes it off its machine stops it there, and one that leaves the machine on its list does not
+test('a machine taken away stops it there at once, and one still on its list goes on running it', async function () {
+    const always = await form_of(MADE, {places: [{key: 1, text: 'server'}], start: 'always'});
+    assert.deepStrictEqual([always.save_way.says, always.save_way.restart], ['board stops on Laptop, and starts again on Home server; what it kept stays on Laptop.', false]);
+    const listed = await form_of(OWN, {places: [{key: 1, text: 'server'}, {key: 2, text: 'laptop'}]});
+    assert.deepStrictEqual([listed.save_way.says, listed.save_way.restart], ['notes runs on Laptop until it restarts, then on Home server.', true]);
+    const asleep = await form_of(OWN, {places: [{key: 1, text: 'server'}]}, 'asleep');
+    assert.strictEqual(asleep.save_way.says, 'notes is asleep: the next visit starts it with this on Home server.');
 });
 
 // Fetch again asks first only where the folder is emptied for it

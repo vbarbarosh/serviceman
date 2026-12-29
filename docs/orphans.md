@@ -16,8 +16,8 @@ line runs, and the folder serviceman made for it is removed. Everything else sta
 | What is left                       | Why it is left                                              |
 |------------------------------------|--------------------------------------------------------------|
 | The container of a removed service | Containers outlive serviceman on purpose, and are adopted again |
-| Anything on a machine that was offline when the service was removed | Nobody could be asked to remove it |
-| A folder or container of a service that moved to another machine | The old machine was never told |
+| Anything on a machine that was offline when the service was removed, or given another machine | Nobody could be asked to stop or remove it |
+| The folder, the storage and the stopped container of a service given another machine | It is stopped there, and a config edit deletes nothing |
 | A named volume                     | It holds data, and data is never removed by a config edit    |
 
 ## What serviceman would have to do

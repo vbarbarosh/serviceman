@@ -8,16 +8,19 @@ const doors_tell = require('./doors_tell');
 const externals_attach = require('./externals_attach');
 const forwards_here = require('./forwards_here');
 const forwards_tell = require('./forwards_tell');
+const instance_stop = require('./instance_stop');
 const is_service_up = require('./is_service_up');
 const link_send_message = require('../../../helpers/link_send_message');
 const log_event = require('./log_event');
 const logline_revoke = require('./logline_revoke');
 const logline_sweep = require('./logline_sweep');
 const mounts_tell = require('./mounts_tell');
+const remote_candidates = require('./remote_candidates');
 const remote_linked_known = require('./remote_linked_known');
 const remote_state = require('./remote_state');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
+const service_never_started = require('./service_never_started');
 const service_phase = require('./service_phase');
 const service_probe = require('./service_probe');
 const service_stop = require('./service_stop');
@@ -117,6 +120,9 @@ async function app_apply_config(app, config, given)
             const done = await service_uninstall(app, service);
             note(`${service.name}: removed from the config — ${((done === null) || (done === '')) ? 'anything running keeps running' : done}`);
         }
+        else {
+            await copies_left_stop(app, config, service, note);
+        }
         // A copy waiting to be started again would be started as this object, which nothing
         // reaches once the new one is in; the new definition starts as its own policy says
         for (const instance of service.state.instances) {
@@ -184,6 +190,34 @@ async function app_apply_config(app, config, given)
         });
     }
     return out;
+}
+
+// A service given other machines: a copy of it on one it may run on no more is stopped there,
+// before the new definition starts anywhere. Nothing asks that machine for it again: left alone,
+// it ran on for good, beside the one started where the config says now. A machine that is gone
+// from the config by its name is not asked: a renamed one is the same machine, and its copies are
+// found again when its agent dials in under the new name. One that is away cannot be asked: what
+// runs there goes on (docs/orphans.md), and the note says so.
+async function copies_left_stop(app, config, service, note)
+{
+    if (service_never_started(service)) {
+        return;
+    }
+    const next = config.services.find(v => v.name === service.name);
+    const allowed = remote_candidates(app, next).map(v => v.name);
+    for (const instance of service.state.instances) {
+        const name = instance.remote;
+        if ((name === null) || (instance.phase === 'stopped') || allowed.includes(name) || (config.remotes.some(v => v.name === name) === false)) {
+            continue;
+        }
+        try {
+            await instance_stop(app, service, instance, `it runs on ${next.remotes.join(', ')} from now on`);
+            note(`${service.name}: stopped on ${name}, which it runs on no more`);
+        }
+        catch (error) {
+            note(`${service.name}: left running on ${name} — ${error.message}`);
+        }
+    }
 }
 
 // Stopped and started again as a pull of its images does it, so its address is found again

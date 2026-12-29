@@ -1256,6 +1256,12 @@ const service_form = {
             }
             const warns = this.install_empties ? `At that start its folder on ${this.folder_place} is emptied: everything in it goes.` : '';
             const where = ids.includes('where') ? ` on ${this.place_text(this.draft.places[0].text)}` : '';
+
+            // On a machine it may run on no more, it is stopped by the save itself (app_apply_config)
+            if ((stands === 'up') && this.machine_left) {
+                const sleeps = (this.draft.start !== 'always');
+                return {says: `${name} stops on ${this.place_text(this.model.places[0].text)}, and ${sleeps ? 'the next visit starts it' : 'starts again'}${where}${kept}.`, warns, icon: icons.up, restart: sleeps && (this.kind_changing === false)};
+            }
             if (stands === 'up') {
                 const old = ids.includes('where') ? `on ${this.place_text(this.model.places[0].text)}` : (((this.model.type === 'shell') && ids.includes('runs')) ? 'the old command' : 'as it was');
                 return {says: `${name} runs ${old} until it restarts${where.replace(/^ on/, ', then on')}${kept}.`, warns, icon: icons.up, restart: (this.kind_changing === false)};
@@ -1267,6 +1273,15 @@ const service_form = {
                 away: `Its machine is away: ${name} runs this${where} at its next start${kept}.`,
             }[stands];
             return {says: (says === undefined) ? `${name} runs this${where} at its next start${kept}.` : says, warns, icon: icons.still, restart: false};
+        },
+        // Whether the change takes it off the first machine it was to run on: a name neither in its
+        // new list nor there by a tag, which the form cannot tell
+        machine_left: function () {
+            const from = this.model.places[0].text;
+            if ((this.draft === null) || (from === '') || from.startsWith('#')) {
+                return false;
+            }
+            return this.draft.places.every(v => (v.text !== from) && (v.text.startsWith('#') === false));
         },
         // Whether the open card's change has the folder serviceman made emptied at the next start:
         // another install line, with no update line to run in its place

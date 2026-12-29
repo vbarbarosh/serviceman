@@ -120,6 +120,9 @@ the new one. **Check** reads the text and reports what is wrong without touching
 - A service whose definition did not change keeps running untouched.
 - A new or changed service starts fresh; a changed one gets its container replaced at the
   next start.
+- A service given another machine is stopped on the one it may run on no more, and starts on
+  the new one at its next visit, or at once when it is always up. What it kept stays on the old
+  one; a machine that is away is not asked, and the note of the save says what goes on there.
 - A removed service is no longer served. Its container keeps running; a program stops, and the
   folder serviceman made for its install line is deleted with everything in it.
 - `listen` and `control` are saved but wait for a serviceman restart.
