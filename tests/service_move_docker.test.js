@@ -1,5 +1,4 @@
 const assert = require('assert');
-const containers_kill = require('./containers_kill');
 const free_port = require('./free_port');
 const fs = require('fs');
 const path = require('path');
@@ -159,6 +158,25 @@ test('a volume of another\'s name is not written into', async function (t) {
     assert.deepStrictEqual(plan.stops, ['a docker volume named box_media is on vps1 already, and nothing says that it is box\'s: take it away there, or rename it']);
 });
 
+// A container of the stand-in is a process of this computer: with nobody to end it, it runs there
+// until the computer is restarted
+test('the containers of every machine end with the test that ran them', async function (t) {
+    let until;
+
+    const pids = [];
+    await t.test('a container on each machine', async function (t) {
+        const {rig, laptop, vps1} = await world_start(t);
+        until = rig.until;
+        for (const [name, remote, machine] of [['box', 'laptop', laptop], ['blog', 'vps1', vps1]]) {
+            await made(rig, {name, type: 'docker', remote, image: `example/${name}`, publish: {host: `${name}.localhost`, port: 80}});
+            assert.strictEqual((await rig.visit(`${name}.localhost`, '/')).status, 200);
+            pids.push(docker_of(machine).containers[`serviceman-${name}`].pid);
+        }
+    });
+    assert.ok((pids.length === 2) && pids.every(v => Number.isInteger(v)), JSON.stringify(pids));
+    await until(() => pids.every(v => is_ended(v)), 'both containers end');
+});
+
 // serviceman with a laptop and a VPS, docker on each a stand-in of its own
 async function world_start(t)
 {
@@ -172,12 +190,6 @@ async function world_start(t)
     for (const name of Object.keys(TOKENS)) {
         const docker = path.join(rig.dir, `docker-${name}.json`);
         out[name] = Object.assign(rig.machine_start({token: TOKENS[name], env: {SERVICEMAN_TEST_STATE: docker}}), {docker});
-
-        // The rig ends the containers of one stand-in; these are ended with their own
-        t.after(function () {
-            process.env.SERVICEMAN_TEST_STATE = docker;
-            containers_kill();
-        });
     }
     await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both machines dial in');
     return out;
@@ -209,4 +221,17 @@ function docker_of(machine)
 function volume_dir(machine, name)
 {
     return path.join(`${machine.docker}.volumes`, name);
+}
+
+// True when `pid` has ended: gone, or a zombie nobody has waited for yet
+function is_ended(pid)
+{
+    let text;
+    try {
+        text = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+    }
+    catch {
+        return true;
+    }
+    return text.slice(text.lastIndexOf(')') + 2).startsWith('Z');
 }

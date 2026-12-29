@@ -49,6 +49,9 @@ async function story_rig(t, json)
         serviceman.kill('SIGTERM');
         await process_ended(serviceman);
         containers_kill();
+        for (const machine of machines.filter(v => v.docker_state !== undefined)) {
+            containers_kill(machine.docker_state);
+        }
         await until(() => folder_removed(dir), 'the story\'s folder is removed');
     });
     await until(() => lines.some(v => /\[serviceman_control\] /.test(v)) || (serviceman.exitCode !== null), 'serviceman is up');
@@ -192,7 +195,10 @@ function machine_start(dir, control_port, options)
     const said = [];
     lines_keep(agent.stdout, said);
     lines_keep(agent.stderr, said);
-    return {process: agent, dir: agent_dir, lines: said, ended: process_ended(agent)};
+
+    // The file of a stand-in of its own, which its line may name; undefined for the story's
+    const docker_state = (options.env === undefined) ? undefined : options.env.SERVICEMAN_TEST_STATE;
+    return {process: agent, dir: agent_dir, lines: said, docker_state, ended: process_ended(agent)};
 }
 
 // servermon outlives its agent, as it does on a machine: the one this machine's agent started,

@@ -3,11 +3,13 @@ const fs = require('fs');
 // The stand-in docker (tests/bin/docker) keeps its containers as real little servers, a process
 // each, noted in the file SERVICEMAN_TEST_STATE names: every one of them is stopped, so that a
 // test leaves none behind
-function containers_kill()
+//
+//     file   the file of a machine that has a stand-in of its own; left out, the test's
+function containers_kill(file)
 {
     let state;
     try {
-        state = JSON.parse(fs.readFileSync(process.env.SERVICEMAN_TEST_STATE, 'utf8'));
+        state = JSON.parse(fs.readFileSync((file === undefined) ? process.env.SERVICEMAN_TEST_STATE : file, 'utf8'));
     }
     catch {
         return;
