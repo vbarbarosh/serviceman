@@ -10,7 +10,7 @@ const FILE_MODE = 0o600;
 //     going   {<service>: the move as service_move wrote it down}
 //     ended   {<service>: {ok, from, to, at, reason, lines}}, until it is put away or moves again;
 //             lines, the last it said where it did not start
-//     left    {<service>: [{machine, at, folder, compose, things: [{path or volume, bytes}], error}]},
+//     left    {<service>: [{machine, at, compose, project, things: [{path or volume, bytes}], error}]},
 //             what it had on a machine it moved from, or what a move given up left on the one it was
 //             to go to, until it is deleted there or told to stay
 //

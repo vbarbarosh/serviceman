@@ -524,7 +524,8 @@ ever left behind unsaid. What the service had on the old machine stays there, an
 that is and how much: **Delete it on laptop…** deletes it, asked first, and **Keep it** leaves it
 there and says no more. It is not deleted while anything needs it, another service that runs in that
 folder or a mount that shows it. A service moved back finds what it left; what comes back is newer,
-and takes its place once it answers.
+and takes its place: a folder's once the service answers, a docker volume's at once, for docker
+cannot set one aside.
 
 A service that runs on a list of machines or on a `#tag` is not moved: that list is its settings.
 Nor is one that already runs somewhere by itself, and a folder of files serviceman serves is on no

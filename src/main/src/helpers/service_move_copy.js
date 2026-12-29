@@ -4,6 +4,7 @@ const path = require('path');
 const remote_call = require('./remote_call');
 const remote_disk = require('./remote_disk');
 const service_copy_start = require('./service_copy_start');
+const service_move_taken = require('./service_move_taken');
 const service_moves = require('./service_moves');
 const timers = require('timers/promises');
 const transfer_queue = require('../../../../modules/file_manager/server/transfer_queue');
@@ -32,6 +33,9 @@ async function service_move_copy(app, move, service)
         for (const thing of going) {
             const item = (thing.copy === undefined) ? undefined : queue.items.find(v => v.id === thing.copy);
             if ((thing.done !== true) && (item === undefined)) {
+                if ((thing.copy === undefined) && (await service_move_taken(app, app.remote_by_name[move.to], thing))) {
+                    throw new Error(`something came to stand at ${thing.to} on ${move.to} since the move began`);
+                }
                 await place_make(app, move, thing);
                 thing.copy = thing_add(queue, move, thing).id;
                 service_moves.write(app);

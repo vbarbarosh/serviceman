@@ -51,7 +51,7 @@ const service_move_left = {
         const others = (moves.left[move.service] || []).filter(v => (v.machine !== move.to) && (v.machine !== move.from));
         const things = move.things.filter(v => v.bring).map(v => ({kind: v.kind, path: v.path, volume: v.volume, way: v.way, bytes: v.bytes}));
         const compose = (service_compose_folder(service) === null) ? null : move.folder.from;
-        moves.left[move.service] = others.concat((things.length === 0) ? [] : [{machine: move.from, at: Date.now(), compose, box: is_boxed(service), things}]);
+        moves.left[move.service] = others.concat((things.length === 0) ? [] : [{machine: move.from, at: Date.now(), compose, project: move.project, box: is_boxed(service), things}]);
         if (moves.left[move.service].length === 0) {
             delete moves.left[move.service];
         }
@@ -99,7 +99,7 @@ const service_move_left = {
             throw Object.assign(new Error(`nothing of ${name} is left on ${machine} that serviceman knows of`), {status: 404});
         }
         const own = left.things.filter(v => v.kind !== 'outside');
-        const used = await service_move_used(app, app.service_by_name[name], remote, own);
+        const used = await service_move_used(app, app.service_by_name[name], remote, left, own);
         if (used !== '') {
             throw Object.assign(new Error(used), {status: 409});
         }

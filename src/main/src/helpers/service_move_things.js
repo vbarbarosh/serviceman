@@ -15,10 +15,12 @@ const RE_NAMELESS = /^[0-9a-f]{64}$/;
 // its docker volumes, each with how it is copied, and what of it does not go, in words. Asked of
 // the machine as it is now, whether the service runs or not.
 //
-//     {things: [{kind, way, path or volume, …}], stays: ['…'], ports: [8090], images: ['demo/web']}
+//     {things: [{kind, way, path or volume, …}], stays: ['…'], ports: [8090], images: ['demo/web'],
+//      project: 'shop'}
 //
 //     ports    the ports of the machine it takes for itself, which have to be free there as well
 //     images   what it runs that has to be fetched there; one built from its folder is built there
+//     project  what compose calls it, for one kept as a folder; none otherwise
 //     kind     folder    its own: a program's, or the one its compose file is in; `without`, the
 //                        folders of it that go as a mount
 //              kept      data/<its name> in the agent's folder: the paths it keeps, and the folder
@@ -95,6 +97,7 @@ async function compose_things(app, service, remote)
     const out = {things: [], stays: [], ports: []};
     const root = service.cwd.replace(/(.)\/+$/, '$1');
     const config = JSON.parse(await docker_read(app, remote, docker_folder_argv(service, ['config', '--format', 'json'])));
+    out.project = config.name;
     out.ports.push(...Object.values(config.services || {}).flatMap(v => v.ports || []).map(v => parseInt(v.published, 10)).filter(v => Number.isInteger(v)));
     out.images = Object.values(config.services || {}).filter(v => (v.build === undefined) && (typeof v.image === 'string')).map(v => v.image);
     const mounts = Object.values(config.services || {}).flatMap(v => v.volumes || []);

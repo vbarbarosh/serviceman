@@ -342,8 +342,8 @@ A service that moves to another machine (serviceman's `service_move`) needs more
 person makes: nothing may be lost unsaid, and a key only its owner reads has to stay so. For it
 `add(from, to, keep, options)` takes:
 
-- `options.exact`: every file and every folder has the mode it had, less the setuid and setgid bits,
-  which belong to the machine and not to the file; and the first thing that cannot be read ends the
+- `options.exact`: every folder has the mode it had, and every file too, less the setuid and setgid
+  bits, which belong to the machine and not to the file; and the first thing that cannot be read ends the
   copy, where a copy a person makes leaves it out and says so. The disk is asked for as
   `disk_of(name, within, exact)`. The modes of its folders are put last (`dir_modes`), since one that
   may not be written could take no files before;

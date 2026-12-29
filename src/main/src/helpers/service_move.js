@@ -77,8 +77,8 @@ async function service_move(app, service, asked)
         service.state.work = null;
         throw error;
     }
-    const {folder, things, paths, forwards, images} = plan;
-    const move = {service: service.name, from: plan.from, to: plan.to, began_ms: Date.now(), step: 'images', said: '', stopped: false, up: is_service_up(service), folder, things, paths, forwards, images, bytes: plan.bytes, aside: [], before: null};
+    const {folder, things, paths, forwards, images, project} = plan;
+    const move = {service: service.name, from: plan.from, to: plan.to, began_ms: Date.now(), step: 'images', said: '', stopped: false, up: is_service_up(service), folder, things, paths, forwards, images, project, bytes: plan.bytes, aside: [], before: null};
     moves.going[service.name] = move;
     delete moves.ended[service.name];
     service_moves.write(app);
@@ -128,6 +128,12 @@ async function run(app, move)
         if (is_there(app, move) === false) {
             await carry(app, move);
         }
+        else if (move.step === 'setting') {
+            // Its setup there was cut by the restart, and half of it done is not done
+            await service_hold(app, app.service_by_name[move.service], `it moves to ${move.to}`, function () {
+                return setup_there(app, move);
+            });
+        }
         await start_there(app, move);
         await service_move_left.keep(app, move);
         end(app, move, true, '');
@@ -160,16 +166,22 @@ async function carry(app, move)
         await service_move_copy(app, move, service);
         stopped_check(move);
         step_put(app, move, 'setting');
-        try {
-            await config_there(app, move);
-            await folder_setup(app, move);
-        }
-        catch (error) {
-            // Before it is let go: a visitor who waited would start it there
-            await config_back(app, move);
-            throw error;
-        }
+        await config_there(app, move);
+        await setup_there(app, move);
     });
+}
+
+// Set up there, or its config as it was before it is let go: a visitor who waited would start it there
+async function setup_there(app, move)
+{
+    try {
+        await machine_wait(app, move, move.to);
+        await folder_setup(app, move);
+    }
+    catch (error) {
+        await config_back(app, move);
+        throw error;
+    }
 }
 
 // What it runs, there before it is stopped here: a fat image is minutes of download, and one that

@@ -100,6 +100,52 @@ test('a program moves away from its database and reaches it through a forward; a
     assert.strictEqual((await rig.visit('shop.localhost', '/')).body, `mysql://shop:p@127.0.0.1:${forward.to.port}/shop`);
 });
 
+// compose tells its projects apart by their name alone, the folder's: up here would take the
+// containers of the one that runs there for its own
+test('a compose folder does not move to a machine where another project has its name', async function (t) {
+    const world = await world_start(t);
+    const {rig, laptop, vps1} = world;
+    const folder = path.join(laptop.dir, 'services', 'shop');
+    fs.mkdirSync(folder, {recursive: true});
+    fs.writeFileSync(path.join(folder, 'compose.yaml'), COMPOSE);
+    fs.writeFileSync(path.join(folder, 'env'), '');
+    await made(rig, {name: 'shop', type: 'docker', remote: 'laptop', cwd: folder, publish: {host: 'shop.localhost', port: 8080}});
+    fs.writeFileSync(vps1.docker, JSON.stringify({containers: {'shop-web-1': {running: false, pid: null, image: 'demo/other', project: 'shop', project_dir: '/opt/shop'}}, volumes: {}}));
+    const plan = (await rig.call('GET', '/api/v1/services/shop/move?to=vps1')).body;
+    assert.deepStrictEqual(plan.stops, ['a compose project named shop is on vps1 already, in /opt/shop, and compose would take its containers for shop\'s: take it down there, or give this one a name of its own in its compose file']);
+});
+
+// Its folder would be the whole home, everything else there copied along and, later, deleted with it
+test('a compose file right in the home of the agent\'s user does not move', async function (t) {
+    const world = await world_start(t);
+    const {rig, laptop} = world;
+    const home = path.dirname(laptop.dir);
+    fs.writeFileSync(path.join(home, 'compose.yaml'), COMPOSE);
+    fs.writeFileSync(path.join(home, 'env'), '');
+    await made(rig, {name: 'all', type: 'docker', remote: 'laptop', cwd: home, publish: {host: 'all.localhost', port: 8080}});
+    const plan = (await rig.call('GET', '/api/v1/services/all/move?to=vps1')).body;
+    assert.deepStrictEqual(plan.stops, [`its compose file is in ${home}, which holds more than all: put it into a folder of its own first`]);
+});
+
+// Weeks later the laptop runs another project of that name, from another folder: down in the old
+// one would end it, for compose knows them by the name alone
+test('what a compose folder left is not deleted while another project of its name is there', async function (t) {
+    const world = await world_start(t);
+    const {rig, laptop} = world;
+    const folder = path.join(laptop.dir, 'services', 'shop');
+    fs.mkdirSync(folder, {recursive: true});
+    fs.writeFileSync(path.join(folder, 'compose.yaml'), COMPOSE);
+    fs.writeFileSync(path.join(folder, 'env'), '');
+    await made(rig, {name: 'shop', type: 'docker', remote: 'laptop', cwd: folder, publish: {host: 'shop.localhost', port: 8080}});
+    assert.strictEqual((await moved(rig, 'shop', {to: 'vps1'})).ok, true);
+    const state = docker_of(laptop);
+    state.containers['shop-web-9'] = {running: true, pid: null, image: 'demo/other', project: 'shop', project_dir: '/opt/shop'};
+    fs.writeFileSync(laptop.docker, JSON.stringify(state));
+    const refused = await rig.call('POST', '/api/v1/services/shop/move/left', {machine: 'laptop', delete: true});
+    assert.deepStrictEqual([refused.status, refused.body.error], [409, 'another compose project named shop is on laptop, in /opt/shop, and docker compose down would end it too: delete what shop left there by hand']);
+    assert.strictEqual(fs.existsSync(folder), true);
+});
+
 test('a volume of another\'s name is not written into', async function (t) {
     const world = await world_start(t);
     const {rig, laptop, vps1} = world;

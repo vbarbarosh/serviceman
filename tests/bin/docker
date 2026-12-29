@@ -32,6 +32,12 @@ async function main()
         console.log('28.0.0-fake');
         return;
     }
+    if ((command === 'ps') && argv.some(v => v.startsWith('label=com.docker.compose.project='))) {
+        // The folder of each container of that project
+        const project = argv.find(v => v.startsWith('label=com.docker.compose.project=')).split('=')[2];
+        process.stdout.write(Object.values(state_read().containers).filter(v => (v.project === project)).map(v => `${v.project_dir}\n`).join(''));
+        return;
+    }
     if (command === 'info') {
         // Where it keeps its volumes, the one thing a test asks of it
         process.stdout.write(`${path.dirname(process.env.SERVICEMAN_TEST_STATE)}\n`);

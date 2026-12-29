@@ -2713,7 +2713,7 @@ async function config_write(app, req, res)
         return;
     }
     const json = JSON.parse(text);
-    const moving = service_move_refusal(app, JSON.parse(on_disk), json);
+    const moving = service_move_refusal(app, on_disk, json);
     if (moving !== null) {
         send_json(res, 409, {error: moving});
         return;
@@ -3602,7 +3602,7 @@ async function config_file_write(app, res, change, miss_status, prepare)
         send_json(res, said.status || miss_status || 400, Object.assign({error: said.error}, (said.services === undefined) ? {} : {services: said.services}));
         return;
     }
-    const moving = service_move_refusal(app, JSON.parse(text), json);
+    const moving = service_move_refusal(app, text, json);
     if (moving !== null) {
         send_json(res, 409, {error: moving});
         return;

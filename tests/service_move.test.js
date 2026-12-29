@@ -180,6 +180,56 @@ test('the forwards that are part of a service come from its new machine, and one
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).forwards, [{label: 'notes → here', from: {remote: 'vps1', port}, to: {here: true, socket: 'sockets/notes.sock'}, service: 'notes'}]);
 });
 
+// Its setup there takes a while and fails. Whoever came meanwhile waited for the service as the
+// config had it then, on a machine it is on no more
+test('a visitor who comes while a move sets it up there is answered where it was, once that fails', async function (t) {
+    const world = await world_start(t);
+    const {rig, laptop, folder} = world;
+    fs.writeFileSync(path.join(folder, 'bin', 'configure'), '#!/bin/sh\ntouch "$SERVICEMAN_AGENT_DIR/configuring"\nsleep 2\necho "no compiler here" >&2\nexit 1\n', {mode: 0o755});
+    assert.strictEqual((await rig.call('POST', '/api/v1/services/notes/move', {to: 'vps1'})).status, 200);
+    await rig.until(() => fs.existsSync(path.join(world.vps1.dir, 'configuring')), 'its setup is under way there');
+    const waited = visit(world);
+    await rig.until(async () => (await notes_of(rig)).move.ended !== null, 'the move ends');
+    assert.strictEqual(await waited, `${laptop.dir} hers`);
+    assert.match((await notes_of(rig)).move.ended.reason, /bin\/configure failed — no compiler here/);
+});
+
+// What bin/configure made on the old machine may not run on this one: half of it done is not done
+test('a move whose setup there was cut by a restart of serviceman sets it up again', async function (t) {
+    const world = await world_start(t);
+    const {rig, vps1, folder} = world;
+    fs.writeFileSync(path.join(folder, 'bin', 'configure'), '#!/bin/sh\necho begun >> data/setup\nsleep 2\necho done >> data/setup\n', {mode: 0o755});
+    const setup = path.join(vps1.dir, 'services', 'notes', 'data', 'setup');
+    assert.strictEqual((await rig.call('POST', '/api/v1/services/notes/move', {to: 'vps1'})).status, 200);
+    await rig.until(() => fs.existsSync(setup), 'its setup is under way there');
+    await rig.serviceman_stop();
+    fs.writeFileSync(setup, 'cut\n');
+    world.json.services = JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).services;
+    await rig.serviceman_start();
+    await rig.until(async () => (await notes_of(rig)).move.ended !== null, 'the move ends');
+    assert.strictEqual((await notes_of(rig)).move.ended.ok, true);
+    assert.match(fs.readFileSync(setup, 'utf8'), /begun\n(done\n)?.*done\n$/s, 'from its start to its end');
+});
+
+// The plan found the place empty; what a person put there since is not copied into, nor taken away
+// with what the move brought
+test('what came to stand there after the plan was made stays as it is, and the move goes back', async function (t) {
+    const world = await world_start(t);
+    const {rig, laptop, vps1, folder} = world;
+    fs.writeFileSync(path.join(folder, 'bin', 'run'), `#!/bin/sh\n${process.execPath} server.js &\ntrap 'touch "$SERVICEMAN_AGENT_DIR/stopping"; sleep 2; kill $!; exit 0' TERM\nwait\n`);
+    assert.strictEqual(await visit(world), `${laptop.dir} hers`);
+    assert.strictEqual((await rig.call('POST', '/api/v1/services/notes/move', {to: 'vps1'})).status, 200);
+    await rig.until(() => fs.existsSync(path.join(laptop.dir, 'stopping')), 'it is being stopped');
+    const there = path.join(vps1.dir, 'services', 'notes');
+    fs.mkdirSync(there, {recursive: true});
+    fs.writeFileSync(path.join(there, 'somebody.txt'), 'somebody else\'s');
+    await rig.until(async () => (await notes_of(rig)).move.ended !== null, 'the move ends');
+    const {ended} = (await notes_of(rig)).move;
+    assert.deepStrictEqual([ended.ok, ended.reason], [false, `something came to stand at ${there} on vps1 since the move began`]);
+    assert.deepStrictEqual(fs.readdirSync(there), ['somebody.txt']);
+    assert.strictEqual(await visit(world), `${laptop.dir} hers`);
+});
+
 // Its page draws how far the files are from what the status says of them
 test('the status says how far the files of a move are', async function (t) {
     const world = await world_start(t);
@@ -200,6 +250,16 @@ test('the status says how far the files of a move are', async function (t) {
     assert.ok(seen.some(v => (v.bytes_done > 0) && (v.bytes_done <= v.bytes)), `${seen.length} looks, the last ${JSON.stringify(last)}`);
     assert.ok(seen.some(v => (v.files === 4)), 'how many files there are is said once they are counted');
     assert.ok(seen.some(v => (v.now !== null) && (v.now.label.includes('film.bin'))), JSON.stringify(last));
+});
+
+// A save is held to the moves under way, and to nothing where none is
+test('a config broken by hand on the disk is mended by a save, as before there were moves', async function (t) {
+    const {rig} = await world_start(t);
+    const good = fs.readFileSync(rig.config_path, 'utf8');
+    fs.writeFileSync(rig.config_path, good.replace('"services": [', '"services": [,'));
+    const read = await rig.call('GET', '/api/v1/config');
+    const saved = await rig.call('POST', '/api/v1/config', {text: good, hash: read.body.hash});
+    assert.deepStrictEqual([saved.status, fs.readFileSync(rig.config_path, 'utf8')], [200, good], JSON.stringify(saved.body));
 });
 
 // What it left is deleted because nothing needs it there. Put back on that machine by hand, in its

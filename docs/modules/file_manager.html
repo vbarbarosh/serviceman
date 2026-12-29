@@ -1109,8 +1109,8 @@ and the copy ends with its words.</p>
 person makes: nothing may be lost unsaid, and a key only its owner reads has to stay so. For it
 <code>add(from, to, keep, options)</code> takes:</p>
 <ul>
-<li><code>options.exact</code>: every file and every folder has the mode it had, less the setuid and setgid bits,
-which belong to the machine and not to the file; and the first thing that cannot be read ends the
+<li><code>options.exact</code>: every folder has the mode it had, and every file too, less the setuid and setgid
+bits, which belong to the machine and not to the file; and the first thing that cannot be read ends the
 copy, where a copy a person makes leaves it out and says so. The disk is asked for as
 <code>disk_of(name, within, exact)</code>. The modes of its folders are put last (<code>dir_modes</code>), since one that
 may not be written could take no files before;</li>

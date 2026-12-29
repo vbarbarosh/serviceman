@@ -143,6 +143,11 @@ test('a box that cannot be read says why in docker\'s own words, and what is not
     for (const source of ['/', 'notes_db', '/tmp/../', '/tmp/', '']) {
         await assert.rejects(remote_call(rig.app, server, 'box', {action: 'remove', source}), /is not one$/, source);
     }
+
+    // The agent's own folder, a throwaway one here
+    const own = path.join(rig.dir, 'agent-server');
+    await assert.rejects(remote_call(rig.app, server, 'box', {action: 'remove', source: own}), /holds the home of this machine's agent, and is not deleted$/);
+    assert.strictEqual(fs.existsSync(own), true);
     fs.mkdirSync(path.join(rig.dir, 'gone', 'x'), {recursive: true});
     await remote_call(rig.app, server, 'box', {action: 'remove', source: path.join(rig.dir, 'gone')});
     assert.strictEqual(fs.existsSync(path.join(rig.dir, 'gone')), false);

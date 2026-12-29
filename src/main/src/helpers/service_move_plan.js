@@ -1,3 +1,4 @@
+const compose_project_elsewhere = require('./compose_project_elsewhere');
 const config_from_file = require('./config_from_file');
 const control_tokens_read = require('./control_tokens_read');
 const database_engines = require('./database_engines');
@@ -13,6 +14,7 @@ const remote_disk = require('./remote_disk');
 const service_compose_folder = require('./service_compose_folder');
 const service_move_can = require('./service_move_can');
 const service_move_entry = require('./service_move_entry');
+const service_move_taken = require('./service_move_taken');
 const service_move_things = require('./service_move_things');
 const service_moves = require('./service_moves');
 const services_using = require('./services_using');
@@ -41,7 +43,7 @@ const RE_PATHS = /(?:^|[\s"'=:,;(])(\/[^\s"':,;()]+)/g;
 //             or a path it was given. Never by itself: it may be older than what stays behind
 //
 //     {service, from, to, folder: {from, to, there}, things, stays, warns, stops, bytes, paths,
-//      forwards, images}
+//      forwards, images, project}
 //     things  service_move_things', each with `to`, its path there, `bytes`, null when nobody can
 //             say, `bring`, whether it is copied, and `there`: null for nothing, 'left' for what this
 //             service left there itself when it moved away, 'other' for anything else
@@ -62,11 +64,16 @@ async function service_move_plan(app, service, asked)
     }
     Object.assign(out, await service_move_things(app, service, from));
     const homes = await homes_of(app, from, to);
+    if (is_shared_folder(service, homes)) {
+        out.stops.push(`its compose file is in ${service.cwd}, which holds more than ${service.name}: put it into a folder of its own first`);
+        return out;
+    }
     folder_put(out, service, asked, homes);
     for (const thing of out.things) {
         await thing_put(app, from, to, out, thing, asked, homes);
         await mounts_check(app, from, out, thing);
     }
+    await project_check(app, to, out);
     databases_put(app, service, out, has_docker, await ports_taken(app, from, to, out));
     await room_check(app, to, out);
     warns_put(app, service, from, to, out);
@@ -127,6 +134,15 @@ async function homes_of(app, from, to)
     ].map(v => v.map(vv => vv.replace(/(.)\/+$/, '$1')));
 }
 
+// Whether its compose file stands in the home of the agent's user, or above it or the agent's own
+// folders: all else there would go with it, and be deleted with it later. A program in such a folder
+// goes without it (service_move_things).
+function is_shared_folder(service, homes)
+{
+    const folder = (service.type === 'docker') ? service_compose_folder(service) : null;
+    return (folder !== null) && homes.some(v => (v[0] === folder.replace(/(.)\/+$/, '$1')) || v[0].startsWith(`${folder.replace(/\/+$/, '')}/`));
+}
+
 function path_there(full, pairs)
 {
     const found = pairs.filter(v => (full === v[0]) || full.startsWith(`${v[0].replace(/\/$/, '')}/`)).sort((a, b) => b[0].length - a[0].length)[0];
@@ -168,7 +184,7 @@ async function thing_put(app, from, to, out, thing, asked, homes)
     const left = service_moves.left_of(app, out.service, out.to);
     if (thing.kind === 'volume') {
         thing.to = thing.volume;
-        thing.there = (await volume_look(app, to, thing.volume) === false) ? null : (left.some(v => v.volume === thing.volume) ? 'left' : 'other');
+        thing.there = (await service_move_taken(app, to, thing) === false) ? null : (left.some(v => v.volume === thing.volume) ? 'left' : 'other');
         thing.bring = true;
         thing.bytes = await remote_disk(app, from).box_size(thing.volume);
         if (thing.there === 'other') {
@@ -178,9 +194,7 @@ async function thing_put(app, from, to, out, thing, asked, homes)
     }
     const inside = (thing.kind === 'folder') || (thing.kind === 'mount');
     thing.to = inside ? path_there(thing.path, [[out.folder.from, out.folder.to]]) : ((thing.kind === 'outside') && thing.fixed) ? thing.path : path_there(thing.path, homes);
-    const found = await disk_look(remote_disk(app, to), thing.to);
-    const empty = (found !== null) && (found.kind === 'dir') && ((await remote_disk(app, to).list(thing.to)).items.length === 0);
-    thing.there = ((found === null) || empty) ? null : (left.some(v => v.path === thing.to) ? 'left' : 'other');
+    thing.there = (await service_move_taken(app, to, thing) === false) ? null : (left.some(v => v.path === thing.to) ? 'left' : 'other');
     thing.bring = (inside ? (out.folder.use === false) : (((thing.kind === 'outside') && (thing.there === 'other')) === false));
     if (thing.kind === 'folder') {
         out.folder.there = thing.there;
@@ -220,17 +234,14 @@ async function mounts_check(app, from, out, thing)
     }
 }
 
-async function volume_look(app, remote, name)
+async function project_check(app, to, out)
 {
-    try {
-        await docker_read(app, remote, ['volume', 'inspect', '--format', '{{.Name}}', name]);
-        return true;
+    if (out.project === undefined) {
+        return;
     }
-    catch (error) {
-        if (/no such volume/i.test(error.message)) {
-            return false;
-        }
-        throw error;
+    const other = await compose_project_elsewhere(app, to, out.project, out.folder.to);
+    if (other !== '') {
+        out.stops.push(`a compose project named ${out.project} is on ${out.to} already, in ${other}, and compose would take its containers for ${out.service}'s: take it down there, or give this one a name of its own in its compose file`);
     }
 }
 
