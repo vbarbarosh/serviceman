@@ -104,11 +104,13 @@ import service_doors from './service_doors.js';
 import service_dot from './service_dot.js';
 import service_form from './service_form.js';
 import service_kind from './service_kind.js';
+import service_logline_link from './service_logline_link.js';
 import service_machine_of from './service_machine_of.js';
 import service_move_notes from './service_move_notes.js';
 import service_move_page from './service_move_page.js';
 import service_note from './service_note.js';
 import service_overview from './service_overview.js';
+import service_prints from './service_prints.js';
 import service_script from './service_script.js';
 import service_shell from './service_shell.js';
 import service_state_word from './service_state_word.js';
@@ -189,6 +191,10 @@ const CATEGORY_SHOW = {
 // its surroundings (the lines of 2 minutes either side of it) and its words to copy; the rows
 // are one line each then. Where Logline is not set, or has none of its lines, the newest that
 // serviceman keeps of what it printed stand here: a service that failed is read here first.
+//
+// One that prints none Logline could have, a folder of files or an app already running, has the
+// visits to it here, from serviceman's own log (service_visits): the same list, with no viewer to
+// open and no need of Logline, its edge red for an answer that failed and amber for one refused.
 const service_logs = {
     template: `
 <article id="detail" class="logs service-logs" @keydown.esc="line_close">
@@ -196,7 +202,7 @@ const service_logs = {
         <div class="card-head"><h2>Its newest lines</h2></div>
         <pre class="svc-tail">{{ tail.join('\\n') }}</pre>
     </section>
-    <section v-if="(url === null)" class="card">
+    <section v-if="((url === null) && (visits === false))" class="card">
         <div class="dt-empty-big">
             <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="LOGLINE_ICON"/></span>
             <h3>Logline is not set</h3>
@@ -208,8 +214,8 @@ const service_logs = {
             <input v-model="find" type="search" placeholder="Find in its lines" :aria-label="('Find in the lines of ' + name)" spellcheck="false" @input="find_typed">
             <button type="button" class="lines-live" :class="{on: follows}" :aria-pressed="String(follows)" :title="live_title" @click="live_toggle"><span class="dot" :class="(follows ? 'running' : '')"/>{{ follows ? 'live' : 'stopped' }}</button>
             <span class="muted lines-count">{{ count_text }}<span v-if="(rows !== null)" class="lines-span"> · {{ span_text }}</span></span>
-            <a v-if="((rows !== null) && (rows.length === 0))" class="lines-open" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
-            <a v-else class="lines-open" :href="url" target="_blank" rel="noopener">Open in Logline ↗</a>
+            <a v-if="((url !== null) && (rows !== null) && (rows.length === 0))" class="lines-open" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
+            <a v-else-if="(url !== null)" class="lines-open" :href="url" target="_blank" rel="noopener">Open in Logline ↗</a>
         </div>
         <div v-if="((around !== null) || (labels.length > 0))" class="lines-only">
             <span class="muted">Only</span>
@@ -218,11 +224,11 @@ const service_logs = {
         </div>
         <p v-if="(error !== '')" class="bad lines-note">{{ error }}{{ error_then }}</p>
         <pre v-if="((error !== '') && (rows === null) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
-        <p v-if="(rows === null)" v-show="(error === '')" class="muted lines-note"><span class="spin"/>reading its lines from Logline…</p>
+        <p v-if="(rows === null)" v-show="(error === '')" class="muted lines-note"><span class="spin"/>reading its lines from {{ visits ? 'serviceman’s own log' : 'Logline' }}…</p>
         <div v-else class="lines-split" :class="{opened: (opened !== null)}">
             <p v-if="(rows.length === 0)" class="muted lines-note">{{ empty_text }}</p>
             <div v-else ref="lines" class="lines" role="log" :aria-label="('The lines of ' + name)" @scroll="scrolled">
-                <a class="lines-older" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
+                <a v-if="(url !== null)" class="lines-older" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
                 <template v-for="(row, i) of rows" :key="i">
                     <div v-if="(line_day_over(rows, i) !== '')" class="lines-day">{{ line_day_over(rows, i) }}</div>
                     <div class="line" :class="[row.kind, {on: ((opened !== null) && (row.key === opened.key)), mid: ((around !== null) && (row.key === around.key))}]" tabindex="0" :title="((opened === null) ? '' : row.text)" @click="line_open(row, $event)" @keydown.enter.prevent="line_open(row, $event)">
@@ -252,14 +258,14 @@ const service_logs = {
                     <span v-if="(Object.keys(opened.labels).length === 0)" class="muted">This line has no labels</span>
                 </div>
                 <div class="line-k">Investigate</div>
-                <button type="button" class="line-around" :class="{on: ((around !== null) && (around.key === opened.key))}" :title="('The lines ' + name + ' wrote from 2 minutes before this one to 2 minutes after it, every one of them')" @click="around_enter(opened)"><b>Surroundings</b><small>2 minutes either side, this service</small></button>
+                <button type="button" class="line-around" :class="{on: ((around !== null) && (around.key === opened.key))}" :title="((visits ? ('The visits to ' + name) : ('The lines ' + name + ' wrote')) + ' from 2 minutes before this one to 2 minutes after it, every one of them')" @click="around_enter(opened)"><b>Surroundings</b><small>2 minutes either side, this service</small></button>
                 <div class="line-k">Body<button type="button" class="link" :title="copy_said" @click="body_copy">{{ copied ? 'Copied' : 'Copy' }}</button></div>
                 <pre class="line-body" :class="{stderr: opened.stderr}">{{ opened.text }}</pre>
                 <p v-if="((opened.group === '') && (opened.subject === ''))" class="muted line-note">Not in the rules’ form, so no group and no subject: only its labels tell it apart</p>
             </aside>
         </div>
         <pre v-if="((rows !== null) && (rows.length === 0) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
-        <p v-if="((rows !== null) && (rows.length > 0))" class="muted lines-foot">{{ foot_text }} · pink: its stderr · a red or amber edge: “error” or “warn” in the line</p>
+        <p v-if="((rows !== null) && (rows.length > 0))" class="muted lines-foot">{{ foot_text }}</p>
     </section>
 </article>
 `,
@@ -282,7 +288,11 @@ const service_logs = {
             return this.view.title || this.view.name;
         },
         url: function () {
-            return logline_link(this.logline, 'service', this.view.name, this.view.remotes);
+            return service_logline_link(this.logline, this.view, this.remotes);
+        },
+        // Whether its lines are the visits to it: Logline has none of its own
+        visits: function () {
+            return (this.url === null) && (service_prints(this.view) === false);
         },
         // The newest lines serviceman keeps of what it printed: none while something is looked for
         // among Logline's
@@ -330,11 +340,18 @@ const service_logs = {
         foot_text: function () {
             const shown = (this.rows === null) ? 0 : this.rows.length;
             const span = (this.around === null) ? 'the last 24 hours' : `2 minutes either side of ${this.around.time}`;
-            return `${shown} ${(shown === 1) ? 'line' : 'lines'} from ${span}, as ${this.name} wrote them`;
+            const lines = `${shown} ${(shown === 1) ? 'line' : 'lines'} from ${span}`;
+            if (this.visits) {
+                return `${lines}, as serviceman’s own log has them · a red edge: it failed, 5xx · an amber one: not found or refused, 4xx`;
+            }
+            return `${lines}, as ${this.name} wrote them · pink: its stderr · a red or amber edge: “error” or “warn” in the line`;
         },
         empty_text: function () {
             const span = (this.around === null) ? 'the last 24 hours' : `the 2 minutes either side of ${this.around.time}`;
             const find = this.find.trim();
+            if ((find === '') && (this.labels.length === 0) && this.visits) {
+                return `Nobody has reached ${this.name} in ${span}. Each visit is a line here: the answer, what was asked for, how long it took and who asked.`;
+            }
             if ((find === '') && (this.labels.length === 0)) {
                 return `${logline_none_said(this.view, this.remotes, span)}${(this.tail.length === 0) ? '' : ' The newest lines serviceman keeps of it:'}`;
             }
@@ -344,7 +361,7 @@ const service_logs = {
         },
     },
     mounted: function () {
-        if (this.url !== null) {
+        if (this.visits || (this.url !== null)) {
             this.read();
             this.timer = setInterval(this.tick, LINES_EVERY_MS);
         }
@@ -494,6 +511,9 @@ const service_logs = {
             this.asking = true;
             this.again = false;
             const query = new URLSearchParams({find: this.find.trim()});
+            if (this.visits) {
+                query.set('visits', '1');
+            }
             for (const label of this.labels) {
                 query.append('label', `${label.name}:${label.value}`);
             }
@@ -508,7 +528,7 @@ const service_logs = {
                 }
                 this.error = '';
                 this.total = body.total;
-                this.rows = body.lines.map(v => line_row(v, body.label_sets));
+                this.rows = body.lines.map(v => line_row(v, body.label_sets, this.visits));
             }
             catch (error) {
                 this.error = error.message;
@@ -2099,7 +2119,7 @@ const service_page = {
 <div id="page" :class="{fills}">
     <!-- The kit's item head, said once: what it is and how it stands, what can be done to it now,
          ⋯ for the rest, and its tabs in the card's foot -->
-    <div ref="head" class="item-card" :class="{'item-brief': (tab_now !== tabs[0].key)}">
+    <div ref="head" class="item-card" :class="{'item-brief': (tab_now !== tab_first)}">
         <div class="item-top">
             <span class="item-tile"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="kind.icon"/></span>
             <div class="item-what">
@@ -2375,10 +2395,14 @@ const service_page = {
             return SERVICE_TABS.filter(v => service_tab_allowed(this.view, v.key));
         },
         logline_url: function () {
-            return logline_link(this.logline, 'service', this.view.name, this.view.remotes);
+            return service_logline_link(this.logline, this.view, this.remotes);
         },
         tab_now: function () {
             return service_tab_of(this.view, this.tab);
+        },
+        // The tab its page opens on, where a phone has the whole head
+        tab_first: function () {
+            return service_tab_of(this.view, 'overview');
         },
         // Whether the tab open fills the height under a still head, or the page scrolls
         fills: function () {

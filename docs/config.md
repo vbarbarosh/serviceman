@@ -77,7 +77,8 @@ address, and the CPU, memory and disk of the machine it runs on, the whole machi
 its bar. Its **Overview** shows what no other tab shows: its newest lines, as serviceman keeps
 them of what it printed, with **All logs** to its **Logs** tab, which is Logline's. What runs and
 its addresses are on its **Settings** tab, and a folder of files or an app already running,
-which prints no lines, has no Overview and opens there. **Settings** has its cards four a row,
+which prints no lines, has no Overview and opens there; its **Logs** tab has
+[the visits to it](#the-visits-to-a-service). **Settings** has its cards four a row,
 **What runs** over two, each with
 **Edit** — addresses, image, storage, environment, the whole policy. **Edit** opens that card
 across the top, the others stepping back. A program's **What runs** shows its command, numbered,
@@ -954,6 +955,30 @@ find, the labels and a line's time for Surroundings go as parameters, never into
 Logline's machine not connected, or ClickHouse not answering there, is said in the tab over the
 last lines it gave. A wall in front of a viewer `ui` names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.
+
+### The visits to a service
+
+A folder of files prints nothing, and what an app already running writes stays where it runs. Their
+**Logs** tab has the visits to them, read from serviceman's own log ([The log](logs.md#visitors)):
+the same tab, with nothing asked of Logline and no need of it. A visit is one line, said once its
+answer is over:
+
+    404 GET /old.png 0.002s 192.0.2.7 from /maps.html
+    502 GET /items 0.001s 192.0.2.7 · connect ECONNREFUSED 127.0.0.1:8081
+
+That is the answer, what was asked for, how long it took, who asked and the page they came from,
+then why nothing answered. What else the log says of the service by its name is there too: a new
+version put in, **Health** finding it silent. A line has a red edge for an answer that failed
+(5xx) and an amber one for what was not found or was refused (4xx). Its labels are the status, the
+method, the host and the visitor's address. A visitor turned away by a wall never reached the
+service: that visit is on the wall's own **Logs** tab.
+
+`grep holiday-map data/logs/20261229.log` shows as much by hand. With `SERVICEMAN_LOG_DIR=none`
+there is no such file, and the tab says so.
+
+An app already running has its own lines there instead, as a program has, once its machine sends
+its logs and reads the folder the app writes them to, under the app's name: **Add a folder** on
+the machine's **Logs** tab.
 
 ### Storage
 

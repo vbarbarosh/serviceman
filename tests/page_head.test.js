@@ -191,7 +191,7 @@ test('a service\'s Overview shows its newest lines alone, what runs and its addr
 });
 
 // Only what serviceman drives prints lines, so only a program or an image has an Overview: a
-// folder of files and an app already running open on Settings, whatever tab was picked last
+// folder of files and an app already running open on Settings. Every service has Logs
 test('a service with no lines of its own has no Overview, and opens on Settings', async function () {
     const service_tab_allowed = (await import(path.join(PUBLIC, 'service_tab_allowed.js'))).default;
     const service_tab_of = (await import(path.join(PUBLIC, 'service_tab_of.js'))).default;
@@ -202,9 +202,9 @@ test('a service with no lines of its own has no Overview, and opens on Settings'
     const tabs = ['overview', 'logs', 'settings', 'files', 'data', 'shell'];
     assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(program, v)), tabs);
     assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(image, v)), ['overview', 'logs', 'settings', 'data']);
-    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(folder, v)), ['settings', 'data']);
-    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(app, v)), ['settings', 'data']);
-    assert.deepStrictEqual([service_tab_of(program, 'shell'), service_tab_of(image, 'shell'), service_tab_of(folder, 'overview'), service_tab_of(app, 'logs'), service_tab_of(folder, 'settings')], ['shell', 'overview', 'settings', 'settings', 'settings']);
+    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(folder, v)), ['logs', 'settings', 'data']);
+    assert.deepStrictEqual(tabs.filter(v => service_tab_allowed(app, v)), ['logs', 'settings', 'data']);
+    assert.deepStrictEqual([service_tab_of(program, 'shell'), service_tab_of(image, 'shell'), service_tab_of(folder, 'overview'), service_tab_of(app, 'logs'), service_tab_of(folder, 'settings')], ['shell', 'overview', 'settings', 'logs', 'settings']);
 });
 
 // A machine's Overview shows what no other tab of its page shows: its services are its Services

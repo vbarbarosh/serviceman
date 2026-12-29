@@ -55,6 +55,9 @@ all of them as a table, and a page of yours is online once you drop it there.
 
 - **Details**, on a card, opens the service's own page: how it stands, its logs, its settings, its
   files and its data. In the **Table** a click on its row does.
+- Every service has **Logs**. A program's and an image's are the lines it prints, from Logline. A page,
+  a folder of files and something that runs already print none here, so theirs are the visits: who
+  asked for what, how it was answered, and what was not found.
 - The machine a service is on stands on its card, in its row and under its name on its page, where a
   click opens that machine. A page or a folder of files is on the machine serviceman itself runs on:
   serviceman keeps it there and serves it.

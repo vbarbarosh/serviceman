@@ -121,7 +121,8 @@ service, its state, its addresses, its policy and its instances, and it does the
   where it runs, addresses, storage and secrets, when it runs, copies. **Edit** on a card
   opens it, and its **Save** writes that card at once; **Cancel** puts it back.
 - **Start**, **Stop** — by hand, whatever the policy says.
-- **Logs** — a place kept for what the service itself writes. Not implemented yet.
+- **Logs** — what the service writes, from Logline; the visits to it, for a folder of files or
+  an app already running.
 - **Files**, **Shell** — where the service lives. A program's are its folder on the
   machine that runs it: that machine's file manager opened there, and a terminal opened there,
   named after the service and kept running on the machine as its other terminals are. A docker

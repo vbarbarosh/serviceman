@@ -72,7 +72,7 @@ doubling to 30s, and the count resets once it has stayed up for half a minute. `
 
 | Want                    | Where                                                                                  |
 |-------------------------|----------------------------------------------------------------------------------------|
-| The build output        | Not on the page yet: **Logs** is a place kept for it. The waiting page shows the last lines while a watcher comes up. |
+| The build output        | **Overview**: its newest lines. **Logs**: the last day's, from Logline. The waiting page shows the last ones while a watcher comes up. |
 | Kill a stuck watcher    | **Stop**. The whole process group goes, so `npm run watch` takes webpack with it.      |
 | Bring it back           | **Start**.                                                                             |
 | Why it died, and when   | The log: `program_end service=app-watch how="code 1"`, then `program_restart_wait`.    |

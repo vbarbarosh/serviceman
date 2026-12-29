@@ -129,6 +129,7 @@ const service_restart = require('../helpers/service_restart');
 const service_stop = require('../helpers/service_stop');
 const service_storage_rename = require('../helpers/service_storage_rename');
 const service_try_again = require('../helpers/service_try_again');
+const service_visits = require('../helpers/service_visits');
 const service_zip_replace = require('../helpers/service_zip_replace');
 const serviceman_here = require('../helpers/serviceman_here');
 const services_held = require('../helpers/services_held');
@@ -2815,12 +2816,14 @@ async function apps_settings_update(app, req, res)
     }, 400);
 }
 
-// GET /api/v1/services/<name>/lines?find=&label=<name>:<value>&around=<ms>
+// GET /api/v1/services/<name>/lines?find=&label=<name>:<value>&around=<ms>&visits=1
 // The lines the service wrote in the last day, read from Logline (service_lines): its Logs tab.
-// `label`, given again for each, keeps the lines with every one of them; `around`, a line's time
-// in milliseconds, gives its surroundings instead of the last day. 400 for a label or a time
-// that is not one; 409 while the config does not say where Logline is; 503 while Logline's
-// machine is not found or not connected; 502 when Logline does not answer there.
+// `visits` gives the lines about it in serviceman's own log instead (service_visits), for one
+// that writes none Logline has. `label`, given again for each, keeps the lines with every one of
+// them; `around`, a line's time in milliseconds, gives its surroundings instead of the last day.
+// 400 for a label or a time that is not one; 409 while the config does not say where Logline is,
+// or serviceman writes no log file; 503 while Logline's machine is not found or not connected;
+// 502 when Logline does not answer there.
 async function service_lines_send(app, res, name, query)
 {
     const service = app.service_by_name[name];
@@ -2842,12 +2845,21 @@ async function service_lines_send(app, res, name, query)
         send_json(res, 400, {error: `around is a line's time in milliseconds: ${JSON.stringify(around.slice(0, 80))}`});
         return;
     }
+    const ask = {find: (query.get('find') || '').slice(0, 200), labels, around_ms: (around === null) ? null : Number(around)};
+    if (query.get('visits') !== null) {
+        try {
+            send_json(res, 200, await service_visits(app, service, ask));
+        }
+        catch (error) {
+            send_json(res, error.status || 500, {error: error.message});
+        }
+        return;
+    }
     if ((app.config.logline === null) || (app.config.logline === undefined)) {
         send_json(res, 409, {error: 'Where Logline is is not set: the Logline page has the form for it'});
         return;
     }
     try {
-        const ask = {find: (query.get('find') || '').slice(0, 200), labels, around_ms: (around === null) ? null : Number(around)};
         send_json(res, 200, await service_lines(app, {name, remotes: service.remotes || []}, ask));
     }
     catch (error) {

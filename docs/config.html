@@ -831,7 +831,8 @@ address, and the CPU, memory and disk of the machine it runs on, the whole machi
 its bar. Its <strong>Overview</strong> shows what no other tab shows: its newest lines, as serviceman keeps
 them of what it printed, with <strong>All logs</strong> to its <strong>Logs</strong> tab, which is Logline&#39;s. What runs and
 its addresses are on its <strong>Settings</strong> tab, and a folder of files or an app already running,
-which prints no lines, has no Overview and opens there. <strong>Settings</strong> has its cards four a row,
+which prints no lines, has no Overview and opens there; its <strong>Logs</strong> tab has
+<a href="#the-visits-to-a-service">the visits to it</a>. <strong>Settings</strong> has its cards four a row,
 <strong>What runs</strong> over two, each with
 <strong>Edit</strong> — addresses, image, storage, environment, the whole policy. <strong>Edit</strong> opens that card
 across the top, the others stepping back. A program&#39;s <strong>What runs</strong> shows its command, numbered,
@@ -1879,6 +1880,25 @@ find, the labels and a line&#39;s time for Surroundings go as parameters, never 
 Logline&#39;s machine not connected, or ClickHouse not answering there, is said in the tab over the
 last lines it gave. A wall in front of a viewer <code>ui</code> names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.</p>
+<h3 id="the-visits-to-a-service"><a class="anchor" href="#the-visits-to-a-service" aria-hidden="true" tabindex="-1">#</a>The visits to a service</h3>
+<p>A folder of files prints nothing, and what an app already running writes stays where it runs. Their
+<strong>Logs</strong> tab has the visits to them, read from serviceman&#39;s own log (<a href="logs.html#visitors">The log</a>):
+the same tab, with nothing asked of Logline and no need of it. A visit is one line, said once its
+answer is over:</p>
+<pre><code>404 GET /old.png 0.002s 192.0.2.7 from /maps.html
+502 GET /items 0.001s 192.0.2.7 · connect ECONNREFUSED 127.0.0.1:8081
+</code></pre>
+<p>That is the answer, what was asked for, how long it took, who asked and the page they came from,
+then why nothing answered. What else the log says of the service by its name is there too: a new
+version put in, <strong>Health</strong> finding it silent. A line has a red edge for an answer that failed
+(5xx) and an amber one for what was not found or was refused (4xx). Its labels are the status, the
+method, the host and the visitor&#39;s address. A visitor turned away by a wall never reached the
+service: that visit is on the wall&#39;s own <strong>Logs</strong> tab.</p>
+<p><code>grep holiday-map data/logs/20261229.log</code> shows as much by hand. With <code>SERVICEMAN_LOG_DIR=none</code>
+there is no such file, and the tab says so.</p>
+<p>An app already running has its own lines there instead, as a program has, once its machine sends
+its logs and reads the folder the app writes them to, under the app&#39;s name: <strong>Add a folder</strong> on
+the machine&#39;s <strong>Logs</strong> tab.</p>
 <h3 id="storage"><a class="anchor" href="#storage" aria-hidden="true" tabindex="-1">#</a>Storage</h3>
 <p>A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
 there at its next start. The card <strong>Storage and secrets</strong> of its Settings says which folder that is.

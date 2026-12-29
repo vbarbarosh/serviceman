@@ -71,8 +71,8 @@ function proxy_request(app, service, instance, req, res, deadline)
                 resolve();
                 return;
             }
+            log_event(app, 'upstream_error', {service: service.name, instance: instance.slot, remote: instance.remote, upstream: upstream_said(upstream), reason: error.message, hint: port_hint(service, error)});
             if (DEAD_UPSTREAM_CODES.includes(error.code)) {
-                log_event(app, 'upstream_error', {service: service.name, instance: instance.slot, remote: instance.remote, upstream: upstream_said(upstream), reason: error.message, hint: port_hint(service, error)});
                 instance.last_error = error.message;
                 agent_reset(app, service, instance);
                 // An external service is not ours to start again, so its address stays what it is

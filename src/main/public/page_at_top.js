@@ -1,7 +1,7 @@
 import scroller_of from './scroller_of.js';
 
 // A tab whose head is of another height than the head of the tab before it opens at the page's
-// top: on a phone the whole head stands on the first tab alone (item-brief), and a page left
+// top: on a phone the whole head stands on the tab it opens on alone (item-brief), and a page left
 // scrolled as it was would show the new tab from its middle. A head as tall as before leaves the
 // page where it is, its tabs under the finger that pressed one.
 //

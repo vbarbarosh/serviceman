@@ -776,7 +776,9 @@ not need it: <code>SERVICEMAN_LOG_TIME=off</code> leaves it off stdout, and the 
 it either way.</p>
 <p>There is no second, quieter log: every line goes to the daily file and to stdout.
 Reading them — searching, following a uid, walking up <code>parent=</code> — is Logline&#39;s
-job, not the control page&#39;s: see <a href="config.html#logline">Logline</a>.</p>
+job, not the control page&#39;s: see <a href="config.html#logline">Logline</a>. The page reads one
+thing out of them, <a href="config.html#the-visits-to-a-service">the visits to a service</a> that
+prints no lines of its own.</p>
 <h2 id="what-a-value-looks-like"><a class="anchor" href="#what-a-value-looks-like" aria-hidden="true" tabindex="-1">#</a>What a value looks like</h2>
 <p>A value stands bare when it is a plain word — printable ASCII, no space, no
 quote, no backslash, no square bracket — so what is in the file is exactly what
@@ -1065,7 +1067,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>upstream_error</code></td>
-<td>The service was reached and did not answer, with a hint.</td>
+<td>The service did not answer, and why, with a hint where there is one.</td>
 </tr>
 <tr>
 <td><code>socket_begin</code></td>
@@ -2349,7 +2351,7 @@ let in, whose query is a folder or a machine (<code>path=/home/user/navplace</co
 <a href="deploy.html#what-each-token-did">A token&#39;s history</a>, which is no log and stays on this machine,
 has what a call asked for in its body and the program that made it, with every secret left out.</li>
 <li><strong>No reads of the control page.</strong> It polls every second; only what it <em>changes</em> is written.
-A service&#39;s <strong>Logs</strong> tab, which reads its lines from Logline every 3 seconds, writes none either,
+A service&#39;s <strong>Logs</strong> tab, which reads its lines again every 3 seconds, writes none either,
 nor does Logline&#39;s viewer on the control page: its queries are POSTs, but reads, and a line
 about each would reach Logline and come back to the viewer, following live, as a new line.</li>
 </ul>

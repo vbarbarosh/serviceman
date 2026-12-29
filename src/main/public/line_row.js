@@ -6,16 +6,19 @@
 //     item    a line as GET /api/v1/services/<name>/lines gives it: {time_ms, line, stream,
 //             label_set, severity, subject, group, parent}, the last four only when it has them
 //     sets    the answer's label_sets: [{name: value}], the label set of each line
+//     visits  true for the visits to a service: what one asked for may hold any word, so its edge
+//             is by its severity alone
 //
 //     {key, time: '23:42:16.832', day: '20 November', when: 'Fri Nov 20 2026 23:42:16 GMT+0000 (…)',
 //      text: 'main: model loaded', kind: '', stderr: false, time_ms, severity, subject, group,
 //      parent, labels}
-function line_row(item, sets)
+function line_row(item, sets, visits = false)
 {
     const at = new Date(item.time_ms);
     const text = item.line.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
     const severity = item.severity || '';
-    const kind = (/\berror\b/i.test(text) || /error|fatal|crit/i.test(severity)) ? 'line-error' : ((/\bwarn(ing)?\b/i.test(text) || /warn/i.test(severity)) ? 'line-warn' : '');
+    const words = visits ? '' : text;
+    const kind = (/\berror\b/i.test(words) || /error|fatal|crit/i.test(severity)) ? 'line-error' : ((/\bwarn(ing)?\b/i.test(words) || /warn/i.test(severity)) ? 'line-warn' : '');
     return {
         // The same line in the next read: its time and its words
         key: `${item.time_ms}\n${item.line}`,

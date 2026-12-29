@@ -113,12 +113,14 @@ async function send_file(res, file_path, req, folders)
         return;
     }
     res.writeHead(200, Object.assign({'content-length': found.size}, headers));
-    if (req.method === 'HEAD') {
+    if ((req.method === 'HEAD') || (found.size === 0)) {
         res.end();
         return;
     }
     await new Promise(function (resolve) {
-        const stream = fs.createReadStream(file_path);
+        // Told where it ends, the answer is over with the last byte. One more read to find that
+        // out is the time a visitor who has it all needs to hang up, as if before the answer
+        const stream = fs.createReadStream(file_path, {end: found.size - 1});
         stream.on('error', function () {
             res.destroy();
             resolve();

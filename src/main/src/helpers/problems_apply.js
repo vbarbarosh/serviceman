@@ -19,13 +19,13 @@ function problems_apply(app, found, now)
         const first_seen = (was === undefined) ? now : was.first_seen;
         const shown = ((was !== undefined) && was.shown) || (now - first_seen >= HOLD_MS);
         if (shown && ((was === undefined) || (was.shown === false))) {
-            log_event(app, 'problem_begin', {remote: item.remote, subject: item.subject, cause: item.cause});
+            log_event(app, 'problem_begin', {remote: item.remote, service: item.service, subject: item.subject, cause: item.cause});
         }
         after.set(item.key, Object.assign({}, item, {first_seen, shown}));
     }
     for (const [key, was] of before) {
         if ((after.has(key) === false) && was.shown) {
-            log_event(app, 'problem_end', {remote: was.remote, subject: was.subject, lasted: format_duration_ms(now - (was.since || was.first_seen))});
+            log_event(app, 'problem_end', {remote: was.remote, service: was.service, subject: was.subject, lasted: format_duration_ms(now - (was.since || was.first_seen))});
         }
     }
     app.problems = after;

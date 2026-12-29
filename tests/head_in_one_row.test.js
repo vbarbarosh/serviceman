@@ -19,10 +19,10 @@ function brief_rules()
 
 // A machine's head is 505 px tall on a phone, its buttons, its charts and a month of dots, and it
 // stood over every tab: who pressed Files saw no file
-test('a phone has the whole head on the first tab, and one row of it on the others', function () {
+test('a phone has the whole head on the tab a page opens on, and one row of it on the others', function () {
     assert.deepStrictEqual(page.match(/<div [^>]*class="item-card"[^>]*>/g), [
         '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tabs_shown[0].key)}">',
-        '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tabs[0].key)}">',
+        '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tab_first)}">',
     ], 'a machine\'s and a service\'s');
     const rules = brief_rules();
     const hidden = /((?: {4}\.item-brief [^\n]+,\n)+ {4}[^\n]+) \{\n {8}display: none;\n {4}\}/.exec(rules);

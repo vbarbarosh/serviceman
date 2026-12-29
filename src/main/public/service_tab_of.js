@@ -6,7 +6,7 @@ import service_tab_allowed from './service_tab_allowed.js';
 // on it.
 //
 //     view     a service of the status: {type: 'files', …}
-//     picked   the tab picked: 'logs'
+//     picked   the tab picked: 'shell'
 //     ->       'settings'
 function service_tab_of(view, picked)
 {

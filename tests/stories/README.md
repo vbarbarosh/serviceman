@@ -108,3 +108,7 @@ of its own, and a change to how serviceman works is weighed against them.
 - Sol copies his films to a VPS that has room for some of them: nothing goes until he answers, and
   one press brings those that fit, whole, and says how many did not →
   `copy_that_does_not_fit_asks_and_brings_what_fits.md`, `copy_that_does_not_fit_asks_and_brings_what_fits.test.js`
+- Tess opens the **Logs** of her choir's page, a folder of files with no program behind it, to see
+  who came: each visit is a line, one with an amber edge is a link of hers that leads nowhere, with
+  the page it is on, and with serviceman restarted they are all still there →
+  `page_of_files_says_who_came_and_which_link_leads_nowhere.md`, `page_of_files_says_who_came_and_which_link_leads_nowhere.test.js`

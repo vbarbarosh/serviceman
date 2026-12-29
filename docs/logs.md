@@ -21,7 +21,9 @@ it either way.
 
 There is no second, quieter log: every line goes to the daily file and to stdout.
 Reading them — searching, following a uid, walking up `parent=` — is Logline's
-job, not the control page's: see [Logline](config.md#logline).
+job, not the control page's: see [Logline](config.md#logline). The page reads one
+thing out of them, [the visits to a service](config.md#the-visits-to-a-service) that
+prints no lines of its own.
 
 ## What a value looks like
 
@@ -245,7 +247,7 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `request_end`      | The status, how long it took, and the copy that answered.                   |
 | `request_wait`     | The start was slow, so the waiting page was shown.                          |
 | `request_timeout`  | No answer within `request_timeout`.                                         |
-| `upstream_error`   | The service was reached and did not answer, with a hint.                    |
+| `upstream_error`   | The service did not answer, and why, with a hint where there is one.        |
 | `socket_begin`     | A websocket was joined to a copy of a service.                              |
 | `socket_end_ok`    | It closed, how long it was held, and by which copy.                         |
 | `socket_end_error` | It never got that far.                                                      |
@@ -662,7 +664,7 @@ list, in a bar under its header and first on its Health page.
   [A token's history](deploy.md#what-each-token-did), which is no log and stays on this machine,
   has what a call asked for in its body and the program that made it, with every secret left out.
 - **No reads of the control page.** It polls every second; only what it *changes* is written.
-  A service's **Logs** tab, which reads its lines from Logline every 3 seconds, writes none either,
+  A service's **Logs** tab, which reads its lines again every 3 seconds, writes none either,
   nor does Logline's viewer on the control page: its queries are POSTs, but reads, and a line
   about each would reach Logline and come back to the viewer, following live, as a new line.
 

@@ -143,6 +143,7 @@ test('an app on a socket file is reached in that file, here and on a machine', a
     assert.strictEqual(JSON.parse(made.body).address, `http://agency.localhost:${port}/`);
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).services, [{name: 'agency', type: 'external', publish: {host: 'agency.localhost'}, socket: here}]);
     assert.strictEqual((await fetch_host({port, host: 'agency.localhost', path: '/'})).status, 502);
+    assert.ok(app.log_lines.some(v => v.includes('[upstream_error] service=agency') && v.includes(`ENOENT ${here}`)), 'the log says why');
     const app_here = http.createServer((req, res) => res.end(`here saw ${req.url} for ${req.headers.host}`));
     await new Promise(v => app_here.listen(here, v));
     t.after(() => app_here.close());
