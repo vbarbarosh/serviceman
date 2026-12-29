@@ -125,7 +125,9 @@ the new one. **Check** reads the text and reports what is wrong without touching
   one; a machine that is away is not asked, and the note of the save says what goes on there. To
   take its files along, [move it](#moving-a-service-to-another-machine).
 - A removed service is no longer served. Its container keeps running; a program stops, and the
-  folder serviceman made for its install line is deleted with everything in it.
+  folder serviceman made for its install line is deleted with everything in it. On a machine that
+  is offline nothing can be stopped or deleted: the service leaves the config all the same, and
+  what ran there goes on ([orphans](orphans.md)).
 - `listen` and `control` are saved but wait for a serviceman restart.
 
 A save is refused while the file on disk differs from what the editor loaded — someone
@@ -1676,7 +1678,8 @@ the new name too, on any service renamed, and so does what it stores on its mach
 ([Storage](#storage)): `data/notes` is `data/wiki` there. What ran under the old name is stopped,
 never uninstalled, and the new name starts it on its first visitor. A name another service has is
 a `409`, and so is one whose folder an app of that name left in `apps/`, or in `data/` on the
-machine, and any new name while the machine that holds what the app stores is not connected.
+machine, and any new name while the machine that runs the app, or holds what it stores, is not
+connected.
 
 A name serviceman has not seen becomes a folder of files in the config and is served at once:
 `201`; a known one gets the new version: `200`. A new app has two names. One is beside

@@ -901,6 +901,7 @@ const service_form = {
                 </template>
             </span>
         </div>
+        <p v-if="((editing === '') && (note !== ''))" class="rf-remove-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
     </div>
     <copy-progress v-if="(creating && (files_copy !== null))" :copy="files_copy"/>
     <div v-if="(creating && (simple === false))" class="svc-create">
@@ -1076,6 +1077,13 @@ const service_form = {
             const places = this.model.places.filter(v => v.text !== '');
             return ((places.length === 1) && (places[0].text.startsWith('#') === false)) ? this.place_text(places[0].text) : 'the machine it runs on';
         },
+        // The machine it runs on while that one is away, by its title, else null: until it is
+        // back nothing can be stopped or deleted there
+        place_away: function () {
+            const places = this.model.places.filter(v => v.text !== '');
+            const found = (places.length === 1) ? this.remotes.find(v => v.name === places[0].text) : undefined;
+            return ((found === undefined) || (found.phase === 'online')) ? null : (found.title || found.name);
+        },
         // Remove's words before it is pressed and as it asks, and its button's: a program stops,
         // what else runs is left running
         remove_says: function () {
@@ -1083,6 +1091,11 @@ const service_form = {
             const gone = this.forwards_gone;
             if (this.model.type !== 'shell') {
                 return {idle: `Takes it out of serviceman${gone}; anything running keeps running.`, asked: `Forget ${name}${gone}? Anything running keeps running; nothing will start it again.`, yes: 'Forget it'};
+            }
+            if (this.place_away !== null) {
+                const left = `${this.place_away} is offline: nothing is stopped or deleted there.`;
+                const more = this.folder_made ? 'stop it and delete its folder' : 'stop it';
+                return {idle: `Takes it out of serviceman${gone}. ${left}`, asked: `Forget ${name}${gone}? ${left} To ${more} too, wait until ${this.place_away} is back.`, yes: 'Forget it'};
             }
             const line = (this.model.uninstall === '') ? '' : ', its uninstall line runs';
             if (this.folder_made === false) {
@@ -2499,10 +2512,12 @@ const service_form = {
         },
         remove: async function () {
             this.busy = true;
+            this.report('', false);
             try {
                 const answer = await fetch(`/api/v1/services/${encodeURIComponent(this.original.name)}`, {method: 'DELETE'});
                 const outcome = await answer.json();
                 if (answer.ok === false) {
+                    this.removing = false;
                     this.report(outcome.error, true);
                     return;
                 }

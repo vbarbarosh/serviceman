@@ -877,7 +877,9 @@ the new one at its next visit, or at once when it is always up. What it kept sta
 one; a machine that is away is not asked, and the note of the save says what goes on there. To
 take its files along, <a href="#moving-a-service-to-another-machine">move it</a>.</li>
 <li>A removed service is no longer served. Its container keeps running; a program stops, and the
-folder serviceman made for its install line is deleted with everything in it.</li>
+folder serviceman made for its install line is deleted with everything in it. On a machine that
+is offline nothing can be stopped or deleted: the service leaves the config all the same, and
+what ran there goes on (<a href="https://github.com/vbarbarosh/serviceman/blob/main/docs/orphans.md">orphans</a>).</li>
 <li><code>listen</code> and <code>control</code> are saved but wait for a serviceman restart.</li>
 </ul>
 <p>A save is refused while the file on disk differs from what the editor loaded — someone
@@ -2595,7 +2597,8 @@ the new name too, on any service renamed, and so does what it stores on its mach
 (<a href="#storage">Storage</a>): <code>data/notes</code> is <code>data/wiki</code> there. What ran under the old name is stopped,
 never uninstalled, and the new name starts it on its first visitor. A name another service has is
 a <code>409</code>, and so is one whose folder an app of that name left in <code>apps/</code>, or in <code>data/</code> on the
-machine, and any new name while the machine that holds what the app stores is not connected.</p>
+machine, and any new name while the machine that runs the app, or holds what it stores, is not
+connected.</p>
 <p>A name serviceman has not seen becomes a folder of files in the config and is served at once:
 <code>201</code>; a known one gets the new version: <code>200</code>. A new app has two names. One is beside
 serviceman&#39;s own, <code>notes.localhost</code> beside <code>serviceman.localhost</code>, as the New service form names

@@ -43,6 +43,18 @@ test('Remove says what it does to a program, and that the folder made for it is 
     });
 });
 
+// With its machine away nothing can be stopped or deleted there: the page promised both
+test('Remove says that nothing is stopped or deleted on a machine that is away', async function () {
+    const remotes = [{name: 'laptop', title: 'Laptop', phase: 'offline'}];
+    assert.deepStrictEqual((await form_of(MADE, undefined, 'lost', remotes)).remove_says, {
+        idle: 'Takes it out of serviceman. Laptop is offline: nothing is stopped or deleted there.',
+        asked: 'Forget board? Laptop is offline: nothing is stopped or deleted there. To stop it and delete its folder too, wait until Laptop is back.',
+        yes: 'Forget it',
+    });
+    assert.strictEqual((await form_of(OWN, undefined, 'lost', remotes)).remove_says.asked, 'Forget notes? Laptop is offline: nothing is stopped or deleted there. To stop it too, wait until Laptop is back.');
+    assert.strictEqual((await form_of(BOX, undefined, 'lost', remotes)).remove_says.idle, 'Takes it out of serviceman; anything running keeps running.');
+});
+
 // Another install line runs in the folder emptied for it, unless an update line is there to
 // run in its place; the page said only "runs the old command until it restarts"
 test('a changed install line says that the folder is emptied, and one that empties nothing does not', async function () {
@@ -86,8 +98,9 @@ test('the status says whether fetching a program again empties its folder', func
 });
 
 // The form of a service as its Settings opens it, by the page's own code: `change` is what was
-// done to the fields of the open card, `stands` how the service stands
-async function form_of(entry, change, stands)
+// done to the fields of the open card, `stands` how the service stands, `remotes` the machines
+// where they are not both online
+async function form_of(entry, change, stands, remotes)
 {
     const kept = ['./brought_from_forwards.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js'];
     const text = fs.readFileSync(path.join(PUBLIC, 'service_form.js'), 'utf8');
@@ -98,7 +111,7 @@ async function form_of(entry, change, stands)
         values.push(kept.includes(from) ? (await import(path.join(PUBLIC, from))).default : undefined);
     }
     const form = new Function(...names, `'use strict';\n${text.replace(/^import .*$/gm, '').replace(/^export default (\w+);$/m, 'return $1;')}`)(...values);
-    const props = {original: JSON.parse(JSON.stringify(entry)), names: [], remotes: REMOTES, tied: [], stands: (stands === undefined) ? 'up' : stands};
+    const props = {original: JSON.parse(JSON.stringify(entry)), names: [], remotes: (remotes === undefined) ? REMOTES : remotes, tied: [], stands: (stands === undefined) ? 'up' : stands};
     const out = Object.assign({}, props);
     for (const [name, read] of Object.entries(form.computed)) {
         Object.defineProperty(out, name, {get: () => read.call(out)});

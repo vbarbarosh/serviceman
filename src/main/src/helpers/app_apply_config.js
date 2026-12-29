@@ -114,16 +114,22 @@ async function app_apply_config(app, config, given)
         }
         const renamed_to = Object.hasOwn(renamed, service.name) ? renamed[service.name] : null;
         if ((renamed_to !== null) && config.services.some(v => v.name === renamed_to)) {
+            let left = '';
             if ((service_phase(service) !== 'stopped') || service.state.instances.some(v => v.restart_timer !== null)) {
-                await service_stop(app, service, `the service was renamed to ${renamed_to}`);
+                try {
+                    await service_stop(app, service, `the service was renamed to ${renamed_to}`);
+                }
+                catch (error) {
+                    left = ` — ${left_said(error)}`;
+                }
             }
             services_held.rename(app, service.name, renamed_to);
-            note(`${service.name}: renamed to ${renamed_to}`);
+            note(`${service.name}: renamed to ${renamed_to}${left}`);
         }
         else if (config.services.some(v => v.name === service.name) === false) {
             services_held.set(app, service.name, false);
             service_moves.forget(app, service.name);
-            const done = await service_uninstall(app, service);
+            const done = await service_uninstall(app, service).catch(left_said);
             note(`${service.name}: removed from the config — ${((done === null) || (done === '')) ? 'anything running keeps running' : done}`);
         }
         else {
@@ -224,6 +230,14 @@ async function copies_left_stop(app, config, service, note)
             note(`${service.name}: left running on ${name} — ${error.message}`);
         }
     }
+}
+
+// What could not be stopped or cleaned up where it runs, its machine away or its docker not
+// answering, stays there as it is (docs/orphans.md), and the note says so. Thrown, it would keep
+// the service here, and stop every save after this one at the same place.
+function left_said(error)
+{
+    return `left on its machine as it is: ${error.message}`;
 }
 
 // Stopped and started again as a pull of its images does it, so its address is found again

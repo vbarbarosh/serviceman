@@ -67,7 +67,8 @@ all of them as a table, and a page of yours is online once you drop it there.
 - A script or a coding agent sends an app with one call and a token.
 - **Remove…** takes a service out of serviceman. A container goes on running. A program stops, and
   if serviceman made its folder, for an install line, that folder is deleted with everything in it:
-  the page says so and asks. What it keeps in **Storage** stays.
+  the page says so and asks. What it keeps in **Storage** stays. While its machine is offline,
+  nothing is stopped or deleted there: for that, remove it once the machine is back.
 
 ### Read more
 

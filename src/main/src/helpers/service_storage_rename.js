@@ -13,6 +13,9 @@ const volume_keep_root = require('./volume_keep_root');
 // name takes that folder along. Without this it stayed under the old name, and the service came
 // up under the new one with an empty folder, as if all it had stored was gone.
 //
+// One that runs on a machine that is away keeps its name until the machine is back: it could not
+// be stopped there, and would be started a second time, beside itself, under the new one.
+//
 // Runs before the new name is written anywhere: a refusal throws, with its status, and the
 // service is as it was. It is stopped first, so what it writes as it stops goes along too.
 //
@@ -22,6 +25,10 @@ const volume_keep_root = require('./volume_keep_root');
 async function service_storage_rename(app, service, name)
 {
     if (is_storing(service) === false) {
+        const lost = service.state.instances.find(v => v.phase === 'lost');
+        if (lost !== undefined) {
+            throw failure(409, `${lost.remote} is not connected, and ${service.name} runs there: rename it once ${lost.remote} is back`);
+        }
         return false;
     }
     const moves = [];

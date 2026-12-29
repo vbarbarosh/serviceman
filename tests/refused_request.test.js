@@ -244,6 +244,30 @@ test('a service\'s Settings say that its secrets could not be read', async funct
     assert.deepStrictEqual(page.vm.m.secrets.map(v => v.name), ['credentials'], 'and once it is cancelled');
 });
 
+// The buttons went grey and came back, with no word of why: it stood in the foot of a card, and
+// no card is open
+test('a service that could not be removed says why under Remove, and asks anew', async function (t) {
+    const original = {name: 'notes', type: 'shell', command: 'node server.js', publish: {hosts: ['notes.localhost'], port: 8080}};
+    const item = {file: 'service_form', props: {original, remotes: [], names: ['notes'], walls: [], tied: [], forward_labels: [], start: '', port: 3000, redir: null, stands: '', source: null, remote: null}};
+    let refused = true;
+    fetch_as(t, v => ((refused && (v === '/api/v1/services/notes')) ? refusal(500, {error: WHY}) : refusal(200, {global: [], services: []})));
+    const page = component_live(await public_of(item.file), item.props);
+    t.after(page.close);
+    await settled();
+    page.vm.removing = true;
+    await page.vm.remove();
+    const drawn = await page_drawn(item, page);
+    assert.ok(drawn.includes(WHY), text_of(drawn.slice(drawn.indexOf('svc-remove'))));
+    assert.deepStrictEqual([page.vm.busy, page.vm.removing, page.emitted], [false, false, []]);
+
+    // Pressed again, the old words are gone before the new answer is there
+    refused = false;
+    const removed = page.vm.remove();
+    assert.strictEqual((await page_drawn(item, page)).includes(WHY), false);
+    await removed;
+    assert.deepStrictEqual(page.emitted, [['saved', null]]);
+});
+
 // It said "opening…" for ever, or that there were no terminals, with why in the row of tabs until
 // the list was read again
 test('a machine\'s Shell says why its terminals, or the one picked, could not be had', async function (t) {
