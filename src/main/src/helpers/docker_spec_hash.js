@@ -39,6 +39,11 @@ function docker_spec_hash(service)
     if (service.init === false) {
         spec.init = false;
     }
+
+    // And only where variables are kept for it (service_with_env_kept)
+    if (service.env_kept !== undefined) {
+        spec.env_kept = service.env_kept;
+    }
     return crypto.createHash('sha1').update(JSON.stringify(spec)).digest('hex').slice(0, HASH_LENGTH);
 }
 

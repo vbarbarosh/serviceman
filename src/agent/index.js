@@ -6,6 +6,7 @@ const agent_connect = require('./src/agent_connect');
 const agent_doors_read = require('./src/agent_doors_read');
 const agent_doors_state = require('./src/agent_doors_state');
 const agent_engine_read = require('./src/agent_engine_read');
+const agent_env_file = require('./src/agent_env_file');
 const agent_http_serve = require('./src/agent_http_serve');
 const agent_local_serve = require('./src/agent_local_serve');
 const agent_logline = require('./src/agent_logline');
@@ -223,6 +224,9 @@ async function main()
 
     // What an agent before this one started goes on running; it is taken back, not started again
     agent_programs_adopt(status.programs, boot);
+
+    // A file of variables an agent was stopped over is nobody's to read any more
+    agent_env_file.sweep();
     // What this machine collects for Logline goes on whether serviceman is there or not: the
     // settings are on its disk, and so are the lines until Logline has them
     agent_logline(options);

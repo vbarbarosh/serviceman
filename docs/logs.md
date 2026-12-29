@@ -646,7 +646,11 @@ list, in a bar under its header and first on its Health page.
 | `config_change`              | What the new config did to the running services.                          |
 | `app_files_put`              | An app of files got a zip: its name, whether it was new, its files and bytes. |
 | `app_folder_put`             | An app was put on a machine by one call, a new one or its new version: its name, whether it was new, the machine, its files and bytes. |
-| `app_folder_unmake_error`    | A new app failed on its way, and something of it could not be taken away: `left=` what, its container or its folder, and why. |
+| `app_folder_unmake_error`    | A new app failed on its way, and something of it could not be taken away: `left=` what, its container, its folder or its variables, and why. |
+| `app_env_put`                | A call changed [the variables of an app](config.md#the-variables-of-an-app), and it runs with them, or will: `set=` and `taken=`, the names. Never a value. |
+| `app_env_save`               | One of them was typed over on the app's page, or `taken=true` away: its name. The next start has it. |
+| `app_env_forgotten`          | A service is gone from the config, or another took its name, and the variables kept for it are gone too. |
+| `app_env_settle_error`       | Variables kept for an app are in its `env` in the config too, and could not be taken out of there, and why. The ones kept win all the same. |
 | `app_files_renamed`          | An app of files took a new name, its folder and its addresses with it.    |
 | `app_github_put`             | An app was taken from GitHub, a new one or its new version: its name and the repository's address. |
 | `app_php_put`                | A PHP file became an app on a machine: its name, the file, its bytes, the machine, and whether it is Adminer. |
@@ -662,7 +666,7 @@ list, in a bar under its header and first on its Health page.
 ## What is never written
 
 - **No secrets.** A remote token or a token of the control door never appears, not even the
-  wrong one somebody tried.
+  wrong one somebody tried. Of a service's secret and of an app's variable there is the name alone.
 - **No query values.** `path=/report?token=***` keeps the shape of the request and drops what
   was in it, because a query can carry a visitor's password. `control_token_used` and
   `control_change` keep theirs: they are calls to serviceman's own API by the owner or a token

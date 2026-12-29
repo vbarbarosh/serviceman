@@ -1,5 +1,6 @@
 const agent_dir = require('./agent_dir');
 const agent_engine_read = require('./agent_engine_read');
+const agent_env_file = require('./agent_env_file');
 const agent_services_dir = require('./agent_services_dir');
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +19,9 @@ async function agent_program_docker_start(options, params, say)
         }
     }
     const engine = await agent_engine_read(options);
-    return await shell_stream([engine.command].concat(program_docker_argv(Object.assign({}, params, {dir, keep_root: agent_dir(), engine}))), {}, say);
+    return await agent_env_file(params, function (secrets) {
+        return shell_stream([engine.command].concat(program_docker_argv(Object.assign({}, params, {dir, keep_root: agent_dir(), engine, secrets}))), {}, say);
+    });
 }
 
 module.exports = agent_program_docker_start;

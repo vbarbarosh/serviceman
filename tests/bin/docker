@@ -904,6 +904,13 @@ function options_from_argv(argv)
             out.env[env.slice(0, env.indexOf('='))] = env.slice(env.indexOf('=') + 1);
             continue;
         }
+        if (argv[i] === '--env-file') {
+            // As docker reads one: NAME=value a line, the value as it is, and --env goes over it
+            for (const line of fs.readFileSync(argv[++i], 'utf8').split('\n').filter(v => (v !== '') && (v.startsWith('#') === false))) {
+                out.env = Object.assign({[line.slice(0, line.indexOf('='))]: line.slice(line.indexOf('=') + 1)}, out.env);
+            }
+            continue;
+        }
         if (['--network', '--user', '--workdir'].includes(argv[i])) {
             i++;
             continue;

@@ -24,7 +24,8 @@ test('Secrets names who holds each, and says when no service does', async functi
     const page = {
         global: [{name: 'smtp', length: 16, given_to: ['blog', 'shop']}, {name: 'spare', length: 16, given_to: []}],
         services: [{service: 'shop', name: 'STRIPE_KEY', length: 32}],
+        env: [{service: 'notes', name: 'APP_URL', length: 25}],
     };
     const rows = secrets_form.computed.rows.call(page);
-    assert.deepStrictEqual(rows.map(v => [v.name, v.users]), [['smtp', 'blog, shop'], ['spare', 'no service'], ['STRIPE_KEY', 'shop']]);
+    assert.deepStrictEqual(rows.map(v => [v.name, v.users]), [['smtp', 'blog, shop'], ['spare', 'no service'], ['STRIPE_KEY', 'shop'], ['APP_URL', 'notes']]);
 });

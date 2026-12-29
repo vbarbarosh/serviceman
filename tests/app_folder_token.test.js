@@ -20,7 +20,7 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
 
     // Its list has what it made, how it stands and where; the owner's every one
     function listed(name, more) {
-        return Object.assign({name, kind: 'folder', address: `http://${name}.localhost:${rig.port}/`, public: null, remote: 'vps1', phase: 'running', image: 'node:26-alpine', tailnet: null}, more);
+        return Object.assign({name, kind: 'folder', address: `http://${name}.localhost:${rig.port}/`, public: null, remote: 'vps1', phase: 'running', image: 'node:26-alpine', tailnet: null, env: []}, more);
     }
     assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps', undefined, token)).body, {apps_own: true, apps: [listed('notes')]});
     assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps')).body, {apps_own: false, apps: ['owners', 'notes', 'board'].map(v => listed(v))});
@@ -134,7 +134,7 @@ test('a token revoked while its app is made is cut, and nothing of the app is le
 });
 
 test('the right of the app folders is what its routes need, and it lists the apps with the apps right', function () {
-    const asked = [['PUT', '/api/v1/apps/notes/folder'], ['DELETE', '/api/v1/apps/notes'], ['POST', '/api/v1/services/notes/start'], ['POST', '/api/v1/services/notes/stop'], ['GET', '/api/v1/apps']];
-    assert.deepStrictEqual(asked.map(v => control_route_right(...v)).map(v => [v.right, v.under]), [['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['apps_read', ['apps', 'app_folders']]]);
-    assert.deepStrictEqual([['POST', '/api/v1/apps/notes/folder'], ['GET', '/api/v1/apps/notes/folder'], ['POST', '/api/v1/services/notes/restart'], ['DELETE', '/api/v1/services/notes']].map(v => control_route_right(...v)), [null, null, null, null]);
+    const asked = [['PUT', '/api/v1/apps/notes/folder'], ['PUT', '/api/v1/apps/notes/env'], ['DELETE', '/api/v1/apps/notes'], ['POST', '/api/v1/services/notes/start'], ['POST', '/api/v1/services/notes/stop'], ['GET', '/api/v1/apps']];
+    assert.deepStrictEqual(asked.map(v => control_route_right(...v)).map(v => [v.right, v.under]), [['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['apps_read', ['apps', 'app_folders']]]);
+    assert.deepStrictEqual([['POST', '/api/v1/apps/notes/folder'], ['GET', '/api/v1/apps/notes/folder'], ['GET', '/api/v1/apps/notes/env'], ['POST', '/api/v1/services/notes/restart'], ['DELETE', '/api/v1/services/notes']].map(v => control_route_right(...v)), [null, null, null, null, null]);
 });

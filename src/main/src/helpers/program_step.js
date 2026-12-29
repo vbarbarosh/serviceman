@@ -4,6 +4,7 @@ const log_words = require('../../../helpers/log_words');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
 const secrets_deliver = require('./secrets_deliver');
+const service_with_env_kept = require('./service_with_env_kept');
 
 // A line the config gave for one moment of a program's life, run in the program's folder on
 // the machine that carries it. What it says goes to the log; a line that fails is the caller's
@@ -29,8 +30,9 @@ async function program_step(app, remote, service, step, env)
 
 function run(app, remote, service, step, line, env, secrets)
 {
-    const words = Object.assign(program_env(service), env);
-    return remote_call(app, remote, 'program_step', {service: service.name, cwd: service.cwd, line, env: words, image: service.image, user: service.user, secrets});
+    const laid = service_with_env_kept(app, remote, service);
+    const words = Object.assign(program_env(laid), env);
+    return remote_call(app, remote, 'program_step', {service: service.name, cwd: service.cwd, line, env: words, env_kept: laid.env_kept, image: service.image, user: service.user, secrets});
 }
 
 module.exports = program_step;

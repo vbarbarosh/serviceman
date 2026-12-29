@@ -2319,7 +2319,23 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>app_folder_unmake_error</code></td>
-<td>A new app failed on its way, and something of it could not be taken away: <code>left=</code> what, its container or its folder, and why.</td>
+<td>A new app failed on its way, and something of it could not be taken away: <code>left=</code> what, its container, its folder or its variables, and why.</td>
+</tr>
+<tr>
+<td><code>app_env_put</code></td>
+<td>A call changed <a href="config.html#the-variables-of-an-app">the variables of an app</a>, and it runs with them, or will: <code>set=</code> and <code>taken=</code>, the names. Never a value.</td>
+</tr>
+<tr>
+<td><code>app_env_save</code></td>
+<td>One of them was typed over on the app&#39;s page, or <code>taken=true</code> away: its name. The next start has it.</td>
+</tr>
+<tr>
+<td><code>app_env_forgotten</code></td>
+<td>A service is gone from the config, or another took its name, and the variables kept for it are gone too.</td>
+</tr>
+<tr>
+<td><code>app_env_settle_error</code></td>
+<td>Variables kept for an app are in its <code>env</code> in the config too, and could not be taken out of there, and why. The ones kept win all the same.</td>
 </tr>
 <tr>
 <td><code>app_files_renamed</code></td>
@@ -2370,7 +2386,7 @@ list, in a bar under its header and first on its Health page.</p>
 <h2 id="what-is-never-written"><a class="anchor" href="#what-is-never-written" aria-hidden="true" tabindex="-1">#</a>What is never written</h2>
 <ul>
 <li><strong>No secrets.</strong> A remote token or a token of the control door never appears, not even the
-wrong one somebody tried.</li>
+wrong one somebody tried. Of a service&#39;s secret and of an app&#39;s variable there is the name alone.</li>
 <li><strong>No query values.</strong> <code>path=/report?token=***</code> keeps the shape of the request and drops what
 was in it, because a query can carry a visitor&#39;s password. <code>control_token_used</code> and
 <code>control_change</code> keep theirs: they are calls to serviceman&#39;s own API by the owner or a token

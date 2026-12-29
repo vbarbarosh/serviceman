@@ -88,6 +88,7 @@ function create(app, remote, service, instance, container, spec, secrets)
         user: service.user,
         command: service.command,
         env: program_env(service),
+        env_kept: service.env_kept,
         network: (service.network === undefined) ? null : service.network,
         port: service.port,
         volumes: service.volumes,

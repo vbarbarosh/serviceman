@@ -23,7 +23,7 @@ test('a zip of an app folder is a new app on the machine named, answered once it
     ]), {title: 'My notes'});
     assert.strictEqual(made.status, 201, JSON.stringify(made.body));
     const {service, bytes, ...answered} = made.body;
-    assert.deepStrictEqual(answered, {name: 'notes', made: true, remote: 'vps1', image: 'node:26-alpine', address: `http://notes.localhost:${rig.port}/`, tailnet: null, public: 'notes.apps.example.com', files: 5, data_files: 2});
+    assert.deepStrictEqual(answered, {name: 'notes', made: true, remote: 'vps1', image: 'node:26-alpine', address: `http://notes.localhost:${rig.port}/`, tailnet: null, public: 'notes.apps.example.com', env: [], files: 5, data_files: 2});
     assert.deepStrictEqual([service.name, service.title, service.phase, service.remotes, service.policy.start], ['notes', 'My notes', 'running', ['vps1'], 'on_demand']);
     assert.ok(bytes > 100);
     assert.deepStrictEqual(await rig.page_of('notes'), [200, 'Notes 1']);
@@ -227,7 +227,7 @@ test('a new version that fails says why, the app stays the token\'s, and the nex
     const app_folder_put = put_over(function () {
         throw Object.assign(new Error('shop: it broke, and the version before is back'), told);
     });
-    await assert.rejects(app_folder_put(rig.app, 'shop', {remote: '', image: '', title: '', start: ''}, 'shop.zip', undefined, new AbortController().signal), Object.assign({message: 'shop: it broke, and the version before is back', status: 502}, told));
+    await assert.rejects(app_folder_put(rig.app, 'shop', {remote: '', image: '', title: '', start: '', env: {}}, 'shop.zip', undefined, new AbortController().signal), Object.assign({message: 'shop: it broke, and the version before is back', status: 502}, told));
     assert.strictEqual(rig.app.files_sending.size, 0);
 });
 

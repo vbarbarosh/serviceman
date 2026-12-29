@@ -46,7 +46,7 @@ const CONFIG = {services: [{name: 'notes', image: 'notes:1'}], remotes: [{name: 
 // Each page whose list serviceman gives: what it asks, what it says when it is refused, and what
 // it says of a list that is empty, which it never says of one it could not read
 const LISTS = [
-    {file: 'secrets_form', url: '/api/v1/secrets', says: 'The secrets could not be read', none: 'No secrets yet', answer: {global: [], services: []}},
+    {file: 'secrets_form', url: '/api/v1/secrets', says: 'The secrets could not be read', none: 'No secrets yet', answer: {global: [], services: [], env: []}},
     {file: 'tokens_form', url: '/api/v1/tokens', says: 'The tokens could not be read', none: 'No tokens yet', answer: {tokens: [], revoked: [], remotes: [], services: [], socket: null, port: 3001, owner_token_file: null}},
     {file: 'volumes_pane', url: '/api/v1/volumes', says: 'The folders kept could not be read', none: 'Nothing is kept yet', answer: {volumes: []}, props: {state: STATE, remote: null}},
     {file: 'databases_pane', url: '/api/v1/databases', says: 'The databases could not be read', none: 'No databases yet', answer: {servers: [], engines: []}, props: {state: STATE, place: null}},
@@ -235,7 +235,7 @@ test('a service\'s Settings say that its secrets could not be read', async funct
     await settled();
     assert.strictEqual(page.vm.secrets_trouble, `The secrets could not be read: ${WHY}`);
     page.vm.section_open('keep');
-    fetch_as(t, () => refusal(200, {global: [{name: 'smtp'}], services: [{service: 'notes', name: 'credentials', length: 12}, {service: 'shop', name: 'other', length: 3}]}));
+    fetch_as(t, () => refusal(200, {global: [{name: 'smtp'}], services: [{service: 'notes', name: 'credentials', length: 12}, {service: 'shop', name: 'other', length: 3}], env: []}));
     await page.vm.secrets_read();
     assert.deepStrictEqual([page.vm.secrets_trouble, page.vm.library], ['', ['smtp']]);
     assert.deepStrictEqual(page.vm.model.secrets.map(v => v.name), ['credentials']);
@@ -250,7 +250,7 @@ test('a service that could not be removed says why under Remove, and asks anew',
     const original = {name: 'notes', type: 'shell', command: 'node server.js', publish: {hosts: ['notes.localhost'], port: 8080}};
     const item = {file: 'service_form', props: {original, remotes: [], names: ['notes'], walls: [], tied: [], forward_labels: [], start: '', port: 3000, redir: null, stands: '', source: null, remote: null}};
     let refused = true;
-    fetch_as(t, v => ((refused && (v === '/api/v1/services/notes')) ? refusal(500, {error: WHY}) : refusal(200, {global: [], services: []})));
+    fetch_as(t, v => ((refused && (v === '/api/v1/services/notes')) ? refusal(500, {error: WHY}) : refusal(200, {global: [], services: [], env: []})));
     const page = component_live(await public_of(item.file), item.props);
     t.after(page.close);
     await settled();

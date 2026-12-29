@@ -508,12 +508,14 @@ config, and one kept here never comes back to the page.
 ### Good to know
 
 - The values are in `data/secrets.json`, which only its owner may read.
+- The variables a call gave an app are there too, listed as **a variable of one service**: the program
+  has them in its environment, and a new value is typed on the service's page.
 - The `secrets` command is there only for a service that has one.
 - **Take it away…** takes it out of the library. The copies services hold stay theirs.
 
 ### Read more
 
-- In full: [Secrets](config.md#secrets).
+- In full: [Secrets](config.md#secrets), [The variables of an app](config.md#the-variables-of-an-app).
 - See also: [Services](#services), [Tokens](#tokens).
 
 ## Tokens

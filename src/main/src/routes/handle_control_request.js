@@ -6,6 +6,10 @@ const agent_signature = require('../helpers/agent_signature');
 const app_address_of = require('../helpers/app_address_of');
 const app_apply_config = require('../helpers/app_apply_config');
 const app_domain_names = require('../helpers/app_domain_names');
+const app_env_check = require('../helpers/app_env_check');
+const app_env_put = require('../helpers/app_env_put');
+const app_env_read = require('../helpers/app_env_read');
+const app_env_save = require('../helpers/app_env_save');
 const app_file_browser_put = require('../helpers/app_file_browser_put');
 const app_files_put = require('../helpers/app_files_put');
 const app_files_rename = require('../helpers/app_files_rename');
@@ -118,6 +122,8 @@ const send_json = require('../helpers/send_json');
 const serve_static_file = require('../helpers/serve_static_file');
 const service_compose_folder = require('../helpers/service_compose_folder');
 const service_ensure_running = require('../helpers/service_ensure_running');
+const service_env_kept = require('../helpers/service_env_kept');
+const service_env_names = require('../helpers/service_env_names');
 const service_image_pull = require('../helpers/service_image_pull');
 const service_lines = require('../helpers/service_lines');
 const service_move_refusal = require('../helpers/service_move_refusal');
@@ -182,6 +188,7 @@ const RE_APP_PHP = /^\/api\/v1\/apps\/([^/]+)\/php$/;
 const RE_APP_FILE_BROWSER = /^\/api\/v1\/apps\/([^/]+)\/file-browser$/;
 const RE_APP_GITHUB = /^\/api\/v1\/apps\/([^/]+)\/github$/;
 const RE_APP_FOLDER = /^\/api\/v1\/apps\/([^/]+)\/folder$/;
+const RE_APP_ENV = /^\/api\/v1\/apps\/([^/]+)\/env$/;
 const RE_REMOTE = /^\/api\/v1\/remotes\/([^/]+)$/;
 const RE_REMOTE_SCREENSHOT = /^\/api\/v1\/remotes\/([^/]+)\/screenshot$/;
 const RE_REMOTE_KIND = /^\/api\/v1\/remotes\/([^/]+)\/kind$/;
@@ -844,6 +851,11 @@ async function control_answer(app, req, res)
     const app_folder = RE_APP_FOLDER.exec(url.pathname);
     if (app_folder !== null) {
         await app_folder_put_answer(app, req, res, url, route_param(app_folder[1]));
+        return;
+    }
+    const app_env = RE_APP_ENV.exec(url.pathname);
+    if (app_env !== null) {
+        await app_env_put_answer(app, req, res, route_param(app_env[1]));
         return;
     }
     const app_socket = RE_APP_SOCKET.exec(url.pathname);
@@ -2335,11 +2347,12 @@ async function handle_app_github(app, req, res, name)
     }
 }
 
-// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&title=<title>&start=<on_demand|always>
+// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&title=<title>&start=<on_demand|always> (body, header:x-app-env)
 // A small web app on a machine, or its next version: the zip of its folder as the body
-// (app_folder_put). For the owner, and for a token with the app_folders right. What is wrong with
-// the call itself is said before the zip is read. Answered once the app answers; what fails says
-// the step it failed at and the last lines of what ran there.
+// (app_folder_put), and the variables it is given in a header, base64 of their JSON (app_env_read):
+// an address is in every log on its way. For the owner, and for a token with the app_folders right.
+// What is wrong with the call itself is said before the zip is read. Answered once the app answers;
+// what fails says the step it failed at and the last lines of what ran there.
 async function app_folder_put_answer(app, req, res, url, name)
 {
     if (req.method !== 'PUT') {
@@ -2362,6 +2375,7 @@ async function app_folder_put_answer(app, req, res, url, name)
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-zip-'));
     const zip = path.join(dir, 'app.zip');
     try {
+        given.env = app_env_read.header(req.headers['x-app-env']);
         await app_folder_put.check(app, name, given, req.control_token);
         if (hang_up.signal.aborted) {
             return;
@@ -2379,7 +2393,7 @@ async function app_folder_put_answer(app, req, res, url, name)
             return;
         }
         const done = await app_folder_put(app, name, given, zip, req.control_token, hang_up.signal);
-        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, address: done.address, tailnet: done.tailnet, public: done.public, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
+        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, address: done.address, tailnet: done.tailnet, public: done.public, env: done.env, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
     }
     catch (error) {
         log_event(app, 'control_error', {service: name, step: error.step, reason: error.message});
@@ -2388,6 +2402,33 @@ async function app_folder_put_answer(app, req, res, url, name)
     }
     finally {
         fs.rmSync(dir, {recursive: true, force: true});
+    }
+}
+
+// PUT /api/v1/apps/<name>/env (body)   {"APP_URL": "https://…", "OLD": null}
+// The variables of an app run in an image on a machine, with no new version of it: null takes one
+// away, the rest stay (app_env_put). For the owner, of any program, and for a token as the folder's
+// call is. Answered with their names once an app that ran runs with them.
+async function app_env_put_answer(app, req, res, name)
+{
+    if (req.method !== 'PUT') {
+        send_json(res, 405, {error: 'the variables of an app are a PUT of {"APP_URL": "https://example.com"}, null to take one away'});
+        return;
+    }
+    try {
+        const bytes = await body_bytes_read(req, app_env_check.BYTES_MAX);
+
+        // Asked once the body is in, with nothing awaited before the name is held: what another made
+        // under it meanwhile is theirs
+        if (app_folder_refused(app, req, res, name, 'set the variables of')) {
+            return;
+        }
+        send_json(res, 200, {env: await app_env_put(app, name, app_env_read(bytes))});
+    }
+    catch (error) {
+        log_event(app, 'control_error', {service: name, step: error.step, reason: error.message});
+        const {step = 'check', said = [], kept} = error;
+        send_json(res, (error.status === undefined) ? 502 : error.status, Object.assign({error: error.message, step, said}, (kept === undefined) ? {} : {kept}));
     }
 }
 
@@ -2464,7 +2505,8 @@ function app_token_refused(app, req, res, name, act)
 // A token sees the kinds its rights send, and the app folders of the machines it sees.
 //
 //     apps  [{name, kind, address, public}], in the config's order; an app folder has remote, the
-//           machine it runs on, phase, how it stands, image, and tailnet beside them
+//           machine it runs on, phase, how it stands, image, tailnet, and env, the names of its
+//           variables, beside them
 //     kind  files, socket or folder; address and public as the PUT answers them (app_address_of)
 function apps_list_send(app, res, token)
 {
@@ -2476,7 +2518,7 @@ function apps_list_send(app, res, token)
         if ((kind === null) || (own && (made.includes(service.name) === false)) || (app_kind_seen(service, kind, token) === false)) {
             continue;
         }
-        const runs = (kind === 'folder') ? {remote: service.remotes[0], phase: service_phase(service), image: service.image, tailnet: app_tailnet_of(app, service)} : {};
+        const runs = (kind === 'folder') ? {remote: service.remotes[0], phase: service_phase(service), image: service.image, tailnet: app_tailnet_of(app, service), env: service_env_names(app, service)} : {};
         apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service), runs));
     }
     send_json(res, 200, {apps_own: own, apps});
@@ -2577,7 +2619,8 @@ function new_version_error(error)
 // GET /api/v1/secrets
 // What is kept, how long each value is, and who was given it. Never the values: a page that can
 // show a secret is a page that can leak one, and there is no reason to look at what you already
-// put there.
+// put there. `env` is the variables kept for the programs (service_env_kept), beside the secrets
+// they read.
 function secrets_list(app, res)
 {
     const kept = secrets_read(app);
@@ -2594,7 +2637,13 @@ function secrets_list(app, res)
             services.push({service, name, length: kept.services[service][name].length});
         }
     }
-    send_json(res, 200, {global, services});
+    const env = [];
+    for (const service of Object.keys(kept.env).sort()) {
+        for (const name of Object.keys(kept.env[service]).filter(v => (kept.env[service][v] !== null)).sort()) {
+            env.push({service, name, length: kept.env[service][name].length});
+        }
+    }
+    send_json(res, 200, {global, services, env});
 }
 
 // PUT /api/v1/logline (body)
@@ -2642,7 +2691,8 @@ async function logline_put(app, req, res)
 // POST /api/v1/secrets (body)
 // One secret written down, or taken away when the value is empty. `service` says whose it is;
 // without one it goes to the library. `copy_from` takes the value out of the library without it
-// ever going out to a page and back.
+// ever going out to a page and back. With `env` true it is one of the variables kept for that
+// service, typed over or taken away (app_env_save).
 async function secrets_save(app, req, res)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -2650,6 +2700,10 @@ async function secrets_save(app, req, res)
     const name = String((body.name === undefined) ? '' : body.name).trim();
     if ((RE_SECRET.test(name) === false) || ((service !== '') && (RE_SECRET.test(service) === false))) {
         send_json(res, 400, {error: 'a name of letters, digits, - . and _ is required'});
+        return;
+    }
+    if (body.env === true) {
+        await secrets_save_env(app, res, service, name, body.value);
         return;
     }
     const kept = secrets_read(app);
@@ -2680,6 +2734,23 @@ async function secrets_save(app, req, res)
     secrets_list(app, res);
 }
 
+async function secrets_save_env(app, res, service, name, value)
+{
+    const found = app.service_by_name[service];
+    if (found === undefined) {
+        send_json(res, 404, {error: `no service named ${service}`});
+        return;
+    }
+    try {
+        await app_env_save(app, found, name, ((value === undefined) || (value === '')) ? null : value);
+    }
+    catch (error) {
+        send_json(res, (error.status === undefined) ? 400 : error.status, {error: error.message});
+        return;
+    }
+    secrets_list(app, res);
+}
+
 // Stop by hand holds the service stopped until it is started by hand (services_held); a start of
 // any kind from here lets it go. A pull starts nothing and leaves it as it is.
 function action_promise(app, service, action)
@@ -2701,7 +2772,7 @@ function action_promise(app, service, action)
         return service_ensure_running(app, service);
     }
     if (action === 'restart') {
-        return service_restart(app, service);
+        return service_restart(app, service, 'restarted from the control page');
     }
     return Promise.reject(new Error(`no action ${action}`));
 }

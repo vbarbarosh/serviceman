@@ -773,7 +773,7 @@ The agent runs the command on its machine and keeps it alive:
 | `user`    | Who it is inside that image: `node:node`, `1000:1000`. Default: whoever runs the agent, by number. |
 | `lifecycle` | A line for each moment of its life. See below.                             |
 | `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
-| `env`     | Added to the environment serviceman itself has, after `PORT` (below).        |
+| `env`     | Added to the environment serviceman itself has, after `PORT` (below). What is kept out of the config goes over it: [the variables of an app](#the-variables-of-an-app). |
 
 ### Its port on another machine
 
@@ -1019,6 +1019,15 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 `image`, `title` and `start` are read for a new app alone. From then on they are the app's settings,
 changed on its page, and a new version leaves them as they are, whatever it says of them.
 
+**A URL or a token the app needs goes along in a header,** `X-App-Env`: the base64 of a JSON object of
+names and values. Never in the address, which every log on its way keeps:
+
+    curl -T notes.zip -H "Authorization: Bearer $TOKEN" -H "X-App-Env: $(printf '{"APP_URL":"https://tracker.example.com"}' | base64 -w0)" "https://serviceman.example.com/api/v1/apps/notes/folder?remote=laptop&image=node:26-alpine"
+
+They are variables of its environment from its first start on, there before `bin/configure` runs. A new
+version sent without the header leaves them as they are ([The variables of an
+app](#the-variables-of-an-app)).
+
 **A name serviceman has not seen** becomes an app folder on that machine, in the agent's `services`
 folder. Its files are sent, `bin/configure` and `bin/build` run, and only then is it written into
 the config, the entry the New service form writes for an app folder with an image, and started.
@@ -1037,6 +1046,7 @@ for a new version:
     "address": "http://notes.localhost:8080/",
     "tailnet": "https://serviceman.tail1234.ts.net:3402/",
     "public": "notes.apps.example.com",
+    "env": ["APP_URL"],
     "files": 12,
     "bytes": 48213,
     "data_files": null,
@@ -1046,6 +1056,7 @@ for a new version:
 
 `made` is whether it is new; `address` opens it on the computer serviceman runs on, `tailnet` on every
 device of the tailnet (`null` off it), and `public` is its name outside (`null` with no apps domain).
+`env` is the names of its variables, never a value.
 `files` and `bytes` are what went to the machine, `data_files` how many files of the zip's own `data/`
 stayed out (`null` for none), and `service` is the app as the page shows it.
 
@@ -1073,8 +1084,9 @@ is `400` for a call or a zip to mend, `403` for a machine or an app that is not 
 a name taken by something else, an app that runs on its machine itself, in no image (its new version
 goes to `/api/v1/services/<name>/zip`), a machine offline or with no docker, or an app that is taking
 another zip (one goes at a time), `413` and `507` for a zip too big, and `502` for what failed on the
-machine. A token turned away at the door, with no such right or asking for an app it did not make,
-gets a `403` too, with `error` alone.
+machine. What its variables are refused for is with them, [below](#the-variables-of-an-app). A token
+turned away at the door, with no such right or asking for an app it did not make, gets a `403` too,
+with `error` alone.
 
 A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
 name is free for the next try. With its machine gone in the middle, what could not be taken away is
@@ -1085,7 +1097,8 @@ its way there runs to its end first, and from its start on the app goes up with 
 
 | Call                                  | What it does                                                    |
 |---------------------------------------|------------------------------------------------------------------|
-| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public}`; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image` and `tailnet` beside them. |
+| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public}`; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. |
+| `PUT /api/v1/apps/<name>/env`         | Sets [its variables](#the-variables-of-an-app) with no new version of it. |
 | `POST /api/v1/services/<name>/stop`   | Stops it: `202`, and `phase` says when it is done. A visit starts it again. |
 | `POST /api/v1/services/<name>/start`  | Starts it: `202`, the same way.                                 |
 | `DELETE /api/v1/apps/<name>`          | Stops it and takes it out of serviceman, with its address.       |
@@ -1093,7 +1106,59 @@ its way there runs to its end first, and from its start on the app goes up with 
 Removed, an app leaves its folder on its machine, `data/` in it, and its container there, stopped:
 nothing but a person deletes what an app kept. While that folder holds files, a new app of the same
 name on that machine is refused with a `409` that names it: take the folder away first, or give the
-app another name.
+app another name. serviceman forgets its variables; the stopped container has those it was started
+with until it goes too, `docker rm serviceman-<name>`.
+
+### The variables of an app
+
+What an app needs and only a person has, the address of their tracker or a token for it, is kept out
+of the config, which is a file to read and to copy. Its program finds it in its environment,
+`process.env.APP_URL`, and `bin/configure` and `bin/build` do too. It comes with the app's zip, [in a
+header](#an-app-put-on-a-machine-in-one-call), or with no new version of the app:
+
+    curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"APP_URL": "https://tracker.example.com", "APP_TOKEN": "a-token-of-the-tracker", "APP_OLD": null}' https://serviceman.example.com/api/v1/apps/notes/env
+
+    {"env": ["APP_TOKEN", "APP_URL"]}
+
+Each goes over the one the app has under that name, `null` takes one away, and the rest stay. The
+answer is the names it has then. An app that runs is restarted with them, and the answer waits until
+the app answers; one that sleeps has them at its next start. A name its `env` in the config has too
+goes from there: the value kept is the only one.
+
+**An app that does not start with them gets the ones before back,** and is started with those. The
+answer is a `502` with what the app printed:
+
+```
+{
+    "error": "notes did not start with its new variables, and runs with the ones before again: its program ended (code 4) before anything answered",
+    "step": "start",
+    "said": ["cannot reach *** as ***"],
+    "kept": "old"
+}
+```
+
+`kept` is `null` where it does not run with the ones before either. A new version that fails gives way
+to [the version before](#a-new-version-of-an-app-folder), and that one has the variables it had.
+
+**What is refused** changes nothing, and says the step `check`:
+
+| Status | What for                                                                                       |
+|--------|------------------------------------------------------------------------------------------------|
+| `400`  | No JSON object of names and texts. A name that is not letters, digits and `_`, or begins with a digit. `HOME`, `PATH`, `PORT` and `SERVICEMAN_SECRETS`, which serviceman or the image sets. A name a database or a folder picked on its **Data** tab fills. A value with a line break: docker reads them a line each. |
+| `403`  | A token: an app it did not make, or one that runs on its machine itself. The owner may set those of any program. |
+| `409`  | Its machine is offline, or has an agent from before these variables: the machine's page says how it updates. The app is taking a zip or other variables, is moving to another machine, or is being fetched again. |
+| `413`  | All the variables of the app together are above 8192 bytes, written as JSON. A proxy on the way may take a shorter header than that: `/env` has them in the body. |
+
+**No value is ever said back:** not in an answer, an error, a line of serviceman's log or [what a token
+did](deploy.md#what-each-token-did). On the app's page, in **What runs**, they stand by name: a new
+value is typed over the one kept, which is not shown. What the app prints is its own. In the lines
+serviceman shows of it, a value of four characters or more is `***` where it stands as it was given;
+`docker logs`, and Logline where that machine sends its logs, have it as it was printed.
+
+serviceman keeps them in `data/secrets.json`, mode 600, beside [the secrets](#secrets). The agent hands
+them to docker as a person would, `docker run --env-file <file>`: a file with a line `NAME=value` for
+each, mode 600, in the agent's folder for as long as that command runs. From then on the container has
+them as docker keeps any variable, and `docker inspect` shows them to who may run docker there.
 
 ### The visits to a service
 
@@ -1170,6 +1235,10 @@ cannot be reused elsewhere: two services may both hold a `token`, and they are n
 token. The **Secrets** page, on **Home**, holds a *library* beside them — values written down once,
 to be copied into as many services as need them. Copying happens on the host: a value that is
 kept here never goes out to a page and back.
+
+The variables a call gave an app are kept in the same file, as little shown as the secrets. Its
+program has them in its environment, with nothing to ask for: [The variables of an
+app](#the-variables-of-an-app).
 
 At start, the secrets of a service are put on the machine that runs it — `600`, in the agent's
 folder — with a `secrets` command beside them: on the program's PATH when it runs on the

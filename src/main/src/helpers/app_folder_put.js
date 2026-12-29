@@ -1,5 +1,6 @@
 const app_address_of = require('./app_address_of');
 const app_apply_config = require('./app_apply_config');
+const app_env_check = require('./app_env_check');
 const app_files_put = require('./app_files_put');
 const app_tailnet_of = require('./app_tailnet_of');
 const app_token_refusal = require('./app_token_refusal');
@@ -19,9 +20,13 @@ const remote_can = require('./remote_can');
 const remote_disk = require('./remote_disk');
 const remote_from_instance = require('./remote_from_instance');
 const service_ensure_running = require('./service_ensure_running');
+const service_env_kept = require('./service_env_kept');
+const service_env_names = require('./service_env_names');
+const service_env_settle = require('./service_env_settle');
 const service_hold = require('./service_hold');
 const service_tail = require('./service_tail');
 const service_version_folder = require('./service_version_folder');
+const service_with_env_kept = require('./service_with_env_kept');
 const service_zip_replace = require('./service_zip_replace');
 const state_from_service = require('./state_from_service');
 const stream = require('stream');
@@ -58,13 +63,16 @@ const KIND_WORDS = {docker: 'a docker service', external: 'something already run
 // (service_zip_replace), its data/ kept.
 //
 //     given   {remote, image, title, start}, each '' when not said. For an app that is there only
-//             the machine is looked at: the others are its settings by then, and the owner's
+//             the machine is looked at: the others are its settings by then, and the owner's.
+//             And env, the variables it brings (app_env_read), {} for none: they are there before
+//             bin/configure runs, and over those an app that is there has
 //     zip     the path of the zip on this host's disk
 //     token   the control token the call came with, undefined for the owner
 //     signal  aborted when the sender hangs up: up to the start of the app, nothing is left of it.
 //             A step on its way is heard to its end first
 //
-//     {service, made, remote, image, files, bytes, data_files, address, public, tailnet}
+//     {service, made, remote, image, files, bytes, data_files, address, public, tailnet, env}
+//     env   the names of the variables it has
 //
 // What is thrown carries step, where it failed (check, send, configure, build or start), and
 // said, the last lines of what ran there; of a new version that failed once it was in place, what
@@ -81,7 +89,7 @@ async function app_folder_put(app, name, given, zip, token, signal)
         await app.app_ports_lock;
         const service = service_there(app, name);
         log_event(app, 'app_folder_put', {service: name, made: (before === undefined), remote: done.remote, files: done.files, bytes: done.bytes});
-        return Object.assign({service, made: (before === undefined), image: service.image}, done, app_address_of(app, service), {tailnet: app_tailnet_of(app, service)});
+        return Object.assign({service, made: (before === undefined), image: service.image}, done, app_address_of(app, service), {tailnet: app_tailnet_of(app, service), env: service_env_names(app, service)});
     }
     finally {
         app.files_sending.delete(name);
@@ -96,6 +104,9 @@ app_folder_put.check = async function (app, name, given, token) {
         await place_of(app, name, given, token);
     }
 };
+
+// What fails is thrown the same by the other call that starts such an app (app_env_put)
+app_folder_put.failure = failure;
 
 function call_check(app, name, given, token)
 {
@@ -123,6 +134,9 @@ async function app_make(app, name, given, zip, token, signal)
     // What its steps print is kept with it from now on (service_said)
     app.apps_making[name] = service;
     try {
+        // What an app of that name was given before is not this one's
+        service_env_kept.write(app, name, null);
+        service_env_kept.change(app, service, given.env);
         await step_run(service, 'send', signal, () => container_remove(app, remote, docker_container_name(service, 1)));
         await step_run(service, 'send', signal, () => remote_disk(app, remote).write_tar(folder, stream.addAbortSignal(signal, tar_stream(read.items))));
         for (const step of ['configure', 'build'].filter(v => read[v])) {
@@ -174,6 +188,7 @@ async function place_of(app, name, given, token)
     if (await container_foreign(app, remote, container, folder)) {
         throw failure(409, 'check', `a container named ${container} is on ${remote.name} already, left by an app that was there: give this one another name, or take it away first`);
     }
+    app_env_check(app, remote, service, given.env);
     return {remote, folder, entry, service, in_config: false};
 }
 
@@ -221,7 +236,11 @@ async function version_put(app, service, given, zip, token, signal)
     // The apps a token's versions right is kept to say nothing of this right
     const caller = (token === undefined) ? undefined : Object.assign({}, token, {services: []});
     try {
-        const done = await service_zip_replace(app, service, zip, caller, signal);
+        const has_env = (Object.keys(given.env).length > 0);
+        const done = await service_zip_replace(app, service, zip, caller, signal, has_env ? given.env : undefined);
+        if (has_env) {
+            await service_env_settle(app, service.name);
+        }
         return {remote: remote_from_instance(app, service, service.state.instances[0]).name, files: done.files, bytes: done.bytes, data_files: done.data_files};
     }
     catch (error) {
@@ -260,6 +279,7 @@ function version_check(app, service, given, token)
     if (remote.state.phase !== 'online') {
         throw failure(409, 'check', `${remote.name} is offline`);
     }
+    app_env_check(app, remote, service, given.env);
 }
 
 // The machine a new app goes to: one there is, seen by the token, online, its docker reached
@@ -315,7 +335,8 @@ function entry_of(app, name, folder, given)
 // bin/configure or bin/build, in a container of the app's image, its folder at /app
 async function line_run(app, remote, service, step)
 {
-    const answer = await remote_call(app, remote, 'program_step', {service: service.name, cwd: service.cwd, line: `bin/${step}`, env: program_env(service), image: service.image, user: service.user}, STEP_TIMEOUT_MS);
+    const laid = service_with_env_kept(app, remote, service);
+    const answer = await remote_call(app, remote, 'program_step', {service: service.name, cwd: service.cwd, line: `bin/${step}`, env: program_env(laid), env_kept: laid.env_kept, image: service.image, user: service.user}, STEP_TIMEOUT_MS);
     if (answer.ok === false) {
         throw new Error(`${service.name}: bin/${step} failed — ${answer.stderr || `code ${answer.code}`}`);
     }
@@ -376,8 +397,8 @@ async function config_put(app, entry, token, made)
 }
 
 // A new app that failed on its way: out of the config and stopped, where it had come so far, its
-// container and its folder deleted. Each is tried whatever became of the one before. What cannot
-// be taken away now is in the log, and named here for the answer
+// container, its folder and its variables deleted. Each is tried whatever became of the one before.
+// What cannot be taken away now is in the log, and named here for the answer
 async function app_unmake(app, made)
 {
     const {remote, folder, entry} = made;
@@ -397,6 +418,7 @@ async function app_unmake(app, made)
         await undo(`its container on ${remote.name}`, () => service_hold(app, service, 'it never answered, and is taken away', () => container_remove(app, remote, docker_container_name(service, 1))));
     }
     await undo(`${folder} on ${remote.name}`, () => folder_remove(app, remote, folder));
+    await undo('its variables', async () => service_env_kept.write(app, entry.name, null));
     return out;
 }
 

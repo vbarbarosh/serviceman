@@ -253,7 +253,8 @@ Even on this machine, and through the control socket, nothing gets in without a 
   the owner's or another token's ([Apps from a coding agent](mcp.md#the-token)).
   `app_folders` makes small web apps on its machines and gives them their new versions
   (`PUT /api/v1/apps/<name>/folder`,
-  [An app put on a machine in one call](config.md#an-app-put-on-a-machine-in-one-call)), lists them,
+  [An app put on a machine in one call](config.md#an-app-put-on-a-machine-in-one-call)), sets
+  [their variables](config.md#the-variables-of-an-app), whose values it cannot read back, lists them,
   and starts, stops and removes them. An app it makes runs in a container that sees the app's own
   folder and nothing else of the machine's disk, but what it sends is a program that runs there and
   reaches the network from there. It has the same tick, **only the apps it makes**, ticked for a new
@@ -455,7 +456,8 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
 | `GET /api/v1/apps`                       | The apps a caller may send to: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a machine](config.md#an-app-put-on-a-machine-in-one-call). |
-| `PUT /api/v1/apps/<name>/folder?remote=&image=` | [An app put on a machine](config.md#an-app-put-on-a-machine-in-one-call), or its new version: the zip of its folder as the body. |
+| `PUT /api/v1/apps/<name>/folder?remote=&image=` | [An app put on a machine](config.md#an-app-put-on-a-machine-in-one-call), or its new version: the zip of its folder as the body, its variables in the header `X-App-Env`. |
+| `PUT /api/v1/apps/<name>/env`            | Set [the variables of an app](config.md#the-variables-of-an-app): `{"APP_URL": "https://example.com"}`, `null` to take one away. It answers their names. |
 | `DELETE /api/v1/apps/<name>`             | Take such an app away; its folder stays on its machine. |
 | `GET /api/v1/services/<name>/move?to=`   | What [moving it to another machine](config.md#moving-a-service-to-another-machine) would do; `folder` and `use` as below. |
 | `POST /api/v1/services/<name>/move`      | Move it there: `to`, `folder`, `use`.           |

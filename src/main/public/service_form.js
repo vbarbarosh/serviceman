@@ -148,7 +148,7 @@ const SETTINGS_ORDER = ['runs', 'where', 'policy', 'name', 'address', 'ports', '
 // from what is saved, and Cancel puts it back
 const SECTION_FIELDS = {
     name: ['name', 'title', 'type'],
-    runs: ['image', 'port', 'network', 'init', 'prepull', 'env', 'command', 'user', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
+    runs: ['image', 'port', 'network', 'init', 'prepull', 'env', 'env_kept', 'command', 'user', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
     where: ['places'],
     address: ['hosts', 'strip_prefix', 'redirect', 'auth'],
     ports: ['brought'],
@@ -160,7 +160,7 @@ const SECTION_FIELDS = {
 // Which card each thing that can be wrong is in
 const SECTION_PROBLEMS = {
     name: ['name'],
-    runs: ['port', 'command', 'upstream', 'socket', 'github'],
+    runs: ['port', 'command', 'env', 'upstream', 'socket', 'github'],
     where: ['places'],
     address: ['hosts'],
     ports: ['brought'],
@@ -415,6 +415,7 @@ const service_form = {
             <h1>{{ heading }}</h1>
         </div>
         <p v-if="(source_secret_count > 0)" class="muted">The {{ source_secret_count === 1 ? 'secret' : 'secrets' }} of {{ source.name }} stay its own and are not copied — this copy gets secrets of its own.</p>
+        <p v-if="(source_env_names.length > 0)" class="muted">{{ source_env_names.join(', ') }}: kept for {{ source.name }} out of its config, so not copied. Give this copy its own under Environment.</p>
         <div class="kinds">
             <button v-for="type of KINDS" :key="type" type="button" class="kind" :class="{on: (type === model.type)}" @click="model.type = type">
                 <span class="name">{{ KIND_NAMES[type] }}</span>
@@ -525,13 +526,13 @@ const service_form = {
                     </div>
                     <label>Runs as the user<input :value="run_user" readonly placeholder="the agent's own, once it has dialled in" title="The user the machine's agent runs as: a program runs as it"></label>
                 </div>
-                <div class="svc-fold" :class="{open: (fold_open || (problems.port !== undefined))}">
-                    <button type="button" class="svc-fold-head" :aria-expanded="(fold_open || (problems.port !== undefined))" @click="fold_open = (fold_open === false)">
+                <div class="svc-fold" :class="{open: fold_shown}">
+                    <button type="button" class="svc-fold-head" :aria-expanded="fold_shown" @click="fold_open = (fold_open === false)">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                         <b>Image, lines and variables</b>
                         <span class="muted">{{ fold_says }}</span>
                     </button>
-                    <div v-if="(fold_open || (problems.port !== undefined))" class="grid svc-body">
+                    <div v-if="fold_shown" class="grid svc-body">
                         <label>Port</label>
                         <div>
                             <input v-model.trim="m.port" placeholder="none" class="short" :class="{wrong: problems.port}" spellcheck="false">
@@ -560,12 +561,21 @@ const service_form = {
                         <div><input v-model.trim="m.uninstall" placeholder="dropdb my_app — optional" spellcheck="false"></div>
                         <label>Environment</label>
                         <div>
+                            <!-- Those a call gave it: kept as its secrets are, so by name alone -->
+                            <div v-for="row of m.env_kept" :key="row.key" class="line pair">
+                                <input :value="row.name" class="name-field" readonly :aria-label="(row.name + ', its name')" :title="(row.name + ': kept beside its secrets, not in the config, so its name stays')">
+                                <input v-model="row.value" :placeholder="env_kept_says(row)" :aria-label="(row.name + ', a new value')" spellcheck="false">
+                                <button type="button" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env_kept, row)">×</button>
+                            </div>
                             <div v-for="row of m.env" :key="row.key" class="line pair">
                                 <input v-model.trim="row.name" placeholder="NAME" class="name-field" spellcheck="false">
                                 <input v-model.trim="row.value" placeholder="value" spellcheck="false">
                                 <button type="button" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env, row)">×</button>
                             </div>
                             <button type="button" class="add" @click="row_add(m.env, {name: '', value: ''})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>variable</button>
+                            <p v-if="problems.env" class="bad">{{ problems.env }}</p>
+                            <p v-else-if="(secrets_trouble !== '')"><span class="bad">{{ secrets_trouble }}</span> <button type="button" class="link" @click="secrets_read">Try again</button></p>
+                            <p v-else-if="(m.env_kept.length > 0)" class="muted">The ones kept were given to it by a call: they stand beside its secrets, not in the config, and no page shows their values.</p>
                         </div>
                     </div>
                 </div>
@@ -1016,6 +1026,8 @@ const service_form = {
             bad: false,
             busy: false,
             source_secret_count: 0,
+            // The variables kept for the one copied, by name
+            source_env_names: [],
             // Set by the first Save. Until then the form says nothing about what is merely empty.
             tried: false,
             removing: false,
@@ -1377,7 +1389,8 @@ const service_form = {
                     out.push(`${label} line ${(was[field] === '') ? 'added' : ((now[field] === '') ? 'taken out' : 'changed')}`);
                 }
             }
-            if (JSON.stringify(was.env.map(v => [v.name, v.value])) !== JSON.stringify(now.env.map(v => [v.name, v.value]))) {
+            const kept_changed = (JSON.stringify(was.env_kept) !== JSON.stringify(now.env_kept));
+            if (kept_changed || (JSON.stringify(was.env.map(v => [v.name, v.value])) !== JSON.stringify(now.env.map(v => [v.name, v.value])))) {
                 out.push('variables changed');
             }
             // A command written again the same way changed nothing that shows: say it all the same
@@ -1402,11 +1415,15 @@ const service_form = {
         cmd_open: function () {
             return (this.creating === false) && (this.m.type === 'shell') && ((this.editing === 'runs') || this.kind_changing);
         },
+        // Whether that row is open: something wrong in it is never folded away
+        fold_shown: function () {
+            return this.fold_open || (this.problems.port !== undefined) || (this.problems.env !== undefined);
+        },
         // The folded row of a program's What runs, in a line: what it holds, or none of it
         fold_says: function () {
             const m = this.m;
             const lines = [['install', m.install], ['update', m.update], ['before stop', m.stop], ['uninstall', m.uninstall]].filter(v => v[1] !== '').map(v => v[0]);
-            const env = m.env.filter(v => v.name !== '').length;
+            const env = m.env.filter(v => v.name !== '').length + m.env_kept.length;
             if ((m.port === '') && (m.image === '') && (lines.length === 0) && (env === 0)) {
                 return 'none: on the machine itself, no install or update lines, no variables';
             }
@@ -1690,6 +1707,10 @@ const service_form = {
             }
             else if ((model.name !== '') && (/^[a-z0-9][a-z0-9_-]*$/.test(model.name) === false)) {
                 out.name = 'Lowercase letters, digits, - and _ only, starting with a letter or a digit.';
+            }
+            const twice = (model.type === 'shell') ? model.env.find(v => model.env_kept.some(vv => (vv.name === v.name))) : undefined;
+            if (twice !== undefined) {
+                out.env = `${twice.name} is there twice, and the one kept for it wins: type its new value there, or take one of the two away.`;
             }
             const secret = (model.type === 'shell') ? model.secrets.map(v => this.secret_said(v)).find(v => (v.name !== '') || (v.value !== '')) : undefined;
             if (secret !== undefined) {
@@ -2345,6 +2366,10 @@ const service_form = {
             }
             return forwards_from_brought(model.brought, this.program_of(model));
         },
+        // What stands in the box of a variable kept for it: how long its value is, never the value
+        env_kept_says: function (row) {
+            return `${plural_words(row.length, 'character', 'characters')} kept — type to replace`;
+        },
         // What is wrong in one row of secrets, by the box it is wrong in. A name the door would
         // refuse is said at once; a row half filled in waits for Save, which then sends nothing:
         // a value with no name would be dropped unsaid, and a name with no value keeps nothing.
@@ -2492,7 +2517,8 @@ const service_form = {
                 // under the name the service has now, which may be the name it just got. One the
                 // door does not take is said in the door's words and nothing closes: its row
                 // stays as it was typed, while the service itself is saved.
-                const refused = await secret_rows_write(model.name, model.secrets, this.secrets_gone);
+                const env_gone = this.model.env_kept.filter(v => model.env_kept.every(vv => (vv.name !== v.name)));
+                const refused = await secret_rows_write(model.name, model.secrets, this.secrets_gone) || await secret_rows_write(model.name, model.env_kept, env_gone, true);
                 if (refused !== null) {
                     this.half = true;
                     this.report(`${refused} — ${(method === 'POST') ? `${model.name} itself is made` : 'the rest is saved'}`, true);
@@ -2555,8 +2581,8 @@ const service_form = {
             this.note = note;
             this.bad = bad;
         },
-        // The library to copy a value from, and the secrets it has: a row each, in what the cards
-        // say and in the copy an open one edits
+        // The library to copy a value from, the secrets it has and the variables kept for it: a
+        // row each, in what the cards say and in the copy an open one edits
         secrets_read: async function () {
             let loaded;
 
@@ -2571,12 +2597,15 @@ const service_form = {
             this.library = loaded.global.map(v => v.name);
             const name = (this.original === null) ? '' : this.original.name;
             const rows = loaded.services.filter(v => v.service === name).map(v => ({key: Math.random(), name: v.name, value: '', copy_from: '', kept: true, length: v.length}));
+            const env = loaded.env.filter(v => v.service === name).map(v => ({key: Math.random(), name: v.name, value: '', copy_from: '', kept: true, length: v.length}));
             const models = [this.model, this.draft, (this.snapshot === null) ? null : this.snapshot.draft].filter(v => (v !== null));
             for (const model of models) {
                 model.secrets.push(...rows.map(v => Object.assign({}, v)));
+                model.env_kept.push(...env.map(v => Object.assign({}, v)));
             }
             if ((this.original === null) && (this.source !== undefined) && (this.source !== null)) {
                 this.source_secret_count = loaded.services.filter(v => v.service === this.source.name).length;
+                this.source_env_names = loaded.env.filter(v => v.service === this.source.name).map(v => v.name);
             }
         },
     },
@@ -2685,6 +2714,8 @@ function form_from_service(service)
         image_folder: false,
         cwd: '',
         env: [],
+        // The variables kept for it out of the config, by name (secrets_read)
+        env_kept: [],
         volumes: [],
         upstream: '',
         socket: '',

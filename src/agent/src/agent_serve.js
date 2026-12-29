@@ -76,6 +76,7 @@ const net_counters_read = require('../../helpers/net_counters_read');
 const shell_pty_argv = require('../../helpers/shell_pty_argv');
 const shell_stream = require('../../helpers/shell_stream');
 const term_size_valid = require('../../helpers/term_size_valid');
+const text_mask = require('../../helpers/text_mask');
 
 const AGENT_VERSION = agent_version.version;
 // How often the machine says its numbers again, and what it can be asked for now: servermon's
@@ -295,14 +296,18 @@ function call_run(options, state, socket, message, group)
         agent_say(call, 'group_spawn', {parent: group});
         agent_say(call, 'agent_call_begin', Object.assign({method: message.method}, asked_words(message)));
     }
+
+    // The variables kept for a service are never said back, whatever its lines print of them
+    const kept = Object.values((params.env_kept === undefined) ? {} : params.env_kept);
+
     // Every line a command prints goes out as it is printed, under the group of the call that
     // caused it — a blob at the end is not a log of what happened, it is a receipt
     function say(stream, text) {
         // What the command printed, as it printed it. The sender says which stream it is and
         // the group says which work — repeating the method on every line says nothing new.
-        agent_say(call, (stream === 'stdout') ? 'agent_call_stdout' : 'agent_call_stderr', text, params.service);
+        agent_say(call, (stream === 'stdout') ? 'agent_call_stdout' : 'agent_call_stderr', text_mask(text, kept), params.service);
     }
-    const promise = method_run(options, state, message.method, message.params, loud ? say : undefined, call);
+    const promise = method_run(options, state, message.method, message.params, loud ? say : undefined, call).then(v => value_masked(v, kept));
     promise.then(function (value) {
         if (loud) {
             // A command that failed is a value here, not an exception — so the answer decides
@@ -318,6 +323,15 @@ function call_run(options, state, socket, message, group)
         agent_say(call, slow ? 'agent_call_end_error' : 'agent_call_error', words);
         link_send_message(socket, {type: 'reply', id: message.id, ok: false, error: error.message});
     });
+}
+
+// What a command printed, as its answer brings it, without the variables kept for its service
+function value_masked(value, kept)
+{
+    if (kept.length === 0) {
+        return value;
+    }
+    return Object.assign({}, value, {stdout: text_mask(value.stdout, kept), stderr: text_mask(value.stderr, kept)});
 }
 
 // The line that ends a piece of work says what came of it and how long it took, and nothing

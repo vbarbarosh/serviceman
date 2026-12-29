@@ -6,6 +6,7 @@ const program_env = require('./program_env');
 const program_mark = require('./program_mark');
 const remote_call = require('./remote_call');
 const secrets_deliver = require('./secrets_deliver');
+const service_with_env_kept = require('./service_with_env_kept');
 
 // Ten minutes: a first install fetches a repo and everything under it, and that is a slow
 // thing on a small machine
@@ -41,13 +42,16 @@ async function program_install(app, remote, service, force)
 function ask(app, remote, service, mark, look, secrets, force)
 {
     const life = service.lifecycle;
+    const laid = service_with_env_kept(app, remote, service);
     return remote_call(app, remote, 'program_install', {
         service: service.name,
         cwd: service.cwd,
         install: life.install,
         update: life.update,
         mark,
-        env: program_env(service),
+        env: program_env(laid),
+        // A look runs nothing: they are not sent for it
+        env_kept: look ? undefined : laid.env_kept,
         look,
         made: service.cwd_made,
         image: service.image,

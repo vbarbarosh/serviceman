@@ -1046,7 +1046,8 @@ apps it makes</strong>, ticked for a new token, keeps it to the names it made: a
 the owner&#39;s or another token&#39;s (<a href="mcp.html#the-token">Apps from a coding agent</a>).
 <code>app_folders</code> makes small web apps on its machines and gives them their new versions
 (<code>PUT /api/v1/apps/&lt;name&gt;/folder</code>,
-<a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine in one call</a>), lists them,
+<a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine in one call</a>), sets
+<a href="config.html#the-variables-of-an-app">their variables</a>, whose values it cannot read back, lists them,
 and starts, stops and removes them. An app it makes runs in a container that sees the app&#39;s own
 folder and nothing else of the machine&#39;s disk, but what it sends is a program that runs there and
 reaches the network from there. It has the same tick, <strong>only the apps it makes</strong>, ticked for a new
@@ -1369,7 +1370,11 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=</code></td>
-<td><a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine</a>, or its new version: the zip of its folder as the body.</td>
+<td><a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>.</td>
+</tr>
+<tr>
+<td><code>PUT /api/v1/apps/&lt;name&gt;/env</code></td>
+<td>Set <a href="config.html#the-variables-of-an-app">the variables of an app</a>: <code>{&quot;APP_URL&quot;: &quot;https://example.com&quot;}</code>, <code>null</code> to take one away. It answers their names.</td>
 </tr>
 <tr>
 <td><code>DELETE /api/v1/apps/&lt;name&gt;</code></td>

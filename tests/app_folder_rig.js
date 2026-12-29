@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const profile_from_db = require('../src/main/src/helpers/profile_from_db');
+const programs_kill = require('./programs_kill');
 const server_start = require('../src/main/src/helpers/server_start');
 const timers = require('timers/promises');
 const zip_bytes = require('./fixtures/zip_bytes');
@@ -24,7 +25,7 @@ const UNTIL_MS = 15000;
 // in from the start.
 //
 //     {app, dir, port, control, call, put, path_of, page_of, machine_start, folder_of, config_kept,
-//      containers, tokens_kept, token_make, nothing_left, until}
+//      containers, docker_commands, tokens_kept, token_make, nothing_left, until}
 async function app_folder_rig(t, json = {}, machines = ['vps1'])
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-app-folder-'));
@@ -50,6 +51,9 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
         }
         await until(() => app.remotes.every(v => (v.state.phase !== 'online')), 'the machines are gone');
         containers_kill();
+        for (const remote of REMOTES) {
+            programs_kill(path.join(dir, remote.name));
+        }
         await until(() => folder_removed(dir), 'the folder of the test is removed');
     });
     const port = servers.server.address().port;
@@ -57,20 +61,22 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
     for (const name of machines) {
         await machine_start(name);
     }
-    return {app, dir, port, control, call, put, path_of, page_of, machine_start, folder_of, config_kept, containers, tokens_kept, token_make, nothing_left, until};
+    return {app, dir, port, control, call, put, path_of, page_of, machine_start, folder_of, config_kept, containers, docker_commands, tokens_kept, token_make, nothing_left, until};
 
     // A call of the control API, its answer's body read back
     //
     //     await rig.call('DELETE', '/api/v1/apps/notes', undefined, token)
     //     {status: 200, body: {ok: true, …}}
-    async function call(method, asked, body, token) {
-        const answer = await fetch_host({port: control, method, path: asked, token, body: ((body === undefined) || Buffer.isBuffer(body)) ? body : JSON.stringify(body)});
+    async function call(method, asked, body, token, headers) {
+        const answer = await fetch_host({port: control, method, path: asked, token, headers, body: ((body === undefined) || Buffer.isBuffer(body)) ? body : JSON.stringify(body)});
         return {status: answer.status, body: JSON.parse(answer.body)};
     }
 
-    // An app put on a machine: `given` over vps1 and the image, `files` as zip_bytes takes them
-    function put(name, files, given, token) {
-        return call('PUT', path_of(name, given), zip_bytes(files), token);
+    // An app put on a machine: `given` over vps1 and the image, `files` as zip_bytes takes them,
+    // `env` its variables, for the header X-App-Env
+    function put(name, files, given, token, env) {
+        const headers = (env === undefined) ? undefined : {'x-app-env': Buffer.from(JSON.stringify(env)).toString('base64')};
+        return call('PUT', path_of(name, given), zip_bytes(files), token, headers);
     }
 
     function path_of(name, given) {
@@ -110,6 +116,11 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
     function containers() {
         const file = process.env.SERVICEMAN_TEST_STATE;
         return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).containers : {};
+    }
+
+    // Every command line it was given, the run of a program or of a step among them
+    function docker_commands() {
+        return JSON.parse(fs.readFileSync(process.env.SERVICEMAN_TEST_STATE, 'utf8')).commands;
     }
 
     // The tokens as their file keeps them

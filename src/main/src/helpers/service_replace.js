@@ -7,6 +7,7 @@ const remote_from_instance = require('./remote_from_instance');
 const remote_reserve = require('./remote_reserve');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
+const service_env_kept = require('./service_env_kept');
 const service_hold = require('./service_hold');
 const service_now = require('./service_now');
 const service_phase = require('./service_phase');
@@ -50,7 +51,10 @@ const SAID_LINES = 40;
 //
 //     {data_dropped}  true when the new files brought a data/ of their own and the app's own
 //                     was kept in its place
-async function service_replace(app, service)
+//
+// `env` is what the new version changes of its variables (service_env_kept.change), undefined for
+// nothing. They are there before bin/configure runs, and go back with the version before.
+async function service_replace(app, service, env)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
@@ -62,8 +66,9 @@ async function service_replace(app, service)
     }
     const instance = service.state.instances[0];
 
-    // renames: what changed places so far, [from, to] each, for the way back
-    const swap = {remote: null, folder, fresh: `${folder}.new`, old: `${folder}.old`, renames: [], data_dropped: false};
+    // For the way back: renames, what changed places so far, [from, to] each, and env_before, the
+    // variables kept before the new version's
+    const swap = {remote: null, folder, fresh: `${folder}.new`, old: `${folder}.old`, renames: [], env_before: undefined, data_dropped: false};
     log_event(app, 'service_replace_begin', {service: service.name, folder, was: service_phase(service)});
     service.state.work = 'taking its new version';
     service.state.doing = service.state.work;
@@ -71,7 +76,7 @@ async function service_replace(app, service)
     try {
         swap.remote = (instance.remote === null) ? remote_reserve(app, service, instance, []) : remote_from_instance(app, service, instance);
         await folder_check(app, swap);
-        const failed = await new_version_start(app, service, swap);
+        const failed = await new_version_start(app, service, swap, env);
         if (failed !== null) {
             throw await old_version_start(app, service, swap, failed);
         }
@@ -120,13 +125,16 @@ async function folder_check(app, {remote, folder, fresh, old})
 //
 //     {message, step, said, back_error}
 //     back_error   why the version before could not be put back, null when it is there
-async function new_version_start(app, service, swap)
+async function new_version_start(app, service, swap, env)
 {
     let failed = null;
 
     await service_hold(app, service, 'a new version is put in its place', async function () {
         try {
             await folder_swap(app, swap);
+            if (env !== undefined) {
+                swap.env_before = service_env_kept.change(app, service, env);
+            }
             await app_folder_setup(app, swap.remote, service, swap.folder);
 
             // A different program now: whatever it gave up on before is history, and the
@@ -170,6 +178,9 @@ async function old_version_back(app, service, swap, failed)
     service.state.doing = 'going back to the version before';
     try {
         await folder_swap_undo(app, swap);
+        if (swap.env_before !== undefined) {
+            service_env_kept.write(app, service.name, swap.env_before);
+        }
         if ((failed.step === 'start') && (service_compose_folder(service) !== null)) {
             await compose_leftovers_remove(app, service, swap.remote);
         }

@@ -20,6 +20,7 @@ const remote_linked_known = require('./remote_linked_known');
 const remote_state = require('./remote_state');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
+const service_env_kept = require('./service_env_kept');
 const service_hold = require('./service_hold');
 const service_moves = require('./service_moves');
 const service_never_started = require('./service_never_started');
@@ -150,6 +151,7 @@ async function app_apply_config(app, config, given)
     });
     app.services = next_services;
     control_tokens_apps_sweep(app, made);
+    service_env_kept.sweep(app, made);
     // A machine whose definition changed is a new object with a new link; an instance on it
     // held a pool dialling the old one, which is offline for good
     for (const service of app.services) {

@@ -27,6 +27,7 @@ const RIGHTS = [
     {right: 'apps', said: 'add an app on a socket', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/socket$/},
     {right: 'apps_read', said: 'list the apps', under: ['apps', 'app_folders'], methods: ['GET'], re: /^\/api\/v1\/apps$/},
     {right: 'app_folders', said: 'make an app that runs on a machine', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/folder$/},
+    {right: 'app_folders', said: 'set the variables of an app', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/env$/},
     {right: 'app_folders', said: 'remove an app', methods: ['DELETE'], re: /^\/api\/v1\/apps\/[^/]+$/},
     {right: 'app_folders', said: 'start or stop an app', methods: ['POST'], re: /^\/api\/v1\/services\/[^/]+\/(?:start|stop)$/},
     {right: 'forwards_read', said: 'read the forwards', under: 'forwards', methods: ['GET'], re: /^\/api\/v1\/forwards$/},

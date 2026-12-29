@@ -2,6 +2,7 @@ const control_tokens_read = require('./control_tokens_read');
 const control_tokens_write = require('./control_tokens_write');
 const secrets_read = require('./secrets_read');
 const secrets_write = require('./secrets_write');
+const service_env_kept = require('./service_env_kept');
 const service_moves = require('./service_moves');
 
 // The lists of a token that name a service: the apps its versions right is kept to, and the
@@ -11,9 +12,9 @@ const TOKEN_LISTS = ['services', 'apps'];
 // What else carries a service's name, moved to its new one. In the config about to be written:
 // the machines' door rules that answer for it, or put it in front of another as its wall, the
 // services it stands in front of as their own wall, the wall in front of every app, and the boards it
-// is on. Once that config is found good: its secrets, the tokens whose new versions are kept to
-// it, the token that made it, which goes on sending its new versions under the new name, and what is
-// known of its moves to other machines (service_moves).
+// is on. Once that config is found good: its secrets and the variables kept for it, the tokens whose
+// new versions are kept to it, the token that made it, which goes on sending its new versions under
+// the new name, and what is known of its moves to other machines (service_moves).
 // Before, a rename of a service a door answered for was refused (the rule named a service nobody
 // had), and its secrets and tokens stayed under a name nobody had, read by no program.
 //
@@ -76,6 +77,8 @@ function service_rename_ties(app, json, before, after)
             delete secrets.services[before];
             secrets_write(app, secrets);
         }
+        service_env_kept.write(app, after, service_env_kept(app, before));
+        service_env_kept.write(app, before, null);
         const tokens = control_tokens_read(app);
         if (tokens.some(v => token_tied(v, before))) {
             control_tokens_write(app, tokens.map(v => token_tied(v, before) ? token_renamed(v, before, after) : v));

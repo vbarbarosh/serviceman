@@ -8,6 +8,7 @@ const forward_dial = require('./forward_dial');
 const program_spec_hash = require('./program_spec_hash');
 const remote_candidates = require('./remote_candidates');
 const service_compose_folder = require('./service_compose_folder');
+const service_with_env_kept = require('./service_with_env_kept');
 const stream_peer = require('./stream_peer');
 
 // What one machine's door routes by, written here and kept on that machine, so it goes on
@@ -190,7 +191,7 @@ function place_of(app, service)
     }
     // A program by its port, and by what it is started with: a door that finds it asleep starts
     // it again from the start its machine kept, while that start is of this definition
-    return {service: service.name, machine, kind: 'program', port: service.port, spec: program_spec_hash(service)};
+    return {service: service.name, machine, kind: 'program', port: service.port, spec: program_spec_hash(service_with_env_kept(app, null, service))};
 }
 
 module.exports = doors_table;

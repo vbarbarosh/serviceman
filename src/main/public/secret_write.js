@@ -1,5 +1,5 @@
 // One question to the secrets door: a secret written down, copied from the library or, its
-// value empty, taken away. Answers with what the door keeps now, {global, services}, or with
+// value empty, taken away. Answers with what the door keeps now, {global, services, env}, or with
 // {error}: the door's own words for what it refuses, and a request with no answer said as one.
 // It never throws, so no caller takes a refusal for a secret kept.
 async function secret_write(body)

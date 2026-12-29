@@ -7401,11 +7401,13 @@ main > section:has(.sf-side) {
     font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Runs as the user: the agent's own, shown and not set */
+/* Runs as the user, the agent's own, and the name of a variable kept for it: shown and not set */
+.form .svc-fold input[readonly],
 .form .svc-run-pair input[readonly] {
     border-style: dashed;
     background: var(--panel-2);
     color: var(--muted);
+    text-overflow: ellipsis;
 }
 
 /* The lines are drawn behind a textarea whose own letters are see-through: the same font, the

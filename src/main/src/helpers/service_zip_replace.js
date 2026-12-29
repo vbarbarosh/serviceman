@@ -30,6 +30,7 @@ const tar_stream = require('./tar_stream');
 //     token   the control token the call came with, undefined for the owner: it may send a new
 //             version only to a machine it sees, and only to the apps it is kept to, if any
 //     signal  an AbortSignal, aborted when the sender hangs up
+//     env     what it changes of the app's variables (service_replace), undefined for nothing
 //
 //     {data_dropped, data_files, files, bytes}
 //     data_dropped  what service_replace says: a data/ among the new files was set aside
@@ -38,7 +39,7 @@ const tar_stream = require('./tar_stream');
 //
 // What fails before the swap is thrown with step, check or send; after it, as service_replace throws
 // it.
-async function service_zip_replace(app, service, zip, token, signal)
+async function service_zip_replace(app, service, zip, token, signal, env)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
@@ -90,7 +91,7 @@ async function service_zip_replace(app, service, zip, token, signal)
         step = null;
         // Nothing waits between the two: service_replace takes the service before its first
         // await, so no other zip comes between the files sent and their swap
-        const done = await service_replace(app, service);
+        const done = await service_replace(app, service, env);
         log_event(app, 'service_zip_end_ok', {service: service.name, files: read.files, bytes: read.bytes, data_files: read.data_files});
         return {data_dropped: done.data_dropped, data_files: read.data_files, files: read.files, bytes: read.bytes};
     }

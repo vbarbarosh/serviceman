@@ -18,6 +18,7 @@ const ROUTES = [
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'send the app', what: v => route_param(v.found[1])},
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/socket$/, did: 'add an app on a socket', what: v => route_param(v.found[1])},
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/folder$/, did: 'put the app on a machine', what: app_put_said},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/env$/, did: 'set the variables of the app', what: v => route_param(v.found[1])},
     {method: 'DELETE', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'remove the app', what: v => route_param(v.found[1])},
     {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/start$/, did: 'start the app', what: v => route_param(v.found[1])},
     {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/stop$/, did: 'stop the app', what: v => route_param(v.found[1])},

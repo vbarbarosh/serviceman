@@ -4,6 +4,7 @@ const remote_call = require('./remote_call');
 const remote_disk = require('./remote_disk');
 const secrets_deliver = require('./secrets_deliver');
 const service_said = require('./service_said');
+const service_with_env_kept = require('./service_with_env_kept');
 
 // Ten minutes, as an install: bin/configure may fetch everything an app needs, and bin/build
 // build it
@@ -44,7 +45,8 @@ async function app_folder_setup(app, remote, service, folder)
 async function bin_run(app, remote, service, folder, step)
 {
     const secrets = await secrets_deliver(app, remote, service);
-    const answer = await remote_call(app, remote, 'program_step', {service: service.name, cwd: folder, line: `bin/${step}`, env: program_env(service), image: service.image, user: service.user, secrets}, CONFIGURE_TIMEOUT_MS);
+    const laid = service_with_env_kept(app, remote, service);
+    const answer = await remote_call(app, remote, 'program_step', {service: service.name, cwd: folder, line: `bin/${step}`, env: program_env(laid), env_kept: laid.env_kept, image: service.image, user: service.user, secrets}, CONFIGURE_TIMEOUT_MS);
     if (answer.ok === false) {
         throw new Error(`${service.name}: bin/${step} failed — ${answer.stderr}`);
     }

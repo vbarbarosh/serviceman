@@ -129,3 +129,8 @@ of its own, and a change to how serviceman works is weighed against them.
   the moment it is started there: the list answers as it did, with every line in it, her script is
   told why in the program's own words, and the version put right goes in →
   `new_version_that_does_not_start_leaves_the_app_as_it_was.md`, `new_version_that_does_not_start_leaves_the_app_as_it_was.test.js`
+- Yara's coding agent sends her an app that lists the open issues of her tracker, and the tracker's
+  address and her token go with it in a header: the first page that opens has her issues on it, the
+  next version is sent without them and has them too, a new token goes in by a call of its own, and no
+  answer, log line or config has either →
+  `coding_agents_app_has_its_address_and_token_from_its_first_start.md`, `coding_agents_app_has_its_address_and_token_from_its_first_start.test.js`
