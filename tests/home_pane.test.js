@@ -22,6 +22,12 @@ test('Home lists every page once, in the order of its groups, and says nothing w
     assert.strictEqual(said.map, '', 'a page with no count says none');
 });
 
+// The machines first, and right under them what runs on them
+test('the list of pages begins with Remotes, and Services is under it', async function () {
+    const {groups} = await home_of(state_of({}), {});
+    assert.deepStrictEqual(groups[0].items.map(v => v.name), ['Remotes', 'Services', 'Databases', 'Boards']);
+});
+
 // A name opens the service's page, an address opens the app
 test('a service on Home: its name to its page, its address to the app', async function () {
     const {cards} = await home_of(state_of({services: [service('git', {title: 'Gitea', hosts: ['git.localhost']}), service('job', {phase: 'stopped'})]}));

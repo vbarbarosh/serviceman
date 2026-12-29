@@ -723,7 +723,7 @@ img {
 <h2>Docs</h2>
 <ul>
 <li><a href="overview.html">Overview</a></li>
-<li class="current"><a href="sections.html" aria-current="page">Sections</a><ul class="toc"><li><a href="#services">Services</a></li><li><a href="#databases">Databases</a></li><li><a href="#boards">Boards</a></li><li><a href="#remotes">Remotes</a></li><li><a href="#storage">Storage</a></li><li><a href="#shared-folders">Shared folders</a></li><li><a href="#mounts">Mounts</a></li><li><a href="#forwards">Forwards</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#doors">Doors</a></li><li><a href="#tailscale">Tailscale</a></li><li><a href="#authwall">Authwall</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#health">Health</a></li><li><a href="#security">Security</a></li><li><a href="#logline">Logline</a></li><li><a href="#load-tests">Load tests</a></li><li><a href="#map">Map</a></li><li><a href="#config">Config</a></li></ul></li>
+<li class="current"><a href="sections.html" aria-current="page">Sections</a><ul class="toc"><li><a href="#remotes">Remotes</a></li><li><a href="#services">Services</a></li><li><a href="#databases">Databases</a></li><li><a href="#boards">Boards</a></li><li><a href="#storage">Storage</a></li><li><a href="#shared-folders">Shared folders</a></li><li><a href="#mounts">Mounts</a></li><li><a href="#forwards">Forwards</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#doors">Doors</a></li><li><a href="#tailscale">Tailscale</a></li><li><a href="#authwall">Authwall</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#health">Health</a></li><li><a href="#security">Security</a></li><li><a href="#logline">Logline</a></li><li><a href="#load-tests">Load tests</a></li><li><a href="#map">Map</a></li><li><a href="#config">Config</a></li></ul></li>
 <li><a href="philosophy.html">Philosophy</a></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>
@@ -760,6 +760,62 @@ img {
 <p>What each section of the control page is, how it works and how to use it: a topic for each, in the
 order <strong>Home</strong> lists them. The book beside a section&#39;s name opens its topic, and <strong>Documentation</strong>,
 at the foot of Home&#39;s list, has them all.</p>
+<h2 id="remotes"><a class="anchor" href="#remotes" aria-hidden="true" tabindex="-1">#</a>Remotes</h2>
+<p>A remote is a machine that serviceman runs things on: a laptop, a box at home, a VPS. A small program
+there, the agent, dials serviceman and does what it is told.</p>
+<p><span class="picture"><svg role="img" aria-label="The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186" font-family="system-ui, sans-serif" font-size="14">
+    <rect x=".5" y=".5" width="679" height="185" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
+    <rect x="20" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="100" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">laptop</text>
+    <text x="100" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent</text>
+    <text x="100" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">opens no port</text>
+    <rect x="260" y="36" width="160" height="80" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
+    <text x="340" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
+    <text x="340" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">tells each of them</text>
+    <text x="340" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">what to run</text>
+    <rect x="500" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
+    <text x="580" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">vps1</text>
+    <text x="580" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent</text>
+    <text x="580" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">opens no port</text>
+    <path d="M180 76L253 76" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M260 76L252 80.5L252 71.5z" fill="var(--muted, #5f6773)"/>
+    <text x="220" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dials out</text>
+    <path d="M500 76L427 76" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
+    <path d="M420 76L428 71.5L428 80.5z" fill="var(--muted, #5f6773)"/>
+    <text x="460" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dials out</text>
+    <text x="340" y="156" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">Orders, files and numbers ride that one link, both ways.</text>
+</svg></span></p>
+<h3 id="how-it-works"><a class="anchor" href="#how-it-works" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
+<ul>
+<li>The agent dials out, so the machine opens no port, needs no public address and holds no key of
+yours.</li>
+<li>Orders, logs, files and terminals all ride that one link. A file or a folder copied from one
+machine to another in <strong>Files</strong> goes straight between the two where they reach each other.</li>
+<li>When the link drops, everything on the machine goes on running. The agent dials again after a
+second, then less and less often, down to once in 30 seconds, and what runs is taken over as it is.</li>
+</ul>
+<h3 id="add-one"><a class="anchor" href="#add-one" aria-hidden="true" tabindex="-1">#</a>Add one</h3>
+<ol>
+<li>Press <strong>New remote</strong> and give it a name. That makes its token.</li>
+<li>Copy the lines shown and run them on the machine. The page says when it is connected.</li>
+<li><strong>Put a service on it</strong>, or leave that for later.</li>
+</ol>
+<h3 id="good-to-know"><a class="anchor" href="#good-to-know" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
+<ul>
+<li>One token is for one machine. Keep it as you keep an ssh key.</li>
+<li>Mounts, shared folders, encrypted volumes and a restart from here need the agent&#39;s root half:
+<code>sudo bin/install-root</code> in the agent&#39;s folder, once.</li>
+<li><strong>Updates</strong> says what apt has waiting on each machine and installs it on all you tick.</li>
+<li>A machine&#39;s <strong>Settings</strong> has <strong>Drawn as</strong>: a server, a laptop or a home computer, its icon on
+every page.</li>
+<li>A restart of the agent touches nothing it started.</li>
+</ul>
+<h3 id="read-more"><a class="anchor" href="#read-more" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
+<ul>
+<li>In full: <a href="remotes.html">Remotes</a>, <a href="remotes.html#its-updates">Its updates</a>,
+<a href="remotes.html#when-something-is-wrong">When something is wrong</a>.</li>
+<li>See also: <a href="#doors">Doors</a>, <a href="#health">Health</a>, <a href="#security">Security</a>.</li>
+</ul>
 <h2 id="services"><a class="anchor" href="#services" aria-hidden="true" tabindex="-1">#</a>Services</h2>
 <p>A service is one thing that answers at an address: a docker image, a program, a folder of files, or
 something that runs already. It starts when somebody asks for its address and stops when nobody
@@ -786,7 +842,7 @@ all of them as a table, and a page of yours is online once you drop it there.</p
     <path d="M95 96L99.5 104L90.5 104z" fill="var(--muted, #5f6773)"/>
     <text x="340" y="132" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nobody has asked for a while</text>
 </svg></span></p>
-<h3 id="how-it-works"><a class="anchor" href="#how-it-works" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
+<h3 id="how-it-works-1"><a class="anchor" href="#how-it-works-1" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
 <li>The first request starts the service and is answered as soon as it is up. Requests that arrive
 together start it once, and a websocket wakes it too.</li>
@@ -852,7 +908,7 @@ whose new version does not start is back on the old one by itself.</li>
 <li>One from GitHub has <strong>Update</strong> there instead: it takes what is in the repository now. Its own page
 has the same, <strong>Update from GitHub</strong>.</li>
 </ul>
-<h3 id="good-to-know"><a class="anchor" href="#good-to-know" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
+<h3 id="good-to-know-1"><a class="anchor" href="#good-to-know-1" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li><strong>Details</strong>, on a card, opens the service&#39;s own page: how it stands, its logs, its settings, its
 files and its data. In the <strong>Table</strong> a click on its row does.</li>
@@ -877,7 +933,7 @@ if serviceman made its folder, for an install line, that folder is deleted with 
 the page says so and asks. What it keeps in <strong>Storage</strong> stays. While its machine is offline,
 nothing is stopped or deleted there: for that, remove it once the machine is back.</li>
 </ul>
-<h3 id="read-more"><a class="anchor" href="#read-more" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
+<h3 id="read-more-1"><a class="anchor" href="#read-more-1" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#a-service">A service</a>, <a href="config.html#policy">Policy</a>,
 <a href="overview.html#what-a-request-meets">What a request meets</a>,
@@ -910,7 +966,7 @@ yours, empty or filled with a sample.</p>
     <path d="M516 92L508 96.5L508 87.5z" fill="var(--muted, #5f6773)"/>
     <text x="340" y="184" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">Nothing outside vps1 reaches it until you say so.</text>
 </svg></span></p>
-<h3 id="how-it-works-1"><a class="anchor" href="#how-it-works-1" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
+<h3 id="how-it-works-2"><a class="anchor" href="#how-it-works-2" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
 <li>A new database goes into a server of its engine that is up on that machine. With none there, one is
 brought up first. A sample gets a server of its own.</li>
@@ -927,7 +983,7 @@ it.</li>
 <li>Pick the machine, then the apps that get it, or none yet.</li>
 <li><strong>Check</strong> shows all of it. <strong>Create database</strong> says each step as it takes it.</li>
 </ol>
-<h3 id="good-to-know-1"><a class="anchor" href="#good-to-know-1" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
+<h3 id="good-to-know-2"><a class="anchor" href="#good-to-know-2" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li><strong>Browse</strong> opens the data. <strong>Give it to an app</strong> hands it to one more app.</li>
 <li>Under <strong>Reached from</strong>, the database is brought to another machine. A MongoDB alone may be opened to
@@ -938,7 +994,7 @@ the password in it.</li>
 <strong>Remove…</strong> of its own, which takes every database in it. Each asks for the name of what goes.</li>
 <li>A SQLite file is opened from a machine&#39;s <strong>Files</strong>, to read.</li>
 </ul>
-<h3 id="read-more-1"><a class="anchor" href="#read-more-1" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
+<h3 id="read-more-2"><a class="anchor" href="#read-more-2" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="databases.html">Databases</a>, <a href="modules/data_browser.html">Data</a>.</li>
 <li>See also: <a href="#services">Services</a>, <a href="#forwards">Forwards</a>, <a href="#storage">Storage</a>.</li>
@@ -973,7 +1029,7 @@ camera and the clipboard work with no certificate.</p>
     <path d="M536 84L528 88.5L528 79.5z" fill="var(--muted, #5f6773)"/>
     <text x="484" y="76" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">tailnet</text>
 </svg></span></p>
-<h3 id="how-it-works-2"><a class="anchor" href="#how-it-works-2" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
+<h3 id="how-it-works-3"><a class="anchor" href="#how-it-works-3" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
 <li>The agent listens on <code>127.0.0.1</code> alone. Nobody else on the network reaches the board.</li>
 <li>Each app has an address there, <code>notes.localhost:3000</code>, wherever it runs. The agent goes straight to
@@ -990,72 +1046,16 @@ that machine&#39;s <strong>Settings</strong>.</li>
 <li>On that machine press its address in the list, or open it there: <code>http://apps.localhost:3000/</code>.
 Its <strong>Name</strong> is that address, and may be changed.</li>
 </ol>
-<h3 id="good-to-know-2"><a class="anchor" href="#good-to-know-2" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
+<h3 id="good-to-know-3"><a class="anchor" href="#good-to-know-3" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>Each change is saved at once. A board on no machine is a draft.</li>
 <li>It needs agent 1.40 or newer on that machine.</li>
 <li><strong>Remove…</strong> takes the board away from every machine it is on. The apps stay.</li>
 </ul>
-<h3 id="read-more-2"><a class="anchor" href="#read-more-2" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
+<h3 id="read-more-3"><a class="anchor" href="#read-more-3" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#app-boards">App boards</a>.</li>
 <li>See also: <a href="#services">Services</a>, <a href="#remotes">Remotes</a>.</li>
-</ul>
-<h2 id="remotes"><a class="anchor" href="#remotes" aria-hidden="true" tabindex="-1">#</a>Remotes</h2>
-<p>A remote is a machine that serviceman runs things on: a laptop, a box at home, a VPS. A small program
-there, the agent, dials serviceman and does what it is told.</p>
-<p><span class="picture"><svg role="img" aria-label="The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186" font-family="system-ui, sans-serif" font-size="14">
-    <rect x=".5" y=".5" width="679" height="185" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
-    <rect x="20" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
-    <text x="100" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">laptop</text>
-    <text x="100" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent</text>
-    <text x="100" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">opens no port</text>
-    <rect x="260" y="36" width="160" height="80" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
-    <text x="340" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
-    <text x="340" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">tells each of them</text>
-    <text x="340" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">what to run</text>
-    <rect x="500" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
-    <text x="580" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">vps1</text>
-    <text x="580" y="81" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">its agent</text>
-    <text x="580" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">opens no port</text>
-    <path d="M180 76L253 76" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
-    <path d="M260 76L252 80.5L252 71.5z" fill="var(--muted, #5f6773)"/>
-    <text x="220" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dials out</text>
-    <path d="M500 76L427 76" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
-    <path d="M420 76L428 71.5L428 80.5z" fill="var(--muted, #5f6773)"/>
-    <text x="460" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">dials out</text>
-    <text x="340" y="156" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">Orders, files and numbers ride that one link, both ways.</text>
-</svg></span></p>
-<h3 id="how-it-works-3"><a class="anchor" href="#how-it-works-3" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
-<ul>
-<li>The agent dials out, so the machine opens no port, needs no public address and holds no key of
-yours.</li>
-<li>Orders, logs, files and terminals all ride that one link. A file or a folder copied from one
-machine to another in <strong>Files</strong> goes straight between the two where they reach each other.</li>
-<li>When the link drops, everything on the machine goes on running. The agent dials again after a
-second, then less and less often, down to once in 30 seconds, and what runs is taken over as it is.</li>
-</ul>
-<h3 id="add-one"><a class="anchor" href="#add-one" aria-hidden="true" tabindex="-1">#</a>Add one</h3>
-<ol>
-<li>Press <strong>New remote</strong> and give it a name. That makes its token.</li>
-<li>Copy the lines shown and run them on the machine. The page says when it is connected.</li>
-<li><strong>Put a service on it</strong>, or leave that for later.</li>
-</ol>
-<h3 id="good-to-know-3"><a class="anchor" href="#good-to-know-3" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
-<ul>
-<li>One token is for one machine. Keep it as you keep an ssh key.</li>
-<li>Mounts, shared folders, encrypted volumes and a restart from here need the agent&#39;s root half:
-<code>sudo bin/install-root</code> in the agent&#39;s folder, once.</li>
-<li><strong>Updates</strong> says what apt has waiting on each machine and installs it on all you tick.</li>
-<li>A machine&#39;s <strong>Settings</strong> has <strong>Drawn as</strong>: a server, a laptop or a home computer, its icon on
-every page.</li>
-<li>A restart of the agent touches nothing it started.</li>
-</ul>
-<h3 id="read-more-3"><a class="anchor" href="#read-more-3" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
-<ul>
-<li>In full: <a href="remotes.html">Remotes</a>, <a href="remotes.html#its-updates">Its updates</a>,
-<a href="remotes.html#when-something-is-wrong">When something is wrong</a>.</li>
-<li>See also: <a href="#doors">Doors</a>, <a href="#health">Health</a>, <a href="#security">Security</a>.</li>
 </ul>
 <h2 id="storage"><a class="anchor" href="#storage" aria-hidden="true" tabindex="-1">#</a>Storage</h2>
 <p>What services keep, and the machine each folder is on. A container is made again at every change of

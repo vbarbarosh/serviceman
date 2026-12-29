@@ -4,6 +4,44 @@ What each section of the control page is, how it works and how to use it: a topi
 order **Home** lists them. The book beside a section's name opens its topic, and **Documentation**,
 at the foot of Home's list, has them all.
 
+## Remotes
+
+A remote is a machine that serviceman runs things on: a laptop, a box at home, a VPS. A small program
+there, the agent, dials serviceman and does what it is told.
+
+![The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways.](img/sections/remotes.svg)
+
+### How it works
+
+- The agent dials out, so the machine opens no port, needs no public address and holds no key of
+  yours.
+- Orders, logs, files and terminals all ride that one link. A file or a folder copied from one
+  machine to another in **Files** goes straight between the two where they reach each other.
+- When the link drops, everything on the machine goes on running. The agent dials again after a
+  second, then less and less often, down to once in 30 seconds, and what runs is taken over as it is.
+
+### Add one
+
+1. Press **New remote** and give it a name. That makes its token.
+2. Copy the lines shown and run them on the machine. The page says when it is connected.
+3. **Put a service on it**, or leave that for later.
+
+### Good to know
+
+- One token is for one machine. Keep it as you keep an ssh key.
+- Mounts, shared folders, encrypted volumes and a restart from here need the agent's root half:
+  `sudo bin/install-root` in the agent's folder, once.
+- **Updates** says what apt has waiting on each machine and installs it on all you tick.
+- A machine's **Settings** has **Drawn as**: a server, a laptop or a home computer, its icon on
+  every page.
+- A restart of the agent touches nothing it started.
+
+### Read more
+
+- In full: [Remotes](remotes.md), [Its updates](remotes.md#its-updates),
+  [When something is wrong](remotes.md#when-something-is-wrong).
+- See also: [Doors](#doors), [Health](#health), [Security](#security).
+
 ## Services
 
 A service is one thing that answers at an address: a docker image, a program, a folder of files, or
@@ -162,44 +200,6 @@ camera and the clipboard work with no certificate.
 
 - In full: [App boards](config.md#app-boards).
 - See also: [Services](#services), [Remotes](#remotes).
-
-## Remotes
-
-A remote is a machine that serviceman runs things on: a laptop, a box at home, a VPS. A small program
-there, the agent, dials serviceman and does what it is told.
-
-![The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways.](img/sections/remotes.svg)
-
-### How it works
-
-- The agent dials out, so the machine opens no port, needs no public address and holds no key of
-  yours.
-- Orders, logs, files and terminals all ride that one link. A file or a folder copied from one
-  machine to another in **Files** goes straight between the two where they reach each other.
-- When the link drops, everything on the machine goes on running. The agent dials again after a
-  second, then less and less often, down to once in 30 seconds, and what runs is taken over as it is.
-
-### Add one
-
-1. Press **New remote** and give it a name. That makes its token.
-2. Copy the lines shown and run them on the machine. The page says when it is connected.
-3. **Put a service on it**, or leave that for later.
-
-### Good to know
-
-- One token is for one machine. Keep it as you keep an ssh key.
-- Mounts, shared folders, encrypted volumes and a restart from here need the agent's root half:
-  `sudo bin/install-root` in the agent's folder, once.
-- **Updates** says what apt has waiting on each machine and installs it on all you tick.
-- A machine's **Settings** has **Drawn as**: a server, a laptop or a home computer, its icon on
-  every page.
-- A restart of the agent touches nothing it started.
-
-### Read more
-
-- In full: [Remotes](remotes.md), [Its updates](remotes.md#its-updates),
-  [When something is wrong](remotes.md#when-something-is-wrong).
-- See also: [Doors](#doors), [Health](#health), [Security](#security).
 
 ## Storage
 
