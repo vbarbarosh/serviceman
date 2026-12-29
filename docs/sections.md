@@ -78,7 +78,8 @@ online: drop it here, and it has an address.
 
 - A new version goes on the app's own card: drop it there, or press **New version…**. It is swapped
   in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`.
-- An app from GitHub has **Update** there instead: it takes what is in the repository now.
+- An app from GitHub has **Update** there instead: it takes what is in the repository now. Its
+  page under Services has the same, **Update from GitHub**.
 - **Settings**, at the top, has what holds for every app: the wall in front of them all, their ports
   on your tailnet, and the address of a page that lists them all, to keep open in a browser.
 - An app's own **Settings** has its name, its **Sign-in** and its public addresses.

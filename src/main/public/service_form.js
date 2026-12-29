@@ -17,6 +17,7 @@ import folder_field from './folder_field.js';
 import folder_found_said from './folder_found_said.js';
 import format_bytes from './format_bytes.js';
 import forwards_from_brought from './forwards_from_brought.js';
+import github_address_parse from './github_address_parse.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
 import remote_fs_base from './remote_fs_base.js';
@@ -147,7 +148,7 @@ const SETTINGS_ORDER = ['runs', 'where', 'policy', 'name', 'address', 'ports', '
 // from what is saved, and Cancel puts it back
 const SECTION_FIELDS = {
     name: ['name', 'title', 'type'],
-    runs: ['image', 'port', 'network', 'init', 'prepull', 'env', 'command', 'user', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder'],
+    runs: ['image', 'port', 'network', 'init', 'prepull', 'env', 'command', 'user', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
     where: ['places'],
     address: ['hosts', 'strip_prefix', 'redirect', 'auth'],
     ports: ['brought'],
@@ -159,7 +160,7 @@ const SECTION_FIELDS = {
 // Which card each thing that can be wrong is in
 const SECTION_PROBLEMS = {
     name: ['name'],
-    runs: ['port', 'command', 'upstream', 'socket'],
+    runs: ['port', 'command', 'upstream', 'socket', 'github'],
     where: ['places'],
     address: ['hosts'],
     ports: ['brought'],
@@ -637,6 +638,14 @@ const service_form = {
                     <input v-model.trim="m.folder" :placeholder="('apps/' + (m.name || 'its-name') + ', kept by serviceman')" spellcheck="false">
                     <p class="muted">Its files, served as they are: <code>index.html</code> for any page the app asks for that is no file. Left empty, serviceman keeps them itself, where an app sent to it goes; a folder written here is read from the config's own folder.</p>
                 </div>
+                <template v-if="(m.folder === '')">
+                    <label for="svc-github">GitHub</label>
+                    <div>
+                        <input id="svc-github" v-model.trim="m.github" placeholder="https://github.com/you/games" :class="{wrong: problems.github}" spellcheck="false">
+                        <p v-if="problems.github" class="bad">{{ problems.github }}</p>
+                        <p v-else class="muted">The public repository its files are taken from, or a folder in it. <b>Update from GitHub</b>, above, puts what is there now in the place of what it has.</p>
+                    </div>
+                </template>
             </template>
             <template v-if="(section.id === 'where' && m.type === 'external')">
                 <label>Remote</label>
@@ -1632,6 +1641,9 @@ const service_form = {
                     out.places = 'An app folder is on one machine: pick that one, not a tag.';
                 }
             }
+            if ((model.type === 'files') && (model.folder === '') && (model.github !== '') && (github_address_parse(model.github) === null)) {
+                out.github = 'A repository as the browser shows it, https://github.com/you/games, or a folder in it.';
+            }
             if (this.tried && (model.type === 'external') && (model.upstream === '') && (this.model_now().socket === '')) {
                 out.upstream = 'Where it already answers is needed, as host:port, or the socket file it listens on.';
             }
@@ -1831,6 +1843,9 @@ const service_form = {
             }
             if ((id === 'runs') && (model.type === 'files')) {
                 lines.push((model.folder === '') ? 'kept by serviceman' : `the files in ${model.folder}`);
+                if ((model.folder === '') && (model.github !== '')) {
+                    lines.push(`from ${model.github.replace('https://', '')}`);
+                }
             }
             if ((id === 'where') && (model.type === 'external')) {
                 lines.push((model.places[0].text === '') ? 'this host, where serviceman runs' : `${this.place_text(model.places[0].text)}, through its link`);
@@ -2637,6 +2652,7 @@ function form_from_service(service)
         upstream: '',
         socket: '',
         folder: '',
+        github: '',
         command: '',
         // The program and its arguments, given in the config with no shell between: shown, and
         // changed there
@@ -2709,6 +2725,7 @@ function form_from_service(service)
     out.upstream = service.upstream || '';
     out.socket = service.socket || '';
     out.folder = service.folder || '';
+    out.github = service.github || '';
     out.command = service.command || '';
     out.argv = Array.isArray(service.argv) ? service.argv.join(' ') : '';
     out.cwd = service.cwd || '';
@@ -2883,6 +2900,10 @@ function json_from_service(model)
     if (model.type === 'files') {
         if (model.folder !== '') {
             out.folder = model.folder;
+        }
+        else if (model.github !== '') {
+            const given = github_address_parse(model.github);
+            out.github = (given === null) ? model.github : given.address;
         }
         return out;
     }

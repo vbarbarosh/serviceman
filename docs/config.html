@@ -2694,9 +2694,11 @@ no account.</p>
     &quot;github&quot;: &quot;https://github.com/you/games&quot;
 }
 </code></pre>
-<p><strong>Update</strong> on the app&#39;s card, there in place of <strong>New version…</strong>, takes what is on GitHub now, and
-it goes in whole, as every new version does. Until it is pressed the app stays as it is, whatever
-is pushed. The same through the control door, the owner&#39;s alone; sent again with the app&#39;s own
+<p><strong>Update</strong> on the app&#39;s card, there in place of <strong>New version…</strong>, or <strong>Update from GitHub</strong> on its
+service&#39;s page, takes what is on GitHub now, and it goes in whole, as every new version does. Until
+it is pressed the app stays as it is, whatever is pushed. The address is in the service&#39;s
+<strong>Settings</strong>, under <strong>What it serves</strong>: an app that came as a folder or a zip is given its
+repository there, and has the button from then on. The same through the control door, the owner&#39;s alone; sent again with the app&#39;s own
 address, it is <strong>Update</strong>:</p>
 <pre><code>curl -X PUT -d &#39;{&quot;address&quot;: &quot;https://github.com/you/games&quot;}&#39; -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
 </code></pre>

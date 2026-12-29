@@ -2079,6 +2079,9 @@ const SERVICE_TABS = [
 // it scrolls on them too, as a machine's does. Files scrolls with the page, as a machine's does
 const SERVICE_TABS_FILLING = ['logs', 'shell'];
 
+// No Update from GitHub asked of a service: {service, busy, said, error}
+const GITHUB_NONE = {service: '', busy: false, said: '', error: ''};
+
 // One service as one page: tabs pick what is below, the actions stand to the right of them,
 // and the tab picked here is the app's, so it follows from service to service
 const service_page = {
@@ -2096,7 +2099,7 @@ const service_page = {
                 </div>
                 <div class="item-line">
                     <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
-                    <span>{{ kind_said }}<template v-if="(place !== null)"> on <button type="button" class="link" @click="$emit('remote', place.name)">{{ place.name }}</button></template></span>
+                    <span>{{ kind_said }}<template v-if="(place !== null)"> on <button type="button" class="link" @click="$emit('remote', place.name)">{{ place.name }}</button></template><template v-if="(github_at !== '')"> from <a class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a></template></span>
                     <a v-if="(address !== null)" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
                     <span v-else>no address</span>
                 </div>
@@ -2111,6 +2114,7 @@ const service_page = {
                 </template>
                 <button v-else-if="(acts === 'going')" type="button" :disabled="(busy === true)" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
                 <button v-else-if="(acts === 'stopped')" type="button" class="primary" :disabled="waiting" @click="$emit('start', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>Start</button>
+                <button v-if="(github_at !== '')" type="button" :disabled="github_now.busy" :title="('What is at ' + view.github + ' now, in place of what ' + view.name + ' has')" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>{{ github_now.busy ? 'Updating…' : 'Update from GitHub' }}</button>
                 <span class="item-menu-wrap">
                     <button type="button" class="item-dots" aria-label="More for this service" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                     <span v-if="menu_open" class="item-menu" role="menu">
@@ -2134,6 +2138,8 @@ const service_page = {
         </div>
         <!-- Under its buttons: why the one pressed last was not taken on -->
         <p v-if="(refused !== '')" class="alert item-refused" role="alert">{{ refused }}</p>
+        <p v-if="(github_now.error !== '')" class="alert item-refused" role="alert">Not updated, {{ view.name }} is as it was: {{ github_now.error }}</p>
+        <p v-if="(github_now.said !== '')" class="item-refused muted" role="status">{{ github_now.said }}</p>
         <div class="tabbar">
             <nav class="tabs">
                 <button v-for="item of tabs" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key)}" @click="$emit('tab', item.key)">
@@ -2215,12 +2221,21 @@ const service_page = {
         // it is for, done and error); version_copy: its files on their way, as every copy is shown
         // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
-        // for nothing
-        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: ''};
+        // for nothing; github: how the last Update from GitHub asked here went, and of which service
+        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', github: GITHUB_NONE};
     },
     computed: {
         kind: function () {
             return service_kind(this.view);
+        },
+        // The repository its files are taken from, as the browser says it: github.com/you/games; ''
+        // for files that came another way, and for what is no folder of files
+        github_at: function () {
+            return ((this.view.github === null) || (this.view.github === undefined)) ? '' : this.view.github.replace('https://', '');
+        },
+        // How its last Update from GitHub went: this service's own, the page walks between services
+        github_now: function () {
+            return (this.github.service === this.view.name) ? this.github : GITHUB_NONE;
         },
         // What it is, as the line under its name begins: a program, a docker image
         kind_said: function () {
@@ -2418,6 +2433,20 @@ const service_page = {
         fetch_yes: function () {
             this.fetch_asking = false;
             this.$emit('update', this.view);
+        },
+        // Its files as they are in its repository now, in the place of those it has, as Update does it
+        // on its card on Apps
+        github_update: async function () {
+            const {name, github} = this.view;
+            this.github = Object.assign({}, GITHUB_NONE, {service: name, busy: true});
+            try {
+                const done = await control_call(`/api/v1/apps/${encodeURIComponent(name)}/github`, 'PUT', {address: github});
+                const files = (done.files === 1) ? 'one file' : `${done.files.toLocaleString('en-US')} files`;
+                this.github = Object.assign({}, GITHUB_NONE, {service: name, said: `Updated at ${clock_of(Date.now(), Date.now())}: ${files}, ${format_bytes(done.bytes)}, as they are on GitHub now.`});
+            }
+            catch (error) {
+                this.github = Object.assign({}, GITHUB_NONE, {service: name, error: error.message});
+            }
         },
         // Settings, open at its Name card for Rename, or at Remove for Remove…
         settings_at: function (start) {

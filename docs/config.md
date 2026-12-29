@@ -1826,9 +1826,11 @@ The address stays in the config:
 }
 ```
 
-**Update** on the app's card, there in place of **New version…**, takes what is on GitHub now, and
-it goes in whole, as every new version does. Until it is pressed the app stays as it is, whatever
-is pushed. The same through the control door, the owner's alone; sent again with the app's own
+**Update** on the app's card, there in place of **New version…**, or **Update from GitHub** on its
+service's page, takes what is on GitHub now, and it goes in whole, as every new version does. Until
+it is pressed the app stays as it is, whatever is pushed. The address is in the service's
+**Settings**, under **What it serves**: an app that came as a folder or a zip is given its
+repository there, and has the button from then on. The same through the control door, the owner's alone; sent again with the app's own
 address, it is **Update**:
 
     curl -X PUT -d '{"address": "https://github.com/you/games"}' -H "Authorization: Bearer $TOKEN" --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
