@@ -11,7 +11,15 @@ const shell_stream = require('../../helpers/shell_stream');
 // where its folder is, and a bind mount is a path on the machine that runs docker.
 async function agent_program_docker_start(options, params, say)
 {
-    const dir = path.resolve(agent_services_dir(), params.cwd);
+    const has_folder = (params.cwd !== null) && (params.cwd !== undefined);
+    const dir = path.resolve(agent_services_dir(), has_folder ? params.cwd : '.');
+
+    // One with no folder of its own has the services folder, this agent's to make, as on the
+    // machine itself (agent_program_start)
+    if (has_folder === false) {
+        fs.mkdirSync(dir, {recursive: true});
+    }
+
     // What it keeps has to be there before the container is, or docker makes it as root
     for (const volume of ((params.volumes === undefined) ? [] : params.volumes)) {
         if (volume.kind === 'kept') {
