@@ -742,6 +742,47 @@ test('the updates of a machine are installed on a press, said line by line, and 
     }
 });
 
+// After a restart the pages named no machine for what serviceman keeps itself until the first look of
+// Security was over, a minute or more
+test('the machine serviceman itself runs on is known as soon as it connects', async function () {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-here-'));
+    const engines = [await fake_docker_engine(path.join(dir, 'vps1.sock')), await fake_docker_engine(path.join(dir, 'vps2.sock'))];
+    engines[0].add('crm');
+    const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
+    running.app.own_container = engines[1].add('serviceman');
+    const agents = [];
+    function dial(name, token) {
+        const env = {SERVICEMAN_AGENT_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-')), DOCKER_HOST: `unix://${path.join(dir, `${name}.sock`)}`};
+        agents.push(agent_start(running.control_port, token, [], env));
+        return wait_until(() => running.app.remote_by_name[name].state.phase === 'online');
+    }
+    async function here() {
+        const {body} = await control(running, 'GET', '/api/v1/status', null);
+        return body.remotes.filter(v => v.serviceman_here).map(v => v.name);
+    }
+    try {
+        await dial('vps1', TOKEN);
+        assert.deepStrictEqual(await here(), []);
+        await dial('vps2', TOKEN2);
+        await wait_until(() => running.app.remotes.some(v => v.state.serviceman_here));
+        assert.deepStrictEqual([await here(), running.app.security.seen.size], [['vps2'], 0]);
+
+        // It keeps running there while that machine's agent is away
+        agents[1].kill('SIGKILL');
+        await wait_until(() => running.app.remote_by_name.vps2.state.phase === 'offline');
+        assert.deepStrictEqual(await here(), ['vps2']);
+    }
+    finally {
+        for (const agent of agents) {
+            agent.kill('SIGKILL');
+        }
+        await running.close();
+        for (const engine of engines) {
+            engine.close();
+        }
+    }
+});
+
 test('the updates of several machines are installed at once, the one serviceman runs on last', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-apt-all-'));
     const docker = await fake_docker_engine(path.join(dir, 'docker.sock'));

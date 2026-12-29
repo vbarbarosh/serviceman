@@ -9,6 +9,7 @@ import data_table from './data_table.js';
 import format_ms from './format_ms.js';
 import https_off_note from './https_off_note.js';
 import https_off_of from './https_off_of.js';
+import is_service_of from './is_service_of.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
@@ -17,6 +18,7 @@ import service_cells from './service_cells.js';
 import service_dot from './service_dot.js';
 import service_drop from './service_drop.js';
 import service_kind from './service_kind.js';
+import service_machine_of from './service_machine_of.js';
 import service_state_word from './service_state_word.js';
 import service_trouble_said from './service_trouble_said.js';
 import state_pill from './state_pill.js';
@@ -113,15 +115,15 @@ const services_pane = {
         },
         place: function () {
             const found = this.remotes.find(v => v.name === this.remote);
-            return (found === undefined) ? null : {name: found.name, title: found.title || found.name, tags: found.tags};
+            return (found === undefined) ? null : {name: found.name, title: found.title || found.name, tags: found.tags, serviceman_here: found.serviceman_here};
         },
-        // What the machine carries — by its name, or by a #tag it has — the way its card counts it
+        // What the machine carries, the way its card counts it
         services_here: function () {
             const place = this.place;
             if (place === null) {
                 return this.services;
             }
-            return this.services.filter(v => v.remotes.some(vv => vv.startsWith('#') ? place.tags.includes(vv.slice(1)) : vv === place.name));
+            return this.services.filter(v => is_service_of(v, place));
         },
         chips: function () {
             const services = this.services_here;
@@ -202,9 +204,10 @@ const services_pane = {
         // opens at; and, last, its other addresses and its image
         words_of: function (service) {
             const {host} = service_address(service, this.state);
+            const remotes = service.remotes.concat(service_machine_of(service, this.remotes));
             return {
                 name: service.title || service.name,
-                words: [service_kind(service).word, app_kind_of(service), service.name].concat(service.remotes, service.remotes.map(v => this.remote_title(v))),
+                words: [service_kind(service).word, app_kind_of(service), service.name].concat(remotes, remotes.map(v => this.remote_title(v))),
                 address: host,
                 more: service.publish.hosts.filter(v => (v !== host)).concat((service.image === null) ? [] : [service.image]),
             };
@@ -222,6 +225,7 @@ const services_pane = {
             const kind = service_kind(service);
             const trouble = service_trouble_said(service, this.remotes, this.state.now);
             const tone = (trouble !== '') ? 'bad' : ((service.doing !== null) ? 'warn' : '');
+            const machine = this.machine_text(service);
             return {
                 service,
                 name: service.name,
@@ -229,7 +233,9 @@ const services_pane = {
                 path: `/services/${encodeURIComponent(service.name)}`,
                 icon: kind.icon,
                 what: kind.word,
-                machine: this.machine_text(service),
+                machine,
+                // The same on a card, by the machine's name
+                on: service_machine_of(service, this.remotes) || machine,
                 tone,
                 line: trouble || this.line_of(service, tone),
                 pill: {bad: 'bad', warn: 'busy'}[tone] || ((service.phase === 'running') ? 'run' : 'idle'),
@@ -276,17 +282,15 @@ const services_pane = {
             const titles = forwards.map(v => (v.to.here ? 'this host' : this.remote_title(v.to.remote)));
             return titles.filter((title, index) => titles.indexOf(title) === index).join(', ');
         },
-        // The machine it runs on by its title; a tag as written; serviceman for a folder of
-        // files, which it serves itself; a dash for an address that runs somewhere else
+        // The machine it is on by its title; a tag as written; serviceman for what it keeps itself,
+        // on none of these machines; a dash for an address that runs somewhere else
         machine_text: function (service) {
-            if (service.type === 'files') {
-                return 'serviceman';
+            const name = service_machine_of(service, this.remotes);
+            if ((name === '') && (service.remotes.length === 0)) {
+                return ((service.type === 'files') || (service.socket !== null)) ? 'serviceman' : '—';
             }
-            if (service.remotes.length === 0) {
-                return '—';
-            }
-            const first = service.remotes[0].startsWith('#') ? service.remotes[0] : this.remote_title(service.remotes[0]);
-            return (service.remotes.length === 1) ? first : `${first} +${service.remotes.length - 1}`;
+            const first = this.remote_title(name || service.remotes[0]);
+            return (service.remotes.length < 2) ? first : `${first} +${service.remotes.length - 1}`;
         },
         remote_title: function (name) {
             const found = this.remotes.find(v => v.name === name);

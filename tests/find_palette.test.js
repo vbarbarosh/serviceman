@@ -7,8 +7,8 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
 const STATE = {
     services: [
-        {name: 'notes', title: 'Notes', type: 'shell', phase: 'running', doing: null, policy: {start: 'always'}, remotes: ['laptop'], publish: {hosts: ['notes.localhost']}},
-        {name: 'my_shop', title: '', type: 'shell', phase: 'stopped', doing: null, policy: {start: 'on_demand'}, remotes: ['vps1'], publish: {hosts: ['shop.example.com']}},
+        {name: 'notes', title: 'Notes', type: 'shell', phase: 'running', doing: null, policy: {start: 'always'}, remotes: ['laptop'], instances: [], publish: {hosts: ['notes.localhost']}},
+        {name: 'my_shop', title: '', type: 'shell', phase: 'stopped', doing: null, policy: {start: 'on_demand'}, remotes: ['vps1'], instances: [], publish: {hosts: ['shop.example.com']}},
     ],
     remotes: [
         {name: 'laptop', title: '', phase: 'online', tags: [], latency_ms: null},

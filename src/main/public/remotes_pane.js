@@ -2,6 +2,7 @@ import CATEGORIES from './categories.js';
 import agent_current from './agent_current.js';
 import clock_of from './clock_of.js';
 import data_table from './data_table.js';
+import is_service_of from './is_service_of.js';
 import machine_bars_of from './machine_bars_of.js';
 import machine_icons from './machine_icons.js';
 import machine_is_new from './machine_is_new.js';
@@ -184,8 +185,11 @@ const remotes_pane = {
             const title = ((remote.title === null) || (remote.title === undefined) || (remote.title === remote.name)) ? '' : remote.title;
             if (remote.phase !== 'online') {
                 const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'not linked since serviceman started' : `not linked since ${clock_of(remote.left_at)}`;
-                const first = (services.length === 0) ? '' : (services[0].title || services[0].name);
-                const waits = (services.length === 0) ? '' : ((services.length === 1) ? `${first} waits for it` : `${first} and ${services.length - 1} more wait for it`);
+
+                // What serviceman keeps itself on it is served all the same
+                const waiting = services.filter(v => (v.remotes.length > 0));
+                const first = (waiting.length === 0) ? '' : (waiting[0].title || waiting[0].name);
+                const waits = (waiting.length === 0) ? '' : ((waiting.length === 1) ? `${first} waits for it` : `${first} and ${waiting.length - 1} more wait for it`);
                 if (machine_is_new(remote)) {
                     return {line: waits || title, tone: '', pill, pill_tone};
                 }
@@ -211,9 +215,8 @@ const remotes_pane = {
         update_waits: function (remote) {
             return (remote.phase === 'online') && (agent_current(remote, this.state.agent_built) === false);
         },
-        // A service names a machine, or a kind of machine: #gpu is every machine with the tag
         services_of: function (remote) {
-            return this.state.services.filter(v => v.remotes.some(vv => vv.startsWith('#') ? remote.tags.includes(vv.slice(1)) : vv === remote.name));
+            return this.state.services.filter(v => is_service_of(v, remote));
         },
     },
 };

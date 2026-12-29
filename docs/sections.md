@@ -55,6 +55,9 @@ all of them as a table, and a page of yours is online once you drop it there.
 
 - **Details**, on a card, opens the service's own page: how it stands, its logs, its settings, its
   files and its data. In the **Table** a click on its row does.
+- The machine a service is on stands on its card, in its row and under its name on its page, where a
+  click opens that machine. A page or a folder of files is on the machine serviceman itself runs on:
+  serviceman keeps it there and serves it.
 - A change to what a service runs waits for its next start: **Save, restart later**, or **Save and
   restart**.
 - After **Stop**, a service that starts on demand still wakes at its next visit. One that is always

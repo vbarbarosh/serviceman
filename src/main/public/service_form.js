@@ -1872,7 +1872,9 @@ const service_form = {
                 lines.push((model.socket !== '') ? `listens on ${model.socket}` : ((model.upstream === '') ? 'nowhere yet' : `already answers at ${model.upstream}`));
             }
             if ((id === 'runs') && (model.type === 'files')) {
-                lines.push((model.folder === '') ? 'kept by serviceman' : `the files in ${model.folder}`);
+                const here = this.remotes.find(v => (v.serviceman_here === true));
+                const kept = (here === undefined) ? 'kept by serviceman' : `kept by serviceman on ${here.name}`;
+                lines.push((model.folder === '') ? kept : `the files in ${model.folder}`);
                 if ((model.folder === '') && (model.github !== '')) {
                     lines.push(`from ${model.github.replace('https://', '')}`);
                 }

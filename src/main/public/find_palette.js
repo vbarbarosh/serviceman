@@ -1,11 +1,13 @@
 import CATEGORIES from './categories.js';
 import board_host from './board_host.js';
 import control_call from './control_call.js';
+import is_service_of from './is_service_of.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
 import remote_tabs_of from './remote_tabs_of.js';
 import remote_title_of from './remote_title_of.js';
 import service_dot from './service_dot.js';
+import service_machine_of from './service_machine_of.js';
 import service_state_word from './service_state_word.js';
 import service_tab_allowed from './service_tab_allowed.js';
 import tailnet_name_of from './tailnet_name_of.js';
@@ -120,14 +122,14 @@ const find_palette = {
             const tailnet = ((this.state.tailnet === undefined) || (this.state.tailnet === null)) ? null : this.state.tailnet.name;
             for (const remote of remotes) {
                 const machine = ((remote.machine === undefined) || (remote.machine === null)) ? null : remote.machine;
-                const count = services.filter(v => v.remotes.includes(remote.name)).length;
+                const count = services.filter(v => is_service_of(v, remote)).length;
                 const sub = `${remote_state_text(remote).split(' · ')[0]} · ${count} ${(count === 1) ? 'service' : 'services'}`;
                 const words = [remote.name, (machine === null) ? '' : machine.hostname, tailnet_name_of(machine)].concat(remote.tags);
                 out.push({kind: 'remote', key: `remote ${remote.name}`, text: remote.title || remote.name, sub, words, phase: remote_dot(remote), target: {kind: 'remote', name: remote.name}});
             }
             for (const service of services) {
                 const sub = [service.publish.hosts[0] || '', service_state_word(service, remotes)].filter(v => v !== '').join(' · ');
-                const words = [service.name, service.type, service.image || ''].concat(service.publish.hosts, service.remotes);
+                const words = [service.name, service.type, service.image || ''].concat(service.publish.hosts, service.remotes, service_machine_of(service, remotes));
                 out.push({kind: 'service', key: `service ${service.name}`, text: service.title || service.name, sub, words, phase: service_dot(service, remotes), target: {kind: 'service', name: service.name}});
             }
             for (const service of services) {

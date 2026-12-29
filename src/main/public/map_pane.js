@@ -196,7 +196,9 @@ function map_graph(state)
     const edges = [];
     const remotes = state.remotes.slice().sort((a, b) => name_compare(a.title || a.name, b.title || b.name));
     const machine_index = {'': 0};
-    nodes.push({id: 'm:', kind: 'machine', name: '', label: 'this host', sub: 'serviceman', phase: 'running', host: true, behind: false, hint: 'The machine serviceman itself runs on'});
+    const here = remotes.find(v => (v.serviceman_here === true));
+    const sub = (here === undefined) ? 'serviceman' : `serviceman, on ${here.title || here.name}`;
+    nodes.push({id: 'm:', kind: 'machine', name: '', label: 'this host', sub, phase: 'running', host: true, behind: false, hint: 'The machine serviceman itself runs on'});
     for (const remote of remotes) {
         machine_index[remote.name] = Object.keys(machine_index).length;
         const machine = (remote.machine === undefined) ? null : remote.machine;

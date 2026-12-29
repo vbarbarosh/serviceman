@@ -47,6 +47,8 @@ function remote_state(stood)
         // said.
         resources: null,
         stats: null,
+        // Whether serviceman's own container runs there, once the machine said so (serviceman_here)
+        serviceman_here: false,
         // The upgrade running on that machine, if one is: its lines as they arrive, and how it
         // ended. Asked for by hand, cancelled by hand, kept until the next one is asked for.
         apt: {phase: 'idle', lines: [], started_at: null, ended_at: null, error: null, containers: null},

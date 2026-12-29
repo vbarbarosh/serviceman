@@ -35,6 +35,7 @@ const remote_tags = require('./remote_tags');
 const remotes_update = require('./remotes_update');
 const service_probe = require('./service_probe');
 const service_said = require('./service_said');
+const serviceman_here = require('./serviceman_here');
 const shared_tell = require('./shared_tell');
 const tags_declared = require('./tags_declared');
 const tunnel_inbound = require('./tunnel_inbound');
@@ -182,6 +183,7 @@ function message_read(app, remote, message)
         machine_restart.online(app, remote, message.stats);
         remotes_update(app);
         measure_now(app, remote);
+        serviceman_here.ask(app, remote);
         services_wake(app, remote);
         image_prepull_start(app, remote);
         // What it already knows about Logline, as it says; it is told only what differs

@@ -45,6 +45,7 @@ import forwards_section from './forwards_section.js';
 import health_pane from './health_pane.js';
 import health_tally_of from './health_tally_of.js';
 import home_pane from './home_pane.js';
+import is_service_of from './is_service_of.js';
 import item_facts from './item_facts.js';
 import item_slim from './item_slim.js';
 import join_form from './join_form.js';
@@ -103,6 +104,7 @@ import service_doors from './service_doors.js';
 import service_dot from './service_dot.js';
 import service_form from './service_form.js';
 import service_kind from './service_kind.js';
+import service_machine_of from './service_machine_of.js';
 import service_move_notes from './service_move_notes.js';
 import service_move_page from './service_move_page.js';
 import service_note from './service_note.js';
@@ -1746,7 +1748,9 @@ const remote_page = {
                 return null;
             }
             const since = (this.view.left_at === null) ? 'Not linked since serviceman started' : `Not linked since ${clock_of(this.view.left_at)}`;
-            const names = this.services.map(v => v.name);
+
+            // What serviceman keeps itself on it is served all the same
+            const names = this.services.filter(v => (v.remotes.length > 0)).map(v => v.name);
             if (names.length === 0) {
                 return since;
             }
@@ -2105,7 +2109,7 @@ const service_page = {
                 </div>
                 <div class="item-line">
                     <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
-                    <span>{{ kind_said }}<template v-if="(place !== null)"> on <button type="button" class="link" @click="$emit('remote', place.name)">{{ place.name }}</button></template><template v-if="(github_at !== '')"> from <a class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a></template></span>
+                    <span>{{ kind_said }}<template v-if="(machine !== null)"> on <button type="button" class="link" :title="machine_title" @click="$emit('remote', machine.name)">{{ machine.name }}</button></template><template v-else>{{ (' ' + machine_said) }}</template><template v-if="(github_at !== '')"> from <a class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a></template></span>
                     <a v-if="(address.host !== '')" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
                     <span v-else>no address</span>
                     <span v-if="(view.auth !== null)" title="Every visitor signs in there first, at every address it has">behind {{ view.auth }}</span>
@@ -2387,11 +2391,26 @@ const service_page = {
         inside: function () {
             return service_tab_allowed(this.view, 'files');
         },
-        // The machine the breadcrumb goes through: the first one named, not a #tag
+        // The machine it is on, said after its kind; null when no machine's name says it
+        machine: function () {
+            const name = service_machine_of(this.view, this.remotes);
+            return this.remotes.find(v => v.name === name) || null;
+        },
+        // Where it is then: the tags a start picks its machine by, the address it answers at, or
+        // serviceman's own machine, not known to be one of these
+        machine_said: function () {
+            if (this.view.remotes.length > 0) {
+                return `on ${this.view.remotes.join(', ')}`;
+            }
+            const answers = (this.view.type === 'external') && (this.view.socket === null);
+            return answers ? `at ${this.view.source.text}` : 'on serviceman\'s own machine';
+        },
+        machine_title: function () {
+            return (this.view.remotes.length === 0) ? 'serviceman itself runs there, and keeps it there' : null;
+        },
+        // The machine it waits for when that one is away; null for what serviceman keeps itself
         place: function () {
-            const name = this.view.remotes.find(v => v.startsWith('#') === false);
-            const found = (name === undefined) ? undefined : this.remotes.find(v => v.name === name);
-            return (found === undefined) ? null : {name: found.name, title: found.title || found.name};
+            return (this.view.remotes.length === 0) ? null : this.machine;
         },
         waiting: function () {
             return (this.busy === true) || (this.view.doing !== null) || (this.view.phase === 'starting') || (this.view.phase === 'stopping');
@@ -3302,9 +3321,7 @@ const app = {
             if (this.selected_remote === null) {
                 return [];
             }
-            // A service names a machine, or a kind of machine: #gpu is every machine with the tag
-            const view = this.selected_remote;
-            return this.state.services.filter(v => v.remotes.some(vv => vv.startsWith('#') ? view.tags.includes(vv.slice(1)) : vv === view.name));
+            return this.state.services.filter(v => is_service_of(v, this.selected_remote));
         },
     },
     watch: {

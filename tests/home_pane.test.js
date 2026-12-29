@@ -220,7 +220,7 @@ function state_of({services = [], remotes = [], checks = {}})
 function service(name, more)
 {
     const {hosts = [], ...rest} = (more === undefined) ? {} : more;
-    return Object.assign({name, title: null, type: 'docker', image: 'demo/one', phase: 'running', doing: null, progress_text: null, error: null, gave_up: false, remotes: ['vps1'], policy: {start: 'on_demand'}, publish: {hosts}}, rest);
+    return Object.assign({name, title: null, type: 'docker', image: 'demo/one', phase: 'running', doing: null, progress_text: null, error: null, gave_up: false, remotes: ['vps1'], instances: [], policy: {start: 'on_demand'}, publish: {hosts}}, rest);
 }
 
 function remote(name, more)

@@ -3,10 +3,10 @@ import tailnet_link from './tailnet_link.js';
 import to_clipboard from './to_clipboard.js';
 
 // Services as cards, to open them: a click on one opens it at its address, in a tab of its own; one
-// with no address opens its page. Its state is on it, a lock before the address of one behind a wall,
-// and its own port on the tailnet. Under them what is done to it most: a new version of a page or an app
-// folder, picked or dropped on the card, Update for one from GitHub, its socket file to copy; and
-// Details, its page, where everything else of it is.
+// with no address opens its page. Its state and the machine it is on are said there, a lock before the
+// address of one behind a wall, and its own port on the tailnet. Under them what is done to it most: a
+// new version of a page or an app folder, picked or dropped on the card, Update for one from GitHub, its
+// socket file to copy; and Details, its page, where everything else of it is.
 //
 //     rows      as services_pane makes them, each with its `service`
 //     current   the card Enter opens, its place among the rows, or -1
@@ -24,8 +24,11 @@ const service_cells = {
             <b>{{ row.title }}</b>
             <span v-if="(row.host !== '')" class="muted app-host"><svg v-if="(row.service.auth !== null)" class="app-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" role="img" :aria-label="('behind ' + row.service.auth)"><title>{{ ('Behind ' + row.service.auth + ': every visitor signs in first') }}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.host }}</span>
             <span v-else class="muted">{{ ((row.brought === '') ? 'no address' : ('→ ' + row.brought)) }}</span>
-            <span class="muted" :title="((row.tone === 'bad') ? row.line : null)"><span class="dot" :class="row.dot"></span>{{ update_of(row.name).said || row.state }}</span>
-            <span v-if="(row.service.socket !== null)" class="muted app-host app-socket" :title="socket_place(row.service)">{{ socket_place(row.service) }}</span>
+            <span class="muted app-stands">
+                <span :title="((row.tone === 'bad') ? row.line : null)"><span class="dot" :class="row.dot"></span>{{ update_of(row.name).said || row.state }}</span>
+                <span v-if="(row.on !== '—')" class="app-on" :title="row.machine"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>{{ row.on }}</span>
+            </span>
+            <span v-if="(row.service.socket !== null)" class="muted app-host app-socket" :title="socket_place(row.service)">{{ row.service.socket_said }}</span>
         </a>
         <tailnet-link :state="state" :name="row.name"/>
         <div class="app-acts">

@@ -8,6 +8,7 @@ import remote_trouble_said from './remote_trouble_said.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
 import service_address from './service_address.js';
 import service_kind from './service_kind.js';
+import service_machine_of from './service_machine_of.js';
 import service_state_word from './service_state_word.js';
 import service_trouble_said from './service_trouble_said.js';
 
@@ -131,7 +132,8 @@ const home_pane = {
             const doing = (service.doing === null) ? '' : (service.progress_text || service.doing);
             const said = trouble || doing;
             const address = service_address(service, this.state);
-            const where = (service.remotes.length === 0) ? '' : ` on ${service.remotes.join(', ')}`;
+            const machine = service_machine_of(service, this.state.remotes) || service.remotes.join(', ');
+            const where = (machine === '') ? '' : ` on ${machine}`;
             return {
                 name: service.name,
                 text,
