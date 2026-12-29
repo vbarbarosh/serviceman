@@ -1,7 +1,9 @@
 // The container a shell service runs in when it names an image. The image is the environment,
 // the folder is the program, the command is yours — and the name, the labels and the published
 // port are what serviceman puts on every container it makes, so the same driver stops it and
-// finds it again.
+// finds it again. `engine` is what runs it (agent_engine_read): podman is given the image's whole
+// name and a user of its own numbering, and the rest of the line is the same.
+const image_name_complete = require('./image_name_complete');
 const program_user = require('./program_user');
 const secrets_mounts = require('./secrets_mounts');
 const volume_text = require('./volume_text');
@@ -37,7 +39,7 @@ function program_docker_argv(params)
         '--label', `serviceman.spec=${params.spec}`,
         '--volume', `${params.dir}:${INSIDE}`,
         '--workdir', INSIDE,
-    ].concat(program_user(params.user)).concat(secrets_mounts(params.secrets)).concat(volume_mounts(params.volumes, params.keep_root));
+    ].concat(program_user(params.user, params.engine)).concat(secrets_mounts(params.secrets)).concat(volume_mounts(params.volumes, params.keep_root));
     if ((params.port !== null) && (params.port !== undefined)) {
         out.push('--publish', `${PUBLISHED_AT}::${params.port}`);
     }
@@ -48,7 +50,7 @@ function program_docker_argv(params)
     if ((typeof params.network === 'string') && (params.network !== '')) {
         out.push('--network', params.network);
     }
-    out.push(params.image, '/bin/sh', '-c', params.command);
+    out.push(image_name_complete(params.image, params.engine), '/bin/sh', '-c', params.command);
     return out;
 }
 

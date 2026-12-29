@@ -248,7 +248,7 @@ test('a machine whose hello found no docker is asked again a minute later, and i
     const asked = [];
     const machine = await machine_dial(running, function (method) {
         asked.push(method);
-        return (method === 'resources') ? {ok: true, value: Object.assign({}, RESOURCES, {docker})} : {ok: false, error: `no ${method} here`};
+        return (method === 'resources') ? {ok: true, value: Object.assign({}, RESOURCES, {docker, engine: {name: 'docker', rootless: null, init: null}})} : {ok: false, error: `no ${method} here`};
     });
     link_send_message(machine, {type: 'hello', agent: '1.40.1', resources: RESOURCES, stats: STATS});
     await wait_until(() => remote.state.phase === 'online');
@@ -265,6 +265,7 @@ test('a machine whose hello found no docker is asked again a minute later, and i
     await stats_sent(machine, remote, 62000);
     await wait_until(() => remote.state.resources.docker !== null);
     assert.strictEqual((await status_read(running, 'docker found a minute later')).remotes[0].machine.docker, 'docker 29.10.1');
+    assert.deepStrictEqual(remote.state.resources.engine, {name: 'docker', rootless: null, init: null});
     assert.ok(running.lines.some(v => v.includes('[remote_docker_found] remote=laptop docker="docker 29.10.1"')));
 
     // Found, it is asked no more

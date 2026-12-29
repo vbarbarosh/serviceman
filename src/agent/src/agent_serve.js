@@ -8,6 +8,7 @@ const agent_disk_list = require('./agent_disk_list');
 const agent_disk_usage = require('./agent_disk_usage');
 const agent_doors_set = require('./agent_doors_set');
 const agent_doors_state = require('./agent_doors_state');
+const agent_engine_read = require('./agent_engine_read');
 const agent_file_part_finish = require('./agent_file_part_finish');
 const agent_file_part_remove = require('./agent_file_part_remove');
 const agent_file_part_stat = require('./agent_file_part_stat');
@@ -63,6 +64,7 @@ const agent_volume_link_safe = require('./agent_volume_link_safe');
 const agent_volume_terminals = require('./agent_volume_terminals');
 const agent_volumes_link = require('./agent_volumes_link');
 const argv_logged = require('../../helpers/argv_logged');
+const docker_argv_complete = require('../../helpers/docker_argv_complete');
 const format_seconds = require('../../helpers/format_seconds');
 const last_line = require('../../helpers/last_line');
 const link_read = require('../../helpers/link_read');
@@ -462,7 +464,8 @@ async function method_run(options, state, method, params, say, group)
         return await agent_resources(options);
     }
     if (method === 'docker') {
-        const line = [options.docker].concat(params.argv);
+        const engine = await agent_engine_read(options);
+        const line = [engine.command].concat(docker_argv_complete(params.argv, engine));
 
         // An answer to be read as it is, JSON of any length: a stream of lines keeps the last alone
         if (params.whole === true) {

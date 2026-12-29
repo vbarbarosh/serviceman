@@ -15,6 +15,7 @@ const test = require('node:test');
 const timers = require('timers/promises');
 
 const AGENT = path.join(__dirname, '..', 'src', 'agent', 'index.js');
+const DOCKER_BIN = path.join(__dirname, 'bin', 'docker');
 const TOKEN_HOME = 'token-of-the-home-0123456789';
 const TOKEN_WEB = 'token-of-the-web-0123456789a';
 const DIR = '/var/lib/serviceman/shared';
@@ -33,6 +34,11 @@ test('a home is set up, a folder made and mounted read-only on another machine; 
     assert.deepStrictEqual(empty.body.machines.map(v => `${v.name} ${v.home_why}`), ['vps1 null', 'vps2 has no tailnet address for the other machines to reach it at']);
     const nowhere = await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps2'});
     assert.strictEqual(nowhere.status, 409);
+    const engine = world.app.remote_by_name.vps1.state.resources.engine;
+    world.app.remote_by_name.vps1.state.resources.engine = {name: 'podman', rootless: true, init: true};
+    const no_docker = await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps1'});
+    assert.deepStrictEqual([no_docker.status, no_docker.body.error], [409, 'vps1 has podman and no docker to run Redis and Garage in']);
+    world.app.remote_by_name.vps1.state.resources.engine = engine;
 
     const set = await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps1'});
     assert.strictEqual(set.status, 202);
@@ -218,8 +224,8 @@ function root_start(socket, machine)
 function agent_start(world, name)
 {
     const token = (name === 'vps1') ? TOKEN_HOME : TOKEN_WEB;
-    const argv = [AGENT, '--url', `http://127.0.0.1:${world.control_port}`, '--token', token, '--root-socket', path.join(world.dir, `${name}-root.sock`), '--peer-port', '0'];
-    const env = Object.assign({}, process.env, {SERVICEMAN_AGENT_DIR: path.join(world.dir, `${name}-agent`), SERVICEMAN_LOG_TIME: 'off'});
+    const argv = [AGENT, '--url', `http://127.0.0.1:${world.control_port}`, '--token', token, '--root-socket', path.join(world.dir, `${name}-root.sock`), '--peer-port', '0', '--docker', DOCKER_BIN];
+    const env = Object.assign({}, process.env, {SERVICEMAN_AGENT_DIR: path.join(world.dir, `${name}-agent`), SERVICEMAN_LOG_TIME: 'off', SERVICEMAN_TEST_STATE: path.join(world.dir, `${name}-docker.json`)});
     const out = child_process.spawn(process.execPath, argv, {stdio: ['ignore', 'pipe', 'pipe'], env});
     out.stdout.resume();
     out.stderr.resume();

@@ -2002,6 +2002,26 @@ have somewhere of their own to cache.</p>
 From there it is an ordinary container of ours: the same stopping, the same finding it again
 after a restart. The folder stays on the machine, so what the install
 line writes into it outlives the container.</p>
+<p><strong>Podman does in docker&#39;s place.</strong> On a machine that has podman and no docker the same config runs
+as it is: the agent there finds podman by itself (<a href="remotes.html#docker-or-podman">Docker or podman</a>),
+and runs the same lines with it. Where podman is rootless, run by the agent&#39;s own user, two words
+of them are podman&#39;s:</p>
+<pre><code>podman run -d --init --name serviceman-google-docs-writer --label serviceman.service=… \
+    --volume &lt;folder&gt;:/app --workdir /app --userns=keep-id --user 1000:1000 \
+    --publish 127.0.0.1::8090 docker.io/library/node:26-alpine /bin/sh -c &quot;bin/run&quot;
+</code></pre>
+<ul>
+<li><strong><code>--userns=keep-id</code></strong>: a rootless podman gives the users of a container numbers of their own on
+the machine, and the folder is none of theirs. With it the user has the same number inside as
+outside, so the program writes its folder, and what it writes is that user&#39;s.</li>
+<li><strong>The image by its whole name</strong>: docker reads <code>node:26-alpine</code> as
+<code>docker.io/library/node:26-alpine</code> and <code>grafana/grafana</code> as <code>docker.io/grafana/grafana</code>, and podman
+reads a short name so only where the machine&#39;s <code>registries.conf</code> says. An image built on that
+machine is written <code>localhost/&lt;name&gt;</code>, as podman names it.</li>
+</ul>
+<p>A <code>user</code> the service names is what it is on docker: <code>node:node</code>, number 1000 in the image, writes
+the folder where the agent&#39;s user is 1000 too. <code>root</code> runs without <code>keep-id</code>: inside a rootless
+podman it is the agent&#39;s user, so what it writes is not root&#39;s but that user&#39;s.</p>
 <p><strong>A program that installs itself gets a folder of serviceman&#39;s own.</strong> With no <code>cwd</code> in the
 config it is <code>&lt;name&gt;.&lt;suffix&gt;</code> — <code>google-docs-writer.07c20748</code> — under <code>data/services</code> on this
 host, and under <code>services</code> in the agent&#39;s folder on a remote. The suffix follows the name and

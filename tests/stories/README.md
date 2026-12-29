@@ -33,6 +33,10 @@ of its own, and a change to how serviceman works is weighed against them.
   the folder and the address, the first visit runs `docker compose up -d` there, and left quiet
   `docker compose stop` puts it to sleep →
   `docker_folder_starts_with_compose_up_and_sleeps_with_compose_stop.md`, `docker_folder_starts_with_compose_up_and_sleeps_with_compose_stop.test.js`
+- Greta's VPS has podman and no docker: her notes app, a folder with `bin/configure`, `bin/build` and
+  `bin/run`, runs there in the image it names as it would on docker, sleeps, wakes and outlives a
+  restart of the agent, and where catatonit is missing its first visit says how to install it →
+  `app_folder_in_an_image_runs_on_a_vps_with_podman.md`, `app_folder_in_an_image_runs_on_a_vps_with_podman.test.js`
 - Gus runs his echo app from a folder he keeps by hand, `docker-compose.yml` with nothing for
   serviceman in it, and already started: added by hand, serviceman takes the container compose
   named as it runs, puts it to sleep when quiet, and with his laptop closed the machine's door

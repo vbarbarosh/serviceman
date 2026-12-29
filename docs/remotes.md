@@ -89,9 +89,43 @@ file here.
 | `--url`       | Where serviceman answers, or a socket file. `SERVICEMAN_URL`.                    |
 | `--token`     | The token of this machine. `SERVICEMAN_TOKEN`.                                   |
 | `--dir`       | The folder whose free space is reported. `SERVICEMAN_DIR`, default `/`.          |
-| `--docker`    | The docker command on that machine. `SERVICEMAN_DOCKER`.                         |
+| `--docker`    | The docker command on that machine. `SERVICEMAN_DOCKER`. Without it, `docker`, or `podman` where there is no docker ([Docker or podman](#docker-or-podman)). |
 | `--tailscale` | The tailscale command, which says its name on the tailnet. `SERVICEMAN_TAILSCALE`. |
 | `--once`      | Dial once and exit when the link drops, instead of dialling again.               |
+
+### Docker or podman
+
+A program that names no `image` needs neither. For containers the agent uses the machine's docker,
+or its podman when there is no docker, and says which on the machine's Overview: `docker 28.0.0`,
+`podman 4.9.3`. A `docker` that is podman under docker's name, the package `podman-docker`, is
+podman. `--docker` says it instead, and is obeyed.
+
+**Podman can be the agent's own user's**, with no root on the machine:
+
+    sudo apt install podman catatonit
+
+`catatonit` is a tiny program that stands first in the container and hands a stop on to the app. An
+app that is the first process itself does not hear a stop, unless it was written to: podman waits
+ten seconds, then kills it. Docker has a helper like it built in. Ubuntu's podman brings `catatonit`
+along, unless recommended packages are switched off; without it a program in an image does not
+start, and its page says so. The agent's install line turns lingering on, which keeps a user's
+containers running with nobody logged in.
+
+**The Docker tab, databases and Logline read the engine's API**, on a socket podman has only once it
+is turned on:
+
+    systemctl --user enable --now podman.socket
+    ~/serviceman-agent/bin/restart
+
+Until then the machine runs programs in an image and offers no databases, and what a container
+prints does not reach Logline: `podman logs serviceman-<name>` there has it. A docker service kept
+as a folder is run by `docker compose`, which podman does not bring, and podman-compose does not
+take its lines.
+
+The agent looks for docker and podman when it starts, and again each minute while the machine has
+neither. A docker installed beside a podman is used from the agent's next start, and what ran in
+podman goes on there unseen: stop those services first, or keep podman with
+`SERVICEMAN_DOCKER=podman` in the agent's `env`.
 
 ### An image
 
@@ -396,7 +430,7 @@ is one row: the name, the state in its word, the buttons, each its icon alone, a
 machine then has **Service here**. A tab picked there opens at the top of the page.
 
 The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
-docker version, node version — and repeats the numbers that move every 5 seconds: among them
+docker's or podman's version, node version — and repeats the numbers that move every 5 seconds: among them
 how busy its cores were, which is cpu use as top counts it, beside the load average, which
 counts what waits on disk and network too and so is no share of the cores. They are
 servermon's last line (below), read from its file: the agent measures nothing itself. While

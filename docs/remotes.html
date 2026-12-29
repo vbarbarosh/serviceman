@@ -845,7 +845,7 @@ file here.</p>
 </tr>
 <tr>
 <td><code>--docker</code></td>
-<td>The docker command on that machine. <code>SERVICEMAN_DOCKER</code>.</td>
+<td>The docker command on that machine. <code>SERVICEMAN_DOCKER</code>. Without it, <code>docker</code>, or <code>podman</code> where there is no docker (<a href="#docker-or-podman">Docker or podman</a>).</td>
 </tr>
 <tr>
 <td><code>--tailscale</code></td>
@@ -857,6 +857,33 @@ file here.</p>
 </tr>
 </tbody></table>
 </div>
+<h3 id="docker-or-podman"><a class="anchor" href="#docker-or-podman" aria-hidden="true" tabindex="-1">#</a>Docker or podman</h3>
+<p>A program that names no <code>image</code> needs neither. For containers the agent uses the machine&#39;s docker,
+or its podman when there is no docker, and says which on the machine&#39;s Overview: <code>docker 28.0.0</code>,
+<code>podman 4.9.3</code>. A <code>docker</code> that is podman under docker&#39;s name, the package <code>podman-docker</code>, is
+podman. <code>--docker</code> says it instead, and is obeyed.</p>
+<p><strong>Podman can be the agent&#39;s own user&#39;s</strong>, with no root on the machine:</p>
+<pre><code>sudo apt install podman catatonit
+</code></pre>
+<p><code>catatonit</code> is a tiny program that stands first in the container and hands a stop on to the app. An
+app that is the first process itself does not hear a stop, unless it was written to: podman waits
+ten seconds, then kills it. Docker has a helper like it built in. Ubuntu&#39;s podman brings <code>catatonit</code>
+along, unless recommended packages are switched off; without it a program in an image does not
+start, and its page says so. The agent&#39;s install line turns lingering on, which keeps a user&#39;s
+containers running with nobody logged in.</p>
+<p><strong>The Docker tab, databases and Logline read the engine&#39;s API</strong>, on a socket podman has only once it
+is turned on:</p>
+<pre><code>systemctl --user enable --now podman.socket
+~/serviceman-agent/bin/restart
+</code></pre>
+<p>Until then the machine runs programs in an image and offers no databases, and what a container
+prints does not reach Logline: <code>podman logs serviceman-&lt;name&gt;</code> there has it. A docker service kept
+as a folder is run by <code>docker compose</code>, which podman does not bring, and podman-compose does not
+take its lines.</p>
+<p>The agent looks for docker and podman when it starts, and again each minute while the machine has
+neither. A docker installed beside a podman is used from the agent&#39;s next start, and what ran in
+podman goes on there unseen: stop those services first, or keep podman with
+<code>SERVICEMAN_DOCKER=podman</code> in the agent&#39;s <code>env</code>.</p>
 <h3 id="an-image"><a class="anchor" href="#an-image" aria-hidden="true" tabindex="-1">#</a>An image</h3>
 <pre><code>docker build -f Dockerfile.agent -t serviceman-agent .
 
@@ -1097,7 +1124,7 @@ machine&#39;s stands on its Overview, a service&#39;s on the first of its tabs. 
 is one row: the name, the state in its word, the buttons, each its icon alone, and <strong>⋯</strong>, where a
 machine then has <strong>Service here</strong>. A tab picked there opens at the top of the page.</p>
 <p>The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
-docker version, node version — and repeats the numbers that move every 5 seconds: among them
+docker&#39;s or podman&#39;s version, node version — and repeats the numbers that move every 5 seconds: among them
 how busy its cores were, which is cpu use as top counts it, beside the load average, which
 counts what waits on disk and network too and so is no share of the cores. They are
 servermon&#39;s last line (below), read from its file: the agent measures nothing itself. While

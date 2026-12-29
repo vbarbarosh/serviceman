@@ -412,6 +412,7 @@ function docker_look_again(app, remote)
         }
         resources.docker = said.docker;
         resources.docker_socket = said.docker_socket;
+        resources.engine = said.engine;
         log_event(app, 'remote_docker_found', {remote: remote.name, docker: said.docker});
         remotes_update(app);
     }, function (error) {

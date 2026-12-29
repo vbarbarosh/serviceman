@@ -151,7 +151,9 @@ function docker_check(name, machine, seen, problems)
         const text = (wrong.length === 1) ? wrong[0].subject.replace(` on ${name}`, '') : `${wrong.length} containers in trouble`;
         return check('docker', 'Docker', 'bad', text, wrong.map(v => `${v.subject}: ${v.cause}. ${v.fix}`).join('\n'));
     }
-    if (machine.docker === null) {
+
+    // Without a socket its containers are not looked at
+    if ((machine.docker === null) || (machine.docker_socket === null)) {
         return null;
     }
     return seen_check('docker', 'Docker', `docker:${name}`, seen);

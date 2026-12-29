@@ -9,7 +9,7 @@ const MARK_FILE = '.serviceman-app';
 // Puts a program's folder in place on this machine, and says whether it had to. It is the same work
 // on the host and on a remote — the agent asks for this too — so the answer is a value here,
 // never an exception: the caller decides what a failed install means.
-async function program_install_here(dir, install, update, mark, env, look, made, image, docker_bin, user, say, secrets, force)
+async function program_install_here(dir, install, update, mark, env, look, made, image, engine, user, say, secrets, force)
 {
     fs.mkdirSync(dir, {recursive: true});
     const file = path.join(dir, MARK_FILE);
@@ -39,7 +39,7 @@ async function program_install_here(dir, install, update, mark, env, look, made,
         fs.mkdirSync(dir, {recursive: true});
     }
     const line = (step === 'install') ? install : update;
-    const answer = await shell_stream(program_line_argv(line, dir, image, env, docker_bin, user, secrets), {
+    const answer = await shell_stream(program_line_argv(line, dir, image, env, engine, user, secrets), {
         cwd: dir,
         env: Object.assign({}, process.env, secrets_env(secrets), env || {}),
     }, say);

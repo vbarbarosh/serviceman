@@ -66,6 +66,7 @@ function agent_dial(file)
         tags: [],
         dir: '/',
         docker: process.env.SERVICEMAN_DOCKER || 'docker',
+        docker_default: ((process.env.SERVICEMAN_DOCKER || '') === ''),
         tailscale: process.env.SERVICEMAN_TAILSCALE || 'tailscale',
         apt: process.env.SERVICEMAN_APT || '',
         snap: process.env.SERVICEMAN_SNAP || '',

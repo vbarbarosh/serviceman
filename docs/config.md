@@ -1111,6 +1111,27 @@ From there it is an ordinary container of ours: the same stopping, the same find
 after a restart. The folder stays on the machine, so what the install
 line writes into it outlives the container.
 
+**Podman does in docker's place.** On a machine that has podman and no docker the same config runs
+as it is: the agent there finds podman by itself ([Docker or podman](remotes.md#docker-or-podman)),
+and runs the same lines with it. Where podman is rootless, run by the agent's own user, two words
+of them are podman's:
+
+    podman run -d --init --name serviceman-google-docs-writer --label serviceman.service=… \
+        --volume <folder>:/app --workdir /app --userns=keep-id --user 1000:1000 \
+        --publish 127.0.0.1::8090 docker.io/library/node:26-alpine /bin/sh -c "bin/run"
+
+- **`--userns=keep-id`**: a rootless podman gives the users of a container numbers of their own on
+  the machine, and the folder is none of theirs. With it the user has the same number inside as
+  outside, so the program writes its folder, and what it writes is that user's.
+- **The image by its whole name**: docker reads `node:26-alpine` as
+  `docker.io/library/node:26-alpine` and `grafana/grafana` as `docker.io/grafana/grafana`, and podman
+  reads a short name so only where the machine's `registries.conf` says. An image built on that
+  machine is written `localhost/<name>`, as podman names it.
+
+A `user` the service names is what it is on docker: `node:node`, number 1000 in the image, writes
+the folder where the agent's user is 1000 too. `root` runs without `keep-id`: inside a rootless
+podman it is the agent's user, so what it writes is not root's but that user's.
+
 **A program that installs itself gets a folder of serviceman's own.** With no `cwd` in the
 config it is `<name>.<suffix>` — `google-docs-writer.07c20748` — under `data/services` on this
 host, and under `services` in the agent's folder on a remote. The suffix follows the name and

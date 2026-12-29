@@ -382,6 +382,12 @@ function home_refusal(remote)
     if ((remote.state.resources === null) || (remote.state.resources.docker === null)) {
         return 'has no docker to run Redis and Garage in';
     }
+
+    // Its root half runs them with docker's own command, as root
+    const engine = remote.state.resources.engine;
+    if ((engine !== undefined) && (engine !== null) && (engine.name !== 'docker')) {
+        return `has ${engine.name} and no docker to run Redis and Garage in`;
+    }
     if (shared_home_address(remote) === null) {
         return 'has no tailnet address for the other machines to reach it at';
     }

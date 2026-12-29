@@ -1,3 +1,4 @@
+const assert_remote_has_init = require('./assert_remote_has_init');
 const database_env = require('./database_env');
 const folder_env = require('./folder_env');
 const program_docker_start = require('./program_docker_start');
@@ -13,6 +14,9 @@ const secrets_env = require('../../../helpers/secrets_env');
 // machine — which is where its tunnel dials.
 async function shell_start_on(app, remote, service, instance)
 {
+    if (service.image !== null) {
+        await assert_remote_has_init(app, remote);
+    }
     await program_install(app, remote, service);
     const secrets = await secrets_deliver(app, remote, service);
     // With an image the program is a container of ours from here on, wherever it runs

@@ -5,6 +5,7 @@ const agent_bye = require('./src/agent_bye');
 const agent_connect = require('./src/agent_connect');
 const agent_doors_read = require('./src/agent_doors_read');
 const agent_doors_state = require('./src/agent_doors_state');
+const agent_engine_read = require('./src/agent_engine_read');
 const agent_http_serve = require('./src/agent_http_serve');
 const agent_local_serve = require('./src/agent_local_serve');
 const agent_logline = require('./src/agent_logline');
@@ -58,7 +59,8 @@ to give and none to get wrong.
   --machine which machine this is, so it takes its own entry again when it comes
             back (env SERVICEMAN_MACHINE, default the hostname)
   --dir     the folder whose free space is reported (env SERVICEMAN_DIR, default /)
-  --docker  the docker command on this machine (env SERVICEMAN_DOCKER, default docker)
+  --docker  the docker command on this machine (env SERVICEMAN_DOCKER). Without one,
+            docker, or podman on a machine that has podman and no docker
   --tailscale
             the tailscale command on this machine, which says its name on the
             tailnet (env SERVICEMAN_TAILSCALE, default tailscale)
@@ -214,6 +216,11 @@ async function main()
         servermon: null,
     };
     agent_status_serve(status, options);
+
+    // Which container engine is here, docker or podman, is asked before anything needs it: the
+    // door wakes a container with serviceman away too
+    agent_engine_read(options);
+
     // What an agent before this one started goes on running; it is taken back, not started again
     agent_programs_adopt(status.programs, boot);
     // What this machine collects for Logline goes on whether serviceman is there or not: the
@@ -323,13 +330,16 @@ function watch_leaving(group)
 function options_from_argv(argv)
 {
     const env = process.env;
+    const docker = text_after(argv, '--docker', env.SERVICEMAN_DOCKER || '');
     return {
         url: text_after(argv, '--url', env.SERVICEMAN_URL),
         token: text_after(argv, '--token', env.SERVICEMAN_TOKEN),
         machine: text_after(argv, '--machine', env.SERVICEMAN_MACHINE || os.hostname()),
         tags: tags_from_argv(argv, env),
         dir: text_after(argv, '--dir', env.SERVICEMAN_DIR || '/'),
-        docker: text_after(argv, '--docker', env.SERVICEMAN_DOCKER || 'docker'),
+        docker: docker || 'docker',
+        // Nobody gave one: which engine it is, the machine decides (agent_engine_read)
+        docker_default: (docker === ''),
         tailscale: text_after(argv, '--tailscale', env.SERVICEMAN_TAILSCALE || 'tailscale'),
         apt: text_after(argv, '--apt', env.SERVICEMAN_APT || ''),
         snap: text_after(argv, '--snap', env.SERVICEMAN_SNAP || ''),

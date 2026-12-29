@@ -48,6 +48,16 @@ test('a full disk, a stuck agent, security updates and a firewall that is off ar
     assert.strictEqual(check_of(row, 'docker').text, 'not asked yet', 'the first minute has nothing to say yet');
 });
 
+test('a machine whose engine has no socket its agent reaches has no Docker to speak of: its containers are not looked at', function () {
+    const machine = Object.assign({}, remote('vps1').machine, {docker: 'podman 4.9.3', docker_socket: null});
+    const off = health_from_views(views({remotes: [remote('vps1', {machine})]}), seen({}));
+    assert.strictEqual(check_of(area(off, 'machines').rows[0], 'docker'), undefined);
+
+    machine.docker_socket = '/run/user/1000/podman/podman.sock';
+    const on = health_from_views(views({remotes: [remote('vps1', {machine})]}), seen({}));
+    assert.strictEqual(check_of(area(on, 'machines').rows[0], 'docker').text, 'not asked yet');
+});
+
 test('a container problem turns the machine\'s Docker red, in the problem\'s words', function () {
     const problem = {key: 'container_down:vps1:logline-clickstack-1', kind: 'container', remote: 'vps1', subject: 'logline-clickstack-1 is down on vps1', cause: 'Docker cannot start it', fix: 'docker start logline-clickstack-1'};
     const health = health_from_views(views({remotes: [remote('vps1')], problems: [problem]}), seen({'docker:vps1': ok('6 running, 1 not')}));

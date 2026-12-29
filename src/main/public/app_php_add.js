@@ -98,7 +98,7 @@ const app_php_add = {
         },
         // Each machine, and why it cannot run this one: offline, or no docker its agent reaches
         machines: function () {
-            const without = this.remotes.filter(v => ((v.machine === null) || (v.machine === undefined) || (v.machine.docker === null))).map(v => v.name);
+            const without = this.remotes.filter(v => ((v.machine === null) || (v.machine === undefined) || (v.machine.docker === null) || (v.machine.docker_socket === null))).map(v => v.name);
             return this.tiles.map(function (v) {
                 if (v.away) {
                     return Object.assign({}, v, {why: 'offline'});

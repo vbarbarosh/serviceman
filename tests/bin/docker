@@ -20,6 +20,11 @@ async function main()
 {
     const argv = process.argv.slice(2);
     const command = argv[0];
+    if (command === '--version') {
+        // The command's own, which needs no daemon
+        console.log('Docker version 28.0.0-fake, build 0000000');
+        return;
+    }
     remember(argv);
     if (fs.existsSync(`${process.env.SERVICEMAN_TEST_STATE}.down`)) {
         // The daemon is not running, in the words of docker

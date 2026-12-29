@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+
+// A stand-in for a rootless podman, 4.9.3 as Ubuntu 24.04 has it, on a machine whose
+// registries.conf names no registry. What podman does otherwise than docker is here, in its own
+// words; the containers are the docker stand-in's beside it, kept in the same file.
+//
+// Every command line goes to <SERVICEMAN_TEST_STATE>.podman as it came, a JSON list a line.
+// <SERVICEMAN_TEST_STATE>.no-init is a machine without catatonit.
+const child_process = require('child_process');
+const cli = require('@vbarbarosh/node-helpers/src/cli');
+const fs = require('fs');
+const path = require('path');
+
+const INSIDE = '/app';
+const REFUSED = 125;
+// The words before the image that stand alone; every other one is followed by its value
+const ALONE = ['-d', '--init', '--interactive', '--rm'];
+
+cli(main);
+
+function main()
+{
+    const argv = process.argv.slice(2);
+    if (process.env.SERVICEMAN_TEST_STATE !== undefined) {
+        fs.appendFileSync(`${process.env.SERVICEMAN_TEST_STATE}.podman`, `${JSON.stringify(argv)}\n`);
+    }
+    if (argv[0] === '--version') {
+        console.log('podman version 4.9.3');
+        return;
+    }
+    if (argv[0] === 'info') {
+        console.log(`true ${path.dirname(process.env.SERVICEMAN_TEST_STATE)}/podman.sock`);
+        return;
+    }
+    if (argv.includes('--init') && fs.existsSync(`${process.env.SERVICEMAN_TEST_STATE}.no-init`)) {
+        refuse('lookup init binary: exec: "catatonit": executable file not found in $PATH');
+        return;
+    }
+    if (argv[0] === 'create') {
+        console.log('0'.repeat(64));
+        return;
+    }
+    const image = image_of(argv);
+    if ((image !== null) && (/^([^/]*[.:][^/]*|localhost)\//.test(image) === false)) {
+        refuse(`short-name "${image}" did not resolve to an alias and no unqualified-search registries are defined in "/etc/containers/registries.conf"`);
+        return;
+    }
+    if ((argv[0] === 'run') && (is_folder_own(argv) === false)) {
+        process.stderr.write('mkdir: can\'t create directory \'data\': Permission denied\n');
+        process.exitCode = 1;
+        return;
+    }
+    if ((argv[0] === 'run') && argv.includes('--rm')) {
+        line_run(argv);
+        return;
+    }
+    docker_run(argv);
+}
+
+// The image a `pull` or a `run` names; null for a command that names none podman has to find
+function image_of(argv)
+{
+    if (argv[0] === 'pull') {
+        return argv[argv.length - 1];
+    }
+    if (argv[0] !== 'run') {
+        return null;
+    }
+    let at = 1;
+    while (argv[at].startsWith('-')) {
+        at += (ALONE.includes(argv[at]) || argv[at].includes('=')) ? 1 : 2;
+    }
+    return argv[at];
+}
+
+// Whether the user in the container is the one the folder is of: the machine's own by keep-id, or
+// the container's root without it
+function is_folder_own(argv)
+{
+    const user = argv[argv.indexOf('--user') + 1];
+    const kept = argv.includes('--userns=keep-id');
+    return kept ? (user === `${process.getuid()}:${process.getgid()}`) : /^(root|0)(:|$)/.test(user);
+}
+
+// A set-up line, run on this computer in the folder it mounts, as whoever runs the tests: the
+// image is this computer's /bin
+function line_run(argv)
+{
+    const folder = argv.find(v => v.endsWith(`:${INSIDE}`)).slice(0, -INSIDE.length - 1);
+    const ended = child_process.spawnSync('/bin/sh', ['-c', argv[argv.length - 1]], {cwd: folder, env: {PATH: '/usr/bin:/bin'}, stdio: 'inherit'});
+    process.exitCode = ended.status;
+}
+
+function docker_run(argv)
+{
+    const ended = child_process.spawnSync(process.execPath, [path.join(__dirname, 'docker')].concat(argv), {encoding: 'utf8'});
+    if (argv.includes('--ignore') && ended.stderr.includes('No such container')) {
+        // One that is gone is passed over
+        return;
+    }
+    process.stdout.write(ended.stdout);
+    process.stderr.write(ended.stderr.replace(/^.*No such container: (.*)$/m, 'Error: no container with name or ID "$1" found: no such container'));
+    process.exitCode = (ended.status === 0) ? 0 : REFUSED;
+}
+
+function refuse(reason)
+{
+    process.stderr.write(`Error: ${reason}\n`);
+    process.exitCode = REFUSED;
+}

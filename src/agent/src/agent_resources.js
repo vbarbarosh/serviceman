@@ -2,7 +2,9 @@ const agent_addresses = require('./agent_addresses');
 const agent_can = require('./agent_can');
 const agent_dir = require('./agent_dir');
 const agent_disk = require('./agent_disk');
+const agent_docker_socket = require('./agent_docker_socket');
 const agent_doors_state = require('./agent_doors_state');
+const agent_engine_read = require('./agent_engine_read');
 const agent_logline_read = require('./agent_logline_read');
 const agent_os = require('./agent_os');
 const agent_peer_serve = require('./agent_peer_serve');
@@ -11,7 +13,9 @@ const agent_shell = require('./agent_shell');
 const agent_tailnet = require('./agent_tailnet');
 const crypto = require('crypto');
 const docker_socket_path = require('../../helpers/docker_socket_path');
+const fs = require('fs');
 const os = require('os');
+const timers = require('timers/promises');
 
 // A docker that does not answer in this is a docker that is not there for the hello: the host
 // gives a link ten seconds to say hello, and a hung daemon must not keep the machine off it
@@ -23,7 +27,7 @@ async function agent_resources(options)
     const cpus = os.cpus();
     const disk = await agent_disk(options.dir);
     const [docker, tailnet] = await Promise.all([
-        agent_shell([options.docker, 'version', '--format', '{{.Server.Version}}'], {timeout: DOCKER_SAY_MS}),
+        docker_facts_read(options),
         agent_tailnet(options),
     ]);
     const can = await agent_can(options);
@@ -42,9 +46,14 @@ async function agent_resources(options)
         },
         mem: {total: os.totalmem()},
         disk,
-        docker: docker.ok ? `docker ${docker.stdout}` : null,
+        // Its container engine by name and version, `docker 28.0.0` or `podman 4.9.3`; null
+        // without one, or with one that does not answer
+        docker: docker.text,
         // The host reaches this socket through the link when it wants a shell in a container
-        docker_socket: docker_socket_path({}, process.env),
+        docker_socket: docker.socket,
+        // What the host has to know of the engine beside that, {name, rootless, init}
+        // (agent_engine_read); null with `docker`
+        engine: docker.engine,
         // What this agent can be asked for, by name. The host reads the list before asking:
         // a feature not named here is one this agent predates, and it is not asked.
         can,
@@ -66,6 +75,31 @@ async function agent_resources(options)
         // where its peers reach it
         doors: {version: (agent_doors_state.table === null) ? null : agent_doors_state.table.version, peer: agent_peer_serve.where()},
     };
+}
+
+// The container engine of this machine, as the hello says it: {text, socket, engine}
+async function docker_facts_read(options)
+{
+    const out = {text: null, socket: docker_socket_path({}, process.env), engine: null};
+    const engine = await Promise.race([agent_engine_read(options), timers.setTimeout(DOCKER_SAY_MS, null, {ref: false})]);
+    if ((engine === null) || ((engine.name === 'podman') && (engine.rootless === null))) {
+        return out;
+    }
+    if (engine.name === 'podman') {
+        // Its socket is there once somebody turned it on, and only then is it the host's to dial
+        const socket = await agent_docker_socket(options);
+        out.socket = fs.existsSync(socket) ? socket : null;
+        out.text = `podman ${engine.version}`;
+    }
+    else {
+        const version = await agent_shell([engine.command, 'version', '--format', '{{.Server.Version}}'], {timeout: DOCKER_SAY_MS});
+        if (version.ok === false) {
+            return out;
+        }
+        out.text = `docker ${version.stdout}`;
+    }
+    out.engine = {name: engine.name, rootless: engine.rootless, init: engine.init};
+    return out;
 }
 
 // null when the file cannot be read: the host then tells it afresh, and the telling says why

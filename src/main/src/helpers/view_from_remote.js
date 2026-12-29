@@ -87,6 +87,9 @@ function machine_of(state)
         dir: (resources.dir === undefined) ? null : resources.dir,
         services: services_of(resources),
         docker: resources.docker,
+        // Where its engine's API answers, null where the agent reaches none: a podman, until
+        // somebody turns its socket on
+        docker_socket: (resources.docker_socket === undefined) ? null : resources.docker_socket,
         // null says the agent is from before the naming — not the same as an empty list
         can: Array.isArray(resources.can) ? resources.can : null,
         // The addresses others may see it at; null from an agent that does not say

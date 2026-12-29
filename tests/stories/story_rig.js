@@ -87,7 +87,8 @@ async function story_rig(t, json)
         },
         // A machine's agent dialled in with its token, as the two lines the page gives run it:
         // `file` the agent fetched (this repository's own unless given), `argv` more of its
-        // arguments, `env` what the line sets before it (a log folder starts servermon)
+        // arguments, `env` what the line sets before it (a log folder starts servermon),
+        // `docker: null` for an agent that is given no docker and finds what the machine has
         //
         //     rig.machine_start({token, file: 'serviceman-agent.js', env: {SERVICEMAN_LOG_DIR: 'logs'}})
         //     {process, dir, lines, ended}: dir the folder it runs in, lines what it said so
@@ -170,14 +171,15 @@ function folder_removed(dir)
     }
 }
 
-// The agent's docker is the stand-in, and it asks no tailscale. It keeps no log folder, and so
-// starts no servermon on the computer the tests run on, unless its line gives it one in `env`;
-// a relative one is in the folder it runs in, as on a machine
+// The agent's docker is the stand-in, unless the story has it find its own, and it asks no
+// tailscale. It keeps no log folder, and so starts no servermon on the computer the tests run
+// on, unless its line gives it one in `env`; a relative one is in the folder it runs in, as on
+// a machine
 function machine_start(dir, control_port, options)
 {
     const agent_dir = fs.mkdtempSync(path.join(dir, 'machine-'));
     const file = (options.file === undefined) ? AGENT : options.file;
-    const argv = [file, '--url', `http://127.0.0.1:${control_port}`, '--token', options.token, '--docker', DOCKER_BIN].concat((options.argv === undefined) ? [] : options.argv);
+    const argv = [file, '--url', `http://127.0.0.1:${control_port}`, '--token', options.token].concat((options.docker === null) ? [] : ['--docker', DOCKER_BIN]).concat((options.argv === undefined) ? [] : options.argv);
     const agent = child_process.spawn(process.execPath, argv, {
         cwd: agent_dir,
         stdio: ['ignore', 'pipe', 'pipe'],

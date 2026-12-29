@@ -20,6 +20,7 @@ const SHAPES = {
         disk: {path: 'text', total: 'number?', free: 'number?'},
         docker: 'text?',
         docker_socket: maybe('text'),
+        engine: maybe({name: 'text', rootless: maybe('flag'), init: maybe('flag')}),
         can: maybe(['text']),
         dir: maybe('text'),
         services: maybe('text'),
