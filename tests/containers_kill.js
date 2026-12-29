@@ -14,11 +14,12 @@ function containers_kill()
     }
     for (const name of Object.keys(state.containers)) {
         const found = state.containers[name];
-        if (found.pid === null) {
+        if ((found.pid === null) || (found.running === false)) {
             continue;
         }
         try {
-            process.kill(found.pid, 'SIGKILL');
+            // With all it started: each is the first of a group of its own
+            process.kill(-found.pid, 'SIGKILL');
         }
         catch {
             // already gone

@@ -35,7 +35,7 @@ test('a read alone is under the right that reads and writes the same, and opens 
     assert.strictEqual(right('PUT', '/api/v1/remotes/vps1/fs/anything/at/all'), null, 'what the File Manager does not name is no one\'s but the owner\'s');
     assert.deepStrictEqual(right('GET', '/api/v1/forwards'), ['forwards_read', 'forwards']);
     assert.deepStrictEqual(right('PUT', '/api/v1/forwards'), ['forwards', null]);
-    assert.deepStrictEqual(right('GET', '/api/v1/apps'), ['apps_read', 'apps']);
+    assert.deepStrictEqual(right('GET', '/api/v1/apps'), ['apps_read', ['apps', 'app_folders']]);
     assert.deepStrictEqual(right('PUT', '/api/v1/apps/notes'), ['apps', null]);
     assert.deepStrictEqual(right('PUT', '/api/v1/apps/notes/socket'), ['apps', null]);
 
@@ -144,20 +144,21 @@ test('the page\'s sections hold every right once, read the reads alone and say a
     assert.deepStrictEqual(named.slice().sort(), control_route_right.RIGHTS.slice().sort(), 'every right serviceman has, each in one section');
     assert.strictEqual(new Set(named).size, named.length);
     const section_by_value = Object.fromEntries(token_sections.map(v => [v.value, v]));
-    const {machines, files, terminals, apps, versions, forwards} = section_by_value;
-    assert.deepStrictEqual([files.under, apps.under, forwards.under], [{files_read: 'files'}, {apps_read: 'apps'}, {forwards_read: 'forwards'}]);
-    assert.deepStrictEqual([control_route_right('GET', '/api/v1/remotes/vps1/fs').under, control_route_right('GET', '/api/v1/apps').under, control_route_right('GET', '/api/v1/forwards').under], ['files', 'apps', 'forwards'], 'as serviceman holds them');
+    const {machines, files, terminals, apps, app_folders, versions, forwards} = section_by_value;
+    assert.deepStrictEqual([files.under, apps.under, app_folders.under, forwards.under], [{files_read: 'files'}, {apps_read: 'apps'}, {}, {forwards_read: 'forwards'}]);
+    assert.deepStrictEqual([control_route_right('GET', '/api/v1/remotes/vps1/fs').under, control_route_right('GET', '/api/v1/apps').under, control_route_right('GET', '/api/v1/forwards').under], ['files', ['apps', 'app_folders'], 'forwards'], 'as serviceman holds them; the apps on machines are listed with their own right, and no other app with it');
     for (const section of token_sections) {
         for (const item of (section.read === null) ? [] : section.read) {
             assert.ok(['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities', 'files_read', 'apps_read', 'forwards_read'].includes(item), `${section.label} reads with ${item}, which writes`);
         }
     }
-    assert.deepStrictEqual([machines.write, terminals.read, versions.read], [null, null, null], 'nothing in Machines writes; a shell is no read, nor is a new version');
+    assert.deepStrictEqual([machines.write, terminals.read, app_folders.read, versions.read], [null, null, null, null], 'nothing in Machines writes; a shell is no read, nor is an app or a new version');
 
     // A token made before the read alone was is where its rights put it
-    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, ['status', 'metrics', 'files', 'forwards'])), ['fine', 'write', 'none', 'none', 'none', 'write']);
-    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, ['apps'])), ['none', 'none', 'none', 'write', 'none', 'none'], 'the apps alone, as for serviceman-mcp: no new version of an app folder with them');
-    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, machines.read.concat(['files_read', 'apps_read', 'forwards_read']))), ['read', 'read', 'none', 'read', 'none', 'read']);
+    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, ['status', 'metrics', 'files', 'forwards'])), ['fine', 'write', 'none', 'none', 'none', 'none', 'write']);
+    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, ['apps'])), ['none', 'none', 'none', 'write', 'none', 'none', 'none'], 'the apps alone, as for serviceman-mcp: no app on a machine and no new version of an app folder with them');
+    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, ['app_folders'])), ['none', 'none', 'none', 'none', 'write', 'none', 'none']);
+    assert.deepStrictEqual(token_sections.map(v => token_level_of(v, machines.read.concat(['files_read', 'apps_read', 'forwards_read']))), ['read', 'read', 'none', 'read', 'none', 'none', 'read']);
     assert.strictEqual(token_level_of(files, ['files_read', 'files']), 'write', 'a read alone ticked beside its wider right is that right');
     assert.deepStrictEqual([apps, versions].map(v => token_level_of(v, ['apps_read', 'versions'])), ['read', 'write']);
     assert.strictEqual(token_level_of(terminals, ['terminals']), 'write');
@@ -165,22 +166,23 @@ test('the page\'s sections hold every right once, read the reads alone and say a
     // Set, a section takes what its level gives, the others stay, and the order is the sections'
     assert.deepStrictEqual(token_section_set(['status', 'files'], files, 'read'), ['status', 'files_read']);
     assert.deepStrictEqual(token_section_set(['forwards', 'versions', 'status'], apps, 'write'), ['status', 'apps', 'versions', 'forwards']);
+    assert.deepStrictEqual(token_section_set(['versions', 'apps'], app_folders, 'write'), ['apps', 'app_folders', 'versions']);
     assert.deepStrictEqual(token_section_set(['status', 'apps', 'versions'], apps, 'none'), ['status', 'versions']);
     assert.deepStrictEqual(token_section_set(['status', 'metrics'], machines, 'none'), []);
     assert.deepStrictEqual(token_section_set(['status'], machines, 'read'), machines.read);
     assert.throws(() => token_section_set([], terminals, 'read'), /Terminals cannot be set to read/);
 
     // Said in the token's row: a level, or the rights it has of a section given a choice
-    assert.deepStrictEqual(token_sections.map(v => format_token_section(v, ['status', 'metrics', 'files', 'apps', 'versions', 'forwards_read'])), ['remotes: status, metrics', 'files write', '', 'apps write', 'new versions', 'forwards read']);
+    assert.deepStrictEqual(token_sections.map(v => format_token_section(v, ['status', 'metrics', 'files', 'apps', 'app_folders', 'versions', 'forwards_read'])), ['remotes: status, metrics', 'files write', '', 'apps write', 'apps on its machines', 'new versions', 'forwards read']);
 });
 
 test('the form\'s All: read only sets each section to read and Terminals to none; a tick of its own makes a section a choice', async function () {
     const token_form = (await import('../src/main/public/token_form.js')).default;
     const form = component_drive(token_form, {});
-    form.rights_chosen = ['terminals', 'files', 'apps', 'versions'];
+    form.rights_chosen = ['terminals', 'files', 'apps', 'app_folders', 'versions'];
     form.click_all_read_only();
     assert.deepStrictEqual(form.rights_chosen, ['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities', 'files_read', 'apps_read', 'forwards_read']);
-    assert.deepStrictEqual(form.sections.map(v => form.level_of(v)), ['read', 'read', 'none', 'read', 'none', 'read']);
+    assert.deepStrictEqual(form.sections.map(v => form.level_of(v)), ['read', 'read', 'none', 'read', 'none', 'none', 'read']);
 
     const files = form.sections.find(v => v.value === 'files');
     form.click_level(files, 'write');
@@ -205,6 +207,46 @@ test('what a token is kept to is said by name: its folders, the apps it makes, t
     assert.deepStrictEqual(said({rights: ['apps'], apps_own: true}), ['apps write, only the apps it makes, none yet']);
     assert.deepStrictEqual(said({rights: ['apps'], apps_own: true, apps: ['board']}), ['apps write, only the apps it makes: board']);
     assert.deepStrictEqual(said({rights: ['apps'], apps_own: true, apps: null}), ['apps write, only the apps it makes'], 'one not made yet');
+    assert.deepStrictEqual(said({rights: ['app_folders']}), ['apps on its machines']);
+    assert.deepStrictEqual(said({rights: ['app_folders'], apps_own: true}), ['apps on its machines, only the apps it makes, none yet']);
+    assert.deepStrictEqual(said({rights: ['app_folders'], apps_own: true, apps: ['notes', 'board']}), ['apps on its machines, only the apps it makes: notes, board']);
+});
+
+// An app it makes runs on a machine: with none ticked, every call of the token would be refused
+test('apps on its machines want a machine, asked once the machines are, and start kept to the apps it makes', async function () {
+    const token_form = (await import('../src/main/public/token_form.js')).default;
+    const token_sections = (await import('../src/main/public/token_sections.js')).default;
+    const form = component_drive(token_form, {remotes: ['vps1', 'vps2']});
+    form.label = 'an agent';
+    form.click_level(form.sections.find(v => v.value === 'app_folders'), 'write');
+    assert.deepStrictEqual([form.rights_chosen, form.apps_own], [['app_folders'], true]);
+    const wanting = 'Its apps want a machine to run on: one ticked under Where, or every one.';
+    const oks = ['rights', 'where', 'check'].map(function (key) {
+        form.step = form.steps.findIndex(v => (v.key === key));
+        return form.step_ok;
+    });
+    assert.deepStrictEqual(oks, [{ok: true, why: ''}, {ok: false, why: wanting}, {ok: false, why: wanting}]);
+    await form.create_click();
+    assert.strictEqual(form.steps[form.step].key, 'where', 'Make leads to what it wants');
+    form.remotes_chosen = ['vps1'];
+    assert.deepStrictEqual([form.ready, form.rights_text, form.form_item.apps_own], [true, 'apps on its machines, only the apps it makes', true]);
+    form.remotes_chosen = [];
+    form.every = true;
+    assert.strictEqual(form.ready, true);
+    form.every = false;
+    form.rights_chosen = ['apps'];
+    assert.strictEqual(form.ready, true, 'a page is served by serviceman, on no machine');
+
+    // Drawn: the tick stands under the section, and each right has its words
+    async function drawn(over) {
+        return await renderToString(createSSRApp(token_form, {remotes: ['vps1'], services: [], services_on: {}, token: token_kept(over)}));
+    }
+    const html = await drawn({rights: ['app_folders'], remotes: [], apps_own: true, apps: ['notes']});
+    assert.ok(html.includes(wanting));
+    assert.match(html, /<input type="checkbox" checked[^>]*> <span><b>only the apps it makes<\/b>/);
+    assert.strictEqual((await drawn({rights: ['status'], remotes: ['vps1']})).includes('only the apps it makes'), false);
+    form.fine_open = token_sections.map(v => v.value);
+    assert.deepStrictEqual(token_sections.flatMap(v => v.rights).filter(v => (form.said_of(v) === '')), [], 'every right is said in words');
 });
 
 // None ticked was every app folder: a token meant for one app was a key to all of them

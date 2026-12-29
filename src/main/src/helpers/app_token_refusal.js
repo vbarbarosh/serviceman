@@ -11,7 +11,8 @@ const NAMED_MAX = 10;
 // may have changed it while its zip was on its way.
 //
 //     token  the token the request came with; undefined for the owner
-function app_token_refusal(app, token, name)
+//     act    what it asks to do with the app, in the words of a refusal
+function app_token_refusal(app, token, name, act = 'send a new version of')
 {
     if (token === undefined) {
         return null;
@@ -27,7 +28,7 @@ function app_token_refusal(app, token, name)
     if (made.includes(name)) {
         return null;
     }
-    return `may not send a new version of ${name}: it sends only the apps it made, ${made_said(made)}`;
+    return `may not ${act} ${name}: it ${(act === 'send a new version of') ? 'sends' : 'has'} only the apps it made, ${made_said(made)}`;
 }
 
 // notes, wiki; a long list cut, its rest counted

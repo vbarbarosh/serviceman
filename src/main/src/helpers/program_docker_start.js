@@ -8,10 +8,12 @@ const docker_spec_hash = require('./docker_spec_hash');
 const docker_upstream = require('./docker_upstream');
 const image_pull = require('./image_pull');
 const log_event = require('./log_event');
+const program_container_look = require('./program_container_look');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
 const service_said = require('./service_said');
 const volume_paths_create = require('./volume_paths_create');
+const wait_http_answer = require('./wait_http_answer');
 
 const START_TIMEOUT_MS = 600000;
 
@@ -59,6 +61,11 @@ async function program_docker_start(app, remote, given, instance, secrets)
     }
     const out = await docker_upstream(app, remote, service, instance.slot);
     if (out === null) {
+        // One whose program ended at once publishes nothing any more
+        await program_container_look(app, service, instance);
+        if (instance.ended_starting !== null) {
+            throw new Error(`${service.name}: its program ended (${instance.ended_starting}) before anything answered${wait_http_answer.end_hint(instance.ended_starting)}`);
+        }
         throw new Error(`container ${container} publishes no port ${service.port}`);
     }
     return out;

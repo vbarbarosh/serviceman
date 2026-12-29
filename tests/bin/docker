@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 
-// A docker stand-in for the tests: every container is a small node http server
+// A docker stand-in for the tests: every container is a small node http server, but a program's in
+// a node image, which is the program itself, run on this computer (program_of)
 const child_process = require('child_process');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
+const readline = require('readline');
 
 // The empty image a box runs in (agent_box_argv), and where its folder is seen
 const BOX_IMAGE = 'serviceman-box';
 const BOX_INSIDE = '/moved';
+
+// Where a container sees the folder of its program, its line run there
+const INSIDE = '/app';
 
 // The file compose reads in a folder, of the names it looks for, in its order
 const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'];
@@ -74,6 +79,10 @@ async function main()
         box(argv);
         return;
     }
+    if ((command === 'run') && argv.includes('--rm') && (line_of(options_from_argv(argv)) !== null)) {
+        line_run(argv);
+        return;
+    }
     if (command === 'run') {
         await run(argv);
         return;
@@ -88,6 +97,11 @@ async function main()
     }
     if (command === 'start') {
         await start(argv);
+        return;
+    }
+    if (command === 'keep') {
+        // Not docker's: this stand-in's own, holding a program as docker holds a container's
+        await keep(argv[1]);
         return;
     }
     if (command === 'stop') {
@@ -155,9 +169,12 @@ async function main()
 }
 
 // Every command this stand-in was asked to run, so a test can say what serviceman asked docker
-// to do and not only what came of it
+// to do and not only what came of it; its own `keep` nobody asked
 function remember(argv)
 {
+    if (argv[0] === 'keep') {
+        return;
+    }
     state_change(function (state) {
         state.commands = ((state.commands === undefined) ? [] : state.commands);
         state.commands.push(argv.join(' '));
@@ -368,7 +385,8 @@ function volume_dir(name)
     return path.join(`${process.env.SERVICEMAN_TEST_STATE}.volumes`, name);
 }
 
-// What a real container would have written; missing containers err like real docker
+// What a program printed, each line where it printed it, and for any other container what a real one
+// would have written; missing containers err like real docker
 function logs(argv)
 {
     const name = argv[argv.length - 1];
@@ -378,7 +396,21 @@ function logs(argv)
         process.stderr.write(`Error response from daemon: No such container: ${name}\n`);
         process.exit(1);
     }
-    process.stdout.write(`the inside of ${name} says hello\nrequests were served\n`);
+    const said = (program_of(found) === null) ? [`the inside of ${name} says hello`, 'requests were served'].map(v => ({stream: 'stdout', text: v})) : said_read(name);
+    for (const item of argv.includes('--tail') ? said.slice(-Number(argv[argv.indexOf('--tail') + 1])) : said) {
+        process[item.stream].write(`${item.text}\n`);
+    }
+}
+
+function said_read(name)
+{
+    const file = said_file(name);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(v => (v !== '')).map(v => JSON.parse(v)) : [];
+}
+
+function said_file(name)
+{
+    return `${process.env.SERVICEMAN_TEST_STATE}.${name}.said`;
 }
 
 function inspect(argv)
@@ -392,6 +424,10 @@ function inspect(argv)
     }
     if (argv.includes('{{json .Mounts}}')) {
         process.stdout.write(`${JSON.stringify((found.volumes || []).map(mount_said))}\n`);
+        return;
+    }
+    if (argv.includes('{{json .State}}')) {
+        process.stdout.write(`${JSON.stringify({Status: found.running ? 'running' : 'exited', Running: found.running, ExitCode: found.exit || 0})}\n`);
         return;
     }
     process.stdout.write(`${found.running}|${found.image}|${found.label}|${found.spec}|${found.image_id || 'sha256:1'}\n`);
@@ -435,6 +471,8 @@ async function run(argv)
             spec: options.spec,
             port: options.port,
             volumes: options.volumes,
+            line: options.line,
+            env: options.env,
             host_port,
             running: false,
             pid: null,
@@ -453,12 +491,79 @@ async function start(argv)
         process.stderr.write(`Error: No such container: ${name}\n`);
         process.exit(1);
     }
-    const upstream = path.join(__dirname, '..', 'fixtures', 'upstream.js');
-    const child = child_process.spawn(process.execPath, [upstream, String(found.host_port), name], {detached: true, stdio: 'ignore'});
-    child.unref();
+
+    // Running before it is started: one that ends at once says so after this
     state_change(function (now) {
         now.containers[name].running = true;
+    });
+    const upstream = path.join(__dirname, '..', 'fixtures', 'upstream.js');
+    const line = (program_of(found) === null) ? [upstream, String(found.host_port), name] : [__filename, 'keep', name];
+    const child = child_process.spawn(process.execPath, line, {detached: true, stdio: 'ignore'});
+    child.unref();
+    state_change(function (now) {
         now.containers[name].pid = child.pid;
+    });
+}
+
+// The program of a container that is run as it is, {dir, line}: one in a node image, since node is
+// what runs the tests. null for any other
+function program_of(found)
+{
+    return ((found.image || '').startsWith('node:')) ? line_of(found) : null;
+}
+
+// The line a container was made with and the folder of this computer mounted at /app, {dir, line},
+// where the line runs a file of that folder, bin/run say; null for any other: npm and its like are
+// the image's, and are not run here
+function line_of(options)
+{
+    const mounted = (options.volumes || []).map(v => v.split(':')).find(v => (v[1] === INSIDE));
+    if ((mounted === undefined) || (typeof options.line !== 'string') || (options.line.startsWith('bin/') === false)) {
+        return null;
+    }
+    return fs.existsSync(path.join(mounted[0], options.line.split(' ')[0])) ? {dir: mounted[0], line: options.line} : null;
+}
+
+// What a line finds in its environment, with the folder's own path where the container has /app:
+// HOME is one of them, and /app may be somebody's folder on this computer
+function env_of(options, dir)
+{
+    const out = Object.assign({}, process.env, options.env);
+    for (const name of Object.keys(options.env).filter(v => (options.env[v] === INSIDE))) {
+        out[name] = dir;
+    }
+    return out;
+}
+
+// `docker run --rm … <image> /bin/sh -c "<line>"`: the line run on this computer itself, in the
+// folder mounted at /app, and its end the end of this
+function line_run(argv)
+{
+    const options = options_from_argv(argv);
+    const {dir, line} = line_of(options);
+    const ended = child_process.spawnSync('/bin/sh', ['-c', line], {cwd: dir, env: env_of(options, dir), stdio: 'inherit'});
+    process.exitCode = (ended.status === null) ? 137 : ended.status;
+}
+
+// A program held as docker holds one: run in its folder, on the port docker published for it, what
+// it prints kept a line at a time with its stream, and its end written down
+async function keep(name)
+{
+    const found = state_read().containers[name];
+    const {dir, line} = program_of(found);
+    const child = child_process.spawn('/bin/sh', ['-c', line], {cwd: dir, env: Object.assign(env_of(found, dir), {PORT: String(found.host_port)}), stdio: ['ignore', 'pipe', 'pipe']});
+    for (const stream of ['stdout', 'stderr']) {
+        readline.createInterface({input: child[stream]}).on('line', function (text) {
+            fs.appendFileSync(said_file(name), `${JSON.stringify({stream, text})}\n`);
+        });
+    }
+    const code = await new Promise(function (resolve) {
+        child.once('close', resolve);
+    });
+    state_change(function (now) {
+        if (now.containers[name] !== undefined) {
+            Object.assign(now.containers[name], {running: false, exit: code});
+        }
     });
 }
 
@@ -475,7 +580,7 @@ function stop(argv)
         // A program that takes its time to end, and its container runs until it has
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.SERVICEMAN_TEST_STOP_MS));
     }
-    kill_pid(found.pid);
+    kill_pid(found.running ? found.pid : null);
     state_change(function (now) {
         now.containers[name].running = false;
         now.containers[name].pid = null;
@@ -501,7 +606,8 @@ function remove(argv)
     const state = state_read();
     const found = state.containers[name];
     if (found !== undefined) {
-        kill_pid(found.pid);
+        kill_pid(found.running ? found.pid : null);
+        fs.rmSync(said_file(name), {force: true});
         state_change(function (now) {
             delete now.containers[name];
         });
@@ -729,7 +835,8 @@ function kill_pid(pid)
         return;
     }
     try {
-        process.kill(pid, 'SIGKILL');
+        // With all it started: each is the first of a group of its own
+        process.kill(-pid, 'SIGKILL');
     }
     catch {
         // already gone
@@ -757,7 +864,7 @@ function is_ended(pid)
 
 function options_from_argv(argv)
 {
-    const out = {name: null, label: null, spec: null, port: null, image: null, volumes: []};
+    const out = {name: null, label: null, spec: null, port: null, image: null, volumes: [], env: {}, line: null};
     for (let i = 1; i < argv.length; i++) {
         if (argv[i] === '--name') {
             out.name = argv[++i];
@@ -776,7 +883,12 @@ function options_from_argv(argv)
             out.port = parseInt(String(argv[++i]).split(':').pop(), 10);
             continue;
         }
-        if ((argv[i] === '--env') || (argv[i] === '--network')) {
+        if (argv[i] === '--env') {
+            const env = String(argv[++i]);
+            out.env[env.slice(0, env.indexOf('='))] = env.slice(env.indexOf('=') + 1);
+            continue;
+        }
+        if (['--network', '--user', '--workdir'].includes(argv[i])) {
             i++;
             continue;
         }
@@ -788,6 +900,9 @@ function options_from_argv(argv)
             continue;
         }
         out.image = argv[i];
+        if ((argv[i + 1] === '/bin/sh') && (argv[i + 2] === '-c')) {
+            out.line = argv[i + 3];
+        }
         break;
     }
     return out;

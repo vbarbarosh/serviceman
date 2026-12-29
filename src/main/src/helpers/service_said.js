@@ -11,7 +11,9 @@ function service_said(app, words)
     if ((words === undefined) || (words === null) || (typeof words.service !== 'string') || (typeof words.text !== 'string')) {
         return;
     }
-    const service = app.service_by_name[words.service];
+
+    // One the config does not have yet is being made (app_folder_put)
+    const service = app.service_by_name[words.service] || app.apps_making[words.service];
     if (service === undefined) {
         return;
     }

@@ -9,9 +9,11 @@ const app_domain_names = require('../helpers/app_domain_names');
 const app_file_browser_put = require('../helpers/app_file_browser_put');
 const app_files_put = require('../helpers/app_files_put');
 const app_files_rename = require('../helpers/app_files_rename');
+const app_folder_put = require('../helpers/app_folder_put');
 const app_github_put = require('../helpers/app_github_put');
 const app_php_put = require('../helpers/app_php_put');
 const app_socket_put = require('../helpers/app_socket_put');
+const app_tailnet_of = require('../helpers/app_tailnet_of');
 const app_token_refusal = require('../helpers/app_token_refusal');
 const apps_path_now = require('../helpers/apps_path_now');
 const apt_all_run = require('../helpers/apt_all_run');
@@ -122,6 +124,7 @@ const service_move_refusal = require('../helpers/service_move_refusal');
 const service_move_route = require('./service_move_route');
 const service_move_view = require('../helpers/service_move_view');
 const service_moves = require('../helpers/service_moves');
+const service_phase = require('../helpers/service_phase');
 const service_reinstall = require('../helpers/service_reinstall');
 const service_rename_ties = require('../helpers/service_rename_ties');
 const service_replace = require('../helpers/service_replace');
@@ -129,6 +132,7 @@ const service_restart = require('../helpers/service_restart');
 const service_stop = require('../helpers/service_stop');
 const service_storage_rename = require('../helpers/service_storage_rename');
 const service_try_again = require('../helpers/service_try_again');
+const service_version_folder = require('../helpers/service_version_folder');
 const service_visits = require('../helpers/service_visits');
 const service_zip_replace = require('../helpers/service_zip_replace');
 const serviceman_here = require('../helpers/serviceman_here');
@@ -144,6 +148,7 @@ const tailscale_view = require('../helpers/tailscale_view');
 const term_create_refusal = require('../../../helpers/term_create_refusal');
 const term_name_valid = require('../../../helpers/term_name_valid');
 const terminal_serve = require('../../../../modules/terminal/server/terminal_serve');
+const token_sees_service = require('../helpers/token_sees_service');
 const token_use_request = require('../helpers/token_use_request');
 const transfer_queue = require('../../../../modules/file_manager/server/transfer_queue');
 const transfer_store = require('../../../../modules/file_manager/server/transfer_store');
@@ -176,6 +181,7 @@ const RE_APP_SOCKET = /^\/api\/v1\/apps\/([^/]+)\/socket$/;
 const RE_APP_PHP = /^\/api\/v1\/apps\/([^/]+)\/php$/;
 const RE_APP_FILE_BROWSER = /^\/api\/v1\/apps\/([^/]+)\/file-browser$/;
 const RE_APP_GITHUB = /^\/api\/v1\/apps\/([^/]+)\/github$/;
+const RE_APP_FOLDER = /^\/api\/v1\/apps\/([^/]+)\/folder$/;
 const RE_REMOTE = /^\/api\/v1\/remotes\/([^/]+)$/;
 const RE_REMOTE_SCREENSHOT = /^\/api\/v1\/remotes\/([^/]+)\/screenshot$/;
 const RE_REMOTE_KIND = /^\/api\/v1\/remotes\/([^/]+)\/kind$/;
@@ -806,6 +812,9 @@ async function control_answer(app, req, res)
 
     const action = RE_ACTION.exec(url.pathname);
     if (action !== null) {
+        if (app_folder_refused(app, req, res, route_param(action[1]), action[2])) {
+            return;
+        }
         handle_action(app, req, res, route_param(action[1]), action[2]);
         return;
     }
@@ -824,8 +833,17 @@ async function control_answer(app, req, res)
         return;
     }
     const apps = RE_APPS.exec(url.pathname);
+    if ((apps !== null) && (req.method === 'DELETE')) {
+        await app_folder_delete_answer(app, req, res, route_param(apps[1]));
+        return;
+    }
     if (apps !== null) {
         await handle_app_put(app, req, res, route_param(apps[1]));
+        return;
+    }
+    const app_folder = RE_APP_FOLDER.exec(url.pathname);
+    if (app_folder !== null) {
+        await app_folder_put_answer(app, req, res, url, route_param(app_folder[1]));
         return;
     }
     const app_socket = RE_APP_SOCKET.exec(url.pathname);
@@ -2317,14 +2335,118 @@ async function handle_app_github(app, req, res, name)
     }
 }
 
+// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&title=<title>&start=<on_demand|always>
+// A small web app on a machine, or its next version: the zip of its folder as the body
+// (app_folder_put). For the owner, and for a token with the app_folders right. What is wrong with
+// the call itself is said before the zip is read. Answered once the app answers; what fails says
+// the step it failed at and the last lines of what ran there.
+async function app_folder_put_answer(app, req, res, url, name)
+{
+    if (req.method !== 'PUT') {
+        send_json(res, 405, {error: 'an app on a machine is a PUT with the zip of its folder as the body, ?remote=<machine>&image=<image>: curl -T notes.zip'});
+        return;
+    }
+    if (app_token_refused(app, req, res, name)) {
+        return;
+    }
+    const given = {};
+    for (const key of ['remote', 'image', 'title', 'start']) {
+        given[key] = String(url.searchParams.get(key) || '').trim();
+    }
+    const hang_up = new AbortController();
+    res.on('close', function () {
+        if (res.writableFinished === false) {
+            hang_up.abort();
+        }
+    });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-zip-'));
+    const zip = path.join(dir, 'app.zip');
+    try {
+        await app_folder_put.check(app, name, given, req.control_token);
+        if (hang_up.signal.aborted) {
+            return;
+        }
+        let written;
+        try {
+            written = await body_file_write(req, zip, ZIP_LIMIT_BYTES);
+        }
+        catch (error) {
+            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `the zip was not read whole: ${error.message}`, step: 'check', said: []});
+            return;
+        }
+        if (written.bytes === 0) {
+            send_json(res, 400, {error: 'the body is empty: the zip goes as the body, curl -T notes.zip', step: 'check', said: []});
+            return;
+        }
+        const done = await app_folder_put(app, name, given, zip, req.control_token, hang_up.signal);
+        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, address: done.address, tailnet: done.tailnet, public: done.public, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
+    }
+    catch (error) {
+        log_event(app, 'control_error', {service: name, step: error.step, reason: error.message});
+        const {step, said, kept} = error;
+        send_json(res, (error.status === undefined) ? 502 : error.status, Object.assign({error: error.message, step, said}, (kept === undefined) ? {} : {kept}));
+    }
+    finally {
+        fs.rmSync(dir, {recursive: true, force: true});
+    }
+}
+
+// DELETE /api/v1/apps/<name>   an app folder taken out of serviceman and stopped, as DELETE of its
+// service does; its folder, data/ in it, stays on its machine
+async function app_folder_delete_answer(app, req, res, name)
+{
+    if (app_folder_refused(app, req, res, name, 'remove')) {
+        return;
+    }
+    const service = app.service_by_name[name];
+    if ((service !== undefined) && (app_kind_sent(service) !== 'folder')) {
+        send_json(res, 409, {error: `${name} is no app folder run in an image: it is removed on its page`});
+        return;
+    }
+    if (app.files_sending.has(name)) {
+        send_json(res, 409, {error: `${name} is taking a zip now: remove it when that is over`});
+        return;
+    }
+    await service_delete(app, req, res, name);
+}
+
+// A token with the app_folders right starts, stops and removes the app folders run in an image on
+// the machines it sees, or of those the ones it made. Any other token has no way here, and the
+// owner is asked nothing.
+//
+//     true when the refusal is sent
+function app_folder_refused(app, req, res, name, act)
+{
+    const token = req.control_token;
+    if (token === undefined) {
+        return false;
+    }
+    const service = app.service_by_name[name];
+    if (service === undefined) {
+        send_json(res, 404, {error: `no app named ${name}`});
+        return true;
+    }
+    if (app_token_refused(app, req, res, name, act)) {
+        return true;
+    }
+    const seen = token_sees_service(token, service);
+    if (seen && (app_kind_sent(service) === 'folder')) {
+        return false;
+    }
+    send_json(res, 403, {error: `the token ${JSON.stringify(token.label)} may not ${act} ${name}: ${seen ? 'it is no app folder run in an image' : 'it runs on a machine the token does not see'}`});
+    return true;
+}
+
 // A token kept to the apps it makes, asking for an app it did not make, is refused here, as a
 // right it lacks is (token_allowed): before its body is read, with a 403 that says why. The put
 // asks again as it takes the name, for what another made while this one was on its way.
 //
+//     act   what it asks to do with it, for the words of the refusal (app_token_refusal)
+//
 //     true when the 403 is sent
-function app_token_refused(app, req, res, name)
+function app_token_refused(app, req, res, name, act)
 {
-    const refused = app_token_refusal(app, req.control_token, name);
+    const refused = app_token_refusal(app, req.control_token, name, act);
     if (refused === null) {
         return false;
     }
@@ -2336,11 +2458,14 @@ function app_token_refused(app, req, res, name)
 
 // GET /api/v1/apps   the apps a sender may send to, {apps_own, apps}: for a token kept to the
 // apps it makes (apps_own true), those it made; for any other, and for the owner, every app of
-// files and every app on a socket, the two kinds its PUTs send. App folders take a new version
-// another way, with the versions right (/api/v1/services/<name>/zip), and are not here.
+// files, every app on a socket and every app folder run in an image, the kinds the PUTs under
+// /api/v1/apps make. One that runs on a machine itself takes a new version another way, with the
+// versions right (/api/v1/services/<name>/zip), and is not here.
+// A token sees the kinds its rights send, and the app folders of the machines it sees.
 //
-//     apps  [{name, kind, address, public}], in the config's order
-//     kind  files or socket; address and public as the PUT answers them (app_address_of)
+//     apps  [{name, kind, address, public}], in the config's order; an app folder has remote, the
+//           machine it runs on, phase, how it stands, image, and tailnet beside them
+//     kind  files, socket or folder; address and public as the PUT answers them (app_address_of)
 function apps_list_send(app, res, token)
 {
     const own = (token !== undefined) && (token.apps_own === true);
@@ -2348,19 +2473,37 @@ function apps_list_send(app, res, token)
     const apps = [];
     for (const service of app.services) {
         const kind = app_kind_sent(service);
-        if ((kind === null) || (own && (made.includes(service.name) === false))) {
+        if ((kind === null) || (own && (made.includes(service.name) === false)) || (app_kind_seen(service, kind, token) === false)) {
             continue;
         }
-        apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service)));
+        const runs = (kind === 'folder') ? {remote: service.remotes[0], phase: service_phase(service), image: service.image, tailnet: app_tailnet_of(app, service)} : {};
+        apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service), runs));
     }
     send_json(res, 200, {apps_own: own, apps});
 }
 
-// The kind of app the apps right sends a service as: files, socket, or null for none
+// Whether a token's list has a service of this kind: an app folder is the app_folders right's, on
+// the machines the token sees, and the other two are of the apps right and of the read alone
+function app_kind_seen(service, kind, token)
+{
+    if (token === undefined) {
+        return true;
+    }
+    if (kind !== 'folder') {
+        return token.rights.includes('apps') || token.rights.includes('apps_read');
+    }
+    return token.rights.includes('app_folders') && token_sees_service(token, service);
+}
+
+// The kind of app a PUT under /api/v1/apps sends a service as: files, socket, folder for an app
+// folder run in an image on a machine, or null for none
 function app_kind_sent(service)
 {
     if (service.type === 'files') {
         return 'files';
+    }
+    if ((service.type === 'shell') && (service.image !== null) && (service_version_folder(service) !== null)) {
+        return 'folder';
     }
     if ((service.type === 'external') && (service.upstream !== undefined) && (service.upstream !== null) && (service.upstream.socket !== undefined)) {
         return 'socket';

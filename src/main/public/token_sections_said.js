@@ -19,7 +19,7 @@ function kept_of(section, token)
     if (section.value === 'versions') {
         return {more: (token.services.length === 0) ? ' of every app folder' : ' of ', names: token.services};
     }
-    if ((section.value === 'apps') && token.rights.includes('apps') && token.apps_own) {
+    if (['apps', 'app_folders'].includes(section.value) && token.rights.includes(section.value) && token.apps_own) {
         const made = (token.apps === null) ? [] : token.apps;
         const none_said = (token.apps === null) ? '' : ', none yet';
         return {more: `, only the apps it makes${(made.length === 0) ? none_said : ': '}`, names: made};

@@ -35,6 +35,9 @@ const tar_stream = require('./tar_stream');
 //     data_dropped  what service_replace says: a data/ among the new files was set aside
 //     data_files    how many files the zip's own data/ held, left out here; null when none
 //     files, bytes  what went to the machine
+//
+// What fails before the swap is thrown with step, check or send; after it, as service_replace throws
+// it.
 async function service_zip_replace(app, service, zip, token, signal)
 {
     const folder = service_version_folder(service);
@@ -47,6 +50,9 @@ async function service_zip_replace(app, service, zip, token, signal)
     log_event(app, 'service_zip_begin', {service: service.name, bytes: fs.statSync(zip).size});
     service.state.work = 'checking its new version';
     service.state.doing = service.state.work;
+
+    // Where it is, for whoever asks where it failed: null once service_replace has it
+    let step = 'check';
     try {
         let read;
         try {
@@ -64,6 +70,7 @@ async function service_zip_replace(app, service, zip, token, signal)
             }
             service.state.work = `sending its new version to ${remote.name}`;
             service.state.doing = service.state.work;
+            step = 'send';
             const disk = remote_disk(app, remote);
             await folder_clear(disk, `${folder}.new`);
             hung_up_check(signal);
@@ -80,6 +87,7 @@ async function service_zip_replace(app, service, zip, token, signal)
             service.state.work = null;
             service.state.doing = null;
         }
+        step = null;
         // Nothing waits between the two: service_replace takes the service before its first
         // await, so no other zip comes between the files sent and their swap
         const done = await service_replace(app, service);
@@ -88,7 +96,7 @@ async function service_zip_replace(app, service, zip, token, signal)
     }
     catch (error) {
         log_event(app, 'service_zip_end_error', {service: service.name, reason: error.message});
-        throw error;
+        throw (step === null) ? error : Object.assign(error, {step});
     }
 }
 

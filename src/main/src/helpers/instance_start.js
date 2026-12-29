@@ -97,6 +97,9 @@ async function start_after_stop(app, service, instance)
             if ((instance.remote !== null) && (refused.includes(instance.remote) === false) && more_to_try(app, service, refused, instance)) {
                 log_event(app, 'service_start_retry', {service: service.name, instance: instance.slot, remote: instance.remote, reason: error.message});
                 refused.push(instance.remote);
+
+                // Its program that ended there has not ended on the next one
+                instance.ended_starting = null;
                 continue;
             }
             instance.phase = 'failed';

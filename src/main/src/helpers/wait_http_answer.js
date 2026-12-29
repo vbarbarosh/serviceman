@@ -2,6 +2,7 @@ const format_seconds = require('../../../helpers/format_seconds');
 const http = require('http');
 const listens_said = require('./listens_said');
 const log_event = require('./log_event');
+const program_container_look = require('./program_container_look');
 const service_listens = require('./service_listens');
 const service_said = require('./service_said');
 const service_tail = require('./service_tail');
@@ -95,6 +96,7 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
                 service_said(app, {service: service.name, text: `waiting for an answer on ${upstream.host}:${upstream.port} — ${reason}`});
             }
             await tail_say(app, service, instance);
+            await ended_look(app, service, instance);
 
             // Not waited for: the service may answer while its machine looks
             listens_ask(app, service, instance, doing);
@@ -157,6 +159,17 @@ async function tail_say(app, service, instance)
     }
 }
 
+// Its program ended in its container meanwhile: the wait is over at its next look
+async function ended_look(app, service, instance)
+{
+    try {
+        await program_container_look(app, service, instance);
+    }
+    catch {
+        // Its machine or docker is not answering; the wait itself is what matters here
+    }
+}
+
 function ask(instance, upstream)
 {
     return new Promise(function (resolve) {
@@ -203,5 +216,7 @@ function port_hint(service)
     }
     return ` — is publish.port (${service.port}) the port it listens on inside?`;
 }
+
+wait_http_answer.end_hint = end_hint;
 
 module.exports = wait_http_answer;

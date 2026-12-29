@@ -21,6 +21,7 @@ const RIGHTS_SAID = {
     terminals: 'list, make, join and end its kept terminals: a shell on the machine',
     apps_read: 'list the apps: each one\'s name, kind and address',
     apps: 'send an app of files, new or a new version, as a zip, and list them: serviceman serves each at an address of its own',
+    app_folders: 'make a small web app on it, as a zip, in a container that sees the app\'s own folder alone; list those apps, send their new versions, start, stop and remove them',
     versions: 'send a new version of an app folder on it, as a zip: curl -T app.zip',
     forwards_read: 'read the forwards between its machines',
     forwards: 'read and write the forwards between its machines: a way to what listens there, as ssh -L',
@@ -76,7 +77,7 @@ const token_form = {
                     <textarea id="tk-folders" v-model="folders" rows="3" class="sf-mono" placeholder="~/visual-agency&#10;~/notes" spellcheck="false"></textarea>
                     <p class="sf-hint">One a line, the same on each of its machines; <code>~</code> is that machine's home. A folder not there yet is made when something is first written into it. A link inside that leads out is refused too.</p>
                 </div>
-                <div v-if="((section.value === 'apps') && rights_chosen.includes('apps'))" class="sf-li tk-under tk-checks">
+                <div v-if="(['apps', 'app_folders'].includes(section.value) && rights_chosen.includes(section.value))" class="sf-li tk-under tk-checks">
                     <label class="check"><input type="checkbox" v-model="apps_own"> <span><b>only the apps it makes</b> a new name, then that app's new versions; an app someone else has, yours or another token's, is refused</span></label>
                 </div>
                 <div v-if="((section.value === 'versions') && rights_chosen.includes('versions'))" class="sf-li tk-under tk-checks" role="group" aria-label="The app folders it sends new versions of">
@@ -142,7 +143,7 @@ const token_form = {
             services_every: token.rights.includes('versions') && (token.services.length === 0),
             services_chosen: token.services.filter(v => this.services.includes(v)),
             // Its apps right kept to the apps it makes: one given the right now starts kept
-            apps_own: token.rights.includes('apps') ? token.apps_own : true,
+            apps_own: (token.rights.includes('apps') || token.rights.includes('app_folders')) ? token.apps_own : true,
             busy: false,
             bad: false,
             note: '',
@@ -213,7 +214,13 @@ const token_form = {
             if (((key === 'who') || (key === 'all')) && (this.label === '')) {
                 return {ok: false, why: 'It wants a label first.'};
             }
-            if ((key === 'rights') || (key === 'all') || (key === 'check')) {
+            if (key === 'rights') {
+                return {ok: (this.rights_wanting === ''), why: this.rights_wanting};
+            }
+            if (key === 'where') {
+                return {ok: (this.where_wanting === ''), why: this.where_wanting};
+            }
+            if ((key === 'all') || (key === 'check')) {
                 return {ok: this.ready, why: this.not_ready_said};
             }
             return {ok: true, why: ''};
@@ -223,6 +230,17 @@ const token_form = {
         },
         // What the form wants before the token can be made or saved, said beside the button
         not_ready_said: function () {
+            return this.rights_wanting || this.where_wanting;
+        },
+        // What its machines want: an app it makes runs on one, and with none it could make none
+        where_wanting: function () {
+            if (this.rights_chosen.includes('app_folders') && (this.every === false) && (this.remotes_chosen.length === 0)) {
+                return 'Its apps want a machine to run on: one ticked under Where, or every one.';
+            }
+            return '';
+        },
+        // What its label and its rights want
+        rights_wanting: function () {
             if (this.label === '') {
                 return 'It wants a label first.';
             }
@@ -284,7 +302,7 @@ const token_form = {
         create_click: async function () {
             if (this.ready === false) {
                 if ((this.token === null) && (this.mode === 'steps')) {
-                    this.step = (this.label === '') ? 0 : 1;
+                    this.step = (this.label === '') ? 0 : ((this.rights_wanting === '') ? 2 : 1);
                 }
                 return;
             }

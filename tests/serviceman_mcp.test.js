@@ -186,6 +186,19 @@ test('app_list says the apps a box may send to, and app_send is refused another\
     await reader.call('initialize', HELLO);
     const not_listed = await reader.call('tools/call', {name: 'app_list', arguments: {}});
     assert.deepStrictEqual(not_listed.result, {content: [{type: 'text', text: 'serviceman answered 403: the token "a reader" may not list the apps'}], isError: true});
+
+    // An app that runs on a machine is listed to a token of that right, as one app_send sends nothing to
+    const shop = {name: 'shop', type: 'shell', remote: 'vps1', image: 'node:26-alpine', command: 'bin/run', cwd: '/srv/shop', publish: {host: 'shop.localhost', port: 8080}};
+    const [added, put, made] = [
+        await owner_asks(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', token: '0123456789abcdef0123456789abcdef'}}),
+        await owner_asks(running, 'POST', '/api/v1/services', {service: shop}),
+        await owner_asks(running, 'POST', '/api/v1/tokens', {label: 'a maker', remotes: ['vps1'], rights: ['app_folders'], apps_own: false}),
+    ];
+    assert.deepStrictEqual([added.status, put.status, made.status], [200, 200, 200], put.body);
+    const maker = mcp_start(t, running, JSON.parse(made.body).token);
+    await maker.call('initialize', HELLO);
+    const folders = await maker.call('tools/call', {name: 'app_list', arguments: {}});
+    assert.match(folders.result.content[0].text, /\nshop: http:\/\/shop\.localhost:\d+\/, an app that runs on vps1, which app_send does not send to\n/);
 });
 
 // A serviceman of its own in a temp folder: its config file, which a new app is written into,
@@ -225,6 +238,11 @@ async function token_make(running, label, rights, apps_own)
     const answer = await fetch_host({port: running.control, method: 'POST', path: '/api/v1/tokens', body});
     assert.strictEqual(answer.status, 200, answer.body);
     return JSON.parse(answer.body).token;
+}
+
+function owner_asks(running, method, asked, body)
+{
+    return fetch_host({port: running.control, method, path: asked, body: JSON.stringify(body)});
 }
 
 // The MCP server as an agent starts it: in the folder it works in, with the token and the socket

@@ -644,6 +644,8 @@ list, in a bar under its header and first on its Health page.
 | `config_saved`               | The config was written, with the hash of what went in.                    |
 | `config_change`              | What the new config did to the running services.                          |
 | `app_files_put`              | An app of files got a zip: its name, whether it was new, its files and bytes. |
+| `app_folder_put`             | An app was put on a machine by one call, a new one or its new version: its name, whether it was new, the machine, its files and bytes. |
+| `app_folder_unmake_error`    | A new app failed on its way, and something of it could not be taken away: `left=` what, its container or its folder, and why. |
 | `app_files_renamed`          | An app of files took a new name, its folder and its addresses with it.    |
 | `app_github_put`             | An app was taken from GitHub, a new one or its new version: its name and the repository's address. |
 | `app_php_put`                | A PHP file became an app on a machine: its name, the file, its bytes, the machine, and whether it is Adminer. |

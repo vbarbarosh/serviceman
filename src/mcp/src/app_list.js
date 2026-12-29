@@ -32,7 +32,7 @@ app_list.TOOL = {
 // What serviceman listed, for the agent: what the names are, a line each, and what a send under
 // one of them does
 //
-//     said  {apps_own, apps: [{name, kind, address, public}]}
+//     said  {apps_own, apps: [{name, kind, address, public, remote}]}, remote of an app folder
 function format_apps_listed(said)
 {
     if (said.apps.length === 0) {
@@ -67,6 +67,9 @@ function format_app_line(item)
     }
     if (item.kind === 'socket') {
         parts.push('an app on a socket, which app_send does not send to');
+    }
+    if (item.kind === 'folder') {
+        parts.push(`an app that runs on ${item.remote}, which app_send does not send to`);
     }
     return parts.join(', ');
 }

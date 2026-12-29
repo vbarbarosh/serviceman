@@ -58,7 +58,8 @@ new ones alone. Another's name is refused, and that app stays as it was:
 The agent reads it to find the name of an app it sent before, and to see which names are taken.
 For a token that is not kept, the apps are every app of files on serviceman, and the answer says
 that each is someone's: a send under one of their names replaces that app. An app on a socket
-is listed too, marked as one `app_send` does not send to. With none, it says how one is made:
+is listed too, marked as one `app_send` does not send to, and so is one that runs on a machine, for
+a token with the `app_folders` right. With none, it says how one is made:
 `This token has made no app yet, and it sends only the apps it makes: app_send under a name of
 your own makes one.`
 

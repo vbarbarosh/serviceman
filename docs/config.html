@@ -1911,6 +1911,152 @@ find, the labels and a line&#39;s time for Surroundings go as parameters, never 
 Logline&#39;s machine not connected, or ClickHouse not answering there, is said in the tab over the
 last lines it gave. A wall in front of a viewer <code>ui</code> names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.</p>
+<h3 id="an-app-put-on-a-machine-in-one-call"><a class="anchor" href="#an-app-put-on-a-machine-in-one-call" aria-hidden="true" tabindex="-1">#</a>An app put on a machine in one call</h3>
+<p>A small web app goes up on a machine, and later gets its new versions, by one line: the zip of an
+app folder as the body of a <code>PUT</code>, with the owner&#39;s token or one with the <code>app_folders</code> right
+(<a href="deploy.html#a-token-for-every-caller">a token for every caller</a>):</p>
+<pre><code>curl -T notes.zip -H &quot;Authorization: Bearer $TOKEN&quot; &quot;https://serviceman.example.com/api/v1/apps/notes/folder?remote=laptop&amp;image=node:26-alpine&amp;title=My%20notes&quot;
+</code></pre>
+<p>The zip is an app folder, at its top or as its one folder. <code>bin/run</code> serves the app over http on
+the port it finds in <code>PORT</code>, on every address of its container (<code>0.0.0.0</code>), since a program that
+listens on <code>127.0.0.1</code> there is reached by nobody outside it. <code>bin/configure</code>, then <code>bin/build</code>, run
+before it where the folder has them. Its own <code>data/</code> is left out and counted, as in
+<a href="#a-new-version-of-an-app-folder">a new version</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In the address</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&lt;name&gt;</code></td>
+<td>The app&#39;s name, and its address: <code>notes</code> is <code>notes.localhost</code>, and <code>notes.apps.example.com</code> under an apps domain, as <a href="#an-app-sent-to-serviceman">an app sent to serviceman</a> gets them. Lowercase letters, digits, <code>-</code> and <code>_</code>.</td>
+</tr>
+<tr>
+<td><code>remote</code></td>
+<td>The machine it runs on: online, with docker. A new version may leave it out; one that names another machine is refused.</td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>The docker image its three lines run in, <code>node:26-alpine</code>.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>What its card says over the name; left out, nothing.</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td><code>on_demand</code>, unless said: the first visit starts it and a quiet spell stops it. <code>always</code> keeps it up.</td>
+</tr>
+</tbody></table>
+</div>
+<p><code>image</code>, <code>title</code> and <code>start</code> are read for a new app alone. From then on they are the app&#39;s settings,
+changed on its page, and a new version leaves them as they are, whatever it says of them.</p>
+<p><strong>A name serviceman has not seen</strong> becomes an app folder on that machine, in the agent&#39;s <code>services</code>
+folder. Its files are sent, <code>bin/configure</code> and <code>bin/build</code> run, and only then is it written into
+the config, the entry the New service form writes for an app folder with an image, and started.
+Every line of it runs in a container of the image, which sees the app&#39;s folder as <code>/app</code> and nothing
+else of the machine; the app is started by the same <code>docker run</code> line as every program in an image
+(<a href="#an-image-as-the-environment">An image as the environment</a>). <strong>A name that is there</strong> takes the zip
+as its new version, <code>data/</code> kept. The answer comes once the app answers, <code>201</code> for a new one and <code>200</code>
+for a new version:</p>
+<pre><code>{
+    &quot;name&quot;: &quot;notes&quot;,
+    &quot;made&quot;: true,
+    &quot;remote&quot;: &quot;laptop&quot;,
+    &quot;image&quot;: &quot;node:26-alpine&quot;,
+    &quot;address&quot;: &quot;http://notes.localhost:8080/&quot;,
+    &quot;tailnet&quot;: &quot;https://serviceman.tail1234.ts.net:3402/&quot;,
+    &quot;public&quot;: &quot;notes.apps.example.com&quot;,
+    &quot;files&quot;: 12,
+    &quot;bytes&quot;: 48213,
+    &quot;data_files&quot;: null,
+    &quot;service&quot;: {}
+}
+</code></pre>
+<p><code>made</code> is whether it is new; <code>address</code> opens it on the computer serviceman runs on, <code>tailnet</code> on every
+device of the tailnet (<code>null</code> off it), and <code>public</code> is its name outside (<code>null</code> with no apps domain).
+<code>files</code> and <code>bytes</code> are what went to the machine, <code>data_files</code> how many files of the zip&#39;s own <code>data/</code>
+stayed out (<code>null</code> for none), and <code>service</code> is the app as the page shows it.</p>
+<p><strong>What fails says where, and what was printed there:</strong></p>
+<pre><code>{
+    &quot;error&quot;: &quot;notes: its program ended (code 3) before anything answered&quot;,
+    &quot;step&quot;: &quot;start&quot;,
+    &quot;said&quot;: [&quot;reading the settings&quot;, &quot;settings.json is missing&quot;]
+}
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>step</code></th>
+<th>What was going on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>check</code></td>
+<td>The call or the zip was looked at. What is wrong with the call is said before the zip is read.</td>
+</tr>
+<tr>
+<td><code>send</code></td>
+<td>Its files were on their way to the machine.</td>
+</tr>
+<tr>
+<td><code>configure</code></td>
+<td><code>bin/configure</code> ran.</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td><code>bin/build</code> ran.</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td><code>bin/run</code> was started, and its answer waited for.</td>
+</tr>
+</tbody></table>
+</div>
+<p><code>said</code> is the last 40 lines printed there; of a <code>check</code> or a <code>send</code>, none. A new version that failed
+once it was in place says what <a href="#a-new-version-of-an-app-folder">its own call</a> says of one. The status
+is <code>400</code> for a call or a zip to mend, <code>403</code> for a machine or an app that is not the token&#39;s, <code>409</code> for
+a name taken by something else, an app that runs on its machine itself, in no image (its new version
+goes to <code>/api/v1/services/&lt;name&gt;/zip</code>), a machine offline or with no docker, or an app that is taking
+another zip (one goes at a time), <code>413</code> and <code>507</code> for a zip too big, and <code>502</code> for what failed on the
+machine. A token turned away at the door, with no such right or asking for an app it did not make,
+gets a <code>403</code> too, with <code>error</code> alone.</p>
+<p>A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
+name is free for the next try. With its machine gone in the middle, what could not be taken away is
+named in the error. A sender that hangs up before the app is started leaves nothing either; a step on
+its way there runs to its end first, and from its start on the app goes up with nobody waiting.</p>
+<p><strong>The apps, and what is done with them,</strong> with the same token:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /api/v1/apps</code></td>
+<td>The apps, each <code>{name, kind, address, public}</code>; one on a machine has the kind <code>folder</code>, and <code>remote</code>, <code>phase</code> (how it stands: <code>running</code>, <code>stopped</code>, <code>failed</code> and what is between), <code>image</code> and <code>tailnet</code> beside them.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/services/&lt;name&gt;/stop</code></td>
+<td>Stops it: <code>202</code>, and <code>phase</code> says when it is done. A visit starts it again.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/services/&lt;name&gt;/start</code></td>
+<td>Starts it: <code>202</code>, the same way.</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/apps/&lt;name&gt;</code></td>
+<td>Stops it and takes it out of serviceman, with its address.</td>
+</tr>
+</tbody></table>
+</div>
+<p>Removed, an app leaves its folder on its machine, <code>data/</code> in it, and its container there, stopped:
+nothing but a person deletes what an app kept. While that folder holds files, a new app of the same
+name on that machine is refused with a <code>409</code> that names it: take the folder away first, or give the
+app another name.</p>
 <h3 id="the-visits-to-a-service"><a class="anchor" href="#the-visits-to-a-service" aria-hidden="true" tabindex="-1">#</a>The visits to a service</h3>
 <p>A folder of files prints nothing, and what an app already running writes stays where it runs. Their
 <strong>Logs</strong> tab has the visits to them, read from serviceman&#39;s own log (<a href="logs.html#visitors">The log</a>):
@@ -2599,7 +2745,8 @@ control port, with the owner&#39;s token or one given the <code>apps</code> righ
 <p>A token kept to the apps it makes sends a new name and the names it made, and is refused any
 other with a <code>403</code> that says so; <code>GET /api/v1/apps</code> answers the apps it may send to, each
 <code>{name, kind, address, public}</code> (<a href="mcp.html#the-token">Apps from a coding agent</a>). A token given
-<code>apps_read</code> alone lists every app and sends none.</p>
+<code>apps_read</code> alone lists every one of these and sends none. An app that needs a program of its own
+goes to a machine, <a href="#an-app-put-on-a-machine-in-one-call">by one call as well</a>.</p>
 <p><strong>On serviceman&#39;s page</strong> it is one drop: <strong>Services</strong> has a card to drop the zip, the folder or one
 <code>.html</code> page on (or click and pick a zip or a page), named after the file, <code>My Notes.zip</code> as
 <code>my-notes</code>, <code>2.html</code> as <code>2</code>. The card answers with the link that opens the app here and Open, and

@@ -47,6 +47,16 @@ const token_sections = [
         under: {apps_read: 'apps'},
     },
     {
+        value: 'app_folders',
+        label: 'Apps on its machines',
+        said: 'small web apps it makes there, each in a container that sees its own folder alone; their new versions, start, stop and remove: what it sends runs on the machine',
+        rights: ['app_folders'],
+        read: null,
+        no_read: 'no read: the list of them comes with it',
+        write: ['app_folders'],
+        under: {},
+    },
+    {
         value: 'versions',
         label: 'New versions',
         said: 'of the app folders ticked below, each sent as a zip: what it sends runs there as the app',

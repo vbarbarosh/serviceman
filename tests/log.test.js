@@ -333,7 +333,7 @@ function app_new()
 // made earlier, for the same machine dialling in again.
 async function machine_link(t, name, before)
 {
-    const app = Object.assign(app_new(), {config: {join: null}, service_by_name: {}});
+    const app = Object.assign(app_new(), {config: {join: null}, service_by_name: {}, apps_making: {}});
     const remote = (before === undefined) ? {name, title: null, tags: [], machine: null, state: remote_state()} : before;
     const server = net.createServer();
     await new Promise(v => server.listen(0, '127.0.0.1', v));

@@ -105,6 +105,11 @@ of its own, and a change to how serviceman works is weighed against them.
   what the folder is called: she goes to it by the folders under the field, one that is a file is
   said to be one, **Use** takes the photos, and the app opens on them and on nothing beside them →
   `file_browser_opens_a_folder_picked_from_a_list.md`, `file_browser_opens_a_folder_picked_from_a_list.test.js`
+- Rita's coding agent sends her a small app, a list of plants to water, with one `curl -T` line and a
+  token kept to the apps it makes: its first try says what broke in the program's own words and leaves
+  nothing, the next is up at a link on her VPS, and the day after the same line brings the next version
+  with what the app wrote down kept →
+  `coding_agents_app_goes_up_at_a_link_and_takes_its_next_version_by_the_same_line.md`, `coding_agents_app_goes_up_at_a_link_and_takes_its_next_version_by_the_same_line.test.js`
 - Rosa moves her notes app from the laptop to her VPS: it stops here, its folder goes with every
   note and mode, it starts there at the same address, and what the laptop had stays until she
   deletes it from the app's page →

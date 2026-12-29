@@ -1044,14 +1044,22 @@ too, on a machine it sees alone and at the socket named after the app, and lists
 may send to (<code>GET /api/v1/apps</code>); <code>apps_read</code> lists them and sends none. Its tick <strong>only the
 apps it makes</strong>, ticked for a new token, keeps it to the names it made: another&#39;s is refused,
 the owner&#39;s or another token&#39;s (<a href="mcp.html#the-token">Apps from a coding agent</a>).
+<code>app_folders</code> makes small web apps on its machines and gives them their new versions
+(<code>PUT /api/v1/apps/&lt;name&gt;/folder</code>,
+<a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine in one call</a>), lists them,
+and starts, stops and removes them. An app it makes runs in a container that sees the app&#39;s own
+folder and nothing else of the machine&#39;s disk, but what it sends is a program that runs there and
+reaches the network from there. It has the same tick, <strong>only the apps it makes</strong>, ticked for a new
+token; without it the token has every app folder run in an image on its machines, yours among
+them. One that runs on a machine itself, in no container, is never its to touch.
 <code>forwards</code> reads and writes the <a href="config.html#forwards">forwards</a>
 between its machines, both ends on them (<code>GET</code> and <code>PUT /api/v1/forwards</code>), and leaves every
 other forward as it was: a way to whatever listens on their loopback and in their sockets, as
 <code>ssh -L</code> is, so it is a key to those; <code>forwards_read</code> reads them and writes none. It can be
 copied once, drawn as dots even then, and only its hash is kept, in
 <code>data/control_tokens.json</code>. It never touches a secret, another machine, the config but the
-forwards between its machines, or a service but the one it sends a new version to, and opens
-no other shell. A click on its row opens its page, with <a href="#what-each-token-did">what it did</a>.
+forwards between its machines and the apps it makes, or a service but those it may send to, and
+opens no other shell. A click on its row opens its page, with <a href="#what-each-token-did">what it did</a>.
 <strong>Change…</strong> there changes its label, machines (<strong>every machine</strong>, those added later
 too, is one tick), rights, folders and apps in place, the token staying the same;
 <strong>Rotate…</strong> gives it a new value, copied once, the old one refused at once; <strong>Revoke…</strong> ends
@@ -1093,6 +1101,11 @@ them, and the tab shows a section given some of them as <strong>fine</strong>:</
 <td><code>apps</code></td>
 </tr>
 <tr>
+<td>Apps on its machines</td>
+<td>none: the list of them comes with it</td>
+<td><code>app_folders</code></td>
+</tr>
+<tr>
 <td>New versions</td>
 <td>none: a new version writes</td>
 <td><code>versions</code>, of its app folders</td>
@@ -1106,7 +1119,9 @@ them, and the tab shows a section given some of them as <strong>fine</strong>:</
 </div>
 <p>A read alone is under the right that writes the same things, and that right holds it too: a
 token with <code>files</code>, <code>apps</code> or <code>forwards</code>, as every token made before the reads alone were,
-reads and writes as it did. A route says the right it needs, and the right it is under, in
+reads and writes as it did. The list of the apps is under two: with <code>apps</code> or <code>apps_read</code> it has
+the apps of files and on a socket, with <code>app_folders</code> those on its machines. A route says the right
+it needs, and the right or rights it is under, in
 <code>control_route_right.js</code> and the modules&#39; manifests.</p>
 <p>A caller sends its token with every request:</p>
 <pre><code>curl --unix-socket data/serviceman.sock -H &quot;Authorization: Bearer $TOKEN&quot; http://localhost/api/v1/status
@@ -1347,6 +1362,18 @@ the control hostname over the service port.</p>
 <tr>
 <td><code>POST /api/v1/services/&lt;name&gt;/pull</code></td>
 <td>Fetch its images again; remake what runs on an older one.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/apps</code></td>
+<td>The apps a caller may send to: <a href="config.html#an-app-sent-to-serviceman">of files, on a socket</a>, and <a href="config.html#an-app-put-on-a-machine-in-one-call">on a machine</a>.</td>
+</tr>
+<tr>
+<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=</code></td>
+<td><a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine</a>, or its new version: the zip of its folder as the body.</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/apps/&lt;name&gt;</code></td>
+<td>Take such an app away; its folder stays on its machine.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/services/&lt;name&gt;/move?to=</code></td>

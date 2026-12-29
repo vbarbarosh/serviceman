@@ -993,6 +993,107 @@ Logline's machine not connected, or ClickHouse not answering there, is said in t
 last lines it gave. A wall in front of a viewer `ui` names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.
 
+### An app put on a machine in one call
+
+A small web app goes up on a machine, and later gets its new versions, by one line: the zip of an
+app folder as the body of a `PUT`, with the owner's token or one with the `app_folders` right
+([a token for every caller](deploy.md#a-token-for-every-caller)):
+
+    curl -T notes.zip -H "Authorization: Bearer $TOKEN" "https://serviceman.example.com/api/v1/apps/notes/folder?remote=laptop&image=node:26-alpine&title=My%20notes"
+
+The zip is an app folder, at its top or as its one folder. `bin/run` serves the app over http on
+the port it finds in `PORT`, on every address of its container (`0.0.0.0`), since a program that
+listens on `127.0.0.1` there is reached by nobody outside it. `bin/configure`, then `bin/build`, run
+before it where the folder has them. Its own `data/` is left out and counted, as in
+[a new version](#a-new-version-of-an-app-folder).
+
+| In the address | What it is                                                                          |
+|----------------|--------------------------------------------------------------------------------------|
+| `<name>`       | The app's name, and its address: `notes` is `notes.localhost`, and `notes.apps.example.com` under an apps domain, as [an app sent to serviceman](#an-app-sent-to-serviceman) gets them. Lowercase letters, digits, `-` and `_`. |
+| `remote`       | The machine it runs on: online, with docker. A new version may leave it out; one that names another machine is refused. |
+| `image`        | The docker image its three lines run in, `node:26-alpine`.                          |
+| `title`        | What its card says over the name; left out, nothing.                                |
+| `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
+
+`image`, `title` and `start` are read for a new app alone. From then on they are the app's settings,
+changed on its page, and a new version leaves them as they are, whatever it says of them.
+
+**A name serviceman has not seen** becomes an app folder on that machine, in the agent's `services`
+folder. Its files are sent, `bin/configure` and `bin/build` run, and only then is it written into
+the config, the entry the New service form writes for an app folder with an image, and started.
+Every line of it runs in a container of the image, which sees the app's folder as `/app` and nothing
+else of the machine; the app is started by the same `docker run` line as every program in an image
+([An image as the environment](#an-image-as-the-environment)). **A name that is there** takes the zip
+as its new version, `data/` kept. The answer comes once the app answers, `201` for a new one and `200`
+for a new version:
+
+```
+{
+    "name": "notes",
+    "made": true,
+    "remote": "laptop",
+    "image": "node:26-alpine",
+    "address": "http://notes.localhost:8080/",
+    "tailnet": "https://serviceman.tail1234.ts.net:3402/",
+    "public": "notes.apps.example.com",
+    "files": 12,
+    "bytes": 48213,
+    "data_files": null,
+    "service": {}
+}
+```
+
+`made` is whether it is new; `address` opens it on the computer serviceman runs on, `tailnet` on every
+device of the tailnet (`null` off it), and `public` is its name outside (`null` with no apps domain).
+`files` and `bytes` are what went to the machine, `data_files` how many files of the zip's own `data/`
+stayed out (`null` for none), and `service` is the app as the page shows it.
+
+**What fails says where, and what was printed there:**
+
+```
+{
+    "error": "notes: its program ended (code 3) before anything answered",
+    "step": "start",
+    "said": ["reading the settings", "settings.json is missing"]
+}
+```
+
+| `step`      | What was going on                                                                       |
+|-------------|------------------------------------------------------------------------------------------|
+| `check`     | The call or the zip was looked at. What is wrong with the call is said before the zip is read. |
+| `send`      | Its files were on their way to the machine.                                             |
+| `configure` | `bin/configure` ran.                                                                    |
+| `build`     | `bin/build` ran.                                                                        |
+| `start`     | `bin/run` was started, and its answer waited for.                                       |
+
+`said` is the last 40 lines printed there; of a `check` or a `send`, none. A new version that failed
+once it was in place says what [its own call](#a-new-version-of-an-app-folder) says of one. The status
+is `400` for a call or a zip to mend, `403` for a machine or an app that is not the token's, `409` for
+a name taken by something else, an app that runs on its machine itself, in no image (its new version
+goes to `/api/v1/services/<name>/zip`), a machine offline or with no docker, or an app that is taking
+another zip (one goes at a time), `413` and `507` for a zip too big, and `502` for what failed on the
+machine. A token turned away at the door, with no such right or asking for an app it did not make,
+gets a `403` too, with `error` alone.
+
+A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
+name is free for the next try. With its machine gone in the middle, what could not be taken away is
+named in the error. A sender that hangs up before the app is started leaves nothing either; a step on
+its way there runs to its end first, and from its start on the app goes up with nobody waiting.
+
+**The apps, and what is done with them,** with the same token:
+
+| Call                                  | What it does                                                    |
+|---------------------------------------|------------------------------------------------------------------|
+| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public}`; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image` and `tailnet` beside them. |
+| `POST /api/v1/services/<name>/stop`   | Stops it: `202`, and `phase` says when it is done. A visit starts it again. |
+| `POST /api/v1/services/<name>/start`  | Starts it: `202`, the same way.                                 |
+| `DELETE /api/v1/apps/<name>`          | Stops it and takes it out of serviceman, with its address.       |
+
+Removed, an app leaves its folder on its machine, `data/` in it, and its container there, stopped:
+nothing but a person deletes what an app kept. While that folder holds files, a new app of the same
+name on that machine is refused with a `409` that names it: take the folder away first, or give the
+app another name.
+
 ### The visits to a service
 
 A folder of files prints nothing, and what an app already running writes stays where it runs. Their
@@ -1685,7 +1786,8 @@ control port, with the owner's token or one given the `apps` right
 A token kept to the apps it makes sends a new name and the names it made, and is refused any
 other with a `403` that says so; `GET /api/v1/apps` answers the apps it may send to, each
 `{name, kind, address, public}` ([Apps from a coding agent](mcp.md#the-token)). A token given
-`apps_read` alone lists every app and sends none.
+`apps_read` alone lists every one of these and sends none. An app that needs a program of its own
+goes to a machine, [by one call as well](#an-app-put-on-a-machine-in-one-call).
 
 **On serviceman's page** it is one drop: **Services** has a card to drop the zip, the folder or one
 `.html` page on (or click and pick a zip or a page), named after the file, `My Notes.zip` as

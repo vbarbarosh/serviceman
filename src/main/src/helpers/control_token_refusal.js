@@ -1,12 +1,12 @@
 // Why a token other than the owner's may not do this, in words that end "the token … ", or null
 // when it may. `right` is what control_route_right says the request needs; a token holds it
-// with the right it is under too: files reads the files as files_read does.
+// with the right it is under too, or one of them: files reads the files as files_read does.
 function control_token_refusal(right, token)
 {
     if (right === null) {
         return 'has no right to this';
     }
-    const under = (typeof right.under === 'string') && token.rights.includes(right.under);
+    const under = [].concat(right.under || []).some(v => token.rights.includes(v));
     if ((token.rights.includes(right.right) === false) && (under === false)) {
         return `may not ${right.said}`;
     }

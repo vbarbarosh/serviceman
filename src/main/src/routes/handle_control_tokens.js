@@ -211,9 +211,10 @@ async function fields_read(app, req, res)
         send_json(res, 400, {error: `the versions right is kept to at most ${SERVICES_MAX} apps`});
         return null;
     }
-    // The apps right is of every app of files, or kept to the apps the token makes; without the
-    // field, as a token made before it was, of every one
-    const apps_own = rights.includes('apps') && (asked.apps_own === true);
+
+    // The apps and app_folders rights are of every app of their kind, or kept to the apps the
+    // token makes; without the field, as a token made before it was, of every one
+    const apps_own = (rights.includes('apps') || rights.includes('app_folders')) && (asked.apps_own === true);
     return {label, remotes, rights, folders, services, apps_own};
 }
 

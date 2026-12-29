@@ -45,6 +45,9 @@ function app_from_config(config)
         config_lock: Promise.resolve(),
         // The apps a zip of files is being put in place for now: one at a time each
         files_sending: new Set(),
+        // The apps being made on a machine now, by name, until the config has them: what their
+        // steps print there is kept with them (app_folder_put, service_said)
+        apps_making: Object.create(null),
         // The database servers being brought up now, by name, and each one's databases as it
         // said them last, {at, rows} (handle_databases)
         database_jobs: new Set(),

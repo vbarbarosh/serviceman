@@ -17,6 +17,10 @@ const ROUTES = [
     {method: 'PUT', re: /^\/api\/v1\/services\/([^/]+)\/zip$/, did: 'send a new version', what: v => route_param(v.found[1])},
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'send the app', what: v => route_param(v.found[1])},
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/socket$/, did: 'add an app on a socket', what: v => route_param(v.found[1])},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/folder$/, did: 'put the app on a machine', what: app_put_said},
+    {method: 'DELETE', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'remove the app', what: v => route_param(v.found[1])},
+    {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/start$/, did: 'start the app', what: v => route_param(v.found[1])},
+    {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/stop$/, did: 'stop the app', what: v => route_param(v.found[1])},
     {method: 'GET', re: /^\/api\/v1\/apps$/, did: 'list the apps'},
     {method: 'GET', re: /^\/api\/v1\/forwards$/, did: 'read the forwards'},
     {method: 'PUT', re: /^\/api\/v1\/forwards$/, did: 'write the forwards', what: v => forwards_said(v.asked.forwards)},
@@ -116,6 +120,13 @@ function pair_of(from, to)
 function signal_of(term, signal)
 {
     return (typeof signal === 'string') ? `${term}, ${signal}` : term;
+}
+
+// An app sent to run on a machine: its name, and the machine where that is said
+function app_put_said(v)
+{
+    const [name, remote] = [route_param(v.found[1]), word_of(v.query.get('remote'))];
+    return (remote === '') ? name : `${name} on ${remote}`;
 }
 
 // The forwards a token keeps, by their labels: all of them are written each time

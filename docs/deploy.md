@@ -251,14 +251,22 @@ Even on this machine, and through the control socket, nothing gets in without a 
   may send to (`GET /api/v1/apps`); `apps_read` lists them and sends none. Its tick **only the
   apps it makes**, ticked for a new token, keeps it to the names it made: another's is refused,
   the owner's or another token's ([Apps from a coding agent](mcp.md#the-token)).
+  `app_folders` makes small web apps on its machines and gives them their new versions
+  (`PUT /api/v1/apps/<name>/folder`,
+  [An app put on a machine in one call](config.md#an-app-put-on-a-machine-in-one-call)), lists them,
+  and starts, stops and removes them. An app it makes runs in a container that sees the app's own
+  folder and nothing else of the machine's disk, but what it sends is a program that runs there and
+  reaches the network from there. It has the same tick, **only the apps it makes**, ticked for a new
+  token; without it the token has every app folder run in an image on its machines, yours among
+  them. One that runs on a machine itself, in no container, is never its to touch.
   `forwards` reads and writes the [forwards](config.md#forwards)
   between its machines, both ends on them (`GET` and `PUT /api/v1/forwards`), and leaves every
   other forward as it was: a way to whatever listens on their loopback and in their sockets, as
   `ssh -L` is, so it is a key to those; `forwards_read` reads them and writes none. It can be
   copied once, drawn as dots even then, and only its hash is kept, in
   `data/control_tokens.json`. It never touches a secret, another machine, the config but the
-  forwards between its machines, or a service but the one it sends a new version to, and opens
-  no other shell. A click on its row opens its page, with [what it did](#what-each-token-did).
+  forwards between its machines and the apps it makes, or a service but those it may send to, and
+  opens no other shell. A click on its row opens its page, with [what it did](#what-each-token-did).
   **Change…** there changes its label, machines (**every machine**, those added later
   too, is one tick), rights, folders and apps in place, the token staying the same;
   **Rotate…** gives it a new value, copied once, the old one refused at once; **Revoke…** ends
@@ -278,12 +286,15 @@ them, and the tab shows a section given some of them as **fine**:
 | Files        | `files_read`, within its folders                                                                | `files`, within its folders                    |
 | Terminals    | none: a shell writes                                                                            | `terminals`                                    |
 | Apps         | `apps_read`                                                                                     | `apps`                                         |
+| Apps on its machines | none: the list of them comes with it                                                    | `app_folders`                                  |
 | New versions | none: a new version writes                                                                      | `versions`, of its app folders                 |
 | Forwards     | `forwards_read`                                                                                 | `forwards`                                     |
 
 A read alone is under the right that writes the same things, and that right holds it too: a
 token with `files`, `apps` or `forwards`, as every token made before the reads alone were,
-reads and writes as it did. A route says the right it needs, and the right it is under, in
+reads and writes as it did. The list of the apps is under two: with `apps` or `apps_read` it has
+the apps of files and on a socket, with `app_folders` those on its machines. A route says the right
+it needs, and the right or rights it is under, in
 `control_route_right.js` and the modules' manifests.
 
 A caller sends its token with every request:
@@ -443,6 +454,9 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/stop`      | Stop it now.                                    |
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
+| `GET /api/v1/apps`                       | The apps a caller may send to: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a machine](config.md#an-app-put-on-a-machine-in-one-call). |
+| `PUT /api/v1/apps/<name>/folder?remote=&image=` | [An app put on a machine](config.md#an-app-put-on-a-machine-in-one-call), or its new version: the zip of its folder as the body. |
+| `DELETE /api/v1/apps/<name>`             | Take such an app away; its folder stays on its machine. |
 | `GET /api/v1/services/<name>/move?to=`   | What [moving it to another machine](config.md#moving-a-service-to-another-machine) would do; `folder` and `use` as below. |
 | `POST /api/v1/services/<name>/move`      | Move it there: `to`, `folder`, `use`.           |
 | `DELETE /api/v1/services/<name>/move`    | Stop the move; it goes back.                    |
