@@ -1,3 +1,5 @@
+import scroller_of from './scroller_of.js';
+
 // A table that keeps every column while it fits, and folds columns away only where it does not,
 // for the row's whole view to show: the least needed first, as many as it must at that width (the
 // rulebook's UI-21 to UI-23). It measures, never guesses: each column's one-line width against
@@ -46,7 +48,9 @@ const fold_table = {
             this.frame = requestAnimationFrame(() => this.measure());
         },
         // Every cell shown on one line for a moment, measured, and the columns that do not fit
-        // hidden again before the browser paints
+        // hidden again before the browser paints. Names that wrap are shorter meanwhile, and the
+        // browser scrolls after the rows it shows: the page is put back where it was, or a tick far
+        // down a long list threw it thousands of rows away
         measure: function () {
             const room = this.$refs.room;
             const table = room.querySelector(':scope > table');
@@ -54,6 +58,8 @@ const fold_table = {
             if ((head === null) || (room.clientWidth === 0)) {
                 return;
             }
+            const scroller = scroller_of(room) || document.scrollingElement;
+            const top = scroller.scrollTop;
             const cells = table.querySelectorAll('[data-fold]');
             for (const cell of cells) {
                 cell.hidden = false;
@@ -69,6 +75,9 @@ const fold_table = {
             }
             for (const cell of spreads) {
                 cell.colSpan = 1 + cell.dataset.spread.split(' ').filter(v => folded.includes(v) === false).length;
+            }
+            if (scroller.scrollTop !== top) {
+                scroller.scrollTop = top;
             }
             const span = (head.children.length - head.querySelectorAll('[hidden]').length);
             if (folded.join(' ') !== this.folded.join(' ')) {

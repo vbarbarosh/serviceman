@@ -45,6 +45,13 @@ const THERE_COLUMNS = [
     {key: 'from', label: 'The copy', phone: 'row'},
 ];
 
+// Names in the order a person counts them, a2 before a10
+const NAMES = new Intl.Collator(undefined, {numeric: true});
+
+// The longest a size and a date are in the list: 1023MB, 364d ago
+const WIDEST_BYTES = 1023*1024*1024;
+const WIDEST_AGE_MS = 364*86400*1000;
+
 // A file larger than this is opened in a tab, not read into the page
 const EDIT_MAX_BYTES = 10*1024*1024;
 
@@ -301,7 +308,7 @@ const file_manager = {
         </div>
     </copy-progress>
     <!-- The whole row is the control: a folder opens, a file takes the tick -->
-    <data-table v-if="(path !== null)" class="fm-table dt-banded" :columns="columns" :rows="items_shown" row_key="name" :empty="empty_text" :sort="{key: sort, down: sort_desc}" :selected="chosen_names" :chosen="row_chosen" :on_row="row_click" @sort="sort_by" @selected="chosen_set">
+    <data-table v-if="(path !== null)" ref="list" :key="path" class="fm-table dt-banded" :columns="columns" :rows="items_shown" :rows_widest="rows_widest" row_key="name" :empty="empty_text" :sort="{key: sort, down: sort_desc}" :selected="chosen_names" :chosen="row_chosen" :on_row="row_click" @sort="sort_by" @selected="chosen_set">
         <template #cell="{row, column}">
             <template v-if="(column.key === 'name')">
                 <svg v-if="(row.kind === 'dir')" class="dt-icon fm-dir" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
@@ -840,8 +847,21 @@ const file_manager = {
                     return sign*((a.mtime_ms || 0) - (b.mtime_ms || 0));
                 }
                 // Equal sizes and dates fall back to the name, always A to Z
-                return ((sort === 'name') ? sign : 1)*a.name.localeCompare(b.name, undefined, {numeric: true});
+                return ((sort === 'name') ? sign : 1)*NAMES.compare(a.name, b.name);
             });
+            return out;
+        },
+        // The longest name of a folder and of a file, with a size and a date as long as any: the
+        // table keeps its columns by them while it draws only the rows in view
+        rows_widest: function () {
+            const out = [];
+            for (const kind of ['dir', 'file']) {
+                const items = this.items_shown.filter(v => (v.kind === kind));
+                if (items.length > 0) {
+                    const name = items.reduce((longest, v) => ((v.name.length > longest.length) ? v.name : longest), '');
+                    out.push({name, kind, size: WIDEST_BYTES, mtime_ms: this.now - WIDEST_AGE_MS});
+                }
+            }
             return out;
         },
         chosen_text: function () {
@@ -1200,6 +1220,9 @@ const file_manager = {
             }
             this.chosen = {[name]: true};
             await this.$nextTick();
+            if (this.$refs.list) {
+                await this.$refs.list.row_draw(name);
+            }
             const row = this.$el.querySelector('tbody tr.chosen');
             if (row !== null) {
                 row.scrollIntoView({block: 'center'});
@@ -1624,8 +1647,8 @@ const file_manager = {
         },
         // The names ticked in the list; a name the filter hides keeps its tick
         chosen_set: function (names) {
-            const shown = this.items_shown.map(v => v.name);
-            const kept = Object.keys(this.chosen).filter(v => (shown.includes(v) === false));
+            const shown = new Set(this.items_shown.map(v => v.name));
+            const kept = Object.keys(this.chosen).filter(v => (shown.has(v) === false));
             this.chosen = Object.fromEntries(kept.concat(names).map(v => [v, true]));
         },
         row_click: function (item) {

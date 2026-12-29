@@ -48,6 +48,16 @@ test('the file is shown whatever the list was narrowed to', async function (t) {
     assert.deepStrictEqual([vm.path, vm.chosen_names, vm.filter], ['/home/user/media', ['talk-1.mkv'], '']);
 });
 
+// In a long folder only the rows near the view are on the page, and a file far down has none yet:
+// the table draws it, by columns as wide as the longest names ask for
+test('a file named in a long folder is drawn before it is brought into view', async function (t) {
+    const {vm, rows} = await files_open(t, '/');
+    assert.deepStrictEqual(vm.rows_widest.map(v => [v.kind, v.name]), [['dir', 'home'], ['file', 'swap.img']]);
+    vm.$refs.list = {row_draw: async v => rows.push(`${v} drawn`)};
+    await vm.open_nearest('/home/user/media/talk-2.mkv');
+    assert.deepStrictEqual(rows, ['talk-2.mkv drawn', 'tbody tr.chosen in the middle']);
+});
+
 // It said "/root is not there" over a list with root in it
 test('a folder that may not be opened is said to be there, and one that is missing is not', async function (t) {
     const root = await files_open(t, '/root');

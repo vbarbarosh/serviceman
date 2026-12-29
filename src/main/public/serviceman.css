@@ -1571,6 +1571,18 @@ a.dt-address + .tag {
     white-space: normal;
 }
 
+/* The rows of a long table that are not on the page, over and under those that are: as tall as
+   they would be, and nothing else (data_table.js) */
+.data-table-room > .fold-room > table.data-table > tbody > tr.dt-gap > td {
+    padding: 0;
+    border: 0;
+}
+
+/* Rows as wide as its widest: they take no room and still widen its columns */
+.fold-room > table.data-table > tbody > tr.dt-widest {
+    visibility: collapse;
+}
+
 /* A branch's mark in a tree, turned down while it is open; a leaf keeps its room */
 .data-table button.dt-branch {
     display: inline-flex;

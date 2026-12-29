@@ -7,6 +7,18 @@ import unread_note from './unread_note.js';
 
 import {Comment, Fragment} from 'vue';
 
+// A table of more rows than this has only those near the view on the page (rows_widest)
+const LONG_FROM = 200;
+
+// How far over and under the view its rows are drawn, in px: a turn of the wheel meets them there
+const SPARE_PX = 1000;
+
+// They come and go this many at a time
+const BLOCK = 20;
+
+// How tall a row is taken to be until one is measured
+const ROW_PX = 44;
+
 // The one table of every page: the same look and the same behaviour wherever a list of things
 // is shown. Columns that do not fit fold away, the least needed first (fold_table). A click on a
 // row, anywhere but its links, buttons and boxes, goes a level in, to the thing's own page at
@@ -62,6 +74,11 @@ import {Comment, Fragment} from 'vue';
 //     branch     (row) => open | closed | null: a branch's mark in its first cell, emitting
 //                branch(row) on its click; the page opens and closes it
 //     limit      how many rows are shown before a button shows the other ones
+//     rows_widest   for a list that may be thousands of rows long: a row or two as wide in every
+//                column as any of them. The table then has only the rows near the view on the
+//                page, a gap as tall as they are in place of the others, and these, never seen,
+//                keep its columns as they are whichever rows are drawn. For a table with no groups
+//                and nothing under its rows; another list is another table (a :key)
 //     on_row     (row, event) => a click on the row is the page's (a folder opened, a file
 //                ticked, a machine's page), for a table with no `under`
 //     actions_label, actions_fold   the actions column's header, and when it folds (0: first)
@@ -118,7 +135,7 @@ const data_table = {
     <p v-else-if="(is_read && (rows.length === 0))" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'Nothing matches.' : empty) }}</slot></p>
     <slot v-else-if="is_read" name="rows" :rows="rows_shown">
     <fold-table v-slot="fold" :order="fold_order">
-        <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}">
+        <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}" :aria-rowcount="(is_long ? (rows_shown.length + 1) : undefined)">
             <thead>
                 <tr>
                     <th v-if="(selected !== undefined)" class="dt-tick"><input v-if="tick_all" type="checkbox" aria-label="Tick every row" :checked="all_ticked" @change="tick_every($event.target.checked)"></th>
@@ -131,12 +148,13 @@ const data_table = {
                 </tr>
             </thead>
             <tbody ref="body" @mousedown="band_down">
-                <template v-for="(row, index) of rows_shown" :key="key_of(row)">
-                    <tr v-if="group_begins(index)" class="dt-group">
+                <tr v-if="(drawn.above > 0)" class="dt-gap" aria-hidden="true"><td :colspan="span_of(fold.folded)" :style="gap_style(drawn.above)"></td></tr>
+                <template v-for="(row, index) of rows_drawn" :key="key_of(row)">
+                    <tr v-if="group_begins(drawn.from + index)" class="dt-group">
                         <td :colspan="span_of(fold.folded)"><slot name="group_head" :group="group(row)" :rows="rows.filter(v => (group(v) === group(row)))">{{ group(row) }}</slot></td>
                     </tr>
-                    <tr :class="row_classes(row)" :data-row="index" @click="row_click(row, $event)">
-                        <td v-if="(selected !== undefined)" class="dt-tick"><input type="checkbox" :aria-label="(tickable_of(row) ? 'Tick this row' : 'Cannot be ticked')" :disabled="(tickable_of(row) === false)" :checked="(tickable_of(row) && selected.includes(key_of(row)))" @change="tick(row, $event.target.checked)"></td>
+                    <tr :class="row_classes(row)" :data-row="(drawn.from + index)" :aria-rowindex="(is_long ? (drawn.from + index + 2) : undefined)" @click="row_click(row, $event)">
+                        <td v-if="(selected !== undefined)" class="dt-tick"><input type="checkbox" :aria-label="(tickable_of(row) ? 'Tick this row' : 'Cannot be ticked')" :disabled="(tickable_of(row) === false)" :checked="(tickable_of(row) && ticked.has(key_of(row)))" @change="tick(row, $event.target.checked)"></td>
                         <template v-for="(column, i) of columns_shown" :key="column.key">
                         <td v-if="(spread_over(row).includes(column.key) === false)" :data-fold="fold_name(column)" :data-spread="spread_of(row, column)" :colspan="spread_span(row, column)" :class="[cell_classes(column, i), {'dt-note': note_of(row, column)}]" :style="((i === 0) ? indent_of(row) : null)">
                             <button v-if="((i === 0) && (branch !== null) && (branch(row) !== null))" type="button" class="dt-branch" :class="branch(row)" :aria-label="((branch(row) === 'open') ? 'Close the branch' : 'Open the branch')" @click="$emit('branch', row)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -165,6 +183,13 @@ const data_table = {
                     <tr v-if="below_of(row)" class="dt-below">
                         <td :colspan="span_of(fold.folded)"><slot name="below" :row="row"/></td>
                     </tr>
+                </template>
+                <tr v-if="(drawn.below > 0)" class="dt-gap" aria-hidden="true"><td :colspan="span_of(fold.folded)" :style="gap_style(drawn.below)"></td></tr>
+                <template v-if="is_long">
+                <tr v-for="(row, index) of rows_widest" :key="('widest ' + index)" class="dt-widest" aria-hidden="true">
+                    <td v-if="(selected !== undefined)" class="dt-tick"></td>
+                    <td v-for="(column, i) of columns_shown" :key="column.key" :data-fold="fold_name(column)" :class="cell_classes(column, i)"><slot name="cell" :row="row" :column="column" :more="false">{{ row[column.key] }}</slot></td>
+                </tr>
                 </template>
                 <tr v-if="((framed === false) && (rows_shown.length < rows.length))" class="dt-more">
                     <td :colspan="span_of(fold.folded)"><button type="button" class="link" @click="all_shown = true">Show the other {{ rows.length - rows_shown.length }}</button></td>
@@ -228,6 +253,7 @@ const data_table = {
         depth: {type: Function, default: null},
         branch: {type: Function, default: null},
         limit: {type: Number, default: null},
+        rows_widest: {type: Array, default: null},
         on_row: {type: Function, default: null},
         actions_label: {type: String, default: ''},
         actions_fold: {type: Number, default: 0},
@@ -252,7 +278,10 @@ const data_table = {
         // answered: the key of the row whose question was answered yes on its page
         // band: the rectangle being drawn over the rows, {left, top, width, height} in px from the
         // table's room, or null
-        return {all_shown: false, shown_more: 0, asking: null, answered: null, band: null};
+        // view: what is seen of a long table, {top, bottom} in px from the top of its first row,
+        // as it was when the rows on the page now were picked
+        // row_px: how tall one of its rows is that was not on the page yet
+        return {all_shown: false, shown_more: 0, asking: null, answered: null, band: null, view: {top: 0, bottom: SPARE_PX}, row_px: ROW_PX};
     },
     watch: {
         // What the address names is not on the list: removed on its own page a moment ago, the
@@ -285,11 +314,41 @@ const data_table = {
             this.asking = null;
             this.answered = null;
         },
+        // The list was read again: a row that came or went moves the ones after it to other blocks
+        rows_shown: function () {
+            if (this.is_long) {
+                this.held = this.row_held();
+                this.px_by_block.clear();
+            }
+        },
+        // After the columns are measured (fold_table): until then the names in new rows wrap as if
+        // no column was folded away
+        drawn: function () {
+            if (this.is_long) {
+                this.$nextTick(this.view_settle);
+            }
+        },
+    },
+    beforeCreate: function () {
+        // How tall each block of a long table was when it was last on the page, by its number
+        this.px_by_block = new Map();
+
+        // What stays where it is on the screen while other rows are drawn: {tr, top}, a row and
+        // where it is; {tr: null} for the end of the page; null for nothing
+        this.held = null;
     },
     mounted: function () {
         // The drag that draws the rectangle, while the button is down: where it began and is
         // now, whether it moved enough to be one, and the ticks before it
         this.banding = null;
+        if (this.rows_widest === null) {
+            return;
+        }
+        window.addEventListener('scroll', this.look_scrolled, {capture: true, passive: true});
+        window.addEventListener('resize', this.look_soon);
+        this.look_observer = new ResizeObserver(this.look_soon);
+        this.look_observer.observe(this.$el);
+        this.rows_look();
     },
     beforeUnmount: function () {
         if (this.unread !== '') {
@@ -298,6 +357,18 @@ const data_table = {
     },
     unmounted: function () {
         this.band_end(false);
+        if (this.look_observer !== undefined) {
+            window.removeEventListener('scroll', this.look_scrolled, {capture: true});
+            window.removeEventListener('resize', this.look_soon);
+            this.look_observer.disconnect();
+            cancelAnimationFrame(this.look_frame);
+        }
+    },
+    updated: function () {
+        this.rows_look();
+    },
+    activated: function () {
+        this.rows_look();
     },
     computed: {
         has_actions: function () {
@@ -309,6 +380,23 @@ const data_table = {
         },
         rows_shown: function () {
             return ((this.limit_now === null) || this.all_shown) ? this.rows : this.rows.slice(0, this.limit_now + this.shown_more);
+        },
+        // Too many rows to have on the page at once: ten thousand of them held it still for seconds
+        // at every click
+        is_long: function () {
+            return Array.isArray(this.rows_widest) && (this.rows_shown.length > LONG_FROM);
+        },
+        // The rows on the page, from `from` up to `to`, and how tall those over and under them are
+        drawn: function () {
+            const count = this.rows_shown.length;
+            return this.is_long ? rows_drawn_from_view(this.view, this.block_tops(), count) : {from: 0, to: count, above: 0, below: 0};
+        },
+        rows_drawn: function () {
+            return this.is_long ? this.rows_shown.slice(this.drawn.from, this.drawn.to) : this.rows_shown;
+        },
+        // The keys ticked, to be asked about once a row
+        ticked: function () {
+            return new Set(this.selected);
         },
         // Whether there is a list to show: it was read, or some of it is here already
         is_read: function () {
@@ -390,7 +478,7 @@ const data_table = {
         },
         all_ticked: function () {
             const rows = this.rows.filter(v => this.tickable_of(v));
-            return (rows.length > 0) && rows.every(v => this.selected.includes(this.key_of(v)));
+            return (rows.length > 0) && rows.every(v => this.ticked.has(this.key_of(v)));
         },
     },
     methods: {
@@ -521,6 +609,110 @@ const data_table = {
         tickable_of: function (row) {
             return (this.tickable === null) || this.tickable(row);
         },
+        gap_style: function (px) {
+            return {height: `${px}px`};
+        },
+        // Where each block of a long table begins, in px from the top of its first row, and after
+        // them where the last one ends
+        block_tops: function () {
+            const out = [0];
+            for (let i = 0, end = Math.ceil(this.rows_shown.length/BLOCK); i < end; ++i) {
+                const count = Math.min(BLOCK, this.rows_shown.length - i*BLOCK);
+                out.push(out[i] + (this.px_by_block.has(i) ? this.px_by_block.get(i) : count*this.row_px));
+            }
+            return out;
+        },
+        // After every scroll and every change of the page: once what is seen of a long table is
+        // half of SPARE_PX from where it was, the rows for it are drawn
+        rows_look: function () {
+            const body = this.$refs.body;
+            if ((this.is_long === false) || (this.held !== null) || !body || (this.$el.clientWidth === 0)) {
+                return;
+            }
+            this.rows_measure();
+            const scroller = scroller_of(this.$el);
+            const seen = view_of(scroller);
+            const top = body.getBoundingClientRect().top;
+            const view = {top: seen.top - top, bottom: seen.bottom - top};
+            if (Math.max(Math.abs(view.top - this.view.top), Math.abs(view.bottom - this.view.bottom)) < SPARE_PX/2) {
+                return;
+            }
+            const box = scroller || document.scrollingElement;
+            this.held = (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) ? {tr: null} : this.row_held();
+            this.view = view;
+        },
+        // The first row in view, to be put back where it is once rows were drawn over it: they are
+        // rarely as tall as the gap they take the place of. null with the table's head in view:
+        // nothing over the rows changes then
+        row_held: function () {
+            const top = view_of(scroller_of(this.$el)).top;
+            if (this.$refs.body.getBoundingClientRect().top >= top) {
+                return null;
+            }
+            const tr = this.trs_drawn().find(v => v.getBoundingClientRect().bottom > top);
+            return (tr === undefined) ? null : {tr, top: tr.getBoundingClientRect().top};
+        },
+        view_settle: function () {
+            const held = this.held;
+            this.held = null;
+            if (!this.$refs.body) {
+                return;
+            }
+            const box = scroller_of(this.$el) || document.scrollingElement;
+            if ((held !== null) && (held.tr === null)) {
+                box.scrollTop = box.scrollHeight;
+            }
+            else if ((held !== null) && held.tr.isConnected) {
+                box.scrollTop += held.tr.getBoundingClientRect().top - held.top;
+            }
+            this.look_soon();
+        },
+        trs_drawn: function () {
+            return Array.from(this.$refs.body.querySelectorAll(':scope > tr[data-row]'));
+        },
+        // How tall the rows on the page are, kept for the gap that takes their place. At another
+        // width names wrap anew, and what was measured before is let go
+        rows_measure: function () {
+            const trs = this.trs_drawn();
+            const {from, to} = this.drawn;
+            if (trs.length !== to - from) {
+                return;
+            }
+            if (this.measured_width !== this.$el.clientWidth) {
+                this.measured_width = this.$el.clientWidth;
+                this.px_by_block.clear();
+                this.row_px = px_between(trs[0], trs.at(-1))/trs.length;
+            }
+            for (let i = from; i < to; i += BLOCK) {
+                this.px_by_block.set(i/BLOCK, px_between(trs[i - from], trs[Math.min(to, i + BLOCK) - 1 - from]));
+            }
+        },
+        // The row of a key is drawn, for a page about to bring it into view: in a long table it may
+        // not be there, so the page goes to where it stands
+        row_draw: async function (key) {
+            const index = this.rows_shown.findIndex(v => (this.key_of(v) === key));
+            if ((this.is_long === false) || (index === -1)) {
+                return;
+            }
+            const scroller = scroller_of(this.$el);
+            const seen = view_of(scroller);
+            const block = Math.floor(index/BLOCK);
+            const top = this.$refs.body.getBoundingClientRect().top + this.block_tops()[block] + (index - block*BLOCK)*this.row_px;
+            const box = scroller || document.scrollingElement;
+            box.scrollTop += top - (seen.top + seen.bottom)/2;
+            this.rows_look();
+            await this.$nextTick();
+        },
+        look_scrolled: function (event) {
+            if (event.target.contains(this.$el)) {
+                this.rows_look();
+            }
+        },
+        // On the next frame: the table changed inside the observer's own call is a loop to Chrome
+        look_soon: function () {
+            cancelAnimationFrame(this.look_frame);
+            this.look_frame = requestAnimationFrame(this.rows_look);
+        },
         // A press on a row's empty part, the left button: a drag from here draws the rectangle.
         // The press selects no text, as a click on a row never did anything with it
         band_down: function (event) {
@@ -534,7 +726,8 @@ const data_table = {
             this.band_end(false);
             const body = this.$refs.body.getBoundingClientRect();
             const kept = (event.ctrlKey || event.shiftKey || event.metaKey) ? this.selected.slice() : [];
-            this.banding = {from_x: event.clientX - body.left, from_y: event.clientY - body.top, x: event.clientX, y: event.clientY, on: false, before: this.selected.slice(), kept, frame: null, scroller: scroller_of(this.$el)};
+            const tr = event.target.closest('tr[data-row]');
+            this.banding = {from_x: event.clientX - body.left, from_y: event.clientY - body.top, from_row: (tr === null) ? null : Number(tr.dataset.row), x: event.clientX, y: event.clientY, on: false, before: this.selected.slice(), kept, frame: null, scroller: scroller_of(this.$el)};
             this.band_listeners = {move: this.band_move, up: this.band_up, key: this.band_key, scroll: this.band_draw};
             window.addEventListener('mousemove', this.band_listeners.move);
             window.addEventListener('mouseup', this.band_listeners.up);
@@ -576,13 +769,20 @@ const data_table = {
             const crossed = [];
             for (const tr of this.$refs.body.querySelectorAll(':scope > tr[data-row]')) {
                 const rect = tr.getBoundingClientRect();
-                const row = this.rows_shown[Number(tr.dataset.row)];
-                if ((rect.bottom - body.top > top) && (rect.top - body.top < bottom) && this.tickable_of(row)) {
-                    crossed.push(this.key_of(row));
+                if ((rect.bottom - body.top > top) && (rect.top - body.top < bottom)) {
+                    crossed.push(Number(tr.dataset.row));
                 }
             }
-            const keys = banding.kept.concat(crossed.filter(v => (banding.kept.includes(v) === false)));
-            if ((keys.length !== this.selected.length) || keys.some(v => (this.selected.includes(v) === false))) {
+
+            // The row it began on, in a long table, may have left the page since: it is crossed all
+            // the same, and so is every row from it to the ones on the page
+            if ((crossed.length > 0) && (banding.from_row !== null) && this.is_long) {
+                crossed.push(banding.from_row);
+            }
+            const rows = (crossed.length === 0) ? [] : this.rows_shown.slice(Math.min(...crossed), Math.max(...crossed) + 1);
+            const kept = new Set(banding.kept);
+            const keys = banding.kept.concat(rows.filter(v => this.tickable_of(v)).map(v => this.key_of(v)).filter(v => (kept.has(v) === false)));
+            if ((keys.length !== this.selected.length) || keys.some(v => (this.ticked.has(v) === false))) {
                 this.$emit('selected', keys);
             }
         },
@@ -662,6 +862,36 @@ const data_table = {
         },
     },
 };
+
+// Which rows of a long table are on the page, and how tall the others are over and under them:
+// whole blocks, those in view and SPARE_PX around it, or the nearest one for a view past the rows
+//
+//     view     {top, bottom}: what is seen of the rows, in px from the top of the first
+//     tops     where each block begins, and after them where the last one ends (block_tops)
+//     count    how many rows there are
+function rows_drawn_from_view(view, tops, count)
+{
+    const last = tops.length - 2;
+    const from = Math.max(0, tops.findLastIndex(v => v <= Math.min(tops[last], view.top - SPARE_PX)));
+    const past = tops.findIndex(v => v >= Math.max(tops[1], view.bottom + SPARE_PX));
+    const to = (past === -1) ? (last + 1) : past;
+    return {from: from*BLOCK, to: Math.min(count, to*BLOCK), above: tops[from], below: tops[last + 1] - tops[to]};
+}
+
+// The part of the window a box that scrolls shows, all of it for the window itself (null)
+function view_of(scroller)
+{
+    if (scroller === null) {
+        return {top: 0, bottom: window.innerHeight};
+    }
+    const rect = scroller.getBoundingClientRect();
+    return {top: Math.max(0, rect.top), bottom: Math.min(window.innerHeight, rect.bottom)};
+}
+
+function px_between(first, last)
+{
+    return last.getBoundingClientRect().bottom - first.getBoundingClientRect().top;
+}
 
 // The click a drag over the rows ends in, eaten before it reaches a row: a folder stays shut
 function click_eat(event)

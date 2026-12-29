@@ -12,6 +12,11 @@ name or its box, ticks every row it crosses, and the page scrolls while the poin
 or bottom edge of what scrolls it; Ctrl, Shift or Cmd held keeps the names ticked before, and Esc
 puts them back as they were. The click it ends in opens no folder.
 
+A folder of more than 200 names has only the rows near the view on the page, and gaps as tall as
+the others (the table's `rows_widest`), so one of ten thousand opens, scrolls and is left as fast
+as one of ten. **Find in this folder** looks in all of its names; the browser's own find sees only
+the rows that are on the page.
+
 It has two halves and knows nothing of where the files are. The page half is a Vue
 component that talks to an HTTP API under one base URL. The server half is that API, as one
 request handler that asks a **disk** for everything. The host gives the disk, mounts the
