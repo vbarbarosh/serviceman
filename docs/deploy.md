@@ -442,6 +442,10 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/stop`      | Stop it now.                                    |
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
+| `GET /api/v1/services/<name>/move?to=`   | What [moving it to another machine](config.md#moving-a-service-to-another-machine) would do; `folder` and `use` as below. |
+| `POST /api/v1/services/<name>/move`      | Move it there: `to`, `folder`, `use`.           |
+| `DELETE /api/v1/services/<name>/move`    | Stop the move; it goes back.                    |
+| `POST /api/v1/services/<name>/move/left` | Delete what it left on `machine`, or with `delete` false keep it there. |
 | `GET /api/v1/image-ports?image=&remote=` | What ports an image says it exposes, asked of that machine's docker. |
 | `POST /api/v1/remotes`                   | Add a remote.                                   |
 | `PUT /api/v1/remotes/<name>`             | Reshape one.                                    |

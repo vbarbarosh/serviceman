@@ -59,6 +59,12 @@ function carried_of(target)
     if (target.tar_put !== undefined) {
         return {way: 'to', name: `a tar into ${path.posix.basename(String(target.tar_put.dir)) || '/'}`};
     }
+    if (target.box_put !== undefined) {
+        return {way: 'to', name: `a tar into ${path.posix.basename(String(target.box_put.source))}`};
+    }
+    if (target.box_tar !== undefined) {
+        return {way: 'from', name: `a tar of ${path.posix.basename(String(target.box_tar.source))}`};
+    }
     if (target.read !== undefined) {
         return {way: 'from', name: path.posix.basename(String(target.read.path))};
     }

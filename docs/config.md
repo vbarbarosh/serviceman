@@ -122,7 +122,8 @@ the new one. **Check** reads the text and reports what is wrong without touching
   next start.
 - A service given another machine is stopped on the one it may run on no more, and starts on
   the new one at its next visit, or at once when it is always up. What it kept stays on the old
-  one; a machine that is away is not asked, and the note of the save says what goes on there.
+  one; a machine that is away is not asked, and the note of the save says what goes on there. To
+  take its files along, [move it](#moving-a-service-to-another-machine).
 - A removed service is no longer served. Its container keeps running; a program stops, and the
   folder serviceman made for its install line is deleted with everything in it.
 - `listen` and `control` are saved but wait for a serviceman restart.
@@ -489,6 +490,59 @@ with `"start": "always"` is started then.
 A folder in `volumes` is a folder on the remote's machine, and the agent makes it if it is
 missing. Write it as an absolute path — a relative one is read against the config folder on
 this host, which means nothing over there.
+
+### Moving a service to another machine
+
+**⋯**, **Move to another machine…** on a service's page takes it to another machine with its files.
+The page first shows what goes, from where to where and how much it is, what of it does not go, and
+what stands in the way: no room there, a port that is taken, a folder of that name that is somebody
+else's. Nothing is touched meanwhile. The button then does, in this order, what you would do by hand:
+
+1. The images it runs are fetched there, while it goes on running here.
+2. It is stopped here, and nothing starts it until the move is over: a visitor waits.
+3. Its files are copied, straight between the two machines where they reach each other.
+4. This file names the new machine: its `remote`, its folder, and each path in its entry that went
+   along. The forwards that are part of it follow it. An app folder's `bin/configure` and
+   `bin/build` run there.
+5. It starts there, and has moved once it answers. One you had stopped stays stopped.
+
+Whatever fails on the way takes it back, and so does **Stop the move**: this file says what it said
+before, what was copied is deleted there, and the service is up again where it was; its page says
+why. A machine that drops in the middle is waited for, and a restart of serviceman goes on with the
+move from where it was.
+
+| What it has                                                        | How it goes                              |
+|--------------------------------------------------------------------|------------------------------------------|
+| Its folder: a program's, or the one with the compose file          | File by file, each with its mode, as the agent's own user. |
+| What containers write: a folder of its folder they mount, the storage kept for it, a docker volume | By `tar` as root, each file with its owner and its mode. |
+| A folder or a file of the machine it was given                     | To the same place there. When something is there already, the page asks whether it is to use that one, and copies nothing. |
+| A database it picked                                               | It stays with its server. A program reaches it through a [forward](#forwards) made with the move; a container has no way to one, and does not move until it has a database there. |
+| A docker volume nobody named                                       | It does not go: it belongs to its container, and is made anew with it. |
+
+A file that cannot be read ends the move before anything of the service is changed, so none is
+ever left behind unsaid. What the service had on the old machine stays there, and its page says what
+that is and how much: **Delete it on laptop…** deletes it, asked first, and **Keep it** leaves it
+there and says no more. It is not deleted while anything needs it, another service that runs in that
+folder or a mount that shows it. A service moved back finds what it left; what comes back is newer,
+and takes its place once it answers.
+
+A service that runs on a list of machines or on a `#tag` is not moved: that list is its settings.
+Nor is one that already runs somewhere by itself, and a folder of files serviceman serves is on no
+machine at all.
+
+By hand, for one kept as a folder:
+
+    docker compose stop                                           # on laptop, in its folder
+    tar -C /srv/shop -cf - . | ssh vps1 'mkdir -p /srv/shop && tar -C /srv/shop -xpf -'
+                                                                  # "remote": "vps1" in this file
+    docker compose up -d                                          # on vps1, in its folder
+
+`GET /api/v1/services/<name>/move?to=vps1` answers what the page shows, and does nothing;
+`POST /api/v1/services/<name>/move` with `{"to": "vps1"}` begins it. Both take `folder` as well, its
+folder there, and `use`, the paths of what is there already and is to be used as it is. `DELETE` of
+the same address stops the move, or puts away the word of how it ended.
+`POST …/move/left` with `{"machine": "laptop", "delete": true}` deletes what it left there, and with
+`false` leaves it and says no more. How far it is stands in the status, as the service's `move`.
 
 ### A kind of machine instead of one machine
 

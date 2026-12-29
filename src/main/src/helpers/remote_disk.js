@@ -19,9 +19,11 @@ const SAID_LINE_BYTES = 256*1024;
 //
 // options.root, the folders a token of the control door is kept within, goes with every call:
 // the agent refuses whatever lies outside them, and a path written without a root, or the
-// starting folder, is under the first.
+// starting folder, is under the first. options.exact goes with every file written: each has the
+// mode it had where it came from, not this machine's default.
 function remote_disk(app, remote, options)
 {
+    const exact = ((options !== undefined) && (options.exact === true)) ? true : undefined;
     const root = ((options === undefined) || (Array.isArray(options.root) === false)) ? undefined : options.root;
     const home = (root === undefined) ? '~' : '';
     return {
@@ -43,7 +45,7 @@ function remote_disk(app, remote, options)
             return tunnel_open(remote, {tar: {dir: (dir === '') ? home : dir, names, paths: (asked !== undefined) && (asked.paths === true), root}});
         },
         tree: function (dir, asked) {
-            return tunnel_open(remote, {tree: {path: ((dir === null) || (dir === '')) ? home : dir, hash: asked.hash, skip: asked.skip, root}});
+            return tunnel_open(remote, {tree: {path: ((dir === null) || (dir === '')) ? home : dir, hash: asked.hash, skip: asked.skip, modes: asked.modes, root}});
         },
         watch: function (dir, asked) {
             return tunnel_open(remote, {watch: {path: ((dir === null) || (dir === '')) ? home : dir, tree: asked.tree, skip: asked.skip, root}});
@@ -65,20 +67,23 @@ function remote_disk(app, remote, options)
         mkdir: function (asked) {
             return remote_call(app, remote, 'dir_create', {path: asked, root}, FS_TIMEOUT_MS);
         },
+        mounts: async function (full) {
+            return (await remote_call(app, remote, 'fs_mounts', {path: full, root}, FS_TIMEOUT_MS)).items;
+        },
         room: function (dir) {
             return remote_call(app, remote, 'fs_room', {path: ((dir === null) || (dir === '')) ? home : dir, root}, FS_TIMEOUT_MS);
         },
         write_tar: function (dir, source, taken) {
-            return file_send(remote, {tar_put: {dir, root}}, source, taken);
+            return file_send(remote, {tar_put: {dir, root, exact}}, source, taken);
         },
         part_stat: function (dir, name, id) {
             return remote_call(app, remote, 'file_part_stat', {dir, name, id, root}, FS_TIMEOUT_MS);
         },
         part_write: function (dir, name, id, offset, source, taken) {
-            return file_send(remote, {part: {dir, name, id, offset, root}}, source, taken);
+            return file_send(remote, {part: {dir, name, id, offset, root, exact}}, source, taken);
         },
         part_finish: function (dir, name, id, size, mode, mtime_ms) {
-            return remote_call(app, remote, 'file_part_finish', {dir, name, id, size, mode, mtime_ms, root}, FS_TIMEOUT_MS);
+            return remote_call(app, remote, 'file_part_finish', {dir, name, id, size, mode, mtime_ms, root, exact}, FS_TIMEOUT_MS);
         },
         link_create: function (asked, target) {
             return remote_call(app, remote, 'link_create', {path: asked, target, root}, FS_TIMEOUT_MS);
@@ -86,18 +91,38 @@ function remote_disk(app, remote, options)
         part_remove: function (dir, name, id) {
             return remote_call(app, remote, 'file_part_remove', {dir, name, id, root}, FS_TIMEOUT_MS);
         },
-        // One file or folder of this disk opened to the machine it is copied to, and shut
-        copy_grant: function (id, secret, asked) {
-            return remote_call(app, remote, 'copy_grant', {id, secret, path: asked}, FS_TIMEOUT_MS);
+        // The folders of an exact copy given the modes they had, {path, mode}, in this order
+        dir_modes: function (dirs) {
+            return remote_call(app, remote, 'dir_modes', {dirs, root}, FS_TIMEOUT_MS);
+        },
+        // One file or folder of this disk opened to the machine it is copied to, and shut; as a
+        // box, a folder a container writes or a docker volume, read whole and as root
+        copy_grant: function (id, secret, asked, box) {
+            return remote_call(app, remote, 'copy_grant', Object.assign({id, secret}, box ? {box: asked} : {path: asked}), FS_TIMEOUT_MS);
         },
         copy_grant_end: function (id) {
             return remote_call(app, remote, 'copy_grant_end', {id}, FS_TIMEOUT_MS);
         },
         part_fetch: function (source, dir, name, id, offset, heard) {
-            return copy_fetch(remote, Object.assign({part: {dir, name, id, offset, root}}, source), heard);
+            return copy_fetch(remote, Object.assign({part: {dir, name, id, offset, root, exact}}, source), heard);
         },
         tar_fetch: function (source, dir, heard) {
-            return copy_fetch(remote, Object.assign({tar_put: {dir, root}}, source), heard);
+            return copy_fetch(remote, Object.assign({tar_put: {dir, root, exact}}, source), heard);
+        },
+        // A folder a container writes, or a docker volume, whole, as one tar read and written as
+        // root by docker on this machine (agent_box_argv): how much it holds, its bytes, and the
+        // same written here, sent from this host or fetched straight from the other machine
+        box_size: async function (source) {
+            return (await remote_call(app, remote, 'box', {action: 'size', source}, REMOVE_TIMEOUT_MS)).bytes;
+        },
+        box_tar: function (source) {
+            return tunnel_open(remote, {box_tar: {source}});
+        },
+        box_write: function (target, bytes, taken) {
+            return file_send(remote, {box_put: target}, bytes, taken);
+        },
+        box_fetch: function (source, target, heard) {
+            return copy_fetch(remote, Object.assign({box_put: target}, source), heard);
         },
     };
 }

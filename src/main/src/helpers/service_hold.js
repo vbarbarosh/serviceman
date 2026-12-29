@@ -1,23 +1,36 @@
+const doors_tell = require('./doors_tell');
 const instance_stop = require('./instance_stop');
+const service_now = require('./service_now');
 
 // Takes every instance of a service out of the run while `work` is done to its folder, and puts
 // none of them back: whether it starts again is the caller's to say. Every instance is stopped
 // whatever its phase, no restart waits, and a start asked meanwhile, by a request, a restart
 // timer or a person, waits for the work to end instead of running a program in a folder that is
-// half of two versions.
+// half of two versions. A machine's door, which wakes a service that sleeps by itself, is told first
+// that this one is serviceman's to answer for (doors_table).
+//
+// The work may give the service another definition, a move its new machine (app_apply_config): that
+// one is held for the same work, and let go with this one.
 async function service_hold(app, service, reason, work)
 {
     let release = null;
-    service.state.hold_promise = new Promise(function (resolve) {
+    const held = new Promise(function (resolve) {
         release = resolve;
     });
+    service.state.hold_promise = held;
     try {
+        await doors_tell(app);
         await instances_out(app, service, reason);
         return await work();
     }
     finally {
-        service.state.hold_promise = null;
+        for (const item of [service, service_now(app, service)]) {
+            if (item.state.hold_promise === held) {
+                item.state.hold_promise = null;
+            }
+        }
         release();
+        doors_tell(app);
     }
 }
 

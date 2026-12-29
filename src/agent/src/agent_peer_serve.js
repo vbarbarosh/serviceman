@@ -63,7 +63,7 @@ function agent_peer_serve(options, group)
             });
             if (String(req.headers.upgrade || '').toLowerCase() === agent_peer_stream.STREAM_UPGRADE) {
                 if (req.url.startsWith('/copy/')) {
-                    agent_peer_copy(req, socket, head);
+                    agent_peer_copy(options, req, socket, head);
                     return;
                 }
                 peer_stream(req, socket, head);

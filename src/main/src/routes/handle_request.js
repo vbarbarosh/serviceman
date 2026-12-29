@@ -25,6 +25,7 @@ const send_json = require('../helpers/send_json');
 const serve_static_file = require('../helpers/serve_static_file');
 const service_ensure_running = require('../helpers/service_ensure_running');
 const service_files_folder = require('../helpers/service_files_folder');
+const service_now = require('../helpers/service_now');
 const service_phase = require('../helpers/service_phase');
 const service_redir = require('../service_redir');
 const socket_pending = require('../helpers/socket_pending');
@@ -255,18 +256,21 @@ async function request_answer(app, req, res, host, quiet, door)
             return;
         }
     }
-    if (service.redirect !== null) {
+
+    // Another definition may stand in its place by now: it moved to another machine meanwhile
+    const awake = service_now(app, service);
+    if (awake.redirect !== null) {
         // Woken, and the visitor finishes on the address the service knows itself by. This one
         // is the door: never cached, or a browser would stop knocking and find nobody up.
-        res.writeHead(302, {location: `${service.redirect}${req.url}`, 'cache-control': 'no-store'});
+        res.writeHead(302, {location: `${awake.redirect}${req.url}`, 'cache-control': 'no-store'});
         res.end();
         return;
     }
     // The clock of request_timeout starts on an awake service; a cold start is start_timeout's business
-    const deadline = (service.policy.request_timeout_ms === null) ? null : Date.now() + service.policy.request_timeout_ms;
+    const deadline = (awake.policy.request_timeout_ms === null) ? null : Date.now() + awake.policy.request_timeout_ms;
     let instance;
     try {
-        instance = await pool_acquire(app, service, deadline, res);
+        instance = await pool_acquire(app, awake, deadline, res);
     }
     catch (error) {
         render_error_page(res, error.status || 502, 'The service did not answer in time', error_detail(app, req, error.message), {retry: wants_html(req)});
@@ -280,14 +284,14 @@ async function request_answer(app, req, res, host, quiet, door)
     if (res.destroyed) {
         // They left as the place was given. The close below is what gives a place back, and a
         // response that has closed does not close again: the place goes back here, or never.
-        pool_release(app, service, instance);
+        pool_release(app, awake, instance);
         return;
     }
-    answered_by = `${service.name}#${instance.slot}`;
+    answered_by = `${awake.name}#${instance.slot}`;
     res.once('close', function () {
-        pool_release(app, service, instance);
+        pool_release(app, awake, instance);
     });
-    await proxy_request(app, service, instance, req, res, deadline);
+    await proxy_request(app, awake, instance, req, res, deadline);
 }
 
 // `/redir/<uid>/whatever?…` — the visitor is sent to that service's own address with the rest

@@ -101,3 +101,7 @@ of its own, and a change to how serviceman works is weighed against them.
   what the folder is called: she goes to it by the folders under the field, one that is a file is
   said to be one, **Use** takes the photos, and the app opens on them and on nothing beside them →
   `file_browser_opens_a_folder_picked_from_a_list.md`, `file_browser_opens_a_folder_picked_from_a_list.test.js`
+- Rosa moves her notes app from the laptop to her VPS: it stops here, its folder goes with every
+  note and mode, it starts there at the same address, and what the laptop had stays until she
+  deletes it from the app's page →
+  `app_moves_from_the_laptop_to_a_vps_with_its_files.md`, `app_moves_from_the_laptop_to_a_vps_with_its_files.test.js`

@@ -218,7 +218,9 @@ counts, the list and each request.
         part_remove(dir, name, id)                -> {}
         write_tar(dir, source)                    -> {files, bytes}   what it wrote, null when it does not count
 
-        tree(path, {hash, skip})                  -> a readable stream of JSON lines
+        tree(path, {hash, skip, modes})           -> a readable stream of JSON lines
+                                                  modes: a folder's line says its mode too
+        dir_modes([{path, mode}])                 -> {}           for an exact copy (below)
         link_create(path, target)                 -> {created}
         can(feature)                              -> true when the disk does it: folder_copy, tar_put
 
@@ -226,6 +228,11 @@ counts, the list and each request.
         copy_grant_end(id)                        -> {bytes}
         part_fetch(source, dir, name, id, offset, heard) -> {answer, destroy}
         tar_fetch(source, dir, heard)             -> {answer, destroy}
+
+        box_size(source)                          -> bytes        for a copy as root (below)
+        box_tar(source)                           -> a readable stream
+        box_write(target, bytes, taken)           -> {bytes}
+        box_fetch(source, target, heard)          -> {answer, destroy}
 
         watch(path, {tree, skip})                 -> a readable stream of JSON lines
     }
@@ -328,6 +335,26 @@ before. Links are made as before, with the target they had: a link already there
 target is made already, wherever it points. A file copied alone is written as before, through a
 link of its name too. A host that cannot keep a disk within a folder throws from `disk_of`,
 and the copy ends with its words.
+
+### Exact copies, and copies as root
+
+A service that moves to another machine (serviceman's `service_move`) needs more than a copy a
+person makes: nothing may be lost unsaid, and a key only its owner reads has to stay so. For it
+`add(from, to, keep, options)` takes:
+
+- `options.exact`: every file and every folder has the mode it had, less the setuid and setgid bits,
+  which belong to the machine and not to the file; and the first thing that cannot be read ends the
+  copy, where a copy a person makes leaves it out and says so. The disk is asked for as
+  `disk_of(name, within, exact)`. The modes of its folders are put last (`dir_modes`), since one that
+  may not be written could take no files before;
+- `options.without`: folders of the folder, by their paths in it, that stay out of the copy;
+- `to.name`: the name it lands under, where that is not its own.
+
+What containers write belongs to whatever users their images run as, and the user of a machine's
+agent may not even read it. Such a folder, or a docker volume, goes as one tar made as root and
+unpacked as root: `from.box: true`, and `to.box: {labels}`, the labels a volume there is made with.
+The queue weighs it with `box_size`, and moves it with `box_tar` and `box_write`, or `box_fetch`
+straight from the other disk. A tar as root cannot go on from its middle: a drop begins it again.
 
 ### Straight from one disk to the other
 

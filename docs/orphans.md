@@ -17,7 +17,7 @@ line runs, and the folder serviceman made for it is removed. Everything else sta
 |------------------------------------|--------------------------------------------------------------|
 | The container of a removed service | Containers outlive serviceman on purpose, and are adopted again |
 | Anything on a machine that was offline when the service was removed, or given another machine | Nobody could be asked to stop or remove it |
-| The folder, the storage and the stopped container of a service given another machine | It is stopped there, and a config edit deletes nothing |
+| The folder, the storage and the stopped container of a service given another machine | It is stopped there, and a config edit deletes nothing. What a [move](config.md#moving-a-service-to-another-machine) leaves is known: the service's page says it, and deletes it when asked |
 | A named volume                     | It holds data, and data is never removed by a config edit    |
 
 ## What serviceman would have to do

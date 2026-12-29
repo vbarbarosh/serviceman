@@ -36,6 +36,7 @@ const remotes_update = require('./src/helpers/remotes_update');
 const security_check = require('./src/helpers/security_check');
 const server_start = require('./src/helpers/server_start');
 const service_ensure_running = require('./src/helpers/service_ensure_running');
+const service_move = require('./src/helpers/service_move');
 const service_phase = require('./src/helpers/service_phase');
 const service_probe = require('./src/helpers/service_probe');
 const service_waits_for_remote = require('./src/helpers/service_waits_for_remote');
@@ -115,6 +116,9 @@ async function main()
 
         // The copies between machines the last one was stopped in go on by themselves
         handle_control_request.transfers_of(app);
+
+        // And so do the services on their way to another machine, before anything is started
+        service_move.resume(app);
         // The forwards that show up on serviceman itself listen as soon as it does, and so does
         // each app's own port
         forwards_here(app);

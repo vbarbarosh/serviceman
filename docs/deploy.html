@@ -1348,6 +1348,22 @@ the control hostname over the service port.</p>
 <td>Fetch its images again; remake what runs on an older one.</td>
 </tr>
 <tr>
+<td><code>GET /api/v1/services/&lt;name&gt;/move?to=</code></td>
+<td>What <a href="config.html#moving-a-service-to-another-machine">moving it to another machine</a> would do; <code>folder</code> and <code>use</code> as below.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/services/&lt;name&gt;/move</code></td>
+<td>Move it there: <code>to</code>, <code>folder</code>, <code>use</code>.</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/services/&lt;name&gt;/move</code></td>
+<td>Stop the move; it goes back.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/services/&lt;name&gt;/move/left</code></td>
+<td>Delete what it left on <code>machine</code>, or with <code>delete</code> false keep it there.</td>
+</tr>
+<tr>
 <td><code>GET /api/v1/image-ports?image=&amp;remote=</code></td>
 <td>What ports an image says it exposes, asked of that machine&#39;s docker.</td>
 </tr>

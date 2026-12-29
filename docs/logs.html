@@ -1194,6 +1194,42 @@ folder.</p>
 <td>What refused or failed: nothing waiting, a <code>.old</code> left, <code>bin/configure</code> or <code>bin/build</code>.</td>
 </tr>
 <tr>
+<td><code>service_move_begin</code></td>
+<td>A service moves to another machine: <code>from=</code>, <code>to=</code> and how many bytes go.</td>
+</tr>
+<tr>
+<td><code>service_move_continued</code></td>
+<td>A restart of serviceman was in the middle of it: it goes on from <code>step=</code>.</td>
+</tr>
+<tr>
+<td><code>service_move_end_ok</code></td>
+<td>It answers on its new machine, and how long it took.</td>
+</tr>
+<tr>
+<td><code>service_move_back</code></td>
+<td>It goes back to where it was, and why.</td>
+</tr>
+<tr>
+<td><code>service_move_back_error</code></td>
+<td>What of the way back failed: the config, or the machine it was on.</td>
+</tr>
+<tr>
+<td><code>service_move_undo_error</code></td>
+<td>What was copied could not be taken away there; its page says so.</td>
+</tr>
+<tr>
+<td><code>service_move_end_error</code></td>
+<td>It did not move, and is where it was.</td>
+</tr>
+<tr>
+<td><code>service_move_tidy_error</code></td>
+<td>It moved, and something small of it stayed on the old machine: its secrets, its container&#39;s restart policy.</td>
+</tr>
+<tr>
+<td><code>service_left_deleted</code></td>
+<td>What a move left on a machine was deleted there, asked by a person: <code>paths=</code>.</td>
+</tr>
+<tr>
 <td><code>service_zip_begin</code></td>
 <td>A new version came as a zip, by <code>PUT</code>, and how big.</td>
 </tr>

@@ -12,8 +12,8 @@ const link_send = require('../../helpers/link_send');
 //     EPEERLOST   it answered, and did not see the step through: `lies` when it sent more
 //                 than was asked, so what it sent before is not to be kept either
 //
-//     target = {peer: {addresses, port}, id, secret, read: {path, start, end}}, or tar: {dir,
-//     names} in place of read
+//     target = {peer: {addresses, port}, id, secret, read: {path, start, end}}, or in place of
+//     read tar: {dir, names}, or box: {} for the whole of a folder a container writes
 function agent_copy_ask(target)
 {
     const out = new EventEmitter();
@@ -80,7 +80,7 @@ function agent_copy_ask(target)
         socket.on('close', function () {
             fail(new Error('the connection ended'), {code: 'EPEERLOST'});
         });
-        link_send(socket, 'o', Buffer.from(JSON.stringify((target.read === undefined) ? {tar: target.tar} : {read: target.read})));
+        link_send(socket, 'o', Buffer.from(JSON.stringify({read: target.read, tar: target.tar, box: target.box})));
         out.emit('open');
         link_read(socket, frame_read);
     }).catch(function (error) {

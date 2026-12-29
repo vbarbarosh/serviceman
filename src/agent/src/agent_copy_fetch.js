@@ -1,4 +1,6 @@
 const EventEmitter = require('events');
+const agent_box_tar_get = require('./agent_box_tar_get');
+const agent_box_tar_put = require('./agent_box_tar_put');
 const agent_copy_ask = require('./agent_copy_ask');
 const agent_file_get = require('./agent_file_get');
 const agent_file_part_put = require('./agent_file_part_put');
@@ -22,15 +24,15 @@ const SAY_EVERY_MS = 250;
 //     {said, lost}          the last one: what the writer says of a part or a tar that is in. Of a
 //                           part whose way broke, how much of it is in, and `lost`, why
 //
-//     target = {peer, id, secret, read}, or tar in place of read (agent_copy_ask); without peer,
-//     read or tar is of this machine's own disk. And where it goes, part or tar_put, as when
-//     serviceman sends it.
+//     target = {peer, id, secret, read}, or tar or box in place of read (agent_copy_ask); without
+//     peer, read, tar or box is of this machine's own disk. And where it goes, part, tar_put or
+//     box_put, as when serviceman sends it.
 //
 // Nothing is touched on this disk before the first byte has come.
-function agent_copy_fetch(target)
+function agent_copy_fetch(options, target)
 {
     const out = new EventEmitter();
-    const source = source_open(target);
+    const source = source_open(options, target);
 
     // Whether the bytes come: said at once, before the first of them
     let open = (target.peer === undefined);
@@ -106,7 +108,7 @@ function agent_copy_fetch(target)
             return;
         }
         try {
-            writer = (target.part === undefined) ? agent_tar_put(target.tar_put) : agent_file_part_put(target.part);
+            writer = writer_of(options, target);
         }
         catch (error) {
             fail(error);
@@ -147,10 +149,21 @@ function agent_copy_fetch(target)
     return out;
 }
 
-function source_open(target)
+function writer_of(options, target)
+{
+    if (target.part !== undefined) {
+        return agent_file_part_put(target.part);
+    }
+    return (target.box_put === undefined) ? agent_tar_put(target.tar_put) : agent_box_tar_put(options, target.box_put);
+}
+
+function source_open(options, target)
 {
     if (target.peer !== undefined) {
         return agent_copy_ask(target);
+    }
+    if (target.box !== undefined) {
+        return agent_box_tar_get(options, target.box);
     }
     return (target.read === undefined) ? agent_tar_get(target.tar) : agent_file_get(target.read);
 }

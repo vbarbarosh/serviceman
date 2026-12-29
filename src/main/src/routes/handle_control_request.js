@@ -117,6 +117,10 @@ const service_compose_folder = require('../helpers/service_compose_folder');
 const service_ensure_running = require('../helpers/service_ensure_running');
 const service_image_pull = require('../helpers/service_image_pull');
 const service_lines = require('../helpers/service_lines');
+const service_move_refusal = require('../helpers/service_move_refusal');
+const service_move_route = require('./service_move_route');
+const service_move_view = require('../helpers/service_move_view');
+const service_moves = require('../helpers/service_moves');
 const service_reinstall = require('../helpers/service_reinstall');
 const service_rename_ties = require('../helpers/service_rename_ties');
 const service_replace = require('../helpers/service_replace');
@@ -164,6 +168,7 @@ const PHP_LIMIT_BYTES = 16*1024*1024;
 
 const RE_ACTION = /^\/api\/v1\/services\/([^/]+)\/(start|stop|restart|update|pull|replace)$/;
 const RE_ZIP = /^\/api\/v1\/services\/([^/]+)\/zip$/;
+const RE_MOVE = /^\/api\/v1\/services\/([^/]+)\/move(\/left)?$/;
 const RE_APPS = /^\/api\/v1\/apps\/([^/]+)$/;
 const RE_APP_SOCKET = /^\/api\/v1\/apps\/([^/]+)\/socket$/;
 const RE_APP_PHP = /^\/api\/v1\/apps\/([^/]+)\/php$/;
@@ -800,6 +805,11 @@ async function control_answer(app, req, res)
         handle_action(app, req, res, route_param(action[1]), action[2]);
         return;
     }
+    const move = RE_MOVE.exec(url.pathname);
+    if (move !== null) {
+        await service_move_route(app, req, res, url, route_param(move[1]), (move[2] === undefined) ? '' : move[2]);
+        return;
+    }
     const zip = RE_ZIP.exec(url.pathname);
     if (zip !== null) {
         await handle_zip(app, req, res, route_param(zip[1]));
@@ -940,7 +950,9 @@ function page_known(app, pathname)
     }
     if (parts[0] === 'services') {
         const named = (parts[1] === 'new') || (app.service_by_name[parts[1]] !== undefined);
-        return named && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]));
+
+        // Its Move to another machine is a page under it, and no tab
+        return named && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]) || (parts[2] === 'move'));
     }
     if (parts[0] === 'remotes') {
         // Updates, a page of its own under Remotes, with no tabs
@@ -2127,6 +2139,11 @@ function handle_action(app, req, res, name, action)
         send_json(res, 400, {error: `${name} is not made from an image — there is nothing to pull`});
         return;
     }
+    const move = service_moves(app).going[name];
+    if ((move !== undefined) && (action !== 'start')) {
+        send_json(res, 409, {error: `${name} is on its way to ${move.to}: stop the move first`});
+        return;
+    }
     if (action === 'start') {
         // Asking is a change: whatever serviceman gave up on, it tries again now
         service_try_again(app, service);
@@ -2696,6 +2713,11 @@ async function config_write(app, req, res)
         return;
     }
     const json = JSON.parse(text);
+    const moving = service_move_refusal(app, JSON.parse(on_disk), json);
+    if (moving !== null) {
+        send_json(res, 409, {error: moving});
+        return;
+    }
     let config = config_from_file(app, json);
     // The apps domain set or moved: every app's name under it goes in with this save, and the
     // editor is given the text as it is saved
@@ -3569,7 +3591,8 @@ async function config_file_write(app, res, change, miss_status, prepare)
         send_json(res, 400, {error: 'serviceman runs without a config file'});
         return;
     }
-    const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
+    const text = await fs.promises.readFile(app.config.path, 'utf8');
+    const json = JSON.parse(text);
     json.services = json.services || [];
     const miss = change(json);
     if (miss !== null) {
@@ -3577,6 +3600,11 @@ async function config_file_write(app, res, change, miss_status, prepare)
         // 404, what is there and in use is not
         const said = (typeof miss === 'string') ? {error: miss, status: miss_status} : miss;
         send_json(res, said.status || miss_status || 400, Object.assign({error: said.error}, (said.services === undefined) ? {} : {services: said.services}));
+        return;
+    }
+    const moving = service_move_refusal(app, JSON.parse(text), json);
+    if (moving !== null) {
+        send_json(res, 409, {error: moving});
         return;
     }
     let config;
@@ -3830,7 +3858,7 @@ function state_from_app(app)
     const heard = health_seen_now(app);
     const services = [];
     for (const service of app.services) {
-        services.push(Object.assign(view_from_service(service, now, heard), {held: held.has(service.name)}));
+        services.push(Object.assign(view_from_service(service, now, heard), {held: held.has(service.name), move: service_move_view(app, service.name)}));
     }
     // Each machine as the page draws it, and whether serviceman itself runs there, which the
     // Updates page says before Install: that machine goes last, alone

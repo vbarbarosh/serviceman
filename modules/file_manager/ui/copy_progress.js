@@ -15,7 +15,7 @@ const BIG_BYTES = 8*1024*1024;
 //         over        the head's words once all of it is in: {title: '2 files copied to vps2',
 //                     summary: '3.1MB'}; none, or null, and they are the ones it had on the way
 //         state       counting | going | paused | retrying | done | failed | stopped
-//         files       how many files, null while not counted
+//         files       how many files, null while not counted, and nothing is said of them
 //         files_done  how many are in
 //         failed      how many failed
 //         bytes       how many bytes in all, null while not counted
@@ -67,7 +67,7 @@ const copy_progress = {
         </div>
         <div class="fm-facts">
             <span><b>Time left</b> {{ left }}</span>
-            <span><b>{{ (units[0] === 'file') ? 'Files' : 'Layers' }} left</b> {{ files_left }}</span>
+            <span v-if="(copy.files !== null)"><b>{{ (units[0] === 'file') ? 'Files' : 'Layers' }} left</b> {{ files_left }}</span>
             <span v-for="fact of copy.facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span>
         </div>
     </template>

@@ -8,7 +8,8 @@ const fs = require('fs');
 // does, so the tunnel carries it without knowing the difference, and the one line it says
 // back is how much of the file is in now.
 //
-// A part cut off halfway stays as far as it got: the next one asks how far that is.
+// A part cut off halfway stays as far as it got: the next one asks how far that is. Of an exact
+// copy it is the agent's alone meanwhile, whoever may read the file it becomes.
 function agent_file_part_put(target)
 {
     const where = agent_part_path(target);
@@ -23,7 +24,7 @@ function agent_file_part_put(target)
     }
     // The parts gather in a file this agent made, never through a link planted under that
     // name: opened following no link, cut through the same handle
-    const fd = fs.openSync(where.part, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND | fs.constants.O_NOFOLLOW, 0o644);
+    const fd = fs.openSync(where.part, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND | fs.constants.O_NOFOLLOW, (target.exact === true) ? 0o600 : 0o644);
     if (offset < had) {
         fs.ftruncateSync(fd, offset);
     }

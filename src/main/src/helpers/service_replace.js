@@ -1,20 +1,13 @@
+const app_folder_setup = require('./app_folder_setup');
 const log_event = require('./log_event');
-const program_env = require('./program_env');
-const program_install = require('./program_install');
-const remote_call = require('./remote_call');
 const remote_disk = require('./remote_disk');
 const remote_from_instance = require('./remote_from_instance');
 const remote_reserve = require('./remote_reserve');
-const secrets_deliver = require('./secrets_deliver');
 const service_ensure_running = require('./service_ensure_running');
 const service_hold = require('./service_hold');
 const service_phase = require('./service_phase');
 const service_try_again = require('./service_try_again');
 const service_version_folder = require('./service_version_folder');
-
-// Ten minutes, as an install: bin/configure may fetch everything an app needs, and bin/build
-// build it
-const CONFIGURE_TIMEOUT_MS = 600000;
 
 // An app folder takes a new version of itself. Its files were sent beside it, to <folder>.new.
 // The app is stopped first, whatever it was doing: every instance, no restart waiting, and
@@ -54,7 +47,7 @@ async function service_replace(app, service)
         await folder_check(app, remote, folder);
         await service_hold(app, service, 'a new version is put in its place', async function () {
             data_dropped = await folder_swap(app, remote, folder);
-            await configure(app, remote, service, folder).catch(function (error) {
+            await app_folder_setup(app, remote, service, folder).catch(function (error) {
                 set_up_failed(service, error);
                 throw error;
             });
@@ -126,32 +119,6 @@ function set_up_failed(service, error)
     service.state.last_error = `${error.message} — the new version is in place, but not set up`;
     service.state.failures = 0;
     service.state.gave_up_at = Date.now();
-}
-
-// The install line when the app has one, which marks the folder as installed: the line the
-// New service form gives an app folder runs bin/configure, then bin/build, for those it holds.
-// An app with no line, or with bin/configure alone as the form gave it before, gets those
-// steps here instead, for the ones its new version brings.
-async function configure(app, remote, service, folder)
-{
-    // A docker service's folder is made ready by its compose.yaml; its bin/ is its own
-    if (service.type === 'docker') {
-        return;
-    }
-    const disk = remote_disk(app, remote);
-    const bin = await disk.list(`${folder}/bin`).catch(() => ({items: []}));
-    let steps = ['configure', 'build'].filter(v => bin.items.some(vv => vv.name === v));
-    if (service.lifecycle.install !== null) {
-        await program_install(app, remote, service, true);
-        steps = (service.lifecycle.install === 'bin/configure') ? steps.filter(v => v === 'build') : [];
-    }
-    for (const step of steps) {
-        const secrets = await secrets_deliver(app, remote, service);
-        const answer = await remote_call(app, remote, 'program_step', {service: service.name, cwd: folder, line: `bin/${step}`, env: program_env(service), image: service.image, user: service.user, secrets}, CONFIGURE_TIMEOUT_MS);
-        if (answer.ok === false) {
-            throw new Error(`${service.name}: bin/${step} failed — ${answer.stderr}`);
-        }
-    }
 }
 
 async function exists(disk, asked)

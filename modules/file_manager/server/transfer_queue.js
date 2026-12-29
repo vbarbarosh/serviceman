@@ -94,11 +94,13 @@ const RECORD = {
     wait_s: 'number',
     piece: shape_or_null({from_path: 'text', dir: 'text', name: 'text', path: 'text', id: 'text', size: 'number', mode: 'number?', mtime_ms: 'number?', received: 'number', finish_sent_at: 'number?'}),
     walk: shape_or_null({at: 'number', steps: 'number', bytes_done: 'number', done: 'number?', left: 'flag?', stalled: 'flag?'}),
+    without: ['text'],
 };
 const STEP = {
     file: {path: 'text', size: 'number', mode: 'number?', mtime_ms: 'number?'},
     names: ['text'],
     links: [{path: 'text', target: 'text'}],
+    dirs: [{path: 'text', mode: 'number'}],
 };
 
 // Copies of files and folders from one disk to another, run by the server and not by a page:
@@ -113,9 +115,10 @@ const STEP = {
 // Resume carries it on from where the disk says it stands.
 //
 //     options = {disk_of, log, part_bytes}
-//     disk_of(name, within)   the disk of that name, or null while it cannot be reached. With
+//     disk_of(name, within, exact)   the disk of that name, or null while it cannot be reached. With
 //                          `within`, a folder, the same disk kept within it, for a folder's
-//                          copy (disk_kept); a host that cannot keep it so throws, saying why
+//                          copy (disk_kept); a host that cannot keep it so throws, saying why.
+//                          With `exact`, it gives each file it writes the mode it had
 //     straight_of(from, to)    whether the bytes of a copy may go from the one disk straight to the
 //                          other, past this host: {peer, why}. why is '' when they may, and the
 //                          reason in words when not; peer, where the disk copied from is reached
@@ -142,10 +145,22 @@ const STEP = {
 // name, id, offset, heard) and tar_fetch(source, dir, heard), which bring a step from there by
 // itself: {answer, destroy}, as straight_step says.
 //
-// The queue is {items, paused, there(from, to), add(from, to, keep), cancel(id), clear(), pause(),
-// resume()}, where from is {disk, path} and to is {disk, dir}. A copy writes over the files that
-// are there already; with keep they stay as they are, and it brings the rest. there tells, before
-// any copy is asked for, which files of some names of a folder these are (there_read).
+// The queue is {items, paused, there(from, to), add(from, to, keep, more), cancel(id), clear(),
+// pause(), resume()}, where from is {disk, path} and to is {disk, dir}, or {disk, dir, name} to
+// land under another name than its own. A copy writes over the files that are there already; with
+// keep they stay as they are, and it brings the rest. there tells, before any copy is asked for,
+// which files of some names of a folder these are (there_read).
+//
+// more is {exact, without}, for a copy that is to stand in the place of what it copies. An exact
+// copy gives every file and folder the mode it had, a private one stays private, and one name it
+// cannot read ends it for good where another copy leaves that name out: a copy that lacks a file
+// is not the same. `without` are the folders of it that go another way, paths under it, left out.
+//
+// A folder a container writes, or a docker volume, goes as a box: from {disk, path, box: true} to
+// {disk, dir, box: {labels}}, the path and the dir being where it is on each. It is one tar, read
+// and written as root by docker on the two machines, so each file keeps its owner; whole or not at
+// all: a try that failed goes again from the start (box_copy). Its disks have box_size(path),
+// box_tar(path), box_write(target, source, taken) and box_fetch(source, target, heard).
 function transfer_queue(options)
 {
     const log = (options.log === undefined) ? function () {} : options.log;
@@ -167,8 +182,8 @@ function transfer_queue(options)
     out.there = function (from, to) {
         return there_read(from, to, ctx);
     };
-    out.add = function (from, to, keep = false) {
-        const item = Object.assign(item_make(from, to), {keep});
+    out.add = function (from, to, keep = false, more = {}) {
+        const item = Object.assign(item_make(from, to), {keep, exact: (more.exact === true), without: (more.without === undefined) ? [] : more.without});
         item.place = 1 + Math.max(0, ...out.items.map(v => v.place));
         out.items.push(item);
         item_keep(item, ctx);
@@ -368,7 +383,7 @@ function item_from_record(record)
         out.stood = out.walk;
         out.walk = null;
     }
-    if ((out.size !== null) && ((out.kind === 'dir') ? (out.stood === undefined) : (out.piece === null))) {
+    if ((out.size !== null) && (out.kind !== 'box') && ((out.kind === 'dir') ? (out.stood === undefined) : (out.piece === null))) {
         item_unweigh(out);
     }
     return out;
@@ -447,6 +462,9 @@ function step_from_line(item, line)
     if ((line.kind === 'links') && shape_fits(STEP.links, line.links)) {
         return {kind: 'links', links: line.links.map(v => ({path: name_checked(v.path), target: v.target})), done: 0};
     }
+    if ((line.kind === 'modes') && shape_fits(STEP.dirs, line.dirs) && shape_fits('number', line.own)) {
+        return {kind: 'modes', dirs: line.dirs.map(v => ({path: name_checked(v.path), mode: v.mode})), own: line.own, done: 0};
+    }
     throw new Error('a step is of no kind there is');
 }
 
@@ -495,9 +513,9 @@ function item_make(from, to)
         id,
         // Its place in the line, the first asked for the lowest
         place: 0,
-        from: {disk: String(from.disk), path: from_path},
-        to: {disk: String(to.disk), dir: String(to.dir)},
-        name: path.posix.basename(from_path),
+        from: Object.assign({disk: String(from.disk), path: from_path}, (from.box === true) ? {box: true} : {}),
+        to: Object.assign({disk: String(to.disk), dir: String(to.dir)}, (to.name === undefined) ? {} : {name: String(to.name)}, (to.box === undefined) ? {} : {box: to.box}),
+        name: (to.name === undefined) ? path.posix.basename(from_path) : String(to.name),
         kind: null,
         size: null,
         received: 0,
@@ -507,6 +525,10 @@ function item_make(from, to)
         // Whether a file that is there already stays as it is, and how many did
         keep: false,
         kept: 0,
+        // Whether it has every mode as it was, and all of it or none; and the folders of it that go
+        // another way
+        exact: false,
+        without: [],
         began_at: null,
         // When something of it last moved, a byte, a link, a folder, or its try began; and which
         // of the two disks is to move next
@@ -602,7 +624,10 @@ async function transfer_run(item, ctx)
             item.waits_for = item.to.disk;
             const from = disk_or_throw(disk_of, item.from.disk);
             const to = disk_or_throw(disk_of, item.to.disk);
-            if (item.kind === 'dir') {
+            if (item.kind === 'box') {
+                await box_copy(item, from, to, ctx, progressed);
+            }
+            else if (item.kind === 'dir') {
                 await folder_copy(item, from, to, disk_kept(disk_of, item, folder_of(item)), ctx, progressed);
             }
             else if (item.kept === 1) {
@@ -781,6 +806,12 @@ async function weigh_run(item, ctx)
     }
     const from = disk_or_throw(ctx.disk_of, item.from.disk);
     const to = disk_or_throw(ctx.disk_of, item.to.disk);
+    if (item.from.box === true) {
+        item.size = await from.box_size(item.from.path);
+        item.kind = 'box';
+        item_keep(item, ctx);
+        return;
+    }
     const stat = await from.stat(item.from.path);
     if (stat.kind !== 'dir') {
         item.kept = (item.keep && (await stat_there(item, to) !== null)) ? 1 : 0;
@@ -795,6 +826,12 @@ async function weigh_run(item, ctx)
     disk_kept(ctx.disk_of, item, folder_of(item));
     item.kind = 'dir';
     const walk = await walk_read(item, from, item.from.path, ctx);
+    if (item.without.length > 0) {
+        walk_without(walk, item.without);
+    }
+    if (item.exact && (walk.unread.length > 0)) {
+        throw unread_error(item, walk.unread[0].path, walk.unread[0].error);
+    }
     if (item.keep) {
         const names = await names_there(item, to, ctx);
         item.kept = walk.files.filter(v => names.has(v.path)).length;
@@ -802,6 +839,11 @@ async function weigh_run(item, ctx)
         walk.links = walk.links.filter(v => (names.has(v.path) === false));
     }
     item.walk = {steps: steps_of(item, walk, from, to, ctx), at: 0, bytes_done: 0};
+    if (item.exact) {
+        // Last, once nothing more is written under them, and the deepest first
+        const dirs = walk.modes.slice().sort((a, b) => (b.path.split('/').length - a.path.split('/').length));
+        item.walk.steps.push({kind: 'modes', dirs, own: stat.mode, done: 0});
+    }
     item.files = walk.files.length;
     item.left.others = walk.others.length;
     for (const unread of walk.unread) {
@@ -1012,6 +1054,13 @@ async function folder_copy(item, from, to, kept, ctx, progressed)
                 await links_make(item, links, to, kept);
             });
         }
+        else if (step.kind === 'modes') {
+            await many_make(item, step, v => step.dirs.slice(v, v + MADE_AT_ONCE), ctx, progressed, async function (dirs) {
+                item.now = {label: `${item.name}/${dirs[0].path}/`, size: step.dirs.length, done: step.done, unit: 'folder'};
+                await kept.dir_modes(dirs.map(v => ({path: kept_path(v.path), mode: v.mode})));
+            });
+            await kept.dir_modes([{path: kept_path(''), mode: step.own}]);
+        }
         walk.at++;
         walk.bytes_done += step_bytes(step);
         item.files_done += step_files(step);
@@ -1099,6 +1148,9 @@ async function links_make(item, links, to, kept)
         if ((refusal.lasting === true) || (RE_LASTING.test(error.message) === false)) {
             throw refusal;
         }
+        if (item.exact) {
+            throw unread_error(item, links[i].path, error.message);
+        }
         left.push({path: links[i].path, said: error.message});
     }
     for (const link of left) {
@@ -1143,11 +1195,69 @@ async function file_step(item, step, from, kept, ctx, progressed)
         if ((refusal.lasting === true) || (RE_LASTING.test(error.message) === false)) {
             throw refusal;
         }
+        if (item.exact) {
+            throw unread_error(item, file.path, error.message);
+        }
         left_add(item, file.path, error.message);
         step.left = true;
     }
     item.piece = null;
     return true;
+}
+
+// A folder a container writes, or a docker volume, as one tar read and written as root by docker on
+// the two machines: straight from the one to the other where they reach each other, through here
+// where not. It is one step, whole or not at all, and a try that failed goes again from its start,
+// writing over what it left. The line under the copy names the file on its way.
+async function box_copy(item, from, to, ctx, progressed)
+{
+    const target = {source: item.to.dir, labels: item.to.box.labels};
+    const words = {step: 'box', bytes: item.size};
+    item.received = 0;
+    item.now = null;
+    const done = await straight_step(item, from, words, ctx, function (source, heard) {
+        return to.box_fetch(Object.assign({box: {source: item.from.path}}, source), target, heard);
+    }, function (line) {
+        item.received = Math.min(item.size, line.taken);
+        now_heard(item, line.now);
+    });
+    if (done !== null) {
+        box_landed(item, done.said);
+        progressed();
+        return;
+    }
+    const parser = tar_parser();
+    let following = true;
+    let carried = 0;
+    const watch = stall_watch(item, ctx, words, function (error) {
+        counted.destroy(error);
+    });
+    const counted = bytes_counted(from.box_tar(item.from.path), watch, function (chunk) {
+        carried += chunk.length;
+        item.received = Math.min(item.size, carried);
+        following = following && tar_now(item, parser, chunk);
+    });
+    item.abort = function () {
+        counted.destroy(new Error('the copy was stopped'));
+    };
+    try {
+        box_landed(item, await to.box_write(target, counted, watch.taken));
+    }
+    finally {
+        watch.stop();
+        counted.destroy();
+        delete item.abort;
+    }
+    progressed();
+}
+
+// It is in: how many files the machine it went to counted, and all of its bytes, whatever du said
+function box_landed(item, said)
+{
+    item.path = item.to.dir;
+    item.files = Number.isInteger(said.files) ? said.files : 0;
+    item.files_done = item.files;
+    item.received = item.size;
 }
 
 // Small files of a folder as one tar, read on one disk and written on the other as it comes;
@@ -1214,16 +1324,21 @@ async function tar_straight(item, step, names, from, kept, ctx)
         return kept.tar_fetch(Object.assign({tar}, source), kept_path(''), heard);
     }, function (line) {
         item.received = walk.bytes_done + Math.min(step.bytes, line.taken);
-        const now = line.now;
-        if ((now !== null) && (typeof now === 'object') && (typeof now.name === 'string') && Number.isFinite(now.done)) {
-            item.now = Number.isFinite(now.size) ? {label: `${item.name}/${now.name}`, size: now.size, done: now.done} : {label: `${item.name}/${now.name}/`, size: null, done: 0};
-        }
+        now_heard(item, line.now);
     });
     if (done === null) {
         return false;
     }
     tar_landed(step, done.said);
     return true;
+}
+
+// The file a tar carries now, as the disk that writes it says it
+function now_heard(item, now)
+{
+    if ((now !== null) && (typeof now === 'object') && (typeof now.name === 'string') && Number.isFinite(now.done)) {
+        item.now = Number.isFinite(now.size) ? {label: `${item.name}/${now.name}`, size: now.size, done: now.done} : {label: `${item.name}/${now.name}/`, size: null, done: 0};
+    }
 }
 
 // The bytes of a step on their way from one disk to the other, the watch and `seen(chunk)` told of
@@ -1433,7 +1548,7 @@ async function straight_open(item, from, ctx)
     }
     if (held.secret === null) {
         const secret = crypto.randomBytes(32).toString('hex');
-        await from.copy_grant(item.id, secret, item.from.path);
+        await from.copy_grant(item.id, secret, item.from.path, item.from.box === true);
         held.secret = secret;
     }
     return {peer, id: item.id, secret: held.secret};
@@ -1494,8 +1609,8 @@ function walk_read(item, disk, dir, ctx)
         return Promise.reject(new Error('this disk cannot list a whole tree'));
     }
     return new Promise(function (resolve, reject) {
-        const walk = {files: [], dirs: [], links: [], others: [], unread: []};
-        const stream = disk.tree(dir, {hash: false, skip: []});
+        const walk = {files: [], dirs: [], links: [], others: [], unread: [], modes: []};
+        const stream = disk.tree(dir, {hash: false, skip: [], modes: item.exact ? true : undefined});
         const watch = stall_watch(item, ctx, {step: 'walk', path: dir}, function (error) {
             stream.destroy(error);
         });
@@ -1525,6 +1640,9 @@ function walk_read(item, disk, dir, ctx)
                 }
                 else if (line.type === 'dir') {
                     walk.dirs.push(line.path);
+                    if (item.exact) {
+                        walk.modes.push({path: line.path, mode: line.mode});
+                    }
                 }
                 else if (line.type === 'link') {
                     walk.links.push({path: line.path, target: line.target});
@@ -1553,6 +1671,29 @@ function walk_read(item, disk, dir, ctx)
             resolve(walk);
         });
     });
+}
+
+// The walk with some folders of it left out, each with all under it: they go another way
+function walk_without(walk, without)
+{
+    function kept(name) {
+        return without.every(v => (name !== v) && (name.startsWith(`${v}/`) === false));
+    }
+
+    walk.files = walk.files.filter(v => kept(v.path));
+    walk.dirs = walk.dirs.filter(v => kept(v));
+    walk.links = walk.links.filter(v => kept(v.path));
+    walk.others = walk.others.filter(v => kept(v));
+    walk.unread = walk.unread.filter(v => kept(v.path));
+    walk.modes = walk.modes.filter(v => kept(v.path));
+}
+
+// An exact copy that cannot have one of its names has none: it ends for good, and says which
+function unread_error(item, name, said)
+{
+    const out = new Error(`${path_said((name === '') ? item.from.path : `${item.from.path}/${name}`)} could not be copied: ${said}`);
+    out.lasting = true;
+    return out;
 }
 
 // Why a line of the walk is not taken, or null when it is. The walk is the word of the disk the
@@ -1727,7 +1868,7 @@ function disk_kept(disk_of, item, within)
 {
     let out;
     try {
-        out = disk_of(item.to.disk, within);
+        out = disk_of(item.to.disk, within, item.exact);
     }
     catch (error) {
         error.lasting = true;

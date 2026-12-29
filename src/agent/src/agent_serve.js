@@ -1,7 +1,9 @@
 const agent_apt = require('./agent_apt');
+const agent_box_do = require('./agent_box_do');
 const agent_built = require('./agent_built');
 const agent_copy_grant = require('./agent_copy_grant');
 const agent_dir_create = require('./agent_dir_create');
+const agent_dir_modes = require('./agent_dir_modes');
 const agent_disk_list = require('./agent_disk_list');
 const agent_disk_usage = require('./agent_disk_usage');
 const agent_doors_set = require('./agent_doors_set');
@@ -12,6 +14,7 @@ const agent_file_part_stat = require('./agent_file_part_stat');
 const agent_forwards_set = require('./agent_forwards_set');
 const agent_fs_delete = require('./agent_fs_delete');
 const agent_fs_list = require('./agent_fs_list');
+const agent_fs_mounts = require('./agent_fs_mounts');
 const agent_fs_rename = require('./agent_fs_rename');
 const agent_fs_room = require('./agent_fs_room');
 const agent_fs_stat = require('./agent_fs_stat');
@@ -103,7 +106,7 @@ const UPTIME_DAYS_MOST = 90;
 
 // What the host asks for every half minute, and every time it measures the link. These would
 // bury everything worth reading, so they are done quietly.
-const QUIET = ['ping', 'net_counters', 'stats', 'metrics', 'uptime', 'resources', 'shell_resize', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'proc_list', 'port_list', 'disk_list', 'disk_usage', 'disk_usage_progress', 'package_list', 'term_list', 'sqlite_read'];
+const QUIET = ['ping', 'dir_modes', 'net_counters', 'stats', 'metrics', 'uptime', 'resources', 'shell_resize', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'proc_list', 'port_list', 'disk_list', 'disk_usage', 'disk_usage_progress', 'package_list', 'term_list', 'sqlite_read'];
 
 // The work worth bracketing: a line that fetches a repo, an image that has to come down, a
 // shell line somebody wrote. It takes seconds, so a reader wants to see it start and wait.
@@ -217,7 +220,7 @@ function frame_read(options, state, kind, body, group)
     // Anything arriving is the host saying it is there, whatever else it says
     state.heard_at = Date.now();
     if (TUNNEL_KINDS.includes(kind)) {
-        agent_tunnel(state, kind, body);
+        agent_tunnel(state, kind, body, options);
         return;
     }
     if (kind === 'b') {
@@ -360,6 +363,9 @@ function asked_words(message)
     if (message.method === 'dir_create') {
         return {path: params.path};
     }
+    if (message.method === 'box') {
+        return {action: params.action, source: params.source};
+    }
     if (message.method === 'fs_rename') {
         return {from: params.from, to: params.to};
     }
@@ -374,7 +380,7 @@ function asked_words(message)
     }
     if ((message.method === 'copy_grant') || (message.method === 'copy_grant_end')) {
         // Never the secret
-        return {id: params.id, path: params.path};
+        return {id: params.id, path: params.path, box: params.box};
     }
     if (message.method === 'program_step') {
         return {cwd: params.cwd, line: params.line};
@@ -457,12 +463,24 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'docker') {
         const line = [options.docker].concat(params.argv);
+
+        // An answer to be read as it is, JSON of any length: a stream of lines keeps the last alone
+        if (params.whole === true) {
+            return await agent_shell(line);
+        }
         // A pull the host is showing to somebody: docker only draws its progress for a
         // terminal, so it is given one
         return await shell_stream((params.pty === true) ? shell_pty_argv(line) : line, {}, say);
     }
     if (method === 'dir_create') {
         return await agent_dir_create(params.path, params.root, params.kept);
+    }
+    if (method === 'dir_modes') {
+        return await agent_dir_modes(params);
+    }
+    if (method === 'box') {
+        // What a container writes, weighed, made ready or deleted as root, by docker
+        return await agent_box_do(options, params);
     }
     if (method === 'fs_list') {
         return await agent_fs_list(params.path, params.root);
@@ -502,6 +520,9 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'fs_stat') {
         return await agent_fs_stat(params);
+    }
+    if (method === 'fs_mounts') {
+        return await agent_fs_mounts(params);
     }
     if (method === 'fs_room') {
         return await agent_fs_room(params);

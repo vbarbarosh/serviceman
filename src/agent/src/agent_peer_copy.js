@@ -1,3 +1,4 @@
+const agent_box_tar_get = require('./agent_box_tar_get');
 const agent_copy_grant = require('./agent_copy_grant');
 const agent_file_get = require('./agent_file_get');
 const agent_peer_stream = require('./agent_peer_stream');
@@ -19,13 +20,14 @@ const ID_CHARS = 16;
 // was granted alone. Answered 101, then in the frames of a link:
 //
 //     in     o  {read: {path, start, end}} or {tar: {dir, names}}, one ask a stream; a path is
-//               told from what was granted, `.` being that file or folder itself
+//               told from what was granted, `.` being that file or folder itself; {box: {}} for
+//               the whole of what was granted to be read as root, by docker
 //     out    d  bytes
 //            e  all of them went
 //            x  {code, message}: the disk's own words, or EPEERREFUSED for what is not granted
 //
 // A refusal is a line in the log, as another stream's is, and never says the secret.
-function agent_peer_copy(req, socket, head)
+function agent_peer_copy(options, req, socket, head)
 {
     const id = req.url.slice('/copy/'.length);
     const grant = agent_copy_grant.of(id);
@@ -66,7 +68,7 @@ function agent_peer_copy(req, socket, head)
             return;
         }
         try {
-            source = source_open(grant, (kind === 'o') ? object_from_line(body.toString('utf8')) : null);
+            source = source_open(options, grant, (kind === 'o') ? object_from_line(body.toString('utf8')) : null);
         }
         catch (error) {
             const group = log_uid();
@@ -92,8 +94,15 @@ function agent_peer_copy(req, socket, head)
 }
 
 // What is asked, opened within what was granted; thrown when it is not in it
-function source_open(grant, ask)
+function source_open(options, grant, ask)
 {
+    if (grant.box !== null) {
+        if ((ask === null) || (ask.box === null) || (typeof ask.box !== 'object')) {
+            throw new Error('this copy is of a whole folder, read as root, and of nothing in it');
+        }
+        return agent_box_tar_get(options, {source: grant.box});
+    }
+
     // Granted by where it really was: a link put under its name since leads somewhere else
     if (fs.realpathSync(grant.path) !== grant.path) {
         throw new Error('EPERM: what is copied was moved away, and a link stands in its place');

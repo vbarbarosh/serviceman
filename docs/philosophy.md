@@ -14,6 +14,7 @@ right moment.
 | Processes, Ports, Disks, Packages  | `ps`, `ss`, `df`, `dpkg-query`                           |
 | Upgrade packages                   | `apt-get full-upgrade`, `snap refresh`                   |
 | Download a folder                  | `tar -cf -`                                              |
+| Moves a service to another machine | `docker compose stop`, `tar -cf - . \| ssh vps1 tar -xpf -`, a line of `serviceman.json`, `docker compose up -d` ([the steps](config.md#moving-a-service-to-another-machine)) |
 
 So what it makes is what the command would make: a container that `docker ps` lists, a
 terminal you can join over ssh with `socat`. Nothing is kept in a form only
@@ -39,7 +40,10 @@ compose stop` in it ([a folder of its own](config.md#a-folder-of-its-own)); one 
 in `serviceman.json` is still started by a `docker run` line serviceman makes from that entry at
 each start, and the machine keeps no file of it. A database server, and
 serviceman's PHP image, are made through the machine's Docker Engine API from JSON serviceman
-writes, with no file or command behind them to run again.
+writes, with no file or command behind them to run again. What containers write is copied, when a
+service moves, by the machine's own `tar` run as root: by `docker run`, in an empty container that
+sees that one folder and nothing else, so an agent that may run docker needs no `sudo` for it. The
+line is in the agent's `agent_box_argv.js`, and works typed by hand.
 
 ## serviceman sets the machines up; they carry the traffic
 

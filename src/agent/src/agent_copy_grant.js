@@ -4,7 +4,7 @@ const fs = require('fs');
 const RE_ID = /^[0-9a-f]{16}$/;
 const RE_SECRET = /^[0-9a-f]{64}$/;
 
-// What serviceman opened for the copies under way: {<id>: {secret, path, link, stream, bytes}}
+// What serviceman opened for the copies under way: {<id>: {secret, path, box, link, stream, bytes}}
 const grants = new Map();
 
 // Opens one file or one folder of this machine to the machine it is being copied to, whose agent
@@ -14,7 +14,8 @@ const grants = new Map();
 // copy needs.
 //
 //     link      the link it was given over, serviceman's word being good while it stands
-//     params    {id, secret, path}
+//     params    {id, secret, path}, or {id, secret, box}: a folder a container writes, or a
+//               docker volume by its name, read whole and as root (agent_box_tar_get)
 //
 // It ends when serviceman says the copy is over (`end`), when that link does (`link_end`), when
 // it is given again, and with this process, where alone it is kept; a stream open under it is
@@ -29,12 +30,17 @@ function agent_copy_grant(link, params)
     if (RE_SECRET.test(String(params.secret)) === false) {
         throw new Error('a copy is opened with a secret of its own, 64 letters and digits');
     }
+    if ((typeof params.box === 'string') && (params.box !== '')) {
+        agent_copy_grant.end(id);
+        grants.set(id, {secret: params.secret, path: null, box: params.box, link, stream: null, bytes: 0});
+        return {};
+    }
     if ((typeof params.path !== 'string') || (params.path === '')) {
         throw new Error('a copy opens a file or a folder, and none was named');
     }
     const real = fs.realpathSync(agent_fs_path(params.path));
     agent_copy_grant.end(id);
-    grants.set(id, {secret: params.secret, path: real, link, stream: null, bytes: 0});
+    grants.set(id, {secret: params.secret, path: real, box: null, link, stream: null, bytes: 0});
     return {};
 }
 

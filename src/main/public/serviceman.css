@@ -3060,6 +3060,11 @@ main > section:has(> #page > #detail.fm) {
     margin-top: 10px;
 }
 
+/* The files on their way, a panel under what the note says */
+.svc-note-body > .fm-uploads {
+    margin-top: 10px;
+}
+
 .svc-note-lines {
     margin: 10px 0 0;
     padding: 10px 12px;
@@ -3089,11 +3094,36 @@ main > section:has(> #page > #detail.fm) {
     gap: 8px;
 }
 
+/* The folders and the volumes a move left on a machine, one a line */
+.svc-note-paths {
+    margin: 8px 0 0;
+    padding: 0;
+    color: var(--muted);
+    list-style: none;
+}
+
+.svc-note-paths code {
+    overflow-wrap: anywhere;
+}
+
+.svc-note-acts .spin {
+    margin-right: 6px;
+}
+
 #page:has(> .svc-note) {
     grid-template-rows: auto auto auto 1fr;
 }
 
 #page:has(> .svc-note):has(> .version-wrap) {
+    grid-template-rows: auto auto auto auto 1fr;
+}
+
+/* What is said of its moves is one row, above how it stands */
+#page:has(> .svc-moves) {
+    grid-template-rows: auto auto auto 1fr;
+}
+
+#page:has(> .svc-moves):has(> .svc-note, > .version-wrap) {
     grid-template-rows: auto auto auto auto 1fr;
 }
 
@@ -6504,6 +6534,73 @@ main > section:has(.sf-side) {
 
 .check-row .link {
     flex: none;
+}
+
+/* A service that moves to another machine: the tiles say which machine it is on, which are away and
+   what disk each has free. What goes is a row each, what it is and its path here, its path there
+   under it, how much it is at the right end; then what stands in the way, in red, what does not go
+   and what to know before. While both machines are looked at again, what was said is pale */
+.mv-rows.old {
+    opacity: .55;
+}
+
+.sf-page .mv-machines .machine-card .muted {
+    display: block;
+}
+
+.mv-rows .check-row {
+    align-items: flex-start;
+    padding: 12px 14px;
+}
+
+.mv-rows .check-row > svg {
+    margin-top: 2px;
+}
+
+.mv-what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.mv-what code {
+    font-size: 13px;
+}
+
+.mv-what .muted {
+    font-size: 13.5px;
+}
+
+.mv-use {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.mv-size {
+    flex: none;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.check-row.mv-stops {
+    background: var(--bad-soft);
+}
+
+.check-row.mv-stops > svg {
+    color: var(--bad);
+}
+
+.check-row.mv-stays > svg {
+    color: var(--muted);
+}
+
+.check-row.mv-warns > svg {
+    color: var(--busy-text);
 }
 
 /* What a new one has at serviceman's defaults: a card each, its value and a Change */

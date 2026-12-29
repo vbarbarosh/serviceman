@@ -671,6 +671,7 @@ const service_form = {
                     <p v-if="(places.length === 0)" class="bad">No machine yet. It runs where an agent is — add a remote first.</p>
                     <p v-else-if="problems.places" class="bad">{{ problems.places }}</p>
                     <p v-else class="muted">The first one that is online runs it. A <code>#tag</code> is every machine carrying it.</p>
+                    <p v-if="(move_there !== '')" class="muted">Saved here, its files stay on {{ model.places[0].text }}. <button type="button" class="link" @click="$emit('move', move_there)">Move it to {{ move_there }} with its files…</button></p>
                 </div>
             </template>
             <template v-if="(section.id === 'address')">
@@ -930,7 +931,7 @@ const service_form = {
     // nobody says
     // runs_in: the folder a program that exists runs in, as the status names it, null for none
     props: ['remotes', 'names', 'walls', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands', 'runs_in'],
-    emits: ['close', 'databases', 'machine', 'restart', 'saved', 'walls'],
+    emits: ['close', 'databases', 'machine', 'move', 'restart', 'saved', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
         const model = form_from_service((this.original === null) ? source : this.original);
@@ -1291,6 +1292,12 @@ const service_form = {
                 return false;
             }
             return this.draft.places.every(v => (v.text !== from) && (v.text.startsWith('#') === false));
+        },
+        // The machine picked in the place of the one it is on, where Move takes it with its files; ''
+        // for a list, a tag, and one that is on no machine by itself
+        move_there: function () {
+            const is_moved = (this.creating === false) && this.machine_left && (this.model.places.length === 1) && (this.draft.places.length === 1);
+            return (is_moved && ['docker', 'shell'].includes(this.model.type)) ? this.draft.places[0].text : '';
         },
         // Whether the open card's change has the folder serviceman made emptied at the next start:
         // another install line, with no update line to run in its place

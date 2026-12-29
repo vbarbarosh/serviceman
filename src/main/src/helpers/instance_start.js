@@ -9,6 +9,7 @@ const pool_pump = require('./pool_pump');
 const remote_candidates = require('./remote_candidates');
 const remote_reserve = require('./remote_reserve');
 const service_gave_up = require('./service_gave_up');
+const service_now = require('./service_now');
 const shell_start_on = require('./shell_start_on');
 const wait_http_answer = require('./wait_http_answer');
 
@@ -43,6 +44,14 @@ async function start_after_stop(app, service, instance)
     // the folder as the work left it, and never in one that is half of two versions
     while (service.state.hold_promise !== null) {
         await service.state.hold_promise;
+    }
+
+    // The work gave it another definition, a move its new machine: that one is started, and nothing
+    // of this one, which would come up where it was before
+    const now = service_now(app, service);
+    if (now !== service) {
+        await require('./service_ensure_running')(app, now);
+        return instance;
     }
     if (service_gave_up(service)) {
         // Nothing has changed since it last failed, so this would be the same work and the same

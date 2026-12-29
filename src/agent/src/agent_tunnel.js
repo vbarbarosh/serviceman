@@ -1,3 +1,5 @@
+const agent_box_tar_get = require('./agent_box_tar_get');
+const agent_box_tar_put = require('./agent_box_tar_put');
 const agent_copy_fetch = require('./agent_copy_fetch');
 const agent_file_get = require('./agent_file_get');
 const agent_file_part_put = require('./agent_file_part_put');
@@ -17,12 +19,12 @@ const tunnel_window = require('../../helpers/tunnel_window');
 const LAST_ID = 0xffffffff;
 
 // The far end of a tunnelled stream: a real socket to something on this machine
-function agent_tunnel(state, kind, body)
+function agent_tunnel(state, kind, body, options)
 {
     const id = body.readUInt32BE(0);
     const rest = body.subarray(4);
     if (kind === 'o') {
-        stream_open(state, id, JSON.parse(rest.toString('utf8')));
+        stream_open(state, id, JSON.parse(rest.toString('utf8')), options);
         return;
     }
     const found = state.streams[id];
@@ -66,13 +68,14 @@ function gone_done(body)
 
 // The far end is usually a socket; a target that says `shell` is a pty on this machine, and
 // one that says `file` or `part` is a file, or a part of one, being written here, and `tar_put`
-// many files in one tar. Each of them answers the way a socket does, which is the whole of what
-// a tunnelled stream asks of its end.
-function stream_open(state, id, target)
+// many files in one tar; `box_tar` and `box_put` are such a tar read or written as root, by docker.
+// Each of them answers the way a socket does, which is the whole of what a tunnelled stream asks
+// of its end.
+function stream_open(state, id, target, options)
 {
     let socket;
     try {
-        socket = target_socket(target);
+        socket = target_socket(target, options);
     }
     catch (error) {
         // A target this agent cannot open — a kind from a newer host above all — is one dead
@@ -83,7 +86,7 @@ function stream_open(state, id, target)
     stream_attach(state, id, socket, tunnel_window(target));
     // A file the host writes here: while one comes in, a host heard from not at all is a way
     // that stands (agent_serve)
-    state.streams[id].file_in = ((target.file !== undefined) || (target.part !== undefined) || (target.tar_put !== undefined));
+    state.streams[id].file_in = ((target.file !== undefined) || (target.part !== undefined) || (target.tar_put !== undefined) || (target.box_put !== undefined));
 }
 
 // A socket at this end of a stream, whichever end opened it: its bytes go out as frames, what
@@ -122,7 +125,7 @@ function stream_attach(state, id, socket, window_bytes)
     });
 }
 
-function target_socket(target)
+function target_socket(target, options)
 {
     if (target.shell !== undefined) {
         return agent_machine_shell(target.shell);
@@ -142,8 +145,14 @@ function target_socket(target)
     if (target.tar !== undefined) {
         return agent_tar_get(target.tar);
     }
+    if (target.box_tar !== undefined) {
+        return agent_box_tar_get(options, target.box_tar);
+    }
+    if (target.box_put !== undefined) {
+        return agent_box_tar_put(options, target.box_put);
+    }
     if (target.copy !== undefined) {
-        return agent_copy_fetch(target.copy);
+        return agent_copy_fetch(options, target.copy);
     }
     if (target.watch !== undefined) {
         return agent_fs_watch(target.watch);

@@ -1,5 +1,6 @@
 const EventEmitter = require('events');
 const agent_exec_bits = require('./agent_exec_bits');
+const agent_file_mode = require('./agent_file_mode');
 const agent_fs_path = require('./agent_fs_path');
 const fs = require('fs');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
@@ -16,6 +17,9 @@ const tar_parser = require('../../../modules/file_manager/server/tar_parser');
 //
 // A second name of a file that has two (a hard link) comes without bytes, and is written as a file
 // of its own with those of the first. What else a tar may have, links and devices, is passed over.
+//
+// With target.exact, each file has the mode the tar gives it, one that was there already too: a
+// key only its owner may read is that here as well, from its first byte on (agent_file_mode).
 function agent_tar_put(target)
 {
     const dir = agent_fs_path(target.dir, target.root);
@@ -161,7 +165,7 @@ function agent_tar_put(target)
         // link. Only a part that was opened is this tar's to drop: a folder under that name
         // refuses the file and stays.
         fs.rmSync(part, {force: true});
-        const handle = await fs.promises.open(part, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW);
+        const handle = await fs.promises.open(part, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, (target.exact === true) ? 0o600 : 0o666);
         file = {written, part, mode, mode_there: event.mode, mtime_s: event.mtime_s, handle};
     }
 
@@ -188,7 +192,10 @@ function agent_tar_put(target)
         if (fs.lstatSync(file.part).isFile() === false) {
             throw new Error(`${file.part} is not the file that was written`);
         }
-        if (file.mode !== null) {
+        if (target.exact === true) {
+            agent_file_mode(file.part, file.mode_there);
+        }
+        else if (file.mode !== null) {
             fs.chmodSync(file.part, file.mode);
         }
         else {

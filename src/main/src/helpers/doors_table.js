@@ -165,6 +165,13 @@ function place_of(app, service)
         // serviceman serves it itself: the door hands its requests over
         return {service: service.name, machine: null, kind: 'files'};
     }
+
+    // Its folder is being worked on, a new version put in it or the whole of it copied to another
+    // machine (service_hold): a door that woke it would run it in what is half there. serviceman
+    // keeps its visitors waiting until the work is over
+    if ((service.state.hold_promise !== null) && (service.state.hold_promise !== undefined)) {
+        return {service: service.name, machine: null, kind: 'held'};
+    }
     // An app on a socket file is reached through serviceman, which carries its requests into the
     // file over the link, as a forward carries a connection: the door hands them over
     if ((service.type === 'external') && (service.upstream.socket !== undefined)) {

@@ -20,6 +20,7 @@ const remote_linked_known = require('./remote_linked_known');
 const remote_state = require('./remote_state');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
+const service_moves = require('./service_moves');
 const service_never_started = require('./service_never_started');
 const service_phase = require('./service_phase');
 const service_probe = require('./service_probe');
@@ -89,6 +90,9 @@ async function app_apply_config(app, config, given)
         // A changed definition is the same service: what it served so far stays counted
         if (old !== undefined) {
             counters_apply(service, counters_from_service(old));
+
+            // Its folder is being worked on (service_hold): this one starts after that as well
+            service.state.hold_promise = old.state.hold_promise;
         }
         else if (Object.values(renamed).includes(item.name) === false) {
             made.push(item.name);
@@ -117,6 +121,7 @@ async function app_apply_config(app, config, given)
         }
         else if (config.services.some(v => v.name === service.name) === false) {
             services_held.set(app, service.name, false);
+            service_moves.forget(app, service.name);
             const done = await service_uninstall(app, service);
             note(`${service.name}: removed from the config — ${((done === null) || (done === '')) ? 'anything running keeps running' : done}`);
         }

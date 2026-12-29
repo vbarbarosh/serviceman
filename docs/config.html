@@ -874,7 +874,8 @@ the new one. <strong>Check</strong> reads the text and reports what is wrong wit
 next start.</li>
 <li>A service given another machine is stopped on the one it may run on no more, and starts on
 the new one at its next visit, or at once when it is always up. What it kept stays on the old
-one; a machine that is away is not asked, and the note of the save says what goes on there.</li>
+one; a machine that is away is not asked, and the note of the save says what goes on there. To
+take its files along, <a href="#moving-a-service-to-another-machine">move it</a>.</li>
 <li>A removed service is no longer served. Its container keeps running; a program stops, and the
 folder serviceman made for its install line is deleted with everything in it.</li>
 <li><code>listen</code> and <code>control</code> are saved but wait for a serviceman restart.</li>
@@ -1384,6 +1385,74 @@ with <code>&quot;start&quot;: &quot;always&quot;</code> is started then.</p>
 <p>A folder in <code>volumes</code> is a folder on the remote&#39;s machine, and the agent makes it if it is
 missing. Write it as an absolute path — a relative one is read against the config folder on
 this host, which means nothing over there.</p>
+<h3 id="moving-a-service-to-another-machine"><a class="anchor" href="#moving-a-service-to-another-machine" aria-hidden="true" tabindex="-1">#</a>Moving a service to another machine</h3>
+<p><strong>⋯</strong>, <strong>Move to another machine…</strong> on a service&#39;s page takes it to another machine with its files.
+The page first shows what goes, from where to where and how much it is, what of it does not go, and
+what stands in the way: no room there, a port that is taken, a folder of that name that is somebody
+else&#39;s. Nothing is touched meanwhile. The button then does, in this order, what you would do by hand:</p>
+<ol>
+<li>The images it runs are fetched there, while it goes on running here.</li>
+<li>It is stopped here, and nothing starts it until the move is over: a visitor waits.</li>
+<li>Its files are copied, straight between the two machines where they reach each other.</li>
+<li>This file names the new machine: its <code>remote</code>, its folder, and each path in its entry that went
+along. The forwards that are part of it follow it. An app folder&#39;s <code>bin/configure</code> and
+<code>bin/build</code> run there.</li>
+<li>It starts there, and has moved once it answers. One you had stopped stays stopped.</li>
+</ol>
+<p>Whatever fails on the way takes it back, and so does <strong>Stop the move</strong>: this file says what it said
+before, what was copied is deleted there, and the service is up again where it was; its page says
+why. A machine that drops in the middle is waited for, and a restart of serviceman goes on with the
+move from where it was.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What it has</th>
+<th>How it goes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Its folder: a program&#39;s, or the one with the compose file</td>
+<td>File by file, each with its mode, as the agent&#39;s own user.</td>
+</tr>
+<tr>
+<td>What containers write: a folder of its folder they mount, the storage kept for it, a docker volume</td>
+<td>By <code>tar</code> as root, each file with its owner and its mode.</td>
+</tr>
+<tr>
+<td>A folder or a file of the machine it was given</td>
+<td>To the same place there. When something is there already, the page asks whether it is to use that one, and copies nothing.</td>
+</tr>
+<tr>
+<td>A database it picked</td>
+<td>It stays with its server. A program reaches it through a <a href="#forwards">forward</a> made with the move; a container has no way to one, and does not move until it has a database there.</td>
+</tr>
+<tr>
+<td>A docker volume nobody named</td>
+<td>It does not go: it belongs to its container, and is made anew with it.</td>
+</tr>
+</tbody></table>
+</div>
+<p>A file that cannot be read ends the move before anything of the service is changed, so none is
+ever left behind unsaid. What the service had on the old machine stays there, and its page says what
+that is and how much: <strong>Delete it on laptop…</strong> deletes it, asked first, and <strong>Keep it</strong> leaves it
+there and says no more. It is not deleted while anything needs it, another service that runs in that
+folder or a mount that shows it. A service moved back finds what it left; what comes back is newer,
+and takes its place once it answers.</p>
+<p>A service that runs on a list of machines or on a <code>#tag</code> is not moved: that list is its settings.
+Nor is one that already runs somewhere by itself, and a folder of files serviceman serves is on no
+machine at all.</p>
+<p>By hand, for one kept as a folder:</p>
+<pre><code>docker compose stop                                           # on laptop, in its folder
+tar -C /srv/shop -cf - . | ssh vps1 &#39;mkdir -p /srv/shop &amp;&amp; tar -C /srv/shop -xpf -&#39;
+                                                              # &quot;remote&quot;: &quot;vps1&quot; in this file
+docker compose up -d                                          # on vps1, in its folder
+</code></pre>
+<p><code>GET /api/v1/services/&lt;name&gt;/move?to=vps1</code> answers what the page shows, and does nothing;
+<code>POST /api/v1/services/&lt;name&gt;/move</code> with <code>{&quot;to&quot;: &quot;vps1&quot;}</code> begins it. Both take <code>folder</code> as well, its
+folder there, and <code>use</code>, the paths of what is there already and is to be used as it is. <code>DELETE</code> of
+the same address stops the move, or puts away the word of how it ended.
+<code>POST …/move/left</code> with <code>{&quot;machine&quot;: &quot;laptop&quot;, &quot;delete&quot;: true}</code> deletes what it left there, and with
+<code>false</code> leaves it and says no more. How far it is stands in the status, as the service&#39;s <code>move</code>.</p>
 <h3 id="a-kind-of-machine-instead-of-one-machine"><a class="anchor" href="#a-kind-of-machine-instead-of-one-machine" aria-hidden="true" tabindex="-1">#</a>A kind of machine instead of one machine</h3>
 <p>A service names the machines it may run on, best first — and a <code>#tag</code> stands for every machine
 carrying it:</p>

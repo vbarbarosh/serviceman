@@ -280,6 +280,15 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `service_replace_begin`   | An app folder takes the new version sent to `<folder>.new`, and what it was doing. |
 | `service_replace_end_ok`  | The new version is in and started; `data_dropped` when it brought a `data/` of its own, set aside. |
 | `service_replace_end_error` | What refused or failed: nothing waiting, a `.old` left, `bin/configure` or `bin/build`. |
+| `service_move_begin`      | A service moves to another machine: `from=`, `to=` and how many bytes go. |
+| `service_move_continued`  | A restart of serviceman was in the middle of it: it goes on from `step=`. |
+| `service_move_end_ok`     | It answers on its new machine, and how long it took.        |
+| `service_move_back`       | It goes back to where it was, and why.                      |
+| `service_move_back_error` | What of the way back failed: the config, or the machine it was on. |
+| `service_move_undo_error` | What was copied could not be taken away there; its page says so. |
+| `service_move_end_error`  | It did not move, and is where it was.                       |
+| `service_move_tidy_error` | It moved, and something small of it stayed on the old machine: its secrets, its container's restart policy. |
+| `service_left_deleted`    | What a move left on a machine was deleted there, asked by a person: `paths=`. |
 | `service_zip_begin`       | A new version came as a zip, by `PUT`, and how big.         |
 | `service_zip_end_ok`      | Its files went to the machine and the replace is done: how many, their bytes, and the files of its own `data/` left out. |
 | `service_zip_end_error`   | Why not: no app in the zip, a token that does not see the machine, or what the replace said. |

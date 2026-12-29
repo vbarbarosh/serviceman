@@ -1003,7 +1003,9 @@ list; list again after <code>resync</code>, and after the stream ends and is ope
     part_remove(dir, name, id)                -&gt; {}
     write_tar(dir, source)                    -&gt; {files, bytes}   what it wrote, null when it does not count
 
-    tree(path, {hash, skip})                  -&gt; a readable stream of JSON lines
+    tree(path, {hash, skip, modes})           -&gt; a readable stream of JSON lines
+                                              modes: a folder&#39;s line says its mode too
+    dir_modes([{path, mode}])                 -&gt; {}           for an exact copy (below)
     link_create(path, target)                 -&gt; {created}
     can(feature)                              -&gt; true when the disk does it: folder_copy, tar_put
 
@@ -1011,6 +1013,11 @@ list; list again after <code>resync</code>, and after the stream ends and is ope
     copy_grant_end(id)                        -&gt; {bytes}
     part_fetch(source, dir, name, id, offset, heard) -&gt; {answer, destroy}
     tar_fetch(source, dir, heard)             -&gt; {answer, destroy}
+
+    box_size(source)                          -&gt; bytes        for a copy as root (below)
+    box_tar(source)                           -&gt; a readable stream
+    box_write(target, bytes, taken)           -&gt; {bytes}
+    box_fetch(source, target, heard)          -&gt; {answer, destroy}
 
     watch(path, {tree, skip})                 -&gt; a readable stream of JSON lines
 }
@@ -1097,6 +1104,24 @@ before. Links are made as before, with the target they had: a link already there
 target is made already, wherever it points. A file copied alone is written as before, through a
 link of its name too. A host that cannot keep a disk within a folder throws from <code>disk_of</code>,
 and the copy ends with its words.</p>
+<h3 id="exact-copies-and-copies-as-root"><a class="anchor" href="#exact-copies-and-copies-as-root" aria-hidden="true" tabindex="-1">#</a>Exact copies, and copies as root</h3>
+<p>A service that moves to another machine (serviceman&#39;s <code>service_move</code>) needs more than a copy a
+person makes: nothing may be lost unsaid, and a key only its owner reads has to stay so. For it
+<code>add(from, to, keep, options)</code> takes:</p>
+<ul>
+<li><code>options.exact</code>: every file and every folder has the mode it had, less the setuid and setgid bits,
+which belong to the machine and not to the file; and the first thing that cannot be read ends the
+copy, where a copy a person makes leaves it out and says so. The disk is asked for as
+<code>disk_of(name, within, exact)</code>. The modes of its folders are put last (<code>dir_modes</code>), since one that
+may not be written could take no files before;</li>
+<li><code>options.without</code>: folders of the folder, by their paths in it, that stay out of the copy;</li>
+<li><code>to.name</code>: the name it lands under, where that is not its own.</li>
+</ul>
+<p>What containers write belongs to whatever users their images run as, and the user of a machine&#39;s
+agent may not even read it. Such a folder, or a docker volume, goes as one tar made as root and
+unpacked as root: <code>from.box: true</code>, and <code>to.box: {labels}</code>, the labels a volume there is made with.
+The queue weighs it with <code>box_size</code>, and moves it with <code>box_tar</code> and <code>box_write</code>, or <code>box_fetch</code>
+straight from the other disk. A tar as root cannot go on from its middle: a drop begins it again.</p>
 <h3 id="straight-from-one-disk-to-the-other"><a class="anchor" href="#straight-from-one-disk-to-the-other" aria-hidden="true" tabindex="-1">#</a>Straight from one disk to the other</h3>
 <p>The queue runs every copy the same way, step after step: a part of a file, a tar of small ones.
 With <code>straight_of</code> the bytes of a step need not pass the server: the disk copied <strong>to</strong> is asked

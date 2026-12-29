@@ -7,6 +7,10 @@ const fs = require('fs');
 const net = require('net');
 const path = require('path');
 
+// The empty image a box runs in (agent_box_argv), and where its folder is seen
+const BOX_IMAGE = 'serviceman-box';
+const BOX_INSIDE = '/moved';
+
 // The file compose reads in a folder, of the names it looks for, in its order
 const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'];
 
@@ -28,12 +32,35 @@ async function main()
         console.log('28.0.0-fake');
         return;
     }
+    if (command === 'info') {
+        // Where it keeps its volumes, the one thing a test asks of it
+        process.stdout.write(`${path.dirname(process.env.SERVICEMAN_TEST_STATE)}\n`);
+        return;
+    }
     if (command === 'inspect') {
         inspect(argv);
         return;
     }
+    if (command === 'update') {
+        update(argv);
+        return;
+    }
+
+    // The image, and not a container of that name: serviceman's own for a service called box
+    if ((command === 'run') && argv.some((v, i) => (v === BOX_IMAGE) && (argv[i - 1] !== '--name'))) {
+        box(argv);
+        return;
+    }
     if (command === 'run') {
         await run(argv);
+        return;
+    }
+    if (command === 'import') {
+        image_import(argv);
+        return;
+    }
+    if (command === 'volume') {
+        volume(argv);
         return;
     }
     if (command === 'start') {
@@ -86,6 +113,10 @@ async function main()
     }
     if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'config')) {
         compose_config(argv[2]);
+        return;
+    }
+    if ((command === 'compose') && (argv[1] === '--project-directory') && (argv[3] === 'down')) {
+        compose_down(argv[2], argv.includes('--volumes'));
         return;
     }
     if (command === 'compose') {
@@ -239,6 +270,78 @@ function sleep_ms(ms)
     }
 }
 
+// `docker import - <name>`: an image made from the tar on its input, here an empty one
+function image_import(argv)
+{
+    fs.readFileSync(0);
+    state_change(function (state) {
+        state.pulled = (state.pulled || []).concat([argv[argv.length - 1]]);
+    });
+    process.stdout.write('sha256:0\n');
+}
+
+// `docker run … serviceman-box <command>`: the command run on this computer itself, over the folder
+// its mount names in the place of /moved, as whoever runs the tests: every owner stays theirs
+function box(argv)
+{
+    const mounts = argv.filter((v, i) => argv[i - 1] === '--mount').map(v => Object.fromEntries(v.split(',').map(vv => vv.split('='))));
+    const found = mounts.find(v => v.target === BOX_INSIDE);
+    const dir = (found === undefined) ? null : ((found.type === 'volume') ? volume_dir(found.source) : found.source);
+    if ((dir !== null) && (fs.existsSync(dir) === false)) {
+        process.stderr.write(`docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: ${dir}\n\nRun 'docker run --help' for more information\n`);
+        process.exit(125);
+    }
+    const line = argv.slice(argv.indexOf(BOX_IMAGE) + 1).map(v => (((v === BOX_INSIDE) || v.startsWith(`${BOX_INSIDE}/`)) ? `${dir}${v.slice(BOX_INSIDE.length)}` : v));
+    const ended = child_process.spawnSync(line[0], line.slice(1), {stdio: 'inherit'});
+    process.exitCode = (ended.status === null) ? 137 : ended.status;
+}
+
+// `docker volume create|inspect|rm <name>`: a volume is a folder beside the state file, its labels
+// in the state
+function volume(argv)
+{
+    const name = argv[argv.length - 1];
+    const known = (state_read().volumes || {})[name];
+    if (argv[1] === 'create') {
+        volume_made(name, Object.fromEntries(argv.filter((v, i) => argv[i - 1] === '--label').map(v => [v.slice(0, v.indexOf('=')), v.slice(v.indexOf('=') + 1)])));
+        process.stdout.write(`${name}\n`);
+        return;
+    }
+    if ((known === undefined) && (argv[1] === 'rm') && argv.includes('--force')) {
+        // As docker has it: one that is not there is gone already
+        return;
+    }
+    if (known === undefined) {
+        process.stderr.write(`Error response from daemon: get ${name}: no such volume\n`);
+        process.exit(1);
+    }
+    if (argv[1] === 'inspect') {
+        process.stdout.write(`${JSON.stringify({Name: name, Driver: 'local', Labels: known.labels, Options: null, Mountpoint: volume_dir(name)})}\n`);
+        return;
+    }
+    fs.rmSync(volume_dir(name), {recursive: true, force: true});
+    state_change(function (state) {
+        delete state.volumes[name];
+    });
+    process.stdout.write(`${name}\n`);
+}
+
+// A volume there already stays as it is, its labels too
+function volume_made(name, labels)
+{
+    fs.mkdirSync(volume_dir(name), {recursive: true});
+    if ((state_read().volumes || {})[name] === undefined) {
+        state_change(function (state) {
+            state.volumes = Object.assign({}, state.volumes, {[name]: {labels}});
+        });
+    }
+}
+
+function volume_dir(name)
+{
+    return path.join(`${process.env.SERVICEMAN_TEST_STATE}.volumes`, name);
+}
+
 // What a real container would have written; missing containers err like real docker
 function logs(argv)
 {
@@ -261,7 +364,35 @@ function inspect(argv)
         process.stderr.write(`Error: No such object: ${name}\n`);
         process.exit(1);
     }
+    if (argv.includes('{{json .Mounts}}')) {
+        process.stdout.write(`${JSON.stringify((found.volumes || []).map(mount_said))}\n`);
+        return;
+    }
     process.stdout.write(`${found.running}|${found.image}|${found.label}|${found.spec}|${found.image_id || 'sha256:1'}\n`);
+}
+
+// One `--volume` of a container as inspect says it
+function mount_said(text)
+{
+    const [source, target, mode] = text.split(':');
+    const where = {Destination: target, RW: (mode !== 'ro')};
+    return source.startsWith('/') ? Object.assign({Type: 'bind', Source: source}, where) : Object.assign({Type: 'volume', Name: source, Source: volume_dir(source)}, where);
+}
+
+// `docker update --restart no <name>…`: whether docker starts them again by itself, kept to be read
+function update(argv)
+{
+    const [policy, names] = [argv[argv.indexOf('--restart') + 1], argv.slice(argv.indexOf('--restart') + 2)];
+    const gone = names.find(v => (state_read().containers[v] === undefined));
+    if (gone !== undefined) {
+        process.stderr.write(`Error response from daemon: No such container: ${gone}\n`);
+        process.exit(1);
+    }
+    state_change(function (state) {
+        for (const name of names) {
+            state.containers[name].restart = policy;
+        }
+    });
 }
 
 async function run(argv)
@@ -374,6 +505,9 @@ async function compose_up(dir)
     const found = state_read().containers[name];
     if (found === undefined) {
         const ports = (text.match(/^\s*-\s*"?([0-9.:]*:[0-9]+)"?\s*$/m) || [null, ''])[1];
+        for (const volume of compose_volumes(dir, text).filter(v => v.type === 'volume')) {
+            volume_made(`${path.basename(dir)}_${volume.source}`, {'com.docker.compose.project': path.basename(dir), 'com.docker.compose.volume': volume.source});
+        }
         await run(['run', '--name', name, '--label', `serviceman.service=${compose_value(text, 'serviceman.service')}`, '--publish', ports, compose_value(text, 'image')]);
         state_change(function (state) {
             state.containers[name].compose_dir = dir;
@@ -435,7 +569,33 @@ function compose_config(dir)
     const published = (text.match(/^\s*-\s*"?([0-9.:]*:[0-9]+)"?\s*$/m) || [null, null])[1];
     const parts = (published === null) ? [] : published.split(':');
     const ports = (parts.length === 0) ? [] : [{mode: 'ingress', host_ip: (parts.length === 3) ? parts[0] : undefined, target: Number(parts[parts.length - 1]), published: (parts.length > 1) ? parts[parts.length - 2] : undefined, protocol: 'tcp'}];
-    process.stdout.write(`${JSON.stringify({name: path.basename(dir), services: {[service]: {image: compose_value(text, 'image'), ports}}})}\n`);
+    const volumes = compose_volumes(dir, text);
+    const named = Object.fromEntries(volumes.filter(v => v.type === 'volume').map(v => [v.source, {name: `${path.basename(dir)}_${v.source}`}]));
+    process.stdout.write(`${JSON.stringify(Object.assign({name: path.basename(dir), services: {[service]: Object.assign({image: compose_value(text, 'image'), ports}, (volumes.length === 0) ? {} : {volumes})}}, (volumes.length === 0) ? {} : {volumes: named}))}\n`);
+}
+
+// What a test's compose file mounts, `- ./data:/data` or `- db:/var/lib/db`, as compose prints it
+function compose_volumes(dir, text)
+{
+    const out = [];
+    for (const [, source, target] of text.matchAll(/^\s+- "?([./a-z][^\s":]*):(\/[^\s":]+)"?$/gm)) {
+        const bind = /^[./]/.test(source);
+        out.push({type: bind ? 'bind' : 'volume', source: bind ? path.resolve(dir, source) : source, target});
+    }
+    return out;
+}
+
+// `docker compose --project-directory <dir> down [--volumes]`: the containers of that folder taken
+// away, and with `--volumes` the volumes its file names
+function compose_down(dir, volumes)
+{
+    const named = volumes ? compose_volumes(dir, compose_text(dir)).filter(v => v.type === 'volume') : [];
+    for (const name of compose_names(dir)) {
+        remove(['rm', name]);
+    }
+    for (const {source} of named.filter(v => ((state_read().volumes || {})[`${path.basename(dir)}_${v.source}`] !== undefined))) {
+        volume(['volume', 'rm', `${path.basename(dir)}_${source}`]);
+    }
 }
 
 // `docker compose --project-directory <dir> pull`: the image its compose file names, pulled as

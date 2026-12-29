@@ -24,10 +24,10 @@ const hashes = new Map();
 // held back by the link's own credit. A link is said as a link and never followed; the names
 // in `skip` are left out, wherever they are; a socket, a pipe or a device is `other`.
 //
-//     target = {path, hash, skip}
+//     target = {path, hash, skip, modes}
 //     {"type": "start", "path"}                                         the folder, in full
 //     {"type": "file", "path", "size", "mtime_ms", "mode", "sha256"?}   mode as chmod takes it; sha256 with hash: true
-//     {"type": "dir" | "other", "path", "size": null, "mtime_ms"}
+//     {"type": "dir" | "other", "path", "size": null, "mtime_ms"}      with modes, a dir's mode as well
 //     {"type": "link", "path", "size": null, "mtime_ms", "target"}
 //     {"type": "error", "path", "error"}                                a folder or a name it could not read
 //     {"type": "end", "hashed", "ms"}                                   hashed: files read for their hash
@@ -67,7 +67,7 @@ async function* lines(target)
     let names = 0;
     while (dirs.length > 0) {
         const rel = dirs.pop();
-        const found = folder_read(root, rel, skip);
+        const found = folder_read(root, rel, skip, target.modes === true);
         const said = [];
         // Folder by folder, depth first, each one's names in order
         const deeper = [];
@@ -117,7 +117,7 @@ async function hashed_lines(slice, end_line)
 // cannot be read is one error line; a name gone between the folder read and its stat is no
 // longer there to list. A name that is not UTF-8 looks gone too, read with \uFFFD where it could not
 // be, and is an error line: a copy would leave it out without a word.
-function folder_read(root, rel, skip)
+function folder_read(root, rel, skip, modes)
 {
     let entries;
     try {
@@ -148,7 +148,7 @@ function folder_read(root, rel, skip)
         }
         const mtime_ms = Math.round(stat.mtimeMs);
         if (stat.isDirectory()) {
-            out.push({type: 'dir', path: item_path, size: null, mtime_ms});
+            out.push(Object.assign({type: 'dir', path: item_path, size: null, mtime_ms}, modes ? {mode: (stat.mode & 0o7777)} : {}));
         }
         else if (stat.isFile()) {
             out.push({type: 'file', path: item_path, size: stat.size, mtime_ms, mode: (stat.mode & 0o7777), full, stat});

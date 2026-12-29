@@ -10,6 +10,7 @@ const pool_acquire = require('../helpers/pool_acquire');
 const pool_release = require('../helpers/pool_release');
 const proxy_upgrade = require('../proxy_upgrade');
 const route_from_request = require('./route_from_request');
+const service_now = require('../helpers/service_now');
 const service_phase = require('../helpers/service_phase');
 const service_wake = require('../helpers/service_wake');
 const url_logged = require('../helpers/url_logged');
@@ -87,13 +88,17 @@ async function socket_answer(app, req, socket, head)
         req.url = (pathname.slice(route.path.length) || '/') + query;
     }
     service.state.requests++;
+    let awake = service;
     let instance;
     try {
         if (service_phase(service) !== 'running') {
             await service_wake(app, service);
         }
-        const deadline = (service.policy.request_timeout_ms === null) ? null : Date.now() + service.policy.request_timeout_ms;
-        instance = await pool_acquire(app, service, deadline, socket);
+
+        // Another definition may stand in its place by now: it moved to another machine meanwhile
+        awake = service_now(app, service);
+        const deadline = (awake.policy.request_timeout_ms === null) ? null : Date.now() + awake.policy.request_timeout_ms;
+        instance = await pool_acquire(app, awake, deadline, socket);
     }
     catch (error) {
         log_event(app, 'socket_end_error', {service: service.name, reason: error.message});
@@ -109,7 +114,7 @@ async function socket_answer(app, req, socket, head)
     if (socket.destroyed) {
         // It left as the place was given. The close below is what gives a place back, and a
         // socket that has closed does not close again: the place goes back here, or never.
-        pool_release(app, service, instance);
+        pool_release(app, awake, instance);
         return;
     }
     socket.removeListener('end', hung_up);
@@ -117,10 +122,10 @@ async function socket_answer(app, req, socket, head)
     const who = {host, ip: (req.socket.remoteAddress === undefined) ? '' : req.socket.remoteAddress};
     log_event(app, 'socket_begin', `${req.method} ${url_logged(req.url)} ${JSON.stringify(who)} ${service.name}#${instance.slot}`);
     socket.once('close', log_bind(function () {
-        pool_release(app, service, instance);
+        pool_release(app, awake, instance);
         log_event(app, 'socket_end_ok', `${format_seconds(Date.now() - time0)} ${service.name}#${instance.slot}`);
     }));
-    proxy_upgrade(app, service, instance, req, socket, head);
+    proxy_upgrade(app, awake, instance, req, socket, head);
 }
 
 // Its route and its wall: as an app's own port or a machine's door gave them, and at this
