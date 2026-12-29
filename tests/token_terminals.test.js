@@ -134,7 +134,7 @@ test('a disk that takes no recording leaves the terminal as it is: the use says 
     assert.match(work.use.not_recorded, /EACCES/);
     assert.strictEqual(work.shown.join(''), 'READY ls\r\nnotes\r\n');
     assert.deepStrictEqual(work.stream.typed, ['ls\r']);
-    await work.record.stop();
+    await token_terminals_close(app);
     assert.strictEqual(app.log_lines.filter(v => v.includes(`[terminal_record_error] token=${TOKEN_ID} use=${work.use.id} reason=`)).length, 1);
     assert.strictEqual(app.log_lines.filter(v => v.includes(`[terminal_commands_error] token=${TOKEN_ID} use=${work.use.id} reason=`)).length, 1);
 

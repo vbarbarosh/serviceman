@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const databases_write = require('../src/main/src/helpers/databases_write');
 const docker_api_start = require('./fixtures/docker_api_start');
 const docker_spec_hash = require('../src/main/src/helpers/docker_spec_hash');
+const events = require('events');
 const fetch_host = require('./fetch_host');
 const free_port = require('./free_port');
 const fs = require('fs');
@@ -610,15 +611,16 @@ test('a full instance warms a second one, and both answer', async function () {
     ]);
     const service = running.app.service_by_name.pair;
     try {
-        const both = await Promise.all([
-            fetch_host({port: running.port, host: 'pair.test', path: '/slow/800'}),
-            fetch_host({port: running.port, host: 'pair.test', path: '/slow/800'}),
-        ]);
-        assert.strictEqual(both[0].status, 200);
-        assert.strictEqual(both[1].status, 200);
-        // Two answers from two containers is what tells "they overlapped" from "they queued":
-        // a clock would have to allow for two starts over the link, on a machine that may be busy
-        assert.notStrictEqual(both[0].headers['x-service'], both[1].headers['x-service'], 'the second request rode the second instance');
+        // The first visitor is on a socket, and stays until the second has its answer. An answer of a
+        // set length could end before the second container is up, and the second visitor would ride
+        // the first one
+        const first = socket_open(running.port, 'GET /echo HTTP/1.1\r\nhost: pair.test\r\nconnection: Upgrade\r\nupgrade: echo\r\n\r\n');
+        const [head] = await events.once(first, 'data');
+        assert.match(String(head), /^HTTP\/1\.1 101 [^]*x-service: serviceman-pair\r\n/);
+        const second = await fetch_host({port: running.port, host: 'pair.test', path: '/'});
+        assert.strictEqual(second.status, 200);
+        assert.strictEqual(second.headers['x-service'], 'serviceman-pair-2', 'the second request rode the second instance');
+        first.end();
         assert.strictEqual(service.state.instances[1].phase, 'running');
         assert.ok(state_file_read(process.env.SERVICEMAN_TEST_STATE).containers['serviceman-pair-2'] !== undefined);
     }
@@ -2909,7 +2911,11 @@ test('the restart policy decides what follows a program that stops by itself', a
         // row since when, and when the next one comes
         const fell = view_from_service(faller).instances[0];
         assert.strictEqual(fell.exit, 'code 3');
-        assert.ok((fell.ran_ms >= 100) && (fell.ran_ms < 1000), `it ran ${fell.ran_ms}ms`);
+
+        // It lives for 150ms, and is up from when its start is answered: the later that comes, the
+        // less of them it was up
+        const lived_ms = faller.state.cold_start_ms + fell.ran_ms;
+        assert.ok((lived_ms >= 150) && (fell.ran_ms < 1000), `it lived ${lived_ms}ms, and ran ${fell.ran_ms}ms of them`);
         assert.strictEqual(fell.restarts, 1);
         assert.ok(Number.isFinite(fell.restarts_since));
         assert.ok((fell.next_try_ms > 0) && (fell.next_try_ms <= 1000), `the next try in ${fell.next_try_ms}ms`);
