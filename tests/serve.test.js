@@ -304,8 +304,10 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
     const running = await serviceman_start([{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}]);
     const KNOWN = [
         '/tokens/k3v9', '/tokens/new', '/tokens/k3v9/change', '/tokens/k3v9/20260102_030405_123_0k3f', '/forwards/loki', '/forwards/llm%20%E2%86%92%20laptop', '/forwards/~new', '/mounts/new',
-        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/services/site/data', '/boards/apps',
-        '/services/new/file-browser', '/services/new/github', '/services/new/php', '/services/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
+        '/secrets/google-oauth', '/networking/notes.example.com@vps1', '/addresses/notes.localhost', '/boards/apps',
+        '/services/new/file-browser', '/services/new/github', '/services/new/php', '/services/new/socket', '/authwall/new', '/services/site/addresses/new', '/services/site/move',
+        // From when what it is had two tabs of its own: a link kept from then still opens its page
+        '/services/site/settings', '/services/site/data', '/services/site/settings/addresses/new',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
         '/health/machines/vps1', '/logline/days/2026-12-22',
@@ -319,7 +321,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
     ];
     const WRONG = [
         '/tokens/k3v9/change/more', '/services/new/zip', '/services/new/github/more', '/authwall/authwall', '/secrets/a/b', '/storage/notes', '/storage/volumes', '/storage/volumes/notes/files', '/health/vps1', '/logline/2026-12-22', '/canvas',
-        '/services/site/settings/addresses', '/services/ghost/settings/addresses/new', '/services/site/logs/addresses/new',
+        '/services/site/addresses', '/services/ghost/addresses/new', '/services/site/logs/addresses/new',
         '/remotes/ghost/processes/231', '/remotes/vps1/processes/231/more', '/remotes/vps1/files/x', '/remotes/vps1/firewall/ports', '/remotes/vps1/docker/web',
         '/logline/where/x', '/remotes/vps1/logs/folders',
         '/remotes/vps1/docker/images/9f1c2/files', '/remotes/vps1/docker/containers/web/logs',
@@ -354,9 +356,9 @@ test('an address of Apps leads to where it is on Services', async function () {
         assert.deepStrictEqual(moved, [
             '302 /apps /services',
             '302 /apps/ /services',
-            '302 /apps/site /services/site/settings',
-            '302 /apps/site/data /services/site/data',
-            '302 /apps/my%20site /services/my%20site/settings',
+            '302 /apps/site /services/site',
+            '302 /apps/site/data /services/site',
+            '302 /apps/my%20site /services/my%20site',
             '302 /apps/new /services/new',
             '302 /apps/new/github /services/new/github',
             '302 /docs/apps /docs/services',
@@ -381,7 +383,7 @@ test('the control page lists the services and starts and stops them', async func
 
         // The page answers on the addresses it has, and a mistyped one is a 404 — not the
         // front page opening whatever it opens first
-        for (const known of ['/services/one', '/services/one/settings', '/services/new', '/remotes/vps1/files', '/remotes/vps1/shell/work-2', '/remotes/vps1/shell/browse', '/remotes/updates', '/secrets', '/storage', '/logline', '/authwall', '/load-tests', '/categories', '/databases/new', '/docs', '/docs/tokens', '/docs/reference/config']) {
+        for (const known of ['/services/one', '/services/one/logs', '/services/one/files', '/services/one/shell', '/services/new', '/remotes/vps1/files', '/remotes/vps1/shell/work-2', '/remotes/vps1/shell/browse', '/remotes/updates', '/secrets', '/storage', '/logline', '/authwall', '/load-tests', '/categories', '/databases/new', '/docs', '/docs/tokens', '/docs/reference/config']) {
             const opened = await fetch_host({port: running.control_port, host: '127.0.0.1', path: known});
             assert.strictEqual(opened.status, 200, known);
             assert.match(opened.body, /<title>serviceman<\/title>/, known);

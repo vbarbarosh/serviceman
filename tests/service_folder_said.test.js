@@ -20,24 +20,21 @@ const BOX = {name: 'box', type: 'docker', remote: 'laptop', publish: {host: 'box
 test('Remove says what it does to a program, and that the folder made for it is deleted', async function () {
     const board = await form_of(MADE);
     assert.deepStrictEqual(board.remove_says, {
-        idle: 'Takes it out of serviceman, stops it and deletes its folder on Laptop.',
         asked: 'Delete board? It stops, and its folder on Laptop is deleted with everything in it.',
         yes: 'Delete it',
     });
     const storing = await form_of(Object.assign({}, MADE, {volumes: [':/app/data'], lifecycle: {install: 'npm install', uninstall: 'dropdb board'}}));
     assert.strictEqual(storing.remove_says.asked, 'Delete board? It stops, its uninstall line runs, and its folder on Laptop is deleted with everything in it. What it stores, data/board, stays.');
     const anywhere = await form_of(Object.assign({}, MADE, {remote: undefined, remotes: ['laptop', 'server']}));
-    assert.strictEqual(anywhere.remove_says.idle, 'Takes it out of serviceman, stops it and deletes its folder on the machine it runs on.');
+    assert.strictEqual(anywhere.remove_says.asked, 'Delete board? It stops, and its folder on the machine it runs on is deleted with everything in it.');
 
     const notes = await form_of(OWN);
     assert.deepStrictEqual(notes.remove_says, {
-        idle: 'Takes it out of serviceman and stops it. Its folder, /home/user/notes, stays.',
         asked: 'Forget notes? It stops, and nothing will start it again. Its folder, /home/user/notes, stays.',
         yes: 'Forget it',
     });
     const box = await form_of(BOX);
     assert.deepStrictEqual(box.remove_says, {
-        idle: 'Takes it out of serviceman; anything running keeps running.',
         asked: 'Forget box? Anything running keeps running; nothing will start it again.',
         yes: 'Forget it',
     });
@@ -47,12 +44,11 @@ test('Remove says what it does to a program, and that the folder made for it is 
 test('Remove says that nothing is stopped or deleted on a machine that is away', async function () {
     const remotes = [{name: 'laptop', title: 'Laptop', phase: 'offline'}];
     assert.deepStrictEqual((await form_of(MADE, undefined, 'lost', remotes)).remove_says, {
-        idle: 'Takes it out of serviceman. Laptop is offline: nothing is stopped or deleted there.',
         asked: 'Forget board? Laptop is offline: nothing is stopped or deleted there. To stop it and delete its folder too, wait until Laptop is back.',
         yes: 'Forget it',
     });
     assert.strictEqual((await form_of(OWN, undefined, 'lost', remotes)).remove_says.asked, 'Forget notes? Laptop is offline: nothing is stopped or deleted there. To stop it too, wait until Laptop is back.');
-    assert.strictEqual((await form_of(BOX, undefined, 'lost', remotes)).remove_says.idle, 'Takes it out of serviceman; anything running keeps running.');
+    assert.strictEqual((await form_of(BOX, undefined, 'lost', remotes)).remove_says.asked, 'Forget box? Anything running keeps running; nothing will start it again.');
 });
 
 // Another install line runs in the folder emptied for it, unless an update line is there to
@@ -97,7 +93,7 @@ test('the status says whether fetching a program again empties its folder', func
     assert.deepStrictEqual(app.services.map(v => [v.name, view_from_service(v, 0).installs, view_from_service(v, 0).fetch_empties]), [['board', true, true], ['fork', true, false], ['notes', true, false], ['box', false, false]]);
 });
 
-// The form of a service as its Settings opens it, by the page's own code: `change` is what was
+// The form of a service as its page opens it, by the page's own code: `change` is what was
 // done to the fields of the open card, `stands` how the service stands, `remotes` the machines
 // where they are not both online
 async function form_of(entry, change, stands, remotes)

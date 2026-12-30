@@ -31,7 +31,7 @@ test('a program the config gives as argv is changed on its page, and its argv st
     assert.strictEqual(sent[1].argv, undefined);
 });
 
-// Save opened the card with something wrong and said nothing there: the press looked lost
+// Save opened the form with something wrong and said nothing there: the press looked lost
 test('a save that opens another card says there what is to be put right', async function (t) {
     const form = await form_of(BY_LINE);
     const sent = answers(t);
@@ -56,10 +56,10 @@ function answers(t)
     return out;
 }
 
-// The settings of a service as its page opens them, by the page's own code
+// The form of a service as its page opens it, by the page's own code
 async function form_of(entry)
 {
-    const kept = ['./brought_from_forwards.js', './brought_said.js', './secret_name_said.js', './secret_rows_write.js', './service_command_join.js', './service_command_lines.js', './service_command_parts.js', './service_from_form.js', './service_keeps_said.js'];
+    const kept = ['./brought_from_forwards.js', './brought_said.js', './secret_name_said.js', './secret_rows_write.js', './service_command_join.js', './service_command_lines.js', './service_command_parts.js', './service_from_form.js', './service_keeps_said.js', './service_kind.js', './service_row_said.js'];
     const text = fs.readFileSync(path.join(PUBLIC, 'service_form.js'), 'utf8');
     const names = [];
     const values = [];

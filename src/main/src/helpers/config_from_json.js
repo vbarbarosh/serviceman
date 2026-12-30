@@ -521,7 +521,7 @@ function service_from_json(json, service_defaults, base_dir, label)
 // A docker service kept as a folder on its machine: its compose.yaml says what runs, with what
 // and how; the config says only where the folder is, the port it answers on and its address.
 // What a compose.yaml says is refused here, so one thing is never written in two places. The
-// databases picked in its Data tab are kept here, as an image's are: serviceman writes them
+// databases picked on its page are kept here, as an image's are: serviceman writes them
 // into the folder at every start (docker_folder_databases_put).
 function docker_folder_from_json(json, out, publish, label)
 {
@@ -557,7 +557,7 @@ function github_from_json(json, label)
     return given.address;
 }
 
-// The store for each user an app picked in its Data tab: {server}, a CouchDB of the Databases
+// The store for each user an app picked on its page: {server}, a CouchDB of the Databases
 // page, or null for none. Whether it is there and up is said by the door: the servers are
 // serviceman's state, not the config's.
 function store_from_json(json, label)
@@ -571,7 +571,7 @@ function store_from_json(json, label)
     return {server: json.server};
 }
 
-// The databases an app picked in its Data tab, each one variable of its env at every start:
+// The databases an app picked on its page, each one variable of its env at every start:
 // [{server, database, env}], a server of the Databases page and a database in it. Whether they
 // are there is said at its start: the servers are serviceman's state, not the config's.
 function databases_from_json(json, label)
@@ -600,7 +600,7 @@ function databases_from_json(json, label)
     });
 }
 
-// The folders an app picked in its Data tab, each one variable of its env at every start:
+// The folders an app picked on its page, each one variable of its env at every start:
 // [{path, env}], path null for a folder kept for it on its machine, or a folder of that machine,
 // absolute, never one of the system's own. A variable a database of it fills is refused.
 function folders_from_json(json, label, databases)

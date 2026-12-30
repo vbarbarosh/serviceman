@@ -45,7 +45,7 @@ const app_file_browser_add = {
             <folder-field id="app-new-path" v-model="path" :base="files_base" :where="remote" none_says="it will be made" use_row full class="sf-mono" :class="{wrong: is_path_wrong}" placeholder="/srv/photos" aria-describedby="app-new-path-hint" :aria-invalid="is_path_wrong" @found="found = $event" @enter="go_on"/>
             <p id="app-new-path-hint" class="sf-hint" :class="path_says.tone">{{ path_says.text }}</p>
         </div>
-        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Whoever opens it can read, change and delete everything in that folder: put it behind a wall in its Settings.</span></p>
+        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Whoever opens it can read, change and delete everything in that folder: put it behind a wall on its page, at Address.</span></p>
     </template>
     <template #name>
         <app-name-field v-model="name" :wrong="name_wrong" :suffix="suffix" placeholder="files" @enter="go_on"/>

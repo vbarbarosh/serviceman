@@ -14,12 +14,7 @@ const NO_ANSWER = 'the answer never came back';
 const program_shell = {
     template: `
 <terminal v-if="(url !== null)" id="detail" :key="url" class="term-card" :url="url" :theme="theme" :restart="false" @ended="closed">
-    <template #head>
-        <div>
-            <p class="muted term-lead">Opened in <code>{{ place.folder }}</code> on {{ place.remote.name }}. It keeps running when this page closes; the machine's Shell lists it too.</p>
-            <div class="term-band"><b>{{ view.title || view.name }}</b> <span class="muted">kept on {{ place.remote.name }}</span></div>
-        </div>
-    </template>
+    <template #head><div class="term-band"><b>{{ view.title || view.name }}</b> <span class="muted">opened in <code>{{ place.folder }}</code> on {{ place.remote.name }}, whose Shell lists it too</span></div></template>
 </terminal>
 <article v-else id="detail" class="terminal term-card">
     <div class="term-band"><b>{{ view.title || view.name }}</b></div>

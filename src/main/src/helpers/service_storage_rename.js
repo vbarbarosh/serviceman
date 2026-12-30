@@ -9,7 +9,7 @@ const service_stop = require('./service_stop');
 const volume_keep_root = require('./volume_keep_root');
 
 // What a service stores under no name of its own (":/app/data", a folder left to serviceman on
-// its Data tab) is in data/<its name> in the agent's folder, on the machine it runs on. A new
+// its page) is in data/<its name> in the agent's folder, on the machine it runs on. A new
 // name takes that folder along. Without this it stayed under the old name, and the service came
 // up under the new one with an empty folder, as if all it had stored was gone.
 //

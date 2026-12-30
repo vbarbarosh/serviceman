@@ -58,7 +58,7 @@ test('a picked database is its own user\'s URL, by name in a container, by port 
     assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), /mysql-1 has no database shop made by serviceman/);
 
     // Removed since it was picked: who picked it, and where another is picked
-    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), {message: 'adminer picked shop on mysql-1, and mysql-1 has no database shop made by serviceman now: pick another in its Data tab'});
+    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), {message: 'adminer picked shop on mysql-1, and mysql-1 has no database shop made by serviceman now: pick another on its page'});
 });
 
 // A server on another machine is reached by a program there at the port its forward listens on:

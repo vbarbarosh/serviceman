@@ -770,7 +770,7 @@ database&#39;s page, at <code>/databases/&lt;server&gt;/&lt;database&gt;</code>.
 <p><strong>New database</strong> opens a form of four steps, step by step or on one page, as New service
 does; it opens at <code>/databases/new</code>, from <strong>Database</strong> in New service&#39;s first step, from <strong>+ New
 database here</strong> on a machine&#39;s Databases tab (that machine picked), and from <strong>New database…</strong>
-in an app&#39;s Data tab (that app ticked).</p>
+on an app&#39;s page (that app ticked).</p>
 <ol>
 <li><strong>Engine:</strong> a tile each, PostgreSQL 17 or 16, MySQL 8.4 or 8.0, MongoDB 8.0 or 7.0, CouchDB 3,
 the official image (<code>docker.io/library/postgres:&lt;version&gt;</code>, <code>mysql:&lt;version&gt;</code>,
@@ -796,7 +796,7 @@ waiting for the server to answer, fetching the sample, loading it. Then it makes
 with a user of its own named after it, whose rights are on that database alone (in PostgreSQL the
 user owns it, and nobody else may connect to it: PostgreSQL lets every user connect to every
 database unless told otherwise; in MongoDB the user is made in that database, which signs it in,
-as its <code>dbOwner</code>), and gives it to each app ticked, as its Data tab does. A sample
+as its <code>dbOwner</code>), and gives it to each app ticked, as its page does. A sample
 comes in a server of its own, under its own name. What fails is said in the form, and what was
 made stays made.</p>
 <p>A server that fails is <strong>failed</strong>, with the reason, on its row and its page; <strong>Bring it up again</strong>
@@ -846,7 +846,7 @@ at <code>/_couch</code>. <strong>Give it to an app</strong> opens a page of its 
 <code>/databases/&lt;server&gt;/&lt;database&gt;/give</code>, with every app: those that reach it to tick, on its own
 machine or, for a program, on a machine its port is <a href="#its-port-on-another-machine">brought to</a>,
 then those given it already, ticked and greyed, with their variable, then the others greyed,
-saying why; each one ticked is given it as its Data tab gives one
+saying why; each one ticked is given it as its page gives one
 (<a href="#an-app-picks-one">below</a>), from its next start.</li>
 <li><strong>How an app reaches it</strong>: the variable it is found in, its user, its URL from a container and
 from its machine (the password as dots), its volume and where in the container it is, and that
@@ -1036,10 +1036,10 @@ kept in <code>data/samples/</code> under its sha256, and loaded only when its sh
 it found, and nothing of it is run. The sample&#39;s database gets a user of its own, as one made
 in New database does.</p>
 <h2 id="an-app-picks-one"><a class="anchor" href="#an-app-picks-one" aria-hidden="true" tabindex="-1">#</a>An app picks one</h2>
-<p>On an app&#39;s page, its <strong>Data</strong> tab: <strong>+ Database</strong> lists the databases of every
+<p>On an app&#39;s page, at <strong>Variables</strong>, <strong>+ Database</strong> lists the databases of every
 server, those with a user serviceman made to pick, on the app&#39;s own machine or, for a program,
 on another whose port is <a href="#its-port-on-another-machine">brought to its machine</a>; the others
-greyed, saying why; <strong>New database…</strong> opens New database with the app ticked. A database&#39;s own
+greyed, saying why; <strong>Make a new one…</strong> opens New database with the app ticked. A database&#39;s own
 page gives it to apps the same way, from <strong>Give it to an app</strong>. The pick is written into the app&#39;s config as <code>databases</code>, each one variable of its
 env:</p>
 <pre><code class="language-json">{
@@ -1059,7 +1059,7 @@ postgresql://sakila:&lt;password&gt;@serviceman-db-postgresql-1:5432/sakila
 mongodb://orders:&lt;password&gt;@serviceman-db-mongodb-1:27017/orders
 mongodb://orders:&lt;password&gt;@127.0.0.1:27017/orders                a program on vps2, through the forward
 </code></pre>
-<p>A MongoDB is given in <code>MONGODB_URL</code> unless the row names another variable; its user signs in to
+<p>A MongoDB is given in <code>MONGODB_URL</code> unless the form names another variable; its user signs in to
 the database in the URL&#39;s path, so a driver needs no <code>authSource</code>.</p>
 <p>An app in a container, a docker image or a program in an image, is put on the
 <code>serviceman-databases</code> network to reach the server there. A docker service kept as a folder gets
@@ -1069,15 +1069,15 @@ program on another machine reaches it at the port its forward listens on there; 
 there has a <code>127.0.0.1</code> of its own, which the forward does not listen on. A pick of another
 machine&#39;s database not brought there, of one a container there picked, or of one that is not
 there or not up, stops the start with the reason, rather than start an app that finds no
-database. The tab shows the URL with its password as dots: the page never has it.</p>
+database. The form shows the URL with its password as dots: the page never has it.</p>
 <h3 id="adminer"><a class="anchor" href="#adminer" aria-hidden="true" tabindex="-1">#</a>Adminer</h3>
 <p>An app of Adminer&#39;s own image (<code>adminer</code>, any tag) given a database opens on its <code>DATABASE_URL</code>,
-logged in as its user (a MySQL or a PostgreSQL: Adminer does not speak MongoDB, and its Data tab
+logged in as its user (a MySQL or a PostgreSQL: Adminer does not speak MongoDB, and its page
 says so), for a visitor signed in through its wall: serviceman puts a plugin into
 the container as it starts (<code>src/main/adminer/serviceman_database.php</code>). serviceman says who the
 visitor is in <code>X-Auth-User</code> and drops any a visitor sends, so the plugin lets in only whom the
 wall let in. Without a wall it lets nobody in and says so; a server typed in its form is
-never reached. Its Data tab says which of the two it is.</p>
+never reached. Its page says so where it has none.</p>
 <p>The single <code>adminer.php</code> does the same: dropped on <strong>Services</strong>, it runs on the machine picked, in
 serviceman&#39;s PHP image (<a href="config.html#a-php-file">a PHP file</a>), and its folder holds the plugin and
 the <code>adminer-plugins.php</code> that Adminer loads beside itself. Its container is made on
@@ -1119,7 +1119,7 @@ hash_algorithms = sha256, sha
 single_node = true
 </code></pre>
 <p>It is one row, <strong>admin</strong>: every database in it, counted with their size, made by the app given
-it, one for each user; New database makes none in it. An app picks it in its Data tab as
+it, one for each user; New database makes none in it. An app picks it on its page as
 <strong>admin · couchdb-1</strong> and finds, at every start:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -1147,7 +1147,8 @@ curl -s -H &#39;X-Forwarded-User: alice&#39; -H &quot;X-Forwarded-User-Token: $T
 a user name sent with no token at all with an error, 500 <code>badarg</code>, and lets nobody in either way:
 whatever signs the name takes <code>X-Forwarded-User</code> out of what a visitor sends before it adds its own.</p>
 <h3 id="a-store-for-each-user"><a class="anchor" href="#a-store-for-each-user" aria-hidden="true" tabindex="-1">#</a>A store for each user</h3>
-<p>An app behind a wall picks a CouchDB in its Data tab with <strong>+ Store for each user</strong>, kept in its
+<p>An app behind a wall picks a CouchDB on its page, at <strong>+ Database</strong>, under <strong>A store for each user</strong>;
+a folder of files, which takes nothing else, has <strong>+ Store for each user</strong> there. It is kept in its
 config as <code>&quot;store&quot;: {&quot;server&quot;: &quot;couchdb-1&quot;}</code>. It needs no variable and no code of its own on a
 server: a page, one HTML file, uses it as it is. At <code>/_couch</code> on the app&#39;s own name, each user its
 wall signs in has a database of their own:</p>
@@ -1237,9 +1238,9 @@ store, as it reads them all:</p>
     return all.rows.map(v =&gt; v.doc).filter(v =&gt; v.type === &#39;todo&#39;);
 }
 </code></pre>
-<p>To run it: drop <code>index.html</code> on <strong>Services</strong>, give the page a wall in its <strong>Settings</strong> (Sign-in), and
-pick a CouchDB in its <strong>Data</strong> tab with <strong>+ Store for each user</strong>. Then give it a public address on
-the machine that CouchDB runs on (its page, <strong>Public addresses</strong>): the store is answered at that
+<p>To run it: drop <code>index.html</code> on <strong>Services</strong>, give the page a wall at <strong>Address</strong> on its page
+(Sign-in), and pick a CouchDB beside it with <strong>+ Store for each user</strong>. Then give it a public address
+on the machine that CouchDB runs on (<strong>+ Public address</strong>, there too): the store is answered at that
 machine&#39;s door, and only there. Each user who signs in gets a list of their own; two users never
 see each other&#39;s.</p>
 <h2 id="its-port-on-another-machine"><a class="anchor" href="#its-port-on-another-machine" aria-hidden="true" tabindex="-1">#</a>Its port on another machine</h2>
@@ -1259,7 +1260,7 @@ brought to, with the programs there that picked it, which find it there (a conta
 does not), then its public port (<a href="#its-port-on-the-internet">below</a>); <strong>+ a machine</strong> brings it to another, at the
 port its engine listens on unless another is typed, and <strong>×</strong> takes it away from one, saying
 which apps there find it no more. A program or an app folder on that machine
-<a href="#an-app-picks-one">picks it</a> in its Data tab, and finds it at the forward&#39;s port. <strong>Copy URL</strong>
+<a href="#an-app-picks-one">picks it</a> on its page, and finds it at the forward&#39;s port. <strong>Copy URL</strong>
 puts the database&#39;s URL, as a program on that machine reaches it, its user&#39;s password in it,
 on the clipboard, to connect by hand (a shell there, or Compass on the laptop):</p>
 <pre><code>mongodb://orders:&lt;password&gt;@127.0.0.1:27017/orders

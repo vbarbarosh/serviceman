@@ -18,7 +18,7 @@ const RE_PHP = /\.php$/i;
 // A new app from a PHP file, step by step: the file, the machine it runs on, its name.
 // serviceman makes it an app folder of its own there, run in its PHP image by PHP's own server,
 // every request going to the file; the first start on a machine makes that image, a minute or
-// two. An Adminer is said so: its Data tab gives it the database it opens on.
+// two. An Adminer is said so: its page gives it the database it opens on.
 //
 //     given      the file dropped or picked on Services, null when the form was opened by its address:
 //                it asks for one then
@@ -236,7 +236,7 @@ const app_php_add = {
     },
 };
 
-const ADMINER_SAID = 'It is Adminer: give it a database in its Data tab, and it opens on it, logged in, for whoever its wall lets in.';
+const ADMINER_SAID = 'It is Adminer: give it a database on its page, and it opens on it, logged in, for whoever its wall lets in.';
 
 // The insides of 24x24 stroked svgs
 const ICONS = {

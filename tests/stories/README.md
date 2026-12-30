@@ -62,7 +62,7 @@ of its own, and a change to how serviceman works is weighed against them.
   over: `docker compose pull` runs there, the wiki is made again from the new image with
   `docker compose up -d`, and a pull that brings nothing newer stops nothing →
   `docker_folder_pulls_its_images_again_and_runs_the_new_one.md`, `docker_folder_pulls_its_images_again_and_runs_the_new_one.test.js`
-- Kira picks her MySQL database in the Data tab of her shop, a docker folder on her VPS: the
+- Kira picks her MySQL database on the page of her shop, a docker folder on her VPS: the
   database goes into a block of the shop's `env`, her own lines kept, a `compose.override.yaml`
   puts the shop on the databases' network, and `docker compose up -d` makes it from them; a
   folder with an override of its own refuses the pick →

@@ -22,8 +22,7 @@ function brief_rules()
 test('a phone has the whole head on the tab a page opens on, and one row of it on the others', function () {
     assert.deepStrictEqual(page.match(/<div [^>]*class="item-card"[^>]*>/g), [
         '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tabs_shown[0].key)}">',
-        '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tab_first)}">',
-    ], 'a machine\'s and a service\'s');
+    ], 'a machine\'s: a service\'s is in the bar on top, one row on every tab');
     const rules = brief_rules();
     const hidden = /((?: {4}\.item-brief [^\n]+,\n)+ {4}[^\n]+) \{\n {8}display: none;\n {4}\}/.exec(rules);
     assert.notStrictEqual(hidden, null, 'what the row leaves out');
@@ -105,5 +104,5 @@ test('a tab under a head of another height opens at the page\'s top', async func
     assert.strictEqual(globalThis.document.scrollingElement.scrollTop, 0);
 
     const calls = page.match(/\n {8}tab_now: function \(\) \{\n {12}page_at_top\(this\.\$refs\.head, this\.\$nextTick\(\)\);\n {8}\},\n/g);
-    assert.strictEqual((calls || []).length, 2, 'a machine\'s page and a service\'s');
+    assert.strictEqual((calls || []).length, 1, 'a machine\'s page: a service\'s head is as tall on every tab');
 });

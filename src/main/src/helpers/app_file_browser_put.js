@@ -48,8 +48,8 @@ exec node modules/file_manager/app/index.js
 // over the folder picked, a folder kept for it there or one of that machine. It is a program on
 // the machine, run by node, which the agent runs on: the files it carries are the ones the
 // app says it is made of (modules/file_manager/app/index.js --files), as bin/file-manager-zip
-// packs them. A new name becomes a program at the names an app of files gets, its folder its
-// Data tab's first row; a name taken is refused.
+// packs them. A new name becomes a program at the names an app of files gets, its folder the
+// first thing it is given on its page; a name taken is refused.
 //
 //     given   {remote, path}: the machine; path null for a folder kept for it
 //

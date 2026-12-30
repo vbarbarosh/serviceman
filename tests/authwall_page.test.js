@@ -25,7 +25,7 @@ test('Authwall: a row per wall, what it guards, where it runs, how it stands', a
         ['authwall-old', 'a name asks it; no service is called so', 'bad', '1 name', null, '—', 'no service', 'bad', false],
     ]);
     assert.deepStrictEqual(page.rows.map(v => v.edge), ['', '', 'bad']);
-    assert.deepStrictEqual(page.foot.map(v => v.text), ['3 walls', 'a service picks its wall in its Settings; a name, in its row on Addresses']);
+    assert.deepStrictEqual(page.foot.map(v => v.text), ['3 walls', 'a service picks its wall on its page, at Address; a name, in its row on Addresses']);
     assert.deepStrictEqual(page.columns.map(v => v.label), ['Wall', 'Guards', 'Runs on', 'Status']);
     assert.strictEqual(page.base, 'authwall', 'a wall for another team is a copy of authwall');
 });
@@ -57,7 +57,7 @@ test('Authwall: a failed wall, one starting, one on two machines, one asked by a
 test('Authwall with no wall: no rows, and nothing to copy', async function () {
     const page = await page_of({apps: null, services: [service('notes', {type: 'files'})], remotes: []});
     assert.deepStrictEqual(page.rows, []);
-    assert.deepStrictEqual(page.foot.map(v => v.text), ['0 walls', 'a service picks its wall in its Settings; a name, in its row on Addresses']);
+    assert.deepStrictEqual(page.foot.map(v => v.text), ['0 walls', 'a service picks its wall on its page, at Address; a name, in its row on Addresses']);
     assert.strictEqual(page.base, null);
 });
 

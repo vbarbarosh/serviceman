@@ -7,7 +7,7 @@ const service_said = require('./service_said');
 // Starts a docker service kept as a folder on its machine with the line a person would type in
 // that folder, `docker compose up -d`: it makes the containers, starts the ones already there,
 // or makes them again when the compose file changed. The folder is taken as it is but for the
-// databases picked in its Data tab, written into it first: visitors reach the container that
+// databases picked on its page, written into it first: visitors reach the container that
 // publishes the service's port, whatever compose named it.
 async function docker_folder_start(app, remote, service, slot)
 {

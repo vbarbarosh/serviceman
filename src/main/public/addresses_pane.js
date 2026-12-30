@@ -18,7 +18,7 @@ const WAY_ICONS = {ok: '<path d="M5 12l5 5 9-10"/>', bad: '<path d="M6 6l12 12M1
 const WAY_TONES = {ok: 'run', bad: 'bad', unsure: 'warn', none: '', checking: ''};
 
 // Where a name is set, as the link says it
-const SET_IN_WORDS = {settings: 'Settings', every: 'Services', config: 'Config', doors: 'Doors'};
+const SET_IN_WORDS = {settings: 'Its page', every: 'Services', config: 'Config', doors: 'Doors'};
 
 // Every name a request can arrive on, one row each, and the service that answers it — through
 // serviceman's own door, an app's own port, or the door of a machine — with its whole way: who
@@ -63,7 +63,7 @@ const addresses_pane = {
                     <option value="">nothing: anyone may reach it</option>
                     <option v-for="item of walls" :key="item.name" :value="item.name">{{ item.name }}</option>
                 </select>
-                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address, as its Settings say') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
+                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address, as its page says') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
                 <span v-else class="muted">{{ (more ? 'nothing — anyone may reach it' : '—') }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'on')" :tone="on_of(row).tone" :text="on_of(row).text"/>
@@ -383,7 +383,7 @@ const addresses_pane = {
         set_in_title: function (row) {
             const set_in = this.set_in_of(row);
             if (set_in === 'settings') {
-                return `The settings of ${row.service_title}, where its addresses are`;
+                return `The page of ${row.service_title}, where its addresses are`;
             }
             if (set_in === 'every') {
                 return 'Services, at the settings of every app: serviceman gives each its own port, from the config\'s apps.ports up';

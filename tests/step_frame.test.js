@@ -189,7 +189,7 @@ test('a machine that never connected says so, its title the same as its name lef
 // still laid out for the whole window: tiles read D…, A…, P…, a right's Write stood out of its row
 test('what a question is answered in folds by the room it has, not by the window', function () {
     const css = source_of(path.join(PUBLIC, 'serviceman.css'));
-    assert.match(css, /\n\.sf-body,\n\.sf-sections,\n\.app-data \{\n    container: form-room \/ inline-size;\n\}/, 'the box the questions stand in is what they are measured by');
+    assert.match(css, /\n\.sf-body,\n\.sf-sections \{\n    container: form-room \/ inline-size;\n\}/, 'the box the questions stand in is what they are measured by');
     const blocks = [...css.matchAll(/\n@(container|media) ([^{]*) \{\n([\s\S]*?)\n\}/g)].map(v => ({by: `${v[1]} ${v[2]}`, text: v[3]}));
     const rules = {
         '    .machine-cards {\n        grid-template-columns: repeat(2, minmax(0, 1fr));': 'container form-room (max-width: 35.5rem)',

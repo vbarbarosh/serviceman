@@ -188,23 +188,21 @@ test('a service asked to start, stop or update says why it was not', async funct
     assert.strictEqual(await service_act('notes', 'restart'), '');
 });
 
-// With the databases not read, the tab said of each one an app is given that it is gone, and
+// With the databases not read, the page said of each one an app is given that it is gone, and
 // that the app's next start stops with that
 test('an app\'s databases are not said to be gone when the databases could not be read', async function (t) {
-    const app = {name: 'shop', type: 'shell', app_folder: '/home/user/apps/shop', auth: null, remotes: ['vps1'], databases: [{server: 'postgresql-1', database: 'shop', env: 'DATABASE_URL'}], folders: [], store: null};
-    fetch_as(t, () => refusal(500, {error: WHY}));
-    globalThis.localStorage = {getItem: () => null, setItem: function () {}};
-    t.after(() => delete globalThis.localStorage);
-    const tab = component_live(await public_of('app_data_tab'), {app, host: 'shop.localhost'});
-    t.after(tab.close);
+    const props = variables_of({databases: [{server: 'postgresql-1', database: 'shop', env: 'DATABASE_URL'}]});
+    fetch_as(t, v => (v.startsWith('/api/v1/databases') ? refusal(500, {error: WHY}) : refusal(200, {global: [], services: [], env: []})));
+    const card = component_live(await public_of('service_variables'), props);
+    t.after(card.close);
     await settled();
-    assert.strictEqual(tab.vm.pick_problem(tab.vm.picks[0]), '');
-    assert.strictEqual(tab.vm.servers_trouble, `The databases could not be read: ${WHY}`);
-    assert.strictEqual(tab.vm.pick_title, tab.vm.servers_trouble, 'why there is none to pick');
+    assert.strictEqual(card.vm.said['database:0'].bad, '');
+    assert.deepStrictEqual(card.vm.unread_all.map(v => v.text), [`The databases could not be read: ${WHY}`]);
+    assert.strictEqual(card.vm.databases_none, card.vm.servers_trouble, 'why there is none to pick');
     fetch_as(t, () => refusal(200, {servers: [], engines: []}));
-    await tab.vm.servers_read();
-    assert.strictEqual(tab.vm.servers_trouble, '');
-    assert.match(tab.vm.pick_problem(tab.vm.picks[0]), /^postgresql-1 has no shop now/);
+    await card.vm.unread_all[0].again();
+    assert.deepStrictEqual(card.vm.unread_all, []);
+    assert.strictEqual(card.vm.said['database:0'].bad, ' · not there now: its next start stops with that');
 });
 
 // An install going on is asked for as Updates opens: not known, it is asked for again, and the
@@ -247,28 +245,23 @@ test('an agent\'s install line says why its token is not in it', async function 
     assert.deepStrictEqual([page.vm.token, page.vm.token_trouble], [CONFIG.remotes[0].token, '']);
 });
 
-// Its card said nothing of secrets where it could not read them, as if the service had none; read
-// later, they come into the copy an open card edits too
-test('a service\'s Settings say that its secrets could not be read', async function (t) {
-    const original = {name: 'notes', type: 'shell', command: 'node server.js', publish: {hosts: ['notes.localhost'], port: 8080}};
+// Its card said nothing of secrets where it could not read them, as if the service had none
+test('a service\'s page says that its secrets could not be read, and shows them once they are', async function (t) {
     fetch_as(t, v => (v.startsWith('/api/v1/secrets') ? refusal(500, {error: WHY}) : refusal(200, {})));
-    const page = component_live(await public_of('service_form'), {original, remotes: [], names: ['notes'], walls: [], tied: [], forward_labels: [], start: '', port: 3000, redir: null, stands: '', source: null, remote: null});
-    t.after(page.close);
+    const card = component_live(await public_of('service_variables'), variables_of({env: {MODE: 'plain'}}));
+    t.after(card.close);
     await settled();
-    assert.strictEqual(page.vm.secrets_trouble, `The secrets could not be read: ${WHY}`);
-    page.vm.section_open('keep');
+    assert.deepStrictEqual(card.vm.unread_all.map(v => v.text), [`What is kept for it could not be read: ${WHY}`]);
+    assert.deepStrictEqual(card.vm.rows.map(v => v.name), ['MODE'], 'what its entry in the config says is there all the same');
     fetch_as(t, () => refusal(200, {global: [{name: 'smtp'}], services: [{service: 'notes', name: 'credentials', length: 12}, {service: 'shop', name: 'other', length: 3}], env: []}));
-    await page.vm.secrets_read();
-    assert.deepStrictEqual([page.vm.secrets_trouble, page.vm.library], ['', ['smtp']]);
-    assert.deepStrictEqual(page.vm.model.secrets.map(v => v.name), ['credentials']);
-    assert.deepStrictEqual(page.vm.m.secrets.map(v => v.name), ['credentials'], 'in the open card too');
-    page.vm.section_cancel();
-    assert.deepStrictEqual(page.vm.m.secrets.map(v => v.name), ['credentials'], 'and once it is cancelled');
+    await card.vm.unread_all[0].again();
+    assert.deepStrictEqual([card.vm.unread_all, card.vm.library], [[], ['smtp']]);
+    assert.deepStrictEqual(card.vm.rows.map(v => v.name), ['MODE', 'credentials']);
 });
 
 // The buttons went grey and came back, with no word of why: it stood in the foot of a card, and
 // no card is open
-test('a service that could not be removed says why under Remove, and asks anew', async function (t) {
+test('a service that could not be removed says why where it was asked, and is asked again', async function (t) {
     const original = {name: 'notes', type: 'shell', command: 'node server.js', publish: {hosts: ['notes.localhost'], port: 8080}};
     const item = {file: 'service_form', props: {original, remotes: [], names: ['notes'], walls: [], tied: [], forward_labels: [], start: '', port: 3000, redir: null, stands: '', source: null, remote: null}};
     let refused = true;
@@ -279,8 +272,8 @@ test('a service that could not be removed says why under Remove, and asks anew',
     page.vm.removing = true;
     await page.vm.remove();
     const drawn = await page_drawn(item, page);
-    assert.ok(drawn.includes(WHY), text_of(drawn.slice(drawn.indexOf('svc-remove'))));
-    assert.deepStrictEqual([page.vm.busy, page.vm.removing, page.emitted], [false, false, []]);
+    assert.ok(drawn.slice(drawn.indexOf('svc-remove')).includes(WHY), text_of(drawn));
+    assert.deepStrictEqual([page.vm.busy, page.vm.removing, page.emitted], [false, true, []]);
 
     // Pressed again, the old words are gone before the new answer is there
     refused = false;
@@ -404,6 +397,13 @@ function fetch_as(t, answer)
     };
     t.after(() => (globalThis.fetch = before));
     return out;
+}
+
+// A program of vps1 as the card of what it is given takes it, its entry in the config with `more`
+function variables_of(more)
+{
+    const entry = Object.assign({name: 'notes', type: 'shell', remote: 'vps1', command: 'node server.js'}, more);
+    return {view: {name: 'notes', type: 'shell', app_folder: null, socket: null, image: null, auth: null, remotes: ['vps1'], runs_in: 'machine'}, entry, stands: 'up'};
 }
 
 async function public_of(name)

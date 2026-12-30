@@ -85,7 +85,7 @@ test('a program moves away from its database and reaches it through a forward; a
     const databases = [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}];
     await made(rig, {name: 'admin', type: 'docker', remote: 'laptop', image: 'demo/admin', publish: {host: 'admin.localhost', port: 80}, databases});
     const held = (await rig.call('GET', '/api/v1/services/admin/move?to=vps1')).body;
-    assert.deepStrictEqual(held.stops, ['it reads the database shop of mysql-1, which stays on laptop, and a container on vps1 cannot reach it there: make the database on vps1, and pick that one in its Data tab first']);
+    assert.deepStrictEqual(held.stops, ['it reads the database shop of mysql-1, which stays on laptop, and a container on vps1 cannot reach it there: make the database on vps1, and pick that one on its page first']);
 
     const says = 'require(\'http\').createServer((req, res) => res.end(process.env.DATABASE_URL)).listen(Number(process.env.PORT), \'127.0.0.1\')';
     await made(rig, {name: 'shop', type: 'shell', remote: 'laptop', argv: [process.execPath, '-e', says], publish: {host: 'shop.localhost', port: await free_port()}, databases});

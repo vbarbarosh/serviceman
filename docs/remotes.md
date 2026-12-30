@@ -444,17 +444,18 @@ them all. On a phone the slim row holds the name, the state and the numbers, wit
 the rates on a row of their own, and no tabs. A tab picked in it opens at the top of the page,
 the head over it again. **Files** scrolls with the page as well, the folder's rows in the one
 scroll, and a file open in it takes the screen under the slim row. **Shell** fills the height
-instead: the page stays still, its head on top, and the terminal scrolls inside. A service's
-page folds the same way, its own numbers and tabs in its slim row; its Files scrolls with the
-page, its Logs and Shell fill the height. It is `src/main/public/item_slim.js`. A window under
+instead: the page stays still, its head on top, and the terminal scrolls inside. It is
+`src/main/public/item_slim.js`. A window under
 900 px wide, a phone or a tablet standing up, or one under 720 px tall has no room for a head and
-a pane that fills the rest: there such a tab scrolls with the page too. The terminal takes the
-screen once the head is gone, a service's lines at least the screen and longer as they grow. At
+a pane that fills the rest: there such a tab scrolls with the page too, and the terminal takes the
+screen once the head is gone. A service's head is a row of the bar on top
+(`src/main/public/bar_item.js`), which stays: its page scrolls under it, and its Logs and its
+Shell fill what is left. At
 any size, while something is ticked, the folder's bar stays at the top of what scrolls the list,
 under the slim row, with the note under it.
 
 A phone, and a window under 500 px tall, has no room for the whole head over every tab: a
-machine's stands on its Overview, a service's on the first of its tabs. Over the others the head
+machine's stands on its Overview. Over the others the head
 is one row: the name, the state in its word, the buttons, each its icon alone, and **⋯**, where a
 machine then has **Service here**. A tab picked there opens at the top of the page.
 
@@ -1145,9 +1146,9 @@ server {
 ```
 
 **A door answers the names it was given, and none at all by default.** A rule is a name and
-the service that takes it, written on the machine's own entry. A service's **Settings** list its
-**Public addresses**: **New address** asks for one, a page of its own, and a row's ⋯ sets one
-aside, puts it back or forgets it. The **Doors** page has every machine's, a table card of names
+the service that takes it, written on the machine's own entry. A service's page has
+them at **Address**, each with the machine whose door answers it, which leads to the name's own page
+on Doors; **+ Public address** asks for one, a page of its own. The **Doors** page has every machine's, a table card of names
 with the machine, the service, the wall in front and how each stands (it answers, its machine is
 offline, the machine has no door yet or one its web server cannot reach, or it is set aside),
 what needs you first; **New door name** asks for one there, and a name's row opens its own page,
@@ -1340,7 +1341,7 @@ How a copy goes on after a drop, and what is left out of a folder:
 
 Wherever the page asks for a folder of one machine, the folders there stand under the field: in
 **Copy to…** and **Move to…** of Files, at both ends of a mount, for a shared folder, a folder of
-logs, a file browser's folder, a folder in an app's **Data** tab, and a program's **Working
+logs, a file browser's folder, a folder an app is given, and a program's **Working
 directory**.
 
 - **A press on a folder goes into it,** and what is in it is the next to pick from. **Up to** goes

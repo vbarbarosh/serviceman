@@ -1,4 +1,5 @@
 const assert = require('assert');
+const component_drive = require('./component_drive');
 const docker_folder_env_from_picked = require('../src/main/src/helpers/docker_folder_env_from_picked');
 const docker_folder_override_refusal = require('../src/main/src/helpers/docker_folder_override_refusal');
 const test = require('node:test');
@@ -36,48 +37,19 @@ test('a compose.override.yaml of the person\'s own refuses a database, servicema
     assert.match(docker_folder_override_refusal('services:\n  web:\n    volumes: [./x:/x]\n', '/srv/shop', 'vps1'), /^\/srv\/shop on vps1 has a compose\.override\.yaml of its own: serviceman writes a picked database into one of that name and does not write over yours\./);
 });
 
-// The Data tab of a compose folder picks a database as an image's does; a folder stays its
-// compose.yaml's, and the tab says what becomes of each
-test('the Data tab of a compose folder offers Database and New database, and greys Folder', async function () {
-    const tab = (await import('../src/main/public/app_data_tab.js')).default;
-    const app = {name: 'shop', type: 'docker', image: null, socket: null, app_folder: null, remotes: ['vps1'], runs_in: 'container', auth: null, databases: [], folders: []};
+// The page of a compose folder gives it a database as an image's does; a folder stays its
+// compose.yaml's, as its variables are env's
+test('the page of a compose folder offers it a database alone, by the name it finds it at', async function () {
+    const app_databases = (await import('../src/main/public/app_databases.js')).default;
+    const service_variables = (await import('../src/main/public/service_variables.js')).default;
+    const view = {name: 'shop', type: 'docker', image: null, socket: null, app_folder: null, remotes: ['vps1'], runs_in: 'container', auth: null};
     const servers = [{name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'vps1', title: 'vps1', phase: 'up', port: 41337, forwards: [], databases: [{name: 'shop', user: 'shop'}]}];
-    const vm = vm_of(tab, {app, host: 'shop.localhost'}, {servers});
-    assert.strictEqual(vm.kind, 'compose folder');
-    assert.strictEqual(vm.takes_databases, true, 'Database and New database');
-    assert.strictEqual(vm.pick_free.key, 'mysql-1/shop');
-    assert.strictEqual(vm.url_of({server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}), 'mysql://shop:••••••••@serviceman-db-mysql-1:3306/shop', 'by the server\'s name on the databases\' network');
-    assert.strictEqual(vm.started, false, 'Folder stays greyed');
-    assert.strictEqual(vm.folder_none, 'its compose.yaml gives it its volumes: a folder goes in there');
-    assert.strictEqual(vm.how, 'A database is written into its env, and it joins the databases\' network, at every start; picked while it runs, it starts again. A folder goes into its compose.yaml, as a volume.');
-    const outside = vm_of(tab, {app: Object.assign({}, app, {type: 'external'}), host: 'shop.localhost'}, {servers});
-    assert.strictEqual(outside.takes_databases, false);
-    assert.strictEqual(outside.pick_title, 'serviceman does not start it, so it hands it no database');
-});
+    const card = component_drive(service_variables, {view, entry: {name: 'shop', type: 'docker', cwd: '/srv/shop'}, stands: 'up'});
+    assert.deepStrictEqual([card.kind, card.title, card.adds.map(v => v.label)], ['compose folder', 'Variables', ['Database']]);
+    const [option] = app_databases(servers, view)[0].options;
+    assert.deepStrictEqual([option.key, option.disabled, option.url], ['mysql-1/shop', false, 'mysql://shop:••••••••@serviceman-db-mysql-1:3306/shop'], 'by the server\'s name on the databases\' network');
 
-// A component read through its own data, computed parts and methods, `this` the props and data;
-// a browser that kept nothing for it
-function vm_of(component, props, fields)
-{
-    const vm = Object.assign({}, props);
-    const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-    try {
-        Object.defineProperty(globalThis, 'localStorage', {configurable: true, get: () => ({getItem: () => null})});
-        Object.assign(vm, component.data.call(vm), fields);
-    }
-    finally {
-        if (before === undefined) {
-            delete globalThis.localStorage;
-        }
-        else {
-            Object.defineProperty(globalThis, 'localStorage', before);
-        }
-    }
-    for (const [key, method] of Object.entries(component.methods)) {
-        vm[key] = method.bind(vm);
-    }
-    for (const [key, computed] of Object.entries(component.computed)) {
-        Object.defineProperty(vm, key, {get: () => computed.call(vm)});
-    }
-    return vm;
-}
+    // What serviceman does not start is handed none
+    const outside = component_drive(service_variables, {view: Object.assign({}, view, {type: 'external'}), entry: {name: 'shop', type: 'external'}, stands: 'served'});
+    assert.deepStrictEqual([outside.takes_databases, outside.adds], [false, []]);
+});

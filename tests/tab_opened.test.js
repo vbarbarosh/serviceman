@@ -61,7 +61,7 @@ test('what leads to a tab opens it: a machine\'s disk, its lines, what mends a p
         ['remote_logs_show', 'server', '/remotes/server/logs'],
         ['remote_configure_show', 'server', '/remotes/server/configure'],
         ['remote_tab_show', {tab: 'packages', remote: 'server'}, '/remotes/server/packages'],
-        ['service_settings', 'shop', '/services/shop/settings'],
+        ['select_named', 'shop', '/services/shop'],
     ]) {
         page.remotes_show();
         page[method](given);
@@ -88,9 +88,8 @@ test('a form put away leaves the page under it as it was, and what a form made o
     await page.remote_saved('server');
     assert.strictEqual(page.route_page, '/remotes/server/settings');
     page.select_named('notes');
-    page.tab_pick('settings');
     await page.form_saved('notes');
-    assert.strictEqual(page.route_page, '/services/notes/settings');
+    assert.strictEqual(page.route_page, '/services/notes');
     page.create();
     page.form_open = false;
     page.services_show();

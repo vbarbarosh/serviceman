@@ -85,7 +85,7 @@ A name is looked up as this computer's DNS answers it, every 30 seconds while th
 ✗ is what was measured not to work (no DNS answer, another program on the port, `apps.dns` not
 set), said under it; ? is a DNS answer that leads elsewhere, said with both addresses: a cloud
 machine's public address is often on none of its own interfaces, so serviceman does not call it
-broken. **Set in** opens where the name is written: the service's **Settings**, the settings of
+broken. **Set in** opens where the name is written: the service's page, the settings of
 every app on **Services**, the config at its `apps` domain, or **Doors**.
 
 ## Policy
@@ -117,9 +117,10 @@ service, its state, its addresses, its policy and its instances, and it does the
   comes from, the machine, its address and who may open it, then Check. The name and the port
   come from the image when left empty, and an address with a path strips its prefix. The rest
   — storage, policy, copies — stays on serviceman's defaults until changed on Check.
-- **The service page** — its state on top, then one card per part of it: name, what runs,
-  where it runs, addresses, storage and secrets, when it runs, copies. **Edit** on a card
-  opens it, and its **Save** writes that card at once; **Cancel** puts it back.
+- **The service page** — its name, its state, its tabs and its buttons in the bar on top, then
+  all it is on one screen: in one card what runs, where, in which folder, at which addresses and
+  when, in the other its variables, its folders and its databases. The pencil of a row opens its
+  form there; **Save** writes it at once, **Cancel** puts it back.
 - **Start**, **Stop** — by hand, whatever the policy says.
 - **Logs** — what the service writes, from Logline; the visits to it, for a folder of files or
   an app already running.

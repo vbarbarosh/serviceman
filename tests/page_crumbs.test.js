@@ -33,12 +33,17 @@ test('a tab of an item is a crumb after its name, the name a way back to its Ove
         {label: 'Hetzner, Falkenstein', to: {page: 'remote', name: 'vps1', tab: 'overview'}},
         {label: 'Settings', to: null},
     ]);
-    assert.deepStrictEqual(page_crumbs({page: 'service', name: 'grafana', title: '', tab: 'files'}), [
-        {label: 'grafana', to: {page: 'service', name: 'grafana', tab: 'overview'}},
-        {label: 'Files', to: null},
-    ]);
     assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'laptop', title: '', tab: 'shell'}).map(v => v.label), ['laptop', 'Shell']);
-    assert.deepStrictEqual(page_crumbs({page: 'service', name: 'my-site', title: 'My site', tab: 'data'}).map(v => v.label), ['My site', 'Data']);
+});
+
+// Its tabs stand right beside its name in the bar, the one open marked: a crumb for it would say it
+// twice
+test('a service is its name alone on any of its tabs, and the title of its page', async function () {
+    const page_crumbs = await page_crumbs_of();
+    for (const tab of ['overview', 'files', 'shell']) {
+        assert.deepStrictEqual(page_crumbs({page: 'service', name: 'my-site', title: 'My site', tab}), [{label: 'My site', to: null, head: true}], tab);
+    }
+    assert.deepStrictEqual(page_crumbs({page: 'service', name: 'grafana', title: '', tab: 'logs'}), [{label: 'grafana', to: null, head: true}]);
 });
 
 // Remotes ▾ › vps1 › Files › shop.db: a SQLite file browsed is under its machine's Files, which
@@ -56,7 +61,7 @@ test('a SQLite file browsed is a crumb after its machine\'s Files', async functi
 // A tab the page does not know (an address from an older serviceman) is not a crumb of its own
 test('a tab no tab bar has is left out, the item its last crumb', async function () {
     const page_crumbs = await page_crumbs_of();
-    assert.deepStrictEqual(page_crumbs({page: 'service', name: 'grafana', title: '', tab: 'docker'}), [{label: 'grafana', to: null}]);
+    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'data'}), [{label: 'vps1', to: null}]);
 });
 
 test('a form is one crumb after its category', async function () {

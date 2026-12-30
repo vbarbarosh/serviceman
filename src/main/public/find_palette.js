@@ -46,7 +46,6 @@ const PAGES = [
 // What is done on a machine's page or a service's, for who types that and not its name
 const WORDS_BY_TAB = {
     overview: 'charts cpu memory',
-    data: 'databases folders variables given',
     files: 'folders upload download copy',
     logs: 'lines errors',
     settings: 'title rename remove',
@@ -59,6 +58,8 @@ const WORDS_BY_TAB = {
     vulnerabilities: 'cve fixes',
     configure: 'agent updates',
 };
+// The same of a service's Overview, which has its settings
+const WORDS_OF_OVERVIEW = 'settings title rename remove variables env data folders databases address';
 
 // Whose address differs from its key
 const PATH_BY_CATEGORY = {doors: '/networking'};
@@ -193,7 +194,7 @@ const find_palette = {
             for (const service of this.state.services) {
                 const tabs = this.service_tabs.filter(v => service_tab_allowed(service, v.key));
                 for (const tab of tabs) {
-                    out.push(page_item(tab.label, `of ${service.title || service.name}`, path_of(['services', service.name].concat(tab_path(tab))), [service.name, WORDS_BY_TAB[tab.key] || '']));
+                    out.push(page_item(tab.label, `of ${service.title || service.name}`, path_of(['services', service.name].concat(tab_path(tab))), [service.name, (tab.key === 'overview') ? WORDS_OF_OVERVIEW : (WORDS_BY_TAB[tab.key] || '')]));
                 }
             }
             return out;

@@ -21,16 +21,15 @@ test('Public addresses: every name of the service, the wall in front, and how it
             remote('desktop', {machine: {door: {mode: '0600', path: '/x'}}, inbound: {'b.example.com': 'notes'}}),
         ],
     });
-    assert.deepStrictEqual(page.rows.map(v => [page.door_key(v), v.host, v.auth, v.state.text, v.url, page.row_class(v)]), [
-        ['echo.example.com@vps1', 'echo.example.com', 'authwall', 'answers', 'https://echo.example.com', ''],
-        ['*.example.com@vps1', 'notes.example.com', null, 'answers', 'https://notes.example.com', ''],
-        ['old.example.com@vps1', 'old.example.com', null, 'set aside', null, 'off'],
-        ['*.other.com@laptop', '*.other.com', null, 'machine offline', null, 'dt-bad'],
-        ['a.example.com@server', 'a.example.com', null, 'no door yet', 'https://a.example.com', 'dt-warn'],
-        ['b.example.com@desktop', 'b.example.com', null, 'door not open', 'https://b.example.com', 'dt-warn'],
+    assert.deepStrictEqual(page.rows.map(v => [page.door_key(v), v.host, v.auth, v.state.text, v.state.tone, v.url]), [
+        ['echo.example.com@vps1', 'echo.example.com', 'authwall', 'answers', 'run', 'https://echo.example.com'],
+        ['*.example.com@vps1', 'notes.example.com', null, 'answers', 'run', 'https://notes.example.com'],
+        ['old.example.com@vps1', 'old.example.com', null, 'set aside', 'idle', null],
+        ['*.other.com@laptop', '*.other.com', null, 'machine offline', 'bad', null],
+        ['a.example.com@server', 'a.example.com', null, 'no door yet', 'busy', 'https://a.example.com'],
+        ['b.example.com@desktop', 'b.example.com', null, 'door not open', 'busy', 'https://b.example.com'],
     ]);
-    assert.strictEqual(page.line_of(page.rows[1]), 'by the one rule for every app under *.example.com');
-    assert.deepStrictEqual(page.foot.map(v => v.text), ['6 addresses', '3 need you']);
+    assert.deepStrictEqual(page.rows.map(v => v.pattern), [null, '*.example.com', null, null, null, null], 'one is answered by the one rule for every app');
 
     // A name of its own is answered by one rule: its own there, or the first pattern it is under,
     // and one another service took is not this one's
@@ -40,8 +39,22 @@ test('Public addresses: every name of the service, the wall in front, and how it
 
     // The wall the service itself stands behind is asked at every address, whatever a rule says
     const walled = await doors_of({services: [service('notes', {auth: 'team'}), service('team')], remotes: [remote('vps1', {inbound: {'echo.example.com': {service: 'notes', auth: 'authwall'}}})]});
-    assert.deepStrictEqual(walled.rows.map(v => [v.auth, v.said]), [['team', 'authwall']]);
-    assert.strictEqual((await doors_of({services: [service('notes')], remotes: []})).foot, null);
+    assert.deepStrictEqual(walled.rows.map(v => v.auth), ['team']);
+    assert.strictEqual(walled.is_none, false);
+    assert.strictEqual((await doors_of({services: [service('notes')], remotes: []})).is_none, true, 'it answers nobody');
+});
+
+// All of it on one line: what works is a name alone, and what does not says why beside it
+test('the addresses of a service read as one line, and a name that does not answer says why', async function () {
+    const notes = service('notes', {hosts: ['notes.localhost'], publish: {hosts: ['notes.localhost']}, requests: 1200, inflight: 0});
+    const vps1 = remote('vps1', {title: 'VPS in Frankfurt', inbound: {'notes.example.com': 'notes', 'old.example.com': {service: 'notes', off: true}}});
+    const state = {listen: {port: 8080}, services: [notes], remotes: [vps1, remote('server', {machine: {door: null}, inbound: {'a.example.com': {service: 'notes', auth: 'authwall'}}})]};
+    assert.strictEqual(await line_of(state), 'notes.localhost ↗ notes.example.com ↗ at VPS in Frankfurt old.example.com at VPS in Frankfurt set aside a.example.com ↗ at server no door yet behind authwall 1,200 requests');
+
+    // Its own wall stands before every name, so no name says it again
+    const walled = Object.assign({}, notes, {auth: 'team', requests: 1, inflight: 1});
+    assert.strictEqual(await line_of(Object.assign({}, state, {services: [walled], remotes: [vps1]})), 'notes.localhost ↗ notes.example.com ↗ at VPS in Frankfurt old.example.com at VPS in Frankfurt set aside behind team 1 request, 1 now');
+    assert.strictEqual(await line_of({listen: {port: 8080}, services: [service('tunnel')], remotes: []}), 'none: it only runs');
 });
 
 test('New address: the service is known, and its wall is the one there is unless another is picked', async function (t) {
@@ -127,6 +140,14 @@ async function doors_of(state)
 {
     const service_doors = (await import(path.join(PUBLIC, 'service_doors.js'))).default;
     return component_drive(service_doors, {view: state.services[0], state});
+}
+
+// The first service's addresses as they are read
+async function line_of(state)
+{
+    const service_doors = (await import(path.join(PUBLIC, 'service_doors.js'))).default;
+    const html = await renderToString(createSSRApp(service_doors, {view: state.services[0], state}));
+    return html.replace(/<!--[^]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 // The form of a door's name, its watchers running

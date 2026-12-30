@@ -33,8 +33,8 @@ const apps_every = {
         </div>
         <div class="apps-wall">
             <label class="apps-wall-label" for="apps-wall-pick">This page and every app:</label>
-            <wall-select id="apps-wall-pick" :model-value="wall" :walls="walls" none="open: each app as its own Settings say" label="The wall in front of this page and every app" :disabled="wall_busy" @update:model-value="change_wall_all" @create="$emit('walls')"/>
-            <span class="muted">{{ ((wall === '') ? 'an app picks its own wall in its Settings' : 'every visitor signs in first, a new app too; a wall an app picks itself stays its own') }}</span>
+            <wall-select id="apps-wall-pick" :model-value="wall" :walls="walls" none="open: each app as its own page says" label="The wall in front of this page and every app" :disabled="wall_busy" @update:model-value="change_wall_all" @create="$emit('walls')"/>
+            <span class="muted">{{ ((wall === '') ? 'an app picks its own wall on its page, at Address' : 'every visitor signs in first, a new app too; a wall an app picks itself stays its own') }}</span>
         </div>
         <p v-if="(wall_error !== '')" class="bad apps-wall-says">{{ wall_error }}</p>
         <div class="apps-wall">

@@ -23,7 +23,7 @@ const PLUGIN = path.join(__dirname, '..', '..', 'adminer', 'serviceman_database.
 // A PHP file dropped on Services: an app folder of its own on a machine, run in serviceman's PHP
 // image (php_image_make) by PHP's own server, every request going to the file. The folder holds
 // the file and bin/run; an Adminer's holds its login too (src/main/adminer), which opens it on
-// the database its Data tab picks. A new name becomes a program in that image at the names an
+// the database its page picks. A new name becomes a program in that image at the names an
 // app of files gets (app_files_put.hosts); a name taken is refused.
 //
 //     file    its name as dropped, adminer.php

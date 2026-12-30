@@ -57,6 +57,16 @@ test('module-host serves every file a module\'s page half imports', async functi
     });
 });
 
+// The page's stylesheet hides the list of a room while something is open in its place, and names
+// what stays; the way back stands in the room itself here, and in a bar with more on serviceman's
+test('what is open under a module\'s list has the way back over it', function () {
+    const css = fs.readFileSync(path.join(__dirname, '../src/main/public/serviceman.css'), 'utf8');
+    const kept = /^\.has-under > :not\((.+?)\) \{$/m.exec(css)[1].split(', ');
+    const page = fs.readFileSync(path.join(__dirname, '../src/module-host/public/module_host.js'), 'utf8');
+    const way_back = /'has-under': under_shown\}">\n +<div v-if="under_shown" class="([a-z-]+)"/.exec(page)[1];
+    assert.ok(kept.includes(`.${way_back}`), `the list's rule hides .${way_back} too: ${kept}`);
+});
+
 test('module-host answers each module\'s manifest, mounted where its API is', async function () {
     await with_server(async function (base, cookie) {
         const outcome = await (await fetch(`${base}/api/v1/modules`, {headers: {cookie}})).json();

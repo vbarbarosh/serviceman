@@ -60,50 +60,56 @@ another is typed: serviceman passes every request into that file and never start
 address made of its name unless one is typed; what runs on a machine, the first one there is, or
 the one it was added from. **Change** under the rest, on Check, opens the whole form, every card,
 with what the steps filled in, as does a problem no step shows; an address with a path strips
-its prefix. A service's own
-page says how it stands once, in its head: a pill with its time (`running · up 58s`,
-`starting · 12s`, `restarting · 3rd time`), and the buttons that fit (Stop and Restart while it
-runs, Start when it is stopped). When that wants a word, a note under the head says why, with
-**All logs** or the way to its machine: starting (how long so far, when it is up, its last
-lines), stopped by you (when, how long it ran, that only Start starts it), failed (how it ended
-and when, the starts in a row, whether serviceman stopped trying), stopping badly over and over
-(how many times since when, the next try, how it ended the last time) and its machine offline
-(since when). On **Overview** and **Logs**, where its lines stand right under it, the note
-leaves out both them and **All logs**. A new version or an image on its way is shown there too,
-with its bar. Its
-head says how it runs: how long it is up, in its state, then its requests once it has an
-address, and the CPU, memory and disk of the machine it runs on, the whole machine's and named so
-(**Memory of server**), each with
-its bar. Its **Overview** shows what no other tab shows: its newest lines, as serviceman keeps
-them of what it printed, with **All logs** to its **Logs** tab, which is Logline's. What runs and
-its addresses are on its **Settings** tab, and a folder of files or an app already running,
-which prints no lines, has no Overview and opens there; its **Logs** tab has
-[the visits to it](#the-visits-to-a-service). **Settings** has its cards four a row,
-**What runs** over two, each with
-**Edit** — addresses, image, storage, environment, the whole policy. **Edit** opens that card
-across the top, the others stepping back. A program's **What runs** shows its command, numbered,
-with **Working directory** and **Runs as the user** beside it: the user its machine's agent runs as,
+its prefix.
+
+A service's own page has its head in the bar on top, one row: its name; how it stands, a pill
+with its time (`running · 58s`, `starting · 12s`, `restarting · 3rd time`); its tabs,
+**Overview**, **Logs**, **Files** and **Shell**, those it has; and the buttons that fit, Stop and
+Restart while it runs, Start when it is stopped, with **⋯** for **Clone**, **Move to another
+machine…**, **Rename** and **Remove…**. On a phone the tabs are a row under it. When how it stands
+wants a word, a note under the bar says why, with **All logs** or the way to its machine: starting
+(how long so far, when it is up, its last lines), stopped by you (when, how long it ran, that only
+Start starts it), failed (how it ended and when, the starts in a row, whether serviceman stopped
+trying), stopping badly over and over (how many times since when, the next try, how it ended the
+last time) and its machine offline (since when). On **Logs**, where its lines stand right under
+it, the note leaves out both them and **All logs**. A new version or an image on its way is shown
+there too, with its bar.
+
+**Overview** is all it is, on one screen. The card on the left says what it is and has a row a
+thing: **Runs** (the command, the image or the folder, and its port), **Machine** (with the CPU,
+memory and disk of the whole machine), **Folder**, or **Keeps** for an image, **Address** (every
+name it answers at, the machine whose door answers it, what is wrong with it, the wall in front
+and the requests served), **Starts** (at the first request or with serviceman, when it sleeps,
+what a crash does), and **Copies** or a port on another machine where it has them; what it has not
+is offered at the end, as **+ Public address**. The card on the right,
+[**Variables**](#what-a-service-is-given), is what it is given. The pencil at the end of a row
+opens its form under it, one at a time, and the pencil by the name its name, its title and its
+kind: nothing is written before **Save**, and **Cancel** puts it back. A folder of files or an app
+already running prints no lines: its **Logs** has [the visits to it](#the-visits-to-a-service).
+
+The form of a program's **Runs** is its command, numbered, then the image it runs in, its port,
+its **Working directory** and the user it runs as: the user its machine's agent runs as,
 shown and not set, since a program runs as its agent does (one run through `sg <group> -c '…'`
 shows that as part of its command). The command is one shell expression that `/bin/sh -c` runs
 as it is written: a command written over several lines shows as it is, and one written on one
 line shows an option a line, each line but the last ending in ` \`, which the shell reads as that
 same one line. A line changed is marked with what it was, and Save keeps the lines as they are,
-never joined: a command not changed stays as the file has it. Its port, image, install and update
-lines and variables are folded in a row that says what it holds. The card's foot says its change alone
+never joined: a command not changed stays as the file has it. Its install, update, stop and
+uninstall lines are folded in a row that says which there are. A form's foot says its change alone
 (`--ctx-size 65536 → 262144`) and what Save does to the service as it stands now: a save
 writes the config file and applies it at once, starts nothing stopped and restarts nothing
 running. What runs, where it runs and what it keeps are taken at its next start: a running
 one offers **Save, restart later** and **Save and restart**, which restarts it once on what
 was saved, and a stopped one stays stopped and runs it at its next Start. Its addresses, its
 policy and its copies are taken at once; a new name stops it and starts it again under that
-name. **Cancel** puts the card back. **Show serviceman.json**, in the same foot, shows the
-whole entry before you save; only the fields you fill land in the file, and what no card
+name. **Show serviceman.json**, in the same foot, shows the
+whole entry before you save; only the fields you fill land in the file, and what no form
 shows (`run_args`, `args`, `argv`, a key written by hand) stays in the file as it was. A
 service made another kind loses
 what the kind it was alone reads (`run_args` and `args`, or `argv`), and a line typed into a
-program's **Command** takes the place of its `argv`. **Remove…**, the last card, takes a
+program's command takes the place of its `argv`. **Remove…**, under **⋯**, takes a
 service out of the config. A container keeps running; a program stops, its `uninstall` line runs,
-and the folder serviceman made for its install line is deleted. The card says which before it
+and the folder serviceman made for its install line is deleted. It says which before it
 asks.
 
 Everything in this file has a place on that page: **Runs on** is a list of machines and
@@ -639,7 +645,7 @@ before anything of the service is touched, even whether it is up; a no sends the
 ```
 
 A door's rule may name a wall too: a service with its own asks its own, once, in place of the
-rule's. It is the **Sign-in** list in the **Addresses** card of the service's **Settings**: open, or
+rule's. It is the **Sign-in** list in the form of **Address** on the service's page: open, or
 behind one of the walls there are; one behind a wall has a lock before the address on its card. A
 door's name is put behind a wall
 on its own page: **Behind**, where a click on its row on **Addresses** leads. The **Authwall**
@@ -958,21 +964,22 @@ An app folder's `data/` is its working space and its storage, with nothing to se
 what other services keep, and nothing but a person removes it. What the app writes to
 `data/logs/` goes to Logline wherever its machine sends its lines there: the agent reads every
 file in that folder, from the first line once the app makes it, and the lines carry the app's
-name as `service`, so **Logs in Logline** on the app's page shows them with the rest of its
-lines. The app's **Storage** card says where they go, or why they stay on the machine.
+name as `service`, so the app's **Logs** shows them with the rest of its lines. Where its machine
+sends none, it says so there.
 
-A service's **Logs in Logline** shows the lines of the machines its config names and no other's:
+A service's **Logs** shows the lines of the machines its config names and no other's:
 `service` is a label a machine writes as it likes, and `remote` the one Logline writes from the
 machine's token, so a machine cannot put its lines under a service it does not run. A service
 run here, with no machine named, is shown by its name alone.
 
-Its **Logs** tab shows the same lines in the page, a row each, under the day they are of: its
+They stand in the page, a row each, under the day they are of: its
 time, and its words as they were written. A line that came on stderr is pink; one that says
 "error" has a red edge on its left, one that says "warn" or "warning" an amber one, as does one
 whose severity says so. Above them, a find box (any case), **live** (new lines every 3 seconds
 while the page is in front; a click stops them), how many lines the last 24 hours hold, and
 **Open in Logline ↗** for the whole viewer. It shows the last 500; the count says when there are
-more.
+more. With no Logline set it shows the newest lines, the few serviceman itself keeps, and where to
+say where Logline is.
 
 Read further up, the list stands still and says **stopped**: its foot, or a click on that word,
 has the new lines come in again. At its top, **Older lines in Logline ↗** opens the viewer on the
@@ -1109,6 +1116,41 @@ name on that machine is refused with a `409` that names it: take the folder away
 app another name. serviceman forgets its variables; the stopped container has those it was started
 with until it goes too, `docker rm serviceman-<name>`.
 
+### What a service is given
+
+The card **Variables** on a service's page has what it is given, a row each: its variables, and the
+folders and the databases that fill one. **+ Variable**, **+ Folder** and **+ Database** open a form
+there, the pencil at a row's end opens the same one on it, and **×** asks before the row goes. Nothing
+is written before the form's button, and **Cancel** leaves all as it was. Pressed, it is in the config,
+and what runs is started again once, with it; one that sleeps has it at its next start.
+
+- **A variable** is a name with its value, a few at once with **+ another**; the lines of an env file
+  pasted in fill the form. **secret** keeps a program's out of the config, as the variables a call
+  gives it ([the variables of an app](#the-variables-of-an-app)), and no page shows it again. It is
+  ticked by itself for a name that says so (`APP_TOKEN`) or a URL with a password in it, and is yours
+  to untick. **or a secret it reads by name** makes [a secret](#secrets) in place of a variable. A
+  docker image has neither: a value like that is in the config as it is typed, dots in its row.
+- **A folder** is one kept for it, in the agent's `data/<app>/files` on its machine, or one of that
+  machine [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never one of the
+  system's own, made when it is not there. It is written into the config as `folders`, `FILES_DIR`
+  unless renamed: mounted at `/data/files` (`/data/files-2` for a second) for an app in a container,
+  whose variable says so, while a program on the machine finds the folder's own path.
+- **A database** is one of the [Databases](databases.md) page on the app's own machine or, for a
+  program, one [brought to it](databases.md#its-port-on-another-machine). It is written into the
+  config as `databases` and handed to it at every start as its own user's URL, `DATABASE_URL` unless
+  renamed ([an app picks one](databases.md#an-app-picks-one)); a CouchDB comes as its admin,
+  `COUCHDB_URL` with `COUCHDB_SECRET` beside it
+  ([for a wall's users](databases.md#couchdb-for-a-walls-users)). **Make a new one…** opens
+  [New database](databases.md#new-database) with the app ticked.
+- **A store for each user** its wall signs in is picked at **+ Database** too
+  ([a store for each user](databases.md#a-store-for-each-user)). A folder of files has no program to
+  read a variable: behind a wall it is offered the store alone.
+
+Two rows never take one name unasked: a second database is `DATABASE_URL_2`. A docker service kept
+as a folder has its variables in its own `env` and `compose.yaml`: its page adds a database alone
+([a database in a folder](#a-database-in-a-folder)). An app serviceman does not start is handed no
+variable, no database and no folder.
+
 ### The variables of an app
 
 What an app needs and only a person has, the address of their tracker or a token for it, is kept out
@@ -1144,14 +1186,14 @@ to [the version before](#a-new-version-of-an-app-folder), and that one has the v
 
 | Status | What for                                                                                       |
 |--------|------------------------------------------------------------------------------------------------|
-| `400`  | No JSON object of names and texts. A name that is not letters, digits and `_`, or begins with a digit. `HOME`, `PATH`, `PORT` and `SERVICEMAN_SECRETS`, which serviceman or the image sets. A name a database or a folder picked on its **Data** tab fills. A value with a line break: docker reads them a line each. |
+| `400`  | No JSON object of names and texts. A name that is not letters, digits and `_`, or begins with a digit. `HOME`, `PATH`, `PORT` and `SERVICEMAN_SECRETS`, which serviceman or the image sets. A name a database or a folder it is given fills. A value with a line break: docker reads them a line each. |
 | `403`  | A token: an app it did not make, or one that runs on its machine itself. The owner may set those of any program. |
 | `409`  | Its machine is offline, or has an agent from before these variables: the machine's page says how it updates. The app is taking a zip or other variables, is moving to another machine, or is being fetched again. |
 | `413`  | All the variables of the app together are above 8192 bytes, written as JSON. A proxy on the way may take a shorter header than that: `/env` has them in the body. |
 
 **No value is ever said back:** not in an answer, an error, a line of serviceman's log or [what a token
-did](deploy.md#what-each-token-did). On the app's page, in **What runs**, they stand by name: a new
-value is typed over the one kept, which is not shown. What the app prints is its own. In the lines
+did](deploy.md#what-each-token-did). On the app's page, at **Variables**, they stand by name, with
+the length of their value: a new one is typed over the one kept, which is not shown. What the app prints is its own. In the lines
 serviceman shows of it, a value of four characters or more is `***` where it stands as it was given;
 `docker logs`, and Logline where that machine sends its logs, have it as it was printed.
 
@@ -1187,7 +1229,7 @@ the machine's **Logs** tab.
 ### Storage
 
 A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
-there at its next start. The card **Storage and secrets** of its Settings says which folder that is.
+there at its next start. **Folder**, on its page, says which folder that is.
 The folder serviceman made for an install line is emptied when that line runs again, and deleted
 with the service ([An image as the environment](#an-image-as-the-environment) says so in full).
 
@@ -1545,8 +1587,8 @@ instance of a docker service shares the same volumes — the service must be rea
 | `env`      | Names and values for `--env`.                      |
 | `volumes`  | Storage. See below.                                |
 | `network`  | The docker network to join.                        |
-| `databases` | The databases it picked in its Data tab, each one variable of its env: [an app picks one](databases.md#an-app-picks-one). |
-| `folders`  | The folders it picked there, `[{"path": null, "env": "FILES_DIR"}]`, `null` for one kept for it: mounted at `/data/files` (an app's **Data** tab, below). |
+| `databases` | The databases it is given, each one variable of its env: [an app picks one](databases.md#an-app-picks-one). |
+| `folders`  | The folders it is given, `[{"path": null, "env": "FILES_DIR"}]`, `null` for one kept for it: mounted at `/data/files` ([what a service is given](#what-a-service-is-given)). |
 | `init`     | `false` leaves docker's `--init` out, for an image that has to be pid 1 itself — one built on s6-overlay quits otherwise. Default `true`. |
 | `run_args` | Anything else for `docker run`, written as a list. |
 | `args`     | The command line for the image itself.             |
@@ -1613,7 +1655,7 @@ machine's door, serviceman away, wakes it with `docker compose up -d` in the fol
 no dot, so it shows in a listing and is not taken for compose's own `.env`.
 
 `cwd` is a path from `/` on the one machine `remotes` names. `image`, `env`, `volumes`,
-`network`, `init`, `run_args`, `args`, and the folders of its Data tab are written in its
+`network`, `init`, `run_args`, `args`, and the folders it is given are written in its
 compose file, not here: serviceman refuses them beside `cwd`. It does not read the
 compose file either: an image is fetched by `docker compose up -d` at the first start, not ahead
 of it. **Pull its images again**, under **⋯**, runs `docker compose pull` there, then asks each
@@ -1641,7 +1683,7 @@ there: `chmod 600 env` in the folder closes it to others.
 
 #### A database in a folder
 
-A database picked in its **Data** tab is kept beside `cwd` as `databases`, as an image's is
+A database picked on its page is kept beside `cwd` as `databases`, as an image's is
 ([an app picks one](databases.md#an-app-picks-one)), and written into the folder at every
 start, before `docker compose up -d`, where compose reads it: the database's own user and
 password are serviceman's to give, and `compose.yaml` stays yours. Its variable goes into
@@ -1892,7 +1934,7 @@ its own, `/services/new/socket`, step by step: its name, then where its socket i
 `~/<name>.sock` there unless another is typed. It answers at once at the names an app gets, a line
 over the cards saying the file to set the program to, with **Copy**, and that it waits for the program:
 the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its card says the file the same way and has **Copy socket** in place of
-**New version…**; its **Settings** change the socket too. The same through the control door, with a token given the `apps` right:
+**New version…**; the form of **Runs**, on its page, changes the socket too. The same through the control door, with a token given the `apps` right:
 a token puts an app on a machine it sees alone, and at the socket named after the app, `~/agency.sock` there or
 `data/sockets/agency.sock` on serviceman's side, since a visitor of the app's names is passed into whatever listens on that
 file; any other file, `/var/run/docker.sock` say, is the owner's to name, and refused to a token (`403`).
@@ -1905,32 +1947,12 @@ app of its own folder takes a zip or its folder, never a page: it goes in as its
 version, a zip…** puts it, its `data/` kept as it is on its machine, and a line over the cards says
 once it runs.
 **Details**, or a click on its row in the table, opens the service's page, `/services/<name>`, where
-everything else of it is. In its **Settings** are its name, its **Sign-in**, one of the walls or none
+everything else of it is. At **Address** are its **Sign-in**, one of the walls or none
 ([behind a wall at every address](#behind-a-wall-at-every-address)), and its public addresses,
-the names a machine's door answers for it: **New address** asks the name, the machine whose door
+the names a machine's door answers for it: **+ Public address** asks the name, the machine whose door
 answers it, and the wall in front, `authwall` where there is one; a name that door answers with
 another service is refused. The addresses of Apps, a page that Services took in, lead on:
-`/apps/<name>` to the service's **Settings**, `/apps/<name>/data` to its **Data** and `/apps` to the
-list.
-
-Its **Data** tab, `/services/<name>/data`, is what the app is given, a row each, every row one
-variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
-cannot. **+ Database** picks a database of the [Databases](databases.md) page on the
-app's own machine, or, for a program, one [brought to it](databases.md#its-port-on-another-machine), `DATABASE_URL` unless renamed (a MongoDB's `MONGODB_URL`): it is written into
-the app's config as `databases` and handed to it at every start as its own user's URL, an Adminer
-opening on it logged in ([an app picks one](databases.md#an-app-picks-one)); a CouchDB comes as its admin,
-`COUCHDB_URL` with `COUCHDB_SECRET` beside it ([for a wall's users](databases.md#couchdb-for-a-walls-users)).
-**New database…** opens [New database](databases.md#new-database) with the app ticked.
-**+ Folder** is a folder kept for it, in the agent's `data/<app>/files` on its machine, or a folder
-of that machine [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never
-one of the system's own, made when it is not there: written into the config as
-`folders`, `FILES_DIR` unless renamed, it is mounted at `/data/files` (`/data/files-2` for a
-second) for an app in a container and its variable says so, and a program on the machine finds
-the folder's own path. **+ REST** is a sketch for now, kept in the browser that set it:
-`REST_URL`, its documents kept by serviceman. A name can be changed (`DB_URL`), and two rows
-never take one unasked (`DATABASE_URL_2`). A page takes REST alone, at its own `/_data/`; an app
-serviceman does not start is handed no database and no folder. **Remove** goes at once, with
-**Undo** in its place.
+`/apps/<name>` to the service's page and `/apps` to the list.
 
 A new name takes the addresses made of its name with it (`notes.localhost` is `wiki.localhost`,
 `notes.apps.example.com` is `wiki.apps.example.com`), and an app of files its folder in `apps/`;
@@ -2016,7 +2038,7 @@ sent tomorrow too. The page asks it first on each of its names, and `/auth/…` 
 own, so the sign-in comes up on the name you typed; each app asks it at every address it has, as
 its own pick would ([behind a wall at every address](#behind-a-wall-at-every-address)). An app
 with a wall of its own keeps that one, and the wall itself is never put behind itself. While one
-is picked there, an app with none of its own says "as every app" in its **Settings**, and in New
+is picked there, an app with none of its own says "as every app" in its own list, and in New
 service; back to open, each app is as its own pick says.
 Through a machine's door, a rule that names a wall keeps it. In the config it is one field,
 the name of the wall's service:
@@ -2153,8 +2175,8 @@ The address stays in the config:
 
 **Update** on the app's card, there in place of **New version…**, or **Update from GitHub** on its
 service's page, takes what is on GitHub now, and it goes in whole, as every new version does. Until
-it is pressed the app stays as it is, whatever is pushed. The address is in the service's
-**Settings**, under **What it serves**: an app that came as a folder or a zip is given its
+it is pressed the app stays as it is, whatever is pushed. The address is at **Runs** on the
+service's page: an app that came as a folder or a zip is given its
 repository there, and has the button from then on. The same through the control door, the owner's alone; sent again with the app's own
 address, it is **Update**:
 
@@ -2172,8 +2194,8 @@ own in the agent's services folder there, the file and a `bin/run` that serves
 it with PHP's own server, every request going to the file, and runs it in `serviceman-php:8.4`:
 the official `php:8.4-cli` with the drivers of MySQL and PostgreSQL (`mysqli`, `pdo_mysql`,
 `pgsql`, `pdo_pgsql`), made on that machine through its docker the first time a PHP app starts
-there, a minute or two. An Adminer's folder holds its login too: given a database in its Data
-tab, it opens on it ([Adminer](databases.md#adminer)). The same through the control door, the
+there, a minute or two. An Adminer's folder holds its login too: given a database on its
+page, it opens on it ([Adminer](databases.md#adminer)). The same through the control door, the
 owner's alone:
 
     curl -T adminer.php -H "Authorization: Bearer $TOKEN" --unix-socket data/serviceman.sock "http://localhost/api/v1/apps/adminer/php?remote=laptop&file=adminer.php"
@@ -2200,10 +2222,10 @@ app folder of its own, over one folder there. Its page, `/services/new/file-brow
 machine, which folder, one kept for it or one of that machine
 [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never one of the
 system's own, and its name. It opens on that folder, which it shows as `/` and
-never leaves, and is that folder's first row in its **Data** tab, `FILES_DIR`. It is a program run
+never leaves, and the folder stands among its **Variables**, as `FILES_DIR`. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman's is
 given and the machine does not listen on. Whoever opens it can read, change and delete what is in
-the folder: put it behind a wall in its **Settings**. The same through the control door, the
+the folder: put it behind a wall, at **Address** on its page. The same through the control door, the
 owner's alone, `null` for a folder kept for it:
 
     curl -X PUT -d '{"remote": "laptop", "path": "/srv/photos"}' -H "Authorization: Bearer $TOKEN" --unix-socket data/serviceman.sock http://localhost/api/v1/apps/photos/file-browser

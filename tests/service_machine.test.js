@@ -28,27 +28,6 @@ const SERVICES = [
 fs.mkdirSync(path.join(DIR, 'data'));
 test.after(() => fs.rmSync(DIR, {recursive: true}));
 
-// The page of a folder of files named no machine at all: which one it is on was to be guessed
-test('the line under a service\'s name says where it is', async function () {
-    const names = SERVICES.map(v => v.name);
-    const state = state_of();
-    assert.deepStrictEqual(await Promise.all(names.map(v => line_of(state, v))), [
-        'a folder of files on vps1 from github.com/you/games',
-        'an app on a socket on vps1',
-        'a program on laptop',
-        'a program on vps1',
-        'a docker image on #gpu',
-        'already running at 192.0.2.1:80',
-    ]);
-
-    // serviceman on a machine that is none of these, or not asked yet
-    state.remotes = state.remotes.map(v => Object.assign({}, v, {serviceman_here: false}));
-    assert.deepStrictEqual(await Promise.all(names.slice(0, 2).map(v => line_of(state, v))), [
-        'a folder of files on serviceman\'s own machine from github.com/you/games',
-        'an app on a socket on serviceman\'s own machine',
-    ]);
-});
-
 // It was said to be on the first machine of its list, which was away: a red pill, and neither Stop
 // nor Restart for what ran on the second
 test('one that may run on two machines is on the one it runs on, or the one a start would take', async function () {
@@ -115,7 +94,7 @@ test('a machine\'s own services have what serviceman keeps there', async functio
     assert.deepStrictEqual([games.machine.name, games.machine_now], ['vps1', null], 'no note says its machine is offline');
 });
 
-test('Home, the Map and its Settings name the machine serviceman keeps it on', async function () {
+test('Home, the Map and its page name the machine serviceman keeps it on', async function () {
     const [home_pane, map_pane] = await Promise.all(['home_pane.js', 'map_pane.js'].map(page_import));
     const state = state_of();
     const home = component_drive(home_pane, {state});
@@ -166,15 +145,6 @@ function service_of(state, name)
 async function page_of(state, name)
 {
     return component_drive(await component_from_file('serviceman.js', 'service_page'), {view: service_of(state, name), state, remotes: state.remotes});
-}
-
-// The first part of the line under a service's name, drawn: what it is and where
-async function line_of(state, name)
-{
-    const {template, computed} = await component_from_file('serviceman.js', 'service_page');
-    const [line] = /<span>\{\{ kind_said \}\}.*<\/span>/.exec(template);
-    const view = service_of(state, name);
-    return (await text_of({template: line, props: ['view', 'state', 'remotes'], computed}, {view, state, remotes: state.remotes})).trim();
 }
 
 async function text_of(component, props)

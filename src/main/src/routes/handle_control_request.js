@@ -281,7 +281,9 @@ const PAGE_LISTS = {
     remotes: {name: 'Remotes', one: 'machine', has: (app, name) => (app.remote_by_name[name] !== undefined)},
     services: {name: 'Services', one: 'service', has: (app, name) => (app.service_by_name[name] !== undefined)},
 };
-const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'data', 'shell'];
+const SERVICE_TABS = ['overview', 'logs', 'files', 'shell'];
+// What was a tab of its own before the Overview had it: its address still opens the page
+const SERVICE_TABS_BEFORE = ['settings', 'data'];
 
 // The forms of a new app, each a page under the list of services: /services/new/github
 const SERVICE_FORMS = ['file-browser', 'github', 'php', 'socket'];
@@ -324,10 +326,8 @@ const REMOTE_TAB_UNDER = {
     vulnerabilities: ['*'],
 };
 
-// The same under a service's tab: /services/<name>/settings/addresses/new
-const SERVICE_TAB_UNDER = {
-    settings: ['addresses/new'],
-};
+// The same under a service's page, which has no tab in its address: /services/<name>/addresses/new
+const SERVICE_UNDER = ['addresses/new', 'move'];
 const SKINS_ROOT = path.join(__dirname, '..', '..', 'skins');
 const SKINS_SITE = {name: 'serviceman-skins', type: 'static', root: SKINS_ROOT, fresh: true};
 // The page halves of the modules, each served from the ui folder of its own module
@@ -963,8 +963,8 @@ function page_known(app, pathname)
     if ((parts[0] === 'remotes') && (parts.length > 3) && Object.hasOwn(REMOTE_TAB_UNDER, parts[2])) {
         return (app.remote_by_name[parts[1]] !== undefined) && under_known(REMOTE_TAB_UNDER[parts[2]], parts.slice(3));
     }
-    if ((parts[0] === 'services') && (parts.length > 3) && Object.hasOwn(SERVICE_TAB_UNDER, parts[2])) {
-        return (app.service_by_name[parts[1]] !== undefined) && under_known(SERVICE_TAB_UNDER[parts[2]], parts.slice(3));
+    if ((parts[0] === 'services') && (parts.length > 2) && (parts[1] !== 'new') && under_known(SERVICE_UNDER, parts.slice((parts[2] === 'settings') ? 3 : 2))) {
+        return (app.service_by_name[parts[1]] !== undefined);
     }
 
     // A database's data, browsed, /databases/<server>/<database>/browse, and a SQLite file's of a
@@ -996,8 +996,7 @@ function page_known(app, pathname)
         return (parts[2] === undefined) || SERVICE_FORMS.includes(parts[2]);
     }
     if (parts[0] === 'services') {
-        // Its Move to another machine is a page under it, and no tab
-        return (app.service_by_name[parts[1]] !== undefined) && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]) || (parts[2] === 'move'));
+        return (app.service_by_name[parts[1]] !== undefined) && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]) || SERVICE_TABS_BEFORE.includes(parts[2]));
     }
     if (parts[0] === 'remotes') {
         // Updates, a page of its own under Remotes, with no tabs

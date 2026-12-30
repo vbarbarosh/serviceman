@@ -108,7 +108,7 @@ test('the address of a move that cannot be says why', async function (t) {
     assert.strictEqual(page.vm.none_said, 'notes is on its way to vps1: its page says how far it is.');
     page.props.view = Object.assign({}, page.props.view, {remotes: ['laptop', '#gpu']});
     await nextTick();
-    assert.strictEqual(page.vm.none_said, 'notes runs on whichever of laptop, #gpu is there: that list is in its Settings, Where it runs.');
+    assert.strictEqual(page.vm.none_said, 'notes runs on whichever of laptop, #gpu is there: that list is on its page, at Machine.');
 });
 
 test('the notes of a move say each step, how it ended and what it left', async function () {

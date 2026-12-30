@@ -1,5 +1,6 @@
 // One request to serviceman: its answer, or an Error whose words are for the page to show as they
 // are: what serviceman refused it for, its status where it gave no words, or that none answered.
+// The Error of an answer has its status as well.
 async function control_call(url, method, body)
 {
     let answer;
@@ -15,7 +16,7 @@ async function control_call(url, method, body)
     // Not JSON: a proxy in front of serviceman answered in its place
     const loaded = await answer.json().catch(() => null);
     if (answer.ok === false) {
-        throw new Error(((loaded === null) ? '' : loaded.error) || `serviceman answered ${answer.status}`);
+        throw Object.assign(new Error(((loaded === null) ? '' : loaded.error) || `serviceman answered ${answer.status}`), {status: answer.status});
     }
     if (loaded === null) {
         throw new Error('what answered is not serviceman');

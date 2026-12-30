@@ -13,12 +13,9 @@ function text_of(...parts)
 }
 
 // "Uptime Kuma a docker image on server uptime.localhost" read as one sentence
-test('what a head says of a thing is told apart by dots, its title first', function () {
+test('what a head says of a thing is told apart by dots, and a title from the kind after it', function () {
     assert.match(text_of('src/main/public/serviceman.css'), /\n\.item-line > :not\(\.tag, :last-child\)::after \{\n[^}]*content: '·';/);
-    const page = text_of('src/main/public/serviceman.js');
-    const from = page.indexOf('<div class="item-line"', page.indexOf('const service_page = {'));
-    const line = page.slice(from, page.indexOf('</div>', from));
-    assert.ok(line.indexOf('view.title') < line.indexOf('kind_said'), line);
+    assert.match(text_of('src/main/public/service_form.js'), /<span>\{\{ kind_said\.title \}\}<\/span><\/h2>\n {8}<span v-if="\(kind_said\.more !== ''\)" class="muted">\{\{ kind_said\.more \}\}<\/span>/);
 });
 
 // A machine named with one long word took the whole row of chips, and a path pushed the page past
@@ -66,12 +63,6 @@ test('a machine\'s services are listed under its title', async function () {
     const pane = component_drive(services_pane, Object.assign({remote: 'server'}, props));
     assert.strictEqual(pane.place.title, 'Home server');
     assert.match(services_pane.template, /'Services on ' \+ \(\(place === null\) \? remote : place\.title\)/);
-});
-
-// "already answers at 127.0.0.1:9100" and "kept by serviceman" are words, not a command
-test('a Settings card draws as code only what runs', async function () {
-    assert.match(text_of('src/main/public/serviceman.css'), /\n\.svc-cards\.grid #svc-runs:not\(\.open, \.words\) \.svc-sum > span:first-child \{/);
-    assert.match(text_of('src/main/public/service_form.js'), /const words = \(item\.id === 'runs'\) && \['external', 'files'\]\.includes\(this\.m\.type\);/);
 });
 
 // The rows of a clone's form showed in the strip under its buttons

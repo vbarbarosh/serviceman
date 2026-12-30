@@ -52,7 +52,7 @@ test('what is ticked is what the button gives it to', async function (t) {
     page.vm.change_app('reports');
     assert.deepStrictEqual([page.vm.give_label, page.vm.said], ['Give it to thumbs', 'thumbs has it from its next start']);
 
-    // Given it meanwhile, on its Data tab: it is not given it again
+    // Given it meanwhile, on its page: it is not given it again
     page.props.database = Object.assign({}, database, {envs: Object.assign({}, database.envs, {thumbs: 'MONGODB_URL'})});
     await nextTick();
     assert.deepStrictEqual([page.vm.picked, page.vm.can_give], [[], false]);

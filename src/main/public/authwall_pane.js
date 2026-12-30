@@ -20,7 +20,7 @@ const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8
 // anything behind a name is touched — so it has a page of its own: one table of the walls, one
 // per team, each an authwall of its own with its own users: what it guards, where it runs, how it
 // stands. A wall for another team is made on a page of its own, /authwall/new, as a copy of the
-// wall that runs as a docker image (wall_form); a service picks its wall in its Settings, and a
+// wall that runs as a docker image (wall_form); a service picks its wall on its page, and a
 // name in its row on Addresses.
 const authwall_pane = {
     template: `
@@ -31,7 +31,7 @@ const authwall_pane = {
         </template>
     </page-head>
     <p v-if="(note !== '')" class="muted">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No wall yet" empty="A wall is a service, authwall, asked before a name is answered. Add a service called authwall; another then picks it in its Settings, and a name in its row on Addresses.">
+    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No wall yet" empty="A wall is a service, authwall, asked before a name is answered. Add a service called authwall; another then picks it on its page, at Address, and a name in its row on Addresses.">
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add service</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="LOCK_ICON" :name="row.name" :line="row.line" :tone="row.tone"/>
@@ -84,7 +84,7 @@ const authwall_pane = {
         },
         foot: function () {
             const count = this.walls.length;
-            return [{text: `${count} ${(count === 1) ? 'wall' : 'walls'}`, tone: ''}, {text: 'a service picks its wall in its Settings; a name, in its row on Addresses', tone: ''}];
+            return [{text: `${count} ${(count === 1) ? 'wall' : 'walls'}`, tone: ''}, {text: 'a service picks its wall on its page, at Address; a name, in its row on Addresses', tone: ''}];
         },
         // The wall a new one is a copy of: the one a fleet starts with when serviceman runs it as
         // a docker image, or else the first wall that is; null when no wall can be copied
@@ -159,7 +159,7 @@ const authwall_pane = {
         },
         // Once it is in, it is a row of the table
         made: function (name) {
-            this.note = `${name} is made, a copy of ${this.base}: it starts on its first visit. A service picks it in its Settings; who may sign in is in the Settings of ${name}.`;
+            this.note = `${name} is made, a copy of ${this.base}: it starts on its first visit. A service picks it on its page, at Address; who may sign in is among the variables of ${name}.`;
             page_under.leave();
             this.$emit('saved');
         },

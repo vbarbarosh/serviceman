@@ -814,50 +814,53 @@ another is typed: serviceman passes every request into that file and never start
 address made of its name unless one is typed; what runs on a machine, the first one there is, or
 the one it was added from. <strong>Change</strong> under the rest, on Check, opens the whole form, every card,
 with what the steps filled in, as does a problem no step shows; an address with a path strips
-its prefix. A service&#39;s own
-page says how it stands once, in its head: a pill with its time (<code>running · up 58s</code>,
-<code>starting · 12s</code>, <code>restarting · 3rd time</code>), and the buttons that fit (Stop and Restart while it
-runs, Start when it is stopped). When that wants a word, a note under the head says why, with
-<strong>All logs</strong> or the way to its machine: starting (how long so far, when it is up, its last
-lines), stopped by you (when, how long it ran, that only Start starts it), failed (how it ended
-and when, the starts in a row, whether serviceman stopped trying), stopping badly over and over
-(how many times since when, the next try, how it ended the last time) and its machine offline
-(since when). On <strong>Overview</strong> and <strong>Logs</strong>, where its lines stand right under it, the note
-leaves out both them and <strong>All logs</strong>. A new version or an image on its way is shown there too,
-with its bar. Its
-head says how it runs: how long it is up, in its state, then its requests once it has an
-address, and the CPU, memory and disk of the machine it runs on, the whole machine&#39;s and named so
-(<strong>Memory of server</strong>), each with
-its bar. Its <strong>Overview</strong> shows what no other tab shows: its newest lines, as serviceman keeps
-them of what it printed, with <strong>All logs</strong> to its <strong>Logs</strong> tab, which is Logline&#39;s. What runs and
-its addresses are on its <strong>Settings</strong> tab, and a folder of files or an app already running,
-which prints no lines, has no Overview and opens there; its <strong>Logs</strong> tab has
-<a href="#the-visits-to-a-service">the visits to it</a>. <strong>Settings</strong> has its cards four a row,
-<strong>What runs</strong> over two, each with
-<strong>Edit</strong> — addresses, image, storage, environment, the whole policy. <strong>Edit</strong> opens that card
-across the top, the others stepping back. A program&#39;s <strong>What runs</strong> shows its command, numbered,
-with <strong>Working directory</strong> and <strong>Runs as the user</strong> beside it: the user its machine&#39;s agent runs as,
+its prefix.</p>
+<p>A service&#39;s own page has its head in the bar on top, one row: its name; how it stands, a pill
+with its time (<code>running · 58s</code>, <code>starting · 12s</code>, <code>restarting · 3rd time</code>); its tabs,
+<strong>Overview</strong>, <strong>Logs</strong>, <strong>Files</strong> and <strong>Shell</strong>, those it has; and the buttons that fit, Stop and
+Restart while it runs, Start when it is stopped, with <strong>⋯</strong> for <strong>Clone</strong>, <strong>Move to another
+machine…</strong>, <strong>Rename</strong> and <strong>Remove…</strong>. On a phone the tabs are a row under it. When how it stands
+wants a word, a note under the bar says why, with <strong>All logs</strong> or the way to its machine: starting
+(how long so far, when it is up, its last lines), stopped by you (when, how long it ran, that only
+Start starts it), failed (how it ended and when, the starts in a row, whether serviceman stopped
+trying), stopping badly over and over (how many times since when, the next try, how it ended the
+last time) and its machine offline (since when). On <strong>Logs</strong>, where its lines stand right under
+it, the note leaves out both them and <strong>All logs</strong>. A new version or an image on its way is shown
+there too, with its bar.</p>
+<p><strong>Overview</strong> is all it is, on one screen. The card on the left says what it is and has a row a
+thing: <strong>Runs</strong> (the command, the image or the folder, and its port), <strong>Machine</strong> (with the CPU,
+memory and disk of the whole machine), <strong>Folder</strong>, or <strong>Keeps</strong> for an image, <strong>Address</strong> (every
+name it answers at, the machine whose door answers it, what is wrong with it, the wall in front
+and the requests served), <strong>Starts</strong> (at the first request or with serviceman, when it sleeps,
+what a crash does), and <strong>Copies</strong> or a port on another machine where it has them; what it has not
+is offered at the end, as <strong>+ Public address</strong>. The card on the right,
+<a href="#what-a-service-is-given"><strong>Variables</strong></a>, is what it is given. The pencil at the end of a row
+opens its form under it, one at a time, and the pencil by the name its name, its title and its
+kind: nothing is written before <strong>Save</strong>, and <strong>Cancel</strong> puts it back. A folder of files or an app
+already running prints no lines: its <strong>Logs</strong> has <a href="#the-visits-to-a-service">the visits to it</a>.</p>
+<p>The form of a program&#39;s <strong>Runs</strong> is its command, numbered, then the image it runs in, its port,
+its <strong>Working directory</strong> and the user it runs as: the user its machine&#39;s agent runs as,
 shown and not set, since a program runs as its agent does (one run through <code>sg &lt;group&gt; -c &#39;…&#39;</code>
 shows that as part of its command). The command is one shell expression that <code>/bin/sh -c</code> runs
 as it is written: a command written over several lines shows as it is, and one written on one
 line shows an option a line, each line but the last ending in <code> \</code>, which the shell reads as that
 same one line. A line changed is marked with what it was, and Save keeps the lines as they are,
-never joined: a command not changed stays as the file has it. Its port, image, install and update
-lines and variables are folded in a row that says what it holds. The card&#39;s foot says its change alone
+never joined: a command not changed stays as the file has it. Its install, update, stop and
+uninstall lines are folded in a row that says which there are. A form&#39;s foot says its change alone
 (<code>--ctx-size 65536 → 262144</code>) and what Save does to the service as it stands now: a save
 writes the config file and applies it at once, starts nothing stopped and restarts nothing
 running. What runs, where it runs and what it keeps are taken at its next start: a running
 one offers <strong>Save, restart later</strong> and <strong>Save and restart</strong>, which restarts it once on what
 was saved, and a stopped one stays stopped and runs it at its next Start. Its addresses, its
 policy and its copies are taken at once; a new name stops it and starts it again under that
-name. <strong>Cancel</strong> puts the card back. <strong>Show serviceman.json</strong>, in the same foot, shows the
-whole entry before you save; only the fields you fill land in the file, and what no card
+name. <strong>Show serviceman.json</strong>, in the same foot, shows the
+whole entry before you save; only the fields you fill land in the file, and what no form
 shows (<code>run_args</code>, <code>args</code>, <code>argv</code>, a key written by hand) stays in the file as it was. A
 service made another kind loses
 what the kind it was alone reads (<code>run_args</code> and <code>args</code>, or <code>argv</code>), and a line typed into a
-program&#39;s <strong>Command</strong> takes the place of its <code>argv</code>. <strong>Remove…</strong>, the last card, takes a
+program&#39;s command takes the place of its <code>argv</code>. <strong>Remove…</strong>, under <strong>⋯</strong>, takes a
 service out of the config. A container keeps running; a program stops, its <code>uninstall</code> line runs,
-and the folder serviceman made for its install line is deleted. The card says which before it
+and the folder serviceman made for its install line is deleted. It says which before it
 asks.</p>
 <p>Everything in this file has a place on that page: <strong>Runs on</strong> is a list of machines and
 <code>#tags</code> in the order they are tried, <strong>Follow the load</strong> turns the autoscaler on under
@@ -1556,7 +1559,7 @@ before anything of the service is touched, even whether it is up; a no sends the
 ]
 </code></pre>
 <p>A door&#39;s rule may name a wall too: a service with its own asks its own, once, in place of the
-rule&#39;s. It is the <strong>Sign-in</strong> list in the <strong>Addresses</strong> card of the service&#39;s <strong>Settings</strong>: open, or
+rule&#39;s. It is the <strong>Sign-in</strong> list in the form of <strong>Address</strong> on the service&#39;s page: open, or
 behind one of the walls there are; one behind a wall has a lock before the address on its card. A
 door&#39;s name is put behind a wall
 on its own page: <strong>Behind</strong>, where a click on its row on <strong>Addresses</strong> leads. The <strong>Authwall</strong>
@@ -1882,19 +1885,20 @@ them. What is refused before the app is stopped has <code>error</code> alone: no
 what other services keep, and nothing but a person removes it. What the app writes to
 <code>data/logs/</code> goes to Logline wherever its machine sends its lines there: the agent reads every
 file in that folder, from the first line once the app makes it, and the lines carry the app&#39;s
-name as <code>service</code>, so <strong>Logs in Logline</strong> on the app&#39;s page shows them with the rest of its
-lines. The app&#39;s <strong>Storage</strong> card says where they go, or why they stay on the machine.</p>
-<p>A service&#39;s <strong>Logs in Logline</strong> shows the lines of the machines its config names and no other&#39;s:
+name as <code>service</code>, so the app&#39;s <strong>Logs</strong> shows them with the rest of its lines. Where its machine
+sends none, it says so there.</p>
+<p>A service&#39;s <strong>Logs</strong> shows the lines of the machines its config names and no other&#39;s:
 <code>service</code> is a label a machine writes as it likes, and <code>remote</code> the one Logline writes from the
 machine&#39;s token, so a machine cannot put its lines under a service it does not run. A service
 run here, with no machine named, is shown by its name alone.</p>
-<p>Its <strong>Logs</strong> tab shows the same lines in the page, a row each, under the day they are of: its
+<p>They stand in the page, a row each, under the day they are of: its
 time, and its words as they were written. A line that came on stderr is pink; one that says
 &quot;error&quot; has a red edge on its left, one that says &quot;warn&quot; or &quot;warning&quot; an amber one, as does one
 whose severity says so. Above them, a find box (any case), <strong>live</strong> (new lines every 3 seconds
 while the page is in front; a click stops them), how many lines the last 24 hours hold, and
 <strong>Open in Logline ↗</strong> for the whole viewer. It shows the last 500; the count says when there are
-more.</p>
+more. With no Logline set it shows the newest lines, the few serviceman itself keeps, and where to
+say where Logline is.</p>
 <p>Read further up, the list stands still and says <strong>stopped</strong>: its foot, or a click on that word,
 has the new lines come in again. At its top, <strong>Older lines in Logline ↗</strong> opens the viewer on the
 line the list begins with, the find and the labels with it, to read on from there; where the last
@@ -2073,6 +2077,39 @@ nothing but a person deletes what an app kept. While that folder holds files, a 
 name on that machine is refused with a <code>409</code> that names it: take the folder away first, or give the
 app another name. serviceman forgets its variables; the stopped container has those it was started
 with until it goes too, <code>docker rm serviceman-&lt;name&gt;</code>.</p>
+<h3 id="what-a-service-is-given"><a class="anchor" href="#what-a-service-is-given" aria-hidden="true" tabindex="-1">#</a>What a service is given</h3>
+<p>The card <strong>Variables</strong> on a service&#39;s page has what it is given, a row each: its variables, and the
+folders and the databases that fill one. <strong>+ Variable</strong>, <strong>+ Folder</strong> and <strong>+ Database</strong> open a form
+there, the pencil at a row&#39;s end opens the same one on it, and <strong>×</strong> asks before the row goes. Nothing
+is written before the form&#39;s button, and <strong>Cancel</strong> leaves all as it was. Pressed, it is in the config,
+and what runs is started again once, with it; one that sleeps has it at its next start.</p>
+<ul>
+<li><strong>A variable</strong> is a name with its value, a few at once with <strong>+ another</strong>; the lines of an env file
+pasted in fill the form. <strong>secret</strong> keeps a program&#39;s out of the config, as the variables a call
+gives it (<a href="#the-variables-of-an-app">the variables of an app</a>), and no page shows it again. It is
+ticked by itself for a name that says so (<code>APP_TOKEN</code>) or a URL with a password in it, and is yours
+to untick. <strong>or a secret it reads by name</strong> makes <a href="#secrets">a secret</a> in place of a variable. A
+docker image has neither: a value like that is in the config as it is typed, dots in its row.</li>
+<li><strong>A folder</strong> is one kept for it, in the agent&#39;s <code>data/&lt;app&gt;/files</code> on its machine, or one of that
+machine <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>, never one of the
+system&#39;s own, made when it is not there. It is written into the config as <code>folders</code>, <code>FILES_DIR</code>
+unless renamed: mounted at <code>/data/files</code> (<code>/data/files-2</code> for a second) for an app in a container,
+whose variable says so, while a program on the machine finds the folder&#39;s own path.</li>
+<li><strong>A database</strong> is one of the <a href="databases.html">Databases</a> page on the app&#39;s own machine or, for a
+program, one <a href="databases.html#its-port-on-another-machine">brought to it</a>. It is written into the
+config as <code>databases</code> and handed to it at every start as its own user&#39;s URL, <code>DATABASE_URL</code> unless
+renamed (<a href="databases.html#an-app-picks-one">an app picks one</a>); a CouchDB comes as its admin,
+<code>COUCHDB_URL</code> with <code>COUCHDB_SECRET</code> beside it
+(<a href="databases.html#couchdb-for-a-walls-users">for a wall&#39;s users</a>). <strong>Make a new one…</strong> opens
+<a href="databases.html#new-database">New database</a> with the app ticked.</li>
+<li><strong>A store for each user</strong> its wall signs in is picked at <strong>+ Database</strong> too
+(<a href="databases.html#a-store-for-each-user">a store for each user</a>). A folder of files has no program to
+read a variable: behind a wall it is offered the store alone.</li>
+</ul>
+<p>Two rows never take one name unasked: a second database is <code>DATABASE_URL_2</code>. A docker service kept
+as a folder has its variables in its own <code>env</code> and <code>compose.yaml</code>: its page adds a database alone
+(<a href="#a-database-in-a-folder">a database in a folder</a>). An app serviceman does not start is handed no
+variable, no database and no folder.</p>
 <h3 id="the-variables-of-an-app"><a class="anchor" href="#the-variables-of-an-app" aria-hidden="true" tabindex="-1">#</a>The variables of an app</h3>
 <p>What an app needs and only a person has, the address of their tracker or a token for it, is kept out
 of the config, which is a file to read and to copy. Its program finds it in its environment,
@@ -2107,7 +2144,7 @@ to <a href="#a-new-version-of-an-app-folder">the version before</a>, and that on
 </thead>
 <tbody><tr>
 <td><code>400</code></td>
-<td>No JSON object of names and texts. A name that is not letters, digits and <code>_</code>, or begins with a digit. <code>HOME</code>, <code>PATH</code>, <code>PORT</code> and <code>SERVICEMAN_SECRETS</code>, which serviceman or the image sets. A name a database or a folder picked on its <strong>Data</strong> tab fills. A value with a line break: docker reads them a line each.</td>
+<td>No JSON object of names and texts. A name that is not letters, digits and <code>_</code>, or begins with a digit. <code>HOME</code>, <code>PATH</code>, <code>PORT</code> and <code>SERVICEMAN_SECRETS</code>, which serviceman or the image sets. A name a database or a folder it is given fills. A value with a line break: docker reads them a line each.</td>
 </tr>
 <tr>
 <td><code>403</code></td>
@@ -2124,8 +2161,8 @@ to <a href="#a-new-version-of-an-app-folder">the version before</a>, and that on
 </tbody></table>
 </div>
 <p><strong>No value is ever said back:</strong> not in an answer, an error, a line of serviceman&#39;s log or <a href="deploy.html#what-each-token-did">what a token
-did</a>. On the app&#39;s page, in <strong>What runs</strong>, they stand by name: a new
-value is typed over the one kept, which is not shown. What the app prints is its own. In the lines
+did</a>. On the app&#39;s page, at <strong>Variables</strong>, they stand by name, with
+the length of their value: a new one is typed over the one kept, which is not shown. What the app prints is its own. In the lines
 serviceman shows of it, a value of four characters or more is <code>***</code> where it stands as it was given;
 <code>docker logs</code>, and Logline where that machine sends its logs, have it as it was printed.</p>
 <p>serviceman keeps them in <code>data/secrets.json</code>, mode 600, beside <a href="#secrets">the secrets</a>. The agent hands
@@ -2153,7 +2190,7 @@ its logs and reads the folder the app writes them to, under the app&#39;s name: 
 the machine&#39;s <strong>Logs</strong> tab.</p>
 <h3 id="storage"><a class="anchor" href="#storage" aria-hidden="true" tabindex="-1">#</a>Storage</h3>
 <p>A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
-there at its next start. The card <strong>Storage and secrets</strong> of its Settings says which folder that is.
+there at its next start. <strong>Folder</strong>, on its page, says which folder that is.
 The folder serviceman made for an install line is emptied when that line runs again, and deleted
 with the service (<a href="#an-image-as-the-environment">An image as the environment</a> says so in full).</p>
 <p>A program in an image has its folder too, as <code>/app</code>. What it writes anywhere else is in its
@@ -2511,11 +2548,11 @@ instance of a docker service shares the same volumes — the service must be rea
 </tr>
 <tr>
 <td><code>databases</code></td>
-<td>The databases it picked in its Data tab, each one variable of its env: <a href="databases.html#an-app-picks-one">an app picks one</a>.</td>
+<td>The databases it is given, each one variable of its env: <a href="databases.html#an-app-picks-one">an app picks one</a>.</td>
 </tr>
 <tr>
 <td><code>folders</code></td>
-<td>The folders it picked there, <code>[{&quot;path&quot;: null, &quot;env&quot;: &quot;FILES_DIR&quot;}]</code>, <code>null</code> for one kept for it: mounted at <code>/data/files</code> (an app&#39;s <strong>Data</strong> tab, below).</td>
+<td>The folders it is given, <code>[{&quot;path&quot;: null, &quot;env&quot;: &quot;FILES_DIR&quot;}]</code>, <code>null</code> for one kept for it: mounted at <code>/data/files</code> (<a href="#what-a-service-is-given">what a service is given</a>).</td>
 </tr>
 <tr>
 <td><code>init</code></td>
@@ -2581,7 +2618,7 @@ folder of several services, an app and its database, starts and sleeps whole. It
 machine&#39;s door, serviceman away, wakes it with <code>docker compose up -d</code> in the folder. <code>env</code> has
 no dot, so it shows in a listing and is not taken for compose&#39;s own <code>.env</code>.</p>
 <p><code>cwd</code> is a path from <code>/</code> on the one machine <code>remotes</code> names. <code>image</code>, <code>env</code>, <code>volumes</code>,
-<code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the folders of its Data tab are written in its
+<code>network</code>, <code>init</code>, <code>run_args</code>, <code>args</code>, and the folders it is given are written in its
 compose file, not here: serviceman refuses them beside <code>cwd</code>. It does not read the
 compose file either: an image is fetched by <code>docker compose up -d</code> at the first start, not ahead
 of it. <strong>Pull its images again</strong>, under <strong>⋯</strong>, runs <code>docker compose pull</code> there, then asks each
@@ -2605,7 +2642,7 @@ keeps the folder. <code>env</code> holds each value in double quotes with <code>
 compose reads it as typed. Who may read <code>env</code> is the machine&#39;s default, as for every file sent
 there: <code>chmod 600 env</code> in the folder closes it to others.</p>
 <h4 id="a-database-in-a-folder"><a class="anchor" href="#a-database-in-a-folder" aria-hidden="true" tabindex="-1">#</a>A database in a folder</h4>
-<p>A database picked in its <strong>Data</strong> tab is kept beside <code>cwd</code> as <code>databases</code>, as an image&#39;s is
+<p>A database picked on its page is kept beside <code>cwd</code> as <code>databases</code>, as an image&#39;s is
 (<a href="databases.html#an-app-picks-one">an app picks one</a>), and written into the folder at every
 start, before <code>docker compose up -d</code>, where compose reads it: the database&#39;s own user and
 password are serviceman&#39;s to give, and <code>compose.yaml</code> stays yours. Its variable goes into
@@ -2854,7 +2891,7 @@ its own, <code>/services/new/socket</code>, step by step: its name, then where i
 <code>~/&lt;name&gt;.sock</code> there unless another is typed. It answers at once at the names an app gets, a line
 over the cards saying the file to set the program to, with <strong>Copy</strong>, and that it waits for the program:
 the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its card says the file the same way and has <strong>Copy socket</strong> in place of
-<strong>New version…</strong>; its <strong>Settings</strong> change the socket too. The same through the control door, with a token given the <code>apps</code> right:
+<strong>New version…</strong>; the form of <strong>Runs</strong>, on its page, changes the socket too. The same through the control door, with a token given the <code>apps</code> right:
 a token puts an app on a machine it sees alone, and at the socket named after the app, <code>~/agency.sock</code> there or
 <code>data/sockets/agency.sock</code> on serviceman&#39;s side, since a visitor of the app&#39;s names is passed into whatever listens on that
 file; any other file, <code>/var/run/docker.sock</code> say, is the owner&#39;s to name, and refused to a token (<code>403</code>).</p>
@@ -2866,31 +2903,12 @@ app of its own folder takes a zip or its folder, never a page: it goes in as its
 version, a zip…</strong> puts it, its <code>data/</code> kept as it is on its machine, and a line over the cards says
 once it runs.
 <strong>Details</strong>, or a click on its row in the table, opens the service&#39;s page, <code>/services/&lt;name&gt;</code>, where
-everything else of it is. In its <strong>Settings</strong> are its name, its <strong>Sign-in</strong>, one of the walls or none
+everything else of it is. At <strong>Address</strong> are its <strong>Sign-in</strong>, one of the walls or none
 (<a href="#behind-a-wall-at-every-address">behind a wall at every address</a>), and its public addresses,
-the names a machine&#39;s door answers for it: <strong>New address</strong> asks the name, the machine whose door
+the names a machine&#39;s door answers for it: <strong>+ Public address</strong> asks the name, the machine whose door
 answers it, and the wall in front, <code>authwall</code> where there is one; a name that door answers with
 another service is refused. The addresses of Apps, a page that Services took in, lead on:
-<code>/apps/&lt;name&gt;</code> to the service&#39;s <strong>Settings</strong>, <code>/apps/&lt;name&gt;/data</code> to its <strong>Data</strong> and <code>/apps</code> to the
-list.</p>
-<p>Its <strong>Data</strong> tab, <code>/services/&lt;name&gt;/data</code>, is what the app is given, a row each, every row one
-variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
-cannot. <strong>+ Database</strong> picks a database of the <a href="databases.html">Databases</a> page on the
-app&#39;s own machine, or, for a program, one <a href="databases.html#its-port-on-another-machine">brought to it</a>, <code>DATABASE_URL</code> unless renamed (a MongoDB&#39;s <code>MONGODB_URL</code>): it is written into
-the app&#39;s config as <code>databases</code> and handed to it at every start as its own user&#39;s URL, an Adminer
-opening on it logged in (<a href="databases.html#an-app-picks-one">an app picks one</a>); a CouchDB comes as its admin,
-<code>COUCHDB_URL</code> with <code>COUCHDB_SECRET</code> beside it (<a href="databases.html#couchdb-for-a-walls-users">for a wall&#39;s users</a>).
-<strong>New database…</strong> opens <a href="databases.html#new-database">New database</a> with the app ticked.
-<strong>+ Folder</strong> is a folder kept for it, in the agent&#39;s <code>data/&lt;app&gt;/files</code> on its machine, or a folder
-of that machine <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>, never
-one of the system&#39;s own, made when it is not there: written into the config as
-<code>folders</code>, <code>FILES_DIR</code> unless renamed, it is mounted at <code>/data/files</code> (<code>/data/files-2</code> for a
-second) for an app in a container and its variable says so, and a program on the machine finds
-the folder&#39;s own path. <strong>+ REST</strong> is a sketch for now, kept in the browser that set it:
-<code>REST_URL</code>, its documents kept by serviceman. A name can be changed (<code>DB_URL</code>), and two rows
-never take one unasked (<code>DATABASE_URL_2</code>). A page takes REST alone, at its own <code>/_data/</code>; an app
-serviceman does not start is handed no database and no folder. <strong>Remove</strong> goes at once, with
-<strong>Undo</strong> in its place.</p>
+<code>/apps/&lt;name&gt;</code> to the service&#39;s page and <code>/apps</code> to the list.</p>
 <p>A new name takes the addresses made of its name with it (<code>notes.localhost</code> is <code>wiki.localhost</code>,
 <code>notes.apps.example.com</code> is <code>wiki.apps.example.com</code>), and an app of files its folder in <code>apps/</code>;
 an address added by hand stays, and so does a folder the config names. The door rules that answer
@@ -2963,7 +2981,7 @@ sent tomorrow too. The page asks it first on each of its names, and <code>/auth/
 own, so the sign-in comes up on the name you typed; each app asks it at every address it has, as
 its own pick would (<a href="#behind-a-wall-at-every-address">behind a wall at every address</a>). An app
 with a wall of its own keeps that one, and the wall itself is never put behind itself. While one
-is picked there, an app with none of its own says &quot;as every app&quot; in its <strong>Settings</strong>, and in New
+is picked there, an app with none of its own says &quot;as every app&quot; in its own list, and in New
 service; back to open, each app is as its own pick says.
 Through a machine&#39;s door, a rule that names a wall keeps it. In the config it is one field,
 the name of the wall&#39;s service:</p>
@@ -3076,8 +3094,8 @@ no account.</p>
 </code></pre>
 <p><strong>Update</strong> on the app&#39;s card, there in place of <strong>New version…</strong>, or <strong>Update from GitHub</strong> on its
 service&#39;s page, takes what is on GitHub now, and it goes in whole, as every new version does. Until
-it is pressed the app stays as it is, whatever is pushed. The address is in the service&#39;s
-<strong>Settings</strong>, under <strong>What it serves</strong>: an app that came as a folder or a zip is given its
+it is pressed the app stays as it is, whatever is pushed. The address is at <strong>Runs</strong> on the
+service&#39;s page: an app that came as a folder or a zip is given its
 repository there, and has the button from then on. The same through the control door, the owner&#39;s alone; sent again with the app&#39;s own
 address, it is <strong>Update</strong>:</p>
 <pre><code>curl -X PUT -d &#39;{&quot;address&quot;: &quot;https://github.com/you/games&quot;}&#39; -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
@@ -3092,8 +3110,8 @@ own in the agent&#39;s services folder there, the file and a <code>bin/run</code
 it with PHP&#39;s own server, every request going to the file, and runs it in <code>serviceman-php:8.4</code>:
 the official <code>php:8.4-cli</code> with the drivers of MySQL and PostgreSQL (<code>mysqli</code>, <code>pdo_mysql</code>,
 <code>pgsql</code>, <code>pdo_pgsql</code>), made on that machine through its docker the first time a PHP app starts
-there, a minute or two. An Adminer&#39;s folder holds its login too: given a database in its Data
-tab, it opens on it (<a href="databases.html#adminer">Adminer</a>). The same through the control door, the
+there, a minute or two. An Adminer&#39;s folder holds its login too: given a database on its
+page, it opens on it (<a href="databases.html#adminer">Adminer</a>). The same through the control door, the
 owner&#39;s alone:</p>
 <pre><code>curl -T adminer.php -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock &quot;http://localhost/api/v1/apps/adminer/php?remote=laptop&amp;file=adminer.php&quot;
 </code></pre>
@@ -3115,10 +3133,10 @@ app folder of its own, over one folder there. Its page, <code>/services/new/file
 machine, which folder, one kept for it or one of that machine
 <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a>, never one of the
 system&#39;s own, and its name. It opens on that folder, which it shows as <code>/</code> and
-never leaves, and is that folder&#39;s first row in its <strong>Data</strong> tab, <code>FILES_DIR</code>. It is a program run
+never leaves, and the folder stands among its <strong>Variables</strong>, as <code>FILES_DIR</code>. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman&#39;s is
 given and the machine does not listen on. Whoever opens it can read, change and delete what is in
-the folder: put it behind a wall in its <strong>Settings</strong>. The same through the control door, the
+the folder: put it behind a wall, at <strong>Address</strong> on its page. The same through the control door, the
 owner&#39;s alone, <code>null</code> for a folder kept for it:</p>
 <pre><code>curl -X PUT -d &#39;{&quot;remote&quot;: &quot;laptop&quot;, &quot;path&quot;: &quot;/srv/photos&quot;}&#39; -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock http://localhost/api/v1/apps/photos/file-browser
 </code></pre>

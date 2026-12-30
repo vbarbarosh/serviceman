@@ -19,8 +19,9 @@ test('the page of an app from GitHub names its repository and updates from it', 
     assert.strictEqual(page.renewed_now.busy, false);
     assert.match(page.renewed_now.said, /^Updated at \d\d:\d\d: 1,204 files, 3\.1MB, as they are on GitHub now\.$/);
 
-    const {template} = await component_from_file('serviceman.js', 'service_page');
-    assert.match(template, /<button v-if="\(github_at !== ''\)" type="button" :disabled="renewed_now\.busy"[^>]*@click="github_update">/);
+    const [whole, overview] = await Promise.all([component_from_file('serviceman.js', 'service_page'), component_from_file('service_overview.js', 'service_overview')]);
+    assert.match(whole.template, /<service-overview [^>]*:busy="\([^"]*renewed_now\.busy\)"[^>]*@github="github_update"/);
+    assert.match(overview.template, /<button v-if="\(github_at !== ''\)" type="button" class="link" :disabled="busy"[^>]*@click="\$emit\('github'\)">/);
 });
 
 test('an update GitHub does not give says why, and says nothing on another service\'s page', async function (t) {
@@ -56,7 +57,7 @@ test('the page of an app sent as files takes its new version, picked there', asy
     assert.match(page.renewed_now.error, /^site\.zip: /);
 });
 
-test('its Settings hold the repository, and an app sent as a folder is given one there', async function () {
+test('its page holds the repository, and an app sent as a folder is given one there', async function () {
     const games = await form_of(GAMES);
     assert.deepStrictEqual(games.summary_of('runs', games.model).lines, ['kept by serviceman', 'from github.com/you/games']);
     assert.deepStrictEqual(games.problems, {});
@@ -86,7 +87,7 @@ async function page_of(t, asked, view)
     return component_drive(await component_from_file('serviceman.js', 'service_page'), {view, remotes: []});
 }
 
-// The form of a service as its Settings opens it
+// The form of a service as its page opens it
 async function form_of(entry)
 {
     return component_drive(await component_from_file('service_form.js', 'service_form'), {original: entry, names: [], remotes: [], tied: [], stands: 'served'});

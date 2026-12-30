@@ -1154,16 +1154,17 @@ them all. On a phone the slim row holds the name, the state and the numbers, wit
 the rates on a row of their own, and no tabs. A tab picked in it opens at the top of the page,
 the head over it again. <strong>Files</strong> scrolls with the page as well, the folder&#39;s rows in the one
 scroll, and a file open in it takes the screen under the slim row. <strong>Shell</strong> fills the height
-instead: the page stays still, its head on top, and the terminal scrolls inside. A service&#39;s
-page folds the same way, its own numbers and tabs in its slim row; its Files scrolls with the
-page, its Logs and Shell fill the height. It is <code>src/main/public/item_slim.js</code>. A window under
+instead: the page stays still, its head on top, and the terminal scrolls inside. It is
+<code>src/main/public/item_slim.js</code>. A window under
 900 px wide, a phone or a tablet standing up, or one under 720 px tall has no room for a head and
-a pane that fills the rest: there such a tab scrolls with the page too. The terminal takes the
-screen once the head is gone, a service&#39;s lines at least the screen and longer as they grow. At
+a pane that fills the rest: there such a tab scrolls with the page too, and the terminal takes the
+screen once the head is gone. A service&#39;s head is a row of the bar on top
+(<code>src/main/public/bar_item.js</code>), which stays: its page scrolls under it, and its Logs and its
+Shell fill what is left. At
 any size, while something is ticked, the folder&#39;s bar stays at the top of what scrolls the list,
 under the slim row, with the note under it.</p>
 <p>A phone, and a window under 500 px tall, has no room for the whole head over every tab: a
-machine&#39;s stands on its Overview, a service&#39;s on the first of its tabs. Over the others the head
+machine&#39;s stands on its Overview. Over the others the head
 is one row: the name, the state in its word, the buttons, each its icon alone, and <strong>⋯</strong>, where a
 machine then has <strong>Service here</strong>. A tab picked there opens at the top of the page.</p>
 <p>The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
@@ -1934,9 +1935,9 @@ server {
 }
 </code></pre>
 <p><strong>A door answers the names it was given, and none at all by default.</strong> A rule is a name and
-the service that takes it, written on the machine&#39;s own entry. A service&#39;s <strong>Settings</strong> list its
-<strong>Public addresses</strong>: <strong>New address</strong> asks for one, a page of its own, and a row&#39;s ⋯ sets one
-aside, puts it back or forgets it. The <strong>Doors</strong> page has every machine&#39;s, a table card of names
+the service that takes it, written on the machine&#39;s own entry. A service&#39;s page has
+them at <strong>Address</strong>, each with the machine whose door answers it, which leads to the name&#39;s own page
+on Doors; <strong>+ Public address</strong> asks for one, a page of its own. The <strong>Doors</strong> page has every machine&#39;s, a table card of names
 with the machine, the service, the wall in front and how each stands (it answers, its machine is
 offline, the machine has no door yet or one its web server cannot reach, or it is set aside),
 what needs you first; <strong>New door name</strong> asks for one there, and a name&#39;s row opens its own page,
@@ -2106,7 +2107,7 @@ the tailnet; the one copied to only dials.</li>
 <h3 id="a-folder-of-a-machine-picked-from-a-list"><a class="anchor" href="#a-folder-of-a-machine-picked-from-a-list" aria-hidden="true" tabindex="-1">#</a>A folder of a machine, picked from a list</h3>
 <p>Wherever the page asks for a folder of one machine, the folders there stand under the field: in
 <strong>Copy to…</strong> and <strong>Move to…</strong> of Files, at both ends of a mount, for a shared folder, a folder of
-logs, a file browser&#39;s folder, a folder in an app&#39;s <strong>Data</strong> tab, and a program&#39;s <strong>Working
+logs, a file browser&#39;s folder, a folder an app is given, and a program&#39;s <strong>Working
 directory</strong>.</p>
 <ul>
 <li><strong>A press on a folder goes into it,</strong> and what is in it is the next to pick from. <strong>Up to</strong> goes

@@ -27,7 +27,7 @@ test('every form that asks for a folder of a machine offers that machine\'s fold
         ['shared_mount_fields.js', {remote: 'laptop', path: '/srv/team', mode: 'rw'}, {}, ['sf-path laptop']],
         ['log_folder_form.js', {remote: 'laptop', dirs: []}, {}, ['log-folder-path laptop']],
         ['app_file_browser_add.js', {tiles: TILES, names: [], suffix: 'localhost'}, {from: 'machine', step: 1}, ['app-new-path laptop']],
-        ['app_data_tab.js', {app, host: 'notes.localhost'}, {}, ['The folder on its machine laptop']],
+        ['variable_form.js', {kind: 'folder', was: {key: 'folder:0', kind: 'folder', name: 'FILES_DIR', path: '/srv/notes', index: 0}, app, taken: [], base: '/api/v1/remotes/laptop/fs'}, {}, ['The folder on its machine laptop']],
         ['service_form.js', Object.assign({original: NOTES, source: null, start: ''}, service), {editing: 'runs', cmd: {text: NOTES.command}}, ['svc-cwd laptop']],
         ['service_form.js', Object.assign({original: null, source: NOTES, start: ''}, service), {}, ['Folder laptop']],
     ]) {
@@ -123,33 +123,21 @@ test('a log folder says which of its files are read, and how one file is read al
     assert.deepStrictEqual([form.step_ok.ok, form.path_found.text], [true, '/var/log/ngin is not there: it is read once it is there']);
 });
 
-test('an app\'s folder is kept once, when it is no longer being written, and never a file', async function (t) {
-    const written = [];
-    t.mock.method(globalThis, 'fetch', async function (url, options) {
-        if (url === '/api/v1/config') {
-            return new Response(JSON.stringify({text: JSON.stringify({services: [{name: 'notes', type: 'shell'}]})}), {status: 200});
-        }
-        written.push(JSON.parse(options.body).service.folders);
-        return new Response('{}', {status: 200});
-    });
-    const app = {name: 'notes', type: 'shell', remotes: ['laptop'], runs_in: 'host', folders: [{path: '/srv/notes', env: 'FILES_DIR'}]};
-    const tab = component_drive(await page_import('app_data_tab.js'), {app, host: 'notes.localhost'});
-    const [folder] = tab.folders;
-    async function told(at, is) {
-        folder.path = at;
-        await tab.path_found(folder, {path: at, is, why: ''});
-        await new Promise(v => setImmediate(v));
-        return tab.folder_says(folder);
-    }
-    await told('/srv/notes', 'dir');
-    assert.deepStrictEqual(written, [], 'the one it has');
-    assert.strictEqual((await told('/srv/notes.txt', 'file')).tone, 'bad');
-    assert.deepStrictEqual(written, []);
-
-    // Once while the machine looks, and not again when it has
-    await told('/srv/media', '');
-    await told('/srv/media', 'dir');
-    assert.deepStrictEqual(written, [[{path: '/srv/media', env: 'FILES_DIR'}]]);
+// Its app starts again with each folder written: a path half typed, or one picked by mistake, did so
+test('an app\'s folder is kept by its button alone, and never a file', async function () {
+    const app = {name: 'notes', type: 'shell', remotes: ['laptop'], runs_in: 'machine'};
+    const was = {key: 'folder:0', kind: 'folder', name: 'FILES_DIR', path: '/srv/notes', index: 0};
+    const form = component_drive(await page_import('variable_form.js'), {kind: 'folder', was, app, taken: [], base: ''});
+    form.path = '/srv/notes.txt';
+    form.found = {path: '/srv/notes.txt', is: 'file', why: ''};
+    assert.deepStrictEqual([form.said, form.is_wrong], ['/srv/notes.txt is a file: pick a folder', true]);
+    form.click_save();
+    assert.deepStrictEqual(form.emitted, []);
+    form.path = '/srv/media';
+    form.found = {path: '/srv/media', is: 'dir', why: ''};
+    assert.deepStrictEqual(form.emitted, [], 'picked, and nothing is written yet');
+    form.click_save();
+    assert.deepStrictEqual(form.emitted, [['save', {kind: 'folder', was, folder: {path: '/srv/media', env: 'FILES_DIR'}}]]);
 });
 
 test('a program\'s working directory says what comes of one that is not there', async function () {
