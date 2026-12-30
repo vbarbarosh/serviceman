@@ -149,7 +149,7 @@ const logline_pane = {
                 {key: 'stage', label: 'Status'},
                 {key: 'sent', label: 'Sent', fold: 1, hide: v => (v.sent === '')},
                 {key: 'waiting', label: 'Waiting', fold: 2, hide: v => (v.waiting === '')},
-                {key: 'last', label: 'Last sent'},
+                {key: 'last', label: 'Last sent', fold: 3, hide: v => (v.last === '')},
             ];
         },
         place_changed: function () {

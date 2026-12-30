@@ -78,6 +78,21 @@ test('Logline on its machine: the same, a file older there, a machine not found'
     assert.deepStrictEqual([page.place_found, page.place_changed], [false, []]);
 });
 
+// "Last sent" stood empty in every row and never folded: on a phone it left the machines' names
+// one letter a line
+test('Logline’s list of the machines has no column empty in every row, and folds all but the name and how it stands', async function () {
+    const data_table = (await import(path.join(PUBLIC, 'data_table.js'))).default;
+    const quiet = {name: 'vps1', title: '', phase: 'online', machine: null, logline: {logs: 'off', endpoint: LOGLINE.endpoint, status: null, floor: null, error: null}};
+    const sends = {name: 'laptop', title: 'Laptop', phase: 'online', machine: null, logline: {logs: 'all', endpoint: LOGLINE.endpoint, floor: 1, error: null, status: {collecting: true, sent: {lines: 101}, waiting: {lines: 0}, last_answer: 'ok', last_sent_at: new Date().toISOString()}}};
+    async function shown(remotes) {
+        const page = await pane_of({logline: LOGLINE, services: [], remotes});
+        const table = component_drive(data_table, {columns: page.columns, rows: page.rows});
+        return table.columns_shown.map(v => `${v.label}${Number.isFinite(v.fold) ? ', folds' : ''}`);
+    }
+    assert.deepStrictEqual(await shown([quiet]), ['Remote', 'Status']);
+    assert.deepStrictEqual(await shown([quiet, sends]), ['Remote', 'Status', 'Sent, folds', 'Waiting, folds', 'Last sent, folds']);
+});
+
 // With one day kept its bar is today's, at the right end, not the whole chart
 test('Space: the bars stand for a month at least, and for every day when they go back further', async function () {
     const days = (await import(path.join(PUBLIC, 'logline_days.js'))).default;
