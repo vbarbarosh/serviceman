@@ -56,7 +56,7 @@ const services_pane = {
         <template #tools>
             <input ref="search" v-model.trim="filter" type="search" :placeholder="(embedded ? 'Find a service' : 'Find a service; Enter opens it')" aria-label="Find a service by its name, address, image or machine" spellcheck="false" @input="current = 0">
             <span class="dt-chips">
-                <button v-if="((place !== null) && (embedded === false))" type="button" class="chip on" title="Show the services of every machine again" @click="$emit('only', null)">on {{ place.title }} ×</button>
+                <button v-if="((place !== null) && (embedded === false))" type="button" class="chip on" title="Show the services of every machine again" @click="$emit('only', null)"><span class="dt-chip-name">on {{ place.title }}</span> ×</button>
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.phase !== null)" class="dot" :class="chip.phase"/>
                     {{ chip.label }}

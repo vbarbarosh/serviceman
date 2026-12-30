@@ -39,7 +39,7 @@ const addresses_pane = {
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find an address or a service" aria-label="Find an address by its name or its service" spellcheck="false">
             <span class="dt-chips">
-                <button v-if="(place_title !== null)" type="button" class="chip on" title="Show every address again" @click="$emit('only', null)">the door of {{ place_title }} ×</button>
+                <button v-if="(place_title !== null)" type="button" class="chip on" title="Show every address again" @click="$emit('only', null)"><span class="dt-chip-name">the door of {{ place_title }}</span> ×</button>
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.value === 'bad')" class="dot failed"/>
                     {{ chip.label }}

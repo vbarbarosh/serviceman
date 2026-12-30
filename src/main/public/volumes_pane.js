@@ -23,7 +23,7 @@ const volumes_pane = {
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="$emit('only', (chip.value === '' ? null : chip.value))">
                     <span v-if="chip.away" class="dot failed"/>
-                    {{ chip.label }}
+                    <span class="dt-chip-name">{{ chip.label }}</span>
                     <span class="muted">{{ chip.count }}</span>
                 </button>
             </span>

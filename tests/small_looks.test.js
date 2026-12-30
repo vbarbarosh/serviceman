@@ -21,6 +21,17 @@ test('what a head says of a thing is told apart by dots, its title first', funct
     assert.ok(line.indexOf('view.title') < line.indexOf('kind_said'), line);
 });
 
+// A machine named with one long word took the whole row of chips, and a path pushed the page past
+// the edge of a phone
+test('a long name in a chip is cut with …, and a long word breaks inside a card on a phone', function () {
+    const styles = text_of('src/main/public/serviceman.css');
+    assert.match(styles, /\n\.dt-chip-name \{\n    overflow: hidden;\n    max-width: 40ch;\n    text-overflow: ellipsis;\n\}/);
+    assert.match(styles, /\n\.term-lead,\n\.term-band > b \{\n    min-width: 0;\n    overflow-wrap: anywhere;\n\}/);
+    assert.match(text_of('src/main/public/services_pane.js'), /<span class="dt-chip-name">on \{\{ place\.title \}\}<\/span>/);
+    assert.match(text_of('src/main/public/volumes_pane.js'), /<span class="dt-chip-name">\{\{ chip\.label \}\}<\/span>/);
+    assert.match(text_of('src/main/public/addresses_pane.js'), /<span class="dt-chip-name">the door of \{\{ place_title \}\}<\/span>/);
+});
+
 // A tick box went as wide as its row once it had the focus, and a text box shrank when it was clicked
 test('what has the focus in a form step by step keeps its size', function () {
     const sized = text_of('src/main/public/serviceman.css').match(/^[^{}]*\.step-frame [^{}]*:focus[^{}]*\{[^}]*\bwidth:[^}]*\}/gm);

@@ -783,6 +783,13 @@ button:disabled:hover {
     z-index: 2;
 }
 
+/* A name somebody gave, in a chip: cut with … where it would leave no room for the others */
+.dt-chip-name {
+    overflow: hidden;
+    max-width: 40ch;
+    text-overflow: ellipsis;
+}
+
 .dt-chips > button.chip .muted {
     font-weight: 500;
 }
@@ -1325,6 +1332,10 @@ a.dt-address + .tag {
         font-size: 13.5px;
     }
 
+    .dt-chip-name {
+        max-width: 22ch;
+    }
+
     .fold-room > table.dt-framed,
     .fold-room > table.dt-framed > tbody,
     .fold-room > table.dt-framed > tbody > tr,
@@ -1352,6 +1363,7 @@ a.dt-address + .tag {
         padding: 0;
         border: 0;
         white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .fold-room > table.dt-framed > tbody > tr.dt-bad {
@@ -5515,6 +5527,7 @@ article.list > p {
     margin: 0;
     font-size: 16px;
     font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
 /* Its icon in link blue, on every card */
@@ -8664,6 +8677,14 @@ input[type=checkbox]:disabled:checked::before {
 
 .term-lead {
     margin: 0 0 12px;
+}
+
+/* A folder's path or a name longer than a phone is wide breaks where it must: past the edge it
+   would take the terminal along */
+.term-lead,
+.term-band > b {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .term-card .term-tabs,
