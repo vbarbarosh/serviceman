@@ -6,9 +6,9 @@ import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
 import state_pill from './state_pill.js';
+import token_cells from './token_cells.js';
 import token_form from './token_form.js';
 import token_history from './token_history.js';
-import token_lines from './token_lines.js';
 import token_machines_said from './token_machines_said.js';
 import token_made from './token_made.js';
 import token_sections_said from './token_sections_said.js';
@@ -35,7 +35,7 @@ const tokens_form = {
 
     <token-made v-if="(made !== null)" v-bind="made" :socket="socket" :port="port"/>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name." @again="load">
+    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :says_of="says_of" :page_facts="false" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a token" aria-label="Find a token by its label or its machines" spellcheck="false">
             <span class="dt-chips">
@@ -46,22 +46,11 @@ const tokens_form = {
             </span>
         </template>
         <template #empty_act><button type="button" class="primary" @click="click_new_token"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New token</button></template>
-        <template #cell="{row, column, more}">
+        <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'label')" :icon="TOKENS_ICON" :name="row.label" :line="used_text(row)"/>
             <state-pill v-else-if="(column.key === 'state')" tone="idle" :text="('revoked ' + ago_said(row.revoked_at))"/>
             <span v-else-if="(column.key === 'machines')">{{ token_machines_said(row) }}</span>
-            <token-lines v-else-if="((column.key === 'rights') && more)" :token="row"/>
             <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(section, index) of token_sections_said(row)" :key="section.value">{{ (index > 0) ? ' · ' : '' }}<token-words :parts="section.brief"/></template></span>
-        </template>
-        <template #details="{row}">
-            <div>
-                <dt>Made</dt>
-                <dd>{{ date_said(row.made_at) }}<span class="muted"> · {{ ago_said(row.made_at) }}</span></dd>
-            </div>
-            <div v-if="(row.rotated_at !== null)">
-                <dt>Rotated</dt>
-                <dd>{{ date_said(row.rotated_at) }}<span class="muted"> · {{ ago_said(row.rotated_at) }}</span></dd>
-            </div>
         </template>
         <template #actions="{row, ask}">
             <button type="button" @click="click_change(row)">Change…</button>
@@ -70,11 +59,12 @@ const tokens_form = {
         </template>
         <template #page="{row}">
             <token-made v-if="((made !== null) && (made_id === row.id))" v-bind="made" :socket="socket" :port="port"/>
+            <token-cells :token="row"/>
             <token-history :key="row.id" :token="row" @used="used(row, $event)"/>
-            <under-page v-if="(row.revoked_at === null)" :at="[row.id, 'change']" name="Change">
+            <under-page v-if="(row.revoked_at === null)" :at="[row.id, 'change']" name="Change" :title="('Change ' + row.label)">
                 <token-form :key="row.id" :token="row" :remotes="remotes" :services="services" :services_on="services_on" @cancel="leave" @saved="saved"/>
             </under-page>
-            <under-page v-else :at="[row.id, 'change']" name="Change" lost :trouble="(row.label + ' is revoked: there is nothing to change in it any more.')"/>
+            <under-page v-else :at="[row.id, 'change']" name="Change" :title="('Change ' + row.label)" lost :trouble="(row.label + ' is revoked: there is nothing to change in it any more.')"/>
         </template>
     </data-table>
     <!-- The machines and the apps it offers come with the list -->
@@ -83,7 +73,7 @@ const tokens_form = {
     </under-page>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'token-form': token_form, 'token-history': token_history, 'token-lines': token_lines, 'token-made': token_made, 'token-words': token_words, 'under-page': under_page},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'token-cells': token_cells, 'token-form': token_form, 'token-history': token_history, 'token-made': token_made, 'token-words': token_words, 'under-page': under_page},
     data: function () {
         return {
             TOKENS_ICON: CATEGORIES.find(v => v.key === 'tokens').icon,
@@ -113,7 +103,7 @@ const tokens_form = {
     },
     computed: {
         // Its label over when it was last used, its machines, its rights: a few words of each section,
-        // and on its own page a sentence of each; on a phone the rights a line of their own
+        // a sentence of each on its own page (token_cells); on a phone the rights a line of their own
         columns: function () {
             return [
                 {key: 'label', label: 'Label'},
@@ -170,6 +160,11 @@ const tokens_form = {
             catch (error) {
                 this.trouble = `The tokens could not be read: ${error.message}`;
             }
+        },
+        // The line under its name on its page
+        says_of: function (item) {
+            const rotated = (item.rotated_at === null) ? '' : ` · rotated ${this.date_said(item.rotated_at)}`;
+            return {text: `${this.used_text(item)} · made ${this.date_said(item.made_at)}${rotated}`, tone: ''};
         },
         used_text: function (item) {
             return (item.used_at === null) ? 'not used yet' : `used ${this.ago_said(item.used_at)}`;

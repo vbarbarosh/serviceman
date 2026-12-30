@@ -1,4 +1,5 @@
-import CATEGORIES from './categories.js';
+import CATEGORIES, {HOME} from './categories.js';
+import REMOTE_TABS from './remote_tabs.js';
 import addresses_pane from './addresses_pane.js';
 import agent_current from './agent_current.js';
 import agent_pill from './agent_pill.js';
@@ -27,7 +28,6 @@ import config_tokens_back from './config_tokens_back.js';
 import config_tokens_hidden from './config_tokens_hidden.js';
 import control_call from './control_call.js';
 import copy_progress from 'file_manager/copy_progress.js';
-import crumbs_bar from './crumbs_bar.js';
 import data_table from './data_table.js';
 import database_browse from './database_browse.js';
 import databases_pane from './databases_pane.js';
@@ -62,7 +62,10 @@ import networking_pane from './networking_pane.js';
 import overview_icons from './overview_icons.js';
 import page_crumbs from './page_crumbs.js';
 import page_head from './page_head.js';
+import page_tile from './page_tile.js';
+import page_top from './page_top.js';
 import page_under from './page_under.js';
+import pill_since from './pill_since.js';
 import press_keep from './press_keep.js';
 import program_place from './program_place.js';
 import program_shell from './program_shell.js';
@@ -92,8 +95,10 @@ import scroll_room from './scroll_room.js';
 import secrets_form from './secrets_form.js';
 import security_pane from './security_pane.js';
 import service_act from './service_act.js';
+import service_address from './service_address.js';
 import service_dot from './service_dot.js';
 import service_form from './service_form.js';
+import service_kind from './service_kind.js';
 import service_logline_link from './service_logline_link.js';
 import service_machine_of from './service_machine_of.js';
 import service_move_notes from './service_move_notes.js';
@@ -548,9 +553,8 @@ const service_logs = {
 };
 
 // serviceman.json in a code editor, framed in a card as the kit draws it: its head the file's
-// path and whether the text is still what the file holds; under it the editor; at its foot Check
-// and Load again on the left, Close and Save on the right, and between them what the last of
-// them came back with
+// path and whether the text is still what the file holds; under it the editor; at its foot Check,
+// Load again and Save, and after them what the last of them came back with
 const config_editor = {
     template: `
 <div id="editor">
@@ -564,9 +568,9 @@ const config_editor = {
         <footer>
             <button type="button" :disabled="(busy || (hash === null))" @click="check">Check</button>
             <button type="button" :disabled="busy" @click="load">Load again</button>
-            <span v-if="(busy || (note !== ''))" class="editor-note" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <!-- Bright once there is something to save; pressed before, it takes on the file as it is now, changed by hand on the disk -->
             <button type="button" class="editor-save" :class="{primary: changed}" :disabled="(busy || (hash === null))" @click="save">Save</button>
+            <span v-if="(busy || (note !== ''))" class="editor-note" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
         </footer>
     </section>
 </div>
@@ -1319,8 +1323,8 @@ const remote_logline = {
     template: `
 <article id="detail" class="logline">
     <p class="muted">Every container's output here, the files of the folders below and the agent's own log go to <button type="button" class="link" :title="(view.logline.viewer === null ? 'Nobody has said where Logline is: the Logline page asks it' : 'Its lines in Logline’s viewer')" @click="logline_open">Logline</button> from the moment it is switched on, and nothing from before.</p>
-    <!-- How it stands, as the card's head: its pill, what that means, and Off or All containers
-         at the right end; what it sends and since when under it -->
+    <!-- How it stands, as the card's head: its pill, what that means, and Off or All containers;
+         what it sends and since when under it -->
     <div class="card">
         <div class="card-head ll-head">
             <state-pill :tone="state_tone_of(stage.pill)" :text="stage.text"/>
@@ -1503,28 +1507,6 @@ function remote_tab_allowed(view, tab)
     return true;
 }
 
-// One remote as one page, the way a service is one: tabs above, the pick kept by the app so
-// it follows from machine to machine
-// A machine's tabs: those the bar shows (main), and the rest under More ▾; online true for
-// those its agent must answer, false for Install, which is for a machine not linked
-const REMOTE_TABS = [
-    {key: 'overview', label: 'Overview', main: true, icon: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'},
-    {key: 'services', label: 'Services', main: true, icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
-    {key: 'databases', label: 'Databases', main: true, icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>'},
-    {key: 'files', label: 'Files', main: true, online: true, icon: '<path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>'},
-    {key: 'shell', label: 'Shell', main: true, online: true, icon: '<path d="M5 7l5 5-5 5"/><path d="M13 17h6"/>'},
-    {key: 'logs', label: 'Logs', main: true, icon: '<path d="M4 6h16M4 11h11M4 16h16M4 21h8"/>'},
-    {key: 'settings', label: 'Settings', main: true, icon: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/>'},
-    {key: 'configure', label: 'Configure', main: false, icon: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>'},
-    {key: 'docker', label: 'Docker', main: false, online: true, icon: '<path d="M3 12h18v2a7 7 0 0 1-7 7H9a6 6 0 0 1-6-6z"/><path d="M6 9h3v3H6zM10 9h3v3h-3zM14 9h3v3h-3zM10 5h3v3h-3z"/>'},
-    {key: 'firewall', label: 'Firewall', main: false, online: true, icon: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},
-    {key: 'processes', label: 'Processes', main: false, online: true, icon: '<path d="M4 6h16M9 12h11M14 18h6"/><path d="M5 6v12h4"/>'},
-    {key: 'disks', label: 'Disks', main: false, online: true, icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'},
-    {key: 'packages', label: 'Packages', main: false, online: true, icon: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'},
-    {key: 'vulnerabilities', label: 'Vulnerabilities', main: false, online: true, icon: '<path d="M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z"/><path d="M12 8v5M12 16v.5"/>'},
-    {key: 'install', label: 'Install', main: false, online: false, icon: '<path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/>'},
-];
-
 // The tabs whose pane takes the height left under the bar and scrolls inside itself, a terminal;
 // the others scroll as a page under it
 const REMOTE_TABS_FILLING = ['shell'];
@@ -1537,10 +1519,12 @@ const CHARTS_EVERY_MS = 30000;
 // A machine's charts before the first is read
 const CHARTS_NONE = {range: null, data: undefined, error: null, old: false};
 
+// One remote as one page, the way a service is one: tabs above, the pick kept by the app so
+// it follows from machine to machine
 const remote_page = {
     template: `
 <div id="page" :class="{fills}">
-    <bar-item :name="view.name" :state="state_pill" :facts="facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="$emit('tab', $event)">
+    <bar-item :name="view.name" :state="state_pill" :says="line" :facts="facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="$emit('tab', $event)">
         <template #state><agent-pill v-if="(agent_now === false)" :current="agent_now"/></template>
         <button v-if="(view.phase === 'online')" type="button" class="primary" title="A new service, run on this machine" aria-label="Service here" @click="$emit('create', view.name)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Service here</span></button>
         <button v-else type="button" :class="{on: (tab_now === 'install')}" title="The line to run on it" aria-label="Install the agent" @click="$emit('tab', 'install')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/></svg><span>Install the agent</span></button>
@@ -1571,7 +1555,7 @@ const remote_page = {
     <remote-vulnerabilities v-else-if="(tab_now === 'vulnerabilities')" :key="('vulnerabilities-' + view.name)" :view="view"/>
     <remote-shell v-else-if="(tab_now === 'shell' && shell_able)" :key="('shell-' + view.name)" :view="view" :theme="theme" :terminal="terminal" :prefer="prefer" @terminal="$emit('terminal', $event)"/>
     <article v-else-if="(tab_now === 'shell')" id="detail">
-        <h1>Shell</h1>
+        <h2>Shell</h2>
         <p class="muted">The agent on this machine is from before machine shells, so none can be opened yet.</p>
         <p class="muted">It updates itself within a minute or two of being connected. If it stays old, run <code>bin/update</code> in the agent's folder on that machine — <code>~/serviceman-agent</code>, or <code>/opt/serviceman-agent</code> where it was installed as root.</p>
     </article>
@@ -1602,7 +1586,7 @@ const remote_page = {
         // answering · 40s; the whole of it is in its title
         state_pill: function () {
             if (this.unanswered_said !== '') {
-                return {tone: 'busy', text: `not answering · ${format_ms(this.view.unanswered.ms)}`, title: this.unanswered_said};
+                return {tone: 'busy', text: `not answering · ${format_ms(this.view.unanswered.ms).split(' ')[0]}`, title: this.unanswered_said};
             }
             const machine = this.view.machine;
             if (this.view.phase === 'online') {
@@ -1618,7 +1602,27 @@ const remote_page = {
             const away = format_ms(Date.now() - this.view.left_at);
             return {tone: 'bad', text: `offline · ${away.split(' ')[0]}`, title: `offline · ${away}, since ${clock_of(this.view.left_at)}`};
         },
-        // Its CPU, memory and disk beside its tabs, each the newest point of the head's reading
+        // The line under its name: its title, its system, its cores and its agent, or since when it
+        // is away
+        line: function () {
+            const machine = this.view.machine;
+            const parts = [(this.view.title && (this.view.title !== this.view.name)) ? this.view.title : ''];
+            if (machine !== null) {
+                const cores = ((machine.cpu === undefined) || (machine.cpu === null)) ? 0 : machine.cpu.count;
+                parts.push(machine.os || machine.platform || '', (cores === 0) ? '' : `${cores} ${plural(cores, 'core', 'cores')}`);
+            }
+            if (this.view.phase === 'online') {
+                parts.push(this.view.agent_version ? `agent ${this.view.agent_version}` : '');
+            }
+            else if (machine_is_new(this.view)) {
+                parts.push('its agent has not dialled in yet');
+            }
+            else {
+                parts.push((this.view.left_at === null) ? 'not connected since serviceman started' : `last seen ${clock_of(this.view.left_at)}`);
+            }
+            return parts.filter(v => v !== '').join(' · ');
+        },
+        // Its CPU, memory and disk in its head, each the newest point of the head's reading
         facts: function () {
             return remote_facts(this.view, this.head_charts.data);
         },
@@ -1969,13 +1973,14 @@ const SERVICE_TABS_FILLING = ['logs', 'shell'];
 // No files taken anew by a service, from GitHub or from this computer: {service, busy, said, error}
 const RENEWED_NONE = {service: '', busy: false, said: '', error: ''};
 
-// One service as one page. Its head is in the bar on top, one row with its name (bar_item): how it
-// stands, its tabs, and what can be done to it now, ⋯ for the rest. The tab picked is the app's, so
-// it follows from service to service.
+// One service as one page. What it fills in of the head on top (bar_item): how it stands and what
+// can be done to it now, ⋯ for the rest, right after its name, and its tabs. The tab picked is the
+// app's, so it follows from service to service.
 const service_page = {
     template: `
 <div id="page" :class="{fills}">
-    <bar-item :name="view.name" :state="state_pill" :tabs="tabs" :tab="tab_now" @tab="$emit('tab', $event)">
+    <bar-item :name="view.name" :state="state_pill" :says="line" :tabs="tabs" :tab="tab_now" @tab="$emit('tab', $event)">
+        <template #says>{{ what }}<template v-if="(machine_name !== '')"> on <button type="button" class="link" @click="$emit('remote', machine_name)">{{ machine_name }}</button></template><template v-if="(address.host !== '')"> · <a :href="address.url" target="_blank" rel="noopener">{{ address.host }} ↗</a></template></template>
         <template v-if="(acts === 'running')">
             <button type="button" :disabled="waiting" title="Stop" aria-label="Stop" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Stop</span></button>
             <button type="button" :disabled="waiting" title="Stop it and start it again, without the wait in between" aria-label="Restart" @click="$emit('restart', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg><span>Restart</span></button>
@@ -2083,6 +2088,21 @@ const service_page = {
             const found = this.remotes.find(v => v.name === this.place.name);
             return (found !== undefined) && (found.phase !== 'online');
         },
+        // The line under its name: its title and what it is, where it runs and its address
+        line: function () {
+            const where = (this.machine_name === '') ? '' : ` on ${this.machine_name}`;
+            return `${this.what}${where}${(this.address.host === '') ? '' : ` · ${this.address.host}`}`;
+        },
+        what: function () {
+            const word = service_kind(this.view).word;
+            return (this.view.title && (this.view.title !== this.view.name)) ? `${this.view.title} · ${word}` : word;
+        },
+        machine_name: function () {
+            return service_machine_of(this.view, this.remotes);
+        },
+        address: function () {
+            return service_address(this.view, this.state);
+        },
         // The machine it runs on as the status has it, for the note under the head; null for none
         machine_now: function () {
             return (this.place === null) ? null : (this.remotes.find(v => v.name === this.place.name) || null);
@@ -2105,12 +2125,14 @@ const service_page = {
             // On its way up: how long so far, never the raw words of what it waits for
             const first = (this.view.instances.length === 0) ? null : this.view.instances[0];
             if ((this.view.phase === 'starting') && (first !== null) && (first.starting_ms !== null)) {
-                return {tone: 'busy', text: `starting · ${format_ms(first.starting_ms)}`};
+                return pill_since('busy', 'starting', first.starting_ms);
             }
             const dot = service_dot(this.view, this.remotes);
-            const up = ((dot === 'running') && (this.view.uptime_ms !== null) && (this.view.uptime_ms !== undefined)) ? ` · ${format_ms(this.view.uptime_ms)}` : '';
             const tone = {running: 'run', failed: 'bad', lost: 'bad'}[dot] || ((this.waiting) ? 'busy' : 'idle');
-            return {tone, text: word + up};
+            if ((dot === 'running') && (this.view.uptime_ms !== null) && (this.view.uptime_ms !== undefined)) {
+                return pill_since(tone, word, this.view.uptime_ms);
+            }
+            return {tone, text: word};
         },
         // What the bar offers by how it stands: running, Stop and Restart; on its way, Stop;
         // stopped or failed, Start; its machine away, on its way to another, or nothing to start,
@@ -2488,6 +2510,20 @@ const app = {
         <span>Find a service, remote, address or page</span>
         <kbd>Ctrl K</kbd>
     </button>
+    <!-- What is wrong, on every page beside the find box, until it is closed; a problem not seen yet
+         brings it back. It stands in the header, so nothing on the page moves when it comes -->
+    <div v-if="(problems_unseen.length > 0)" id="problems-bar">
+        <button type="button" class="problems-show" :title="problems.map(v => v.subject).join('\\n')" @click="health_show">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>
+            <b>{{ problems.length }} <span class="problems-word">{{ (problems.length === 1) ? 'problem' : 'problems' }}</span></b>
+            <span class="problems-first">{{ problems_unseen[0].subject }}<span v-if="(problems.length > 1)" class="muted"> and {{ problems.length - 1 }} more</span></span>
+            <span class="problems-open">See them →</span>
+        </button>
+        <a v-if="(problems_unseen[0].link !== null)" class="problems-link" :href="problems_unseen[0].link.href" target="_blank" rel="noopener" :title="problems_unseen[0].fix">{{ problems_unseen[0].link.text }} ↗</a>
+        <button type="button" class="problems-close" title="Seen: put it away until a new problem" @click="problems_close">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
     <span class="muted" id="summary" :title="summary">{{ summary }}</span>
     <div v-if="(skins.length > 0)" id="skin-pick">
         <button type="button" title="How the page looks" @click="skin_menu = !skin_menu">
@@ -2512,23 +2548,9 @@ const app = {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg>
     </button>
 </header>
-<!-- What is wrong, above everything else on every page: a row of its own under the header,
-     until it is closed; a problem not seen yet brings it back -->
-<div v-if="(problems_unseen.length > 0)" id="problems-bar">
-    <button type="button" class="problems-show" :title="problems.map(v => v.subject).join('\\n')" @click="health_show">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>
-        <b>{{ problems.length }} {{ (problems.length === 1) ? 'problem' : 'problems' }}</b>
-        <span class="problems-first">{{ problems_unseen[0].subject }}<span v-if="(problems.length > 1)" class="muted"> and {{ problems.length - 1 }} more</span></span>
-        <span class="problems-open">See them →</span>
-    </button>
-    <a v-if="(problems_unseen[0].link !== null)" class="problems-link" :href="problems_unseen[0].link.href" target="_blank" rel="noopener" :title="problems_unseen[0].fix">{{ problems_unseen[0].link.text }} ↗</a>
-    <button type="button" class="problems-close" title="Seen: hide the bar until a new problem" @click="problems_close">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-</div>
 <main v-if="(state !== null)">
     <section :class="{'has-under': under_shown}">
-        <crumbs-bar :category="kind_now" :trail="crumbs_trail" @go="crumb_go" @pick="category_show"/>
+        <page-top :category="kind_now" :trail="crumbs_trail" :title="head_title" :tile="head_tile" :lost="(under_shown && (under_lost || (under_trouble !== '')))" @go="crumb_go" @pick="category_show"/>
         <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
         <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @saved="poll"/>
         <home-pane v-else-if="home_open" :from="home_from" :state="state" :tallies="tallies" @create="create" @pick="category_show" @remote="remote_select_named" @remote_new="remote_new" @select="select_named"/>
@@ -2565,7 +2587,7 @@ const app = {
     <find-palette v-if="find_open" :state="state" :remote_tabs="REMOTE_PAGES" :service_tabs="SERVICE_TABS" @close="find_open = false" @pick="find_pick"/>
 </main>
 `,
-    components: {'addresses-pane': addresses_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'unread-note': unread_note, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
+    components: {'addresses-pane': addresses_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'page-top': page_top, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'unread-note': unread_note, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
             // A machine's pages, its Shell too, which its head opens and not a tab; and a service's
@@ -2943,6 +2965,22 @@ const app = {
         crumbs_trail: function () {
             return this.under_shown ? under_crumbs(this.crumbs_page, page_under) : this.crumbs_page;
         },
+        // What the head on top is called: the last crumb, and on a category's own page its name
+        head_title: function () {
+            if (this.crumbs_trail.length > 0) {
+                const last = this.crumbs_trail.at(-1);
+                return last.title || last.label;
+            }
+            return (CATEGORIES.find(v => v.key === this.kind_now) || HOME).name;
+        },
+        // The picture of the head: an app's and a machine's own, and anything else its page's
+        head_tile: function () {
+            const is_form = this.form_open || this.remote_form_open || this.join_form_open || this.updates_open;
+            const service = ((this.kind_now === 'services') && (is_form === false)) ? this.selected : null;
+            const remote = ((this.kind_now === 'remotes') && (is_form === false)) ? this.selected_remote : null;
+            const tab = ((remote !== null) && (this.under_shown || (this.sqlite_place !== null))) ? REMOTE_TABS.find(v => v.key === this.remote_tab_now) : undefined;
+            return page_tile({category: this.kind_now, service, remote, icon: (tab === undefined) ? '' : tab.icon, state: this.state});
+        },
         // The crumbs of the page itself, its list or its tab the last
         crumbs_page: function () {
             if (this.form_open) {
@@ -3186,6 +3224,8 @@ const app = {
             }
             if (route.kind === 'remotes') {
                 if (route.name === '') {
+                    this.selected_name = null;
+                    this.remote_name = null;
                     this.remotes_open = true;
                     return;
                 }
@@ -3602,12 +3642,12 @@ const app = {
             this.services_show();
             this.services_every = true;
         },
-        // The library's secrets, the values written down once for any service to be given
+        // The library's secrets and those kept for one service, as many as their page lists
         secrets_count_read: async function () {
             try {
                 const answer = await fetch('/api/v1/secrets', {cache: 'no-store'});
                 const body = await answer.json();
-                this.secrets_count = String(body.global.length);
+                this.secrets_count = String(body.global.length + body.services.length + body.env.length);
             }
             catch {
                 this.secrets_count = '';

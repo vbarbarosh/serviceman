@@ -28,7 +28,7 @@ const service_doors = {
     <span v-if="(view.auth !== null)" class="muted" title="Every visitor signs in there first, at every address it has">behind {{ view.auth }}</span>
     <span v-if="(view.publish.hosts.length > 0)" class="muted" title="Served since serviceman began counting">{{ requests_said }}</span>
     <under-page :at="['addresses', 'new']" name="New address">
-        <door-form title="New address" create_label="Add the address" :state="state" :to="view.name" @cancel="leave" @saved="leave"/>
+        <door-form create_label="Add the address" :state="state" :to="view.name" @cancel="leave" @saved="leave"/>
     </under-page>
 </span>
 `,

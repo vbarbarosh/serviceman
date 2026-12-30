@@ -1,28 +1,32 @@
-// The frame every create form stands in, a card of its own: its title and the switch Step by
-// step | One page in its head; step by step, the steps in a band under it (a number, the name,
-// the answer under each one done, a line joining them; a click on a done one goes back to it;
-// on a phone, the step's name, Step n of m and a bar), one question a screen with one line under
-// it, and a bar at its foot: Back or Cancel on the left, Show serviceman.json and Next or Create
-// on the right, and beside a Next that waits, why. One page, the same steps as sections, each
-// under its question, and beside them what Create makes, with Cancel and Create side by side under
-// it and the form's note under them: that side stays in view however long the sections are, so
-// neither button is ever looked for. Both are drawn from the one model of the form that holds the
-// frame, so the switch keeps every answer. The form gives each step its body as a slot named after
-// the step's key, the summary as the slot summary, a line for the foot, or for under Create, as
-// the slot note, and the link to what Create writes as the slot json.
+import head_fill from './head_fill.js';
+
+// The frame every create form stands in, a card of its own. Its name is the page's, in the head on
+// top (page_top), where the form fills in its line and the switch Step by step | One page. Step by
+// step, the steps are in a band on top of it (a number, the name, the answer under each one done, a
+// line joining them; a click on a done one goes back to it; on a phone, the step's name, Step n of
+// m and a bar), one question a screen with one line under it, and a bar at its foot: Back or Cancel
+// on the left, Show serviceman.json and Next or Create on the right, and beside a Next that waits,
+// why. One page, the same steps as sections, each under its question, and beside them what Create
+// makes, with Cancel and Create side by side under it and the form's note under them: that side
+// stays in view however long the sections are, so neither button is ever looked for. Both are drawn
+// from the one model of the form that holds the frame, so the switch keeps every answer. The form
+// gives each step its body as a slot named after the step's key, the summary as the slot summary, a
+// line for the foot, or for under Create, as the slot note, and the link to what Create writes as
+// the slot json.
 //
 // Emits: step, mode, cancel, create; typed, an answer typed or picked anew: what the note said of
 // the ones before is old
 const step_frame = {
     template: `
 <div class="step-frame" :class="('sf-as-' + mode)" @input="typed" @change="typed" @click="click_tile">
-    <div v-if="(title !== '')" class="sf-head">
-        <h1>{{ title }}</h1>
-        <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown" title="Every answer is kept when you switch">
-            <button type="button" :class="{on: (mode === 'steps')}" :aria-pressed="(mode === 'steps')" @click="$emit('mode', 'steps')">Step by step</button>
-            <button type="button" :class="{on: (mode === 'page')}" :aria-pressed="(mode === 'page')" @click="$emit('mode', 'page')">One page</button>
-        </span>
-    </div>
+    <head-fill v-if="(says !== '')" :at="under_at" :says="says">
+        <template #acts>
+            <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown" title="Every answer is kept when you switch">
+                <button type="button" :class="{on: (mode === 'steps')}" :aria-pressed="(mode === 'steps')" @click="$emit('mode', 'steps')">Step by step</button>
+                <button type="button" :class="{on: (mode === 'page')}" :aria-pressed="(mode === 'page')" @click="$emit('mode', 'page')">One page</button>
+            </span>
+        </template>
+    </head-fill>
     <template v-if="(mode === 'steps')">
         <div class="sf-band">
             <ol class="sf-steps">
@@ -86,6 +90,9 @@ const step_frame = {
     </div>
 </div>
 `,
+    components: {'head-fill': head_fill},
+    // Where the page it stands on is under a list (under_page); a page of its own is under none
+    inject: {under_at: {default: () => []}},
     emits: ['cancel', 'create', 'mode', 'step', 'typed'],
     computed: {
         // The step open, never past the last: a form whose steps shrink keeps standing
@@ -143,8 +150,9 @@ const step_frame = {
         },
     },
     props: {
-        // '' for a form on its thing's own page, which is named at its head
-        title: {type: String, required: true},
+        // The line under the page's name: what the form makes; '' for a form on its thing's own page,
+        // whose head is that thing's, and for one whose page says it (under_page)
+        says: {type: String, default: ''},
         // [{key, name, question, says, answer}]: says is the one line under the question; answer
         // is what was picked, shown under a step done
         steps: {type: Array, required: true},

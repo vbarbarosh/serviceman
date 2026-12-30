@@ -31,7 +31,7 @@ function list_text()
 test('serviceman\'s bar is a row tall at any width, its words whole in their tooltip', function () {
     assert.match(page_text(), /<span class="muted" id="summary" :title="summary">\{\{ summary \}\}<\/span>/);
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
-    assert.match(css, /\nheader \.muted \{\n    flex: 1 1 10rem;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n\}/);
+    assert.match(css, /\nheader \.muted \{\n    flex: 1 1 0;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n\}/);
 });
 
 // The browser draws the arrow of a list to pick from against its edge, whatever room the list keeps:
@@ -87,8 +87,8 @@ test('a long name is cut where its column ends, never at a width of its own', fu
 // beside every name, at the same place, and no page folds out words of its own under its head
 test('every section\'s head has the book that opens its topic, and nothing else explains it', async function () {
     const page_head = (await import(path.join(PUBLIC, 'page_head.js'))).default;
-    assert.match(page_head.template, /<slot name="state"\/>\n {4}<doc-link v-if="\(category !== 'docs'\)" :topic="category" :apart="doc_apart"\/>\n {4}<p class="page-head-says"/, 'after the name and its count, before the line');
-    assert.deepStrictEqual(Object.keys(page_head.components), ['doc-link']);
+    assert.match(page_head.template, /<template #acts>\n {8}<slot name="acts"\/>\n {8}<doc-link v-if="[^"]+" :topic="category" :apart="doc_apart"\/>\n {4}<\/template>/, 'the last of its buttons');
+    assert.deepStrictEqual(Object.keys(page_head.components), ['doc-link', 'head-fill']);
     assert.doesNotMatch(page_text(), /<template #how>|how_label/, 'no text folds out on a page');
     // Nothing else keeps what is typed in the config from a press that leads away
     assert.match(page_text(), /<page-head category="config" [^\n]*:doc_apart="changed"/, 'the config\'s book takes a tab of its own while there are edits');
@@ -153,9 +153,9 @@ test('every module\'s list and a machine\'s tabs are the kit\'s cards', function
     }
 });
 
-// A button of the bar with no room for its words on a phone is its icon alone, never gone: with it
+// A button of the head with no room for its words on a phone is its icon alone, never gone: with it
 // would go the way to what it does
-test('a phone shows every button of the bar on top, its words said of the icon', function () {
+test('a phone shows every button of the head on top, its words said of the icon', function () {
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '');
     const hidden = css.match(/[^{}]+\{[^{}]*\bdisplay: none;[^{}]*\}/g).flatMap(v => v.slice(0, v.indexOf('{')).split(',')).map(v => v.trim());
     assert.deepStrictEqual(hidden.filter(v => v.includes('.bar-acts')), ['.bar-acts > button > svg + span'], 'only the words of a button that has an icon');
@@ -167,20 +167,18 @@ test('a phone shows every button of the bar on top, its words said of the icon',
     }
 });
 
-// A machine's page shows seven tabs in the bar, Shell among them as it is on a service's page: it
-// was a button of the head alone. The rest are under More ▾
-test('a machine\'s page shows seven tabs, the rest under More', function () {
-    const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
-    const found = /const REMOTE_TABS = \[([\s\S]*?)\n\];/.exec(text);
-    assert.notStrictEqual(found, null, 'the machine\'s tabs are listed');
-    const main = found[1].split('\n').filter(v => v.includes('main: true')).map(v => /key: '([a-z]+)'/.exec(v)[1]);
+// A machine's page shows seven tabs, Shell among them as it is on a service's page: it was a button
+// of the head alone. The rest are under More ▾
+test('a machine\'s page shows seven tabs, the rest under More', async function () {
+    const {default: REMOTE_TABS} = await import(path.join(PUBLIC, 'remote_tabs.js'));
+    const main = REMOTE_TABS.filter(v => v.main).map(v => v.key);
     assert.deepStrictEqual(main, ['overview', 'services', 'databases', 'files', 'shell', 'logs', 'settings']);
 });
 
 // The head of a service's page and of a machine's took a third of a laptop's screen: a card with
-// its name, its facts and its tabs, over cards that said the half of it again. It is in the bar on
-// top now, one row beside its name (bar_item); so is a database's
-test('the page of one thing has its state, its tabs and its buttons in the bar on top', async function () {
+// its name, its facts and its tabs, over cards that said the half of it again. Each fills in the head
+// on top (bar_item), the same one every page has; so does a database's
+test('the page of one thing has its state, its line, its buttons and its tabs in the head on top', async function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const found = /const SERVICE_TABS = \[([\s\S]*?)\n\];/.exec(text);
     assert.notStrictEqual(found, null, 'the service\'s tabs are listed');
@@ -188,16 +186,14 @@ test('the page of one thing has its state, its tabs and its buttons in the bar o
     assert.deepStrictEqual(keys, ['overview', 'logs', 'files', 'shell']);
     const databases_pane = (await import(path.join(PUBLIC, 'databases_pane.js'))).default;
     const pages = [
-        [template_of(text, 'service_page'), /^<div id="page" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :tabs="tabs" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/],
-        [template_of(text, 'remote_page'), /^<div id="page" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :facts="facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/],
-        [databases_pane.template, /\n {8}<bar-item :name="open_title" :state="head_pill" :facts="open_facts">/],
+        [template_of(text, 'service_page'), /^<div id="page" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :says="line" :tabs="tabs" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/],
+        [template_of(text, 'remote_page'), /^<div id="page" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :says="line" :facts="facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/],
+        [databases_pane.template, /\n {8}<bar-item :name="open_title" :state="head_pill" :says="open_line" :facts="open_facts">/],
     ];
     for (const [page, bar] of pages) {
         assert.match(page, bar);
-        assert.doesNotMatch(page, /item-card|class="tabbar"/, 'no head of its own under the bar');
+        assert.doesNotMatch(page, /item-card|class="tabbar"/, 'no head of its own under that one');
     }
-    const crumbs_bar = fs.readFileSync(path.join(PUBLIC, 'crumbs_bar.js'), 'utf8');
-    assert.match(crumbs_bar, /<div class="page-bar">\n<div class="crumbs-bar"[^]*?\n<\/div>\n<div id="bar-item"><\/div>\n<\/div>\n`,/, 'the bar has a place for them beside the crumbs');
 });
 
 // What it runs stood on Settings, what it is given on Data, and its Overview had its newest lines,
@@ -263,10 +259,10 @@ function template_of(text, name)
     return found[1];
 }
 
-// A machine's page scrolled with its head, which folded into a slim row over it. The bar stays: a
+// A machine's page scrolled with its head, which folded into a slim row over it. The head stays: a
 // page scrolls under it, and nothing folds. A tab that fills the height (a terminal, a service's
-// lines) takes what is under the bar in a window of any size, and so does a file open in Files
-test('a page scrolls under the bar on top, and a tab that fills the height takes what is under it', function () {
+// lines) takes what is under the head in a window of any size, and so does a file open in Files
+test('a page scrolls under the head on top, and a tab that fills the height takes what is under it', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     for (const [name, tabs] of [['REMOTE_TABS_FILLING', ['shell']], ['SERVICE_TABS_FILLING', ['logs', 'shell']]]) {
@@ -276,7 +272,7 @@ test('a page scrolls under the bar on top, and a tab that fills the height takes
     }
     assert.match(css, /\n#page:not\(\.fills\),\n\.db-browse \{\n(?: {4}[^\n]+\n)* {4}overflow-y: auto;\n {4}scrollbar-gutter: stable;\n/, 'a page scrolls itself, its scrollbar\'s room kept');
     assert.match(css, /\n#page:not\(\.fills\) > article,\n\.db-browse > article \{\n {4}overflow: visible;\n\}/, 'the pane in it does not scroll on its own');
-    assert.match(css, /\n#page\.fills > #detail \{\n {4}flex: 1;\n {4}min-height: 0;\n/, 'a terminal takes what is under the bar');
+    assert.match(css, /\n#page\.fills > #detail \{\n {4}flex: 1;\n {4}min-height: 0;\n/, 'a terminal takes what is under the head');
     assert.match(css, /\n#page:has\(> #detail\.fm\) \{\n {4}container-type: size;\n\}\n\n#page:not\(\.fills\) > #detail\.fm:has\(> \.fm-editor\) \{\n {4}height: 100cqh;\n\}/, 'a file open in Files is as tall, and scrolls inside');
 });
 
@@ -303,7 +299,7 @@ test('the margin at the right of what scrolls has its scrollbar in it', async fu
 // end wraps
 test('the file manager\'s bar stays in view while something is ticked, its notes with it', function () {
     const fm_css = fs.readFileSync(path.join(__dirname, '..', 'modules', 'file_manager', 'ui', 'file_manager.css'), 'utf8');
-    assert.match(fm_css, /\n\.fm > \.fm-head:has\(> \.fm-bar\.picked\) \{\n {4}position: sticky;\n {4}top: \.45rem;\n/, 'under the bar on top');
+    assert.match(fm_css, /\n\.fm > \.fm-head:has\(> \.fm-bar\.picked\) \{\n {4}position: sticky;\n {4}top: \.45rem;\n/, 'under the head on top');
     assert.match(fm_css, /\n@media \(max-width: 40rem\) \{\n[^@]*?\n    \.fm-bar \.list-right \{\n        flex-wrap: wrap;\n    \}\n/, 'a phone wraps the bar\'s right end');
     // Each bar of the file manager's, the list's and the editor's, opens a head, and every note
     // under a bar is in the head before it closes

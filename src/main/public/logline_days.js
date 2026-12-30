@@ -41,7 +41,7 @@ const logline_days = {
                 <div class="ld-axis muted"><span>{{ chart[0].day }}</span><span>{{ biggest_text }}</span><span>today</span></div>
             </div>
         </div>
-        <data-table v-if="(said.days.length > 0)" class="dt-banded" :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" empty="No day kept.">
+        <data-table v-if="(said.days.length > 0)" class="dt-banded" :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" :says_of="(row => ({text: (row.lines + ((row.lines === '1') ? ' line, ' : ' lines, ') + row.size + ' on the disk'), tone: ''}))" empty="No day kept.">
             <template v-if="viewer" #page="{row}">
                 <p><a :href="day_link(row.day)" target="_blank" rel="noopener">The lines of {{ row.day }} in Logline ↗</a></p>
             </template>

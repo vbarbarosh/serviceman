@@ -57,14 +57,16 @@ test('module-host serves every file a module\'s page half imports', async functi
     });
 });
 
-// The page's stylesheet hides the list of a room while something is open in its place, and names
-// what stays; the way back stands in the room itself here, and in a bar with more on serviceman's
-test('what is open under a module\'s list has the way back over it', function () {
-    const css = fs.readFileSync(path.join(__dirname, '../src/main/public/serviceman.css'), 'utf8');
-    const kept = /^\.has-under > :not\((.+?)\) \{$/m.exec(css)[1].split(', ');
+// The page's stylesheet hides the list of a room while something is open in its place: the head on
+// top, whose crumbs are the way back, stands before the room, as on serviceman's page
+test('a module has the head every page has, with the way back over what is open under its list', function () {
     const page = fs.readFileSync(path.join(__dirname, '../src/module-host/public/module_host.js'), 'utf8');
-    const way_back = /'has-under': under_shown\}">\n +<div v-if="\(under_shown \|\| \(browse !== null\)\)" class="([a-z-]+)"/.exec(page)[1];
-    assert.ok(kept.includes(`.${way_back}`), `the list's rule hides .${way_back} too: ${kept}`);
+    const [head, room] = ['<page-top category="" :trail="crumbs"', '<div ref="room" class="mh-room" :class="{\'has-under\': under_shown}">'].map(v => page.indexOf(v));
+    assert.ok((head > 0) && (room > head), `the head at ${head}, the room at ${room}`);
+
+    // Each module says what it is under its name there
+    const heads = /\nconst MODULE_HEADS = \{\n([^]*?)\n\};/.exec(page)[1].split('\n').map(v => /^ {4}(\w+): \{tab: '\w+', says: '[^']+'\},$/.exec(v)[1]);
+    assert.deepStrictEqual(heads, modules_served.filter(v => v.listed !== false).map(v => v.key));
 });
 
 test('module-host answers each module\'s manifest, mounted where its API is', async function () {

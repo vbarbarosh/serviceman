@@ -27,7 +27,7 @@ const mounts_section = {
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="mounts_shown" :rows_all="mounts" :total="mounts.length" row_key="label" :under="[]" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="MOUNTS_ICON" empty_title="No mounts yet" empty="Mount a folder of one machine on another: serviceman's state on a server, read only, say.">
+    <data-table :columns="columns" :rows="mounts_shown" :rows_all="mounts" :total="mounts.length" row_key="label" :under="[]" :says_of="says_of" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="MOUNTS_ICON" empty_title="No mounts yet" empty="Mount a folder of one machine on another: serviceman's state on a server, read only, say.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a mount, a machine or a folder" aria-label="Find a mount by its name, its machines or its folders" spellcheck="false">
             <span class="dt-chips">
@@ -76,8 +76,8 @@ const mounts_section = {
         columns: function () {
             return [
                 {key: 'label', label: 'Name'},
-                {key: 'from', label: 'From', fold: 6, clip: true},
-                {key: 'to', label: 'To', fold: 5},
+                {key: 'from', label: 'From', fold: 6, clip: true, wide: false},
+                {key: 'to', label: 'To', fold: 5, clip: true, wide: false},
                 {key: 'mode', label: 'Mode', fold: 4, phone: 'hide'},
                 {key: 'through', label: 'Through', fold: 3, phone: 'hide'},
                 {key: 'now', label: 'Status', phone: 'state'},
@@ -152,6 +152,12 @@ const mounts_section = {
                 return 'bad';
             }
             return {running: 'run', starting: 'busy'}[this.dot_of(item)] || 'idle';
+        },
+        // The line under its name on its page: what is wrong with it, or what it does
+        says_of: function (row) {
+            const wrong = this.wrong_text(row);
+            const what = `A folder of ${this.from_place(row.from)}, mounted on ${this.title_of(row.to.remote)}`;
+            return {text: wrong || what, tone: ((wrong === '') ? '' : (this.bad_of(row) ? 'bad' : 'warn'))};
         },
         bad_of: function (item) {
             if (['aside', 'waiting'].includes(item.state)) {

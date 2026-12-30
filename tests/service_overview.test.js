@@ -205,7 +205,7 @@ async function drawn_of(name, state = state_of())
     const html = (await renderToString(createSSRApp(await overview_whole(), props_of(name, state)))).replace(/<!--[^]*?-->/g, '');
     const [, head] = /<div class="card-head facts-head">([^]*?)<\/div>/.exec(html);
     const rows = {};
-    for (const [, label, says] of html.matchAll(/<span class="fact-label">([^<]*)<\/span><span class="fact-says">([^]*?)<\/div>/g)) {
+    for (const [, label, says] of html.matchAll(/<span class="fact-label">([^<]*)<\/span>(?:<button[^>]* class="fact-edit"[^]*?<\/button>)?<span class="fact-says">([^]*?)<\/div>/g)) {
         rows[label] = words_of(says, '');
     }
     return {html, head: words_of(head, ' '), rows, is_given: html.includes('aria-label="Variables"')};

@@ -12,7 +12,7 @@ import items_view from '../../items_view.js';
 const packages = {
     template: `
 <article class="packages">
-    <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :name_of="name_said" :step="name_said" reading="reading… dpkg, then a dry-run upgrade, which takes a second or two" empty="dpkg lists no package on this machine." @answer="answer_read">
+    <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :name_of="name_said" :says_of="(v => ({text: (v.summary || ('in the section ' + v.section)), tone: ''}))" :step="name_said" reading="reading… dpkg, then a dry-run upgrade, which takes a second or two" empty="dpkg lists no package on this machine." @answer="answer_read">
         <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">

@@ -43,7 +43,7 @@ export default {
     </page-head>
     <div class="boards-layout">
         <board-palette :apps="apps" :lifted="((ghost === null) ? null : ghost.name)" @press="press"/>
-        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" opens_text="Edit" :page_facts="false" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
+        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" opens_text="Edit" :page_facts="false" :says_of="(row => ({text: row.line, tone: row.tone}))" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
             <template #tools>
                 <input v-model.trim="filter" type="search" placeholder="Find a board" aria-label="Find a board by its name or an app on it" spellcheck="false">
                 <span class="dt-chips">

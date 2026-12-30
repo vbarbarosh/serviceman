@@ -9,6 +9,7 @@ import load_test_form from './load_test_form.js';
 import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import page_under from './page_under.js';
+import plural from './plural.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
 
@@ -32,7 +33,7 @@ const load_test_page = {
     <div class="meter"><i :style="{width: (Math.round(live_ratio*100) + '%')}"/></div>
     <pre v-if="(going.lines.length > 0)" class="lt-lines">{{ going.lines.slice(-12).join('\\n') }}</pre>
 </div>
-<data-table title="Runs" :columns="run_columns" :rows="runs" row_key="id" :name_of="(v => clock_of(v.started_at, state.now))" :row_class="(v => ((load_run_said(v).tone === 'bad') ? 'dt-bad' : []))" :under="[step]" framed :empty_icon="CLOCK_ICON" empty_title="Not run yet" empty="Run it: each run is kept here with what it measured.">
+<data-table title="Runs" :columns="run_columns" :rows="runs" row_key="id" :name_of="(v => clock_of(v.started_at, state.now))" :row_class="(v => ((load_run_said(v).tone === 'bad') ? 'dt-bad' : []))" :under="[step]" :says_of="says_of" framed :empty_icon="CLOCK_ICON" empty_title="Not run yet" empty="Run it: each run is kept here with what it measured.">
     <template #cell="{row, column}">
         <name-cell v-if="(column.key === 'when')" :icon="CLOCK_ICON" :name="format_ms_ago(state.now - row.started_at)" :line="note_of(row)" :tone="((row.error === null) ? '' : 'bad')" :title="moment_of(row.started_at)"/>
         <state-pill v-else-if="(column.key === 'result')" :tone="load_run_said(row).tone" :text="load_run_said(row).text"/>
@@ -48,7 +49,7 @@ const load_test_page = {
         <load-run-page :key="row.id" :run="row"/>
     </template>
 </data-table>
-<under-page :at="[step, 'change']" name="Change">
+<under-page :at="[step, 'change']" name="Change" :title="('Change ' + test.name)">
     <load-test-form :test="test" :state="state" :call="call" @cancel="leave" @saved="saved"/>
 </under-page>
 `,
@@ -100,6 +101,10 @@ const load_test_page = {
         load_run_live_said,
         load_run_said,
         moment_of,
+        // The line under a run's time on its page: what went wrong, or what it was a run of
+        says_of: function (run) {
+            return {text: this.note_of(run) || `${this.test.name}: ${plural(this.test.vus, '# user', '# users')} for ${this.test.duration}`, tone: (run.error === null) ? '' : 'bad'};
+        },
         // What a run has to say under its time: why it did not run, or what k6 complained of most
         note_of: function (run) {
             if (run.error !== null) {

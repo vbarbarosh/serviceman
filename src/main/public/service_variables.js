@@ -46,11 +46,11 @@ const service_variables = {
         <div v-for="row of rows" :key="row.key" class="fact" :class="{open: (open.key === row.key)}">
             <div class="fact-row var-row">
                 <code class="fact-name" :title="row.name">{{ row.name }}</code>
-                <span class="fact-says" :title="said[row.key].title"><code v-if="(said[row.key].code !== '')">{{ said[row.key].code }}</code><span v-if="(said[row.key].text !== '')" class="muted">{{ said[row.key].text }}</span><span v-if="(said[row.key].bad !== '')" class="bad">{{ said[row.key].bad }}</span></span>
                 <span class="fact-acts">
                     <button type="button" class="fact-edit" :class="{on: ((open.key === row.key) && (open.kind !== 'drop'))}" :disabled="off" title="Change it" :aria-label="('Change ' + row.name)" @click="click_change(row)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg></button>
                     <button type="button" class="fact-edit" :class="{on: ((open.key === row.key) && (open.kind === 'drop'))}" :disabled="off" title="Take it away" :aria-label="('Take ' + row.name + ' away')" @click="open_as(row.key, 'drop', row)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </span>
+                <span class="fact-says" :title="said[row.key].title"><code v-if="(said[row.key].code !== '')">{{ said[row.key].code }}</code><span v-if="(said[row.key].text !== '')" class="muted">{{ said[row.key].text }}</span><span v-if="(said[row.key].bad !== '')" class="bad">{{ said[row.key].bad }}</span></span>
             </div>
             <variable-form v-if="(open.key === row.key)" :key="(open.key + open.kind)" v-bind="form" @save="save" @cancel="close" @changed="typed"/>
         </div>

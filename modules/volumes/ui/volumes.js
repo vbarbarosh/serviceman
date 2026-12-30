@@ -39,9 +39,9 @@ const volumes = {
         <button v-if="(entry.phase === 'waiting')" type="button" @click="delete_undo(entry)">Undo</button>
         <button v-if="(entry.phase === 'note')" type="button" class="link" aria-label="Close" @click="delete_forget(entry)">×</button>
     </div>
-    <!-- The kit's table card: its title and count, Refresh and New volume at its right end; with
-         none yet, what one is and how to make the first -->
-    <items-view class="vol-table" title="Encrypted volumes" :items="items" module="volumes" item_key="key" :under="['volumes']" :name_of="(item => item.name)" :step="step_of" :opens="(item => (item.state !== 'making'))" state="state" :columns_added="MACHINE_COLUMN" :empty_busy="reading" :empty_icon="LOCK_ICON" empty_title="No encrypted volumes yet" :empty="(reading ? 'Asking the machines…' : 'LUKS in a file on one machine\\'s disk, opened at a folder of that machine: a stolen disk shows one file of random bytes. Visual Agents makes one on a machine the first time it needs it there; one made here opens with the passphrase you give it.')" actions_label="Change">
+    <!-- The kit's table card: its title and count, Refresh and New volume after them; with none
+         yet, what one is and how to make the first -->
+    <items-view class="vol-table" title="Encrypted volumes" :items="items" module="volumes" item_key="key" :under="['volumes']" :name_of="(item => item.name)" :says_of="says_of" :step="step_of" :opens="(item => (item.state !== 'making'))" state="state" :columns_added="MACHINE_COLUMN" :empty_busy="reading" :empty_icon="LOCK_ICON" empty_title="No encrypted volumes yet" :empty="(reading ? 'Asking the machines…' : 'LUKS in a file on one machine\\'s disk, opened at a folder of that machine: a stolen disk shows one file of random bytes. Visual Agents makes one on a machine the first time it needs it there; one made here opens with the passphrase you give it.')" actions_label="Change">
         <template #head_acts>
             <span class="vol-acts">
                 <button type="button" class="icon-button" title="Refresh" aria-label="Refresh" :disabled="reading" @click="read"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg></button>
@@ -251,6 +251,11 @@ const volumes = {
                 this.open_key = item.key;
                 this.open_passphrase = key;
             }
+        },
+        // The line under its name on its page: where it opens, and what it waits for
+        says_of: function (item) {
+            const note = this.state_of(item).note;
+            return {text: [`a folder of ${item.machine_title || item.machine}: ${item.target}`, note].filter(v => ((v !== '') && (v !== undefined))).join(' · '), tone: (item.state === 'missing') ? 'bad' : ''};
         },
         // notes@vps1: two machines may each have one called notes
         step_of: function (item) {

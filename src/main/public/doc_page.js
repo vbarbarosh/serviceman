@@ -1,4 +1,5 @@
 import CATEGORIES from './categories.js';
+import head_fill from './head_fill.js';
 import page_under from './page_under.js';
 import scroller_of from './scroller_of.js';
 
@@ -6,14 +7,17 @@ import scroller_of from './scroller_of.js';
 const PLACE_AFTER_MS = 150;
 
 // One doc of Documentation, to read: on the left every doc there is, in the list Home has, the
-// open one marked; the doc in a card, its name on top, a section's with the way to the section
-// itself; on the right its parts. Where the window is narrow the list goes, the crumb leads to
-// it, and the parts are a row over the text.
+// open one marked; the doc in a card, its line in the head on top, a section's with the way to
+// the section itself; on the right its parts. Where the window is narrow the list goes, the crumb
+// leads to it, and the parts are a row over the text.
 //
 // A part is an address too, #how-it-works, which the browser scrolls to. Where the doc is
 // scrolled is kept with its address, so that Back to it, and a reload, find the place again.
 const doc_page = {
     template: `
+<head-fill :at="under_at" :says="((item.says === '') ? '' : (item.says + '.'))">
+    <template #acts><button v-if="(section !== null)" type="button" @click="$emit('pick', section.key)">Open {{ section.name }}</button></template>
+</head-fill>
 <div ref="room" class="doc" :class="{old: (is_drawn === false)}" @click.capture="place_keep">
     <nav ref="list" class="card doc-list" aria-label="Every topic">
         <div v-for="group of groups" :key="group.name" class="home-group" role="group" :aria-label="group.name">
@@ -29,15 +33,12 @@ const doc_page = {
         <a v-for="part of doc.parts" :key="part.id" :href="('#' + part.id)">{{ part.name }}</a>
     </nav>
     <section class="card doc-card">
-        <div class="doc-head">
-            <h1>{{ doc.name }}</h1>
-            <p class="muted">{{ item.says }}.</p>
-            <button v-if="(section !== null)" type="button" @click="$emit('pick', section.key)">Open {{ section.name }}</button>
-        </div>
         <div ref="text" class="doc-text" v-html="doc.html"/>
     </section>
 </div>
 `,
+    components: {'head-fill': head_fill},
+    inject: ['under_at'],
     emits: ['pick'],
     props: {
         // The doc as serviceman drew it, {at, name, html, parts}: the one before while the one

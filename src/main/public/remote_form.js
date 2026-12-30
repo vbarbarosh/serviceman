@@ -30,7 +30,7 @@ const KINDS = [
 const remote_form = {
     template: `
 <article id="detail" class="form rf">
-    <step-frame v-if="(original === null)" title="New remote" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="cancel_new" @create="create_click">
+    <step-frame v-if="(original === null)" says="A machine joins when its agent dials in: a name here, then two lines to run there." :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="cancel_new" @create="create_click">
         <template #name>
             <div class="sf-fields">
                 <div class="sf-field">

@@ -16,13 +16,13 @@ const EMPTY = '{\n    \n}';
 //     base        the module's API, as the host mounts it
 //     collection  the table or the collection it goes to
 //     words       its engine's words (data_browser)
-//     title       what it is headed with: New row, Edit id = 7
+//     title       what it is, for its box: New row, Edit id = 7
 //     id          the key of the one edited; undefined for a new one
 //
 // Emits: done(answer), what the API answered; cancel
 const data_row_form = {
     template: `
-<step-frame :title="title" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_type" :busy="busy" busy_label="Saving…" :create_label="(is_new ? ('Add the ' + words.item) : 'Save')" @cancel="$emit('cancel')" @create="save">
+<step-frame :says="('A ' + words.item + ' of ' + collection)" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_type" :busy="busy" busy_label="Saving…" :create_label="(is_new ? ('Add the ' + words.item) : 'Save')" @cancel="$emit('cancel')" @create="save">
     <template #text>
         <div class="sf-field">
             <textarea ref="text" class="dbr-row-text" :value="text" :aria-label="title" :disabled="(busy || (can_type === false))" spellcheck="false" autocomplete="off" autocapitalize="off" @input="text = $event.target.value" @keydown.ctrl.enter.prevent="save" @keydown.meta.enter.prevent="save"/>

@@ -46,10 +46,9 @@ const authwall_pane = {
             <button v-else type="button" @click="$emit('create')">Add service</button>
         </template>
     </data-table>
-    <under-page :at="['new']" name="New wall">
+    <under-page :at="['new']" name="New wall" :says="((base === null) ? 'There is no wall to copy here yet.' : '')">
         <wall-form v-if="(base !== null)" :base="base" :names="names" @made="made" @cancel="leave"/>
         <div v-else class="card wall-none">
-            <h1>New wall</h1>
             <p>{{ wall_default }} is not a docker image serviceman runs, so there is no wall to copy: a team's wall is added as a service of its own.</p>
             <div class="row-of">
                 <button type="button" class="primary" @click="$emit('create')">Add service</button>

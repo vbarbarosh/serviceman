@@ -57,7 +57,7 @@ test('every create form stands in the step frame, a line under each question', f
 
 test('the frame draws its band of steps, Step n of m on a phone, and its foot bar', function () {
     const text = source_of(path.join(PUBLIC, 'step_frame.js'));
-    for (const part of ['sf-head', 'sf-band', 'sf-phone-steps', 'sf-body', 'sf-says', 'sf-foot', 'sf-summary', 'sf-side', 'sf-acts']) {
+    for (const part of ['sf-band', 'sf-phone-steps', 'sf-body', 'sf-says', 'sf-foot', 'sf-summary', 'sf-side', 'sf-acts']) {
         assert.ok(text.includes(`class="${part}"`) || text.includes(`class="${part} `), `the frame has ${part}`);
     }
 });
@@ -194,8 +194,8 @@ test('what a question is answered in folds by the room it has, not by the window
     const rules = {
         '    .machine-cards {\n        grid-template-columns: repeat(2, minmax(0, 1fr));': 'container form-room (max-width: 35.5rem)',
         '    .sf-counts {\n        grid-template-columns: minmax(0, 1fr);': 'container form-room (max-width: 35.5rem)',
-        '    .sf-rights .sf-li {\n        flex-wrap: wrap;': 'container form-room (max-width: 44rem)',
-        '    .sf-rights .sf-li.tk-under {\n        padding-left: 14px;': 'container form-room (max-width: 44rem)',
+        '    .sf-rights {\n        grid-template-columns: minmax(0, 1fr) auto;': 'container form-room (max-width: 28rem)',
+        '    .sf-rights > .sf-li > .muted,\n    .sf-rights > .tk-under > :not(label) {\n        grid-column: 1 / -1;': 'container form-room (max-width: 28rem)',
     };
     for (const [rule, by] of Object.entries(rules)) {
         assert.deepStrictEqual(blocks.filter(v => v.text.includes(rule)).map(v => v.by), [by], rule.trim().split(' {')[0]);

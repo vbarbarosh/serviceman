@@ -22,8 +22,9 @@ const ROW_PX = 44;
 // The one table of every page: the same look and the same behaviour wherever a list of things
 // is shown. Columns that do not fit fold away, the least needed first (fold_table). A click on a
 // row, anywhere but its links, buttons and boxes, goes a level in, to the thing's own page at
-// its own address (page_under): its name and its actions at its head, every column under them,
-// and what the page adds. The crumbs and the browser's Back lead out to the list as it was left.
+// its own address (page_under): its name, how it stands and its actions in the head on top, as
+// every page's, every column under it, and what the page adds. The crumbs and the browser's Back
+// lead out to the list as it was left.
 // No mark down the left edge, no details opening under a row, no window over the page. Actions
 // sit last, one style for all; where they do not fit, a ⋯ at the row's end is the menu of them.
 //
@@ -52,7 +53,10 @@ const ROW_PX = 44;
 //     under      where its things' pages are in the address, after the page's own: [] for a page
 //                of one list (/tokens/<key>), ['machines'] for one of several; null for a table
 //                whose rows open no page of their own
-//     name_of    (row) => what the crumbs call the thing; its first column's words when not said
+//     name_of    (row) => what the crumbs and its page's head call the thing; its first column's
+//                words when not said
+//     says_of    (row) => the line under its name on its page, {text, tone}: what it is, or, tone
+//                'bad' or 'warn', what is wrong with it
 //     opens      (row) => whether the row opens a page, for a table where some do not
 //     opens_text what a row's menu calls its page, where Open would say another thing
 //     rows_all   every row there is, for a table shown filtered: the one open stays open when a
@@ -108,15 +112,15 @@ const ROW_PX = 44;
 //     details     {row}: more facts of the thing's page, a dt and a dd in a div each
 //     actions     {row, ask}: the row's actions, buttons; ask(question, yes, action) puts a
 //                 question in their place, "Remove it?" with yes and Cancel, the same everywhere
-//     page        {row}: the rest of the thing's page, under its head: cards, a form
+//     page        {row}: the rest of the thing's page, under its facts: cards, a form
 //     below       {row}: rows of the page's own under the row, full width, drawn when it renders
-//                 anything (a log, a form, a message); under its head on the thing's page
+//                 anything (a log, a form, a message); under its facts on the thing's page
 //     group_head  {group, rows}: the row that begins a group
 //     empty       the line shown when there is no row
 //     tools       the find box and the chips, inside a framed card's top
-//     head_acts   what the band of a framed card's title holds at its end: Service here
+//     head_acts   what the band of a framed card's title holds after it: Service here
 //     empty_act   the primary action of a framed card's empty state
-//     foot_acts   what the footer holds at its end, for a list read a page at a time: Show older
+//     foot_acts   what the footer holds after its words, for a list read a page at a time: Show older
 //     rows        {rows}: the rows shown, drawn by the page its own way in the table's place, as cards
 //
 // Emits: sort(key), selected(keys), branch(row), again (Try again, after a trouble)
@@ -207,24 +211,21 @@ const data_table = {
         </span>
         <span v-if="($slots.foot_acts !== undefined)" class="dt-foot-more"><slot name="foot_acts"/></span>
     </div>
-    <under-page v-if="(row_now !== null)" :key="key_now" :at="at_of(row_now)" :name="name_said(row_now)">
-        <div class="item-card dt-page">
-            <div class="item-top">
-                <h1 class="item-what dt-page-name"><slot name="cell" :row="row_now" :column="columns[0]" :more="true">{{ row_now[columns[0].key] }}</slot></h1>
-                <slot v-if="(state_of(row_now) !== null)" name="cell" :row="row_now" :column="state_of(row_now)" :more="true">{{ row_now[state_of(row_now).key] }}</slot>
-                <span v-if="(has_actions && acts_of(row_now))" class="item-acts">
-                    <span v-if="asking_of(row_now)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
-                    <slot v-else name="actions" :row="row_now" :ask="(question, yes, action) => ask(row_now, question, yes, action)"/>
-                </span>
+    <under-page v-if="(row_now !== null)" :key="key_now" :at="at_of(row_now)" :name="name_said(row_now)" :says="line_now.text" :tone="line_now.tone">
+        <template #state><slot v-if="(state_of(row_now) !== null)" name="cell" :row="row_now" :column="state_of(row_now)" :more="true">{{ row_now[state_of(row_now).key] }}</slot></template>
+        <template #acts>
+            <template v-if="(has_actions && acts_of(row_now))">
+                <span v-if="asking_of(row_now)" class="dt-confirm">{{ asking.question }} <button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span>
+                <slot v-else name="actions" :row="row_now" :ask="(question, yes, action) => ask(row_now, question, yes, action)"/>
+            </template>
+        </template>
+        <dl v-if="page_facts" class="card facts dt-page-facts">
+            <div v-for="column of columns_page" :key="column.key" :class="{wide: ((column.wide !== false) && ((column.wraps === true) || (column.clip === true)))}">
+                <dt>{{ column.label }}</dt>
+                <dd><slot name="cell" :row="row_now" :column="column" :more="true">{{ row_now[column.key] }}</slot></dd>
             </div>
-            <dl v-if="page_facts" class="facts dt-page-facts">
-                <div v-for="column of columns_page" :key="column.key" :class="{wide: ((column.wide !== false) && ((column.wraps === true) || (column.clip === true)))}">
-                    <dt>{{ column.label }}</dt>
-                    <dd><slot name="cell" :row="row_now" :column="column" :more="true">{{ row_now[column.key] }}</slot></dd>
-                </div>
-                <slot name="details" :row="row_now"/>
-            </dl>
-        </div>
+            <slot name="details" :row="row_now"/>
+        </dl>
         <p v-if="(note !== '')" :class="(note_bad ? 'bad' : 'muted')">{{ note }}</p>
         <slot name="page" :row="row_now"/>
         <slot name="below" :row="row_now"/>
@@ -239,6 +240,7 @@ const data_table = {
         empty: {type: String, default: 'Nothing here yet.'},
         under: {type: Array, default: null},
         name_of: {type: Function, default: null},
+        says_of: {type: Function, default: null},
         opens: {type: Function, default: null},
         opens_text: {type: String, default: 'Open'},
         rows_all: {type: Array, default: null},
@@ -444,6 +446,10 @@ const data_table = {
         form_missing: function () {
             const at = (this.under === null) ? null : this.under.concat(['new']);
             return ((at !== null) && page_under.holds(at) && (page_under.name_of(at) === '')) ? 'new' : null;
+        },
+        // The line under the name of the one open
+        line_now: function () {
+            return (this.says_of === null) ? {text: '', tone: ''} : this.says_of(this.row_now);
         },
         // What the page says of the row: every column after its name and its state that has
         // anything to say for it, never one a spread cell took over

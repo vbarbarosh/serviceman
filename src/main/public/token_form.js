@@ -30,16 +30,16 @@ const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: []
 // Emits: made(answer), saved(answer): what the door answered; cancel
 const token_form = {
     template: `
-<step-frame :title="((token === null) ? 'New token' : ('Change ' + token.label))" :steps="steps" :step="step" :mode="mode_shown" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
+<step-frame :says="((token === null) ? 'A key for an agent, a script or a person, with the rights you give it.' : ('What ' + token.label + ' may do, and on which machines. The token stays the same: whoever holds it goes on.'))" :steps="steps" :step="step" :mode="mode_shown" :switchable="(token === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((token === null) ? 'Make the token' : 'Save the changes')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create_click">
     <template #who>
         <div class="sf-field">
             <label for="tk-label">Label</label>
             <input id="tk-label" ref="label" v-model.trim="label" placeholder="the agent of the notes project" spellcheck="false">
-            <p class="sf-hint">{{ (token === null) ? 'it names the token here and in the log' : 'The token stays the same: whoever holds it goes on with what is given here from the next request.' }}</p>
+            <p v-if="(token === null)" class="sf-hint">it names the token here and in the log</p>
         </div>
     </template>
     <template #rights>
-        <p v-if="(mode_shown === 'page')" class="sf-hint">{{ RIGHTS_SAYS }}</p>
+        <p v-if="((mode_shown === 'page') && (token === null))" class="sf-hint">{{ RIGHTS_SAYS }}</p>
         <div class="tk-row">
             <button type="button" @click="click_all_read_only">All: read only</button>
             <span class="muted">every section to Read, Terminals to None</span>
@@ -48,22 +48,22 @@ const token_form = {
             <template v-for="section of sections" :key="section.value">
                 <div class="sf-li">
                     <b>{{ section.label }}</b>
-                    <span class="muted"><token-words :parts="token_section_said(section, form_item)"/></span>
                     <span class="seg" role="group" :aria-label="('What it may do with ' + section.label)">
                         <button v-for="level of section.levels" :key="level.value" type="button" :class="{on: (level.value === level_of(section))}" :aria-pressed="(level.value === level_of(section))" :title="level_said(section, level)" @click="click_level(section, level)">{{ level.label }}</button>
                     </span>
+                    <span class="muted"><token-words :parts="token_section_said(section, form_item)"/></span>
                 </div>
                 <div v-if="((section.value === 'files') && files_chosen)" class="sf-li tk-under sf-field">
                     <label for="tk-folders">Folders</label>
-                    <textarea id="tk-folders" v-model="folders" rows="3" class="sf-mono" placeholder="~/visual-agency&#10;~/notes" spellcheck="false"></textarea>
-                    <p class="sf-hint">One a line, the same on each machine; <code>~</code> is that machine's home. A folder not there yet is made when something is first written into it. A link inside that leads out is refused too.</p>
+                    <textarea id="tk-folders" v-model="folders" :rows="Math.min(6, Math.max(2, folders_list.length + 1))" class="sf-mono" placeholder="~/visual-agency&#10;~/notes" spellcheck="false"></textarea>
+                    <p class="sf-hint">One a line, the same on each machine; <code>~</code> is its home. One not there yet is made at the first write; a link that leads out of it is refused.</p>
                 </div>
             </template>
         </div>
         <token-rights v-if="(mode_shown === 'steps')" v-model:rights="rights_chosen" v-model:apps_own="apps_own" v-model:services_every="services_every" v-model:services_chosen="services_chosen" v-model:open="rights_open" :services="services"/>
     </template>
     <template #where>
-        <div class="sf-list" role="group" aria-label="The machines it reaches">
+        <div class="sf-list tk-machines" role="group" aria-label="The machines it reaches">
             <label class="sf-li" :class="{on: every}"><input v-model="every" type="checkbox"><b>every machine</b><span class="muted">new ones too</span></label>
             <label v-for="name of remotes" :key="name" class="sf-li" :class="{on: (every === false) && remotes_chosen.includes(name), off: every}"><input v-model="remotes_chosen" type="checkbox" :value="name" :disabled="every"><b>{{ name }}</b></label>
         </div>

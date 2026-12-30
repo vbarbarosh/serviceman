@@ -4,6 +4,7 @@ import env_is_secret from './env_is_secret.js';
 import env_lines_read from './env_lines_read.js';
 import folder_field from './folder_field.js';
 import folder_found_said from './folder_found_said.js';
+import plural from './plural.js';
 import secret_name_said from './secret_name_said.js';
 
 const RE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -51,7 +52,7 @@ const variable_form = {
         <div v-for="row of rows" :key="row.key" class="var-line var-asked">
             <input v-model.trim="row.name" class="var-name" :class="{wrong: (name_problem(row) !== '')}" :readonly="is_kept" placeholder="NAME" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="The name of the variable" @input="input_name($event, row)" @paste="paste_lines($event, row)">
             <span class="muted">=</span>
-            <input v-model="row.value" class="var-value" :placeholder="(is_kept ? (was.length + ' characters kept: type the new value') : 'its value')" spellcheck="false" autocomplete="off" aria-label="Its value" @input="guess_secret(row)" @paste="paste_lines($event, row)">
+            <input v-model="row.value" class="var-value" :placeholder="(is_kept ? plural(was.length, '# character kept: type the new value', '# characters kept: type the new value') : 'its value')" spellcheck="false" autocomplete="off" aria-label="Its value" @input="guess_secret(row)" @paste="paste_lines($event, row)">
             <label v-if="keeps" class="check" title="Kept out of serviceman.json, and no page shows it again"><input type="checkbox" :checked="row.secret" :disabled="is_kept" @change="pick_secret(row, $event.target.checked)"> secret</label>
             <button v-if="(rows.length > 1)" type="button" class="fact-edit" title="Leave this one out" aria-label="Leave this one out" @click="click_leave_out(row)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
@@ -94,7 +95,7 @@ const variable_form = {
         <div class="var-line var-asked">
             <input v-model.trim="name" class="var-name" :class="{wrong: (secret_problem !== '')}" :readonly="(was !== null)" placeholder="credentials" spellcheck="false" autocomplete="off" aria-label="The name of the secret">
             <span class="muted">=</span>
-            <input v-model="value" class="var-value" :placeholder="((was === null) ? 'its value' : (was.length + ' characters kept: type the new value'))" spellcheck="false" autocomplete="off" aria-label="Its value" @input="copy_from = ''">
+            <input v-model="value" class="var-value" :placeholder="((was === null) ? 'its value' : plural(was.length, '# character kept: type the new value', '# characters kept: type the new value'))" spellcheck="false" autocomplete="off" aria-label="Its value" @input="copy_from = ''">
             <select v-if="(library.length > 0)" v-model="copy_from" aria-label="Copy its value from the library" @change="value = ''">
                 <option value="">or copy from…</option>
                 <option v-for="item of library" :key="item" :value="item">{{ item }}</option>
@@ -308,6 +309,7 @@ const variable_form = {
         this.$el.scrollIntoView({block: 'nearest'});
     },
     methods: {
+        plural,
         // The database form opens with the first it can have, under a name of its kind; that is
         // no change of anybody's
         pick_first: function () {

@@ -1,11 +1,6 @@
+import firewall_actions from './firewall_actions.js';
 import step_frame from '../../step_frame.js';
 
-const ACTIONS = [
-    {value: 'allow', label: 'Allow', says: 'lets it through', icon: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>'},
-    {value: 'deny', label: 'Deny', says: 'drops it, and answers nothing', icon: '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>'},
-    {value: 'reject', label: 'Reject', says: 'refuses it, and says so', icon: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'},
-    {value: 'limit', label: 'Limit', says: 'lets it through, but not who tries 6 times in 30 seconds', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
-];
 const DIRECTIONS = [
     {value: 'in', label: 'What comes in'},
     {value: 'out', label: 'What goes out'},
@@ -32,7 +27,7 @@ const COMMENT_MAX = 200;
 // Emits: added(firewall, name), the firewall as the machine has it now and the rule's ports; cancel
 const firewall_rule_form = {
     template: `
-<step-frame title="New rule" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Adding…" create_label="Add the rule" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">
+<step-frame says="What this machine lets in, or keeps out; a new one goes last." :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Adding…" create_label="Add the rule" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">
     <template #action>
         <div class="kind-tiles" role="radiogroup" aria-label="What the rule does">
             <button v-for="item of ACTIONS" :key="item.value" type="button" role="radio" class="kind-tile" :class="{on: (item.value === action)}" :aria-checked="(item.value === action)" @click="action = item.value">
@@ -103,11 +98,11 @@ const firewall_rule_form = {
     },
     emits: ['added', 'cancel'],
     data: function () {
-        return {ACTIONS, DIRECTIONS, PROTOS, COMMENT_MAX, action: 'allow', direction: 'in', port: '', proto: 'tcp', from: '', comment: '', step: 0, mode: 'steps', note: '', busy: false};
+        return {ACTIONS: firewall_actions, DIRECTIONS, PROTOS, COMMENT_MAX, action: 'allow', direction: 'in', port: '', proto: 'tcp', from: '', comment: '', step: 0, mode: 'steps', note: '', busy: false};
     },
     computed: {
         steps: function () {
-            const [action, direction] = [ACTIONS.find(v => v.value === this.action), DIRECTIONS.find(v => v.value === this.direction)];
+            const [action, direction] = [firewall_actions.find(v => v.value === this.action), DIRECTIONS.find(v => v.value === this.direction)];
             const is_out = (this.direction === 'out');
             return [
                 {key: 'action', name: 'What it does', question: 'What does the rule do?', says: 'It goes last: the first rule that matches is the one ufw goes by.', answer: `${action.label} ${direction.label.toLowerCase()}`},

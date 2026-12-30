@@ -25,7 +25,7 @@ const READ_EVERY_MS = 5000;
 const processes = {
     template: `
 <article class="procs-pane">
-    <items-view ref="list" live :base="base" module="processes" :offline="offline" :connected_at="connected_at" :name_of="program_of" gone="It has ended: these are its last numbers." @answer="answer_read">
+    <items-view ref="list" live :base="base" module="processes" :offline="offline" :connected_at="connected_at" :name_of="program_of" :says_of="(v => ({text: v.command, tone: ''}))" gone="It has ended: these are its last numbers." @answer="answer_read">
         <template #cell-command="{item, more}"><code>{{ (more ? program_of(item) : item.command) }}</code></template>
         <template #details="{item}">
             <div>

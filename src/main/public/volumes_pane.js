@@ -17,7 +17,7 @@ const volumes_pane = {
 <article id="detail" class="list">
     <!-- No count here: the page has two lists, and each says its own -->
     <page-head category="storage"/>
-    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :trouble="trouble" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added." @again="load">
+    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :trouble="trouble" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" :says_of="(row => ({text: (kind_text(row) + ' on ' + remote_title(row.machine)), tone: ''}))" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a folder, a service or a machine" aria-label="Find a folder by its path, its service or its machine" spellcheck="false">
             <span class="dt-chips">

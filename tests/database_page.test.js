@@ -72,11 +72,12 @@ test('a database\'s page says each part as drawn', async function () {
     assert.deepStrictEqual(vm.given_rows.map(v => `${v.name} · ${v.line} · ${v.codes.join(' and ')} · ${v.word} ${v.tone}`), ['shop · App folder · vps2 · MONGODB_URL · running run']);
     assert.strictEqual(vm.given_foot, '1 app · it finds it at its every start');
 
-    // How an app reaches it: a URL breaks only after its @ and before its /<database>
+    // How an app reaches it: a URL breaks only after its @ and before its /<database>, a path at
+    // its slashes
     const rows = Object.fromEntries(vm.reach_rows.map(v => [v.label, v.html]));
     assert.strictEqual(rows['From a container'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">serviceman-db-mongodb-1:27017</span><wbr><span class="db-nw">/orders</span></code>');
     assert.strictEqual(rows['From vps1 itself'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">127.0.0.1:41337</span><wbr><span class="db-nw">/orders</span></code>');
-    assert.deepStrictEqual([rows['Its user'], rows['Its data']], ['<code>orders</code> · on this database alone', '<code>serviceman-db-mongodb-1</code> volume, at <code>/data/db</code>']);
+    assert.deepStrictEqual([rows['Its user'], rows['Its data']], ['<code>orders</code> · on this database alone', '<code>serviceman-db-mongodb-1</code> volume, at <code><wbr>/data<wbr>/db</code>']);
 
     // Remove, a strip each: the database with its user, then its server with every database in it
     function removes() {

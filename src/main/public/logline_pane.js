@@ -20,7 +20,7 @@ const logline_pane = {
     template: `
 <article id="detail" class="logline">
     <page-head category="logline"/>
-    <!-- How it stands, in one band: its pill, what that means, and the ways to it at the right end -->
+    <!-- How it stands, in one band: its pill, what that means, and the ways to it -->
     <div class="card ll-state">
         <state-pill :tone="state_tone_of(head.pill)" :text="head.text"/>
         <span class="muted">{{ head.detail }}</span>

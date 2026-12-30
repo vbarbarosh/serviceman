@@ -1,26 +1,30 @@
-import CATEGORIES from './categories.js';
+import CATEGORIES, {HOME} from './categories.js';
 import doc_link from './doc_link.js';
+import head_fill from './head_fill.js';
 
-// The head of a category's page, in the bar on top, after its name there (crumbs_bar): how many
-// it lists, the book that opens its topic in Documentation, one line of what the page is, cut
-// where the room ends, and at the right its actions, the primary last. Nothing of the page under
-// it is taken by a head. What more there is to say, how it works and how to use it, is said in
-// Documentation, never on the page itself.
+// What a category's page fills in of the head on top (page_top), after its name there: how many it
+// lists, the book that opens its topic in Documentation, its actions, the primary first, and under
+// them one line of what the page is, cut where the room ends. Nothing of the page under it is taken
+// by a head. What more there is to say, how it works and how to use it, is said in Documentation,
+// never on the page itself.
 //
 //     slots   acts: the page's buttons; state: a chip in place of the count
 const page_head = {
     template: `
-<Teleport defer to="#bar-item">
-    <span v-if="(count !== null)" class="page-head-count">{{ count }}</span>
-    <slot name="state"/>
-    <doc-link v-if="(category !== 'docs')" :topic="category" :apart="doc_apart"/>
-    <p class="page-head-says" :title="line">{{ line }}</p>
-    <div v-if="$slots.acts" class="bar-acts"><slot name="acts"/></div>
-</Teleport>
+<head-fill :says="line">
+    <template #state>
+        <span v-if="(count !== null)" class="page-head-count">{{ count }}</span>
+        <slot name="state"/>
+    </template>
+    <template #acts>
+        <slot name="acts"/>
+        <doc-link v-if="(['docs', 'home'].includes(category) === false)" :topic="category" :apart="doc_apart"/>
+    </template>
+</head-fill>
 `,
-    components: {'doc-link': doc_link},
+    components: {'doc-link': doc_link, 'head-fill': head_fill},
     props: {
-        // A key of CATEGORIES: its line, and the topic its book opens
+        // A key of CATEGORIES, or 'home': its line, and the topic its book opens
         category: {type: String, required: true},
         // The chip beside the name; null for none
         count: {type: [Number, String], default: null},
@@ -35,7 +39,8 @@ const page_head = {
     },
     computed: {
         line: function () {
-            const says = (this.says === '') ? `${CATEGORIES.find(v => v.key === this.category).says}.` : this.says;
+            const page = CATEGORIES.find(v => v.key === this.category) || HOME;
+            const says = (this.says === '') ? `${page.says}.` : this.says;
             return (this.more === '') ? says : `${says} ${this.more}`;
         },
     },

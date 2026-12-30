@@ -14,7 +14,7 @@ function text_of(...parts)
 
 // "Uptime Kuma a docker image on server uptime.localhost" read as one sentence
 test('what a head says of a thing is told apart by dots, and a title from the kind after it', function () {
-    assert.match(text_of('src/main/public/serviceman.css'), /\n\.item-line > :not\(:last-child\)::after \{\n[^}]*content: '·';/);
+    assert.match(text_of('src/main/public/serviceman.js'), /<template v-if="\(address\.host !== ''\)"> · <a :href="address\.url"/);
     assert.match(text_of('src/main/public/service_form.js'), /<span>\{\{ kind_said\.title \}\}<\/span><\/h2>\n {8}<span v-if="\(kind_said\.more !== ''\)" class="muted">\{\{ kind_said\.more \}\}<\/span>/);
 });
 
@@ -42,11 +42,6 @@ test('Config: Save stands out once something is changed, and can be pressed all 
     const editor = page.slice(page.indexOf('const config_editor = {'), page.indexOf('\n};', page.indexOf('const config_editor = {')));
     assert.match(editor, /<button type="button" class="editor-save" :class="\{primary: changed\}" :disabled="\(busy \|\| \(hash === null\)\)" @click="save">Save<\/button>/);
     assert.doesNotMatch(editor, />Close</);
-});
-
-// The hidden inputs a page of files picks its new version with stand beside the ⋯
-test('on a phone a ⋯ that is all a head can do stands beside the name', function () {
-    assert.match(text_of('src/main/public/serviceman.css'), /\n    \.item-acts:has\(> \.item-menu-wrap:first-child\) \{\n        width: auto;\n    \}/);
 });
 
 // The name that leads home and a link in a card's head are one line of text tall

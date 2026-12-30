@@ -12,7 +12,7 @@ import items_view from '../../items_view.js';
 const vulnerabilities = {
     template: `
 <article class="vulnerabilities">
-    <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" reading="reading… the machine's last Security look" :empty="empty" @answer="answer_read">
+    <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :says_of="(v => ({text: ('it hits ' + v.what + ' · ' + v.fix), tone: ''}))" reading="reading… the machine's last Security look" :empty="empty" @answer="answer_read">
         <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">

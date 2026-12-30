@@ -35,7 +35,7 @@ const OVERVIEW_CHARTS = [
 ];
 
 // The machine's history, one chart per OVERVIEW_CHARTS entry, over the span picked in its own
-// head, at its right end (charts_range_switch), beside how often the numbers are read
+// head, after its title (charts_range_switch), beside how often the numbers are read
 // (charts_rate_switch). It reads nothing itself: the machine's page reads the numbers once a tick,
 // its bar's and these (remote_page in serviceman.js). The ten minutes are the bar's own reading; a
 // longer span is read every half minute, and its lines are drawn from that, but each chart's
@@ -63,12 +63,12 @@ const remote_charts = {
 <section class="ov-charts" :class="{loading}" @mouseleave="hover_leave">
     <div class="ov-charts-head">
         <b>History</b>
-        <span v-if="old" class="muted ov-charts-note">Charts need agent 1.9 or newer; this machine runs {{ (view.agent_version || 'an older one') }}. <button type="button" class="link" @click="$emit('tab', 'configure')">Update it in Configure →</button></span>
-        <span v-else class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
         <template v-if="(old === false)">
             <charts-rate-switch :view="view" :rate="rate" @rate="$emit('rate', $event)"/>
             <charts-range-switch :view="view" :range="charts.range" @range="$emit('range', $event)"/>
         </template>
+        <span v-if="old" class="muted ov-charts-note">Charts need agent 1.9 or newer; this machine runs {{ (view.agent_version || 'an older one') }}. <button type="button" class="link" @click="$emit('tab', 'configure')">Update it in Configure →</button></span>
+        <span v-else class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
     </div>
     <div v-if="((data !== null) || loading)" class="ov-chart-grid">
         <section v-for="chart in plots" :key="chart.key" class="card ov-chart">

@@ -13,7 +13,7 @@ const RE_VIEWER = /^https?:\/\/[^\s/]+(\/[^\s?#]*)?$/;
 // Emits: saved, once it is written; cancel
 const logline_where_form = {
     template: `
-<step-frame title="Where Logline is" :steps="steps" :step="step" :mode="mode_now" :switchable="(logline === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" create_label="Save" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
+<step-frame says="Where every machine sends its lines, and where you read them." :steps="steps" :step="step" :mode="mode_now" :switchable="(logline === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" create_label="Save" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #endpoint>
         <div class="sf-field">
             <label for="ll-endpoint">Endpoint</label>

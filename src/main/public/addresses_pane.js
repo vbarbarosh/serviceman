@@ -35,7 +35,7 @@ const addresses_pane = {
     <https-off-note v-if="https_off_shown" :https_off="state.tailnet.https_off"/>
     <p v-if="(ways_error !== '')" class="bad">Not checked whether each opens: {{ ways_error }}</p>
     <p v-if="(note !== '')" class="bad">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
+    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :says_of="says_of" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find an address or a service" aria-label="Find an address by its name or its service" spellcheck="false">
             <span class="dt-chips">
@@ -50,7 +50,7 @@ const addresses_pane = {
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New service</button></template>
         <template #cell="{row, column, more}">
             <span v-if="(column.key === 'address')" :title="way_mark_title(row)">
-                <name-cell :icon="WAY_ICONS[way_class(row)]" :tile="WAY_TONES[way_class(row)]" :name="row.address" :line="line_of(row, more)" :tone="WAY_TONES[way_class(row)]" mono/>
+                <name-cell :icon="WAY_ICONS[way_class(row)]" :tile="WAY_TONES[way_class(row)]" :name="row.address" :line="line_of(row)" :tone="WAY_TONES[way_class(row)]" mono/>
             </span>
             <button v-else-if="(column.key === 'service')" type="button" class="link dt-state" title="The service's page" @click="$emit('select', row.service)"><span class="dot" :class="row.phase"/>{{ row.service_title }}</button>
             <span v-else-if="(column.key === 'who')" :title="way_title(row)">{{ way_who(row) }}</span>
@@ -305,9 +305,15 @@ const addresses_pane = {
             return [{bad: 'dt-bad', unsure: 'dt-warn'}[check] || []].concat(row.off ? ['off'] : []).flat();
         },
         // The line under the address: what was measured where it does not open, else its note
-        line_of: function (row, more) {
-            const why = this.way_why(row, more);
+        line_of: function (row) {
+            const why = this.way_why(row, false);
             return (why === '') ? row.note : why;
+        },
+        // The line under its name on its page: what answers it, and why it does not open, or who
+        // found that it does
+        says_of: function (row) {
+            const parts = [`answered by ${row.service_title}`, this.way_why(row, true) || row.note].filter(v => (v !== ''));
+            return {text: parts.join(' · '), tone: (this.check_of(row) === 'bad') ? 'bad' : ''};
         },
         // Whether it is answered: on; off where a door's name is set aside; not opening, or not
         // sure, as its check says

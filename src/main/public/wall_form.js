@@ -18,7 +18,7 @@ const NAME_MAX = 63;
 // Emits: made(name), once it is there; cancel
 const wall_form = {
     template: `
-<step-frame title="New wall" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Making…" create_label="Create wall" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
+<step-frame says="A sign-in of its own for one team, with its own address and users." :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Making…" create_label="Create wall" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #team>
         <div class="sf-fields">
             <div class="sf-field">

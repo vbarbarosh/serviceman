@@ -1,3 +1,4 @@
+import plural from './plural.js';
 import secret_name_said from './secret_name_said.js';
 import secret_write from './secret_write.js';
 import service_kind from './service_kind.js';
@@ -11,7 +12,7 @@ import step_frame from './step_frame.js';
 // words; cancel
 const secret_form = {
     template: `
-<step-frame title="New secret" :steps="steps" :step="step" :mode="mode" :can_next="value_ok.ok" :next_title="value_ok.why" :busy="busy" create_label="Create secret" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
+<step-frame says="A value written down once, kept by serviceman and given to the programs that need it." :steps="steps" :step="step" :mode="mode" :can_next="value_ok.ok" :next_title="value_ok.why" :busy="busy" create_label="Create secret" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #value>
         <div class="sf-field">
             <label for="secret-name">Name</label>
@@ -44,7 +45,7 @@ const secret_form = {
     </template>
     <template #summary>
         <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><span class="mono">{{ name || 'no name yet' }}</span></p>
-        <p class="sum-line"><span>{{ (value === '') ? 'no value yet' : (value.length + ' characters, in the library') }}</span></p>
+        <p class="sum-line"><span>{{ (value === '') ? 'no value yet' : plural(value.length, '# character, in the library', '# characters, in the library') }}</span></p>
         <p class="sum-line"><span>{{ (given.length === 0) ? 'given to no service yet' : ('a copy for ' + given.join(', ')) }}</span></p>
     </template>
     <template #note>
@@ -81,6 +82,7 @@ const secret_form = {
         },
     },
     methods: {
+        plural,
         // The services started with the command that reads one (secrets_deliver)
         programs_read: async function () {
             try {

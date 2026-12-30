@@ -18,9 +18,11 @@ import folder_found_said from './folder_found_said.js';
 import format_bytes from './format_bytes.js';
 import forwards_from_brought from './forwards_from_brought.js';
 import github_address_parse from './github_address_parse.js';
+import head_fill from './head_fill.js';
 import kvm_said from './kvm_said.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
+import plural from './plural.js';
 import remote_fs_base from './remote_fs_base.js';
 import secret_name_said from './secret_name_said.js';
 import secret_rows_write from './secret_rows_write.js';
@@ -268,7 +270,7 @@ const service_form = {
     <slot/>
     <!-- A new service in the step frame: one question a screen, or all of them on one page; All
          settings, from Check, is the whole form -->
-    <step-frame v-if="(creating && simple)" :title="heading" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
+    <step-frame v-if="(creating && simple)" :says="line" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
         <template #what>
             <div class="kind-tiles" role="radiogroup" aria-label="What it runs">
                 <button v-for="item of what_items" :key="item.key" type="button" role="radio" class="kind-tile" :class="{on: (item.key === what)}" :title="item.says" :aria-checked="(item.key === what)" @click="what_pick(item.key)">
@@ -421,9 +423,7 @@ const service_form = {
         </template>
     </step-frame>
     <template v-if="(creating && simple === false)">
-        <div class="list-head">
-            <h1>{{ heading }}</h1>
-        </div>
+        <head-fill :says="line"/>
         <p v-if="(source_secret_count > 0)" class="muted">The {{ source_secret_count === 1 ? 'secret' : 'secrets' }} of {{ source.name }} {{ source_secret_count === 1 ? 'stays its own and is not copied' : 'stay its own and are not copied' }} — this copy gets secrets of its own.</p>
         <p v-if="(source_env_names.length > 0)" class="muted">{{ source_env_names.join(', ') }}: kept for {{ source.name }} out of its config, so not copied. Give this copy its own under Environment.</p>
         <div class="kinds">
@@ -466,11 +466,11 @@ const service_form = {
         </div>
         <div v-else-if="(section.id !== 'name')" class="fact-row" :title="section.whole">
             <span class="fact-label">{{ section.label }}</span>
+            <button v-if="section.edits" type="button" class="fact-edit" :class="{on: section.open}" :disabled="pencils_off" :title="pencil_title('Change it')" :aria-label="('Edit: ' + section.label)" :aria-expanded="section.open" @click="row_click(section.id)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg></button>
             <span class="fact-says">
                 <slot :name="section.id"><template v-for="(part, index) of section.says" :key="index"><code v-if="part.code">{{ part.text }}</code><a v-else-if="(part.href !== undefined)" :href="part.href" target="_blank" rel="noopener">{{ part.text }} ↗</a><span v-else :class="{muted: part.muted}">{{ part.text }}</span></template></slot>
                 <span v-if="(section.summary.warn !== '')" class="svc-warn"> · {{ section.summary.warn }} <button v-if="((section.summary.fix !== null) && (editing === ''))" type="button" class="link" @click="fix(section.summary.fix)">{{ section.summary.fix.label }}</button></span>
             </span>
-            <button v-if="section.edits" type="button" class="fact-edit" :class="{on: section.open}" :disabled="pencils_off" :title="pencil_title('Change it')" :aria-label="('Edit: ' + section.label)" :aria-expanded="section.open" @click="row_click(section.id)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg></button>
         </div>
         <div v-if="section.open" class="grid svc-body">
             <template v-if="(section.id === 'name')">
@@ -799,7 +799,7 @@ const service_form = {
                     <div>
                         <div v-for="row of m.secrets" :key="row.key" class="line pair">
                             <input v-model.trim="row.name" placeholder="credentials" class="name-field" :class="{wrong: (secret_said(row).name !== '')}" spellcheck="false">
-                            <input v-model="row.value" :placeholder="(row.kept ? row.length + ' characters kept — type to replace' : 'the value the program reads')" :class="{wrong: (secret_said(row).value !== '')}" spellcheck="false">
+                            <input v-model="row.value" :placeholder="(row.kept ? plural(row.length, '# character kept — type to replace', '# characters kept — type to replace') : 'the value the program reads')" :class="{wrong: (secret_said(row).value !== '')}" spellcheck="false">
                             <select v-if="(library.length > 0)" v-model="row.copy_from">
                                 <option value="">or copy from…</option>
                                 <option v-for="item of library_options" :key="item.value" :value="item.value">{{ item.label }}</option>
@@ -937,7 +937,7 @@ const service_form = {
     </div>
 </component>
 `,
-    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
+    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'head-fill': head_fill, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
     // folder: the one serviceman keeps its own things in, as its owner sees it (data); walls:
     // walls_of(state), for the Sign-in list; wall_every: the one in front of every app, '' for none
     // tied: the config file's forwards that are part of the service, as the file has them;
@@ -1241,11 +1241,12 @@ const service_form = {
         create_label: function () {
             return (this.refused === '') ? 'Create service' : 'Create again';
         },
-        heading: function () {
+        // The line under the page's name
+        line: function () {
             if ((this.source !== undefined) && (this.source !== null)) {
-                return `Clone of ${this.source.title || this.source.name}`;
+                return `It starts from the settings of ${this.source.title || this.source.name}.`;
             }
-            return 'New service';
+            return 'A docker image, an app folder, a program or a folder of files, and the address it answers at.';
         },
         sections: function () {
             const out = [];
@@ -1792,6 +1793,7 @@ const service_form = {
         this.start_go();
     },
     methods: {
+        plural,
         host_from_name: function (name) {
             const host = ((this.control === undefined) || (this.control === null) || (typeof this.control.host !== 'string')) ? 'localhost' : this.control.host;
             const at = host.indexOf('.');

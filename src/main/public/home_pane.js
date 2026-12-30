@@ -2,7 +2,9 @@ import CATEGORIES from './categories.js';
 import machine_bars_of from './machine_bars_of.js';
 import machine_drawing from './machine_drawing.js';
 import machine_is_new from './machine_is_new.js';
+import machine_light from './machine_light.js';
 import name_hue from './name_hue.js';
+import page_head from './page_head.js';
 import remote_state_text from './remote_state_text.js';
 import remote_trouble_said from './remote_trouble_said.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
@@ -33,6 +35,7 @@ const HIGH_MAX = 2;
 const home_pane = {
     template: `
 <article id="detail" class="list home" aria-label="Home">
+    <page-head category="home"/>
     <nav class="card home-pages" aria-label="Every page">
         <div v-for="group of groups" :key="group.name" class="home-group" role="group" :aria-label="group.name">
             <button v-for="item of group.items" :key="item.key" type="button" class="home-page" :class="{on: (item.key === from)}" :title="item.says" @click="$emit('pick', item.key)">
@@ -70,7 +73,7 @@ const home_pane = {
     </div>
 </article>
 `,
-    components: {'machine-drawing': machine_drawing},
+    components: {'machine-drawing': machine_drawing, 'page-head': page_head},
     emits: ['create', 'pick', 'remote', 'remote_new', 'select'],
     props: {
         // The page's state: its services and its machines
@@ -157,7 +160,6 @@ const home_pane = {
             const system = (machine === null) ? '' : (machine.os || machine.platform || '');
             const title = ((remote.title === null) || (remote.title === remote.name)) ? '' : remote.title;
             const named = machine_is_new(remote) ? remote_state_text(remote) : title;
-            const light = (trouble !== '') ? 'red' : ((waiting !== '') ? 'amber' : 'green');
             const levels = this.levels_of(remote);
             // The highest first; what is wrong with the machine has the line to itself
             const high = ((trouble !== '') || (waiting !== '')) ? [] : levels.filter(v => v.level !== '').sort((a, b) => (b.percent - a.percent)).slice(0, HIGH_MAX);
@@ -167,7 +169,7 @@ const home_pane = {
                 title: `${remote.name}\n${[remote_state_text(remote), system].filter(v => v !== '').join(' · ')}`,
                 path: `/remotes/${encodeURIComponent(remote.name)}`,
                 kind: remote.kind,
-                light: (remote.phase === 'online') ? light : 'dark',
+                light: machine_light(remote, this.state.health, this.state.now),
                 work: remote.work,
                 tone: (trouble !== '') ? 'bad' : ((waiting !== '') ? 'warn' : ''),
                 line: trouble || waiting || ((high.length > 1) ? '' : (named || system)),

@@ -100,7 +100,7 @@ test('New address: the form is called so on the page of a service', async functi
     const state = {services: [service('notes')], remotes: [remote('vps1')]};
     const drawn = {};
     await renderToString(createSSRApp(service_doors, {view: state.services[0], state}), drawn);
-    assert.match(drawn.teleports['#page-under'], /<h1[^>]*>New address<\/h1>/);
+    assert.strictEqual(page_under.title_of(['addresses', 'new']), 'New address');
     assert.doesNotMatch(drawn.teleports['#page-under'], /New door name/);
 });
 

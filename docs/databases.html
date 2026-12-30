@@ -836,9 +836,9 @@ link:</p>
 <p>The server is started by the machine&#39;s own command, <code>docker start serviceman-db-&lt;name&gt;</code>. Under podman
 that gives its network a limit, which the apps on it share (<a href="remotes.html#docker-or-podman">Docker or podman</a>).</p>
 <h2 id="a-databases-page"><a class="anchor" href="#a-databases-page" aria-hidden="true" tabindex="-1">#</a>A database&#39;s page</h2>
-<p>The bar on top has its name, how it stands, its size, its tables (a MongoDB&#39;s collections, a
-CouchDB&#39;s users) and <strong>Browse</strong>. Under it, two cards side by side, one above the other on a narrow
-page:</p>
+<p>The head on top has its name, how it stands and <strong>Browse</strong>, its engine and its machine under the
+name, then its size and its tables (a MongoDB&#39;s collections, a CouchDB&#39;s users). Under it, two cards
+side by side, one above the other on a narrow page:</p>
 <ul>
 <li><strong>Given to</strong>: the apps given it, each with its kind and machine, the variable it finds it in
 and how it stands; a CouchDB&#39;s lists the apps whose store for each user it is too, finding it
@@ -862,7 +862,7 @@ it up again</strong>; its machine away, a red note says so, and its numbers are 
 when. A server has a page of its own too: <strong>New database in it</strong>, which is New database opened on
 its engine and machine, where it is reached from, and the databases in it.</p>
 <h2 id="its-data-browsed"><a class="anchor" href="#its-data-browsed" aria-hidden="true" tabindex="-1">#</a>Its data, browsed</h2>
-<p>A MongoDB&#39;s, a PostgreSQL&#39;s or a MySQL&#39;s page has <strong>Browse</strong> in the bar, which opens its data
+<p>A MongoDB&#39;s, a PostgreSQL&#39;s or a MySQL&#39;s page has <strong>Browse</strong> beside its name, which opens its data
 at <code>/databases/&lt;server&gt;/&lt;database&gt;/browse</code>: the <a href="modules/data_browser.html">Data</a> module
 on it. Its collections down the left, each with how many documents it holds; a click opens one,
 its documents as a table, 50 a page, a column for each key found in them, and ‹ › for the pages,
@@ -964,16 +964,15 @@ ticked file&#39;s actions: a <code>.sqlite</code>, <code>.sqlite3</code> or <cod
 SQLite&#39;s own, <code>SQLite format 3</code> (read when it is ticked; a file that is no text, opened from its
 name, has Browse on its card too). A service&#39;s Files tab, its folder on its machine, has it as
 well.</p>
-<p>Browse opens the same page as a database&#39;s data, at
-<code>/remotes/&lt;machine&gt;/files/browse?path=&lt;file&gt;</code>, under Files in the crumbs: Remotes › vps1 ›
-Files › app.db, where Files goes back to the folder it is in. The bar on top says of the file its
-path, its size, when it last changed, and that it is read only. Under
-it, its tables and views down the left, each with its rows (a table too big to count with the
-list counted once its page is opened with no condition); <strong>Find</strong> with a condition, <strong>Order
-by and columns</strong>, <strong>Query</strong> for a <code>SELECT</code> of your own, a page at a time, and a click on a row
-opens its own page, <code>…/files/browse/id=5?path=&lt;file&gt;&amp;collection=notes</code>, its JSON, as a
-PostgreSQL&#39;s (<a href="#a-rows-page">A row&#39;s page</a>). An integer keeps every digit
-(<code>9007199254740993</code>), a blob is its hex (<code>0x00ff</code>).</p>
+<p>Browse opens the same page as a database&#39;s data, at <code>/remotes/&lt;machine&gt;/files/browse?path=&lt;file&gt;</code>,
+under Files in the crumbs: Remotes › vps1 › Files › app.db, where Files goes back to the folder it
+is in. The line under its name says its path, its size, when it last changed, and that it is read
+only. Under the head, its tables and views down the left, each with its rows (a table too big to
+count with the list counted once its page is opened with no condition); <strong>Find</strong> with a condition,
+<strong>Order by and columns</strong>, <strong>Query</strong> for a <code>SELECT</code> of your own, a page at a time, and a click on a
+row opens its own page, <code>…/files/browse/id=5?path=&lt;file&gt;&amp;collection=notes</code>, its JSON, as a
+PostgreSQL&#39;s (<a href="#a-rows-page">A row&#39;s page</a>). An integer keeps every digit (<code>9007199254740993</code>), a
+blob is its hex (<code>0x00ff</code>).</p>
 <p>The machine&#39;s agent reads it, with its own Node&#39;s <code>node:sqlite</code>: nothing is installed for it,
 and nothing of the file leaves the machine but the page asked for. A machine whose Node is older
 than 22.16 has no <code>node:sqlite</code> whole: its Browse is greyed, and says so. The file is opened

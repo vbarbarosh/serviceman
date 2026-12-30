@@ -117,7 +117,7 @@ service, its state, its addresses, its policy and its instances, and it does the
   comes from, the machine, its address and who may open it, then Check. The name and the port
   come from the image when left empty, and an address with a path strips its prefix. The rest
   — storage, policy, copies — stays on serviceman's defaults until changed on Check.
-- **The service page** — its name, its state, its tabs and its buttons in the bar on top, then
+- **The service page** — its name, its state, its buttons and its tabs in the head on top, then
   all it is on one screen: in one card what runs, where, in which folder, at which addresses and
   when, in the other its variables, its folders and its databases. The pencil of a row opens its
   form there; **Save** writes it at once, **Cancel** puts it back.
@@ -156,21 +156,22 @@ service, its state, its addresses, its policy and its instances, and it does the
   the same way. The crumbs and the browser's Back lead out again, to the list as it was left:
   its words typed, its chips, where it was scrolled. On a phone each row is a card. **Addresses** lists every name that reaches a service, with who opens it and
   whether it does.
-- **The bar on top** — a page's head, in one row with its crumbs. A list's: how many it has, the
-  book that opens its topic in **Documentation**, one line of what it is, and its buttons at the
-  right, the main one last. The page of one thing: how it stands, its tabs, its numbers, and what
-  can be done to it. It stays as the page scrolls under it, and is the crumbs alone while something
-  is open under the page. In a window under 1000 px wide the tabs are a row of their own under it.
+- **The head** — on top of every page, a list's, a thing's or a form's, and the same on each. The
+  crumbs in a thin row; under them a picture (an app's letter in its colour, a machine as **Home**
+  draws it, the sign of its page for the rest) and the name; beside the name how it stands and its
+  buttons, however wide the window is; under the name one line of what it is. A list says how many
+  it has, and after its buttons is the book that opens its topic in **Documentation**. A machine has
+  its numbers after them, and a thing of several parts its tabs in a row under it. The head stays as
+  the page scrolls under it.
 - **Documentation** — what each section is, how it works and how to use it: a topic for each,
   with a picture, the text of [Sections](sections.md); then every longer doc of this folder, to
   read on the page. The list stands on the left, the open one marked, and a topic's button opens
   its section. It is at `/docs`, a topic at `/docs/tokens` say, a longer doc at
   `/docs/reference/config`, and a part of either at its own `#…`.
 - **The crumbs** — on top of every page, where you are: `Home › Remotes › vps1 › Docker › web`. The
-  first two are buttons, with no menu: the category opens its list, and **Home** the first page; on
-  a phone the name in the header leads there, and the category is its icon alone over a thing of its
-  list. Every other crumb goes back up to it; the address follows them,
-  so a reload or a link lands on the same place.
+  first two are buttons, with no menu: the category opens its list, and **Home** the first page.
+  Every other crumb goes back up to it; the address follows them, so a reload or a link lands on the
+  same place.
 - **Map** — all of it as one picture, in a card that counts its addresses, services and
   machines: every address to the service that answers it, every service to the machine it runs
   on (a solid line where it runs now, a dashed one where it may), and every machine to Logline

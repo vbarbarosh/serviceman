@@ -15,15 +15,12 @@ import under_page from './under_page.js';
 //     now       ms, the page's clock
 const restart_page = {
     template: `
-<under-page :at="at" :name="title" :lost="(why === null)" :trouble="none_said" @open="load">
-    <div class="item-card dt-page">
-        <div class="item-top">
-            <h1 class="item-what dt-page-name">{{ title }}?</h1>
-            <span class="item-acts">
-                <button type="button" class="danger" :disabled="((facts === null) || (refused !== null) || asking)" @click="click_restart_now"><span v-if="asking" class="spin"/>{{ (asking ? 'Asking…' : 'Restart now') }}</button>
-                <button type="button" @click="click_cancel">Cancel</button>
-            </span>
-        </div>
+<under-page :at="at" :name="title" says="What comes back by itself, what ends, and for how long it is away." :lost="(why === null)" :trouble="none_said" @open="load">
+    <template #acts>
+        <button type="button" class="danger" :disabled="((facts === null) || (refused !== null) || asking)" @click="click_restart_now"><span v-if="asking" class="spin"/>{{ (asking ? 'Asking…' : 'Restart now') }}</button>
+        <button type="button" @click="click_cancel">Cancel</button>
+    </template>
+    <div class="card">
         <p v-if="(refused !== null)" class="ask-note"><span class="bad">{{ refused }}</span> <button type="button" class="link" @click="click_look_again">Look again</button></p>
         <p v-else-if="(facts === null)" class="ask-note muted"><span class="spin"/>looking at what runs there…</p>
         <dl class="ask-rows">

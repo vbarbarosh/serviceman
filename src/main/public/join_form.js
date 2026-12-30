@@ -1,5 +1,5 @@
 import agent_url_of from './agent_url_of.js';
-import name_cell from './name_cell.js';
+import head_fill from './head_fill.js';
 import settled from './settled.js';
 import snippet from './snippet.js';
 import state_pill from './state_pill.js';
@@ -12,7 +12,6 @@ const DEFAULT_PREFIX = 'auto-';
 const SHORTEST_TOKEN = 16;
 const RE_WORD = /^[a-z0-9][a-z0-9_-]*$/;
 const WORD_RULE = 'small letters, digits, - and _';
-const JOIN_ICON = '<rect x="3" y="4" width="13" height="10" rx="1.5"/><path d="M7 19h5M9.5 14v5"/><path d="M19 15v6M16 18h6"/>';
 
 // Machines that join by themselves: one secret that lets a machine nobody has written down join
 // the fleet, and the tags it may claim when it does, all of it the config's `join` block. While
@@ -27,16 +26,13 @@ const join_form = {
     template: `
 <article id="detail" class="ins">
     <template v-if="(kept !== null)">
-        <div class="item-card dt-page">
-            <div class="item-top">
-                <h1 class="item-what dt-page-name"><name-cell :icon="JOIN_ICON" name="Machines may join" line="one started with the join token adds itself"/></h1>
-                <state-pill tone="run" text="on"/>
-                <span class="item-acts">
-                    <span v-if="asking" class="dt-confirm">Let no machine add itself any more? The ones that joined stay. <button type="button" class="danger" :disabled="busy" @click="click_let_none_join">Let none join</button><button type="button" @click="asking = false">Cancel</button></span>
-                    <button v-else type="button" class="danger" @click="asking = true">Let none join…</button>
-                </span>
-            </div>
-        </div>
+        <head-fill says="On: a machine started with the join token adds itself to Remotes.">
+            <template #state><state-pill tone="run" text="on"/></template>
+            <template #acts>
+                <span v-if="asking" class="dt-confirm">Let no machine add itself any more? The ones that joined stay. <button type="button" class="danger" :disabled="busy" @click="click_let_none_join">Let none join</button><button type="button" @click="asking = false">Cancel</button></span>
+                <button v-else type="button" class="danger" @click="asking = true">Let none join…</button>
+            </template>
+        </head-fill>
         <section ref="command" class="card ins-card join-command" tabindex="-1">
             <div class="ins-head">
                 <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Start the agent over there</h2>
@@ -53,7 +49,7 @@ const join_form = {
             </ul>
         </section>
     </template>
-    <step-frame :title="((kept === null) ? 'Let machines join' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(kept === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :can_create="((kept === null) || changed)" :busy="busy" busy_label="Saving…" :create_label="((kept === null) ? 'Let them join' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="save">
+    <step-frame :says="((kept === null) ? 'With one token, a machine nobody has written down adds itself to Remotes.' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(kept === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :can_create="((kept === null) || changed)" :busy="busy" busy_label="Saving…" :create_label="((kept === null) ? 'Let them join' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="save">
         <template #tags>
             <div class="sf-field">
                 <label for="join-tags">Tags it may claim</label>
@@ -96,14 +92,13 @@ const join_form = {
     </step-frame>
 </article>
 `,
-    components: {'name-cell': name_cell, snip: snippet, 'state-pill': state_pill, 'step-frame': step_frame},
+    components: {'head-fill': head_fill, snip: snippet, 'state-pill': state_pill, 'step-frame': step_frame},
     props: ['join', 'tailnet', 'port'],
     emits: ['close', 'saved'],
     data: function () {
         const join = ((this.join === undefined) || (this.join === null)) ? null : this.join;
         return {
             DEFAULT_PREFIX,
-            JOIN_ICON,
             // The block as the config has it, null while no machine may join
             kept: (join === null) ? null : {token: join.token, tags_allowed: join.tags_allowed || [], name_prefix: join.name_prefix || DEFAULT_PREFIX},
             tags: (join === null) ? '' : (join.tags_allowed || []).join(', '),

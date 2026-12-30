@@ -12,6 +12,8 @@ let trouble_from = null;
 //               list itself
 //     names     what each of them is called in the crumbs, by its address (key_of): one with no
 //               name is the word of a list between, or is still being read
+//     titles    what the head calls the ones whose name in the crumbs is too short to stand alone,
+//               by its address: Change agency, in the crumbs Change
 //     lost      what the address names is not on its list: it went, or the address is wrong
 //     trouble   why the list of what the address names could not be read; '' while it can. With
 //               lost, what is said of the one lost
@@ -25,6 +27,7 @@ let trouble_from = null;
 const page_under = reactive({
     at: [],
     names: {},
+    titles: {},
     lost: false,
     trouble: '',
     replaces: false,
@@ -84,11 +87,16 @@ const page_under = reactive({
         const name = page_under.names[key_of(at)];
         return (name === undefined) ? '' : name;
     },
-    name_set: function (at, name) {
+    name_set: function (at, name, title = '') {
         page_under.names[key_of(at)] = name;
+        page_under.titles[key_of(at)] = title;
     },
     name_drop: function (at) {
         delete page_under.names[key_of(at)];
+        delete page_under.titles[key_of(at)];
+    },
+    title_of: function (at) {
+        return page_under.titles[key_of(at)] || page_under.name_of(at);
     },
     is_open: function (at) {
         return (at.length === page_under.at.length) && page_under.holds(at);

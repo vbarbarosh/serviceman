@@ -64,9 +64,9 @@ that gives its network a limit, which the apps on it share ([Docker or podman](r
 
 ## A database's page
 
-The bar on top has its name, how it stands, its size, its tables (a MongoDB's collections, a
-CouchDB's users) and **Browse**. Under it, two cards side by side, one above the other on a narrow
-page:
+The head on top has its name, how it stands and **Browse**, its engine and its machine under the
+name, then its size and its tables (a MongoDB's collections, a CouchDB's users). Under it, two cards
+side by side, one above the other on a narrow page:
 
 - **Given to**: the apps given it, each with its kind and machine, the variable it finds it in
   and how it stands; a CouchDB's lists the apps whose store for each user it is too, finding it
@@ -92,7 +92,7 @@ its engine and machine, where it is reached from, and the databases in it.
 
 ## Its data, browsed
 
-A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** in the bar, which opens its data
+A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** beside its name, which opens its data
 at `/databases/<server>/<database>/browse`: the [Data](../modules/data_browser/README.md) module
 on it. Its collections down the left, each with how many documents it holds; a click opens one,
 its documents as a table, 50 a page, a column for each key found in them, and ‹ › for the pages,
@@ -184,16 +184,15 @@ SQLite's own, `SQLite format 3` (read when it is ticked; a file that is no text,
 name, has Browse on its card too). A service's Files tab, its folder on its machine, has it as
 well.
 
-Browse opens the same page as a database's data, at
-`/remotes/<machine>/files/browse?path=<file>`, under Files in the crumbs: Remotes › vps1 ›
-Files › app.db, where Files goes back to the folder it is in. The bar on top says of the file its
-path, its size, when it last changed, and that it is read only. Under
-it, its tables and views down the left, each with its rows (a table too big to count with the
-list counted once its page is opened with no condition); **Find** with a condition, **Order
-by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a row
-opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JSON, as a
-PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit
-(`9007199254740993`), a blob is its hex (`0x00ff`).
+Browse opens the same page as a database's data, at `/remotes/<machine>/files/browse?path=<file>`,
+under Files in the crumbs: Remotes › vps1 › Files › app.db, where Files goes back to the folder it
+is in. The line under its name says its path, its size, when it last changed, and that it is read
+only. Under the head, its tables and views down the left, each with its rows (a table too big to
+count with the list counted once its page is opened with no condition); **Find** with a condition,
+**Order by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a
+row opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JSON, as a
+PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit (`9007199254740993`), a
+blob is its hex (`0x00ff`).
 
 The machine's agent reads it, with its own Node's `node:sqlite`: nothing is installed for it,
 and nothing of the file leaves the machine but the page asked for. A machine whose Node is older

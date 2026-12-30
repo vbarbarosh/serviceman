@@ -110,7 +110,8 @@
    of it beside a scrollbar's room (scroll_room); the gap between two cards, and the room inside
    one; the heads of a card and of a table, a row, a table's foot; what is pressed, a small one,
    an app of a board, a field of a form; the icon and the pill of a row; the words, a name's and
-   small ones */
+   small ones; how far from the left the facts of a page go on a very wide window, as far as on a
+   usual one */
 :root {
     --page-x: 12px;
     --page-end: max(0px, calc(var(--page-x) - var(--scroll-room, 0px)));
@@ -135,6 +136,7 @@
     --text-line: 12.5px;
     --text-small: 12px;
     --text-lines: 1.4;
+    --room-most: 1512px;
     font-size: 90%;
 }
 
@@ -212,7 +214,7 @@ body:has(#trouble) #app {
 }
 
 #trouble span {
-    flex: 1;
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
@@ -268,10 +270,17 @@ header .brand {
     color: var(--link);
 }
 
+/* A phone's header keeps its room for what is wrong, which comes and goes */
+@media (max-width: 420px) {
+    #version {
+        display: none;
+    }
+}
+
 /* How the fleet stands, in one line: what has no room ends in an ellipsis, whole in its tooltip,
    so the header is a row tall at any width */
 header .muted {
-    flex: 1 1 10rem;
+    flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
@@ -287,6 +296,7 @@ main {
 section {
     display: grid;
     grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
 }
 
@@ -339,9 +349,8 @@ main > section {
 .under-lost {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 24px;
+    gap: 6px 14px;
     align-items: center;
-    justify-content: space-between;
     padding: 6px var(--card-x);
 }
 
@@ -349,82 +358,301 @@ main > section {
     margin: 0;
 }
 
-/* Where you are, on top of every page: Home and the category, two buttons, then each step
-   down */
-.crumbs-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem .45rem;
-    align-items: center;
-    min-width: 0;
-    min-height: 42px;
-    padding: 4px var(--page-x);
-    border-bottom: 1px solid var(--line);
-    background: var(--bar);
-}
-
-/* The page of one thing has the rest of its head in the same row (bar_item): how it stands, its
-   tabs, and at the right what can be done to it. They wrap under its name before anything is cut */
+/* The top of every page (page_top), one and the same on each: the crumbs in a thin row of their
+   own, under them the head of what is open, and under it the tabs of a thing that has some. What
+   can be pressed stands right after the name it is for, however wide the window */
 .page-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
-    padding-left: var(--page-x);
     border-bottom: 1px solid var(--line);
     background: var(--bar);
 }
 
-.page-bar > .crumbs-bar {
-    flex: 0 1 auto;
-    min-height: 41px;
-    padding-left: 0;
-    border-bottom: 0;
+/* Where you are: Home, the page, then each step down, all of one size and weight. A trail longer
+   than the row cuts its long names alone: a short one keeps every letter */
+.crumbs-bar {
+    display: grid;
+    grid-auto-columns: minmax(0, max-content);
+    grid-auto-flow: column;
+    gap: 5px;
+    align-items: center;
+    justify-content: start;
+    min-width: 0;
+    height: 25px;
+    padding: 5px var(--page-x) 0;
+    color: var(--muted);
+    font-size: var(--text-line);
+    line-height: 20px;
 }
 
-#bar-item {
+.crumb-step {
     display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    gap: 0 14px;
+    gap: 5px;
     align-items: center;
     min-width: 0;
 }
 
-.has-under > .page-bar > #bar-item {
-    display: none;
+.crumb-sep {
+    flex: none;
 }
 
-#bar-item > .st-pill {
+/* A long name is cut here: the head under it has the thing's own */
+.crumb-link,
+.crumb-here {
     min-width: 0;
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.crumbs-bar:has(> .crumb-step > h1) {
-    padding-right: 8px;
-}
-
-h1:is(.crumb-here, .crumb-list) {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 26px;
-}
-
-/* On the category's own page its name is the title, and a press still shows it as it opens */
-h1.crumb-list > .crumb-pick {
-    color: var(--fg);
+.crumb-link {
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--link);
     font: inherit;
 }
 
-.bar-row {
-    align-self: stretch;
+.crumb-link:hover {
+    background: none;
+    text-decoration: underline;
+}
+
+.crumb-link[aria-current] {
+    color: var(--muted);
+}
+
+.page-head {
+    display: flex;
+    gap: 11px;
+    align-items: center;
     min-width: 0;
+    min-height: 54px;
+    padding: 3px var(--page-x) 7px;
+}
+
+/* Its picture: an app's letter, a page's icon, on a colour; a machine as it is drawn on Home */
+.page-tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: 0 1px;
+    border-radius: 7px;
+    background: linear-gradient(145deg, hsl(var(--hue) 55% 48%), hsl(var(--hue) 45% 32%));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.page-machine {
+    flex: none;
+    overflow: visible;
+}
+
+.page-head-text {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.page-head-line {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    min-height: 26px;
+}
+
+.page-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#head-state {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+/* The time after a state keeps its room as it goes, 9m to 10m: what stands after it does not move */
+#head-state .st-pill-rest {
+    display: inline-block;
+    min-width: 4.8ch;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+}
+
+#head-state > .st-pill {
+    min-width: 0;
+}
+
+#head-state:empty,
+#head-acts:empty,
+#head-tabs:empty {
+    display: none;
+}
+
+/* The room of the line is there when a page has none, so its name stands where every other does */
+#head-says {
+    min-height: 18px;
+}
+
+.page-head.no-line #head-says:empty {
+    display: none;
+}
+
+.page-head-says {
+    margin: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-line);
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Red on the bar reads as it is: no band of an alert around it, which would make the head taller */
+.page-head-says.bad {
+    padding: 0;
+    background: none;
+    color: var(--bad);
+    white-space: nowrap;
+}
+
+.page-head-says.warn {
+    color: var(--busy-text);
+}
+
+/* As many of its numbers as the room after its name holds: the ones that do not fit go to a second
+   line, which does not show */
+#head-facts {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.item-facts {
+    display: flex;
+    flex-wrap: wrap;
+    height: 36px;
+    margin: 0;
+    overflow: hidden;
+}
+
+.item-facts > div {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    height: 36px;
+    padding: 0 16px;
+    border-left: 1px solid var(--line-strong);
+}
+
+.item-facts dt,
+.item-facts dd {
+    grid-column: 1;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.item-facts dt {
+    align-self: end;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 15px;
+}
+
+.item-facts dd {
+    align-self: start;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 19px;
+    font-variant-numeric: tabular-nums;
+}
+
+.item-facts dd small {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 400;
+}
+
+/* The last of a number beside it: its line in the accent over the area under it, a dot on the
+   newest point; grey and with no dot for a machine that is away */
+.item-facts .spark {
+    position: relative;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    width: 88px;
+    height: 30px;
+    margin-left: 12px;
+}
+
+.item-facts .spark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.item-facts .spark-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.item-facts .spark-area {
+    fill: var(--accent);
+    fill-opacity: .3;
+    stroke: none;
+}
+
+.item-facts .spark-dot {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.item-facts .dim dd {
+    color: var(--muted);
+}
+
+.item-facts .dim .spark-line {
+    stroke: var(--muted);
+}
+
+.item-facts .dim .spark-area {
+    fill: var(--muted);
+    fill-opacity: .16;
+}
+
+/* Its first tab's icon stands under its picture, on the page's margin */
+.bar-row {
+    min-width: 0;
+    padding: 0 calc(var(--page-x) - 10px);
 }
 
 .tabs.bar-tabs {
     position: relative;
     gap: 0;
-    height: 100%;
     margin: 0;
 }
 
@@ -432,8 +660,8 @@ h1.crumb-list > .crumb-pick {
     display: flex;
     gap: 7px;
     align-items: center;
-    min-height: 41px;
-    padding: 0 13px;
+    min-height: 31px;
+    padding: 0 10px;
     border: 0;
     border-radius: 0;
     background: none;
@@ -448,12 +676,7 @@ h1.crumb-list > .crumb-pick {
     color: var(--fg);
 }
 
-/* With tabs under More ▾ there are many of them: closer together, and those of More ▾ in the row
-   on a phone alone, which moves it by a finger */
-.bar-tabs:has(> .tab-more) .tab {
-    padding: 0 10px;
-}
-
+/* Those under More ▾ stand in the row on a phone alone, which moves it by a finger */
 .bar-tabs > .tab.tab-more {
     display: none;
 }
@@ -468,42 +691,12 @@ h1.crumb-list > .crumb-pick {
     line-height: 16px;
 }
 
-/* Its numbers, at the right before its buttons, as many as the room there holds: the ones that
-   do not fit go to a second line, which does not show */
-.bar-facts {
-    display: flex;
-    flex: 1 1 0;
-    flex-wrap: wrap;
-    gap: 0 14px;
-    justify-content: flex-end;
-    width: 0;
-    min-width: 0;
-    height: 20px;
-    margin: 0;
-    overflow: hidden;
-    color: var(--muted);
-    font-size: var(--text-line);
-    line-height: 20px;
-    white-space: nowrap;
-}
-
-.bar-facts b {
-    color: var(--fg);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-/* The last known of a machine that is away */
-.bar-facts > .dim b {
-    color: var(--muted);
-}
-
 .bar-acts {
     display: flex;
+    flex: none;
     gap: 8px;
     align-items: center;
-    margin-left: auto;
-    padding-right: var(--page-x);
+    margin-left: 4px;
 }
 
 .bar-acts button.on {
@@ -531,71 +724,6 @@ h1.crumb-list > .crumb-pick {
     height: auto;
     padding: 6px 10px;
     font-weight: 400;
-}
-
-/* The first two crumbs, links as every other step back up: Home its icon alone, with its name on
-   Home itself, and the category its name, with its icon on its own page */
-.crumb-pick {
-    display: flex;
-    flex: none;
-    gap: 7px;
-    align-items: center;
-    height: 26px;
-    padding: 0 4px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--link);
-}
-
-.crumb-home {
-    margin-left: -4px;
-}
-
-.crumb-home:not(.here) .crumb-name,
-span.crumb-list > .crumb-pick > svg {
-    display: none;
-}
-
-.crumb-pick svg {
-    flex: none;
-    color: var(--link);
-}
-
-.crumb-step {
-    display: flex;
-    gap: .45rem;
-    align-items: center;
-    min-width: 0;
-}
-
-.crumb-sep {
-    flex: none;
-    color: var(--muted);
-}
-
-/* A crumb on the way back up, and the last one, where you are: a long name is cut, whole in
-   the item's own header under it */
-.crumb-link,
-.crumb-here {
-    min-width: 0;
-    max-width: min(24rem, 60vw);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.crumb-link {
-    padding: .15rem .3rem;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--link);
-}
-
-.crumb-link:hover {
-    background: var(--hover);
-    text-decoration: underline;
 }
 
 /* A page that scrolls keeps its scrollbar's room when it has none: what is on it keeps its width
@@ -732,6 +860,24 @@ button:disabled:hover {
     -webkit-user-drag: none;
     pointer-events: none;
     border: 1px solid var(--line);
+}
+
+/* On a phone its button stands in the middle of the header: the menu hangs from the header itself,
+   between the screen's two edges */
+@media (max-width: 640px) {
+    header {
+        position: relative;
+    }
+
+    #skin-pick {
+        position: static;
+    }
+
+    .skin-menu {
+        right: var(--page-x);
+        left: var(--page-x);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* A forward's speed each way, and its last ten minutes beside it: back in the accent, sent
@@ -1050,9 +1196,7 @@ button:disabled:hover {
 }
 
 .fold-room > table.data-table > * > tr > .dt-menu-cell {
-    width: 44px;
     padding: 0 8px;
-    text-align: right;
 }
 
 button.dt-menu {
@@ -1072,41 +1216,6 @@ button.dt-menu[aria-expanded="true"] {
     color: var(--fg);
 }
 
-/* A thing's own page, opened from its row: a card with the row's first cell in its head, its
-   actions at the head's right end, and its other columns as facts under them */
-.item-card.dt-page {
-    margin: 0;
-}
-
-.dt-page-name {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.dt-page-name .dt-name-text {
-    flex-flow: row wrap;
-    gap: 0 10px;
-    align-items: baseline;
-}
-
-.dt-page-name .dt-name-main,
-.dt-page-name .dt-name-line {
-    white-space: normal;
-}
-
-.dt-page-name .dt-name-main,
-.dt-page-name .dt-name-main.mono {
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.dt-page-name .dt-name-line {
-    font-size: var(--text-line);
-    font-weight: 400;
-}
-
 /* A forward's last ten minutes, wide enough on its page to read */
 .dt-page-facts .fwd-spark {
     width: 160px;
@@ -1122,21 +1231,14 @@ button.dt-menu[aria-expanded="true"] {
     display: none;
 }
 
+/* Its label says them there */
+.dt-page-facts .dt-ph-words {
+    display: none;
+}
+
 .dt-page-facts > .wide,
 .facts > .wide {
     grid-column: 1 / -1;
-}
-
-/* A form on its thing's own page is as wide as the head over it, its fields no wider than what is
-   typed in them */
-.dt-page ~ .step-frame {
-    max-width: none;
-}
-
-.dt-page ~ .step-frame .sf-field > input:not([type=checkbox]):not([type=radio]),
-.dt-page ~ .step-frame .sf-field > .folder-field,
-.dt-page ~ .step-frame .sf-field > select {
-    max-width: 40rem;
 }
 
 /* What a page or a card asks before what cannot be undone: a label, then its words, a row each,
@@ -1154,28 +1256,25 @@ button.dt-menu[aria-expanded="true"] {
     overflow-wrap: anywhere;
 }
 
-/* On a page of its own the rows go from edge to edge, the last with no line under it */
-.dt-page > .ask-rows {
-    border-top: 1px solid var(--line);
-}
-
-.dt-page > .ask-rows > dt {
+/* In a card of their own the rows go from edge to edge, the last with no line under it */
+.card > .ask-rows > dt {
     padding-left: var(--card-x);
 }
 
-.dt-page > .ask-rows > dd {
+.card > .ask-rows > dd {
     padding-right: var(--card-x);
 }
 
-.dt-page > .ask-rows > dt:last-of-type,
-.dt-page > .ask-rows > dd:last-of-type {
+.card > .ask-rows > dt:last-of-type,
+.card > .ask-rows > dd:last-of-type {
     border-bottom: 0;
 }
 
-/* Why it cannot be done now, or that it is being looked at, between the head and the rows */
+/* Why it cannot be done now, or that it is being looked at, over the rows */
 .ask-note {
     margin: 0;
-    padding: 0 var(--card-x) 8px;
+    padding: 8px var(--card-x);
+    border-bottom: 1px solid var(--line);
     overflow-wrap: anywhere;
 }
 
@@ -1194,21 +1293,14 @@ button.dt-menu[aria-expanded="true"] {
         padding-top: 2px;
     }
 
-    .dt-page > .ask-rows > dt,
-    .dt-page > .ask-rows > dd {
+    .card > .ask-rows > dt,
+    .card > .ask-rows > dd {
         padding-right: var(--card-x);
         padding-left: var(--card-x);
     }
 }
 
-/* A question in the head takes a row of its own under the name */
-.dt-page .item-acts:has(> .dt-confirm) {
-    flex: 1 0 100%;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
-}
-
-.dt-page .dt-confirm {
+.bar-acts .dt-confirm {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 8px;
@@ -1239,7 +1331,6 @@ button.dt-menu[aria-expanded="true"] {
 .dt-foot-more {
     display: flex;
     gap: 8px;
-    margin-left: auto;
 }
 
 .dt-foot-more > button {
@@ -1253,11 +1344,13 @@ button.dt-menu[aria-expanded="true"] {
     padding: 18px 14px;
 }
 
+/* In the middle of what a usual window shows, near the list's name on a very wide one too */
 .dt-empty-big {
     display: flex;
     flex-direction: column;
     gap: 3px;
     align-items: center;
+    max-width: var(--room-most);
     padding: 14px 20px 16px;
     text-align: center;
 }
@@ -1669,6 +1762,16 @@ a.dt-address + .tag {
     overflow: hidden;
 }
 
+/* What a column would take with nothing in it cut or wrapped, up to a line that still reads well:
+   it gets as much where there is room (fold_table.js) */
+.fold-room > table.data-table.fold-whole {
+    --dt-name-column: 56rem;
+}
+
+.fold-room > table.data-table.fold-measure.fold-whole > * > tr > .wraps {
+    max-width: 56rem;
+}
+
 .fold-room > table.data-table > * > tr > .dt-tick {
     width: 1.5rem;
     text-align: center;
@@ -1693,10 +1796,6 @@ a.dt-address + .tag {
 .data-table button.dt-sort:hover,
 .data-table button.dt-sort.on {
     color: var(--fg);
-}
-
-.fold-room > table.data-table > * > tr > .dt-actions {
-    text-align: right;
 }
 
 /* A row's actions are the page's buttons, a size smaller, so a row keeps its height and a
@@ -1827,6 +1926,21 @@ a.dt-address + .tag {
     white-space: nowrap;
 }
 
+.data-table.fold-whole td.dt-clip {
+    width: auto;
+    max-width: 56rem;
+}
+
+/* Its column is as wide as its head says now */
+.data-table.fold-set td.dt-clip {
+    width: auto;
+}
+
+/* The last column has the rest of the room: numbers read from the right stay beside the others */
+.fold-room > table.fold-set > * > tr > .dt-right:last-child {
+    padding-right: calc(12px + var(--fold-rest));
+}
+
 /* A row shown for its place in a tree, not for itself */
 .data-table tr.dim > td {
     opacity: .55;
@@ -1899,8 +2013,8 @@ ul.tried {
     padding-left: 1.1rem;
 }
 
-/* The page of one thing, its head in the bar (bar_item): the bar stays where it is and the page
-   scrolls under it, a database's data too. A tab that fills the height, a terminal, a service's
+/* The page of one thing: the head on top (page_top) stays where it is and the page scrolls under
+   it, a database's data too. A tab that fills the height, a terminal, a service's
    lines, marks the page "fills": its pane takes all that is under the bar and scrolls inside */
 #page {
     display: flex;
@@ -1920,6 +2034,12 @@ ul.tried {
 #page:not(.fills) > article,
 .db-browse > article {
     overflow: visible;
+}
+
+/* The Data browser is as tall as the page at most: its rows scroll in what is left of it
+   (data_browser.css) */
+.db-browse {
+    container-type: size;
 }
 
 #page:not(.fills) > :not(article) {
@@ -1955,65 +2075,14 @@ ul.tried {
     height: 100cqh;
 }
 
-/* A card of one thing, its name in its head, what is done to it at the head's right end */
-.item-card {
-    min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-}
-
-.item-top {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    align-items: center;
-    min-height: var(--card-head);
-    padding: 4px var(--card-x);
-}
-
-.item-what {
-    flex: 1;
-    min-width: 0;
-}
-
-.item-line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    align-items: center;
-    color: var(--muted);
-    font-size: var(--text-line);
-    overflow-wrap: anywhere;
-}
-
-/* Its parts are told apart by a dot, at the end of the one before: a part that goes on to the next
-   row begins it */
-.item-line > :not(:last-child)::after {
-    display: inline-block;
-    margin-left: 8px;
-    color: var(--muted);
-    content: '·';
-}
-
-.item-acts {
-    display: flex;
-    flex: none;
-    gap: 8px;
-    align-items: center;
-}
-
 /* How often a machine's numbers are read and the span its History shows, in History's head: a
    segment each */
 .charts-switch {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 6px 8px;
-    justify-content: flex-end;
 }
 
-.item-acts > a.button,
-.item-acts > button,
 .item-dots {
     display: inline-flex;
     gap: 7px;
@@ -2021,11 +2090,6 @@ ul.tried {
     height: var(--control-h);
     padding: 0 12px;
     font-weight: 600;
-}
-
-.item-acts > button.on {
-    border-color: var(--accent);
-    color: var(--link);
 }
 
 .item-dots {
@@ -2213,7 +2277,7 @@ ul.tried {
     color: var(--link);
 }
 
-/* Something wrong with the item, said under the bar: a red note card, its action at its end */
+/* Something wrong with the item, said under the bar: a red note card, its action after the words */
 .item-note {
     --edge: var(--bad);
     position: relative;
@@ -2248,7 +2312,6 @@ ul.tried {
 
 .item-note > span {
     display: flex;
-    flex: 1;
     flex-wrap: wrap;
     gap: 0 12px;
     min-width: 0;
@@ -2267,35 +2330,6 @@ ul.tried {
 }
 
 @media (max-width: 600px) {
-    /* Its buttons go to a row under its name, which a finger tells from it */
-    .item-top {
-        row-gap: 8px;
-        padding-block: 8px;
-    }
-
-    /* With its ⋯ alone there is nothing to give a row to: it stands beside the name */
-    .item-acts:has(> .item-menu-wrap:first-child) {
-        width: auto;
-    }
-
-    .item-acts {
-        width: 100%;
-    }
-
-    /* As wide as their words, each on one line, and together the whole row */
-    .item-acts > a.button,
-    .item-acts > button {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 0 10px;
-        white-space: nowrap;
-    }
-
-    /* A thing's actions share a row by their words, so the longest keeps its on one line */
-    .dt-page .item-acts > a.button,
-    .dt-page .item-acts > button {
-        flex: 1 0 auto;
-    }
 
     /* On a phone, a switch's buttons a little tighter: History's spans beside its title */
     .charts-switch .seg button {
@@ -2663,16 +2697,12 @@ article.list.one-cards:has(> .uptime) {
     flex: none;
 }
 
-.card-head.facts-head > h2 + * {
-    margin-left: 0;
-}
-
 .facts-acts {
     display: flex;
     flex: none;
     gap: 14px;
     align-items: center;
-    margin-left: auto;
+    margin-left: 6px;
     font-weight: 600;
 }
 
@@ -2695,9 +2725,10 @@ article.list.one-cards:has(> .uptime) {
     border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 
+/* A row: its name, the pencil that changes it right after, and what it is */
 .fact-row {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr) auto;
+    grid-template-columns: 62px 22px minmax(0, 1fr);
     gap: 10px;
     align-items: baseline;
     min-height: 29px;
@@ -2705,11 +2736,16 @@ article.list.one-cards:has(> .uptime) {
 }
 
 .fact-row.var-row {
-    grid-template-columns: minmax(150px, max-content) minmax(0, 1fr) auto;
+    grid-template-columns: max-content auto minmax(0, 1fr);
 }
 
 .fact-label {
     color: var(--muted);
+}
+
+/* Where nothing is changed by a pencil, its place stays empty and the rows stand in line */
+.fact-row > .fact-says {
+    grid-column: 3;
 }
 
 .fact-name {
@@ -2771,7 +2807,7 @@ article.list.one-cards:has(> .uptime) {
     padding: 6px 12px;
 }
 
-/* A pencil or a × at the end of a row: its picture alone, on the row's first line */
+/* A row's pencil or its ×: the picture alone, on the row's first line */
 button.fact-edit {
     display: grid;
     align-self: start;
@@ -2833,7 +2869,7 @@ button.fact-edit:disabled:hover {
 @media (min-width: 641px) {
     .vars .fact-rows {
         display: grid;
-        grid-template-columns: minmax(150px, max-content) minmax(0, 1fr) auto;
+        grid-template-columns: max-content auto minmax(0, 1fr);
         column-gap: 10px;
     }
 
@@ -2849,7 +2885,8 @@ button.fact-edit:disabled:hover {
     }
 }
 
-/* What a row's pencil opens stands under it, in the accent, until its own button is pressed */
+/* What a row's pencil opens stands under it, in the accent, until its own button is pressed; its
+   fields go no further than those of a form of its own, however wide the card is */
 .fact-form,
 .fact-ask,
 .one-card .svc-sec.open > :is(.svc-body, .svc-card-json, .svc-foot) {
@@ -2863,7 +2900,7 @@ button.fact-edit:disabled:hover {
     flex-wrap: wrap;
     gap: 8px;
     margin: 4px 8px 8px;
-    padding: 8px 10px;
+    padding: 8px max(10px, 100% - 860px) 8px 10px;
     border-radius: 4px;
 }
 
@@ -2894,7 +2931,7 @@ button.fact-edit:disabled:hover {
     grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
     gap: 8px 10px;
     margin-top: 4px;
-    padding: 8px 10px;
+    padding: 8px max(10px, 100% - 860px) 8px 10px;
     border-top-width: 1px;
     border-radius: 4px 4px 0 0;
 }
@@ -2912,10 +2949,6 @@ button.fact-edit:disabled:hover {
 .one-card .svc-sec.open > .svc-foot {
     gap: 6px 16px;
     padding: 0 10px 8px;
-}
-
-.one-card .svc-foot-says {
-    flex: 1 1 12rem;
 }
 
 .one-card .svc-card-json {
@@ -3048,18 +3081,13 @@ button.fact-edit:disabled:hover {
     white-space: nowrap;
 }
 
-/* What the form leads to and its two buttons, at the right end of its last line */
+/* What the form leads to and its two buttons, after its fields */
 .fact-form > .fact-form-acts {
     display: flex;
     flex: 1 1 auto;
     flex-wrap: wrap;
     gap: 6px 9px;
     align-items: center;
-}
-
-.fact-form-acts > .muted,
-.svc-version-cancel {
-    margin-left: auto;
 }
 
 /* The note under a service's head, when how it stands wants a word: its icon, why, the lines it
@@ -3126,7 +3154,6 @@ button.fact-edit:disabled:hover {
 }
 
 .svc-note-body {
-    flex: 1;
     min-width: 0;
 }
 
@@ -3253,31 +3280,6 @@ button.fact-edit:disabled:hover {
 .item-head .acts button.on {
     border-color: var(--accent);
     color: var(--link);
-}
-
-/* What is done to the whole page (Add service, Start, Clone) and the way out to Logline, at the
-   far end of the line with the name: not under the tabs, where it would read as the open tab's */
-.crumb-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-    margin-left: auto;
-}
-
-.crumb-acts svg {
-    vertical-align: -2px;
-    margin-right: .3rem;
-}
-
-.crumb-logs {
-    margin-left: auto;
-    font-size: .9rem;
-    white-space: nowrap;
-}
-
-.crumb-acts + .crumb-logs {
-    margin-left: .5rem;
 }
 
 a.tag {
@@ -3486,12 +3488,19 @@ dd {
     font-variant-numeric: tabular-nums;
 }
 
-/* What a card says of its one thing: a label over each value, the facts side by side across the
-   whole card, four a row at most, fewer where it is narrow */
+/* What a card says of its one thing: a label over each value, the facts side by side, four a row
+   at most, fewer where it is narrow, each column in the same place on every page */
 .facts {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, (100% - 80px)/4)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(14rem, (100% - 80px)/4)), 1fr));
     gap: 8px 24px;
+    max-width: var(--room-most);
     margin: 0;
+}
+
+/* A card of its own is as wide as the page: what is left of the room is inside it */
+.card.facts {
+    max-width: none;
+    padding-right: max(var(--card-x), 100% - var(--room-most));
 }
 
 /* Five in one row where it is wide enough, rather than the fifth alone under four */
@@ -3616,7 +3625,6 @@ article.service-logs {
 }
 
 .lines-count {
-    flex: 1;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -3654,10 +3662,6 @@ article.service-logs {
 
 .lines-tail > .svc-tail {
     margin-bottom: auto;
-}
-
-.lines-unset {
-    margin-left: auto;
 }
 
 @media (max-width: 40rem) {
@@ -4057,7 +4061,7 @@ pre.line-body.stderr {
 }
 
 /* A long path keeps one line, cut on the left so that the file's name stays, whole in its
-   tooltip; whether it changed keeps its place on the right */
+   tooltip; whether it changed is said after it */
 .editor-card > .card-head {
     flex-wrap: wrap;
     gap: 4px 16px;
@@ -4065,7 +4069,6 @@ pre.line-body.stderr {
 }
 
 .editor-card > .card-head h2 {
-    flex: 1 1 12rem;
     min-width: 0;
     font-size: var(--text);
     font-weight: 400;
@@ -4086,7 +4089,6 @@ pre.line-body.stderr {
 
 .editor-changed {
     flex: none;
-    margin-left: auto;
     color: var(--muted);
     font-size: var(--text-line);
 }
@@ -4110,14 +4112,10 @@ pre.line-body.stderr {
     background: var(--panel-2);
 }
 
-/* What the last press came back with sits between the two pairs and wraps there, or goes under
-   them where the row has no room; the buttons keep their words on one line */
+/* What the last press came back with is after the buttons, and moves none of them; they keep their
+   words on one line */
 #editor footer button {
     flex-shrink: 0;
-}
-
-#editor footer > .editor-save {
-    margin-left: auto;
 }
 
 #editor footer > .editor-note {
@@ -4273,7 +4271,7 @@ pre.line-body.stderr {
 
 /* A copyable value in the form keeps to the width of the inputs around it */
 .form .snip {
-    max-width: 34rem;
+    max-width: min(100%, 34rem);
 }
 
 .form .snip pre.tail {
@@ -4507,19 +4505,21 @@ pre.line-body.stderr {
     font-size: var(--text);
 }
 
-/* A token's rights by section, a row each: its name, what it may then do, and its levels; what Files asks
-   more, its folders, a row under */
-.sf-rights .sf-li.tk-under {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px 14px 12px 136px;
-    border-top-style: dashed;
+/* The machines a token reaches, side by side: a list of every one was longer than the window */
+.sf-list.tk-machines {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
 }
 
-@container form-room (max-width: 44rem) {
-    .sf-rights .sf-li.tk-under {
-        padding-left: 14px;
-    }
+.tk-machines > .sf-li {
+    min-width: 0;
+    border-top: 0;
+    overflow-wrap: anywhere;
+}
+
+.tk-machines > .sf-li:first-child {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--line);
 }
 
 /* A table card's own action, at the end of its title's band */
@@ -4552,8 +4552,8 @@ pre.line-body.stderr {
     overflow-wrap: anywhere;
 }
 
-/* The owner's notice on Tokens: a small note card, Sign out at its end, beside however many lines
-   it says; on a phone under them */
+/* The owner's notice on Tokens: a small note card, Sign out right after what it says, beside however
+   many lines that is; on a phone under them */
 .tk-owner {
     flex-wrap: nowrap;
     margin: 0;
@@ -4568,31 +4568,88 @@ pre.line-body.stderr {
 
 .tk-owner > button {
     flex: none;
-    margin-left: auto;
 }
 
-/* A token's history: how much it was used, a bar a day or an hour, over the tools of its table.
-   A bar is as high as its room, so a day used little is a click as easy as a busy one; what the
-   chart takes is the same whatever is picked, so the table under it stays where it is. */
+/* What a token may do, on its page: a cell for each section, side by side as far as they go, a
+   line between any two. Each cell's own line at its top and its left; those at the card's edges
+   are under its frame */
+.tk-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    overflow: hidden;
+    margin: 0;
+    padding-right: max(0px, 100% - var(--room-most));
+}
+
+.tk-cells > div {
+    min-width: 0;
+    margin: -1px 0 0 -1px;
+    padding: 8px var(--card-x) 9px;
+    border: 1px solid var(--line);
+    border-width: 1px 0 0 1px;
+}
+
+.tk-cells dt {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--fg);
+    font-size: var(--text-name);
+}
+
+.tk-cells dd {
+    margin: 4px 0 0;
+    font-size: var(--text-small);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.tk-cells dd code {
+    color: var(--fg);
+}
+
+.tk-cells > .none :is(dt, .dt-name-tile) {
+    color: var(--muted);
+}
+
+/* A token's history: how much it was used, a bar a day or an hour, over the tools of its table,
+   its words at the left of the bars. A bar is as high as its room, so a day used little is a
+   click as easy as a busy one; what the chart takes is the same whatever is picked, so the table
+   under it stays where it is. */
 .tu-chart {
+    display: grid;
     flex: 1 0 100%;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 0 12px;
     min-width: 0;
 }
 
 .tu-chart-head {
     display: flex;
-    gap: 14px;
-    align-items: baseline;
-    margin: 0 0 8px;
-    font-size: var(--text-line);
+    grid-row: 1 / 3;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    align-content: flex-start;
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: 18px;
 }
 
 .tu-chart-head > span {
-    flex: 1 1 auto;
-    overflow: hidden;
+    flex: 1 0 100%;
     min-width: 0;
+}
+
+.tu-chart-head b,
+.tu-chart-head span > .muted {
+    display: block;
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.tu-chart-head b {
+    font-size: var(--text-line);
 }
 
 .tu-chart-head > button {
@@ -4602,7 +4659,7 @@ pre.line-body.stderr {
 .tu-bars {
     position: relative;
     display: flex;
-    height: 64px;
+    height: 40px;
     border-bottom: 1px solid var(--line-strong);
 }
 
@@ -4651,10 +4708,61 @@ pre.line-body.stderr {
 
 .tu-axis {
     display: flex;
+    grid-column: 2;
     justify-content: space-between;
-    margin: 4px 0 0;
-    font-size: 12px;
+    margin: 0;
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
+    line-height: 15px;
+}
+
+/* The history takes what is left of the window under the rest of the token's page, and scrolls
+   there: its chart, its tools and the names of its columns stay in sight. In a low window it is as
+   long as its rows, and the page scrolls */
+@media (min-width: 601px) and (min-height: 600px) {
+    .under-page.here:has(> .tu-history) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .under-page:has(> .tu-history) > * {
+        flex: none;
+    }
+
+    .under-page > .tu-history {
+        display: flex;
+        flex: 1 1 24rem;
+        flex-direction: column;
+        min-height: 24rem;
+    }
+
+    .tu-history > * {
+        flex: none;
+    }
+
+    .tu-history > .fold-room {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .tu-history > .fold-room > table > thead {
+        position: sticky;
+        z-index: 1;
+        top: 0;
+    }
+
+    /* With nothing in it yet it is no taller than its words */
+    .under-page > .tu-history:has(> .dt-empty-big) {
+        flex: none;
+        min-height: 0;
+    }
+}
+
+.tu-history > .fold-room > table.data-table > tbody > tr.dt-group > td {
+    height: 26px;
+    padding-block: 5px;
 }
 
 /* The command has all the room its row leaves it, and some to be read in whatever else is
@@ -4678,10 +4786,6 @@ pre.line-body.stderr {
     display: block;
     color: var(--muted);
     font-size: var(--text-small);
-}
-
-.tu-use > .ask-rows {
-    border-top: 0;
 }
 
 .tu-use dd.mono {
@@ -4978,7 +5082,6 @@ pre.line-body.stderr {
 }
 
 .tk-made-row code {
-    flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
     user-select: all;
@@ -5076,7 +5179,6 @@ button.danger:disabled:hover {
     color: var(--muted);
 }
 
-
 .row-of {
     display: flex;
     gap: .45rem;
@@ -5156,8 +5258,11 @@ pre.tail {
     line-height: 1.5;
 }
 
+/* As wide as what is in it, so its Copy stands beside the words however wide the page is */
 .snip {
     position: relative;
+    width: fit-content;
+    max-width: 100%;
 }
 
 .snip pre.tail {
@@ -5202,7 +5307,7 @@ button.command-copy.done {
     opacity: 0;
 }
 
-/* A command at a prompt: the $ in green, the line wrapping inside its block, Copy at its right;
+/* A command at a prompt: the $ in green, the line wrapping inside its block, Copy right after it;
    on a phone Copy goes under it, at its right end */
 .snip.snip-prompt {
     display: flex;
@@ -5215,7 +5320,6 @@ button.command-copy.done {
 }
 
 .snip-prompt pre.tail {
-    flex: 1;
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -5302,6 +5406,7 @@ article.ins > * {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 6px 14px;
     align-items: center;
+    max-width: 860px;
 }
 
 .ins-dials > label:first-child {
@@ -5320,7 +5425,7 @@ article.ins > * {
     font: var(--text-small) ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* With one way in there is no switch beside it, and its field goes on to the card's edge */
+/* With one way in there is no switch beside it, and its field goes on in its place */
 .ins-dials > input:not(:has(+ .ins-doors)) {
     grid-column: 2 / -1;
 }
@@ -5517,7 +5622,6 @@ kbd {
     font: .75rem ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-
 /* A kind's own page: title and count, its buttons, a filter with chips, then one table */
 article.list {
     display: flex;
@@ -5571,24 +5675,15 @@ article.list > p {
 
 /* Its icon in link blue, on every card */
 .card-head h2 svg {
+    flex: none;
     color: var(--link);
-}
-
-.card-head > h2 + * {
-    margin-left: auto;
 }
 
 .card-body {
     padding: var(--card-x);
 }
 
-/* What a category's page has in the bar after its name: a count chip, the book that opens its
-   topic in Documentation, one line of what the page is, cut where the room ends; its actions are
-   at the right, as those of the page of one thing */
-#bar-item:has(> .page-head-says) {
-    gap: 0 10px;
-}
-
+/* What a category's page has after its name: a count, or a word of how it stands */
 .page-head-count {
     display: inline-flex;
     flex: none;
@@ -5626,18 +5721,6 @@ article.list > p {
     border-color: var(--run-edge);
     background: var(--run-soft);
     color: var(--run);
-}
-
-.page-head-says {
-    flex: 1 1 0;
-    width: 0;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--muted);
-    font-size: 13.5px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* When it last looked, beside the button that looks again */
@@ -5763,9 +5846,9 @@ article.list > p {
     }
 }
 
-/* The step frame: a card of its own, centred, at most 980 px. Its head holds the title and Step
-   by step | One page; the steps sit in a band under it, joined by a line; one question with a
-   line under it; a bar at its foot. Tiles, cards and the frame stand alone, 6 px; step numbers,
+/* The step frame: a card of its own on the page's left edge, under its name in the head. The steps
+   sit in a band on top, joined by a line; one question with a line under it; a bar at its foot.
+   Tiles, cards and the frame stand alone, 6 px; step numbers,
    fields and buttons 4 px; rows that touch, square. It is cut to its round corners, while the
    side of one page still sticks to what scrolls the page */
 .step-frame {
@@ -5773,28 +5856,10 @@ article.list > p {
     flex-direction: column;
     width: 100%;
     max-width: 860px;
-    margin: 0 auto;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
     overflow: clip;
-}
-
-.sf-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    padding: 6px 16px;
-    border-bottom: 1px solid var(--line);
-    min-height: 40px;
-}
-
-.sf-head h1 {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font-size: 16px;
 }
 
 .step-frame .seg button {
@@ -5808,12 +5873,6 @@ article.list > p {
     font-weight: 600;
     white-space: nowrap;
     transition: background-color .12s ease, color .12s ease;
-}
-
-.step-frame .seg.sf-mode button {
-    height: var(--control-h);
-    padding: 0 12px;
-    font-size: var(--text);
 }
 
 .step-frame .seg button.on {
@@ -6367,6 +6426,18 @@ main > section:has(.sf-side) {
     padding: 6px 10px;
 }
 
+.sf-page .machine-card.mc-add {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.sf-page .mc-add svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
 .sf-page .kind-tile.on,
 .sf-page .machine-card.on {
     padding: 5px 9px;
@@ -6377,6 +6448,10 @@ main > section:has(.sf-side) {
     padding-right: 22px;
     font-size: var(--text);
     white-space: normal;
+}
+
+.sf-page .mc-add b {
+    padding-right: 0;
 }
 
 .sf-page .kind-tile .kt-icon,
@@ -6415,7 +6490,6 @@ main > section:has(.sf-side) {
     display: flex;
     gap: 12px;
     align-items: baseline;
-    justify-content: space-between;
 }
 
 .step-frame input:not([type=checkbox]):not([type=radio]),
@@ -6489,7 +6563,8 @@ main > section:has(.sf-side) {
     margin: 0;
 }
 
-.sf-sub {
+.sf-sub,
+.sf-section .sf-sub {
     margin: 4px 0 -6px;
     font-size: var(--text-name);
 }
@@ -7010,30 +7085,49 @@ main > section:has(.sf-side) {
     box-shadow: none;
 }
 
-/* What a token may do, a section a row: its name, its sentence, its levels */
-.sf-rights .sf-li {
-    min-height: 36px;
+/* What a token may do, a section a row: its name, its levels and, after them, what it may then
+   do, each under the one above; what Files asks more, its folders, a row under */
+.sf-rights {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
 }
 
-.sf-rights .sf-li > b {
-    flex: none;
-    width: 110px;
+.sf-rights > .sf-li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 2px 14px;
+    min-height: 40px;
 }
 
-.sf-rights .sf-li > .muted {
-    flex: 1;
-    min-width: 0;
+.sf-rights > .sf-li > .muted {
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.sf-rights > .tk-under {
+    align-items: start;
+    padding-block: 6px 8px;
+    border-top-style: dashed;
+}
+
+.sf-rights > .tk-under > :not(label) {
+    grid-column: 2 / -1;
+}
+
+.sf-rights .seg {
+    justify-self: start;
 }
 
 .sf-rights .seg button {
     height: var(--control-h);
-    padding: 0 10px;
+    padding: 0 9px;
 }
 
 /* What Create writes to serviceman.json, under the frame and as wide */
 .svc-json.framed {
     max-width: 860px;
-    margin: var(--page-gap) auto 0;
+    margin: var(--page-gap) 0 0;
 }
 
 .cr-text .mono,
@@ -7052,20 +7146,12 @@ main > section:has(.sf-side) {
         border-radius: 0;
     }
 
-    /* On its thing's own page it is a card in line with the head over it */
-    .dt-page ~ .step-frame {
+    /* On its thing's own page it is a card in line with the one over it */
+    .dt-page-facts ~ .step-frame {
         margin: 0;
         border-right: 1px solid var(--line);
         border-left: 1px solid var(--line);
         border-radius: 6px;
-    }
-
-    .sf-head {
-        padding: 14px 16px;
-    }
-
-    .sf-head h1 {
-        font-size: 20px;
     }
 
     .sf-band {
@@ -7089,7 +7175,12 @@ main > section:has(.sf-side) {
         font-size: 20px;
     }
 
+    /* A step longer than the screen scrolls under it, so Next is never looked for: at the very edge,
+       past the room the form's page keeps under itself */
     .sf-foot {
+        position: sticky;
+        bottom: -16px;
+        z-index: 1;
         padding: 12px 16px;
     }
 
@@ -7182,24 +7273,19 @@ main > section:has(.sf-side) {
 
 /* A right's words beside its switch ask for more room than that: short of it they take a line of
    their own under it */
-@container form-room (max-width: 44rem) {
-    .sf-rights .sf-li {
-        flex-wrap: wrap;
+@container form-room (max-width: 28rem) {
+    .sf-rights {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .sf-rights > .sf-li {
         gap: 8px;
         padding: 10px 12px;
     }
 
-    .sf-rights .sf-li > b {
-        width: auto;
-    }
-
-    .sf-rights .sf-li > .muted {
-        order: 3;
-        flex-basis: 100%;
-    }
-
-    .sf-rights .seg {
-        margin-left: auto;
+    .sf-rights > .sf-li > .muted,
+    .sf-rights > .tk-under > :not(label) {
+        grid-column: 1 / -1;
     }
 
     .sf-rights .seg button {
@@ -7214,14 +7300,23 @@ main > section:has(.sf-side) {
     display: contents;
 }
 
-/* A machine's Settings, a row each in one card: its label, what it is set to with a word on it,
-   its buttons at the end; the one opened stays where it stands, its field under it. Remove is a
-   row of its own under them */
+/* A machine's Settings, a row each in one card: its label, what it is set to, its buttons right
+   after that, and a word on it; the one opened stays where it stands, its field under it. Remove
+   is a row of its own under them */
 .svc-cards.rf-cards {
-    display: block;
+    display: grid;
+    grid-template-columns: 8rem fit-content(24rem) max-content minmax(0, 1fr);
+    gap: 0 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
+}
+
+.rf-cards > .svc-sec,
+.rf-cards .svc-head {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
 }
 
 .rf-cards > .svc-sec {
@@ -7230,17 +7325,24 @@ main > section:has(.sf-side) {
     background: none;
 }
 
+.rf-cards > .svc-sec > * {
+    grid-column: 1 / -1;
+}
+
 .rf-cards > .svc-sec + .svc-sec {
     border-top: 1px solid var(--line);
 }
 
 :is(.rf-cards, .svc-remove) .svc-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
     align-items: center;
     min-height: 37px;
     padding: 5px var(--card-x);
+}
+
+.svc-remove .svc-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
 }
 
 :is(.rf-cards, .svc-remove) .svc-head > b {
@@ -7254,13 +7356,19 @@ main > section:has(.sf-side) {
     color: var(--link);
 }
 
-:is(.rf-cards, .svc-remove) .svc-sum {
-    display: flex;
-    flex: 1 1 12rem;
-    flex-wrap: wrap;
-    gap: 0 12px;
+.rf-cards .svc-sum {
+    display: contents;
+}
+
+.svc-remove .svc-sum,
+.rf-cards .svc-sum > span {
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.rf-cards .svc-sum > span + span {
+    grid-row: 1;
+    grid-column: 4;
 }
 
 .rf-cards .svc-sum > span + span,
@@ -7268,19 +7376,23 @@ main > section:has(.sf-side) {
     color: var(--muted);
 }
 
-@media (min-width: 601px) {
-    :is(.rf-cards, .svc-remove) .svc-head > b {
-        width: 9rem;
-    }
-}
-
 /* On a phone the buttons stay beside the label, and what it is set to is under them */
 @media (max-width: 600px) {
-    :is(.rf-cards, .svc-remove) .svc-head > b {
-        flex: 1;
+    .svc-cards.rf-cards {
+        grid-template-columns: minmax(0, 1fr) max-content;
     }
 
-    :is(.rf-cards, .svc-remove) .svc-sum {
+    .rf-cards .svc-sum > span {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .rf-cards .svc-sum > span + span {
+        grid-row: 3;
+        grid-column: 1 / -1;
+    }
+
+    .svc-remove .svc-sum {
         flex-basis: 100%;
         order: 3;
     }
@@ -7563,16 +7675,15 @@ main > section:has(.sf-side) {
     padding: 4px 16px 16px;
 }
 
-/* The open card's foot: the change and what Save does on the left, the Saves on the right */
+/* The open card's foot: what the change is and what Save does with it, then the Saves */
 .svc-cards .svc-foot {
-    justify-content: space-between;
     gap: 6px 16px;
     padding: 6px var(--card-x);
     background: var(--panel-2);
 }
 
 .svc-foot-says {
-    flex: 1 1 22rem;
+    flex: 0 1 auto;
     min-width: 0;
 }
 
@@ -7618,8 +7729,6 @@ main > section:has(.sf-side) {
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
-    justify-content: flex-end;
-    margin-left: auto;
 }
 
 .svc-foot-acts > button:not(.link) {
@@ -7948,13 +8057,8 @@ button.link.home-head {
         padding-block: 9px 8px;
     }
 
-    .home-things .dt-head-act {
-        margin-left: auto;
-    }
-
     .home-legend {
         flex-basis: 100%;
-        justify-content: flex-end;
         order: 1;
         margin: 0;
     }
@@ -8000,12 +8104,11 @@ button.link.home-head {
     flex-wrap: wrap;
     gap: 12px 24px;
     align-items: center;
-    justify-content: space-between;
     padding: 16px 14px;
 }
 
 .home-none p {
-    flex: 1 1 260px;
+    flex: 0 1 auto;
     margin: 0;
     color: var(--muted);
 }
@@ -8140,27 +8243,6 @@ button.link.home-head {
     padding: 10px 20px 20px;
 }
 
-.doc-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: center;
-    margin-bottom: 12px;
-    padding-bottom: 9px;
-    border-bottom: 1px solid var(--line);
-}
-
-.doc-head > h1 {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.3;
-}
-
-.doc-head > p {
-    flex: 1;
-    margin: 0;
-}
-
 .doc-parts {
     display: grid;
     grid-row: 1;
@@ -8239,15 +8321,6 @@ button.link.home-head {
     .doc-card {
         grid-column: 1;
         padding: 12px var(--card-x) 16px;
-    }
-
-    .doc-head > p {
-        flex-basis: 100%;
-        order: 1;
-    }
-
-    .doc-head > button {
-        margin-left: auto;
     }
 }
 
@@ -8403,7 +8476,6 @@ button.link.home-head {
 .list-acts {
     display: flex;
     gap: .5rem;
-    margin-left: auto;
 }
 
 /* A category's + New, where its form is still on its own page: a card over the table */
@@ -8440,7 +8512,6 @@ button.link.home-head {
     display: flex;
     gap: .5rem;
     align-items: center;
-    margin-left: auto;
 }
 
 button.chip {
@@ -8573,10 +8644,6 @@ input[type=checkbox]:disabled:checked::before {
 .term-tab-add {
     display: flex;
     padding: .35rem .45rem;
-}
-
-.term-tabs-right {
-    margin-left: auto;
 }
 
 /* What × asks before it ends a program too stands over the terminal's first lines: the terminal
@@ -8951,153 +9018,46 @@ button.palette-hit.on {
 }
 
 /* A machine's tabs, many of them, give their icons to stay in one row */
-@media (max-width: 1180px) {
+@media (max-width: 1080px) {
     .bar-tabs:has(> .tab-more) > .tab > svg {
         display: none;
     }
 }
 
-/* The page of one thing where its bar has no room for one row: its name, how it stands and what is
-   done to it, and its tabs in a row under them. A long state is cut before the name is */
-@media (max-width: 1000px) {
-    :not(.has-under) > .page-bar:has(.bar-tabs) {
-        display: grid;
-        grid-template-columns: minmax(16rem, 1fr) repeat(2, minmax(0, auto)) auto;
-        gap: 0 8px;
-        align-items: center;
-        padding-left: 0;
-    }
-
-    :not(.has-under) > .page-bar:has(.bar-tabs) > .crumbs-bar {
-        flex-wrap: nowrap;
-        padding-left: var(--page-x);
-    }
-
-    :not(.has-under) > .page-bar:has(.bar-tabs) > #bar-item {
-        display: contents;
-    }
-
-    .page-bar:has(.bar-tabs) .crumb-step:has(> .crumb-list) {
-        flex: none;
-    }
-
-    .page-bar:has(.bar-tabs) .bar-acts {
-        grid-column: 4;
-    }
-
-    .bar-row {
-        grid-row: 2;
-        grid-column: 1 / -1;
-        border-top: 1px solid var(--line);
-    }
-
-    .page-bar:has(.bar-tabs) :is(.bar-facts, .page-head-says) {
+/* A window with no room for its numbers' charts beside them has the numbers alone */
+@media (max-width: 1180px) {
+    .item-facts .spark {
         display: none;
     }
 }
 
 /* A phone: the find box keeps its icon */
 @media (max-width: 40rem) {
-    /* Home, its icon alone in a square, so the trail keeps one line */
-    .crumb-home {
-        justify-content: center;
-        width: 34px;
-        padding: 0;
+    /* The name, how it stands and its buttons in one row where they fit it, else the buttons in
+       a row under them */
+    .page-head-line {
+        flex-wrap: wrap;
+        gap: 4px 8px;
     }
 
-    .crumb-home .crumb-name {
-        display: none;
+    .page-head-text {
+        flex: 1 1 0;
     }
 
-    /* The trail keeps one line: the category stays whole, and a name longer than the room left is
-       cut with …. One on the way back up gives its room first (a long database's before its
-       Browse), and where you are is cut only once that one is down to a few letters */
-    .crumbs-bar {
-        flex-wrap: nowrap;
+    #head-acts {
+        margin-left: 0;
     }
 
-    .crumb-step:has(> .crumb-list) {
-        flex: none;
-    }
-
-    /* min-width: auto is the lesser of the width here and the name's own: a short one takes no
-       more than its letters */
-    .crumb-step:nth-child(3):not(:last-child) {
-        flex: 0 10000 content;
-        width: 3.5rem;
-        min-width: auto;
-    }
-
-    /* A level deeper, a thing of a machine's or a page under it, the category is its icon alone,
-       the names on the way keep enough to be told by, and the thing's own, whole in the head
-       under it, is the one that is cut */
-    .crumbs-bar:has(> :nth-child(5)) .crumb-pick {
-        justify-content: center;
-        width: 34px;
-        padding: 0;
-    }
-
-    .crumbs-bar:has(> :nth-child(5)) .crumb-pick .crumb-name {
-        display: none;
-    }
-
-    .crumbs-bar:has(> :nth-child(5)) {
-        gap: .25rem;
-    }
-
-    .crumbs-bar:has(> :nth-child(5)) > .crumb-step {
-        flex: none;
-        gap: .25rem;
-        width: auto;
-        max-width: 28vw;
-    }
-
-    .crumbs-bar:has(> :nth-child(5)) > .crumb-step:nth-child(5) {
-        flex: 0 1 auto;
-        max-width: none;
-    }
-
-    :not(.has-under) > .page-bar:has(.bar-tabs) {
-        grid-template-columns: minmax(7rem, 1fr) repeat(2, minmax(0, auto)) auto;
-        column-gap: 6px;
-    }
-
-    /* The brand over it leads Home, and over the page of one thing the category is its icon alone */
-    .crumbs-bar:has(h1) > .crumb-home,
-    .crumbs-bar:has(h1) > .crumb-home + .crumb-step > .crumb-sep,
-    .crumbs-bar:has(h1.crumb-here) .crumb-name,
-    #bar-item .st-pill-rest,
+    #head-facts,
+    #head-state .st-pill-rest,
     .bar-acts > button > svg + span {
         display: none;
-    }
-
-    .crumbs-bar:has(h1.crumb-here, > :nth-child(5)) .crumb-pick > svg {
-        display: block;
     }
 
     .bar-acts > button:has(> svg + span) {
         justify-content: center;
         width: 34px;
         padding: 0;
-    }
-
-    /* The line of a category's page is in Documentation too, and its buttons take a row of their
-       own where they have no room beside its name */
-    :not(.has-under) > .page-bar:has(.page-head-says) {
-        gap: 0 8px;
-        align-items: center;
-    }
-
-    :not(.has-under) > .page-bar:has(.page-head-says) > #bar-item {
-        display: contents;
-    }
-
-    .page-head-says {
-        display: none;
-    }
-
-    .crumbs-bar > .crumb-step:has(> h1) {
-        flex: 0 1 auto;
     }
 
     .tabs.bar-tabs {
@@ -9171,10 +9131,6 @@ article.logline > p {
     padding-bottom: 4px;
 }
 
-.ll-head > .seg {
-    margin-left: auto;
-}
-
 .ll-body {
     display: flex;
     flex-direction: column;
@@ -9199,6 +9155,7 @@ article.logline .card-body > p {
     display: flex;
     flex-wrap: wrap;
     gap: var(--page-gap);
+    max-width: var(--room-most);
 }
 
 /* A figure: the number, beside it what it counts, with a line under that */
@@ -9252,7 +9209,7 @@ article.logline .card-body > p {
     -webkit-line-clamp: 3;
 }
 
-/* Logline's page: how it stands in one band, the ways to it at its right end */
+/* Logline's page: how it stands in one band, and the ways to it */
 .ll-state {
     display: flex;
     flex-wrap: wrap;
@@ -9264,7 +9221,6 @@ article.logline .card-body > p {
 .ll-state-acts {
     display: flex;
     gap: 8px;
-    margin-left: auto;
 }
 
 /* Where it is: two facts a row at most, so an address stands in one line */
@@ -9276,7 +9232,6 @@ article.logline .card-body > p {
 .ll-away {
     width: 100%;
     max-width: 1000px;
-    margin: 0 auto;
     padding: 10px var(--card-x);
 }
 
@@ -9410,6 +9365,7 @@ article.ov-pane {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--page-gap);
+    max-width: var(--room-most);
 }
 
 .ov-label {
@@ -9505,7 +9461,6 @@ article.ov-pane {
     display: flex;
     gap: .75rem;
     align-items: center;
-    margin-left: auto;
 }
 
 .lt-ways {
@@ -9635,21 +9590,16 @@ article.ov-pane {
     overflow-wrap: anywhere;
 }
 
-/* The span at the head's right end: what is said beside the title wraps in the room between,
-   so a span picked, and the words that change with it, move nothing */
+/* The span right after the title, and what is said of it after that: a span picked, and the words
+   that change with it, move nothing */
 .ov-charts-head > .charts-switch {
     flex: none;
-    margin-left: auto;
 }
 
-/* Too narrow for the words between: the title and its words on the first row, the switches under */
+/* Too narrow for the words after the switches: they go under them */
 @container ov-charts (max-width: 34rem) {
     .ov-charts-head > .ov-charts-note {
-        flex-basis: calc(100% - 6rem);
-    }
-
-    .ov-charts-head > .ov-charts-note + .charts-switch {
-        margin-left: 0;
+        flex-basis: 100%;
     }
 }
 
@@ -9713,7 +9663,6 @@ article.ov-pane {
     overflow: hidden;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
-    text-align: right;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -10026,13 +9975,11 @@ article.ov-pane {
 
 .ov-card-head > .ov-card-aside {
     overflow: hidden;
-    margin-left: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .ov-go {
-    margin-left: auto;
     white-space: nowrap;
 }
 
@@ -10059,10 +10006,6 @@ details.card > summary::-webkit-details-marker {
 details.card > summary svg {
     flex: none;
     color: var(--link);
-}
-
-details.card > summary > :last-child {
-    margin-left: auto;
 }
 
 details.card > summary > .fold-mark {
@@ -10162,18 +10105,9 @@ article.cfg > p {
     padding-bottom: 3px;
 }
 
-/* Where it stands, beside its title; the button alone goes to the right end */
-.cfg-head > h2 + .st-pill {
-    margin-left: 0;
-}
-
 .cfg-icon {
     display: inline-flex;
     color: var(--link);
-}
-
-.cfg-act {
-    margin-left: auto;
 }
 
 /* What the machine says is quoted whole, a path in a refusal among it: a long one breaks inside
@@ -10271,11 +10205,10 @@ input.find-box {
     white-space: nowrap;
 }
 
-/* The bar's right end takes a second line where one does not hold it, on a phone: the buttons
-   stay together, and when the list was read goes under them */
+/* What a list's bar ends with takes a second line where one does not hold it, on a phone: the
+   buttons stay together, and when the list was read goes under them */
 .list-card > .list-tools > .list-right {
     flex-wrap: wrap;
-    justify-content: flex-end;
 }
 
 /* The words that the rows are held have their room from the start: a line that came with them
@@ -10473,12 +10406,12 @@ button.icon-button:hover {
     border-top-color: var(--accent);
 }
 
-/* The columns share the width of the card, a long name ending in an ellipsis; only a card too
-   narrow for even that scrolls sideways, inside itself */
+/* The columns share the width of the card, a long name ending in an ellipsis, and grow no wider
+   than names are long; only a card too narrow for even that scrolls sideways, inside itself */
 .map-board {
     position: relative;
     display: grid;
-    grid-auto-columns: minmax(9rem, 1fr);
+    grid-auto-columns: minmax(9rem, 24rem);
     grid-auto-flow: column;
     gap: 3rem;
     padding: 18px 18px 16px;
@@ -10654,17 +10587,17 @@ button.icon-button:hover {
     margin: 0;
 }
 
-/* What is wrong: a row of its own under the header, on every page, until it is mended or
-   closed; the close button is a square of its own at its right end */
-#app:has(> #problems-bar) {
-    grid-template-rows: auto auto minmax(0, 1fr);
-}
-
+/* What is wrong: in the header, on every page, until it is mended or closed; the close button is a
+   square of its own after it. The header is no taller for it, so no page moves when it comes */
 #problems-bar {
     display: flex;
     min-width: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+    height: 26px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+    border-radius: 4px;
     background: color-mix(in srgb, var(--bad) 12%, var(--panel));
+    font-size: 13px;
 }
 
 #problems-bar button {
@@ -10683,11 +10616,10 @@ button.icon-button:hover {
 
 #problems-bar .problems-show {
     display: flex;
-    flex: 1;
-    gap: .6rem;
+    gap: 7px;
     align-items: center;
     min-width: 0;
-    padding: .45rem var(--page-x);
+    padding: 0 9px;
     text-align: left;
 }
 
@@ -10698,7 +10630,6 @@ button.icon-button:hover {
 }
 
 #problems-bar .problems-first {
-    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -10709,7 +10640,7 @@ button.icon-button:hover {
     display: flex;
     flex: none;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 7px;
     border-left: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
 }
 
@@ -10724,7 +10655,7 @@ button.icon-button:hover {
     display: flex;
     flex: none;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 9px;
     border-left: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
     color: var(--link);
     white-space: nowrap;
@@ -10737,18 +10668,25 @@ button.icon-button:hover {
     text-decoration: underline;
 }
 
-/* A phone has no room for it beside the problem: a row of its own under it, the whole width */
-@media (max-width: 40rem) {
+/* A narrow header has room for its sign and how many: Health, a click away, says the rest */
+@media (max-width: 900px) {
     #problems-bar {
-        flex-wrap: wrap;
+        flex: none;
     }
 
-    #problems-bar .problems-link {
+    #problems-bar .problems-word,
+    #problems-bar .problems-first,
+    #problems-bar .problems-open,
+    #problems-bar .problems-link,
+    #problems-bar .problems-close {
+        display: none;
+    }
+}
+
+/* A phone's has it last, so no button there moves for it either */
+@media (max-width: 640px) {
+    #problems-bar {
         order: 1;
-        flex-basis: 100%;
-        padding: .45rem var(--page-x);
-        border-top: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
-        border-left: 0;
     }
 }
 
@@ -10849,7 +10787,6 @@ button.st-pill.problem-where {
 }
 
 .problem-since {
-    margin-left: auto;
     font-size: var(--text-small);
     white-space: nowrap;
 }
@@ -11206,7 +11143,6 @@ button.st-pill.problem-where {
     display: inline-flex;
     gap: 8px;
     align-items: center;
-    margin-left: auto;
 }
 
 /* A button's icon before its word: Copy URL's, Certificate's */
@@ -11244,7 +11180,6 @@ button.st-pill.problem-where {
         display: flex;
         flex-basis: 100%;
         flex-wrap: wrap;
-        justify-content: flex-end;
         order: 2;
     }
 
@@ -11408,7 +11343,6 @@ button.st-pill.problem-where {
     display: inline-flex;
     gap: .35rem;
     align-items: center;
-    margin-left: auto;
     font-weight: 600;
 }
 
@@ -11446,6 +11380,16 @@ button.st-pill.problem-where {
 .databases .db-table .db-num {
     text-align: right;
     white-space: nowrap;
+}
+
+/* A row's cells stay together, each as wide as what is in it; the last one, the apps' names, has
+   the rest of the room */
+@media (min-width: 641px) {
+    .databases .db-table tr > :not(:last-child) {
+        width: 1px;
+        padding-right: 28px;
+        white-space: nowrap;
+    }
 }
 
 .databases .db-row-go {
@@ -11519,15 +11463,15 @@ button.st-pill.problem-where {
 }
 
 .databases .db-empty p {
-    flex: 1 1 18rem;
     margin: 0;
     overflow-wrap: anywhere;
 }
 
-/* How an app reaches it: a row each, its label and its value, a line between them */
+/* How an app reaches it: a row each, its label and its value, a line between them. A label with a
+   long name in it wraps, so its value keeps its room */
 .databases .db-reach-rows {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
     gap: 0;
     margin: 0;
 }
@@ -11542,6 +11486,7 @@ button.st-pill.problem-where {
 .databases .db-reach-rows > dt {
     padding-right: 4px;
     color: var(--muted);
+    overflow-wrap: anywhere;
 }
 
 .databases .db-reach-rows > :is(dt:first-of-type, dd:first-of-type) {
@@ -11600,7 +11545,7 @@ button.st-pill.problem-where {
     color: var(--muted);
 }
 
-/* Remove at the foot: its name, what it does, its button at the right */
+/* Remove at the foot: its name, what it does, and its button */
 .databases .db-remove {
     display: flex;
     flex-wrap: wrap;
@@ -11610,13 +11555,8 @@ button.st-pill.problem-where {
 }
 
 .databases .db-remove > span {
-    flex: 1 1 18rem;
     min-width: 0;
     overflow-wrap: anywhere;
-}
-
-.databases .db-remove > button {
-    margin-left: auto;
 }
 
 /* Asked: what goes, a row each, the server's name to type, then its buttons */
@@ -11703,9 +11643,7 @@ button.st-pill.problem-where {
 }
 
 .db-give-end {
-    flex: 1 1 10rem;
     min-width: 0;
-    text-align: right;
     overflow-wrap: anywhere;
 }
 
@@ -11929,9 +11867,9 @@ button.st-pill.problem-where {
     background: var(--bad-soft);
 }
 
-/* So is the bar of problems across the top */
+/* So is what is wrong, in the header */
 :root[data-theme="dark"] #problems-bar {
-    border-bottom-color: var(--bad-edge);
+    border-color: var(--bad-edge);
     background: var(--bad-soft);
 }
 
@@ -12072,7 +12010,7 @@ button.st-pill.problem-where {
 
 .apps-pane .app-drop-text {
     display: flex;
-    flex: 1 1 18rem;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     gap: 0 10px;
     min-width: 0;
@@ -12086,7 +12024,6 @@ button.st-pill.problem-where {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-left: auto;
 }
 
 .apps-pane .app-drop-ways > button {
@@ -12097,10 +12034,6 @@ button.st-pill.problem-where {
     font-weight: 600;
 }
 
-.apps-pane .apps-view {
-    margin-left: auto;
-}
-
 /* On a phone the cards are one a row, the tile on their left, as drawn */
 @media (max-width: 600px) {
     article.apps-pane .app-drop {
@@ -12109,7 +12042,7 @@ button.st-pill.problem-where {
 
     /* The words beside the icon, not under it: the list is what one comes for */
     article.apps-pane .app-drop-text {
-        flex-basis: 0;
+        flex: 1 1 0;
     }
 
     article.apps-pane .app-drop-icon {
@@ -12430,8 +12363,9 @@ a.app-tailnet:hover {
    the page that turns HTTPS on, which goes under the words on a phone */
 .https-off-note {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, max-content) auto;
     align-items: center;
+    justify-content: start;
     gap: .6rem 1rem;
     padding: .7rem 1rem;
     border: 1px solid color-mix(in srgb, var(--busy) 45%, transparent);
@@ -12558,14 +12492,8 @@ a.app-tailnet:hover {
 
 /* New wall where no wall can be copied: why, and the way there is */
 .wall-none {
-    max-width: 960px;
-    margin: 0 auto;
+    max-width: 860px;
     padding: 18px 20px;
-}
-
-.wall-none h1 {
-    margin: 0;
-    font-size: 20px;
 }
 
 /* The app boards: the palette of every app on the left, the boards on the right; an app is
@@ -12587,7 +12515,6 @@ a.app-tailnet:hover {
     max-width: 28rem;
     margin: 0;
     color: var(--muted);
-    text-align: right;
     overflow-wrap: anywhere;
 }
 
@@ -12666,7 +12593,6 @@ a.app-tailnet:hover {
 
 .boards-pane .board-said {
     font-size: var(--text-line);
-    text-align: right;
 }
 
 .boards-pane .board-cells {
@@ -12913,12 +12839,6 @@ a.app-tailnet:hover {
 .boards-pane .board-rename > input {
     width: 16rem;
     max-width: 100%;
-}
-
-/* Open on a board names its machines: a long one is cut, and leaves Remove… beside it its room */
-.dt-page .item-acts > a.board-opens {
-    flex-shrink: 1;
-    min-width: 0;
 }
 
 .board-opens > span {

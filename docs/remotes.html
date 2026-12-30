@@ -1110,17 +1110,17 @@ opens a stream to the docker socket over there and runs the exec through it.</p>
 <p>A <code>shell</code> service names a remote the same way, and the agent runs the program as its own child.
 Nothing is placed for you, and nothing moves on its own: a service runs where you write it.</p>
 <h2 id="what-the-host-knows-about-a-remote"><a class="anchor" href="#what-the-host-knows-about-a-remote" aria-hidden="true" tabindex="-1">#</a>What the host knows about a remote</h2>
-<p><strong>Its page</strong> opens from its row under <strong>Remotes</strong>, with its head in the bar on top, one row: its
-name; how it stands (<code>online · up 41d</code>); its tabs; its CPU, memory and disk; and
-<strong>+ Service here</strong>, or <strong>Install the agent</strong> while it is away. Seven tabs stand there:
+<p><strong>Its page</strong> opens from its row under <strong>Remotes</strong>, with <a href="overview.html#the-control-page">the head</a> every
+page has: the machine as it is drawn, its name, how it stands (<code>online · up 41d</code>) and
+<strong>+ Service here</strong>, or <strong>Install the agent</strong> while it is away; its CPU, memory and disk; and its
+tabs in a row under them. Seven tabs stand there:
 <strong>Overview</strong>, <strong>Services</strong> (what it carries, the table of the Services page, a row each that opens
 the service), <strong>Databases</strong> (the databases on it, a row each that opens its page, and
 <strong>+ New database here</strong>), <strong>Files</strong>, <strong>Shell</strong>, <strong>Logs</strong>, <strong>Settings</strong>; the rest of what can be
 done on it is under <strong>More ▾</strong>: <strong>Configure</strong>, <strong>Docker</strong>, <strong>Firewall</strong>, <strong>Processes</strong>, <strong>Disks</strong>,
-<strong>Packages</strong>, <strong>Vulnerabilities</strong>, and <strong>Install</strong> while it is away. In a window under 1000 px wide
-the tabs are a row of their own under it; on a phone all of them stand in that row, which a finger
-moves, with no <strong>More ▾</strong>. While it is away, a red note under the bar says since when, which
-services wait for it, and the line to run there to see why
+<strong>Packages</strong>, <strong>Vulnerabilities</strong>, and <strong>Install</strong> while it is away. On a phone all of them stand in
+that row, which a finger moves, with no <strong>More ▾</strong>. While it is away, a red note under the head says
+since when, which services wait for it, and the line to run there to see why
 (<code>systemctl status serviceman-agent</code>).</p>
 <p>A machine only named so far, whose agent has not dialled in yet, is not one that went: its page
 and every list say <code>not connected yet</code>, in grey, and it is in no count of what is offline. Its
@@ -1145,12 +1145,13 @@ shared folders on it.
 is given the new one. <strong>Remove</strong>, apart at the end, forgets the machine; what still names it is
 said there, and keeps it until it moves. What a machine is drawn as, a server until set, is not in
 the config but in <code>remote_kinds.json</code>, in the state folder.</p>
-<p>The bar stays, and the page scrolls under it. While something is open under a tab, a container or
-a process, the bar is its crumbs alone, the tab one of them (Remotes › vps1 › Docker › web).
+<p>The head stays, and the page scrolls under it. What is open under a tab, a container or a process,
+has the head for itself, and the tab is one of its crumbs (Home › Remotes › vps1 › Docker › web).
 <strong>Files</strong> scrolls with the page, the folder&#39;s rows in the one scroll; while something is ticked, the
 folder&#39;s bar stays at the top of it, with the note under it. A file open in it, <strong>Shell</strong>&#39;s terminal
-and a service&#39;s Logs and Shell are as tall as what is left under the bar, in a window of any size,
-and scroll inside. The bar is <code>src/main/public/bar_item.js</code>.</p>
+and a service&#39;s Logs and Shell are as tall as what is left under the head, in a window of any size,
+and scroll inside. The head is <code>src/main/public/page_top.js</code>, and what one thing puts in it
+<code>bar_item.js</code>.</p>
 <p>The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
 docker&#39;s or podman&#39;s version, node version — and repeats the numbers that move every 5 seconds: among them
 how busy its cores were, which is cpu use as top counts it, beside the load average, which
@@ -1171,16 +1172,16 @@ is closed, nothing of it is kept, and the machine stays as it was, away. Numbers
 shape are left out and the link stays: the page shows none, where the last good ones would pass
 for now. The log names the machine and the part, in <code>remote_link_error</code>, once a link each:
 <code>reason=hello_shape part=resources.mem.total</code>, <code>reason=stats_shape part=stats.load</code>.</p>
-<p>The bar says how a machine stands at a glance: how long it is up in its state (<code>online · up 41d</code>,
+<p>The head says how a machine stands at a glance: how long it is up in its state (<code>online · up 41d</code>,
 the whole of it in its title), and its CPU, memory and disk (all its disks together), as many of
-them as the window has room for, how much there is in their titles. Each is the newest point of the
+them as the window has room for, in a wide one with a small chart. Each is the newest point of the
 last ten minutes, the reading History draws at 10m. A value the newest seconds do not say is <code>—</code>,
 never a number from minutes before. How often they are read is picked in History&#39;s head, <code>1s · 2s · 5s</code>; the browser keeps it, the same for every machine, every 2 seconds at first. The machine&#39;s page
 reads them once a tick, on whichever of its tabs is open; a page in a browser tab out of sight
 reads nothing, and reads at once when it is shown again. An agent before 1.32 has no ten minutes:
 its hour is read every half minute, the rates disabled with its version said on them. An agent
 before 1.9 keeps no charts, and the numbers are those it says in the status. While a machine is
-away, the bar says how long it is down in its state (<code>offline · 3h</code>) and the last numbers it said,
+away, the head says how long it is down in its state (<code>offline · 3h</code>) and the last numbers it said,
 dimmed, and History the ten minutes before it went: serviceman reads every machine online, its ten
 minutes and its hour, every half minute itself, its uptime with them, whether a page has it open or
 not, and keeps the last answer for each. Its <strong>Overview</strong> tab shows what no other tab of its page
@@ -1192,12 +1193,13 @@ state. What has a tab of its own is not said there again:
 the services on it are its <strong>Services</strong> tab, its agent (its version, its link and <strong>Test the
 link</strong>, its node, the user it runs as, its root half) and its updates are its <strong>Configure</strong> tab,
 its logs its <strong>Logs</strong> tab. It is <code>src/main/public/remote_overview.js</code>.</p>
-<p><strong>History</strong> is the machine&#39;s charts: CPU, memory, the space on all its disks together (as the remotes list counts it, and as the Disk in the bar), disk I/O, network, open tcp
-connections and ping, over the span picked in History&#39;s own head, at its right end, <code>10m · 1h · 24h · 7d · 30d</code>, and said beside its title: the last ten minutes, hour, day, week or month. They
+<p><strong>History</strong> is the machine&#39;s charts: CPU, memory, the space on all its disks together (as the remotes list counts it, and as the Disk in the head), disk I/O, network, open tcp
+connections and ping, over the span picked beside History&#39;s title, <code>10m · 1h · 24h · 7d · 30d</code>, and
+said after it: the last ten minutes, hour, day, week or month. They
 stand four a row where the window has room, CPU&#39;s as wide as two. The
 browser keeps the span, the same for every machine, from 10m at first. At 10m History draws the
-bar&#39;s own reading; a longer span is History&#39;s own, read every half minute. Each chart&#39;s number
-is the newest point of the bar&#39;s reading at every span, so the bar and History say one number,
+head&#39;s own reading; a longer span is History&#39;s own, read every half minute. Each chart&#39;s number
+is the newest point of the head&#39;s reading at every span, so the head and History say one number,
 and both move at the rate picked. The agent keeps the numbers on
 its own disk, under <code>metrics/</code> in its folder, whether serviceman is there or not: a line every
 30 seconds made from servermon&#39;s lines of that half minute, for two days, and five-minute averages for 90 days, a few megabytes at most. Ping is
@@ -1708,7 +1710,7 @@ Home, shows what it found: one row per thing (a machine, a service, Logline and 
 machine&#39;s lines, a forward), and one check per thing it does, green when it works, orange when
 it works but wants a look, red when it does not, grey when there is nothing to say yet. What is
 wrong comes first, one card each: where it is, since when, why, and what mends it. What does not
-work now is before what works and wants mending, a fix that is out. A red bar under the page&#39;s
+work now is before what works and wants mending, a fix that is out. A red bar in the page&#39;s
 header says so on every page and opens it. Its <strong>×</strong> puts it away once the problems are seen, in
 this browser; a problem not seen yet brings it back, and Health stays red on Home meanwhile. A
 problem shows once it is seen twice in a row, so a blip of a second is not one, and leaves on its
@@ -1762,7 +1764,7 @@ own once it is mended. Each is written to the log too, <code>problem_begin</code
 <p>The word beside its name is the one Home and the bar say: how many problems, one a card. Four tiles
 follow: the machines linked, the services that answer, the machines whose lines reach Logline and
 the forwards that listen, each of how many, with a link to those that are not.
-<strong>Check now</strong> beside its header looks at once, without waiting for the minute
+<strong>Check now</strong> beside its name looks at once, without waiting for the minute
 (<code>POST /api/v1/health/check</code>, the owner&#39;s alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Machines and Services side by side,
 what is wrong first. Machines show their link, agent and room; Services their state and

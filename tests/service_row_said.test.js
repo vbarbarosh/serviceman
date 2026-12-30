@@ -189,15 +189,16 @@ test('from a script shows the line that sends a version', async function (t) {
 test('the bar has how a thing stands, its tabs with the open one marked, and what can be done to it', async function () {
     const bar_item = await public_of('bar_item');
     const drawn = {};
-    const props = {name: 'notes', state: {tone: 'run', text: 'running · up 2d'}, tabs: TABS, tab: 'logs'};
+    const props = {name: 'notes', state: {tone: 'run', text: 'running · 2d', title: 'running · 2d 4h'}, says: 'App folder on laptop', tabs: TABS, tab: 'logs'};
     const under = await renderToString(createSSRApp({render: () => h(bar_item, props, {default: () => h('button', 'Restart')})}), drawn);
-    const bar = drawn.teleports['#bar-item'];
-    assert.strictEqual(under.includes('Restart'), false, 'nothing of it stands in the page under the bar');
-    assert.match(bar, /<span class="st-pill run" title="running · up 2d">/);
-    const tabs = Array.from(bar.matchAll(/<button type="button" class="([^"]*)"([^>]*)>.*?<\/svg>([^<]*)(?:<!--.*?-->)*<\/button>/g));
+    const head = drawn.teleports;
+    assert.strictEqual(under.includes('Restart'), false, 'nothing of it stands in the page under the head');
+    assert.match(head['#head-state'], /<span class="st-pill run" title="running · 2d 4h">/);
+    assert.match(head['#head-acts'], /<button>Restart<\/button>/);
+    assert.match(head['#head-says'], /<p class="page-head-says" title="App folder on laptop">.*App folder on laptop/);
+    const tabs = Array.from(head['#head-tabs'].matchAll(/<button type="button" class="([^"]*)"([^>]*)>.*?<\/svg>([^<]*)(?:<!--.*?-->)*<\/button>/g));
     assert.deepStrictEqual(tabs.map(v => [v[3], v[1], v[2].trim()]), [['Overview', 'tab', ''], ['Logs', 'on tab', 'aria-current="page"']]);
-    assert.ok(bar.includes('<path d="M4 8h16"/>'));
-    assert.match(bar, /<div class="bar-acts">.*<button>Restart<\/button>/);
+    assert.ok(head['#head-tabs'].includes('<path d="M4 8h16"/>'));
 });
 
 test('a tab pressed in the bar is told by its key', async function (t) {

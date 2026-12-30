@@ -33,12 +33,12 @@ test('Boards: a board\'s address and Open lead to it, and say on which machines 
     ];
     const state = {boards, services: [], remotes: ['laptop', 'desktop', 'vps1'].map(v => ({name: v, phase: 'online', left_at: null}))};
 
-    // The links of the list, or of a board's page, which is drawn apart from it
+    // The links of the list, or of a board's page: Open in the head on top, then what is under it
     async function links_of(at) {
         const drawn = {};
         page_under.back_to(at);
         const list = await renderToString(createSSRApp(pane, {state}), drawn);
-        const html = (at.length === 0) ? list : drawn.teleports['#page-under'];
+        const html = (at.length === 0) ? list : `${drawn.teleports['#head-acts']}${drawn.teleports['#page-under']}`;
         return Array.from(html.matchAll(/<a[^>]* href="([^"]*)"[^>]* target="_blank"[^>]*>(.*?)<\/a>/g)).map(v => `${v[2].replace(/<\/?span>/g, '')}: ${v[1]}`);
     }
     assert.deepStrictEqual(await links_of([]), ['home.localhost: http://home.localhost:3000/', 'office.localhost: http://office.localhost:8080/', 'all.localhost: http://all.localhost:3000/']);

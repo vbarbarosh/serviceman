@@ -34,7 +34,7 @@ const networking_pane = {
     </page-head>
     <!-- The names the doors answer, what needs you first -->
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="rule_columns" :rows="rules_shown" :rows_all="rules" :row_key="rule_key" :row_class="rule_class" :under="[]" :name_of="(v => v.host)" :note="note" :note_bad="bad" framed :total="rules.length" :foot="foot" :empty_icon="DOOR_ICON" empty_title="No door names yet" empty="A door name is a public name a machine answers, and the service that takes it.">
+    <data-table :columns="rule_columns" :rows="rules_shown" :rows_all="rules" :row_key="rule_key" :row_class="rule_class" :under="[]" :name_of="(v => v.host)" :says_of="(v => ({text: v.state.hint, tone: ({bad: 'bad', busy: 'warn'}[v.state.tone] || '')}))" :note="note" :note_bad="bad" framed :total="rules.length" :foot="foot" :empty_icon="DOOR_ICON" empty_title="No door names yet" empty="A door name is a public name a machine answers, and the service that takes it.">
         <template #empty_act><button type="button" class="primary" @click="click_new_door_name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New door name</button></template>
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a name" aria-label="Find a door name by its name, machine or service" spellcheck="false">
@@ -47,7 +47,7 @@ const networking_pane = {
             </span>
         </template>
         <template #cell="{row, column, more}">
-            <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="(((more || need(row)) ? row.state.hint : ''))" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
+            <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="(need(row) ? row.state.hint : '')" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
             <template v-else-if="(column.key === 'machine')">{{ row.title }}</template>
             <template v-else-if="(column.key === 'service')"><span v-if="(row.service === '*')">the app whose address it is</span><template v-else>{{ row.service }}</template></template>
             <template v-else-if="(column.key === 'behind')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else-if="more" class="muted">nothing — anyone may reach it</span><span v-else class="muted">nothing<span class="dt-ph-words"> in front</span></span></template>

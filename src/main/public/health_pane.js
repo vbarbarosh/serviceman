@@ -78,11 +78,11 @@ const health_pane = {
     <!-- Each kind as a table card, Machines and Services side by side; a row's page has every check -->
     <div class="health-tables">
         <div v-for="(stack, i) of stacks" :key="i" class="health-stack">
-            <data-table v-for="area of stack" :id="('health-' + area.key)" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
+            <data-table v-for="area of stack" :id="('health-' + area.key)" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :says_of="(row => says_of(area.key, row))" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
                 <template #cell="{row, column, more}">
-                    <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
+                    <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="line_of(area.key, row)" :tone="((row.state === 'bad') ? 'bad' : '')"/>
                     <template v-else>
-                        <span v-if="(checks_in(row, column.key).length === 0)" class="muted">—</span>
+                        <span v-if="(checks_in(row, column.key).length === 0)" class="muted dt-none">—</span>
                         <div v-for="check of checks_in(row, column.key)" :key="check.key" class="health-check" :title="((more || (check.detail === null)) ? '' : check.detail)">
                             <state-pill v-if="pill_of(column.key)" :tone="tone_of(check.state)" :text="check.text"/>
                             <button v-else-if="(check.key === 'security')" type="button" class="link" :class="check.state" title="The Security page" @click="$emit('security')">{{ check.text }}</button>
@@ -331,10 +331,14 @@ const health_pane = {
             }
             return '';
         },
-        // The line on its page: what stands behind its status as well
-        line_said: function (key, row) {
+        // The line under its name on its page: what stands behind its status as well
+        says_of: function (key, row) {
             const status = row.checks.find(v => this.pill_of(v.label) && (v.detail !== null));
-            return [this.line_of(key, row), (status === undefined) ? '' : status.detail].filter(v => v !== '').join(' · ');
+            const text = [this.line_of(key, row), (status === undefined) ? '' : status.detail].filter(v => v !== '').join(' · ');
+            if (text === '') {
+                return {text: (row.state === 'ok') ? 'Every check of it is well.' : 'What its checks say, one by one.', tone: ''};
+            }
+            return {text, tone: (row.state === 'bad') ? 'bad' : ''};
         },
         pill_of: function (label) {
             return PILLS.includes(label);

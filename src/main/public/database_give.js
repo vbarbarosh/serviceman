@@ -23,7 +23,7 @@ const STEPS = [{key: 'apps', name: 'Apps', question: 'Which apps get it?', says:
 // cancel
 const database_give = {
     template: `
-<step-frame :title="('Give ' + database.name + ' to an app')" :steps="STEPS" :step="0" mode="page" :switchable="false" :can_create="can_give" :busy="busy" busy_label="Giving…" :create_label="give_label" summary_title="What it does" @cancel="$emit('cancel')" @create="click_give">
+<step-frame :says="('An app given ' + database.name + ' finds its URL in ' + env + ' at its next start.')" :steps="STEPS" :step="0" mode="page" :switchable="false" :can_create="can_give" :busy="busy" busy_label="Giving…" :create_label="give_label" summary_title="What it does" @cancel="$emit('cancel')" @create="click_give">
     <template #apps>
         <p v-if="(cards.length === 0)" class="sf-hint">No app yet. One made later picks this database on its page.</p>
         <div v-else class="db-give-list" role="group" aria-label="The apps">

@@ -62,18 +62,18 @@ the one it was added from. **Change** under the rest, on Check, opens the whole 
 with what the steps filled in, as does a problem no step shows; an address with a path strips
 its prefix.
 
-A service's own page has its head in the bar on top, one row: its name; how it stands, a pill
-with its time (`running · 58s`, `starting · 12s`, `restarting · 3rd time`); its tabs,
-**Overview**, **Logs**, **Files** and **Shell**, those it has; and the buttons that fit, Stop and
-Restart while it runs, Start when it is stopped, with **⋯** for **Clone**, **Move to another
-machine…**, **Rename** and **Remove…**. In a narrow window the tabs are a row under it. When how it stands
-wants a word, a note under the bar says why, with **All logs** or the way to its machine: starting
-(how long so far, when it is up, its last lines), stopped by you (when, how long it ran, that only
-Start starts it), failed (how it ended and when, the starts in a row, whether serviceman stopped
-trying), stopping badly over and over (how many times since when, the next try, how it ended the
-last time) and its machine offline (since when). On **Logs**, where its lines stand right under
-it, the note leaves out both them and **All logs**. A new version or an image on its way is shown
-there too, with its bar.
+A service's own page has [the head](overview.md#the-control-page) every page has: its letter and its
+name; how it stands, a pill with its time (`running · 58s`, `starting · 12s`, `restarting · 3rd
+time`); its buttons, Stop and Restart while it runs, Start when it is stopped, with **⋯** for
+**Clone**, **Move to another machine…**, **Rename** and **Remove…**; its kind, its machine and its
+address under the name; and its tabs, **Overview**, **Logs**, **Files** and **Shell**, those it has.
+When how it stands wants a word, a note under the head says why, with **All logs** or the way to its
+machine: starting (how long so far, when it is up, its last lines), stopped by you (when, how long
+it ran, that only Start starts it), failed (how it ended and when, the starts in a row, whether
+serviceman stopped trying), stopping badly over and over (how many times since when, the next try,
+how it ended the last time) and its machine offline (since when). On **Logs**, where its lines stand
+right under it, the note leaves out both them and **All logs**. A new version or an image on its way
+is shown there too, with its bar.
 
 **Overview** is all it is, on one screen. The card on the left says what it is and has a row a
 thing: **Runs** (the command, the image or the folder, and its port), **Machine** (with the CPU,
