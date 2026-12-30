@@ -10,6 +10,7 @@ const program_spec_hash = require('./program_spec_hash');
 const remote_candidates = require('./remote_candidates');
 const service_compose_folder = require('./service_compose_folder');
 const service_with_env_kept = require('./service_with_env_kept');
+const services_held = require('./services_held');
 const stream_peer = require('./stream_peer');
 
 // What one machine's door routes by, written here and kept on that machine, so it goes on
@@ -175,6 +176,13 @@ function place_of(app, remote, service)
     if ((service.state.hold_promise !== null) && (service.state.hold_promise !== undefined)) {
         return {service: service.name, machine: null, kind: 'held'};
     }
+
+    // Always up, and stopped by hand: it is off until its Start, which a door would not know of.
+    // serviceman says so to its visitors (is_held_off)
+    if (services_held(app).has(service.name) && (service.policy.start === 'always')) {
+        return {service: service.name, machine: null, kind: 'off'};
+    }
+
     // An app on a socket file is reached through serviceman, which carries its requests into the
     // file over the link, as a forward carries a connection: the door hands them over
     if ((service.type === 'external') && (service.upstream.socket !== undefined)) {

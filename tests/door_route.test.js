@@ -9,6 +9,7 @@ const containers_kill = require('./containers_kill');
 const crypto = require('crypto');
 const doors_table = require('../src/main/src/helpers/doors_table');
 const doors_tell = require('../src/main/src/helpers/doors_tell');
+const fetch_host = require('./fetch_host');
 const free_port = require('./free_port');
 const fs = require('fs');
 const handshake_raw = require('./handshake_raw');
@@ -503,6 +504,51 @@ test('a door wakes a sleeping program from the start its agent kept, and not aft
         programs_kill(dir_laptop);
         fs.rmSync(dir_laptop, {recursive: true, force: true});
         fs.rmSync(state_dir, {recursive: true, force: true});
+        delete process.env.SERVICEMAN_STATE_DIR;
+    }
+});
+
+// What is always up and was stopped by hand is off until its Start: a visit at its machine's door
+// starts it no more than one at serviceman's own does, and is told the same.
+test('a door does not start what is always up and was stopped by hand, until its Start', async function () {
+    const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-doors-state-'));
+    process.env.SERVICEMAN_STATE_DIR = state_dir;
+    process.env.SERVICEMAN_TEST_STATE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-')), 'docker.json');
+    const running = await serviceman_start({
+        remotes: [{name: 'laptop', token: TOKEN_LAPTOP, inbound: {'kept.example.com': 'kept'}}],
+        services: [{name: 'kept', type: 'docker', remote: 'laptop', publish: {host: 'kept.internal', port: 8080}, image: 'demo/kept', policy: {start: 'always'}}],
+    });
+    const dir_laptop = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-laptop-'));
+    const agent = agent_start(running.control_port, TOKEN_LAPTOP, {SERVICEMAN_AGENT_DIR: dir_laptop, SERVICEMAN_HTTP_SOCKET_MODE: '0600', SERVICEMAN_PEER_PORT: '0'}, ['--docker', DOCKER_BIN]);
+    const door = path.join(dir_laptop, 'http.sock');
+    try {
+        const laptop = running.app.remote_by_name.laptop;
+        const service = running.app.service_by_name.kept;
+        async function pressed(action, phase) {
+            const answer = await fetch_host({port: running.control_port, host: 'serviceman.localhost', method: 'POST', path: `/api/v1/services/kept/${action}`});
+            assert.strictEqual(answer.status, 202);
+            await wait_until(() => (service_phase(service) === phase) && (laptop.state.doors_told === doors_table(running.app, laptop).version), 15000);
+        }
+        await wait_until(() => (service_phase(service) === 'running') && (laptop.state.doors_told === doors_table(running.app, laptop).version), 15000);
+        assert.strictEqual((await fetch_socket(door, 'kept.example.com', '/')).status, 200);
+
+        await pressed('stop', 'stopped');
+        const visit = await fetch_socket(door, 'kept.example.com', '/');
+        assert.strictEqual(visit.status, 503);
+        assert.match(visit.body, /kept is stopped.*Start/s);
+        assert.strictEqual(service_phase(service), 'stopped');
+
+        await pressed('start', 'running');
+        assert.strictEqual((await fetch_socket(door, 'kept.example.com', '/')).status, 200);
+    }
+    finally {
+        agent.kill('SIGKILL');
+        await running.close();
+        containers_kill();
+        fs.rmSync(path.dirname(process.env.SERVICEMAN_TEST_STATE), {recursive: true, force: true});
+        fs.rmSync(dir_laptop, {recursive: true, force: true});
+        fs.rmSync(state_dir, {recursive: true, force: true});
+        delete process.env.SERVICEMAN_TEST_STATE;
         delete process.env.SERVICEMAN_STATE_DIR;
     }
 });

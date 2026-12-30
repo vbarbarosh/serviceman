@@ -125,6 +125,7 @@ const service_compose_folder = require('../helpers/service_compose_folder');
 const service_ensure_running = require('../helpers/service_ensure_running');
 const service_env_kept = require('../helpers/service_env_kept');
 const service_env_names = require('../helpers/service_env_names');
+const service_held_set = require('../helpers/service_held_set');
 const service_image_pull = require('../helpers/service_image_pull');
 const service_lines = require('../helpers/service_lines');
 const service_move_refusal = require('../helpers/service_move_refusal');
@@ -2766,11 +2767,11 @@ async function secrets_save_env(app, res, service, name, value)
 function action_promise(app, service, action)
 {
     if (action === 'stop') {
-        services_held.set(app, service.name, true);
+        service_held_set(app, service, true);
         return service_stop(app, service, 'asked from the control page');
     }
     if (action !== 'pull') {
-        services_held.set(app, service.name, false);
+        service_held_set(app, service, false);
     }
     if (action === 'update') {
         return service_reinstall(app, service);
