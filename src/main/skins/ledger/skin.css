@@ -1,7 +1,7 @@
 /* Ledger: the classic structure on warm paper — IBM Plex, dotted leaders in the categories,
    small-caps labels. Falls back to the system faces when the fonts cannot load. Its
    colours are the light theme's; in the dark theme it keeps its faces and takes the page's. */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import url("/vendor/plex/plex.css");
 
 :root[data-theme="light"] {
     --bg: #f6f4ef;

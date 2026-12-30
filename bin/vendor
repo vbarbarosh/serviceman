@@ -22,6 +22,12 @@ cp node_modules/ace-builds/src-min-noconflict/mode-json.js src/main/public/vendo
 cp node_modules/ace-builds/src-min-noconflict/worker-json.js src/main/public/vendor/ace/
 cp node_modules/ace-builds/src-min-noconflict/theme-github_light_default.js src/main/public/vendor/ace/
 cp node_modules/ace-builds/src-min-noconflict/ext-searchbox.js src/main/public/vendor/ace/
+# The faces of the Ledger skin, and the styles that name them: the page asks no other host for them
+mkdir -p src/main/public/vendor/plex/files
+cat node_modules/@fontsource/ibm-plex-sans/{400,500,600}.css node_modules/@fontsource/ibm-plex-mono/{400,500}.css > src/main/public/vendor/plex/plex.css
+cp node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-*-{400,500,600}-normal.woff2 src/main/public/vendor/plex/files/
+cp node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-*-{400,500}-normal.woff2 src/main/public/vendor/plex/files/
+cp node_modules/@fontsource/ibm-plex-sans/LICENSE src/main/public/vendor/plex/
 # CodeMirror comes as many small modules; the File Manager lists them, and they are bundled once into one file the page imports
 node_modules/.bin/esbuild modules/file_manager/vendor_src/codemirror.js --bundle --format=esm --minify --legal-comments=none --log-level=warning --outfile=src/main/public/vendor/codemirror.mjs
 echo "src/main/public/vendor is in place"

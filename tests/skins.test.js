@@ -2,8 +2,30 @@ const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const fetch_host = require('./fetch_host');
+const fs = require('fs');
+const path = require('path');
 const server_start = require('../src/main/src/helpers/server_start');
 const test = require('node:test');
+
+// What a style, a script or a page pulls in by itself, from another host: an import, a url(), a src
+const RE_FROM_ELSEWHERE = /(@import\s+(url\()?|\burl\(|\bimport\(|\bfrom\s+|<script[^>]*\ssrc=|<link[^>]*\shref=)\s*["']?(https?:)?\/\/[^\s"')]+/g;
+
+// The skin asked Google for its faces, and none of it was applied until the answer came: with the
+// internet away, when serviceman is needed most, the page stood without its skin
+test('the page takes everything from serviceman itself: with the internet away it looks as ever', function () {
+    const root = path.join(__dirname, '..');
+    const found = [];
+    for (const folder of ['src/main/public', 'src/main/skins', 'src/module-host/public', 'src/web-terminal/public'].concat(fs.readdirSync(path.join(root, 'modules')).map(v => `modules/${v}/ui`))) {
+        for (const name of fs.readdirSync(path.join(root, folder), {recursive: true}).filter(v => /\.(css|html|js|mjs)$/.test(v) && (/^vendor\/(ace|[^/]*\.m?js$)/.test(v) === false))) {
+            const text = fs.readFileSync(path.join(root, folder, name), 'utf8');
+            found.push(...Array.from(text.matchAll(RE_FROM_ELSEWHERE), v => `${folder}/${name}: ${v[0]}`));
+        }
+    }
+    assert.deepStrictEqual(found, []);
+    for (const [, file] of fs.readFileSync(path.join(root, 'src/main/public/vendor/plex/plex.css'), 'utf8').matchAll(/url\(\.\/([^)]+)\)/g)) {
+        assert.ok(fs.existsSync(path.join(root, 'src/main/public/vendor/plex', file)), file);
+    }
+});
 
 test('the skins on disk are listed, and their files are served from the skins folder alone', async function () {
     const config = config_from_json({
