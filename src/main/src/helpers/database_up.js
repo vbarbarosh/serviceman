@@ -1,3 +1,4 @@
+const container_start = require('./container_start');
 const couchdb_ini = require('./couchdb_ini');
 const database_engines = require('./database_engines');
 const database_network = require('./database_network');
@@ -60,6 +61,7 @@ async function database_up(app, name)
         said_set(app, name, 'making its container');
         await network_made(connect);
         await container_made(connect, server, engine, image);
+        await container_start(app, remote, `serviceman-db-${name}`);
         said_set(app, name, `waiting for ${engine.label} to answer`);
         await ready_wait(connect, server, engine);
         // A MongoDB's root signs in from inside its container alone
@@ -120,7 +122,7 @@ async function network_made(connect)
     }
 }
 
-// Made once: one found already, of a start before, is started as it is, its data in its volume
+// Made once: one found already, of a start before, is left as it is, its data in its volume
 async function container_made(connect, server, engine, image)
 {
     const container = `serviceman-db-${server.name}`;
@@ -147,10 +149,6 @@ async function container_made(connect, server, engine, image)
     }
     if (server.engine === 'couchdb') {
         await engine_files_put(connect, container, COUCHDB_LOCAL, [{name: 'authwall.ini', bytes: Buffer.from(couchdb_ini(server.secret))}]);
-    }
-    const started = await engine_call(connect, 'POST', `/containers/${container}/start`);
-    if ((started.status !== 204) && (started.status !== 304)) {
-        throw new Error(engine_said(started));
     }
 }
 

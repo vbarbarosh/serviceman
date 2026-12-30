@@ -59,6 +59,9 @@ link:
 | network   | `serviceman-databases` | where an app in a container reaches it, by its container's name  |
 | port      | `127.0.0.1:<port>`     | where a program on that machine reaches it; docker picks the port, and nothing outside the machine reaches it |
 
+The server is started by the machine's own command, `docker start serviceman-db-<name>`. Under podman
+that gives its network a limit, which the apps on it share ([Docker or podman](remotes.md#docker-or-podman)).
+
 ## A database's page
 
 Its head: its name, how it stands, its engine, its server and its machine (a link to the

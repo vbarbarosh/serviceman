@@ -71,8 +71,10 @@ function route(engine, req, res)
     const url = new URL(req.url, 'http://docker');
     const one = /^\/containers\/([^/]+)\/json$/.exec(url.pathname);
     const logs = /^\/containers\/([^/]+)\/logs$/.exec(url.pathname);
+    const start = /^\/containers\/([^/]+)\/start$/.exec(url.pathname);
     if (url.pathname === '/containers/json') {
-        json_send(res, 200, [...engine.containers.values()].map(v => ({Id: v.id, Names: [`/${v.name}`], Image: v.image, Labels: v.labels, State: v.running ? 'running' : 'exited'})));
+        // Those that run, unless all of them are asked for
+        json_send(res, 200, Array.from(engine.containers.values()).filter(v => v.running || url.searchParams.has('all')).map(v => ({Id: v.id, Names: [`/${v.name}`], Image: v.image, Labels: v.labels, State: v.running ? 'running' : 'exited'})));
         return;
     }
     if (one !== null) {
@@ -82,6 +84,17 @@ function route(engine, req, res)
             return;
         }
         json_send(res, 200, {Id: found.id, Name: `/${found.name}`, Config: {Image: found.image, Labels: found.labels, Tty: found.tty}, State: {Running: found.running}});
+        return;
+    }
+    if (start !== null) {
+        const found = engine.containers.get(start[1]);
+        if (found === undefined) {
+            json_send(res, 404, {message: `No such container: ${start[1]}`});
+            return;
+        }
+        found.running = true;
+        event_say(engine, found.id);
+        res.writeHead(204).end();
         return;
     }
     if (logs !== null) {

@@ -1,3 +1,4 @@
+const container_start = require('./container_start');
 const docker_exec_connect = require('./docker_exec_connect');
 const engine_json = require('./engine_json');
 
@@ -19,13 +20,12 @@ async function remote_containers_restore(app, remote, before)
         out.down = before.map(v => ({name: v.name, reason: `Docker on ${remote.name} did not answer within ${WAIT_MS/1000}s of the upgrade`}));
         return out;
     }
-    const connect = docker_exec_connect(app, remote);
     for (const item of before) {
         if (now.includes(item.id)) {
             continue;
         }
         try {
-            await engine_json(connect, 'POST', `/containers/${encodeURIComponent(item.id)}/start`);
+            await container_start(app, remote, item.id);
             out.started.push(item.name);
         }
         catch (error) {

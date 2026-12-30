@@ -21,6 +21,7 @@ const timers = require('timers/promises');
 const tls = require('tls');
 
 const AGENT = path.join(__dirname, '..', 'src', 'agent', 'index.js');
+const DOCKER = path.join(__dirname, 'bin', 'docker');
 const TOKEN = 'token-of-the-laptop-0123456789';
 const SAMPLE_SQL = 'CREATE SCHEMA tiny;\nUSE tiny;\nCREATE TABLE note (id INT PRIMARY KEY, text TEXT);\nINSERT INTO note VALUES (1, \'hello\');\n';
 
@@ -60,6 +61,7 @@ test('a MySQL is brought up filled with a sample, a database made in it, then re
     assert.deepStrictEqual(spec.HostConfig.PortBindings['3306/tcp'], [{HostIp: '127.0.0.1', HostPort: ''}]);
     assert.strictEqual(spec.HostConfig.RestartPolicy.Name, 'unless-stopped');
     assert.ok(engine.networks.has('serviceman-databases'));
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(world.docker_state, 'utf8')).commands, ['start serviceman-db-mysql-1'], 'started by the machine\'s command, as a person would');
 
     const shop = await control(world, 'POST', '/api/v1/databases/mysql-1/databases', {name: 'shop'});
     assert.strictEqual(shop.status, 201, JSON.stringify(shop.body));
@@ -550,6 +552,19 @@ test('a sample that is not the one pinned fails the server, and it can be brough
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(world.state_dir, 'databases.json'), 'utf8')).servers[0].root, root);
 });
 
+test('a server docker does not start is failed with docker\'s own words, and it can be brought up again', async function (t) {
+    const world = await world_start(t);
+    world.docker.engine.fail_start = 'driver failed programming external connectivity: address already in use';
+    assert.strictEqual((await control(world, 'POST', '/api/v1/databases', {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop'})).status, 202);
+    const failed = await view_until(world, v => (v.servers[0].phase === 'failed'));
+    assert.match(failed.servers[0].error, /^docker start failed: Error response from daemon: driver failed programming external connectivity: address already in use/);
+
+    world.docker.engine.fail_start = null;
+    assert.strictEqual((await control(world, 'POST', '/api/v1/databases', {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop'})).status, 202);
+    await view_until(world, v => (v.servers[0].phase === 'up'));
+    assert.strictEqual(world.docker.engine.requests.filter(v => v.url.startsWith('/containers/create?')).length, 1, 'the container made at first is the one started');
+});
+
 // A server serviceman was bringing up when it restarted is failed, and its page's Bring it up
 // again brings it up where it was: its file still says starting, and nothing is on its way
 test('a server left coming up by a restart is failed, and it can be brought up again', async function (t) {
@@ -660,9 +675,12 @@ async function world_start(t, others)
     database_samples.mysql.tiny = {label: 'Tiny', about: 'one table', database: 'tiny', files: pinned};
     database_samples.postgresql.tiny = {label: 'Tiny', about: 'one table', database: 'tiny', into: 'tiny', files: pinned};
     out.docker = await fake_database_engine(path.join(dir, 'docker.sock'));
-    // The docker command says a version, which is all the agent asks of it here
+
+    // The docker command says a version and starts what the engine has, which is all the agent asks
+    // of it here; what it started is kept in a file
     const docker = path.join(dir, 'docker');
-    fs.writeFileSync(docker, '#!/bin/sh\necho 27.3.1\n', {mode: 0o755});
+    out.docker_state = path.join(dir, 'docker.json');
+    fs.writeFileSync(docker, `#!/bin/sh\nif [ "$1" = start ]; then\n    SERVICEMAN_TEST_STATE='${out.docker_state}' exec '${DOCKER}' "$@"\nfi\necho 27.3.1\n`, {mode: 0o755});
     // In a file, as serviceman runs: a new app is written into it
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify({

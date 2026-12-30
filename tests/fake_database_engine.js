@@ -12,7 +12,7 @@ const http = require('http');
 // read what went where.
 async function fake_database_engine(socket)
 {
-    const engine = {images: new Set(), networks: new Set(), volumes: new Set(), containers: new Map(), execs: new Map(), requests: [], fail_ping: false, fail_build: false, sql: [], next: 1, host_port: 41337};
+    const engine = {images: new Set(), networks: new Set(), volumes: new Set(), containers: new Map(), execs: new Map(), requests: [], fail_ping: false, fail_build: false, fail_start: null, sql: [], next: 1, host_port: 41337};
     const server = http.createServer(function (req, res) {
         const chunks = [];
         req.on('data', v => chunks.push(v));
@@ -91,6 +91,9 @@ function container_route(engine, req, res, body, url, parts)
         return json(res, 200, {State: {Running: container.running}, NetworkSettings: {Ports: {'3306/tcp': port, '5432/tcp': port, '5984/tcp': port, '27017/tcp': port}}});
     }
     if (parts[2] === 'start') {
+        if (engine.fail_start !== null) {
+            return json(res, 500, {message: engine.fail_start});
+        }
         container.running = true;
         return text(res, 204, '');
     }

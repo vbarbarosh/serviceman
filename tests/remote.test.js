@@ -932,6 +932,40 @@ test('a Cancel that comes before the machine was asked to install stops the run,
     }
 });
 
+test('what an upgrade stopped is started again by the machine\'s own docker command, and what cannot start is named', async function () {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-apt-containers-'));
+    const docker = await fake_docker_engine(path.join(dir, 'docker.sock'));
+    const [crm, shop] = ['crm', 'shop', 'blog'].map(v => docker.add(v));
+    const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
+    const agent = agent_start(running.control_port, TOKEN, ['--apt', path.join(__dirname, 'bin', 'apt-get'), '--snap', path.join(__dirname, 'bin', 'snap'), '--docker', path.join(__dirname, 'bin', 'docker')], {
+        SERVICEMAN_AGENT_DIR: path.join(dir, 'agent'),
+        SERVICEMAN_TEST_STATE: path.join(dir, 'docker.json'),
+        DOCKER_HOST: `unix://${path.join(dir, 'docker.sock')}`,
+    });
+    try {
+        const vps1 = running.app.remote_by_name.vps1;
+        await wait_until(() => vps1.state.phase === 'online');
+        assert.strictEqual((await control(running, 'POST', '/api/v1/remotes/vps1/packages/upgrade', null)).status, 202);
+        await wait_until(() => vps1.state.apt.lines.some(v => /Unpacking demo-package-1 /.test(v)), 10000);
+        docker.stop(crm);
+        docker.remove(shop);
+        await control(running, 'POST', '/api/v1/remotes/vps1/packages/cancel', null);
+        await wait_until(() => vps1.state.apt.phase === 'cancelled', 15000);
+        assert.deepStrictEqual(vps1.state.apt.containers.started, ['crm']);
+        assert.deepStrictEqual(vps1.state.apt.containers.down.map(v => v.name), ['shop']);
+        assert.match(vps1.state.apt.containers.down[0].reason, new RegExp(`^docker start failed: Error response from daemon: No such container: ${shop}`));
+        const commands = JSON.parse(fs.readFileSync(path.join(dir, 'docker.json'), 'utf8')).commands.filter(v => v.startsWith('start '));
+        assert.deepStrictEqual(commands, [`start ${crm}`, `start ${shop}`], 'and blog, which ran on, was left alone');
+        assert.ok(vps1.state.apt.lines.includes('serviceman: crm had stopped, and is started again'));
+    }
+    finally {
+        agent.kill('SIGKILL');
+        await running.close();
+        await docker.close();
+        fs.rmSync(dir, {recursive: true, force: true});
+    }
+});
+
 test('a machine with a root half does its root work there, and says so', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-'));
     const socket = path.join(dir, 'root.sock');
