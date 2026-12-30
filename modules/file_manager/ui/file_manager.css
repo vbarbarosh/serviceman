@@ -733,6 +733,16 @@ p.fm-foot {
     background: var(--bg);
 }
 
+/* The bar sticks to the pane's very foot: the room a pane keeps under what it holds is under the
+   last of it here, or the rows would show in it below the buttons */
+.svc:has(> .svc-create) {
+    padding-bottom: 0;
+}
+
+.svc-create + .svc-json {
+    padding-bottom: 32px;
+}
+
 .svc-json pre {
     margin: .5rem 0 0;
 }

@@ -66,3 +66,9 @@ test('a Settings card draws as code only what runs', async function () {
     assert.match(text_of('src/main/public/serviceman.css'), /\n\.svc-cards\.grid #svc-runs:not\(\.open, \.words\) \.svc-sum > span:first-child \{/);
     assert.match(text_of('src/main/public/service_form.js'), /const words = \(item\.id === 'runs'\) && \['external', 'files'\]\.includes\(this\.m\.type\);/);
 });
+
+// The rows of a clone's form showed in the strip under its buttons
+test('a form that makes a service keeps no room under the bar of its buttons', function () {
+    assert.match(text_of('modules/file_manager/ui/file_manager.css'), /\n\.svc:has\(> \.svc-create\) \{\n    padding-bottom: 0;\n\}/);
+    assert.match(text_of('src/main/public/service_form.js'), /\? 'stays its own and is not copied' : 'stay its own and are not copied'/);
+});

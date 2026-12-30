@@ -418,7 +418,7 @@ const service_form = {
         <div class="list-head">
             <h1>{{ heading }}</h1>
         </div>
-        <p v-if="(source_secret_count > 0)" class="muted">The {{ source_secret_count === 1 ? 'secret' : 'secrets' }} of {{ source.name }} stay its own and are not copied — this copy gets secrets of its own.</p>
+        <p v-if="(source_secret_count > 0)" class="muted">The {{ source_secret_count === 1 ? 'secret' : 'secrets' }} of {{ source.name }} {{ source_secret_count === 1 ? 'stays its own and is not copied' : 'stay its own and are not copied' }} — this copy gets secrets of its own.</p>
         <p v-if="(source_env_names.length > 0)" class="muted">{{ source_env_names.join(', ') }}: kept for {{ source.name }} out of its config, so not copied. Give this copy its own under Environment.</p>
         <div class="kinds">
             <button v-for="type of KINDS" :key="type" type="button" class="kind" :class="{on: (type === model.type)}" @click="model.type = type">
