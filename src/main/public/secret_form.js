@@ -4,7 +4,7 @@ import service_kind from './service_kind.js';
 import state_read from './state_read.js';
 import step_frame from './step_frame.js';
 
-// A new secret of the library, step by step: its name and value, then the services given a
+// A new secret of the library, step by step: its name and value, then the programs given a
 // copy of it.
 //
 // Emits: made({kept, said}), once it is there: what the door keeps now, and what was done in
@@ -32,7 +32,7 @@ const secret_form = {
         </div>
     </template>
     <template #given>
-        <div v-if="((programs !== null) && (programs.length > 0))" class="sf-list" role="group" aria-label="The services given a copy">
+        <div v-if="((programs !== null) && (programs.length > 0))" class="sf-list" role="group" aria-label="The programs given a copy">
             <label v-for="item of programs" :key="item.name" class="sf-li" :class="{on: given.includes(item.name)}">
                 <input v-model="given" type="checkbox" :value="item.name" :aria-label="('Given to ' + item.name)">
                 <b>{{ item.name }}</b>
@@ -40,7 +40,7 @@ const secret_form = {
             </label>
         </div>
         <p v-if="(programs === null)" class="sf-hint"><span class="spin"/>reading the services…</p>
-        <p v-else-if="(programs.length === 0)" class="sf-hint">No service yet: it waits in the library.</p>
+        <p v-else class="sf-hint">{{ (programs.length === 0) ? 'No program yet: it waits in the library. ' : '' }}An image reads no secret: give it a variable, on its own page.</p>
     </template>
     <template #summary>
         <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><span class="mono">{{ name || 'no name yet' }}</span></p>
@@ -56,7 +56,7 @@ const secret_form = {
     emits: ['cancel', 'made'],
     data: function () {
         // shown: the value as it is, not in dots
-        // given: the services given a copy; programs: the services there are, null while read
+        // given: the programs given a copy; programs: those there are, null while read
         return {name: '', value: '', shown: false, given: [], programs: null, step: 0, mode: 'steps', note: '', busy: false};
     },
     computed: {
@@ -67,7 +67,7 @@ const secret_form = {
         steps: function () {
             return [
                 {key: 'value', name: 'Value', question: 'What is the secret?', says: 'Kept by serviceman only, never in the config.', answer: this.name},
-                {key: 'given', name: 'Given to', question: 'Which services get it?', says: 'Each gets a copy of its own, under the same name; none is fine, it waits in the library.', answer: (this.given.length === 0) ? 'the library alone' : this.given.join(', ')},
+                {key: 'given', name: 'Given to', question: 'Which programs get it?', says: 'Each gets a copy of its own, under the same name; none is fine, it waits in the library.', answer: (this.given.length === 0) ? 'the library alone' : this.given.join(', ')},
             ];
         },
         value_ok: function () {
@@ -81,10 +81,11 @@ const secret_form = {
         },
     },
     methods: {
+        // The services started with the command that reads one (secrets_deliver)
         programs_read: async function () {
             try {
                 const state = await state_read();
-                this.programs = state.services.map(v => ({name: v.name, what: [service_kind(v).word, ((v.remotes === undefined) || (v.remotes.length === 0)) ? '' : v.remotes[0]].filter(vv => vv !== '').join(' · ')}));
+                this.programs = state.services.filter(v => (v.type === 'shell')).map(v => ({name: v.name, what: [service_kind(v).word, ((v.remotes === undefined) || (v.remotes.length === 0)) ? '' : v.remotes[0]].filter(vv => vv !== '').join(' · ')}));
             }
             catch {
                 this.programs = [];
