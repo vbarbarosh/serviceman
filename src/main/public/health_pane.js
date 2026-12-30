@@ -156,7 +156,7 @@ const health_pane = {
             const away = machines.filter(v => (this.is_new(v) === false) && v.checks.some(vv => (vv.key === 'link') && (vv.state !== 'ok')));
             const sending = lines.filter(v => v.state === 'ok');
             const logline_on = this.rows_in('logline').some(v => v.checks.some(vv => (vv.key === 'store') && (vv.state !== 'none')));
-            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length - fresh.length, all: machines.length, note: 'all linked', wrong: '', leads: null};
+            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length - fresh.length, all: machines.length, note: (machines.length === 0) ? 'none yet' : 'all linked', wrong: '', leads: null};
             if (fresh.length > 0) {
                 linked.note = `${(fresh.length === 1) ? fresh[0].name : fresh.length} not connected yet`;
             }
@@ -168,7 +168,7 @@ const health_pane = {
             }
             return [
                 linked,
-                Object.assign({icon: 'layers', label: 'Services'}, tile_of('services', services, 'all answer')),
+                Object.assign({icon: 'layers', label: 'Services'}, tile_of('services', services, (services.length === 0) ? 'none yet' : 'all answer')),
                 {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines send to Logline' : 'Logline is not set up', wrong: '', leads: null},
                 Object.assign({icon: 'arrow', label: 'Forwards'}, tile_of('forwards', forwards, (forwards.length === 0) ? 'none set up' : 'all listen')),
             ];

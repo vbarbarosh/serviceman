@@ -44,6 +44,7 @@ test('a tile says what is wrong in its table\'s words, and leads to it', async f
         ['Services', 'all answer', '', null],
         ['Forwards', 'none set up', '', null],
     ]);
+    assert.deepStrictEqual(tiles([], [], []).map(v => v[1]), ['none yet', 'none yet', 'none set up'], 'not "0/0 all linked"');
     assert.deepStrictEqual(tiles([row('vps1', 'ok'), row('vps2', 'none')], [row('git', 'bad'), row('wiki', 'ok')], [row('5432', 'bad'), row('8123', 'bad')]), [
         ['Remotes', '', 'vps2 offline', {remote: 'vps2'}],
         ['Services', '', '1 not working', {table: 'services'}],
