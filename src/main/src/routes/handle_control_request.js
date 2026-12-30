@@ -5,6 +5,7 @@ const agent_sign_key = require('../helpers/agent_sign_key');
 const agent_signature = require('../helpers/agent_signature');
 const app_address_of = require('../helpers/app_address_of');
 const app_apply_config = require('../helpers/app_apply_config');
+const app_boards_of = require('../helpers/app_boards_of');
 const app_domain_names = require('../helpers/app_domain_names');
 const app_env_check = require('../helpers/app_env_check');
 const app_env_put = require('../helpers/app_env_put');
@@ -22,6 +23,7 @@ const app_token_refusal = require('../helpers/app_token_refusal');
 const apps_path_now = require('../helpers/apps_path_now');
 const apt_all_run = require('../helpers/apt_all_run');
 const apt_run = require('../helpers/apt_run');
+const boards_app_remove = require('../helpers/boards_app_remove');
 const body_bytes_read = require('../body_bytes_read');
 const body_fields = require('../body_fields');
 const body_file_write = require('../body_file_write');
@@ -2408,7 +2410,7 @@ async function handle_app_github(app, req, res, name)
     }
 }
 
-// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm>&title=<title>&start=<on_demand|always> (body, header:x-app-env)
+// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm>&title=<title>&start=<on_demand|always>&beside=<app> (body, header:x-app-env)
 // A small web app on a machine, or its next version: the zip of its folder as the body
 // (app_folder_put), and the variables it is given in a header, base64 of their JSON (app_env_read):
 // an address is in every log on its way. For the owner, and for a token with the app_folders right.
@@ -2424,7 +2426,7 @@ async function app_folder_put_answer(app, req, res, url, name)
         return;
     }
     const given = {};
-    for (const key of ['remote', 'image', 'title', 'start']) {
+    for (const key of ['remote', 'image', 'title', 'start', 'beside']) {
         given[key] = String(url.searchParams.get(key) || '').trim();
     }
     given.devices = Array.from(new Set(url.searchParams.getAll('devices').flatMap(v => v.split(',')).map(v => v.trim()).filter(v => (v !== ''))));
@@ -2455,7 +2457,7 @@ async function app_folder_put_answer(app, req, res, url, name)
             return;
         }
         const done = await app_folder_put(app, name, given, zip, req.control_token, hang_up.signal);
-        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, devices: done.service.devices, address: done.address, tailnet: done.tailnet, public: done.public, env: done.env, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
+        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, devices: done.service.devices, address: done.address, tailnet: done.tailnet, public: done.public, boards: done.boards, env: done.env, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
     }
     catch (error) {
         log_event(app, 'control_error', {service: name, step: error.step, reason: error.message});
@@ -2567,10 +2569,11 @@ function app_token_refused(app, req, res, name, act)
 // A token sees the kinds its rights send, one with apps_read all of them, and the app folders of the
 // machines it sees.
 //
-//     apps  [{name, kind, address, public}], in the config's order; an app folder has remote, the
-//           machine it runs on, phase, how it stands, and tailnet beside them, and for a caller who may
-//           change it image, and env, the names of its variables
-//     kind  files, socket or folder; address and public as the PUT answers them (app_address_of)
+//     apps  [{name, kind, address, public, boards}], in the config's order; an app folder has remote,
+//           the machine it runs on, phase, how it stands, and tailnet beside them, and for a caller
+//           who may change it image, and env, the names of its variables
+//     kind  files, socket or folder; address and public as the PUT answers them (app_address_of),
+//           boards too, the names of the boards it is on (app_boards_of)
 function apps_list_send(app, res, token)
 {
     const own = (token !== undefined) && (token.apps_own === true);
@@ -2583,7 +2586,7 @@ function apps_list_send(app, res, token)
         }
         const runs = (kind === 'folder') ? {remote: service.remotes[0], phase: service_phase(service), tailnet: app_tailnet_of(app, service)} : {};
         const made_of = ((kind === 'folder') && is_app_sender(kind, token)) ? {image: service.image, env: service_env_names(app, service)} : {};
-        apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service), runs, made_of));
+        apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service), {boards: app_boards_of(app, service)}, runs, made_of));
     }
     send_json(res, 200, {apps_own: own, apps});
 }
@@ -3367,12 +3370,7 @@ async function service_delete(app, req, res, name)
             return `no service named ${name}`;
         }
         json.services.splice(at, 1);
-        // It leaves the boards it was on: a board is a page of apps, and this one is gone
-        for (const board of (Array.isArray(json.boards) ? json.boards : [])) {
-            if ((board !== null) && (typeof board === 'object') && Array.isArray(board.apps)) {
-                board.apps = board.apps.filter(v => v !== name);
-            }
-        }
+        boards_app_remove(json, name);
         forwards_removed = forwards_tied_put(json, name, name, []);
         return null;
     }, 404, async function () {

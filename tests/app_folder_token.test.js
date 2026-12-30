@@ -20,7 +20,7 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
 
     // Its list has what it made, how it stands and where; the owner's every one
     function listed(name, more) {
-        return Object.assign({name, kind: 'folder', address: `http://${name}.localhost:${rig.port}/`, public: null, remote: 'vps1', phase: 'running', image: 'node:26-alpine', tailnet: null, env: []}, more);
+        return Object.assign({name, kind: 'folder', address: `http://${name}.localhost:${rig.port}/`, public: null, boards: [], remote: 'vps1', phase: 'running', image: 'node:26-alpine', tailnet: null, env: []}, more);
     }
     assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps', undefined, token)).body, {apps_own: true, apps: [listed('notes')]});
     assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps')).body, {apps_own: false, apps: ['owners', 'notes', 'board'].map(v => listed(v))});

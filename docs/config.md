@@ -1027,9 +1027,11 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 | `devices`      | What of its machine `bin/run` is given: `/dev/kvm`, for an emulator ([A device of the machine](#a-device-of-the-machine)). Several go with commas; any other device is refused. Left out, nothing. |
 | `title`        | What its card says over the name; left out, nothing.                                |
 | `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
+| `beside`       | An app that is there already, `mail`: the new one goes last on every [board](#app-boards) that has it. Left out, or with no board that has it, the new one is on none, and that is no error. |
 
-`image`, `devices`, `title` and `start` are read for a new app alone. From then on they are the app's
-settings, changed on its page, and a new version leaves them as they are, whatever it says of them.
+`image`, `devices`, `title`, `start` and `beside` are read for a new app alone. From then on the
+first four are the app's settings, changed on its page, and its boards are changed on **Boards**: a
+new version leaves them as they are, whatever it says of them, and an app taken off a board stays off.
 
 **A URL or a token the app needs goes along in a header,** `X-App-Env`: the base64 of a JSON object of
 names and values. Never in the address, which every log on its way keeps:
@@ -1060,6 +1062,7 @@ for a new version:
     "address": "http://notes.localhost:8080/",
     "tailnet": "https://serviceman.tail1234.ts.net:3402/",
     "public": "notes.apps.example.com",
+    "boards": ["apps"],
     "env": ["APP_URL"],
     "files": 12,
     "bytes": 48213,
@@ -1070,10 +1073,10 @@ for a new version:
 
 `made` is whether it is new; `devices` is what of its machine it runs with, `["/dev/kvm"]` or `[]`;
 `address` opens it on the computer serviceman runs on, `tailnet` on every device of the tailnet
-(`null` off it), and `public` is its name outside (`null` with no apps domain). `env` is the names
-of its variables, never a value. `files` and `bytes` are what went to the machine, `data_files` how
-many files of the zip's own `data/` stayed out (`null` for none), and `service` is the app as the
-page shows it.
+(`null` off it), and `public` is its name outside (`null` with no apps domain). `boards` is the names
+of the [boards](#app-boards) it is on, `[]` for none, and `env` the names of its variables, never a
+value. `files` and `bytes` are what went to the machine, `data_files` how many files of the zip's own
+`data/` stayed out (`null` for none), and `service` is the app as the page shows it.
 
 **What fails says where, and what was printed there:**
 
@@ -1103,16 +1106,17 @@ to give or keeps it closed, or an app that is taking another zip (one goes at a 
 for is with them, [below](#the-variables-of-an-app). A token turned away at the door, with no such
 right or asking for an app it did not make, gets a `403` too, with `error` alone.
 
-A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
-name is free for the next try. With its machine gone in the middle, what could not be taken away is
-named in the error. A sender that hangs up before the app is started leaves nothing either; a step on
-its way there runs to its end first, and from its start on the app goes up with nobody waiting.
+A new app that fails leaves nothing: no entry in the config or on a board, no container and no
+folder, so the name is free for the next try. With its machine gone in the middle, what could not be
+taken away is named in the error. A sender that hangs up before the app is started leaves nothing
+either; a step on its way there runs to its end first, and from its start on the app goes up with
+nobody waiting.
 
 **The apps, and what is done with them,** with the same token:
 
 | Call                                  | What it does                                                    |
 |---------------------------------------|------------------------------------------------------------------|
-| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public}`; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. |
+| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public, boards}`, `boards` the names of the [boards](#app-boards) it is on; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. |
 | `PUT /api/v1/apps/<name>/env`         | Sets [its variables](#the-variables-of-an-app) with no new version of it. |
 | `POST /api/v1/services/<name>/stop`   | Stops it: `202`, and `phase` says when it is done. A visit starts it again. |
 | `POST /api/v1/services/<name>/start`  | Starts it: `202`, the same way.                                 |
@@ -2356,6 +2360,11 @@ machines; **Open** in the row's menu names them. A program reads the list with
 - **One name, one thing.** On one machine a name under `.localhost` is one board or one app; the
   config refuses two boards or a board and an app that would share one. An app on two boards of
   one machine is the same name.
+- **A new app by itself.** One [put on a machine by a call](#an-app-put-on-a-machine-in-one-call) with
+  `beside=mail` in its address goes last on every board that has `mail`, in the same write of the
+  config, whoever sent it: its token needs no right for that, and reads and writes no board
+  otherwise. A board where the app's name is something else's already, on one of its machines, stays as
+  it is, and the app is made all the same: the answer's `boards` names those it is on.
 - **Renamed or deleted.** A renamed app keeps its place on every board it is on; a deleted one
   comes off them.
 - **An agent older than 1.40** listens on no board's port: update it.

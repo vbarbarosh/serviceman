@@ -650,7 +650,8 @@ list, in a red bar in its header and first on its Health page.
 | `config_saved`               | The config was written, with the hash of what went in.                    |
 | `config_change`              | What the new config did to the running services.                          |
 | `app_files_put`              | An app of files got a zip: its name, whether it was new, its files and bytes. |
-| `app_folder_put`             | An app was put on a machine by one call, a new one or its new version: its name, whether it was new, the machine, its files and bytes. |
+| `app_folder_put`             | An app was put on a machine by one call, a new one or its new version: its name, whether it was new, the machine, its files and bytes, and the [boards](config.md#app-boards) it is on. |
+| `board_app_left`             | A new app sent `beside` another was left off a board that has that one, and why: its name is something else's on one of the board's machines. |
 | `app_folder_unmake_error`    | A new app failed on its way, and something of it could not be taken away: `left=` what, its container, its folder or its variables, and why. |
 | `app_env_put`                | A call changed [the variables of an app](config.md#the-variables-of-an-app), and it runs with them, or will: `set=` and `taken=`, the names. Never a value. |
 | `app_env_save`               | One of them was typed over on the app's page, or `taken=true` away: its name. The next start has it. |

@@ -1053,7 +1053,10 @@ and starts, stops and removes them. An app it makes runs in a container that see
 folder and nothing else of the machine&#39;s disk, but what it sends is a program that runs there and
 reaches the network from there, and, where it asks for it and the machine keeps it open, the
 processor&#39;s virtualization, <code>/dev/kvm</code>
-(<a href="config.html#a-device-of-the-machine">a device of the machine</a>).
+(<a href="config.html#a-device-of-the-machine">a device of the machine</a>). Sent <code>beside</code> an app, a new one goes
+on the <a href="config.html#app-boards">boards</a> that have that app, one the token need not see, and so answers
+at its name on the machines they are published on, which it need not see either; the answer names
+those boards. It reads and changes no board otherwise.
 <strong>Create</strong> in Apps gives both rights and keeps them to the apps the
 token makes: another&#39;s is refused, the owner&#39;s or another token&#39;s
 (<a href="mcp.html#the-token">Apps from a coding agent</a>). <strong>Write</strong> does not: every app of files is its to
@@ -1375,7 +1378,7 @@ the control hostname over the service port.</p>
 <td>The apps a caller may send to, or with <code>apps_read</code> see: <a href="config.html#an-app-sent-to-serviceman">of files, on a socket</a>, and <a href="config.html#an-app-put-on-a-machine-in-one-call">on a machine</a>.</td>
 </tr>
 <tr>
-<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=&amp;devices=</code></td>
+<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=&amp;devices=&amp;beside=</code></td>
 <td><a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>.</td>
 </tr>
 <tr>

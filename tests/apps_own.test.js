@@ -50,8 +50,8 @@ test('a token kept to the apps it makes sends its own, is refused the others\' a
     // Each lists what it may send to: its own; the owner every app of files and on a socket
     const port = running.port;
     assert.deepStrictEqual(await apps_listed(running, box.token), {apps_own: true, apps: [
-        {name: 'notes', kind: 'files', address: `http://notes.localhost:${port}/`, public: null},
-        {name: 'agency', kind: 'socket', address: `http://agency.localhost:${port}/`, public: null},
+        {name: 'notes', kind: 'files', address: `http://notes.localhost:${port}/`, public: null, boards: []},
+        {name: 'agency', kind: 'socket', address: `http://agency.localhost:${port}/`, public: null, boards: []},
     ]});
     assert.deepStrictEqual(await apps_listed(running, other.token), {apps_own: true, apps: []});
     assert.deepStrictEqual((await apps_listed(running, undefined)).apps.map(v => v.name), ['wiki', 'notes', 'agency'], 'far is no app the apps right sends');

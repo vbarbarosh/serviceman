@@ -1,10 +1,13 @@
 const app_address_of = require('./app_address_of');
 const app_apply_config = require('./app_apply_config');
+const app_boards_of = require('./app_boards_of');
 const app_env_check = require('./app_env_check');
 const app_files_put = require('./app_files_put');
 const app_tailnet_of = require('./app_tailnet_of');
 const app_token_refusal = require('./app_token_refusal');
 const app_zip_items = require('./app_zip_items');
+const boards_app_put = require('./boards_app_put');
+const boards_app_remove = require('./boards_app_remove');
 const config_file_save = require('./config_file_save');
 const config_from_file = require('./config_from_file');
 const config_locked = require('./config_locked');
@@ -65,9 +68,10 @@ const KIND_WORDS = {docker: 'a docker service', external: 'something already run
 // gone meanwhile, is said in the error. A name that is there takes the zip as a new version
 // (service_zip_replace), its data/ kept.
 //
-//     given   {remote, image, title, start}, each '' when not said, and devices, those of its machine
-//             it is given, [] for none. For an app that is there only the machine is looked at: the
-//             others are its settings by then, and the owner's.
+//     given   {remote, image, title, start, beside}, each '' when not said, and devices, those of its
+//             machine it is given, [] for none. For an app that is there only the machine is looked at:
+//             the others are its settings by then, and the owner's, as the boards it is on are: a new
+//             app alone goes on those that have the app `beside` names (boards_app_put).
 //             And env, the variables it brings (app_env_read), {} for none: they are there before
 //             bin/configure runs, and over those an app that is there has
 //     zip     the path of the zip on this host's disk
@@ -75,8 +79,9 @@ const KIND_WORDS = {docker: 'a docker service', external: 'something already run
 //     signal  aborted when the sender hangs up: up to the start of the app, nothing is left of it.
 //             A step on its way is heard to its end first
 //
-//     {service, made, remote, image, files, bytes, data_files, address, public, tailnet, env}
-//     env   the names of the variables it has
+//     {service, made, remote, image, files, bytes, data_files, address, public, tailnet, boards, env}
+//     boards  the names of the boards it is on
+//     env     the names of the variables it has
 //
 // What is thrown carries step, where it failed (check, send, configure, build or start), and
 // said, the last lines of what ran there; of a new version that failed once it was in place, what
@@ -92,8 +97,9 @@ async function app_folder_put(app, name, given, zip, token, signal)
         const done = (before === undefined) ? await app_make(app, name, given, zip, token, signal) : await version_put(app, before, given, zip, token, signal);
         await app.app_ports_lock;
         const service = service_there(app, name);
-        log_event(app, 'app_folder_put', {service: name, made: (before === undefined), remote: done.remote, files: done.files, bytes: done.bytes});
-        return Object.assign({service, made: (before === undefined), image: service.image}, done, app_address_of(app, service), {tailnet: app_tailnet_of(app, service), env: service_env_names(app, service)});
+        const boards = app_boards_of(app, service);
+        log_event(app, 'app_folder_put', {service: name, made: (before === undefined), remote: done.remote, files: done.files, bytes: done.bytes, boards});
+        return Object.assign({service, made: (before === undefined), image: service.image}, done, app_address_of(app, service), {tailnet: app_tailnet_of(app, service), boards, env: service_env_names(app, service)});
     }
     finally {
         app.files_sending.delete(name);
@@ -146,7 +152,7 @@ async function app_make(app, name, given, zip, token, signal)
         for (const step of ['configure', 'build'].filter(v => read[v])) {
             await step_run(service, step, signal, () => line_run(app, remote, service, step));
         }
-        await step_run(service, 'start', signal, () => config_locked(app, () => config_put(app, entry, token, made)));
+        await step_run(service, 'start', signal, () => config_locked(app, () => config_put(app, entry, given.beside, token, made)));
         await app_start(app, name);
     }
     catch (error) {
@@ -414,12 +420,14 @@ async function config_with(app, entry)
     }
 }
 
-// The app in the config file and on its token's list, from the same moment: a serviceman stopped
-// before the app answers finds it the token's still. Taken out of the config, it leaves the list
-// (control_tokens_apps_sweep)
-async function config_put(app, entry, token, made)
+// The app in the config file, on the boards that have the app `beside` names, and on its token's
+// list, from the same moment: a serviceman stopped before the app answers finds it the token's
+// still. Taken out of the config, it leaves the list (control_tokens_apps_sweep)
+async function config_put(app, entry, beside, token, made)
 {
-    const {json, config} = await config_with(app, entry);
+    const {json} = await config_with(app, entry);
+    boards_app_put(app, json, entry.name, beside);
+    const config = config_from_file(app, json);
     await config_file_save(app.config.path, `${JSON.stringify(json, null, 4)}\n`);
     made.in_config = true;
     await app_apply_config(app, config);
@@ -456,6 +464,7 @@ async function config_take(app, name)
 {
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     json.services = json.services.filter(v => (v.name !== name));
+    boards_app_remove(json, name);
     const config = config_from_file(app, json);
     await config_file_save(app.config.path, `${JSON.stringify(json, null, 4)}\n`);
     await app_apply_config(app, config);

@@ -1964,10 +1964,15 @@ before it where the folder has them. Its own <code>data/</code> is left out and 
 <td><code>start</code></td>
 <td><code>on_demand</code>, unless said: the first visit starts it and a quiet spell stops it. <code>always</code> keeps it up.</td>
 </tr>
+<tr>
+<td><code>beside</code></td>
+<td>An app that is there already, <code>mail</code>: the new one goes last on every <a href="#app-boards">board</a> that has it. Left out, or with no board that has it, the new one is on none, and that is no error.</td>
+</tr>
 </tbody></table>
 </div>
-<p><code>image</code>, <code>devices</code>, <code>title</code> and <code>start</code> are read for a new app alone. From then on they are the app&#39;s
-settings, changed on its page, and a new version leaves them as they are, whatever it says of them.</p>
+<p><code>image</code>, <code>devices</code>, <code>title</code>, <code>start</code> and <code>beside</code> are read for a new app alone. From then on the
+first four are the app&#39;s settings, changed on its page, and its boards are changed on <strong>Boards</strong>: a
+new version leaves them as they are, whatever it says of them, and an app taken off a board stays off.</p>
 <p><strong>A URL or a token the app needs goes along in a header,</strong> <code>X-App-Env</code>: the base64 of a JSON object of
 names and values. Never in the address, which every log on its way keeps:</p>
 <pre><code>curl -T notes.zip -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;X-App-Env: $(printf &#39;{&quot;APP_URL&quot;:&quot;https://tracker.example.com&quot;}&#39; | base64 -w0)&quot; &quot;https://serviceman.example.com/api/v1/apps/notes/folder?remote=laptop&amp;image=node:26-alpine&quot;
@@ -1993,6 +1998,7 @@ for a new version:</p>
     &quot;address&quot;: &quot;http://notes.localhost:8080/&quot;,
     &quot;tailnet&quot;: &quot;https://serviceman.tail1234.ts.net:3402/&quot;,
     &quot;public&quot;: &quot;notes.apps.example.com&quot;,
+    &quot;boards&quot;: [&quot;apps&quot;],
     &quot;env&quot;: [&quot;APP_URL&quot;],
     &quot;files&quot;: 12,
     &quot;bytes&quot;: 48213,
@@ -2002,10 +2008,10 @@ for a new version:</p>
 </code></pre>
 <p><code>made</code> is whether it is new; <code>devices</code> is what of its machine it runs with, <code>[&quot;/dev/kvm&quot;]</code> or <code>[]</code>;
 <code>address</code> opens it on the computer serviceman runs on, <code>tailnet</code> on every device of the tailnet
-(<code>null</code> off it), and <code>public</code> is its name outside (<code>null</code> with no apps domain). <code>env</code> is the names
-of its variables, never a value. <code>files</code> and <code>bytes</code> are what went to the machine, <code>data_files</code> how
-many files of the zip&#39;s own <code>data/</code> stayed out (<code>null</code> for none), and <code>service</code> is the app as the
-page shows it.</p>
+(<code>null</code> off it), and <code>public</code> is its name outside (<code>null</code> with no apps domain). <code>boards</code> is the names
+of the <a href="#app-boards">boards</a> it is on, <code>[]</code> for none, and <code>env</code> the names of its variables, never a
+value. <code>files</code> and <code>bytes</code> are what went to the machine, <code>data_files</code> how many files of the zip&#39;s own
+<code>data/</code> stayed out (<code>null</code> for none), and <code>service</code> is the app as the page shows it.</p>
 <p><strong>What fails says where, and what was printed there:</strong></p>
 <pre><code>{
     &quot;error&quot;: &quot;notes: its program ended (code 3) before anything answered&quot;,
@@ -2051,10 +2057,11 @@ to give or keeps it closed, or an app that is taking another zip (one goes at a 
 <code>507</code> for a zip too big, and <code>502</code> for what failed on the machine. What its variables are refused
 for is with them, <a href="#the-variables-of-an-app">below</a>. A token turned away at the door, with no such
 right or asking for an app it did not make, gets a <code>403</code> too, with <code>error</code> alone.</p>
-<p>A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
-name is free for the next try. With its machine gone in the middle, what could not be taken away is
-named in the error. A sender that hangs up before the app is started leaves nothing either; a step on
-its way there runs to its end first, and from its start on the app goes up with nobody waiting.</p>
+<p>A new app that fails leaves nothing: no entry in the config or on a board, no container and no
+folder, so the name is free for the next try. With its machine gone in the middle, what could not be
+taken away is named in the error. A sender that hangs up before the app is started leaves nothing
+either; a step on its way there runs to its end first, and from its start on the app goes up with
+nobody waiting.</p>
 <p><strong>The apps, and what is done with them,</strong> with the same token:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -2065,7 +2072,7 @@ its way there runs to its end first, and from its start on the app goes up with 
 </thead>
 <tbody><tr>
 <td><code>GET /api/v1/apps</code></td>
-<td>The apps, each <code>{name, kind, address, public}</code>; one on a machine has the kind <code>folder</code>, and <code>remote</code>, <code>phase</code> (how it stands: <code>running</code>, <code>stopped</code>, <code>failed</code> and what is between), <code>image</code>, <code>tailnet</code> and <code>env</code>, the names of its variables, beside them. With <code>apps_read</code> alone <code>image</code> and <code>env</code> are left out.</td>
+<td>The apps, each <code>{name, kind, address, public, boards}</code>, <code>boards</code> the names of the <a href="#app-boards">boards</a> it is on; one on a machine has the kind <code>folder</code>, and <code>remote</code>, <code>phase</code> (how it stands: <code>running</code>, <code>stopped</code>, <code>failed</code> and what is between), <code>image</code>, <code>tailnet</code> and <code>env</code>, the names of its variables, beside them. With <code>apps_read</code> alone <code>image</code> and <code>env</code> are left out.</td>
 </tr>
 <tr>
 <td><code>PUT /api/v1/apps/&lt;name&gt;/env</code></td>
@@ -3273,6 +3280,11 @@ machine&#39;s link to serviceman, one trip. An app&#39;s wall is asked as at any
 <li><strong>One name, one thing.</strong> On one machine a name under <code>.localhost</code> is one board or one app; the
 config refuses two boards or a board and an app that would share one. An app on two boards of
 one machine is the same name.</li>
+<li><strong>A new app by itself.</strong> One <a href="#an-app-put-on-a-machine-in-one-call">put on a machine by a call</a> with
+<code>beside=mail</code> in its address goes last on every board that has <code>mail</code>, in the same write of the
+config, whoever sent it: its token needs no right for that, and reads and writes no board
+otherwise. A board where the app&#39;s name is something else&#39;s already, on one of its machines, stays as
+it is, and the app is made all the same: the answer&#39;s <code>boards</code> names those it is on.</li>
 <li><strong>Renamed or deleted.</strong> A renamed app keeps its place on every board it is on; a deleted one
 comes off them.</li>
 <li><strong>An agent older than 1.40</strong> listens on no board&#39;s port: update it.</li>

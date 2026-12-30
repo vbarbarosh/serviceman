@@ -96,6 +96,10 @@ of its own, and a change to how serviceman works is weighed against them.
   there already and that the plan, mended there since, is newer; **Copy the other 10** brings the
   new photos and leaves the plan as he mended it →
   `folder_copied_again_leaves_what_was_mended_there.md`, `folder_copied_again_leaves_what_was_mended_there.test.js`
+- Paul's coding agent sends him a new app and says in its line that it goes beside his diary: by the
+  time the line is answered the app is on the board his laptop has the diary on, and opens there; he
+  takes it off by hand, and its next version leaves it off →
+  `new_app_of_an_agent_is_on_the_laptops_board_by_itself.md`, `new_app_of_an_agent_is_on_the_laptops_board_by_itself.test.js`
 - Pia copies the photos of her holiday to her server without knowing how its folders are called:
   **Copy to…** shows them under the field, a press goes into one and Enter finishes a name begun,
   a name with a slip in it is said not to be there, and the photos land beside those of the other
