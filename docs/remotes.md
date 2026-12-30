@@ -1055,19 +1055,26 @@ does.
 **A service on this machine** is found the way it is now: a container by asking docker for the
 port it has — and starting it first, if it is stopped, which is how a sleeping service wakes
 with serviceman away — a program by its port, an address serviceman does not start by that
-address. A container that does not exist yet is serviceman's to make. A program that sleeps is
-started again the way it was last started: the agent keeps its command line, folder and
-environment beside its other notes, readable by the agent's user alone, as the service's secrets
-are, and starts it from them while serviceman's definition of it is the one they were started
-with; one edited since is serviceman's to start, so the door hands the request to it. Requests
-through the door count as the service being in use: serviceman does not stop as idle what a door
-is keeping busy.
+address. A program that sleeps is started again the way it was last started: the agent keeps its
+command line, folder and environment beside its other notes, readable by the agent's user alone,
+as the service's secrets are, and starts it from them. Requests through the door count as the
+service being in use: serviceman does not stop as idle what a door is keeping busy.
+
+**The door wakes a service only as it is now.** The table says what its container has to be, and a
+mark of its secrets and of its install line. Where the machine has another, the service was changed
+while it slept: its image, its command, a variable, a secret saved or taken away. The door hands
+that visit to serviceman, which starts the service as it is now, as it does one that never ran
+there. A service still on its way up is serviceman's too, so a visitor sees its waiting page rather
+than an error. With serviceman away, a visit to a service that was changed is an error until it is
+back: the door never wakes the one from before.
 
 **A service on another machine** is asked of that machine's agent: each agent listens for its
 peers on its tailnet addresses, port `7303` (`--peer-port`, `SERVICEMAN_PEER_PORT`; `0` turns it
 off), and answers only a caller holding the token serviceman gave it, and only for the services
-that run on it. The **Doors** page says, for each machine, whether it routes by itself and holds
-the latest table, under **Each machine's door** at its foot.
+that run on it. What it cannot wake by itself it hands to serviceman over its own link, and
+serviceman answers by the rule of the door the visitor asked, its wall asked again. The **Doors**
+page says, for each machine, whether it routes by itself and holds the latest table, under **Each
+machine's door** at its foot.
 
 **A board's port is a door of its own,** on `127.0.0.1` alone, at each board published on the
 machine ([App boards](config.md#app-boards)): it routes by the same table, the board's names in

@@ -46,6 +46,7 @@ const agent_say = require('./agent_say');
 const agent_screenshot = require('./agent_screenshot');
 const agent_secrets_put = require('./agent_secrets_put');
 const agent_security = require('./agent_security');
+const agent_service_target = require('./agent_service_target');
 const agent_shell = require('./agent_shell');
 const agent_sqlite_read = require('./agent_sqlite_read');
 const agent_stats = require('./agent_stats');
@@ -102,6 +103,11 @@ const HOST_GONE_MS = parseInt(process.env.SERVICEMAN_HOST_GONE_MS || '90000', 10
 // all along; the host resets such a link itself, and this is for the reset that does not
 // arrive either.
 const HOST_STOOD_MS = parseInt(process.env.SERVICEMAN_STOOD_MS || '30000', 10);
+
+// What the host asks for that starts or stops a service here, and the docker commands that do: a door of
+// this machine asks again then where that one answers, and whether it does
+const MOVES = ['program_docker_start', 'program_start', 'program_stop'];
+const MOVES_DOCKER = ['down', 'restart', 'rm', 'run', 'start', 'stop', 'up'];
 
 const TUNNEL_KINDS = ['o', 'd', 'e', 'x', 'r'];
 // The days an uptime answer covers at most: as many as uptime.json keeps
@@ -307,7 +313,12 @@ function call_run(options, state, socket, message, group)
         // the group says which work — repeating the method on every line says nothing new.
         agent_say(call, (stream === 'stdout') ? 'agent_call_stdout' : 'agent_call_stderr', text_mask(text, kept), params.service);
     }
-    const promise = method_run(options, state, message.method, message.params, loud ? say : undefined, call).then(v => value_masked(v, kept));
+    const moved = words_moved(message.method, params);
+    agent_service_target.forget(moved);
+    const promise = method_run(options, state, message.method, message.params, loud ? say : undefined, call).then(v => value_masked(v, kept)).finally(function () {
+        // And once more: a visit meanwhile may have found one that is stopped by now
+        agent_service_target.forget(moved);
+    });
     promise.then(function (value) {
         if (loud) {
             // A command that failed is a value here, not an exception — so the answer decides
@@ -323,6 +334,17 @@ function call_run(options, state, socket, message, group)
         agent_say(call, slow ? 'agent_call_end_error' : 'agent_call_error', words);
         link_send_message(socket, {type: 'reply', id: message.id, ok: false, error: error.message});
     });
+}
+
+// The words a call that starts or stops a service names it by: the service, its container or its folder. None
+// for any other call
+function words_moved(method, params)
+{
+    if (MOVES.includes(method)) {
+        return [params.name, params.service];
+    }
+    const is_move = (method === 'docker') && Array.isArray(params.argv) && params.argv.some(v => MOVES_DOCKER.includes(v));
+    return is_move ? params.argv : [];
 }
 
 // What a command printed, as its answer brings it, without the variables kept for its service

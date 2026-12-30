@@ -97,13 +97,11 @@ test('a kept variable is typed over or taken away on the app\'s page, where noth
     await rig.until(async () => (phase_of(rig, 'notes') === 'running') && (rig.containers()['serviceman-notes'].pid !== pid), 'it runs again');
     assert.deepStrictEqual(await shown(rig, 'notes'), [null, 'https://three.example.com']);
 
-    // One that sleeps stays asleep, and wakes with what was typed: the container it slept in, which a
-    // machine's door would wake as it is, goes
+    // One that sleeps stays asleep, and wakes with what was typed
     await rig.call('POST', '/api/v1/services/notes/stop');
     await rig.until(() => (phase_of(rig, 'notes') === 'stopped'), 'it is stopped');
-    assert.deepStrictEqual(Object.keys(rig.containers()), ['serviceman-notes']);
     assert.strictEqual((await save({name: 'APP_URL', value: URL_2})).status, 200);
-    assert.deepStrictEqual([phase_of(rig, 'notes'), Object.keys(rig.containers()), rig.app.service_by_name.notes.state.work], ['stopped', [], null]);
+    assert.deepStrictEqual([phase_of(rig, 'notes'), rig.containers()['serviceman-notes'].running, rig.app.service_by_name.notes.state.work], ['stopped', false, null]);
     assert.deepStrictEqual(await shown(rig, 'notes'), [null, URL_2]);
 
     // Only what is kept, and only what can be

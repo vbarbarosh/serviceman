@@ -1838,18 +1838,24 @@ does.</p>
 <p><strong>A service on this machine</strong> is found the way it is now: a container by asking docker for the
 port it has — and starting it first, if it is stopped, which is how a sleeping service wakes
 with serviceman away — a program by its port, an address serviceman does not start by that
-address. A container that does not exist yet is serviceman&#39;s to make. A program that sleeps is
-started again the way it was last started: the agent keeps its command line, folder and
-environment beside its other notes, readable by the agent&#39;s user alone, as the service&#39;s secrets
-are, and starts it from them while serviceman&#39;s definition of it is the one they were started
-with; one edited since is serviceman&#39;s to start, so the door hands the request to it. Requests
-through the door count as the service being in use: serviceman does not stop as idle what a door
-is keeping busy.</p>
+address. A program that sleeps is started again the way it was last started: the agent keeps its
+command line, folder and environment beside its other notes, readable by the agent&#39;s user alone,
+as the service&#39;s secrets are, and starts it from them. Requests through the door count as the
+service being in use: serviceman does not stop as idle what a door is keeping busy.</p>
+<p><strong>The door wakes a service only as it is now.</strong> The table says what its container has to be, and a
+mark of its secrets and of its install line. Where the machine has another, the service was changed
+while it slept: its image, its command, a variable, a secret saved or taken away. The door hands
+that visit to serviceman, which starts the service as it is now, as it does one that never ran
+there. A service still on its way up is serviceman&#39;s too, so a visitor sees its waiting page rather
+than an error. With serviceman away, a visit to a service that was changed is an error until it is
+back: the door never wakes the one from before.</p>
 <p><strong>A service on another machine</strong> is asked of that machine&#39;s agent: each agent listens for its
 peers on its tailnet addresses, port <code>7303</code> (<code>--peer-port</code>, <code>SERVICEMAN_PEER_PORT</code>; <code>0</code> turns it
 off), and answers only a caller holding the token serviceman gave it, and only for the services
-that run on it. The <strong>Doors</strong> page says, for each machine, whether it routes by itself and holds
-the latest table, under <strong>Each machine&#39;s door</strong> at its foot.</p>
+that run on it. What it cannot wake by itself it hands to serviceman over its own link, and
+serviceman answers by the rule of the door the visitor asked, its wall asked again. The <strong>Doors</strong>
+page says, for each machine, whether it routes by itself and holds the latest table, under <strong>Each
+machine&#39;s door</strong> at its foot.</p>
 <p><strong>A board&#39;s port is a door of its own,</strong> on <code>127.0.0.1</code> alone, at each board published on the
 machine (<a href="config.html#app-boards">App boards</a>): it routes by the same table, the board&#39;s names in
 it, and is open whenever a board is there, door asked for or not.</p>

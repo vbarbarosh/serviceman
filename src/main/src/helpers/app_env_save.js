@@ -1,11 +1,10 @@
 const app_env_check = require('./app_env_check');
 const app_env_read = require('./app_env_read');
 const doors_tell = require('./doors_tell');
-const is_service_up = require('./is_service_up');
 const log_event = require('./log_event');
 const remote_from_instance = require('./remote_from_instance');
 const service_env_kept = require('./service_env_kept');
-const service_env_store = require('./service_env_store');
+const service_try_again = require('./service_try_again');
 
 // One of the variables kept for a program, typed over on its page, or taken away with null, which
 // one gone already is too. Nothing is restarted for it (app_env_put does that): what runs goes on with
@@ -30,26 +29,12 @@ async function app_env_save(app, service, name, value)
     if (value !== null) {
         app_env_check(app, remote, service, changes);
     }
-    if (is_service_up(service) || (remote.state.phase !== 'online')) {
-        service_env_kept.change(app, service, changes);
-        doors_tell(app);
-    }
-    else {
-        await store(app, remote, service, changes);
-    }
-    log_event(app, 'app_env_save', {service: service.name, variable: name, taken: (value === null)});
-}
+    service_env_kept.change(app, service, changes);
+    doors_tell(app);
 
-// One that sleeps, with nothing else done to it meanwhile
-async function store(app, remote, service, changes)
-{
-    service.state.work = 'taking its new variables';
-    try {
-        await service_env_store(app, remote, service, changes);
-    }
-    finally {
-        service.state.work = null;
-    }
+    // What it gave up on before may be what this one is for
+    service_try_again(app, service);
+    log_event(app, 'app_env_save', {service: service.name, variable: name, taken: (value === null)});
 }
 
 module.exports = app_env_save;

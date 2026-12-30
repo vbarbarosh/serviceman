@@ -10,6 +10,9 @@ const agent_wall_ask = require('./agent_wall_ask');
 const http = require('http');
 const log_uid = require('../../helpers/log_uid');
 
+// Where the waiting page of a start asks how that stands, on every name (handle_request)
+const RESERVED_PREFIX = '/__serviceman__/';
+
 // One request through this machine's door, routed here: the name's rule, the wall in front of
 // it asked first, and the service behind it reached straight — on this machine, or through the
 // agent of the machine it runs on. Only a wall that was reached and said yes lets a request
@@ -39,7 +42,7 @@ async function agent_door_answer(options, relay, req, res)
         return;
     }
     if (routed.target === null) {
-        await relay_to_serviceman(relay, req, res, group);
+        await relay_to_serviceman(relay, req, res, routed.why, group);
         return;
     }
     if (routed.target.peer === undefined) {
@@ -47,7 +50,7 @@ async function agent_door_answer(options, relay, req, res)
     }
     const reached = await agent_door_proxy(req, res, routed.target, routed.extra);
     if (reached === false) {
-        agent_service_target.forget(routed.service);
+        agent_service_target.forget([routed.service]);
     }
 }
 
@@ -75,7 +78,7 @@ agent_door_answer.upgrade = async function (options, relay, req, socket, head) {
     }
     if (routed.target === null) {
         if (agent_doors_state.link === null) {
-            agent_say(group, 'door_request_refused', {status: 503, why: 'not in this machine’s table, and serviceman is not connected'});
+            agent_say(group, 'door_request_refused', {status: 503, why: why_away(routed.why)});
             socket.end('HTTP/1.1 503 Service Unavailable\r\nconnection: close\r\ncontent-length: 0\r\n\r\n');
             return;
         }
@@ -85,7 +88,7 @@ agent_door_answer.upgrade = async function (options, relay, req, socket, head) {
     agent_door_upgrade(req, socket, head, routed.target, routed.extra);
 };
 
-// Where this request goes: {target, extra, service}, {target: null} for serviceman to decide,
+// Where this request goes: {target, extra, service}, {target: null, why} for serviceman to decide,
 // {answer} for one this door gives itself, or {couch, user} for the store of the user the wall
 // named, when the name's rule carries a CouchDB of this machine (agent_couch_answer)
 async function route(options, req, host, group)
@@ -95,26 +98,27 @@ async function route(options, req, host, group)
     const table = agent_doors_state.table;
     const rule = agent_door_rule(table, host);
     if (rule === null) {
-        return {target: null};
+        return {target: null, why: 'not in this machine’s table'};
     }
     if (rule.off) {
         return {answer: {status: 404, why: `${host} is switched off`}};
     }
     // "*" is the service whose own address the name is: serviceman knows which, and asks the
-    // wall itself, so the visitor's sign-in is asked once
-    if (rule.service === '*') {
-        return {target: null};
+    // wall itself, so the visitor's sign-in is asked once. So is how a start of serviceman's stands,
+    // which the service itself, listening by then, knows nothing of
+    if ((rule.service === '*') || req.url.startsWith(RESERVED_PREFIX)) {
+        return {target: null, why: 'serviceman’s to answer'};
     }
     const own = (rule.wall !== null) && agent_wall_ask.own(req.url);
     const name = own ? rule.wall : rule.service;
     if ((rule.wall !== null) && (own === false)) {
         const wall = await agent_service_target(table, rule.wall, options);
         if (wall === null) {
-            return {target: null};
+            return {target: null, why: `${rule.wall} is serviceman’s to start`};
         }
         const said = await agent_wall_ask(wall, req, host, peer_headers(wall));
         if (said.said === 'unreachable') {
-            agent_service_target.forget(rule.wall);
+            agent_service_target.forget([rule.wall]);
             return {answer: {status: 502, why: `${rule.wall} cannot be asked, so nothing behind it is served`}};
         }
         if (said.said === 'no') {
@@ -132,7 +136,7 @@ async function route(options, req, host, group)
     }
     const target = await agent_service_target(table, name, options);
     if (target === null) {
-        return {target: null};
+        return {target: null, why: `${name} is serviceman’s to start`};
     }
     return {target, extra: peer_headers(target), service: name};
 }
@@ -174,13 +178,18 @@ function peer_headers(target)
 }
 
 // Handed to serviceman as it was: over the link, which it reads as this machine's door
-async function relay_to_serviceman(relay, req, res, group)
+async function relay_to_serviceman(relay, req, res, why, group)
 {
     if (agent_doors_state.link === null) {
-        answer_now(res, {status: 503, why: 'not in this machine’s table, and serviceman is not connected'}, group);
+        answer_now(res, {status: 503, why: why_away(why)}, group);
         return;
     }
     await agent_door_proxy(req, res, {socket: relay}, {});
+}
+
+function why_away(why)
+{
+    return `${why}, and serviceman is not connected`;
 }
 
 // What this door answers itself: a redirect to sign in, or a standard error with its reason in

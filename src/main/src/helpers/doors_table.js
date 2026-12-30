@@ -4,6 +4,7 @@ const databases_read = require('./databases_read');
 const docker_container_name = require('./docker_container_name');
 const door_peer_known = require('./door_peer_known');
 const door_token = require('./door_token');
+const door_wake_terms = require('./door_wake_terms');
 const forward_dial = require('./forward_dial');
 const program_spec_hash = require('./program_spec_hash');
 const remote_candidates = require('./remote_candidates');
@@ -18,7 +19,8 @@ const stream_peer = require('./stream_peer');
 //   it (the service's own, or the rule's) and whether it is on; and, for an app that picked a
 //   store for each user on a CouchDB of this machine, that CouchDB (couch_of);
 // - services: where each of those runs, and where each service of this machine runs that
-//   another machine's door names — so its agent can answer its peers;
+//   another machine's door names — so its agent can answer its peers; of one on this machine, what
+//   has to be here for the door to wake it by itself (door_wake_terms);
 // - peers: how to reach the other machines' agents, and the token each asks with;
 // - token: the one its own peers ask it with;
 // - streams: the forwards and the mounts its peers may open on it, straight, and where each
@@ -58,7 +60,7 @@ function doors_table(app, remote)
             const rule = rule_of(app, theirs[host]);
             for (const name of [rule.service, rule.wall]) {
                 const service = (name === null) ? undefined : app.service_by_name[name];
-                if ((service !== undefined) && (place_of(app, service).machine === remote.name)) {
+                if ((service !== undefined) && (place_of(app, remote, service).machine === remote.name)) {
                     wanted.add(name);
                     asked = true;
                 }
@@ -69,7 +71,7 @@ function doors_table(app, remote)
     for (const name of Array.from(wanted).sort()) {
         const service = app.service_by_name[name];
         if (service !== undefined) {
-            services[name] = place_of(app, service);
+            services[name] = place_of(app, remote, service);
         }
     }
     // Only the peers this machine's door reaches a service on, and a token only where one is
@@ -157,7 +159,7 @@ function rule_of(app, rule)
 // first it may run on; a container by its name and the port inside, a program by its port, an
 // address serviceman does not start by the address. A service with no machine — one this host
 // answers itself — is null there, and a door hands its requests to serviceman.
-function place_of(app, service)
+function place_of(app, remote, service)
 {
     const running = service.state.instances.find(v => (v.remote !== null) && (v.remote !== undefined));
     const candidates = remote_candidates(app, service);
@@ -187,11 +189,11 @@ function place_of(app, service)
         return {service: service.name, machine, kind: 'compose', cwd: service.cwd, port: service.port};
     }
     if ((service.type === 'docker') || ((service.type === 'shell') && (service.image !== undefined) && (service.image !== null))) {
-        return {service: service.name, machine, kind: 'docker', container: docker_container_name(service, 1), port: service.port};
+        return Object.assign({service: service.name, machine, kind: 'docker', container: docker_container_name(service, 1), port: service.port}, (machine === remote.name) ? door_wake_terms(app, remote, service) : {});
     }
     // A program by its port, and by what it is started with: a door that finds it asleep starts
     // it again from the start its machine kept, while that start is of this definition
-    return {service: service.name, machine, kind: 'program', port: service.port, spec: program_spec_hash(service_with_env_kept(app, null, service))};
+    return Object.assign({service: service.name, machine, kind: 'program', port: service.port, spec: program_spec_hash(service_with_env_kept(app, null, service))}, (machine === remote.name) ? door_wake_terms(app, remote, service) : {});
 }
 
 module.exports = doors_table;

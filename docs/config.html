@@ -2199,7 +2199,9 @@ app</a>.</p>
 folder — with a <code>secrets</code> command beside them: on the program&#39;s PATH when it runs on the
 machine, mounted at <code>/usr/local/bin/secrets</code> when it runs in a container. A service with no
 secrets gets no file and no command at all: its first secret, and the last one taken away, make its
-container anew at the next start, and with the last one its file goes from the machine.</p>
+container anew at the next start, and with the last one its file goes from the machine. One saved
+while the service sleeps is there at the next visit, a visit at its machine&#39;s own
+<a href="remotes.html#a-machine-that-takes-the-traffic">door</a> too.</p>
 <h3 id="an-image-as-the-environment"><a class="anchor" href="#an-image-as-the-environment" aria-hidden="true" tabindex="-1">#</a>An image as the environment</h3>
 <pre><code class="language-json">{
     &quot;name&quot;: &quot;google-docs-writer&quot;,

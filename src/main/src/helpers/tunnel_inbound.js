@@ -71,6 +71,9 @@ function tunnel_inbound(app, remote, body)
     // own — a stream has no address, and without it a request through a link would be read as
     // one from the machine serviceman runs on.
     stream.tunnel_from = remote.name;
+
+    // And whether another machine's door asked that one for it, over the tailnet (door_inbound)
+    stream.tunnel_peer = (target.http !== null) && (target.http.peer === true);
     app.servers.server.emit('connection', stream);
     return null;
 }

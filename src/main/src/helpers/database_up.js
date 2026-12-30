@@ -1,5 +1,6 @@
 const couchdb_ini = require('./couchdb_ini');
 const database_engines = require('./database_engines');
+const database_network = require('./database_network');
 const database_port_follow = require('./database_port_follow');
 const database_port_read = require('./database_port_read');
 const database_root_hold = require('./database_root_hold');
@@ -19,9 +20,6 @@ const engine_pull = require('./engine_pull');
 const engine_said = require('./engine_said');
 const log_event = require('./log_event');
 
-// The network every database server is on, and an app container that uses one joins: there it
-// reaches the server by its container's name
-const NETWORK = 'serviceman-databases';
 // How long a server has to answer once started: its first start makes its data folder
 const READY_TIMEOUT_MS = 300000;
 const READY_EVERY_MS = 2000;
@@ -111,11 +109,11 @@ function said_set(app, name, said)
 
 async function network_made(connect)
 {
-    const found = await engine_call(connect, 'GET', `/networks/${NETWORK}`);
+    const found = await engine_call(connect, 'GET', `/networks/${database_network}`);
     if (found.status === 200) {
         return;
     }
-    const made = await engine_call(connect, 'POST', '/networks/create', {Name: NETWORK, Labels: {'serviceman.network': 'databases'}});
+    const made = await engine_call(connect, 'POST', '/networks/create', {Name: database_network, Labels: {'serviceman.network': 'databases'}});
     // Two servers made at once may both find none: the second is told it is there
     if ((made.status !== 201) && (made.status !== 409)) {
         throw new Error(engine_said(made));
@@ -137,7 +135,7 @@ async function container_made(connect, server, engine, image)
                 Binds: [`${container}:${engine.data}`],
                 PortBindings: {[`${engine.port}/tcp`]: [{HostIp: '127.0.0.1', HostPort: ''}]},
                 RestartPolicy: {Name: 'unless-stopped'},
-                NetworkMode: NETWORK,
+                NetworkMode: database_network,
             },
         });
         if (made.status !== 201) {
@@ -221,6 +219,6 @@ async function sample_load(app, connect, server)
     databases_write(app, databases);
 }
 
-database_up.NETWORK = NETWORK;
+database_up.NETWORK = database_network;
 
 module.exports = database_up;

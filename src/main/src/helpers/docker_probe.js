@@ -1,11 +1,9 @@
+const container_fits = require('../../../helpers/container_fits');
+const container_wanted = require('./container_wanted');
 const docker_container_name = require('./docker_container_name');
 const docker_folder_upstream = require('./docker_folder_upstream');
 const docker_inspect = require('./docker_inspect');
-const docker_service_as_made = require('./docker_service_as_made');
-const docker_spec_hash = require('./docker_spec_hash');
 const docker_upstream = require('./docker_upstream');
-const program_container_fits = require('./program_container_fits');
-const secrets_of_service = require('./secrets_of_service');
 const service_compose_folder = require('./service_compose_folder');
 
 // Adopts a container that is already running — after a serviceman restart, nothing is stopped twice.
@@ -24,19 +22,11 @@ async function docker_probe(app, remote, service, slot)
     if (found.running === false) {
         return null;
     }
-    const made = await docker_service_as_made(app, remote, service).catch(() => null);
-    if ((made === null) || (fits(app, remote, made.service, found) === false)) {
+    const wanted = container_wanted.of(app, remote, service);
+    if ((wanted === null) || (container_fits(wanted, found) === false)) {
         return null;
     }
     return await docker_upstream(app, remote, service, slot);
-}
-
-function fits(app, remote, service, found)
-{
-    if (service.type === 'docker') {
-        return found.spec === docker_spec_hash(service);
-    }
-    return program_container_fits(remote, service, found, (Object.keys(secrets_of_service(app, service)).length > 0));
 }
 
 module.exports = docker_probe;

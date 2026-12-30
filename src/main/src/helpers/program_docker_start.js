@@ -1,3 +1,5 @@
+const container_fits = require('../../../helpers/container_fits');
+const container_wanted = require('./container_wanted');
 const database_network_join = require('./database_network_join');
 const database_up = require('./database_up');
 const docker_container_name = require('./docker_container_name');
@@ -8,7 +10,6 @@ const docker_spec_hash = require('./docker_spec_hash');
 const docker_upstream = require('./docker_upstream');
 const image_pull = require('./image_pull');
 const log_event = require('./log_event');
-const program_container_fits = require('./program_container_fits');
 const program_container_look = require('./program_container_look');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
@@ -27,14 +28,14 @@ async function program_docker_start(app, remote, given, instance, secrets)
 {
     // The databases it picked, in its env, reached by name on their network: made on it where the
     // agent can, joined to it once made where the agent is older; the folders it picked mounted
-    const as_made = await docker_service_as_made(app, remote, given);
+    const as_made = docker_service_as_made(app, remote, given);
     const joins = as_made.joins;
     const service = as_made.service;
     const made_on = (service.network === database_up.NETWORK);
     const container = docker_container_name(service, instance.slot);
     const spec = docker_spec_hash(service);
     const found = await docker_inspect(app, remote, container);
-    if (found.exists && (found.label === service.name) && (program_container_fits(remote, service, found, (secrets !== null)) === false)) {
+    if (found.exists && (found.label === service.name) && (container_fits(container_wanted(app, remote, service), found) === false)) {
         log_event(app, 'docker_recreate', {service: service.name, container, remote: remote.name});
         await docker_shell(app, remote, ['rm', '--force', container]);
         found.exists = false;

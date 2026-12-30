@@ -24,8 +24,8 @@ const UNTIL_MS = 15000;
 // on it the tests' stand-in. `json` goes over the config's own keys, `machines` are those dialled
 // in from the start.
 //
-//     {app, dir, port, control, call, put, path_of, page_of, machine_start, folder_of, config_kept,
-//      containers, docker_commands, tokens_kept, token_make, nothing_left, until}
+//     {app, dir, port, control, call, put, path_of, page_of, machine_start, serviceman_stop, folder_of,
+//      config_kept, containers, docker_commands, tokens_kept, token_make, nothing_left, until}
 async function app_folder_rig(t, json = {}, machines = ['vps1'])
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-app-folder-'));
@@ -61,7 +61,7 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
     for (const name of machines) {
         await machine_start(name);
     }
-    return {app, dir, port, control, call, put, path_of, page_of, machine_start, folder_of, config_kept, containers, docker_commands, tokens_kept, token_make, nothing_left, until};
+    return {app, dir, port, control, call, put, path_of, page_of, machine_start, serviceman_stop, folder_of, config_kept, containers, docker_commands, tokens_kept, token_make, nothing_left, until};
 
     // A call of the control API, its answer's body read back
     //
@@ -89,18 +89,30 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
         return [answer.status, answer.body];
     }
 
-    // A machine dialled in; its agent's process
-    async function machine_start(name) {
+    // A machine dialled in, its agent given more of an environment, a door say; its agent's process
+    async function machine_start(name, env) {
         const machine_dir = path.join(dir, name);
         fs.mkdirSync(machine_dir, {recursive: true});
         const agent = child_process.spawn(process.execPath, [AGENT, '--url', `http://127.0.0.1:${control}`, '--token', REMOTES.find(v => (v.name === name)).token, '--docker', DOCKER_BIN], {
             cwd: machine_dir,
             stdio: 'ignore',
-            env: Object.assign({}, process.env, {SERVICEMAN_AGENT_DIR: machine_dir, SERVICEMAN_TAILSCALE: path.join(machine_dir, 'no-tailscale'), SERVICEMAN_LOG_DIR: 'none'}),
+            env: Object.assign({}, process.env, {SERVICEMAN_AGENT_DIR: machine_dir, SERVICEMAN_TAILSCALE: path.join(machine_dir, 'no-tailscale'), SERVICEMAN_LOG_DIR: 'none'}, env),
         });
         agents.push(agent);
         await until(() => app.remote_by_name[name].state.phase === 'online', `${name} dials in`);
         return agent;
+    }
+
+    // serviceman away, as on a laptop that is closed: its links are cut, and the machines go on
+    async function serviceman_stop() {
+        for (const door of [servers.server, servers.control]) {
+            door.close();
+            door.closeAllConnections();
+        }
+        for (const remote of app.remotes.filter(v => (v.state.socket !== null))) {
+            remote.state.socket.destroy();
+        }
+        await until(() => app.remotes.every(v => (v.state.phase !== 'online')), 'the links are cut');
     }
 
     // Where an app's folder is on vps1
@@ -170,6 +182,9 @@ function folder_removed(dir)
         return false;
     }
 }
+
+// The two machines as the config names them
+app_folder_rig.REMOTES = REMOTES;
 
 // A small web app as an agent zips it: bin/run alone, answering the text given on the port it
 // is told, more files beside it

@@ -48,6 +48,7 @@ const docker_serve = require('../../../../modules/docker/server/docker_serve');
 const docker_shell = require('../helpers/docker_shell');
 const docker_shell_said = require('../helpers/docker_shell_said');
 const docs_list = require('../helpers/docs_list');
+const doors_tell = require('../helpers/doors_tell');
 const file_manager_serve = require('../../../../modules/file_manager/server/file_manager_serve');
 const file_manager_transfers_serve = require('../../../../modules/file_manager/server/file_manager_transfers_serve');
 const firewall_serve = require('../../../../modules/firewall/server/firewall_serve');
@@ -2736,6 +2737,9 @@ async function secrets_save(app, req, res)
         }
     }
     secrets_write(app, kept);
+
+    // The machine's door wakes a service that sleeps by itself, while its secrets there are these
+    doors_tell(app);
     log_event(app, (value === '') ? 'secret_removed' : 'secret_written', {service: (service === '') ? null : service, secret: name});
     secrets_list(app, res);
 }

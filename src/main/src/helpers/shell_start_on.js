@@ -30,7 +30,7 @@ async function shell_start_on(app, remote, service, instance)
         slot: instance.slot,
         cwd: service.cwd,
         argv: shell_argv(service),
-        env: Object.assign({}, secrets_env(secrets), program_env(laid), (await folder_env(app, remote, service, false)).env, database_env(app, remote, service, false)),
+        env: Object.assign({}, secrets_env(secrets), program_env(laid), await folder_env(app, remote, service), database_env(app, remote, service, false)),
         // The machine keeps this start under it, so that its door can start the program again
         // while the definition is the same (doors_table)
         spec: program_spec_hash(laid),

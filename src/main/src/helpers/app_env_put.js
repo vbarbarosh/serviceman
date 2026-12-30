@@ -7,10 +7,10 @@ const remote_from_instance = require('./remote_from_instance');
 const service_env_kept = require('./service_env_kept');
 const service_env_names = require('./service_env_names');
 const service_env_settle = require('./service_env_settle');
-const service_env_store = require('./service_env_store');
 const service_now = require('./service_now');
 const service_restart = require('./service_restart');
 const service_start_said = require('./service_start_said');
+const service_try_again = require('./service_try_again');
 
 // How many of the last lines a start that failed printed go with the error
 const SAID_LINES = 40;
@@ -47,7 +47,7 @@ async function app_env_put(app, name, changes)
             await start_with(app, service, changes);
         }
         else {
-            await store(app, remote, service, changes);
+            store(app, service, changes);
         }
     }
     finally {
@@ -119,15 +119,14 @@ function reason_said(service, text)
     return text.startsWith(`${service.name}: `) ? text.slice(service.name.length + 2) : text;
 }
 
-// Kept for its next start
-async function store(app, remote, service, changes)
+// Kept for its next start, which is serviceman's: a machine's door wakes no program that has changed since
+function store(app, service, changes)
 {
-    try {
-        await service_env_store(app, remote, service, changes);
-    }
-    catch (error) {
-        throw app_folder_put.failure(502, 'start', error.message);
-    }
+    service_env_kept.change(app, service, changes);
+    doors_tell(app);
+
+    // What it gave up on before may be what these are for
+    service_try_again(app, service);
 }
 
 module.exports = app_env_put;

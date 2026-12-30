@@ -4,6 +4,7 @@ const config_from_json = require('../src/main/src/helpers/config_from_json');
 const database_env = require('../src/main/src/helpers/database_env');
 const databases_write = require('../src/main/src/helpers/databases_write');
 const folder_env = require('../src/main/src/helpers/folder_env');
+const folder_env_inside = require('../src/main/src/helpers/folder_env_inside');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -109,7 +110,7 @@ test('a service\'s folders are read from the config, FILES_DIR unless named; a w
 // agent's; on the machine, each its own path, the kept one made in the agent's data/ now
 test('a picked folder is mounted in a container, and its own path on the machine', async function () {
     const service = {name: 'files', folders: [{path: null, env: 'FILES_DIR'}, {path: '/srv/photos', env: 'PHOTOS'}]};
-    const inside = await folder_env({}, {name: 'laptop'}, service, true);
+    const inside = folder_env_inside(service);
     assert.deepStrictEqual(inside.env, {FILES_DIR: '/data/files', PHOTOS: '/data/files-2'});
     assert.deepStrictEqual(inside.volumes, [
         {kind: 'kept', source: '', keep: 'files/files', target: '/data/files', readonly: false, create: true},
@@ -119,9 +120,9 @@ test('a picked folder is mounted in a container, and its own path on the machine
     const app = {};
     const remote = {name: 'laptop', state: {phase: 'online', resources: {dir: '/home/user/serviceman-agent'}}};
     const outside = await folder_env_with(app, remote, service, made);
-    assert.deepStrictEqual(outside.env, {FILES_DIR: '/home/user/serviceman-agent/data/files/files', PHOTOS: '/srv/photos'});
+    assert.deepStrictEqual(outside, {FILES_DIR: '/home/user/serviceman-agent/data/files/files', PHOTOS: '/srv/photos'});
     assert.deepStrictEqual(made, ['/home/user/serviceman-agent/data/files/files', '/srv/photos']);
-    assert.deepStrictEqual(await folder_env({}, remote, {name: 'web'}, false), {env: {}, volumes: []}, 'a service with no folders');
+    assert.deepStrictEqual([folder_env_inside({name: 'web'}), await folder_env({}, remote, {name: 'web'})], [{env: {}, volumes: []}, {}], 'a service with no folders');
 });
 
 // folder_env on the machine, its agent's dir_create caught here
@@ -136,7 +137,7 @@ async function folder_env_with(app, remote, service, made)
     }};
     delete require.cache[folder_env_path];
     try {
-        return await require(folder_env_path)(app, remote, service, false);
+        return await require(folder_env_path)(app, remote, service);
     }
     finally {
         require.cache[remote_call_path] = kept;

@@ -26,7 +26,7 @@ async function docker_start(app, remote, given, slot)
     if (service_compose_folder(given) !== null) {
         return await docker_folder_start(app, remote, given, slot);
     }
-    const as_made = await docker_service_as_made(app, remote, given);
+    const as_made = docker_service_as_made(app, remote, given);
     const joins = as_made.joins;
     const service = as_made.service;
     const container_name = docker_container_name(service, slot);

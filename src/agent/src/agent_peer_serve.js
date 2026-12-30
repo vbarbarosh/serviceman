@@ -6,6 +6,7 @@ const agent_http_error = require('./agent_http_error');
 const agent_path_expand = require('./agent_path_expand');
 const agent_peer_copy = require('./agent_peer_copy');
 const agent_peer_stream = require('./agent_peer_stream');
+const agent_relay = require('./agent_relay');
 const agent_say = require('./agent_say');
 const agent_secret_same = require('./agent_secret_same');
 const agent_service_target = require('./agent_service_target');
@@ -26,8 +27,9 @@ const where = {now: null};
 // How another machine's door reaches a service that runs here: its agent asks this one, over
 // the tailnet, with the token serviceman gave this machine, naming the service it means — and
 // this agent finds that service on its own machine, the way its own door would, waking it if
-// it sleeps. Nothing but the machine's tailnet addresses is listened on: the token is the only
-// thing between a caller and every service here, and the tailnet is who may be a caller at all.
+// it sleeps, and handing the request to serviceman where only that can start it. Nothing but the
+// machine's tailnet addresses is listened on: the token is the only thing between a caller and
+// every service here, and the tailnet is who may be a caller at all.
 //
 // A forward or a mount whose far end is here is asked for the same way, as a stream
 // (peer_stream): the bytes go straight between the two machines' agents. So is a step of a copy
@@ -44,12 +46,13 @@ function agent_peer_serve(options, group)
         return;
     }
     const listening = [];
+    const relay = agent_relay.peers(group);
     for (const host of hosts) {
         // What answering one caller throws costs that caller alone, a 500 or a closed socket,
         // and a line in the log: thrown out of here it would end the agent, and with it this
         // machine's link and its door.
         const server = http.createServer(function (req, res) {
-            peer_answer(options, req, res).catch(function (error) {
+            peer_answer(options, relay, req, res).catch(function (error) {
                 agent_say(group, 'peer_request_error', {path: req.url.split('?')[0], reason: error.message});
                 agent_http_error(res, 500);
             });
@@ -69,7 +72,7 @@ function agent_peer_serve(options, group)
                 peer_stream(req, socket, head);
                 return;
             }
-            peer_upgrade(options, req, socket, head).catch(function (error) {
+            peer_upgrade(options, relay, req, socket, head).catch(function (error) {
                 agent_say(group, 'peer_upgrade_error', {path: req.url.split('?')[0], reason: error.message});
                 socket.destroy();
             });
@@ -89,7 +92,7 @@ agent_peer_serve.where = function () {
     return where.now;
 };
 
-async function peer_answer(options, req, res)
+async function peer_answer(options, relay, req, res)
 {
     const found = peer_service(req);
     const group = log_uid();
@@ -100,6 +103,11 @@ async function peer_answer(options, req, res)
         return;
     }
     const target = await agent_service_target(agent_doors_state.table, found.service, options);
+    if ((target === null) && (agent_doors_state.link !== null)) {
+        // Never started here, or changed while it slept: serviceman starts it and carries this request
+        await agent_door_proxy(req, res, {socket: relay}, {});
+        return;
+    }
     if (target === null) {
         agent_say(group, 'peer_request_refused', {service: found.service, why: 'not running here, and it cannot be started without serviceman'});
         agent_http_error(res, 502);
@@ -107,14 +115,18 @@ async function peer_answer(options, req, res)
     }
     agent_doors_state.seen[found.service] = Date.now();
     if (await agent_door_proxy(req, res, target, {}) === false) {
-        agent_service_target.forget(found.service);
+        agent_service_target.forget([found.service]);
     }
 }
 
-async function peer_upgrade(options, req, socket, head)
+async function peer_upgrade(options, relay, req, socket, head)
 {
     const found = peer_service(req);
     const target = (found.refused === undefined) ? await agent_service_target(agent_doors_state.table, found.service, options) : null;
+    if ((target === null) && (found.refused === undefined) && (agent_doors_state.link !== null)) {
+        agent_door_upgrade(req, socket, head, {socket: relay}, {});
+        return;
+    }
     if (target === null) {
         socket.end('HTTP/1.1 502 Bad Gateway\r\nconnection: close\r\ncontent-length: 0\r\n\r\n');
         return;

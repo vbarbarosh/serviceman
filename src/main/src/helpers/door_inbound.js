@@ -1,5 +1,6 @@
 const board_rules = require('./board_rules');
 const inbound_rule = require('./inbound_rule');
+const remote_candidates = require('./remote_candidates');
 const route_from_request = require('../routes/route_from_request');
 const wall_route = require('./wall_route');
 
@@ -9,6 +10,9 @@ const wall_route = require('./wall_route');
 // only says who may knock: what may be reached through it is said here, for a request and for
 // a websocket handshake alike. A request that came in at this host's own door gets null: it is
 // routed by the name it asks for.
+//
+// One that another machine's door asked of this machine, for a service only this host can start, is
+// held to that other door's rule, its wall asked here again (door_rule).
 //
 // Whatever the visitor claimed in x-auth-user is dropped on the way in, at a machine's door and
 // at this host's own alike: that header is the wall's word, or nobody's. A service answers on
@@ -36,7 +40,7 @@ function door_inbound(app, req, host, pathname)
         return null;
     }
     const from = app.remote_by_name[req.socket.tunnel_from];
-    const rule = (from === undefined) ? null : inbound_rule(board_rules.with_inbound(app, from), host);
+    const rule = (from === undefined) ? null : door_rule(app, from, (req.socket.tunnel_peer === true), host);
     if ((rule === null) || rule.off) {
         return {service: null, wall: null, off: (rule !== null) && rule.off, route: null};
     }
@@ -63,6 +67,32 @@ function door_inbound(app, req, host, pathname)
     }
     const found = wall_route(app, host, pathname, {path: '', service: named}, rule.auth);
     return {service: found.route.service, wall: found.wall, off: false, route: found.route};
+}
+
+// The rule of the door this name was asked at: machine `from`'s own, or, where another machine's door asked
+// `from` for it, that one's. Of the other doors it is the one whose name leads to a service that may run on
+// `from`, or to a wall that may; null for a name none has so. A machine reaches by it what a visitor of that
+// door does, and nothing more.
+function door_rule(app, from, is_peer, host)
+{
+    if (is_peer === false) {
+        return inbound_rule(board_rules.with_inbound(app, from), host);
+    }
+    for (const other of app.remotes) {
+        const rule = (other === from) ? null : inbound_rule(board_rules.with_inbound(app, other), host);
+        if ((rule !== null) && (rule.off === false) && services_of(app, rule).some(v => remote_candidates(app, v).includes(from))) {
+            return rule;
+        }
+    }
+    return null;
+}
+
+// The service a rule names and the wall in front of it; a rule of "*" names none
+function services_of(app, rule)
+{
+    const service = app.service_by_name[rule.service];
+    const wall = app.service_by_name[((service === undefined) || (service.auth === null) || (service.auth === undefined)) ? rule.auth : service.auth];
+    return [service, wall].filter(v => (v !== undefined));
 }
 
 // The visitor's own word on who they are, taken out before the request is routed, the wall is

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const secrets_text = require('./secrets_text');
 
 const FILE_MODE = 0o600;
 const SCRIPT_MODE = 0o755;
@@ -29,13 +30,7 @@ function secrets_files_write(dir, service, secrets)
     fs.writeFileSync(script, SCRIPT, {mode: SCRIPT_MODE});
     fs.chmodSync(script, SCRIPT_MODE);
     const tsv = path.join(dir, `${service}.tsv`);
-    const lines = [];
-    for (const name of Object.keys(secrets)) {
-        // One line each, whatever the value is: a newline in a secret is a newline in the file
-        // otherwise, and the next name would be read as part of the last value
-        lines.push(`${name}\t${String(secrets[name]).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\t/g, '\\t')}`);
-    }
-    fs.writeFileSync(tsv, `${lines.join('\n')}\n`, {mode: FILE_MODE});
+    fs.writeFileSync(tsv, secrets_text(secrets), {mode: FILE_MODE});
     fs.chmodSync(tsv, FILE_MODE);
     return {tsv, script};
 }

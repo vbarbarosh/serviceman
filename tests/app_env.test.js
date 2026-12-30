@@ -102,11 +102,11 @@ test('the variables of an app that runs are changed by a call of their own, answ
     assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/notes/env', {}), {status: 200, body: {env: ['APP_TOKEN', 'APP_URL']}});
     assert.strictEqual(rig.containers()['serviceman-notes'].pid, second.pid);
 
-    // Asleep, it stays so. The container it slept in goes: a machine's door would wake it as it is
+    // Asleep, it stays so, and its next start has them
     await rig.call('POST', '/api/v1/services/notes/stop');
     await rig.until(() => rig.app.service_by_name.notes.state.instances[0].phase === 'stopped', 'it is stopped');
     assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/notes/env', {APP_URL: URL_2, APP_TOKEN: null}), {status: 200, body: {env: ['APP_URL']}});
-    assert.deepStrictEqual([rig.app.service_by_name.notes.state.instances[0].phase, Object.keys(rig.containers())], ['stopped', []]);
+    assert.deepStrictEqual([rig.app.service_by_name.notes.state.instances[0].phase, rig.containers()['serviceman-notes'].running], ['stopped', false]);
     assert.deepStrictEqual(await shown(rig, 'notes'), [URL_2, null]);
     values_nowhere(rig, [URL_1, URL_2, TOKEN]);
     assert.deepStrictEqual(rig.app.log_lines.filter(v => v.includes('[app_env_put]')).map(v => v.split('[app_env_put] ')[1]), ['service=notes set=["APP_TOKEN"] taken=[]', 'service=notes set=["APP_URL"] taken=["APP_TOKEN"]']);

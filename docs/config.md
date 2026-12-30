@@ -1248,7 +1248,9 @@ At start, the secrets of a service are put on the machine that runs it — `600`
 folder — with a `secrets` command beside them: on the program's PATH when it runs on the
 machine, mounted at `/usr/local/bin/secrets` when it runs in a container. A service with no
 secrets gets no file and no command at all: its first secret, and the last one taken away, make its
-container anew at the next start, and with the last one its file goes from the machine.
+container anew at the next start, and with the last one its file goes from the machine. One saved
+while the service sleeps is there at the next visit, a visit at its machine's own
+[door](remotes.md#a-machine-that-takes-the-traffic) too.
 
 ### An image as the environment
 

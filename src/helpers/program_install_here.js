@@ -13,7 +13,7 @@ async function program_install_here(dir, install, update, mark, env, look, made,
 {
     fs.mkdirSync(dir, {recursive: true});
     const file = path.join(dir, MARK_FILE);
-    const found = mark_read(file);
+    const found = program_install_here.mark_read(dir);
     if ((install === null) || (install === undefined) || ((found === mark) && (force !== true))) {
         return {step: null, ok: true, stdout: '', stderr: ''};
     }
@@ -60,14 +60,14 @@ async function program_install_here(dir, install, update, mark, env, look, made,
     return Object.assign({step}, answer);
 }
 
-function mark_read(file)
-{
+// The mark of the line that installed a folder, null for a folder no line did
+program_install_here.mark_read = function (dir) {
     try {
-        return fs.readFileSync(file, 'utf8').trim();
+        return fs.readFileSync(path.join(dir, MARK_FILE), 'utf8').trim();
     }
     catch {
         return null;
     }
-}
+};
 
 module.exports = program_install_here;

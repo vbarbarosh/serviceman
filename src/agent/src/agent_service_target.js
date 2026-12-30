@@ -1,8 +1,11 @@
 const agent_doors_state = require('./agent_doors_state');
 const agent_program_kept = require('./agent_program_kept');
+const agent_program_ready = require('./agent_program_ready');
 const agent_program_start = require('./agent_program_start');
 const agent_shell = require('./agent_shell');
 const compose_port_container = require('../../helpers/compose_port_container');
+const container_fits = require('../../helpers/container_fits');
+const container_from_inspect = require('../../helpers/container_from_inspect');
 const http = require('http');
 const link_send_message = require('../../helpers/link_send_message');
 const timers = require('timers/promises');
@@ -17,7 +20,9 @@ const WAKE_STEP_MS = 250;
 const ASK_MS = 2000;
 
 const known = {};
-// The programs being started by this door now, by service: the start each request waits on
+// The services that listened since serviceman last started or stopped them here, by the same key
+const listening = new Set();
+// The services being started by this door now, by name: the start each request waits on
 const waking = {};
 
 // Where a service answers, for this machine's door: {host, port}, with `peer` when it is another
@@ -27,9 +32,9 @@ const waking = {};
 // A service on this machine is found the way it is now, not the way it was written down: the
 // port docker gave its container is asked of docker, and a container that is stopped is started
 // here — which is what wakes a sleeping service with serviceman away. A container that does not
-// exist is serviceman's to make. A program that sleeps is started again from the start this
-// agent kept of it (program_target). A docker service kept as a folder is found and woken by
-// compose in that folder (compose_target).
+// exist is serviceman's to make, and so is one its service has changed since (is_as_now). A program
+// that sleeps is started again from the start this agent kept of it (program_target). A docker service
+// kept as a folder is found and woken by compose in that folder (compose_target).
 async function agent_service_target(table, name, options)
 {
     const where = (table === null) ? undefined : table.services[name];
@@ -58,15 +63,20 @@ async function agent_service_target(table, name, options)
     return null;
 }
 
-// A container's address stops being trusted the moment a connection to it fails
-agent_service_target.forget = function (name) {
-    for (const key of Object.keys(known)) {
-        if (key.startsWith(`${name}|`)) {
+// A container's address stops being trusted the moment a connection to it fails, and while serviceman starts
+// or stops it here (agent_serve): one made again has another port, and none listens the moment it starts.
+// `words` name what is forgotten: a service, its container or its folder
+agent_service_target.forget = function (words) {
+    for (const key of Object.keys(known).concat(Array.from(listening))) {
+        if (key.split('|').some(v => words.includes(v))) {
             delete known[key];
+            listening.delete(key);
         }
     }
 };
 
+// A container answers at the port docker gave it; asleep, it is started. Requests that come together
+// wake it once.
 async function docker_target(where, options)
 {
     const key = `${where.service}|${where.container}|${where.port}`;
@@ -74,25 +84,58 @@ async function docker_target(where, options)
     if ((kept !== undefined) && (Date.now() - kept.at < KNOWN_MS)) {
         return kept.target;
     }
-    let target = await docker_port(where, options);
+    let target = (waking[where.service] === undefined) ? await docker_port(where, options) : null;
     if (target === null) {
-        const running = await agent_shell([options.docker, 'inspect', '--format', '{{.State.Running}}', where.container]);
-        if ((running.ok === false) || (running.stdout === 'true')) {
+        if (waking[where.service] === undefined) {
+            waking[where.service] = docker_wake(where, options).finally(function () {
+                delete waking[where.service];
+            });
+        }
+        target = await waking[where.service];
+        if (target === null) {
             return null;
         }
-        const started = await agent_shell([options.docker, 'start', where.container]);
-        if (started.ok === false) {
-            return null;
-        }
-        target = await docker_port(where, options);
-        if ((target === null) || (await answers(target, WAKE_MS) === false)) {
-            return null;
-        }
-        // serviceman is told at once, so its page does not go on saying the service sleeps
-        told_started(where.service);
+    }
+    else if (await is_listening(key, target) === false) {
+        return null;
     }
     known[key] = {target, at: Date.now()};
     return target;
+}
+
+async function docker_wake(where, options)
+{
+    const answer = await agent_shell([options.docker, 'inspect', '--format', container_from_inspect.FORMAT, where.container]);
+    if (answer.ok === false) {
+        return null;
+    }
+    const found = container_from_inspect(answer.stdout);
+    if (found.running || (is_as_now(where, found) === false)) {
+        return null;
+    }
+    const started = await agent_shell([options.docker, 'start', where.container]);
+    if (started.ok === false) {
+        return null;
+    }
+    const target = await docker_port(where, options);
+    if ((target === null) || (await answers(target, WAKE_MS) === false)) {
+        return null;
+    }
+
+    // serviceman is told at once, so its page does not go on saying the service sleeps
+    told_started(where.service);
+    return target;
+}
+
+// Whether a container asleep is what its service is now, by what the table says of it (doors_table). One
+// changed meanwhile, its image, a variable, a secret, is not: woken here, it would answer as it was
+// before. A serviceman from before says nothing of it, and it is woken as it is.
+function is_as_now(where, found)
+{
+    if (where.wanted === undefined) {
+        return true;
+    }
+    return (where.wanted !== null) && container_fits(where.wanted, found) && agent_program_ready(where);
 }
 
 // A docker service kept as a folder answers from the container that publishes its port, as
@@ -105,7 +148,7 @@ async function compose_target(where, options)
     if ((kept !== undefined) && (Date.now() - kept.at < KNOWN_MS)) {
         return kept.target;
     }
-    let target = await compose_port(where, options);
+    let target = (waking[where.service] === undefined) ? await compose_port(where, options) : null;
     if (target === null) {
         if (waking[where.service] === undefined) {
             waking[where.service] = compose_wake(where, options).finally(function () {
@@ -116,6 +159,9 @@ async function compose_target(where, options)
         if (target === null) {
             return null;
         }
+    }
+    else if (await is_listening(key, target) === false) {
+        return null;
     }
     known[key] = {target, at: Date.now()};
     return target;
@@ -175,7 +221,7 @@ async function answers(target, within_ms)
 {
     const until = Date.now() + within_ms;
     while (Date.now() < until) {
-        if (await answers_http(target)) {
+        if (await answers_http(target, false)) {
             return true;
         }
         await timers.setTimeout(WAKE_STEP_MS);
@@ -183,7 +229,28 @@ async function answers(target, within_ms)
     return false;
 }
 
-function answers_http(target)
+// Whether a service that was found running listens yet, asked until it did once. One that does not is
+// on its way up: serviceman, which waits for it, gets the request, and with serviceman away the request
+// waits here. One that takes a request and is slow with it listens.
+async function is_listening(key, target)
+{
+    const until = (agent_doors_state.link === null) ? Date.now() + WAKE_MS : 0;
+    while (listening.has(key) === false) {
+        if (await answers_http(target, true)) {
+            listening.add(key);
+        }
+        else if (Date.now() >= until) {
+            return false;
+        }
+        else {
+            await timers.setTimeout(WAKE_STEP_MS);
+        }
+    }
+    return true;
+}
+
+// One ask, `slow` being what no answer within its time says
+function answers_http(target, slow)
 {
     return new Promise(function (resolve) {
         const asking = http.request({host: target.host, port: target.port, method: 'GET', path: '/', agent: false, headers: {connection: 'close'}}, function (answer) {
@@ -191,6 +258,7 @@ function answers_http(target)
             resolve(true);
         });
         asking.setTimeout(ASK_MS, function () {
+            resolve(slow);
             asking.destroy(new Error('no answer in time'));
         });
         asking.on('error', function () {
@@ -201,13 +269,17 @@ function answers_http(target)
 }
 
 // A program of this machine that sleeps is started again here, from the start this agent kept of
-// it, while that start is of the definition serviceman wrote in the table — which is what wakes it
-// with serviceman away. One kept of another definition, or none, is serviceman's to start: the
-// request goes to it. Requests that come together start it once.
+// it, while that start is of the definition serviceman wrote in the table and its secrets and folder are
+// as they are now (agent_program_ready) — which is what wakes it with serviceman away. One kept of
+// another definition, or none, is serviceman's to start: the request goes to it. Requests that come
+// together start it once.
 async function program_target(where)
 {
     const out = {host: '127.0.0.1', port: where.port};
-    if (Object.keys(agent_doors_state.programs).some(v => v.startsWith(`${where.service}#`))) {
+    if (Object.keys(agent_doors_state.programs).some(v => v.startsWith(`${where.service}#`)) && (waking[where.service] === undefined)) {
+        if (await is_listening(`${where.service}|program|${where.port}`, out) === false) {
+            return null;
+        }
         return out;
     }
     if (waking[where.service] === undefined) {
@@ -221,7 +293,7 @@ async function program_target(where)
 async function program_wake(where, target)
 {
     const kept = agent_program_kept(where.service, 1);
-    if ((kept === null) || (kept.spec !== where.spec)) {
+    if ((kept === null) || (kept.spec !== where.spec) || (agent_program_ready(where) === false)) {
         return null;
     }
     try {
