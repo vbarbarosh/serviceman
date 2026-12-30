@@ -456,6 +456,7 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/stop`      | Stop it now.                                    |
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
+| `GET /api/v1/services/<name>/uptime?since=` | [When it ran](config.md#when-a-service-ran), slept or failed since a time in ms, and why. |
 | `GET /api/v1/apps`                       | The apps a caller may send to, or with `apps_read` see: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a machine](config.md#an-app-put-on-a-machine-in-one-call). |
 | `PUT /api/v1/apps/<name>/folder?remote=&image=` | [An app put on a machine](config.md#an-app-put-on-a-machine-in-one-call), or its new version: the zip of its folder as the body, its variables in the header `X-App-Env`. |
 | `PUT /api/v1/apps/<name>/env`            | Set [the variables of an app](config.md#the-variables-of-an-app): `{"APP_URL": "https://example.com"}`, `null` to take one away. It answers their names. |

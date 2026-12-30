@@ -836,8 +836,10 @@ what a crash does), and <strong>Copies</strong> or a port on another machine whe
 is offered at the end, as <strong>+ Public address</strong>. The card on the right,
 <a href="#what-a-service-is-given"><strong>Variables</strong></a>, is what it is given. The pencil at the end of a row
 opens its form under it, one at a time, and the pencil by the name its name, its title and its
-kind: nothing is written before <strong>Save</strong>, and <strong>Cancel</strong> puts it back. A folder of files or an app
-already running prints no lines: its <strong>Logs</strong> has <a href="#the-visits-to-a-service">the visits to it</a>.</p>
+kind: nothing is written before <strong>Save</strong>, and <strong>Cancel</strong> puts it back. Under the card on the left,
+for what serviceman starts, <strong>When it ran</strong> draws <a href="#when-a-service-ran">its last seven days</a>. A
+folder of files or an app already running prints no lines: its <strong>Logs</strong> has <a href="#the-visits-to-a-service">the visits to
+it</a>.</p>
 <p>The form of a program&#39;s <strong>Runs</strong> is its command, numbered, then the image it runs in, its port,
 its <strong>Working directory</strong> and the user it runs as: the user its machine&#39;s agent runs as,
 shown and not set, since a program runs as its agent does (one run through <code>sg &lt;group&gt; -c &#39;…&#39;</code>
@@ -2170,6 +2172,33 @@ serviceman shows of it, a value of four characters or more is <code>***</code> w
 them to docker as a person would, <code>docker run --env-file &lt;file&gt;</code>: a file with a line <code>NAME=value</code> for
 each, mode 600, in the agent&#39;s folder for as long as that command runs. From then on the container has
 them as docker keeps any variable, and <code>docker inspect</code> shows them to who may run docker there.</p>
+<h3 id="when-a-service-ran"><a class="anchor" href="#when-a-service-ran" aria-hidden="true" tabindex="-1">#</a>When a service ran</h3>
+<p><strong>When it ran</strong>, on a service&#39;s <strong>Overview</strong>, is a row a day, today last, midnight to midnight in
+the time zone of the browser that shows it, and at the end of each how long the service ran that
+day. Its head sums the week up: <code>ran 21h 40m · 34 starts, 2.1s each</code>, half of the starts taking
+less. What a row has:</p>
+<ul>
+<li>a thick band while it ran, a line while it slept, a tick above them for a start, two pixels wide
+however short it took;</li>
+<li>a red block for a failure, until the next start; tries one after another are one block;</li>
+<li>a hollow band while it was stopped, by hand or for good, and a red hollow one while its machine
+was away;</li>
+<li>a hatched one while serviceman itself was off, or its computer slept, and, paler, before its log
+begins: what the service did then is not known.</li>
+</ul>
+<p>Point at one, tap it, or walk them with the arrow keys on a row that has the focus, and a box says
+from when to when it was, for how long, and why:</p>
+<pre><code>10:02 – 10:24 · ran 22m · slept: idle for 10m
+14:00 – 19:00 · 7 starts failed, down 5h · it ended by itself: code 3
+</code></pre>
+<p>All of it is read from serviceman&#39;s own log (<a href="logs.html#services">The log</a>), and nothing is kept for
+it: <code>grep &#39;service=crm &#39; data/logs/20261229.log</code> shows the same lines. With several copies the
+service runs while one of them does. A renamed service has its days from before; one made anew under
+the name of a removed one does not have that one&#39;s. With <code>SERVICEMAN_LOG_DIR=none</code> there is no such
+file, and the card says so.</p>
+<p><code>GET /api/v1/services/&lt;name&gt;/uptime?since=&lt;ms&gt;</code> gives the same, up to eight days back, with the
+owner&#39;s token: <code>spans</code>, each with its <code>since</code> and <code>until</code> in ms, its <code>state</code> (<code>running</code>, <code>starting</code>,
+<code>asleep</code>, <code>stopped</code>, <code>failed</code>, <code>away</code>, <code>off</code> or <code>unknown</code>) and its <code>why</code>.</p>
 <h3 id="the-visits-to-a-service"><a class="anchor" href="#the-visits-to-a-service" aria-hidden="true" tabindex="-1">#</a>The visits to a service</h3>
 <p>A folder of files prints nothing, and what an app already running writes stays where it runs. Their
 <strong>Logs</strong> tab has the visits to them, read from serviceman&#39;s own log (<a href="logs.html#visitors">The log</a>):

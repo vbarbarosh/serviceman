@@ -132,6 +132,7 @@ const service_move_refusal = require('../helpers/service_move_refusal');
 const service_move_route = require('./service_move_route');
 const service_move_view = require('../helpers/service_move_view');
 const service_moves = require('../helpers/service_moves');
+const service_never_started = require('../helpers/service_never_started');
 const service_phase = require('../helpers/service_phase');
 const service_reinstall = require('../helpers/service_reinstall');
 const service_rename_ties = require('../helpers/service_rename_ties');
@@ -140,6 +141,7 @@ const service_restart = require('../helpers/service_restart');
 const service_stop = require('../helpers/service_stop');
 const service_storage_rename = require('../helpers/service_storage_rename');
 const service_try_again = require('../helpers/service_try_again');
+const service_uptime_read = require('../helpers/service_uptime_read');
 const service_version_folder = require('../helpers/service_version_folder');
 const service_visits = require('../helpers/service_visits');
 const service_zip_replace = require('../helpers/service_zip_replace');
@@ -250,6 +252,7 @@ const UFW_TIMEOUT_MS = 40000;
 const VOLUME_TIMEOUT_MS = 600000;
 const RE_SERVICE = /^\/api\/v1\/services\/([^/]+)$/;
 const RE_SERVICE_LINES = /^\/api\/v1\/services\/([^/]+)\/lines$/;
+const RE_SERVICE_UPTIME = /^\/api\/v1\/services\/([^/]+)\/uptime$/;
 // A label a service's lines are narrowed by, as Logline names its labels: `stream:stderr`
 const RE_LINES_LABEL = /^([A-Za-z0-9_.-]{1,64}):(.*)$/s;
 // A line's time in milliseconds, for its surroundings: 13 digits until the year 2286
@@ -807,6 +810,11 @@ async function control_answer(app, req, res)
     const service_lines_path = RE_SERVICE_LINES.exec(url.pathname);
     if ((service_lines_path !== null) && (req.method === 'GET')) {
         await service_lines_send(app, res, route_param(service_lines_path[1]), url.searchParams);
+        return;
+    }
+    const service_uptime_path = RE_SERVICE_UPTIME.exec(url.pathname);
+    if ((service_uptime_path !== null) && (req.method === 'GET')) {
+        await service_uptime_send(app, res, route_param(service_uptime_path[1]), url.searchParams);
         return;
     }
     const service_path = RE_SERVICE.exec(url.pathname);
@@ -3098,6 +3106,34 @@ async function service_lines_send(app, res, name, query)
     }
     catch (error) {
         send_json(res, (error.status === 503) ? 503 : 502, {error: error.message});
+    }
+}
+
+// GET /api/v1/services/<name>/uptime?since=<ms>
+// When it ran, slept, failed or was away since then, in spans up to now, as far back as it is read
+// when `since` is left out (service_uptime_read). 400 for a time that is not one, and for a
+// service that serviceman never starts; 409 while serviceman writes no log file.
+async function service_uptime_send(app, res, name, query)
+{
+    const service = app.service_by_name[name];
+    if (service === undefined) {
+        send_json(res, 404, {error: `no service named ${JSON.stringify(name)}`});
+        return;
+    }
+    if (service_never_started(service)) {
+        send_json(res, 400, {error: `${name} is not started by serviceman, and it does not know when it runs`});
+        return;
+    }
+    const since = query.get('since');
+    if ((since !== null) && (RE_LINES_AROUND.test(since) === false)) {
+        send_json(res, 400, {error: `since is a time in milliseconds: ${JSON.stringify(since.slice(0, 80))}`});
+        return;
+    }
+    try {
+        send_json(res, 200, await service_uptime_read(app, name, Number(since)));
+    }
+    catch (error) {
+        send_json(res, error.status || 500, {error: error.message});
     }
 }
 

@@ -776,9 +776,9 @@ not need it: <code>SERVICEMAN_LOG_TIME=off</code> leaves it off stdout, and the 
 it either way.</p>
 <p>There is no second, quieter log: every line goes to the daily file and to stdout.
 Reading them — searching, following a uid, walking up <code>parent=</code> — is Logline&#39;s
-job, not the control page&#39;s: see <a href="config.html#logline">Logline</a>. The page reads one
-thing out of them, <a href="config.html#the-visits-to-a-service">the visits to a service</a> that
-prints no lines of its own.</p>
+job, not the control page&#39;s: see <a href="config.html#logline">Logline</a>. The page reads two
+things out of them: <a href="config.html#when-a-service-ran">when a service ran</a>, and <a href="config.html#the-visits-to-a-service">the
+visits to one</a> that prints no lines of its own.</p>
 <h2 id="what-a-value-looks-like"><a class="anchor" href="#what-a-value-looks-like" aria-hidden="true" tabindex="-1">#</a>What a value looks like</h2>
 <p>A value stands bare when it is a plain word — printable ASCII, no space, no
 quote, no backslash, no square bracket — so what is in the file is exactly what
@@ -993,6 +993,10 @@ folder.</p>
 <td>It stopped on a signal, how long it <code>took=</code>; its containers and programs were left running.</td>
 </tr>
 <tr>
+<td><code>serviceman_slept</code></td>
+<td>A minute or more went by with nothing done, its computer asleep: <code>since=</code> when and <code>for=</code> how long.</td>
+</tr>
+<tr>
 <td><code>group_spawn</code></td>
 <td>A group began, and the group it came from.</td>
 </tr>
@@ -1150,6 +1154,10 @@ folder.</p>
 <tr>
 <td><code>service_adopt_ok</code></td>
 <td>It was already running and was kept, not started twice; <code>upstream=none</code> for a program with no port.</td>
+</tr>
+<tr>
+<td><code>service_gone</code></td>
+<td>A copy was found gone, stopped by nobody here, and what showed it: a visitor it did not answer, or its machine back without it.</td>
 </tr>
 <tr>
 <td><code>program_killed</code></td>

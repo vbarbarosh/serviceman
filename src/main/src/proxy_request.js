@@ -4,7 +4,7 @@ const format_seconds = require('../../helpers/format_seconds');
 const headers_answered = require('./headers_answered');
 const headers_forwarded = require('./headers_forwarded');
 const http = require('http');
-const instance_stopped = require('./helpers/instance_stopped');
+const instance_gone = require('./helpers/instance_gone');
 const log_bind = require('./helpers/log_bind');
 const log_event = require('./helpers/log_event');
 const render_error_page = require('./helpers/render_error_page');
@@ -77,7 +77,7 @@ function proxy_request(app, service, instance, req, res, deadline)
                 agent_reset(app, service, instance);
                 // An external service is not ours to start again, so its address stays what it is
                 if (service.type !== 'external') {
-                    instance_stopped(instance);
+                    instance_gone(app, service, instance, error.message);
                 }
             }
             render_error_page(res, 502, 'The service did not answer', error_detail(app, req, where_said(instance, error.message)), {retry: wants_html(req)});

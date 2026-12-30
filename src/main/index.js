@@ -40,6 +40,7 @@ const service_move = require('./src/helpers/service_move');
 const service_phase = require('./src/helpers/service_phase');
 const service_probe = require('./src/helpers/service_probe');
 const service_waits_for_remote = require('./src/helpers/service_waits_for_remote');
+const serviceman_slept = require('./src/helpers/serviceman_slept');
 const serviceman_stop = require('./src/helpers/serviceman_stop');
 const shared_tell = require('./src/helpers/shared_tell');
 const tailnet_cert_read = require('./src/helpers/tailnet_cert_read');
@@ -104,6 +105,8 @@ async function main()
     // Everything the process ever writes happens inside this group: the boot itself, and
     // every group made later, which says this one as its parent
     await log_trunk(app, async function () {
+        let reaped_at = 0;
+
         const servers = await server_start(app);
         log_event(app, 'serviceman_begin', {config: db_path, services: profile.services.length, remotes: profile.remotes.length});
         announce(app, servers);
@@ -128,7 +131,11 @@ async function main()
         image_prepull_start(app);
         // The timers are made here, so what a policy causes is a child of the process and
         // not of the request that happened to be in flight when the clock struck
+        reaped_at = Date.now();
         setInterval(function () {
+            const now = Date.now();
+            serviceman_slept(app, reaped_at, now);
+            reaped_at = now;
             reap_idle(app);
         }, REAP_INTERVAL_MS);
         setInterval(function () {

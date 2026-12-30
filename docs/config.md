@@ -84,8 +84,10 @@ what a crash does), and **Copies** or a port on another machine where it has the
 is offered at the end, as **+ Public address**. The card on the right,
 [**Variables**](#what-a-service-is-given), is what it is given. The pencil at the end of a row
 opens its form under it, one at a time, and the pencil by the name its name, its title and its
-kind: nothing is written before **Save**, and **Cancel** puts it back. A folder of files or an app
-already running prints no lines: its **Logs** has [the visits to it](#the-visits-to-a-service).
+kind: nothing is written before **Save**, and **Cancel** puts it back. Under the card on the left,
+for what serviceman starts, **When it ran** draws [its last seven days](#when-a-service-ran). A
+folder of files or an app already running prints no lines: its **Logs** has [the visits to
+it](#the-visits-to-a-service).
 
 The form of a program's **Runs** is its command, numbered, then the image it runs in, its port,
 its **Working directory** and the user it runs as: the user its machine's agent runs as,
@@ -1202,6 +1204,37 @@ serviceman keeps them in `data/secrets.json`, mode 600, beside [the secrets](#se
 them to docker as a person would, `docker run --env-file <file>`: a file with a line `NAME=value` for
 each, mode 600, in the agent's folder for as long as that command runs. From then on the container has
 them as docker keeps any variable, and `docker inspect` shows them to who may run docker there.
+
+### When a service ran
+
+**When it ran**, on a service's **Overview**, is a row a day, today last, midnight to midnight in
+the time zone of the browser that shows it, and at the end of each how long the service ran that
+day. Its head sums the week up: `ran 21h 40m · 34 starts, 2.1s each`, half of the starts taking
+less. What a row has:
+
+- a thick band while it ran, a line while it slept, a tick above them for a start, two pixels wide
+  however short it took;
+- a red block for a failure, until the next start; tries one after another are one block;
+- a hollow band while it was stopped, by hand or for good, and a red hollow one while its machine
+  was away;
+- a hatched one while serviceman itself was off, or its computer slept, and, paler, before its log
+  begins: what the service did then is not known.
+
+Point at one, tap it, or walk them with the arrow keys on a row that has the focus, and a box says
+from when to when it was, for how long, and why:
+
+    10:02 – 10:24 · ran 22m · slept: idle for 10m
+    14:00 – 19:00 · 7 starts failed, down 5h · it ended by itself: code 3
+
+All of it is read from serviceman's own log ([The log](logs.md#services)), and nothing is kept for
+it: `grep 'service=crm ' data/logs/20261229.log` shows the same lines. With several copies the
+service runs while one of them does. A renamed service has its days from before; one made anew under
+the name of a removed one does not have that one's. With `SERVICEMAN_LOG_DIR=none` there is no such
+file, and the card says so.
+
+`GET /api/v1/services/<name>/uptime?since=<ms>` gives the same, up to eight days back, with the
+owner's token: `spans`, each with its `since` and `until` in ms, its `state` (`running`, `starting`,
+`asleep`, `stopped`, `failed`, `away`, `off` or `unknown`) and its `why`.
 
 ### The visits to a service
 

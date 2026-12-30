@@ -121,6 +121,11 @@ of its own, and a change to how serviceman works is weighed against them.
   who came: each visit is a line, one with an amber edge is a link of hers that leads nowhere, with
   the page it is on, and with serviceman restarted they are all still there →
   `page_of_files_says_who_came_and_which_link_leads_nowhere.md`, `page_of_files_says_who_came_and_which_link_leads_nowhere.test.js`
+- Theo waits a moment for his plants app in the morning and asks its page what it did: **When it
+  ran** has a row a day, and pointed at, a band says when it ran and that it slept `idle for 4s`,
+  the next that it was stopped by hand; with serviceman restarted it is all still there, from the
+  log a `grep` reads →
+  `sleeping_app_says_when_it_slept_and_what_put_it_to_sleep.md`, `sleeping_app_says_when_it_slept_and_what_put_it_to_sleep.test.js`
 - Uma reads the README of a shop somebody else left on her VPS in **Files**: it is drawn, its plan and
   its links lead to what is beside it there, the text of it is a press away, and a counter and a
   script in it do nothing →

@@ -2417,9 +2417,198 @@ article.list.one-cards {
     align-items: start;
 }
 
+/* When it ran stands under what it is, whatever the height of what it is given beside them */
+article.list.one-cards:has(> .uptime) {
+    grid-template-rows: auto 1fr;
+}
+
+.one-cards > .uptime + .vars {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+}
+
 @media (max-width: 1080px) {
     article.list.one-cards {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .one-cards > .uptime + .vars {
+        grid-row: auto;
+        grid-column: auto;
+    }
+}
+
+/* When a service ran (service_uptime): a row a day, how long it ran at its end. What it was is
+   in the shape of a band as much as in its colour: a run is a thick one, sleep a line, stopped
+   and away are hollow, a failure fills the row, a start is a tick above the others, so a hundred
+   of them a day cover none, and what nobody knows is hatched. */
+.uptime-sum {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.uptime-days {
+    --row: 19px;
+
+    position: relative;
+    padding: 6px 12px 4px;
+    font-size: var(--text-small);
+    line-height: var(--row);
+}
+
+.uptime-day {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 52px;
+    gap: 10px;
+}
+
+.uptime-label,
+.uptime-ran {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.uptime-ran {
+    text-align: right;
+}
+
+.uptime-track {
+    position: relative;
+    height: var(--row);
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.uptime-track:focus {
+    outline: 0;
+}
+
+.uptime-track:focus-visible {
+    box-shadow: var(--focus-ring);
+}
+
+.uptime-hour {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.uptime-band {
+    position: absolute;
+    top: calc(50% - 4px);
+    height: 9px;
+    box-sizing: border-box;
+    min-width: 1px;
+}
+
+.uptime-band.running {
+    border-radius: 1px;
+    background: var(--run);
+}
+
+.uptime-band.asleep {
+    top: calc(50% - .5px);
+    height: 2px;
+    background: color-mix(in srgb, var(--idle) 45%, transparent);
+}
+
+.uptime-band.stopped {
+    top: calc(50% - 3px);
+    height: 7px;
+    border: 1px solid var(--idle);
+}
+
+.uptime-band.away {
+    border: 1px solid var(--bad);
+    background: var(--bad-soft);
+}
+
+.uptime-band.starting {
+    top: calc(50% - 8px);
+    z-index: 1;
+    min-width: 2px;
+    height: 6px;
+    background: var(--busy);
+}
+
+.uptime-band.failed {
+    top: calc(50% - 6px);
+    min-width: 2px;
+    height: 13px;
+    background: var(--bad);
+}
+
+.uptime-band.off,
+.uptime-band.unknown {
+    background: repeating-linear-gradient(135deg, var(--idle) 0 1px, transparent 1px 5px);
+}
+
+.uptime-band.unknown {
+    opacity: .5;
+}
+
+.uptime-axis {
+    line-height: 14px;
+}
+
+/* A row as tall as a finger finds */
+@media (max-width: 40rem) {
+    .uptime-days {
+        --row: 26px;
+    }
+}
+
+.uptime-hours {
+    position: relative;
+    grid-column: 2;
+    height: 14px;
+}
+
+.uptime-hours > span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+/* The box and the ring around the band it is of, over the tracks and as wide, so the box stays
+   inside them; both go from band to band */
+.uptime-over {
+    position: absolute;
+    top: 6px;
+    right: 74px;
+    left: 70px;
+    pointer-events: none;
+}
+
+.uptime-over > .ov-uptime-tip {
+    top: calc(var(--row)*var(--at) + 3px);
+    max-width: min(34rem, 100%);
+    line-height: 18px;
+    transition: opacity .12s ease, visibility .12s ease, top .12s ease, left .12s ease, transform .12s ease;
+}
+
+.uptime-on {
+    position: absolute;
+    top: calc(var(--row)*(var(--at) - 1) + 1px);
+    z-index: 2;
+    height: calc(var(--row) - 2px);
+    border-radius: 1px;
+    box-shadow: 0 0 0 1px var(--panel), 0 0 0 2px var(--fg);
+    opacity: 0;
+    transition: opacity .12s ease, top .12s ease, left .12s ease, width .12s ease;
+}
+
+.uptime-on.open {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .uptime-over > .ov-uptime-tip,
+    .uptime-on {
+        transition: opacity .12s ease, visibility .12s ease;
     }
 }
 

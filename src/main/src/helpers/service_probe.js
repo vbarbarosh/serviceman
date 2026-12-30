@@ -1,6 +1,6 @@
 const agent_reset = require('./agent_reset');
 const docker_probe = require('./docker_probe');
-const instance_stopped = require('./instance_stopped');
+const instance_gone = require('./instance_gone');
 const log_event = require('./log_event');
 const remote_candidates = require('./remote_candidates');
 const service_never_started = require('./service_never_started');
@@ -25,7 +25,7 @@ async function service_probe(app, service)
         if (found === null) {
             // It was out of reach, and now that it can be looked at, it is not there
             if (instance.phase === 'lost') {
-                instance_stopped(instance);
+                instance_gone(app, service, instance, 'it was not there once its machine was back');
             }
             continue;
         }

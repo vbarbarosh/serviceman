@@ -4,6 +4,7 @@ import page_under from './page_under.js';
 import service_doors from './service_doors.js';
 import service_form from './service_form.js';
 import service_machine_of from './service_machine_of.js';
+import service_uptime from './service_uptime.js';
 import service_variables from './service_variables.js';
 import service_version from './service_version.js';
 import share_level from './share_level.js';
@@ -12,7 +13,8 @@ import unread_note from './unread_note.js';
 // A service's Overview, all it is on one screen: in one card what runs, where, in which folder, at
 // which addresses and when (service_form), in the other what it is given, its variables, its
 // folders and its databases (service_variables). A row each, changed in its place by its pencil.
-// What it prints is on its Logs.
+// Under the first, for what serviceman runs, when it ran (service_uptime). What it prints is on
+// its Logs.
 //
 //     view         the service, as the status has it, and state, the whole status
 //     entry        the same, as the config has it, null until it is read; trouble, why it could
@@ -48,10 +50,11 @@ const service_overview = {
         <template #address><service-doors :view="view" :state="state" @door="$emit('door', $event)"/></template>
         <template #also><button type="button" class="link" title="A name a machine's door answers for it, echo.example.com, beside its own address on serviceman" @click="click_address">+ Public address</button></template>
     </service-form>
+    <service-uptime v-if="((entry !== null) && is_run)" :key="('uptime-' + view.name)" :view="view"/>
     <service-variables v-if="((entry !== null) && is_given)" :key="('variables-' + view.name)" :view="view" :entry="entry" :stands="stands" :locked="(typed === 'form')" @changed="typed_set('variables', $event)" @files="$emit('files')" @new_database="$emit('new_database')" @restart="$emit('restart', view)" @saved="$emit('given')"/>
 </article>
 `,
-    components: {'service-doors': service_doors, 'service-form': service_form, 'service-variables': service_variables, 'service-version': service_version, 'unread-note': unread_note},
+    components: {'service-doors': service_doors, 'service-form': service_form, 'service-uptime': service_uptime, 'service-variables': service_variables, 'service-version': service_version, 'unread-note': unread_note},
     props: {
         view: {type: Object, required: true},
         state: {type: Object, required: true},
@@ -89,11 +92,15 @@ const service_overview = {
         machine_load: function () {
             return machine_facts(this.machine).map(v => ({label: v.label, text: `${(v.label === 'CPU') ? v.label : v.label.toLowerCase()} ${size_of(v)}`, tone: {full: 'bad', filling: 'warn'}[share_level(v.share)] || 'muted'}));
         },
+        // Whether serviceman starts and stops it
+        is_run: function () {
+            return ['docker', 'shell'].includes(this.view.type);
+        },
         // Whether it is given anything: what serviceman runs is, and anything else a store alone,
         // for whoever its wall signs in
         is_given: function () {
             const has_store = (this.entry.store !== undefined) && (this.entry.store !== null);
-            return ['docker', 'shell'].includes(this.view.type) || has_store || (this.view.auth !== null);
+            return this.is_run || has_store || (this.view.auth !== null);
         },
     },
     watch: {

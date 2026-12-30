@@ -21,9 +21,9 @@ it either way.
 
 There is no second, quieter log: every line goes to the daily file and to stdout.
 Reading them — searching, following a uid, walking up `parent=` — is Logline's
-job, not the control page's: see [Logline](config.md#logline). The page reads one
-thing out of them, [the visits to a service](config.md#the-visits-to-a-service) that
-prints no lines of its own.
+job, not the control page's: see [Logline](config.md#logline). The page reads two
+things out of them: [when a service ran](config.md#when-a-service-ran), and [the
+visits to one](config.md#the-visits-to-a-service) that prints no lines of its own.
 
 ## What a value looks like
 
@@ -223,6 +223,7 @@ folder.
 | `serviceman_error`       | serviceman broke on a request; the reason is in the words.    |
 | `serviceman_signal`      | A signal came, Ctrl-C or one like it: the programs it leaves running. |
 | `serviceman_end_ok`      | It stopped on a signal, how long it `took=`; its containers and programs were left running. |
+| `serviceman_slept`       | A minute or more went by with nothing done, its computer asleep: `since=` when and `for=` how long. |
 | `group_spawn`            | A group began, and the group it came from.                    |
 
 The copies between machines that the serviceman before was stopped in go on by themselves
@@ -271,6 +272,7 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `service_stop_end_ok`     | It stopped.                                                 |
 | `service_stop_end_error`  | It would not stop.                                          |
 | `service_adopt_ok`        | It was already running and was kept, not started twice; `upstream=none` for a program with no port. |
+| `service_gone`            | A copy was found gone, stopped by nobody here, and what showed it: a visitor it did not answer, or its machine back without it. |
 | `program_killed`          | A program was asked to stop, did not, and was killed.       |
 | `container_killed`        | A container took its whole stop timeout, so docker killed it. |
 | `secret_written`          | A secret was kept, by name. Never the value.                |

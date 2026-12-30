@@ -70,6 +70,10 @@ function app_from_config(config)
         problems_check: null,
         // How far serviceman's own log was read for each Logs tab that shows it (service_visits)
         visit_looks: new Map(),
+        // What the log said of when the services ran, by the name of each day's file, and the
+        // reading of it under way, which the next one waits for (uptime_events_read)
+        uptime_days: new Map(),
+        uptime_reading: Promise.resolve(),
         // Whether Logline's table has TimestampTime, as far as ClickHouse said (service_lines)
         logline_by_second: true,
         // What the last check asked and heard, the good with the bad, by key (health_from_views)

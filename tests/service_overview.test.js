@@ -100,6 +100,22 @@ test('a machine that is away, and a disk nearly full, are told by their colour',
     assert.match(away.html, /<span class="bad"> · offline<\/span>/);
 });
 
+// A folder of files and what already runs elsewhere are never started: nothing is known of them
+test('when it ran is under the first card, for what serviceman runs', async function (t) {
+    page_mocked(t);
+    const drawn = await Promise.all(SERVICES.map(v => drawn_of(v.name)));
+    const cards = drawn.map(v => Array.from(v.html.matchAll(/<section class="([^"]*)"[^>]* aria-label="([^"]*)"/g)).map(vv => vv[2]));
+    assert.deepStrictEqual(SERVICES.map((v, i) => [v.name, cards[i].join(', ')]), [
+        ['games', ''],
+        ['agency', ''],
+        ['crm', 'When it ran, Variables'],
+        ['backup', 'When it ran, Variables'],
+        ['llm', 'When it ran, Variables'],
+        ['grafana', 'When it ran, Variables'],
+        ['router', ''],
+    ]);
+});
+
 // The page may have walked to another service by the time a save ends: the one saved is named
 test('a card saved starts its own service again, and one card is changed at a time', async function () {
     const {template} = await overview_whole();
