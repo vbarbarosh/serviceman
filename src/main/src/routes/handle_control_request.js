@@ -4146,6 +4146,8 @@ function state_from_app(app)
         agent_built,
         listen: app.config.listen,
         control: app.config.control,
+        // The policy every service starts from, as the config has it
+        defaults: app.config.defaults,
         // The domain the apps sent to serviceman are named under, null for none
         apps: app.config.apps,
         // Each app's own port, by app: {port, error}, error null for one that listens

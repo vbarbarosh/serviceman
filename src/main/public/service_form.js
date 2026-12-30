@@ -123,6 +123,10 @@ const APP_PORT_FIRST = 8080;
 // The answers to "sleep after" that are worth one click
 const IDLE_STEPS = ['2m', '10m', '1h'];
 
+// The policy of a service that says nothing of its own, where the config's `defaults` say nothing
+// either
+const POLICY_DEFAULTS = {start: 'on_demand', restart: 'on_failure', stop_after_idle: '10m', start_tries: 2, start_timeout: '120s', request_timeout: '60s'};
+
 // A service is read top to bottom in these cards, on its page and while it is made. `must` is
 // what a new one cannot do without; the rest open closed, on serviceman's defaults.
 const SECTIONS = [
@@ -799,7 +803,7 @@ const service_form = {
                 <template v-if="(m.start !== 'always' && (m.type !== 'shell' || m.port !== ''))">
                     <label>Sleep after</label>
                     <div class="line">
-                        <duration v-if="(m.never_stop === false)" v-model="m.stop_after_idle" placeholder="10m"/>
+                        <duration v-if="(m.never_stop === false)" v-model="m.stop_after_idle" :placeholder="given.stop_after_idle"/>
                         <span v-else class="muted">it stays up until it is stopped</span>
                         <button v-for="text of IDLE_STEPS" :key="text" type="button" class="tab" :class="{on: (m.never_stop === false && m.stop_after_idle === text)}" @click="idle_set(text)">{{ text }}</button>
                         <button type="button" class="tab" :class="{on: m.never_stop}" @click="m.never_stop = true">never</button>
@@ -815,16 +819,16 @@ const service_form = {
                 </div>
                 <label>Tries</label>
                 <div>
-                    <input v-model.trim="m.start_tries" placeholder="2" class="short" spellcheck="false">
+                    <input v-model.trim="m.start_tries" :placeholder="given.start_tries" class="short" spellcheck="false">
                     <p class="muted">Failed starts in a row before serviceman stops trying.</p>
                 </div>
                 <label>Start timeout</label>
-                <div><duration v-model="m.start_timeout" placeholder="120s"/></div>
+                <div><duration v-model="m.start_timeout" :placeholder="given.start_timeout"/></div>
                 <label>Stop timeout</label>
-                <div><duration v-model="m.stop_timeout" :placeholder="(m.type === 'shell' && m.image === '' ? '5s' : '10s')"/></div>
+                <div><duration v-model="m.stop_timeout" :placeholder="(given.stop_timeout || (m.type === 'shell' && m.image === '' ? '5s' : '10s'))"/></div>
                 <label>Request timeout</label>
                 <div class="line">
-                    <duration v-if="(m.never_request_timeout === false)" v-model="m.request_timeout" placeholder="60s"/>
+                    <duration v-if="(m.never_request_timeout === false)" v-model="m.request_timeout" :placeholder="given.request_timeout"/>
                     <span v-else class="muted">it waits for as long as the answer takes</span>
                     <button type="button" class="tab" :class="{on: m.never_request_timeout}" @click="m.never_request_timeout = !m.never_request_timeout">wait forever</button>
                 </div>
@@ -932,6 +936,7 @@ const service_form = {
     // walls_of(state), for the Sign-in list; wall_every: the one in front of every app, '' for none
     // tied: the config file's forwards that are part of the service, as the file has them;
     // forward_labels: the label of every forward of the config, for a new one's to be its own
+    // defaults: the config's own, the policy of a service where it says nothing itself
     // restore: what a new service's form held when Add a machine left it, {model, what, step,
     // mode, app_files}, taken up again with the machine made
     // counts: how many services each machine runs, by its name
@@ -941,11 +946,11 @@ const service_form = {
     // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
     // nobody says
     // runs_in: the folder a program that exists runs in, as the status names it, null for none
-    props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'restore', 'counts', 'start', 'stands', 'runs_in'],
+    props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'defaults', 'restore', 'counts', 'start', 'stands', 'runs_in'],
     emits: ['close', 'databases', 'machine', 'move', 'restart', 'saved', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
-        const model = form_from_service((this.original === null) ? source : this.original);
+        const model = form_from_service((this.original === null) ? source : this.original, this.defaults);
         // A clone brings no forward over: its own would listen where the original's do
         model.brought = brought_from_forwards(((this.original === null) || (this.tied === undefined)) ? [] : this.tied);
         // A clone is a new service with the settings carried over; the name and the address must be its own
@@ -1083,6 +1088,16 @@ const service_form = {
         // (service_uninstall)
         folder_made: function () {
             return (this.model.type === 'shell') && (this.model.install !== '') && (this.model.cwd === '');
+        },
+        // What an empty box of the policy stands for, in grey: the config's default, or
+        // serviceman's own. A time that is never by default shows serviceman's own, which is what
+        // the box saves while it is empty.
+        given: function () {
+            const out = policy_from_defaults(this.defaults);
+            for (const key of ['stop_after_idle', 'request_timeout']) {
+                out[key] = (out[key] === false) ? POLICY_DEFAULTS[key] : out[key];
+            }
+            return out;
         },
         // The machine that folder is on, for the words about it: by its name when it is one
         folder_place: function () {
@@ -1839,9 +1854,9 @@ const service_form = {
         // shows stays in the file. A clone starts from the entry it copies; a new service is
         // its fields alone.
         entry_of: function (model) {
-            const written = json_from_service(model);
+            const written = json_from_service(model, this.defaults);
             const entry = (this.original !== null) ? this.original : ((this.source === undefined) ? null : this.source);
-            return (entry === null) ? written : service_from_form(entry, json_from_service(form_from_service(entry)), written);
+            return (entry === null) ? written : service_from_form(entry, json_from_service(form_from_service(entry, this.defaults), this.defaults), written);
         },
         // The line a closed card shows: what is there, and what is worth a look
         summary_of: function (id, model) {
@@ -1981,7 +1996,7 @@ const service_form = {
                     lines.push('starts at the first request, never sleeps');
                 }
                 else {
-                    lines.push(`starts at the first request, sleeps after ${(model.stop_after_idle === '') ? 'the default 10m' : model.stop_after_idle} idle`);
+                    lines.push(`starts at the first request, sleeps after ${(model.stop_after_idle === '') ? `the default ${this.given.stop_after_idle}` : model.stop_after_idle} idle`);
                 }
                 lines.push({on_failure: 'restarts when it stops badly', always: 'restarts whenever it stops', never: 'never restarted'}[model.restart]);
                 if (model.never_request_timeout) {
@@ -2050,7 +2065,7 @@ const service_form = {
         },
         // A closed optional card goes back to serviceman's defaults, so what it says is true
         section_close: function (id) {
-            const blank = form_from_service(null);
+            const blank = form_from_service(null, this.defaults);
             const fields = {
                 keep: ['volumes', 'secrets'],
                 policy: ['start', 'restart', 'stop_after_idle', 'never_stop', 'start_timeout', 'stop_timeout', 'request_timeout', 'never_request_timeout', 'start_tries'],
@@ -2691,8 +2706,10 @@ function machine_of(model)
     return ((places.length === 1) && (places[0].startsWith('#') === false)) ? places[0] : null;
 }
 
-function form_from_service(service)
+// `defaults` is the config's own: what a service says nothing of is as they have it
+function form_from_service(service, defaults)
 {
+    const given = policy_from_defaults(defaults);
     const out = {
         name: '',
         title: '',
@@ -2732,14 +2749,14 @@ function form_from_service(service)
         update: '',
         stop: '',
         uninstall: '',
-        start: 'on_demand',
-        restart: 'on_failure',
+        start: given.start,
+        restart: given.restart,
         stop_after_idle: '',
-        never_stop: false,
+        never_stop: (given.stop_after_idle === false),
         start_timeout: '',
         stop_timeout: '',
         request_timeout: '',
-        never_request_timeout: false,
+        never_request_timeout: (given.request_timeout === false),
         min: '',
         max: '',
         concurrency: '',
@@ -2805,15 +2822,19 @@ function form_from_service(service)
     out.stop = life.stop || '';
     out.uninstall = life.uninstall || '';
     const policy = service.policy || {};
-    out.start = policy.start || 'on_demand';
-    out.restart = policy.restart || 'on_failure';
-    out.never_stop = policy.stop_after_idle === false;
-    out.stop_after_idle = (out.never_stop || (policy.stop_after_idle === undefined)) ? '' : String(policy.stop_after_idle);
+    out.start = policy.start || given.start;
+    out.restart = policy.restart || given.restart;
+    if (policy.stop_after_idle !== undefined) {
+        out.never_stop = policy.stop_after_idle === false;
+        out.stop_after_idle = out.never_stop ? '' : String(policy.stop_after_idle);
+    }
     out.start_timeout = (policy.start_timeout === undefined) ? '' : String(policy.start_timeout);
     out.stop_timeout = (policy.stop_timeout === undefined) ? '' : String(policy.stop_timeout);
     out.start_tries = (policy.start_tries === undefined) ? '' : String(policy.start_tries);
-    out.never_request_timeout = policy.request_timeout === false;
-    out.request_timeout = (out.never_request_timeout || (policy.request_timeout === undefined)) ? '' : String(policy.request_timeout);
+    if (policy.request_timeout !== undefined) {
+        out.never_request_timeout = policy.request_timeout === false;
+        out.request_timeout = out.never_request_timeout ? '' : String(policy.request_timeout);
+    }
     const instances = policy.instances || {};
     out.min = (instances.min === undefined) ? '' : String(instances.min);
     out.max = (instances.max === undefined) ? '' : String(instances.max);
@@ -2874,8 +2895,28 @@ function publish_from_model(model)
     return out;
 }
 
-// The fields -> the config file shape; only what the user filled lands in the file
-function json_from_service(model)
+// The policy of a service that says nothing itself: the config's `defaults`, over serviceman's own
+function policy_from_defaults(defaults)
+{
+    return Object.assign({}, POLICY_DEFAULTS, defaults);
+}
+
+// A time of the policy that may be never, as the file has it: undefined where the default says
+// the same. An empty box is the default, and serviceman's own where that is never.
+function time_from_box(text, never, given, own)
+{
+    if (never) {
+        return (given === false) ? undefined : false;
+    }
+    if (text === '') {
+        return (given === false) ? own : undefined;
+    }
+    return text;
+}
+
+// The fields -> the config file shape; only what the user filled lands in the file, and what
+// differs from the config's `defaults`
+function json_from_service(model, defaults)
 {
     const out = {name: model.name};
     if (model.title !== '') {
@@ -2976,19 +3017,17 @@ function json_from_service(model)
         return out;
     }
     const policy = {};
-    if ((model.start === 'always') || ((model.type === 'shell') && (model.port === ''))) {
-        policy.start = 'always';
+    const given = policy_from_defaults(defaults);
+    const start = ((model.type === 'shell') && (model.port === '')) ? 'always' : model.start;
+    if (start !== given.start) {
+        policy.start = start;
     }
-    if (model.restart !== 'on_failure') {
+    if (model.restart !== given.restart) {
         policy.restart = model.restart;
     }
-    if (model.start !== 'always') {
-        if (model.never_stop) {
-            policy.stop_after_idle = false;
-        }
-        else if (model.stop_after_idle !== '') {
-            policy.stop_after_idle = model.stop_after_idle;
-        }
+    const idle = time_from_box(model.stop_after_idle, model.never_stop, given.stop_after_idle, POLICY_DEFAULTS.stop_after_idle);
+    if ((model.start !== 'always') && (idle !== undefined)) {
+        policy.stop_after_idle = idle;
     }
     if (model.stop_timeout !== '') {
         policy.stop_timeout = model.stop_timeout;
@@ -2999,11 +3038,9 @@ function json_from_service(model)
     if (model.start_tries !== '') {
         policy.start_tries = number_or_text(model.start_tries);
     }
-    if (model.never_request_timeout) {
-        policy.request_timeout = false;
-    }
-    else if (model.request_timeout !== '') {
-        policy.request_timeout = model.request_timeout;
+    const wait = time_from_box(model.request_timeout, model.never_request_timeout, given.request_timeout, POLICY_DEFAULTS.request_timeout);
+    if (wait !== undefined) {
+        policy.request_timeout = wait;
     }
     if (model.type === 'docker') {
         const instances = {};

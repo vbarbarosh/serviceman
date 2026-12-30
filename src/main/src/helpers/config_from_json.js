@@ -102,6 +102,9 @@ function config_from_json(json, base_dir)
         services: [],
         // What k6 is sent at, and from where
         load_tests: load_tests_from_json(json.load_tests, 'load_tests'),
+        // The policy every service starts from, as the config has it: laid under each one's own
+        // here, and shown in a service's settings where it says nothing itself
+        defaults,
         // The apps sent to serviceman: the domain each is named under, and their own ports
         apps: apps_from_json(json.apps, 'apps', (listen.port === undefined) ? DEFAULT_LISTEN_PORT : listen.port),
     };
