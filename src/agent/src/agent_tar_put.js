@@ -2,6 +2,7 @@ const EventEmitter = require('events');
 const agent_exec_bits = require('./agent_exec_bits');
 const agent_file_mode = require('./agent_file_mode');
 const agent_fs_path = require('./agent_fs_path');
+const agent_part_name = require('./agent_part_name');
 const fs = require('fs');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const path = require('path');
@@ -157,7 +158,7 @@ function agent_tar_put(target)
         // A file that is there is written over as itself: through a link to the file the link
         // points at, and with the permissions it had
         const written = replaced ? fs.realpathSync(full) : full;
-        const part = path.join(path.dirname(written), `.${path.basename(written)}.part`);
+        const part = path.join(path.dirname(written), agent_part_name(path.basename(written), '.part'));
         const mode = replaced ? fs.statSync(written).mode & 0o7777 : null;
         // The part is a file this agent makes, never one that was waiting there: a link planted
         // under that name would carry the bytes to wherever it points. A part a cut-off tar left

@@ -14,10 +14,10 @@ const PART_BYTES = 32*1024*1024;
 const RETRY_MAX_S = 30;
 
 // Errors that trying again will not change: a file that is not there, or may not be read, or
-// got shorter than it was weighed, a walk that names a path outside its folder. An error that
-// says so itself, error.lasting, is one too: a host that cannot keep a disk within a folder, a
-// path that leads out of the folder.
-const RE_LASTING = /ENOENT|EACCES|EPERM|EISDIR|ENOTDIR|ENOSPC|a name of its own|not copied yet|into itself|cannot list a whole tree|is there already|no path under it|got shorter while it was copied/;
+// got shorter than it was weighed, a name or a size the disk does not take, a walk that names a
+// path outside its folder. An error that says so itself, error.lasting, is one too: a host that
+// cannot keep a disk within a folder, a path that leads out of the folder.
+const RE_LASTING = /ENOENT|EACCES|EPERM|EROFS|EISDIR|ENOTDIR|ENOSPC|ENAMETOOLONG|EINVAL|EILSEQ|EFBIG|a name of its own|not copied yet|into itself|cannot list a whole tree|is there already|no path under it|got shorter while it was copied/;
 
 // What a disk says of a path nothing stands at
 const RE_NOT_THERE = /ENOENT|ENOTDIR/;

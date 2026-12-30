@@ -193,6 +193,23 @@ test('a copy between two disks goes in parts, waits for a disk that is away, and
     assert.deepStrictEqual(queue.items, []);
 });
 
+// A name of 255 bytes on one disk is too long for another, one that encrypts its names: it was
+// asked again every half a minute, for ever, and every copy behind it waited
+test('a name longer than the disk takes ends its copy at once, and the copy behind it goes', async function () {
+    const long = `${'я'.repeat(125)}.txt`;
+    const a = disk_in_memory({[`/a/${long}`]: 'long', '/a/next.txt': 'next'});
+    const b = disk_in_memory({});
+    const write = b.part_write;
+    b.part_write = function (dir, name, ...rest) {
+        return (name === long) ? Promise.reject(new Error('ENAMETOOLONG: name too long, open')) : write(dir, name, ...rest);
+    };
+    const queue = transfer_queue({disk_of: disks_of({a, b})});
+    const first = queue.add({disk: 'a', path: `/a/${long}`}, {disk: 'b', dir: '/b'});
+    const next = queue.add({disk: 'a', path: '/a/next.txt'}, {disk: 'b', dir: '/b'});
+    await until(() => next.phase === 'ok');
+    assert.deepStrictEqual([first.phase, first.said], ['error', 'ENAMETOOLONG: name too long, open']);
+});
+
 // A log cut while it was copied: every part after the cut read nothing and was asked again at
 // once, for ever, three processes busy and every copy behind it waiting
 test('a file that got shorter while it was copied ends its copy at once and lands nothing under its name, and the copy behind it goes', async function (t) {

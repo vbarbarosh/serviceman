@@ -1,5 +1,6 @@
 const EventEmitter = require('events');
 const agent_fs_path = require('./agent_fs_path');
+const agent_part_name = require('./agent_part_name');
 const fs = require('fs');
 const path = require('path');
 
@@ -29,7 +30,7 @@ function agent_file_put(target)
     // points at, and with the permissions it had — an edited script stays runnable
     const written = replaced ? fs.realpathSync(full) : full;
     const mode = replaced ? fs.statSync(written).mode & 0o7777 : null;
-    const part = path.join(path.dirname(written), `.${path.basename(written)}.part`);
+    const part = path.join(path.dirname(written), agent_part_name(path.basename(written), '.part'));
     // The part is a file this agent makes, never one that was waiting there: a link planted
     // under that name would carry the bytes to wherever it points. A part a cut-off copy left
     // behind is cleared first, and the name is opened for a new file alone, following no link.

@@ -1,4 +1,5 @@
 const agent_fs_path = require('./agent_fs_path');
+const agent_part_name = require('./agent_part_name');
 const path = require('path');
 
 // What a file may land under: a name of its own, and nothing that walks out of the folder
@@ -22,7 +23,7 @@ function agent_part_path(target)
     const dir = agent_fs_path((target.dir === undefined) ? '~' : target.dir, target.root);
     // The file itself too: a link of that name inside the folder may lead out of it
     const full = agent_fs_path(path.join(dir, name), target.root);
-    return {dir, full, part: path.join(dir, `.${name}.${id}.part`)};
+    return {dir, full, part: path.join(dir, agent_part_name(name, `.${id}.part`))};
 }
 
 module.exports = agent_part_path;
