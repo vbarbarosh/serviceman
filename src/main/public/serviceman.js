@@ -2244,7 +2244,7 @@ const service_page = {
             <service-script v-if="(view.app_folder !== null)" :view="view"/>
         </template>
     </service-form>
-    <article v-else-if="(tab_now === 'settings')" id="detail" class="list svc"><unread-note :trouble="original_trouble" card @again="original_load(view.name)"/></article>
+    <article v-else-if="(tab_now === 'settings')" id="detail" class="list svc"><unread-note :trouble="original_trouble" card :under="[]" @again="original_load(view.name)"/></article>
     <service-logs v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" :logline="logline" :remotes="remotes" :theme="theme"/>
     <service-files v-else-if="(tab_now === 'files')" :key="('files-' + view.name)" :view="view" :remotes="remotes" :control="control" :theme="theme" @browse="$emit('browse', $event)"/>
     <article v-else-if="(tab_now === 'data')" id="detail" class="list"><app-data-tab :key="view.name" :app="view" :host="address.host" @new_database="$emit('new_database', $event)" @saved="$emit('changed')"/></article>

@@ -74,7 +74,7 @@ const docker = {
         </div>
     </div>
     <!-- The tab's list, till it is there -->
-    <unread-note v-if="(listed === null)" card :trouble="(bad ? ('The ' + tab + ' could not be read: ' + note) : '')" @again="tab_read"/>
+    <unread-note v-if="(listed === null)" card :trouble="(bad ? ('The ' + tab + ' could not be read: ' + note) : '')" :under="[tab]" @again="tab_read"/>
     <!-- Containers as a tree: each compose project a branch that folds, its row its name, the
          disk it takes (a click says of what) and Update or Down and up for the whole
          project; a container of none a root. A row's buttons show where the pointer or the

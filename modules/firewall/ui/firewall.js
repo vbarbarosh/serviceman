@@ -7,6 +7,7 @@ import firewall_undo from './firewall_undo.js';
 import items_view from '../../items_view.js';
 import page_under from '../../page_under.js';
 import under_page from '../../under_page.js';
+import under_trouble from '../../under_trouble.js';
 
 // The firewall of one machine, ufw, with the ports it listens on: first the ports, each with
 // how far its address reaches and what the firewall does to it, Allow or Close from its row;
@@ -41,6 +42,7 @@ const DOCKER_SAID = 'Docker publishes it on this address, and its rules come bef
 const firewall = {
     template: `
 <article class="fw">
+    <under-trouble :text="trouble"/>
     <div v-if="(state === null)" class="card fw-card">
         <b v-if="bad">The firewall was not read.</b>
         <p :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ (note === '' ? 'Asking the machine for its firewall…' : note) }}</p>
@@ -154,7 +156,7 @@ const firewall = {
     </template>
 </article>
 `,
-    components: {'command-copy': command_copy, 'data-table': data_table, 'firewall-rule-form': firewall_rule_form, 'firewall-undo': firewall_undo, 'items-view': items_view, 'under-page': under_page},
+    components: {'command-copy': command_copy, 'data-table': data_table, 'firewall-rule-form': firewall_rule_form, 'firewall-undo': firewall_undo, 'items-view': items_view, 'under-page': under_page, 'under-trouble': under_trouble},
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
@@ -244,13 +246,6 @@ const firewall = {
             if (value === false) {
                 this.read();
             }
-        },
-        // Said in place of the page the address names
-        trouble: {
-            immediate: true,
-            handler: function (text) {
-                page_under.trouble = text;
-            },
         },
     },
     methods: {
@@ -423,9 +418,6 @@ const firewall = {
         if (this.offline === false) {
             this.read();
         }
-    },
-    unmounted: function () {
-        page_under.trouble = '';
     },
 };
 

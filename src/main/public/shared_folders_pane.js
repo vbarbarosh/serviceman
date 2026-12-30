@@ -30,7 +30,7 @@ const shared_folders_pane = {
     </page-head>
     <!-- With no home yet, a band of its own over the empty list: what a home is, and the pick
          that sets one up -->
-    <unread-note v-if="((view === null) || (load_error !== ''))" :trouble="load_error" card @again="refresh(true)"/>
+    <unread-note v-if="((view === null) || (load_error !== ''))" :trouble="load_error" card :under="[]" @again="refresh(true)"/>
     <div v-if="(view !== null)" class="card sf-card sf-home" :class="{'sf-home-first': (home === null)}">
         <template v-if="((home === null) || (home.phase === 'failed'))">
             <template v-if="(home === null)">

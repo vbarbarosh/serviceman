@@ -119,7 +119,7 @@ const items_view = {
             </template>
         </span>
     </div>
-    <unread-note v-if="((read_once === false) && (busy || bad))" :reading="reading" :trouble="(bad ? ('The ' + (kind || module) + ' could not be read: ' + note) : '')" @again="read"/>
+    <unread-note v-if="((read_once === false) && (busy || bad))" :reading="reading" :trouble="(bad ? ('The ' + (kind || module) + ' could not be read: ' + note) : '')" :under="under" @again="read"/>
     <div class="list-band"><slot name="summary" :items="all" :matches="matches" :answer="answer"/></div>
     <div v-if="(none_at_all && (empty_busy === false) && (empty_title !== ''))" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>

@@ -26,6 +26,7 @@ const page_file_by_address = Object.assign({
     '/storage_get.js': path.join(MAIN, 'storage_get.js'),
     '/storage_set.js': path.join(MAIN, 'storage_set.js'),
     '/under_page.js': path.join(MAIN, 'under_page.js'),
+    '/under_trouble.js': path.join(MAIN, 'under_trouble.js'),
     '/unread_note.js': path.join(MAIN, 'unread_note.js'),
 }, ui_files_read());
 

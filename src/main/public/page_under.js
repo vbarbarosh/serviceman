@@ -1,5 +1,8 @@
 import {reactive} from 'vue';
 
+// Who said the trouble that stands now (trouble_say)
+let trouble_from = null;
+
 // What is open under a page's list: a thing's own page, or the form that makes a new one. A click
 // on a token goes a level in, to /tokens/<id>, and the crumbs and the browser's Back lead out
 // again, to the list as it was left.
@@ -66,6 +69,16 @@ const page_under = reactive({
             return;
         }
         page_under.replace(now.concat(page_under.at.slice(at.length)));
+    },
+    // Why the list of what the address names could not be read, or '' once it can be, as `who`
+    // says it. The last to speak is heard, and nobody else takes its words back: one list may be
+    // left only after the next one has said its own
+    trouble_say: function (who, text) {
+        if ((text === '') && (trouble_from !== who)) {
+            return;
+        }
+        trouble_from = (text === '') ? null : who;
+        page_under.trouble = text;
     },
     name_of: function (at) {
         const name = page_under.names[key_of(at)];

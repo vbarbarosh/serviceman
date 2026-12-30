@@ -563,7 +563,7 @@ const data_browser = {
         under_trouble: {
             immediate: true,
             handler: function (text) {
-                page_under.trouble = text;
+                page_under.trouble_say(this, text);
             },
         },
     },
@@ -572,7 +572,7 @@ const data_browser = {
         this.load();
     },
     beforeUnmount: function () {
-        page_under.trouble = '';
+        page_under.trouble_say(this, '');
     },
     methods: {
         load: function () {

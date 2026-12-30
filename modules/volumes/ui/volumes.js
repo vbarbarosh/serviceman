@@ -170,7 +170,7 @@ const volumes = {
     },
     watch: {
         trouble: function (text) {
-            page_under.trouble = text;
+            page_under.trouble_say(this, text);
         },
         machines: function (now, before) {
             function names(list) {
@@ -433,7 +433,7 @@ const volumes = {
         window.removeEventListener('pagehide', this.delete_flush);
         clearInterval(this.delete_timer);
         this.delete_flush();
-        page_under.trouble = '';
+        page_under.trouble_say(this, '');
     },
 };
 

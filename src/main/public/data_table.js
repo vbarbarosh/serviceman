@@ -57,11 +57,11 @@ const ROW_PX = 44;
 //     opens_text what a row's menu calls its page, where Open would say another thing
 //     rows_all   every row there is, for a table shown filtered: the one open stays open when a
 //                chip leaves it out of the rows
-//     known      false until the list is read: what the address names is waited for till then,
-//                and a note_bad said meanwhile is why it cannot be shown. With no row yet, the
-//                table says that it is being read, never that there is nothing
+//     known      false until the list is read: what the address names is waited for till then.
+//                With no row yet, the table says that it is being read, never that there is
+//                nothing
 //     trouble    why the list could not be read, or '': said in its place with Try again, over
-//                the rows where there are some from before
+//                the rows where there are some from before, and in place of what the address names
 //     page_facts false for a page that says all of it in a form of its own (slot page): the
 //                columns are not said over it
 //     acts       (row) => whether the row has actions, for a table where some rows have none
@@ -125,7 +125,7 @@ const data_table = {
 <div class="data-table-room" :class="{'card dt-card': framed}">
     <div v-if="(framed && (title !== ''))" class="card-head"><h2>{{ title }} <span v-if="(is_read && ((total !== null) || (rows.length > 0)))" class="muted">{{ ((total === null) ? rows.length : total).toLocaleString('en-US') }}</span></h2><slot name="head_acts"/></div>
     <div v-if="(framed && ($slots.tools !== undefined) && is_read && (empty_big === false))" class="dt-tools"><slot name="tools"/></div>
-    <unread-note v-if="((trouble !== '') || (is_read === false))" :trouble="trouble" @again="$emit('again')"/>
+    <unread-note v-if="((trouble !== '') || (is_read === false))" :trouble="trouble" :under="under" @again="$emit('again')"/>
     <div v-if="empty_big" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>
         <h3>{{ empty_title }}</h3>
@@ -300,15 +300,6 @@ const data_table = {
                 }
             },
         },
-        // Said in place of what the address names (under_room), while there is no list to find it in
-        unread: {
-            immediate: true,
-            handler: function (text, before) {
-                if ((text !== '') || (typeof before === 'string')) {
-                    page_under.trouble = text;
-                }
-            },
-        },
         // Another page than the one a question was asked on
         key_now: function () {
             this.asking = null;
@@ -349,11 +340,6 @@ const data_table = {
         this.look_observer = new ResizeObserver(this.look_soon);
         this.look_observer.observe(this.$el);
         this.rows_look();
-    },
-    beforeUnmount: function () {
-        if (this.unread !== '') {
-            page_under.trouble = '';
-        }
     },
     unmounted: function () {
         this.band_end(false);
@@ -458,13 +444,6 @@ const data_table = {
         form_missing: function () {
             const at = (this.under === null) ? null : this.under.concat(['new']);
             return ((at !== null) && page_under.holds(at) && (page_under.name_of(at) === '')) ? 'new' : null;
-        },
-        // Why the list was not read, while the address names a thing of it
-        unread: function () {
-            if (this.known || (this.key_now === null)) {
-                return '';
-            }
-            return this.trouble || (this.note_bad ? this.note : '');
         },
         // What the page says of the row: every column after its name and its state that has
         // anything to say for it, never one a spread cell took over

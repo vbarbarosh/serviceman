@@ -46,7 +46,7 @@ const tailscale_pane = {
             <button type="button" :disabled="loading" @click="load">{{ (loading ? 'Asking…' : 'Refresh') }}</button>
         </template>
     </page-head>
-    <unread-note v-if="((view === null) || (error !== ''))" :trouble="error" card @again="load"/>
+    <unread-note v-if="((view === null) || (error !== ''))" :trouble="error" card :under="[]" @again="load"/>
     <template v-if="(view !== null)">
         <!-- Not on a tailnet, or not signed in yet: one card that says so, as drawn -->
         <div v-if="(view.here === false)" class="card ts-state">

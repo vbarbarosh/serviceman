@@ -2,7 +2,7 @@ const assert = require('assert');
 const component_live = require('../modules/data_browser/tests/component_live');
 const path = require('path');
 const test = require('node:test');
-const {createSSRApp, nextTick} = require('vue');
+const {KeepAlive, createRenderer, createSSRApp, h, nextTick, ref} = require('vue');
 const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
@@ -90,6 +90,48 @@ test('what one page says is not left for the next', async function (t) {
     page.close();
     assert.deepStrictEqual([page_under.trouble, page_under.name_of(['give'])], ['', '']);
 });
+
+// A machine's tabs are kept as they stand while another one is open, and only one of them has what
+// the address names
+test('a tab put away takes its words with it, and says them again once it is back', async function (t) {
+    const page_under = await page_under_of();
+    const under_trouble = (await import(path.join(PUBLIC, 'under_trouble.js'))).default;
+    const texts = ref({firewall: 'The firewall was not read: 500', packages: ''});
+    const tab = ref('firewall');
+    const app = app_of(() => h(KeepAlive, null, {default: () => h(under_trouble, {key: tab.value, text: texts.value[tab.value]})}));
+    app.mount({});
+    t.after(() => app.unmount());
+    await nextTick();
+    assert.strictEqual(page_under.trouble, 'The firewall was not read: 500');
+    tab.value = 'packages';
+    await nextTick();
+    await nextTick();
+    assert.strictEqual(page_under.trouble, '', 'the packages are on their way');
+    tab.value = 'firewall';
+    await nextTick();
+    await nextTick();
+    assert.strictEqual(page_under.trouble, 'The firewall was not read: 500');
+
+    // The tab that opens has its own to say at once, before the one it covers is put away
+    texts.value.packages = 'The packages could not be read: 502';
+    tab.value = 'packages';
+    await nextTick();
+    await nextTick();
+    assert.strictEqual(page_under.trouble, 'The packages could not be read: 502');
+    texts.value.packages = '';
+    await nextTick();
+    await nextTick();
+    assert.strictEqual(page_under.trouble, '');
+});
+
+// An app that draws nothing: what its components do is all there is of it
+function app_of(render)
+{
+    function nothing() {
+        return {};
+    }
+    return createRenderer({createComment: nothing, createElement: nothing, createText: nothing, insert: nothing, nextSibling: () => null, parentNode: () => null, patchProp: nothing, remove: nothing, setElementText: nothing, setText: nothing}).createApp({render});
+}
 
 // Where the list would be, as the page draws it
 async function room_drawn(page_under)

@@ -67,7 +67,8 @@ const under_page = {
             flush: 'sync',
             handler: function (missing, before) {
                 if (missing !== null) {
-                    Object.assign(page_under, missing);
+                    page_under.lost = missing.lost;
+                    page_under.trouble_say(this, missing.trouble);
                 }
                 else if (before) {
                     this.missing_clear();
@@ -94,7 +95,8 @@ const under_page = {
             }
         },
         missing_clear: function () {
-            Object.assign(page_under, {lost: false, trouble: ''});
+            page_under.lost = false;
+            page_under.trouble_say(this, '');
         },
     },
     beforeUnmount: function () {

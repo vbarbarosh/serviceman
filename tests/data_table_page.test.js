@@ -69,17 +69,14 @@ test('a list among others on its page has only what is under its own word', asyn
     assert.deepStrictEqual(ports.at_of(ROWS[1]), ['ports', '~new']);
 });
 
-// A link to a thing that went says so, but never before the list was read; one that could not
-// be read says why, in place of "reading…" for ever
-test('a thing not on its list is said once the list is read, and a list not read says why', async function () {
+// A link to a thing that went says so, but never before the list was read
+test('a thing not on its list is said once the list is read', async function () {
     const page_under = await page_under_of();
     page_under.back_to(['tempo']);
     const reading = await table_drive({rows: [], known: false});
-    assert.deepStrictEqual([reading.missing, reading.unread], [null, '']);
-    const failed = await table_drive({rows: [], known: false, note: 'vps1 is offline', note_bad: true});
-    assert.deepStrictEqual([failed.missing, failed.unread], [null, 'vps1 is offline']);
+    assert.strictEqual(reading.missing, null);
     const read = await table_drive({rows: ROWS});
-    assert.deepStrictEqual([read.missing, read.unread], ['tempo', '']);
+    assert.strictEqual(read.missing, 'tempo');
     await missing_seen(read);
     assert.strictEqual(page_under.lost, true);
     assert.deepStrictEqual(page_under.at, ['tempo'], 'the address stays, for the list may have it again');

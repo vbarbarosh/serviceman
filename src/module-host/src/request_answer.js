@@ -59,6 +59,7 @@ const SHARED = [
     '/under_crumbs.js',
     '/under_page.js',
     '/under_room.js',
+    '/under_trouble.js',
     '/unread_note.js',
 ];
 

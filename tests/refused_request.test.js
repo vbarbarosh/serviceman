@@ -44,15 +44,16 @@ const STATE = {remotes: [], services: [], now: Date.now(), apps: {http_said: tru
 const CONFIG = {services: [{name: 'notes', image: 'notes:1'}], remotes: [{name: 'vps1', token: 'the token of vps1'}]};
 
 // Each page whose list serviceman gives: what it asks, what it says when it is refused, and what
-// it says of a list that is empty, which it never says of one it could not read
+// it says of a list that is empty, which it never says of one it could not read; at: the address
+// of a thing on it, under the page's own, where things on it have pages
 const LISTS = [
-    {file: 'secrets_form', url: '/api/v1/secrets', says: 'The secrets could not be read', none: 'No secrets yet', answer: {global: [], services: [], env: []}},
-    {file: 'tokens_form', url: '/api/v1/tokens', says: 'The tokens could not be read', none: 'No tokens yet', answer: {tokens: [], revoked: [], remotes: [], services: [], socket: null, port: 3001, owner_token_file: null}},
-    {file: 'volumes_pane', url: '/api/v1/volumes', says: 'The folders kept could not be read', none: 'Nothing is kept yet', answer: {volumes: []}, props: {state: STATE, remote: null}},
+    {file: 'secrets_form', url: '/api/v1/secrets', says: 'The secrets could not be read', none: 'No secrets yet', at: ['smtp'], answer: {global: [], services: [], env: []}},
+    {file: 'tokens_form', url: '/api/v1/tokens', says: 'The tokens could not be read', none: 'No tokens yet', at: ['a1b2'], answer: {tokens: [], revoked: [], remotes: [], services: [], socket: null, port: 3001, owner_token_file: null}},
+    {file: 'volumes_pane', url: '/api/v1/volumes', says: 'The folders kept could not be read', none: 'Nothing is kept yet', at: ['folders', 'notes'], answer: {volumes: []}, props: {state: STATE, remote: null}},
     {file: 'databases_pane', url: '/api/v1/databases', says: 'The databases could not be read', none: 'No databases yet', answer: {servers: [], engines: []}, props: {state: STATE, place: null}},
     {file: 'remote_databases', url: '/api/v1/databases', says: 'Its databases could not be read', none: 'No database here yet', answer: {servers: [], engines: []}, props: {view: {name: 'vps1', phase: 'online'}}},
-    {file: 'shared_folders_pane', url: '/api/v1/shared-folders', says: 'The shared folders could not be read', none: 'Shared folders need a home first', answer: {home: null, folders: [], machines: []}, props: {state: STATE}},
-    {file: 'tailscale_pane', url: '/api/v1/tailscale', says: 'Tailscale could not be read', none: 'No tailscale here', answer: {here: false, login_link: null, calls: [], state: 'NoState', error: null, addresses: [], magic_dns: null, version: null, proxy: null, name: null, apps_dns: null, certificate: {wanted: false, held: false}}, props: {state: STATE}},
+    {file: 'shared_folders_pane', url: '/api/v1/shared-folders', says: 'The shared folders could not be read', none: 'Shared folders need a home first', at: ['photos'], answer: {home: null, folders: [], machines: []}, props: {state: STATE}},
+    {file: 'tailscale_pane', url: '/api/v1/tailscale', says: 'Tailscale could not be read', none: 'No tailscale here', at: ['1'], answer: {here: false, login_link: null, calls: [], state: 'NoState', error: null, addresses: [], magic_dns: null, version: null, proxy: null, name: null, apps_dns: null, certificate: {wanted: false, held: false}}, props: {state: STATE}},
 ];
 
 test('a request that was refused, or got no answer, is said in words a person can act on', async function (t) {
@@ -104,6 +105,27 @@ for (const item of LISTS) {
         assert.ok(drawn.includes(item.none) === false);
     });
 }
+
+// Reloaded, or come to by a link: "reading…" there would stand for ever
+test('the page of a thing on a list that could not be read says why, once it is known', async function (t) {
+    const page_under = await public_of('page_under');
+    for (const item of LISTS.filter(v => (v.at !== undefined))) {
+        page_under.back_to(item.at);
+        const {promise, resolve} = Promise.withResolvers();
+        fetch_as(t, () => promise);
+        const page = component_live(await public_of(item.file), item.props || {});
+        t.after(page.close);
+        await settled();
+        await page_drawn(item, page);
+        assert.strictEqual(page_under.trouble, '', `${item.file}: it is on its way`);
+        resolve(refusal(500, {error: WHY}));
+        await settled();
+        await page_drawn(item, page);
+        assert.strictEqual(page_under.trouble, `${item.says}: ${WHY}`, item.file);
+        page_under.back_to([]);
+        page_under.trouble = '';
+    }
+});
 
 // Opened by its address, the form of a new token offers the machines and the apps the list came
 // with: without them there is nothing to fill in
