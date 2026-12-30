@@ -1,79 +1,68 @@
-// The sections a token's rights are given by on the Tokens page, each set to none, read or
-// write at once, its rights one by one under "fine". Every right serviceman has is in one of
-// them (control_route_right.RIGHTS), in the order its fine ticks show them.
+// The sections a token's rights are given by on the Tokens page, each at one of its levels at a time. Every
+// right serviceman has is in one of them (control_route_right.RIGHTS), in the order the page shows them one by
+// one (token_rights).
 //
 //     rights    the section's rights
-//     read      what read gives; null where there is no read alone, said in no_read
-//     write     what write gives; null where nothing in it writes, said in no_write
-//     under     a read alone and the right it is under, which holds it too: files holds
-//               files_read (control_route_right)
+//     under     a read alone and the rights that hold it too: files holds files_read (control_route_right)
+//     levels    [{value, label, rights, said}], the least first: the rights it gives, and in a sentence what
+//               whoever holds the token may then do; the sentences of Files go on with its folders
+//               (token_section_said). A level that keeps the token to the apps it makes, or to none, says so in
+//               apps_own. None of the apps says how Create and Write differ, which their names do not: people
+//               looked for that before they pressed either
 const token_sections = [
     {
         value: 'machines',
-        label: 'Remotes',
-        said: 'what runs on them, the charts, processes, ports, disks, packages, containers and the CVEs that hit them',
+        label: 'Machines',
         rights: ['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities'],
-        read: ['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities'],
-        write: null,
-        no_write: 'no write: what changes a machine stays the owner\'s',
         under: {},
+        levels: [
+            {value: 'none', label: 'None', rights: [], said: 'It sees nothing of what runs on them.'},
+            {value: 'read', label: 'Read', rights: ['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities'], said: 'It sees what runs on them.'},
+        ],
     },
     {
         value: 'files',
         label: 'Files',
-        said: 'the file manager, within the folders below and nothing above them',
         rights: ['files_read', 'files'],
-        read: ['files_read'],
-        write: ['files'],
-        under: {files_read: 'files'},
+        under: {files_read: ['files']},
+        levels: [
+            {value: 'none', label: 'None', rights: [], said: 'It sees no files.'},
+            {value: 'read', label: 'Read', rights: ['files_read'], said: 'It reads files in'},
+            {value: 'write', label: 'Write', rights: ['files'], said: 'It reads and changes files in'},
+        ],
     },
     {
         value: 'terminals',
         label: 'Terminals',
-        said: 'its kept terminals: a shell on the machine, which goes anywhere',
         rights: ['terminals'],
-        read: null,
-        no_read: 'no read: a shell writes',
-        write: ['terminals'],
         under: {},
+        levels: [
+            {value: 'none', label: 'None', rights: [], said: 'It opens no terminal.'},
+            {value: 'write', label: 'Write', rights: ['terminals'], said: 'It opens a terminal there, and can do anything in it.'},
+        ],
     },
     {
         value: 'apps',
         label: 'Apps',
-        said: 'apps of files and on a socket, each served at an address of its own',
-        rights: ['apps_read', 'apps'],
-        read: ['apps_read'],
-        write: ['apps'],
-        under: {apps_read: 'apps'},
-    },
-    {
-        value: 'app_folders',
-        label: 'Apps on its machines',
-        said: 'small web apps it makes there, each in a container that sees its own folder alone; their new versions, start, stop and remove: what it sends runs on the machine',
-        rights: ['app_folders'],
-        read: null,
-        no_read: 'no read: the list of them comes with it',
-        write: ['app_folders'],
-        under: {},
-    },
-    {
-        value: 'versions',
-        label: 'New versions',
-        said: 'of the app folders ticked below, each sent as a zip: what it sends runs there as the app',
-        rights: ['versions'],
-        read: null,
-        no_read: 'no read: a new version writes',
-        write: ['versions'],
-        under: {},
+        rights: ['apps_read', 'apps', 'app_folders', 'versions'],
+        under: {apps_read: ['apps', 'app_folders']},
+        levels: [
+            {value: 'none', label: 'None', rights: [], said: 'It sees no apps. With Create it puts up its own, with Write it changes yours too.'},
+            {value: 'read', label: 'Read', rights: ['apps_read'], said: 'It sees the apps and their addresses.'},
+            {value: 'create', label: 'Create', rights: ['apps', 'app_folders'], apps_own: true, said: 'It puts up its own apps, updates and removes them. Yours it cannot touch.'},
+            {value: 'write', label: 'Write', rights: ['apps', 'app_folders', 'versions'], apps_own: false, said: 'It puts apps up, and updates and removes any app, yours too.'},
+        ],
     },
     {
         value: 'forwards',
         label: 'Forwards',
-        said: 'the forwards between its machines: a way to what listens there, as an ssh tunnel is',
         rights: ['forwards_read', 'forwards'],
-        read: ['forwards_read'],
-        write: ['forwards'],
-        under: {forwards_read: 'forwards'},
+        under: {forwards_read: ['forwards']},
+        levels: [
+            {value: 'none', label: 'None', rights: [], said: 'It opens no way from one machine to another.'},
+            {value: 'read', label: 'Read', rights: ['forwards_read'], said: 'It sees the ways from one machine to a program on another.'},
+            {value: 'write', label: 'Write', rights: ['forwards'], said: 'It opens a way from one machine to a program on another.'},
+        ],
     },
 ];
 

@@ -1,34 +1,20 @@
 import control_call from './control_call.js';
 import step_frame from './step_frame.js';
 import token_level_of from './token_level_of.js';
+import token_lines from './token_lines.js';
 import token_machines_said from './token_machines_said.js';
+import token_rights from './token_rights.js';
+import token_section_said from './token_section_said.js';
 import token_section_set from './token_section_set.js';
 import token_sections from './token_sections.js';
 import token_sections_said from './token_sections_said.js';
-
-// What each right lets a token do, in a few words
-const RIGHTS_SAID = {
-    status: 'its machines and what runs on them',
-    metrics: 'the charts: CPU, memory, disk, network; the uptime by day',
-    processes: 'the process list',
-    ports: 'the ports it listens on',
-    disks: 'its disks and how full they are',
-    packages: 'what is installed, and what waits to be',
-    containers: 'its docker containers',
-    vulnerabilities: 'the critical CVEs that hit it',
-    files_read: 'list, read, download and watch the files within the folders below',
-    files: 'the file manager, within the folders below and nothing above them: read and write',
-    terminals: 'list, make, join and end its kept terminals: a shell on the machine',
-    apps_read: 'list the apps: each one\'s name, kind and address',
-    apps: 'send an app of files, new or a new version, as a zip, and list them: serviceman serves each at an address of its own',
-    app_folders: 'make a small web app on it, as a zip, in a container that sees the app\'s own folder alone; list those apps, send their new versions, start, stop and remove them',
-    versions: 'send a new version of an app folder on it, as a zip: curl -T app.zip',
-    forwards_read: 'read the forwards between its machines',
-    forwards: 'read and write the forwards between its machines: a way to what listens there, as ssh -L',
-};
+import token_words from './token_words.js';
 
 // Names in a sentence: "shop, wiki and blog"
 const NAMES = new Intl.ListFormat('en-GB', {type: 'conjunction'});
+
+// How the rights are given, for who sees them the first time: what a level gives is read once it is pressed
+const RIGHTS_SAYS = 'Press a level in a section to read what it may then do. It never touches the secrets, the config or another token.';
 
 // A new token's answers before any is given
 const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: [], apps_own: true};
@@ -53,40 +39,28 @@ const token_form = {
         </div>
     </template>
     <template #rights>
+        <p v-if="(mode_shown === 'page')" class="sf-hint">{{ RIGHTS_SAYS }}</p>
         <div class="tk-row">
             <button type="button" @click="click_all_read_only">All: read only</button>
-            <span class="muted">each section to read, Terminals to none</span>
+            <span class="muted">every section to Read, Terminals to None</span>
         </div>
         <div class="sf-list sf-rights">
             <template v-for="section of sections" :key="section.value">
                 <div class="sf-li">
                     <b>{{ section.label }}</b>
-                    <span class="muted"><template v-if="(level_of(section) === 'fine')">ticked: {{ format_rights_ticked(section) }} · </template>{{ section.said }}<template v-if="(section.read === null)"> · {{ section.no_read }}</template><template v-if="(section.write === null)"> · {{ section.no_write }}</template></span>
-                    <button type="button" class="link tk-fine" :class="{on: (level_of(section) === 'fine')}" :aria-expanded="fine_open.includes(section.value)" :title="('The rights of ' + section.label + ' one by one')" @click="click_fine(section)">fine {{ fine_open.includes(section.value) ? '▾' : '▸' }}</button>
+                    <span class="muted"><token-words :parts="token_section_said(section, form_item)"/></span>
                     <span class="seg" role="group" :aria-label="('What it may do with ' + section.label)">
-                        <button type="button" :class="{on: (level_of(section) === 'none')}" :aria-pressed="(level_of(section) === 'none')" @click="click_level(section, 'none')">None</button>
-                        <button type="button" :class="{on: (level_of(section) === 'read')}" :aria-pressed="(level_of(section) === 'read')" :disabled="(section.read === null)" :title="section.no_read" @click="click_level(section, 'read')">Read</button>
-                        <button type="button" :class="{on: (level_of(section) === 'write')}" :aria-pressed="(level_of(section) === 'write')" :disabled="(section.write === null)" :title="section.no_write" @click="click_level(section, 'write')">Write</button>
+                        <button v-for="level of section.levels" :key="level.value" type="button" :class="{on: (level.value === level_of(section))}" :aria-pressed="(level.value === level_of(section))" :title="level_said(section, level)" @click="click_level(section, level)">{{ level.label }}</button>
                     </span>
-                </div>
-                <div v-if="fine_open.includes(section.value)" class="sf-li tk-under tk-checks">
-                    <label v-for="right of section.rights" :key="right" class="check"><input type="checkbox" :checked="is_right_held(section, right)" :disabled="is_right_under(section, right)" @change="change_right(right)"> <span><b>{{ right }}</b> {{ said_of(right) }}<template v-if="is_right_under(section, right)">; {{ section.under[right] }} holds it</template></span></label>
                 </div>
                 <div v-if="((section.value === 'files') && files_chosen)" class="sf-li tk-under sf-field">
                     <label for="tk-folders">Folders</label>
                     <textarea id="tk-folders" v-model="folders" rows="3" class="sf-mono" placeholder="~/visual-agency&#10;~/notes" spellcheck="false"></textarea>
-                    <p class="sf-hint">One a line, the same on each of its machines; <code>~</code> is that machine's home. A folder not there yet is made when something is first written into it. A link inside that leads out is refused too.</p>
-                </div>
-                <div v-if="(['apps', 'app_folders'].includes(section.value) && rights_chosen.includes(section.value))" class="sf-li tk-under tk-checks">
-                    <label class="check"><input type="checkbox" v-model="apps_own"> <span><b>only the apps it makes</b> a new name, then that app's new versions; an app someone else has, yours or another token's, is refused</span></label>
-                </div>
-                <div v-if="((section.value === 'versions') && rights_chosen.includes('versions'))" class="sf-li tk-under tk-checks" role="group" aria-label="The app folders it sends new versions of">
-                    <label class="check"><input v-model="services_every" type="checkbox"> <span><b>every app folder</b> on its machines, new ones too</span></label>
-                    <label v-for="name of services" :key="name" class="check" :class="{off: services_every}"><input v-model="services_chosen" type="checkbox" :value="name" :disabled="services_every"> {{ name }}</label>
-                    <span v-if="(services.length === 0)" class="muted">no app folder yet</span>
+                    <p class="sf-hint">One a line, the same on each machine; <code>~</code> is that machine's home. A folder not there yet is made when something is first written into it. A link inside that leads out is refused too.</p>
                 </div>
             </template>
         </div>
+        <token-rights v-if="(mode_shown === 'steps')" v-model:rights="rights_chosen" v-model:apps_own="apps_own" v-model:services_every="services_every" v-model:services_chosen="services_chosen" v-model:open="rights_open" :services="services"/>
     </template>
     <template #where>
         <div class="sf-list" role="group" aria-label="The machines it reaches">
@@ -95,18 +69,19 @@ const token_form = {
         </div>
         <p v-if="(remotes.length === 0)" class="sf-hint">no machine yet</p>
         <p v-for="text of machines_missing" :key="text" class="sf-hint warn">{{ text }}</p>
+        <token-rights v-if="(mode_shown === 'page')" v-model:rights="rights_chosen" v-model:apps_own="apps_own" v-model:services_every="services_every" v-model:services_chosen="services_chosen" v-model:open="rights_open" :services="services"/>
     </template>
     <template #check>
         <div class="check-rows">
             <div v-for="row of check_rows" :key="row.key" class="check-row">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/>
-                <span class="cr-text"><span>{{ row.title }}</span><span class="muted">{{ row.text }}</span></span>
+                <span class="cr-text"><span>{{ row.title }}</span><token-lines v-if="(row.key === 'rights')" :token="form_item"/><span v-else class="muted">{{ row.text }}</span></span>
                 <button type="button" class="link" @click="step = row.step">Change</button>
             </div>
         </div>
     </template>
     <template #summary>
-        <p v-for="row of check_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span>{{ row.text || 'nothing yet' }}</span></p>
+        <p v-for="row of check_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><token-lines v-if="((row.key === 'rights') && (row.text !== ''))" :token="form_item"/><span v-else>{{ row.text || 'nothing yet' }}</span></p>
     </template>
     <template #note>
         <span v-if="((step_ok.ok === false) && (note === '') && (mode_shown === 'page'))" class="muted">{{ not_ready_said }}</span>
@@ -114,7 +89,7 @@ const token_form = {
     </template>
 </step-frame>
 `,
-    components: {'step-frame': step_frame},
+    components: {'step-frame': step_frame, 'token-lines': token_lines, 'token-rights': token_rights, 'token-words': token_words},
     props: {
         token: {type: Object, default: null},
         remotes: {type: Array, required: true},
@@ -125,6 +100,7 @@ const token_form = {
     data: function () {
         const token = (this.token === null) ? TOKEN_NEW : this.token;
         return {
+            RIGHTS_SAYS,
             // The sections a token's rights are given by (token_sections)
             sections: token_sections,
             // The step a new one is at and how its form is shown
@@ -134,9 +110,6 @@ const token_form = {
             every: token.remotes.includes('*'),
             remotes_chosen: token.remotes.filter(v => (v !== '*')),
             rights_chosen: token.rights.slice(),
-            // The sections whose rights show one by one, by value: one given a choice of its
-            // rights shows them, ticked as they are
-            fine_open: token_sections.filter(v => (token_level_of(v, token.rights) === 'fine')).map(v => v.value),
             folders: token.folders.join('\n'),
             // Its versions right is of the app folders ticked, or of every one, a tick of its own:
             // kept to none, as serviceman has it, is every one. One that is gone is ticked no more.
@@ -144,6 +117,8 @@ const token_form = {
             services_chosen: token.services.filter(v => this.services.includes(v)),
             // Its apps right kept to the apps it makes: one given the right now starts kept
             apps_own: (token.rights.includes('apps') || token.rights.includes('app_folders')) ? token.apps_own : true,
+            // The rights one by one are closed, but for a token whose app folders are gone: what it wants is there
+            rights_open: token.rights.includes('versions') && (token.services.length > 0) && (token.services.some(v => this.services.includes(v)) === false),
             busy: false,
             bad: false,
             note: '',
@@ -180,7 +155,7 @@ const token_form = {
         steps: function () {
             const out = [
                 {key: 'who', name: 'Who for', question: 'Who is it for?', says: 'Who or what holds it: the agent of a project, a script, a person.', answer: this.label},
-                {key: 'rights', name: 'Rights', question: 'What may it do?', says: 'Section by section; it never touches the secrets, the config or another token.', answer: this.rights_text},
+                {key: 'rights', name: 'Rights', question: 'What may it do?', says: RIGHTS_SAYS, answer: this.rights_text},
                 {key: 'where', name: 'Where', question: 'On which machines?', says: 'What it may do, it may do on these.', answer: token_machines_said(this.form_item)},
             ];
             if ((this.token === null) && (this.mode === 'steps')) {
@@ -194,7 +169,7 @@ const token_form = {
             return {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights, folders: this.folders_list, services: this.services_every ? [] : this.services_chosen, apps_own: this.apps_own, apps: (this.token === null) ? null : this.token.apps};
         },
         rights_text: function () {
-            return token_sections_said(this.form_item).map(v => `${v.said}${v.more}${v.names.join(', ')}`).join(' · ');
+            return token_sections_said(this.form_item).map(v => text_of(v.brief)).join(' · ');
         },
         check_rows: function () {
             const item = this.form_item;
@@ -235,7 +210,7 @@ const token_form = {
         // What its machines want: an app it makes runs on one, and with none it could make none
         where_wanting: function () {
             if (this.rights_chosen.includes('app_folders') && (this.every === false) && (this.remotes_chosen.length === 0)) {
-                return 'Its apps want a machine to run on: one ticked under Where, or every one.';
+                return 'Its apps want a machine to run on: tick one, or every machine.';
             }
             return '';
         },
@@ -245,52 +220,40 @@ const token_form = {
                 return 'It wants a label first.';
             }
             if (this.rights_chosen.length === 0) {
-                return 'It wants a right first: a section set to read or write.';
+                return 'It may do nothing yet: press a level in a section.';
             }
             if (this.files_chosen && (this.folders_list.length === 0)) {
                 return 'Its files want a folder: one a line, under Files.';
             }
             if (this.versions_of_none) {
-                return 'Its new versions want an app folder: one ticked under New versions, or every one.';
+                return 'Its new versions want an app folder: tick one under the rights one by one, or every one.';
             }
             return '';
         },
     },
     methods: {
-        said_of: function (right) {
-            return (RIGHTS_SAID[right] === undefined) ? '' : RIGHTS_SAID[right];
-        },
+        token_section_said,
         level_of: function (section) {
-            return token_level_of(section, this.rights_chosen);
+            return token_level_of(section, this.form_item);
         },
-        // The rights of a section given a choice of them, as its fine ticks show them
-        format_rights_ticked: function (section) {
-            return section.rights.filter(v => this.is_right_held(section, v)).join(', ');
+        // The sentence of a level before it is pressed
+        level_said: function (section, level) {
+            return text_of(token_section_said(section, {rights: level.rights, folders: this.folders_list, services: [], apps_own: (level.apps_own === true), apps: null}));
         },
-        // A read alone ticked by the right it is under, which holds it too: files_read by files
-        is_right_under: function (section, right) {
-            return (section.under[right] !== undefined) && this.rights_chosen.includes(section.under[right]);
-        },
-        is_right_held: function (section, right) {
-            return this.rights_chosen.includes(right) || this.is_right_under(section, right);
-        },
+        // A level is the whole of its section: with it goes which app folders the new versions were of
         click_level: function (section, level) {
-            this.rights_chosen = token_section_set(this.rights_chosen, section, level);
+            this.rights_chosen = token_section_set(this.rights_chosen, section, level.value);
+            if (section.value === 'apps') {
+                this.apps_own = (level.apps_own !== false);
+                this.services_every = level.rights.includes('versions');
+                this.services_chosen = [];
+            }
         },
         click_all_read_only: function () {
-            let rights = this.rights_chosen;
             for (const section of token_sections) {
-                rights = token_section_set(rights, section, (section.read === null) ? 'none' : 'read');
+                const read = section.levels.find(v => (v.value === 'read'));
+                this.click_level(section, (read === undefined) ? section.levels[0] : read);
             }
-            this.rights_chosen = rights;
-        },
-        click_fine: function (section) {
-            const open = this.fine_open.includes(section.value);
-            this.fine_open = open ? this.fine_open.filter(v => (v !== section.value)) : this.fine_open.concat([section.value]);
-        },
-        change_right: function (right) {
-            const chosen = this.rights_chosen.includes(right);
-            this.rights_chosen = chosen ? this.rights_chosen.filter(v => (v !== right)) : this.rights_chosen.concat([right]);
         },
         step_go: function (index) {
             if ((index > this.step) && (this.step_ok.ok === false)) {
@@ -336,5 +299,10 @@ const token_form = {
         }
     },
 };
+
+function text_of(parts)
+{
+    return parts.map(v => (v.name === undefined) ? v : v.name).join('');
+}
 
 export default token_form;

@@ -4406,17 +4406,57 @@ pre.line-body.stderr {
     opacity: .55;
 }
 
-/* A token's rights by section, a row each: its name, what it holds, the way to its rights one by
-   one, and None | Read | Write; what a section asks more, its ticks or its folders, a row under */
-.sf-rights .tk-fine {
-    flex: none;
-    font-size: 13.5px;
+/* What a token may do, a line a section: its name, and its sentence */
+.tk-lines {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
 }
 
-.sf-rights .tk-fine.on {
-    font-weight: 700;
+.tk-lines b {
+    font-weight: 600;
 }
 
+/* In the form's last step they are said as the other answers are, under the step's name */
+.cr-text > .tk-lines {
+    margin-top: 4px;
+    color: var(--muted);
+}
+
+.cr-text > .tk-lines b {
+    color: var(--fg);
+}
+
+/* The sign of several lines stands beside the first */
+.sum-line:has(> .tk-lines) {
+    align-items: flex-start;
+}
+
+.sum-line:has(> .tk-lines) > svg {
+    margin-top: 3px;
+}
+
+/* Its rights one by one, closed at the end of its form: a group of ticks a section */
+.tk-rights > summary {
+    flex-wrap: wrap;
+}
+
+.tk-rights > summary > .muted:last-child {
+    margin-left: 0;
+}
+
+.tk-rights > .tk-checks {
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
+}
+
+.tk-rights h4 {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* A token's rights by section, a row each: its name, what it may then do, and its levels; what Files asks
+   more, its folders, a row under */
 .sf-rights .sf-li.tk-under {
     flex-direction: column;
     align-items: stretch;
@@ -4438,8 +4478,8 @@ pre.line-body.stderr {
     font-weight: 600;
 }
 
-/* What a right asks more, ticked under it: the apps right kept to the apps it makes */
-.tk-checks .check.tk-under {
+/* What a right asks more, ticked under it: whether it is kept to the apps it makes, which app folders */
+.tk-checks > .tk-under {
     margin-left: 1.6rem;
 }
 
@@ -6915,7 +6955,7 @@ main > section:has(.sf-side) {
     box-shadow: none;
 }
 
-/* What a token may do, a section a row: its name, what it covers, None | Read | Write */
+/* What a token may do, a section a row: its name, its sentence, its levels */
 .sf-rights .sf-li {
     min-height: 60px;
 }

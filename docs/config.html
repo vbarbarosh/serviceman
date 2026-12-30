@@ -2048,7 +2048,7 @@ its way there runs to its end first, and from its start on the app goes up with 
 </thead>
 <tbody><tr>
 <td><code>GET /api/v1/apps</code></td>
-<td>The apps, each <code>{name, kind, address, public}</code>; one on a machine has the kind <code>folder</code>, and <code>remote</code>, <code>phase</code> (how it stands: <code>running</code>, <code>stopped</code>, <code>failed</code> and what is between), <code>image</code>, <code>tailnet</code> and <code>env</code>, the names of its variables, beside them.</td>
+<td>The apps, each <code>{name, kind, address, public}</code>; one on a machine has the kind <code>folder</code>, and <code>remote</code>, <code>phase</code> (how it stands: <code>running</code>, <code>stopped</code>, <code>failed</code> and what is between), <code>image</code>, <code>tailnet</code> and <code>env</code>, the names of its variables, beside them. With <code>apps_read</code> alone <code>image</code> and <code>env</code> are left out.</td>
 </tr>
 <tr>
 <td><code>PUT /api/v1/apps/&lt;name&gt;/env</code></td>
@@ -2827,7 +2827,7 @@ control port, with the owner&#39;s token or one given the <code>apps</code> righ
 <p>A token kept to the apps it makes sends a new name and the names it made, and is refused any
 other with a <code>403</code> that says so; <code>GET /api/v1/apps</code> answers the apps it may send to, each
 <code>{name, kind, address, public}</code> (<a href="mcp.html#the-token">Apps from a coding agent</a>). A token given
-<code>apps_read</code> alone lists every one of these and sends none. An app that needs a program of its own
+<code>apps_read</code> alone lists every app, those on its machines too, and sends none. An app that needs a program of its own
 goes to a machine, <a href="#an-app-put-on-a-machine-in-one-call">by one call as well</a>.</p>
 <p><strong>On serviceman&#39;s page</strong> it is one drop: <strong>Services</strong> has a card to drop the zip, the folder or one
 <code>.html</code> page on (or click and pick a zip or a page), named after the file, <code>My Notes.zip</code> as

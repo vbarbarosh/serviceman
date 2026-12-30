@@ -224,10 +224,13 @@ Even on this machine, and through the control socket, nothing gets in without a 
   service, and marked `Secure` when the page came over https; **Sign out** is
   `DELETE /api/v1/session`.
 - **An agent's token** is made on the page's **Tokens** tab, for an agent or a program: a
-  label, the machines it sees, and its rights on them, given by section (the table below):
-  each section none, read or write at once, **All: read only** every section to read and
-  Terminals to none, and **fine ▸** a section's rights one by one, a section given some of
-  them saying so. The reads of its machines are `status`, `metrics`, `processes`, `ports`,
+  label, the machines it sees, and its rights on them, given by section (the table below). A
+  section stands at one of its levels, and the line beside it says what whoever holds the token
+  may then do, the same words as on the token's own page; **All: read only** puts every section
+  at Read and Terminals at None. **The rights one by one**, closed at the end of the form, are for a
+  script, which goes by their names, and for less than a level gives: a section given a part of
+  a level has none pressed, and its line says what that part is. A token keeps the rights it has
+  until a level is pressed. The reads of its machines are `status`, `metrics`, `processes`, `ports`,
   `disks`, `packages`, `containers` and `vulnerabilities`. `files_read` lists, reads, downloads
   and watches the files of its machines within **its folders** (`~/visual-agency`, `~/notes`,
   the same on each, `~` that machine's home; the first is where it starts), and `files` writes
@@ -240,7 +243,7 @@ Even on this machine, and through the control socket, nothing gets in without a 
   (`PUT /api/v1/services/<name>/zip`,
   [A new version of an app folder](config.md#a-new-version-of-an-app-folder)): what it sends
   runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
-  last lines it printed. **New versions** asks which app folders it
+  last lines it printed. Ticked by itself it asks which app folders it
   is for, **every app folder** a tick of its own (in the API, `services` left empty), and a
   service's page makes one for that service alone, **Make a token for …**, with the curl line
   beside it. `apps` sends an app of files, a new one or a new version
@@ -248,18 +251,18 @@ Even on this machine, and through the control socket, nothing gets in without a 
   a page served at an address of its own, which serviceman writes into the config for a name it
   has not seen; it touches no machine and no other kind of service. It adds an app on a socket
   too, on a machine it sees alone and at the socket named after the app, and lists the apps it
-  may send to (`GET /api/v1/apps`); `apps_read` lists them and sends none. Its tick **only the
-  apps it makes**, ticked for a new token, keeps it to the names it made: another's is refused,
-  the owner's or another token's ([Apps from a coding agent](mcp.md#the-token)).
-  `app_folders` makes small web apps on its machines and gives them their new versions
+  may send to (`GET /api/v1/apps`); `apps_read` lists every app, those on its machines too, and
+  sends none. `app_folders` makes small web apps on its machines and gives them their new versions
   (`PUT /api/v1/apps/<name>/folder`,
   [An app put on a machine in one call](config.md#an-app-put-on-a-machine-in-one-call)), sets
   [their variables](config.md#the-variables-of-an-app), whose values it cannot read back, lists them,
   and starts, stops and removes them. An app it makes runs in a container that sees the app's own
   folder and nothing else of the machine's disk, but what it sends is a program that runs there and
-  reaches the network from there. It has the same tick, **only the apps it makes**, ticked for a new
-  token; without it the token has every app folder run in an image on its machines, yours among
-  them. One that runs on a machine itself, in no container, is never its to touch.
+  reaches the network from there. **Create** in Apps gives both rights and keeps them to the apps the
+  token makes: another's is refused, the owner's or another token's
+  ([Apps from a coding agent](mcp.md#the-token)). **Write** does not: every app of files is its to
+  replace and every app folder on its machines its to update, and those run in an image its to start,
+  stop and remove, yours among them. An app of files or on a socket is removed by you, whoever made it.
   `forwards` reads and writes the [forwards](config.md#forwards)
   between its machines, both ends on them (`GET` and `PUT /api/v1/forwards`), and leaves every
   other forward as it was: a way to whatever listens on their loopback and in their sockets, as
@@ -277,26 +280,24 @@ Even on this machine, and through the control socket, nothing gets in without a 
   longer hold them, `forwards` made `forwards_read` among them, saying whose they were. Its
   kept terminals go on running on their machines, out of its reach.
 
-The sections of the **Tokens** tab and the rights each one gives, as `POST /api/v1/tokens` and
+The sections of the **Tokens** tab and the rights each level gives, as `POST /api/v1/tokens` and
 `PUT /api/v1/tokens/<id>` take them in `rights`; a script names the rights it wants, any of
-them, and the tab shows a section given some of them as **fine**:
+them:
 
-| Section      | Read                                                                                            | Write                                          |
-|--------------|-------------------------------------------------------------------------------------------------|------------------------------------------------|
-| Remotes      | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` | none: what changes a machine stays the owner's |
-| Files        | `files_read`, within its folders                                                                | `files`, within its folders                    |
-| Terminals    | none: a shell writes                                                                            | `terminals`                                    |
-| Apps         | `apps_read`                                                                                     | `apps`                                         |
-| Apps on its machines | none: the list of them comes with it                                                    | `app_folders`                                  |
-| New versions | none: a new version writes                                                                      | `versions`, of its app folders                 |
-| Forwards     | `forwards_read`                                                                                 | `forwards`                                     |
+| Section   | Read                                                                                            | Create                                             | Write                                                              |
+|-----------|-------------------------------------------------------------------------------------------------|----------------------------------------------------|--------------------------------------------------------------------|
+| Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` |                                                    | none: what changes a machine stays the owner's                     |
+| Files     | `files_read`, within its folders                                                                |                                                    | `files`, within its folders                                        |
+| Terminals | none: a shell writes                                                                            |                                                    | `terminals`                                                        |
+| Apps      | `apps_read`                                                                                     | `apps` and `app_folders`, with `"apps_own": true`  | `apps`, `app_folders` and `versions`, with `"apps_own": false`     |
+| Forwards  | `forwards_read`                                                                                 |                                                    | `forwards`                                                         |
 
 A read alone is under the right that writes the same things, and that right holds it too: a
 token with `files`, `apps` or `forwards`, as every token made before the reads alone were,
-reads and writes as it did. The list of the apps is under two: with `apps` or `apps_read` it has
-the apps of files and on a socket, with `app_folders` those on its machines. A route says the right
-it needs, and the right or rights it is under, in
-`control_route_right.js` and the modules' manifests.
+reads and writes as it did. The list of the apps is under two: with `apps` it has the apps of files
+and on a socket, with `app_folders` those on its machines, with `apps_read` all of them. A route
+says the right it needs, and the right or rights it is under, in `control_route_right.js` and the
+modules' manifests.
 
 A caller sends its token with every request:
 
@@ -455,7 +456,7 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/stop`      | Stop it now.                                    |
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
-| `GET /api/v1/apps`                       | The apps a caller may send to: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a machine](config.md#an-app-put-on-a-machine-in-one-call). |
+| `GET /api/v1/apps`                       | The apps a caller may send to, or with `apps_read` see: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a machine](config.md#an-app-put-on-a-machine-in-one-call). |
 | `PUT /api/v1/apps/<name>/folder?remote=&image=` | [An app put on a machine](config.md#an-app-put-on-a-machine-in-one-call), or its new version: the zip of its folder as the body, its variables in the header `X-App-Env`. |
 | `PUT /api/v1/apps/<name>/env`            | Set [the variables of an app](config.md#the-variables-of-an-app): `{"APP_URL": "https://example.com"}`, `null` to take one away. It answers their names. |
 | `DELETE /api/v1/apps/<name>`             | Take such an app away; its folder stays on its machine. |

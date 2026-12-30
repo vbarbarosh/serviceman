@@ -8,9 +8,11 @@ import page_under from './page_under.js';
 import state_pill from './state_pill.js';
 import token_form from './token_form.js';
 import token_history from './token_history.js';
+import token_lines from './token_lines.js';
 import token_machines_said from './token_machines_said.js';
 import token_made from './token_made.js';
 import token_sections_said from './token_sections_said.js';
+import token_words from './token_words.js';
 import tokens_aside_said from './tokens_aside_said.js';
 import under_page from './under_page.js';
 
@@ -44,11 +46,12 @@ const tokens_form = {
             </span>
         </template>
         <template #empty_act><button type="button" class="primary" @click="click_new_token"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New token</button></template>
-        <template #cell="{row, column}">
+        <template #cell="{row, column, more}">
             <name-cell v-if="(column.key === 'label')" :icon="TOKENS_ICON" :name="row.label" :line="used_text(row)"/>
             <state-pill v-else-if="(column.key === 'state')" tone="idle" :text="('revoked ' + ago_said(row.revoked_at))"/>
             <span v-else-if="(column.key === 'machines')">{{ token_machines_said(row) }}</span>
-            <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(part, index) of sections_of(row)" :key="part.value">{{ (index > 0) ? ' · ' : '' }}{{ part.said }}{{ part.more }}<code v-if="(part.names.length > 0)">{{ part.names.join(', ') }}</code></template></span>
+            <token-lines v-else-if="((column.key === 'rights') && more)" :token="row"/>
+            <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(section, index) of token_sections_said(row)" :key="section.value">{{ (index > 0) ? ' · ' : '' }}<token-words :parts="section.brief"/></template></span>
         </template>
         <template #details="{row}">
             <div>
@@ -80,7 +83,7 @@ const tokens_form = {
     </under-page>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'token-form': token_form, 'token-history': token_history, 'token-made': token_made, 'under-page': under_page},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'token-form': token_form, 'token-history': token_history, 'token-lines': token_lines, 'token-made': token_made, 'token-words': token_words, 'under-page': under_page},
     data: function () {
         return {
             TOKENS_ICON: CATEGORIES.find(v => v.key === 'tokens').icon,
@@ -109,14 +112,14 @@ const tokens_form = {
         };
     },
     computed: {
-        // Its label over when it was last used, its machines, its rights; on a phone the rights
-        // a line of their own
+        // Its label over when it was last used, its machines, its rights: a few words of each section,
+        // and on its own page a sentence of each; on a phone the rights a line of their own
         columns: function () {
             return [
                 {key: 'label', label: 'Label'},
                 {key: 'state', label: 'State', phone: 'state', hide: v => (v.revoked_at === null)},
-                {key: 'machines', label: 'Remotes', fold: 3},
-                {key: 'rights', label: 'Rights', fold: 2, wraps: true, wide: false, phone: 'row'},
+                {key: 'machines', label: 'Machines', fold: 3},
+                {key: 'rights', label: 'Rights', fold: 2, wraps: true, phone: 'row'},
             ];
         },
         tokens_all: function () {
@@ -149,7 +152,7 @@ const tokens_form = {
     },
     methods: {
         token_machines_said,
-        sections_of: token_sections_said,
+        token_sections_said,
         load: async function () {
             this.trouble = '';
             try {

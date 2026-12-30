@@ -129,6 +129,10 @@ of its own, and a change to how serviceman works is weighed against them.
   the moment it is started there: the list answers as it did, with every line in it, her script is
   told why in the program's own words, and the version put right goes in →
   `new_version_that_does_not_start_leaves_the_app_as_it_was.md`, `new_version_that_does_not_start_leaves_the_app_as_it_was.test.js`
+- Wes opens **Tokens** for the first time to let his coding agent put its app on his VPS: one press,
+  **Create** in the line **Apps**, and a tick beside the machine, and the agent puts up its own app there,
+  updates it and removes it, while his diary and his laptop are refused to it, as the line said →
+  `agent_is_given_one_machine_for_its_apps_with_one_press.md`, `agent_is_given_one_machine_for_its_apps_with_one_press.test.js`
 - Yara's coding agent sends her an app that lists the open issues of her tracker, and the tracker's
   address and her token go with it in a header: the first page that opens has her issues on it, the
   next version is sent without them and has them too, a new token goes in by a call of its own, and no

@@ -131,7 +131,7 @@ const token_history = {
             return [
                 {key: 'when', label: 'When'},
                 {key: 'command', label: 'Command', clip: true, phone: 'row'},
-                {key: 'remote', label: 'Remote', fold: 4, hide: v => (v.remote === null)},
+                {key: 'remote', label: 'Machine', fold: 4, hide: v => (v.remote === null)},
                 {key: 'answer', label: 'Answer', phone: 'state'},
                 {key: 'took', label: 'Took', align: 'right', fold: 3, hide: v => (v.ms === null)},
                 {key: 'from', label: 'From', fold: 2, phone: 'hide'},

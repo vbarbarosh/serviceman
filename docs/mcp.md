@@ -88,11 +88,15 @@ its own.
 ## The token
 
 On serviceman's page, **Tokens**, **New token**, step by step: **Who for**, a label that says
-whose it is (`the box of the notes project`); **Rights**, **Apps** set to write, with **only the
-apps it makes** ticked under it, as it is for a new token; **Where**, no machine; then **Check**,
-and **Make the token**. It is shown once, so copy it then: only its hash is kept. **Rotate…** gives
-it a new value and **Revoke…** ends it at once,
+whose it is (`the box of the notes project`); **Rights**, **Create** in **Apps**; **Where**, the machine
+its apps may run on; then **Check**, and **Make the token**. It is shown once, so copy it then: only its
+hash is kept. **Rotate…** gives it a new value and **Revoke…** ends it at once,
 as for any token ([A token for every caller](deploy.md#a-token-for-every-caller)).
+
+**Create** also lets the box put up an app that runs on that machine, in a container
+([by one call](config.md#an-app-put-on-a-machine-in-one-call)). `app_send` sends pages alone, and the
+right `apps` is enough for those: ticked by itself under **The rights one by one**, with **only the
+apps it makes** under it, as it is for a new token, it wants no machine.
 
 An `apps` token sends an app of files, a new one or a new version, adds an app on a socket
 (`PUT /api/v1/apps/<name>/socket`) on a machine it sees alone and at the socket named after the
@@ -102,18 +106,18 @@ and the token no secret and no other kind of service. Give each box a token of i
 the token of each (`control_token_used token="the box of the notes project"`), and one box is
 stopped without the others.
 
-**Only the apps it makes** keeps the token to its own. A name serviceman has not seen makes the
-app, an app of files or one on a socket, and goes on the token's list; a name on that list takes
-the new version. Every other name is an app someone else has, the owner's or another token's,
+**Create**, or **only the apps it makes** ticked under a right, keeps the token to its own. A name
+serviceman has not seen makes the app and goes on the token's list; a name on that list takes the
+new version. Every other name is an app someone else has, the owner's or another token's,
 or a service of another kind, and is refused with a `403` before its zip is read, the app left
 as it was. The list is kept with the token in `data/control_tokens.json`, so a restart keeps it.
 A rename of the app on its **Settings** carries the name on the list; an app removed leaves it,
 and the same name made again later is its new maker's. The token's row says it:
-`apps write, only the apps it makes: notes, board`, or `none yet`.
+`apps create: notes, board`, or `none made yet`.
 
-Without the tick, as a token made before it was there, an `apps` token sends under any name: a
+Without the tick, or with **Write**, an `apps` token sends under any name: a
 name serviceman has for an app of files is that app, and the send replaces it, whoever made it.
-What it makes goes on its list all the same, so the tick given later on **Change…** keeps it to
+What it makes goes on its list all the same, so **Create** pressed later on **Change…** keeps it to
 the apps it made.
 
 ## In a box

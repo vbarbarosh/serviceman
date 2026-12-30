@@ -104,10 +104,16 @@ test('a token not kept to its apps has every app folder run in an image on the m
     const everywhere = await rig.token_make('an operator of every machine', {apps_own: false, remotes: ['*']});
     assert.deepStrictEqual(await names_of(everywhere), ['any', 'both', 'far']);
 
-    // The two other rights list the kinds they send, and may do nothing here
-    const reader = await rig.token_make('a reader', {rights: ['apps_read'], apps_own: false});
-    const sender = await rig.token_make('a sender', {rights: ['apps'], apps_own: false});
-    assert.deepStrictEqual([await names_of(reader), await names_of(sender)], [['chat'], ['chat']]);
+    // The two other rights may do nothing here: one lists the kinds it sends, and the read alone every kind, on the
+    // machines it sees. It has where an app is and how it stands, not what it is made of
+    const reader = await rig.token_make('a reader', {rights: ['apps_read'], apps_own: false, remotes: ['vps2']});
+    const sender = await rig.token_make('a sender', {rights: ['apps'], apps_own: false, remotes: ['vps2']});
+    assert.deepStrictEqual([await names_of(reader), await names_of(sender)], [['chat', 'far'], ['chat']]);
+    async function far_listed(asker) {
+        return (await rig.call('GET', '/api/v1/apps', undefined, asker)).body.apps.find(v => (v.name === 'far'));
+    }
+    const {image, env, ...where} = await far_listed(undefined);
+    assert.deepStrictEqual([await far_listed(reader), [where.kind, where.remote, where.address], image, env], [where, ['folder', 'vps2', `http://far.localhost:${rig.port}/`], 'node:26-alpine', []]);
     for (const asker of [reader, sender]) {
         const label = (asker === reader) ? 'a reader' : 'a sender';
         const asked = [

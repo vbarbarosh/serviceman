@@ -2502,11 +2502,12 @@ function app_token_refused(app, req, res, name, act)
 // files, every app on a socket and every app folder run in an image, the kinds the PUTs under
 // /api/v1/apps make. One that runs on a machine itself takes a new version another way, with the
 // versions right (/api/v1/services/<name>/zip), and is not here.
-// A token sees the kinds its rights send, and the app folders of the machines it sees.
+// A token sees the kinds its rights send, one with apps_read all of them, and the app folders of the
+// machines it sees.
 //
 //     apps  [{name, kind, address, public}], in the config's order; an app folder has remote, the
-//           machine it runs on, phase, how it stands, image, tailnet, and env, the names of its
-//           variables, beside them
+//           machine it runs on, phase, how it stands, and tailnet beside them, and for a caller who may
+//           change it image, and env, the names of its variables
 //     kind  files, socket or folder; address and public as the PUT answers them (app_address_of)
 function apps_list_send(app, res, token)
 {
@@ -2518,23 +2519,28 @@ function apps_list_send(app, res, token)
         if ((kind === null) || (own && (made.includes(service.name) === false)) || (app_kind_seen(service, kind, token) === false)) {
             continue;
         }
-        const runs = (kind === 'folder') ? {remote: service.remotes[0], phase: service_phase(service), image: service.image, tailnet: app_tailnet_of(app, service), env: service_env_names(app, service)} : {};
-        apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service), runs));
+        const runs = (kind === 'folder') ? {remote: service.remotes[0], phase: service_phase(service), tailnet: app_tailnet_of(app, service)} : {};
+        const made_of = ((kind === 'folder') && is_app_sender(kind, token)) ? {image: service.image, env: service_env_names(app, service)} : {};
+        apps.push(Object.assign({name: service.name, kind}, app_address_of(app, service), runs, made_of));
     }
     send_json(res, 200, {apps_own: own, apps});
 }
 
-// Whether a token's list has a service of this kind: an app folder is the app_folders right's, on
-// the machines the token sees, and the other two are of the apps right and of the read alone
+// Whether a token's list has a service of this kind: one it sends, and with the read alone one of any.
+// An app folder is on a machine besides, which the token has to see
 function app_kind_seen(service, kind, token)
 {
-    if (token === undefined) {
-        return true;
+    if ((is_app_sender(kind, token) === false) && (token.rights.includes('apps_read') === false)) {
+        return false;
     }
-    if (kind !== 'folder') {
-        return token.rights.includes('apps') || token.rights.includes('apps_read');
-    }
-    return token.rights.includes('app_folders') && token_sees_service(token, service);
+    return (kind !== 'folder') || (token === undefined) || token_sees_service(token, service);
+}
+
+// Whether a caller sends apps of this kind: the owner every one, a token an app folder with the
+// app_folders right, the other two with the apps right
+function is_app_sender(kind, token)
+{
+    return (token === undefined) || token.rights.includes((kind === 'folder') ? 'app_folders' : 'apps');
 }
 
 // The kind of app a PUT under /api/v1/apps sends a service as: files, socket, folder for an app

@@ -236,7 +236,7 @@ test('a use\'s page says all the history has of it, a line each, and how to find
     assert.deepStrictEqual(page.vm.rows.map(v => `${v.name}: ${v.text}${(v.name === 'When') ? '' : (v.more ? ` · ${v.more}` : '')}${v.bad ? ' (bad)' : ''}`), [
         'Request: POST /api/v1/remotes/vps1/terminals',
         'Asked: name: work\nenv: API_KEY=*** HOST=***\ncwd: ~/notes',
-        'Remote: vps1',
+        'Machine: vps1',
         'With the right: terminals',
         'Answer: 400: no folder ~/notes (bad)',
         'When: 23 December 2026, 17:41:07.123',
@@ -289,7 +289,7 @@ test('a line entered in a terminal is a row of its own, and its page leads to th
     page_under.back_to(['a1', line.id]);
     const page = component_drive(token_use_page, {token_id: 'a1', use: line});
     assert.strictEqual(page.is_terminal, true);
-    assert.deepStrictEqual(page.rows.map(v => `${v.name}: ${v.text}`).filter(v => (v.startsWith('When') === false)), ['Entered: npm test', 'In the terminal: work', 'Remote: vps1', 'From: 192.0.2.24']);
+    assert.deepStrictEqual(page.rows.map(v => `${v.name}: ${v.text}`).filter(v => (v.startsWith('When') === false)), ['Entered: npm test', 'In the terminal: work', 'Machine: vps1', 'From: 192.0.2.24']);
     page.click_open(page.rows[1].opens);
     assert.deepStrictEqual(page_under.at, ['a1', joined.id]);
     assert.deepStrictEqual([joined, uses_of(1, 1)[0]].map(v => component_drive(token_use_page, {token_id: 'a1', use: v}).is_terminal), [true, false]);

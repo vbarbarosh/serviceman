@@ -5,7 +5,7 @@ few lines that serves the page, and `data/watered.txt`, where the app keeps when
 watered last. She wants to open it in her browser, and to have it better tomorrow, and not to
 make a service, a folder and an address of it by hand each time her agent writes something.
 
-She gave the agent a token: **Apps on its machines**, kept to the apps it makes, on her VPS, `vps1`.
+She gave the agent a token: **Apps** at **Create**, so kept to the apps it makes, on her VPS, `vps1`.
 The agent zips the folder and sends it with one line, `curl -T plants.zip`, that names the machine and
 the image it runs in.
 

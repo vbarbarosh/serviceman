@@ -1097,7 +1097,7 @@ its way there runs to its end first, and from its start on the app goes up with 
 
 | Call                                  | What it does                                                    |
 |---------------------------------------|------------------------------------------------------------------|
-| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public}`; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. |
+| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public}`; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. |
 | `PUT /api/v1/apps/<name>/env`         | Sets [its variables](#the-variables-of-an-app) with no new version of it. |
 | `POST /api/v1/services/<name>/stop`   | Stops it: `202`, and `phase` says when it is done. A visit starts it again. |
 | `POST /api/v1/services/<name>/start`  | Starts it: `202`, the same way.                                 |
@@ -1861,7 +1861,7 @@ control port, with the owner's token or one given the `apps` right
 A token kept to the apps it makes sends a new name and the names it made, and is refused any
 other with a `403` that says so; `GET /api/v1/apps` answers the apps it may send to, each
 `{name, kind, address, public}` ([Apps from a coding agent](mcp.md#the-token)). A token given
-`apps_read` alone lists every one of these and sends none. An app that needs a program of its own
+`apps_read` alone lists every app, those on its machines too, and sends none. An app that needs a program of its own
 goes to a machine, [by one call as well](#an-app-put-on-a-machine-in-one-call).
 
 **On serviceman's page** it is one drop: **Services** has a card to drop the zip, the folder or one

@@ -41,7 +41,7 @@ describe('Coding agent\'s app goes up at a link and takes its next version by th
         const machine = rig.machine_start({token: machine_token});
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].phase === 'online', 'vps1 dials in');
         assert.strictEqual((await zip_sent(rig, fetch_host.OWNER_TOKEN, 'diary', app_of('Rita\'s diary'))).status, 201, 'an app of her own');
-        const made = await rig.call('POST', '/api/v1/tokens', {label: 'the coding agent', remotes: ['vps1'], rights: ['app_folders'], apps_own: true});
+        const made = await rig.call('POST', '/api/v1/tokens', {label: 'the coding agent', remotes: ['vps1'], rights: ['apps', 'app_folders'], apps_own: true});
         const {token} = made.body;
 
         // The first try: a word misspelt

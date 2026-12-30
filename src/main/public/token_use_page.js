@@ -61,7 +61,7 @@ const token_use_page = {
             const rows = [
                 {name: 'Request', text: `${(use.upgrade === null) ? use.method : 'WebSocket'} ${use.path}`, mono: true},
                 {name: 'Asked', text: asked_said(use.asked), mono: true},
-                {name: 'Remote', text: use.remote},
+                {name: 'Machine', text: use.remote},
                 {name: 'With the right', text: use.right},
                 {name: 'Answer', text: answer_said(use), bad: ['failed', 'refused'].includes(use.outcome)},
                 {name: 'Ended', text: use.cut},
@@ -107,7 +107,7 @@ function line_rows(use)
     const rows = [
         {name: 'Entered', text: use.what, mono: true},
         {name: 'In the terminal', text: use.asked.term, opens: use.terminal},
-        {name: 'Remote', text: use.remote},
+        {name: 'Machine', text: use.remote},
         {name: 'When', text: when_said(use.at), more: format_ms_ago(Date.now() - Date.parse(use.at))},
         {name: 'From', text: use.from},
         {name: 'Program', text: use.agent},
