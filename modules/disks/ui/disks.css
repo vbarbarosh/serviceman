@@ -7,17 +7,18 @@
 }
 
 /* What takes the space: a tree of folders, a row each, its bar the share of the disk */
-.disk-usage {
-    margin-top: 1.5rem;
+.disk-usage > .card-head {
+    flex-wrap: wrap;
+    padding-block: 8px;
 }
-.disk-usage h2 {
-    margin: 0;
-    font-size: 1.05rem;
-    overflow-wrap: anywhere;
-}
+
 .du-notes {
-    margin: .5rem 0 .75rem;
-    padding-left: 1.2rem;
+    margin: 0;
+    padding: 12px 18px;
+}
+
+ul.du-notes {
+    padding-left: 36px;
 }
 .du-notes li {
     margin: .2rem 0;
@@ -29,6 +30,10 @@
     border-top: 1px solid var(--line);
 }
 
+.du-line:last-child {
+    border-bottom: 0;
+}
+
 /* A row, and beside it the way to where it is in Files, where the host has them */
 .du-line {
     border-bottom: 1px solid var(--line);
@@ -36,7 +41,11 @@
 
 .du-tree.led > .du-line {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    grid-template-columns: minmax(0, 1fr) 46px;
+}
+
+.du-tree.led .du-row {
+    padding-right: 6px;
 }
 
 .du-line:hover:has(> .du-row:enabled) {
@@ -65,7 +74,7 @@
     gap: .75rem;
     align-items: center;
     width: 100%;
-    padding: .4rem .5rem .4rem calc(.5rem + var(--depth)*1.25rem);
+    padding: .4rem 18px .4rem calc(18px + var(--depth)*1.25rem);
     border: 0;
     border-radius: 0;
     background: none;
@@ -146,7 +155,7 @@
 }
 /* A count still going: its clock, and a bar that moves while nothing else does */
 .du-live {
-    margin: .5rem 0 .75rem;
+    padding: 8px 18px 12px;
 }
 .du-live-line {
     display: flex;
@@ -207,7 +216,7 @@
     .du-row {
         grid-template-columns: minmax(0, 1fr) 4.5rem;
         gap: .5rem;
-        padding: .6rem .25rem .6rem calc(.25rem + var(--depth)*.75rem);
+        padding: .6rem .25rem .6rem calc(10px + var(--depth)*.75rem);
     }
     .du-bar {
         display: none;

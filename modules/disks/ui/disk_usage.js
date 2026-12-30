@@ -35,16 +35,14 @@ const UNSEEN_LEAST = 256*1024**2;
 
 const disk_usage = {
     template: `
-<section class="disk-usage">
-    <div class="list-tools">
+<section class="card disk-usage">
+    <div class="card-head">
         <h2>What takes the space on <code>{{ root }}</code></h2>
         <span class="muted">{{ format_bytes(disk.used) }} used of {{ format_bytes(disk.total) }}</span>
-        <div class="list-right">
-            <button type="button" :disabled="counting" @click="count_again"><span v-if="counting" class="spin"/>{{ counting ? 'Counting…' : 'Refresh' }}</button>
-            <button type="button" @click="$emit('close')">Close</button>
-        </div>
+        <button type="button" :disabled="counting" @click="count_again"><span v-if="counting" class="spin"/>{{ counting ? 'Counting…' : 'Refresh' }}</button>
+        <button type="button" @click="$emit('close')">Close</button>
     </div>
-    <p v-if="(top === undefined)" class="muted"><span class="spin"/>Counting every folder on this disk…</p>
+    <p v-if="(top === undefined)" class="du-notes muted"><span class="spin"/>Counting every folder on this disk…</p>
     <div v-else-if="(top.state === 'counting')" class="du-live">
         <p class="du-live-line">
             <span><span class="spin"/>Counting every folder on this disk, which can take a minute on a big one</span>
@@ -55,7 +53,7 @@ const disk_usage = {
             <p class="muted du-live-line">{{ format_bytes(top_so_far) }} of {{ format_bytes(disk.used) }} found so far · {{ top_progress.folders.length }} {{ (top_progress.folders.length === 1) ? 'folder' : 'folders' }} counted, {{ top_progress.waiting }} to go</p>
         </template>
     </div>
-    <p v-else-if="(top.state === 'failed')" class="bad">{{ top.error }}</p>
+    <p v-else-if="(top.state === 'failed')" class="du-notes bad">{{ top.error }}</p>
     <ul v-if="(top !== undefined && top.state === 'done')" class="du-notes">
         <li v-for="line of notes" :key="line.text" :class="line.tone">{{ line.text }}</li>
     </ul>
