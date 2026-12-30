@@ -4,9 +4,9 @@
 // a node image, which is the program itself, run on this computer (program_of)
 const child_process = require('child_process');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
+const free_port = require('../free_port');
 const fs = require('fs');
 const http = require('http');
-const net = require('net');
 const path = require('path');
 const readline = require('readline');
 
@@ -483,7 +483,7 @@ function update(argv)
 async function run(argv)
 {
     const options = options_from_argv(argv);
-    const host_port = await pick_free_port();
+    const host_port = await free_port();
     state_change(function (state) {
         state.containers[options.name] = {
             image: options.image,
@@ -966,17 +966,4 @@ function options_from_argv(argv)
         break;
     }
     return out;
-}
-
-function pick_free_port()
-{
-    return new Promise(function (resolve) {
-        const server = net.createServer();
-        server.listen(0, '127.0.0.1', function () {
-            const found = server.address().port;
-            server.close(function () {
-                resolve(found);
-            });
-        });
-    });
 }

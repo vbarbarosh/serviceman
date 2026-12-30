@@ -33,3 +33,21 @@ test('with no file named for its state the stand-in for docker is no docker, and
     assert.deepStrictEqual([asked.status, asked.stdout, fs.readdirSync(dir)], [1, '', []]);
     assert.match(asked.stderr, /SERVICEMAN_TEST_STATE names no file/);
 });
+
+// One whose program ended at once let its port go, another test's server got it and answered there, and
+// a start that had to fail went well
+test('a container of the stand-in for docker answers at a port the system hands to nobody who asks for any', function (t) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-stand-in-'));
+    const env = Object.assign({}, process.env, {SERVICEMAN_TEST_STATE: path.join(dir, 'docker.json')});
+    function docker_call(...argv) {
+        return child_process.execFileSync(path.join(__dirname, 'bin', 'docker'), argv, {env, encoding: 'utf8'}).trim();
+    }
+    t.after(function () {
+        docker_call('rm', '--force', 'site');
+        fs.rmSync(dir, {recursive: true, force: true});
+    });
+    docker_call('run', '-d', '--name', 'site', '--publish', '127.0.0.1::8080', 'demo/site');
+    const port = Number(docker_call('port', 'site', '8080/tcp').split(':')[1]);
+    const lowest = Number(fs.readFileSync('/proc/sys/net/ipv4/ip_local_port_range', 'utf8').split(/\s/)[0]);
+    assert.ok((port >= 20000) && (port < lowest), `${port} is below ${lowest}`);
+});
