@@ -1,4 +1,5 @@
 const assert = require('assert');
+const dns = require('dns');
 const http = require('http');
 const net = require('net');
 const tailnet_request = require('../src/main/src/helpers/tailnet_request');
@@ -26,6 +27,7 @@ test('a request goes straight, or through tailscale\'s proxy when one is named',
 
     // A name only the proxy knows, the way only tailscale knows server.tail1234.ts.net: a
     // request that went around the tunnel would not find it at all
+    name_missing(t, 'logline.tailnet.invalid');
     const tailnet_url = new URL(`http://logline.tailnet.invalid:${target}/tokens?x=1`);
     await assert.rejects(tailnet_request(tailnet_url, options), /ENOTFOUND logline\.tailnet\.invalid/);
     const through = await tailnet_request(tailnet_url, Object.assign({}, options, {proxy: `http://localhost:${proxy}`}));
@@ -44,6 +46,19 @@ test('a proxy that cannot reach the address says so, and silence is a timeout', 
     await assert.rejects(tailnet_request(new URL(`http://127.0.0.1:${silent}/tokens`), {method: 'POST', headers: {}, timeout_ms: 300}), /^Error: no answer within 0\.3s$/);
     await assert.rejects(tailnet_request(url, {method: 'POST', headers: {}, timeout_ms: 300, proxy: `http://localhost:${silent}`}), /^Error: tailscale's proxy at localhost:\d+ did not reach 100\.64\.0\.22:3000 within 0\.3s$/);
 });
+
+// A name that is not there, said at once: a name server is slow at times, or away, and then says something else
+function name_missing(t, name)
+{
+    const {lookup} = dns;
+    t.mock.method(dns, 'lookup', function (host, options, done) {
+        if (host === name) {
+            done(Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), {code: 'ENOTFOUND'}));
+            return;
+        }
+        lookup(host, options, done);
+    });
+}
 
 // A stand-in for tailscaled's --outbound-http-proxy-listen: CONNECT, and a line to the address
 function proxy_make(tunnels, reaching)
