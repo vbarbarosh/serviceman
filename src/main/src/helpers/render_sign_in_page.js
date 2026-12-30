@@ -16,19 +16,31 @@ const token_el = document.getElementById('token');
 const said_el = document.getElementById('error');
 token_el.focus();
 form_el.addEventListener('submit', async function (event) {
+    let answer;
+
     event.preventDefault();
+    const token = token_el.value.trim();
+    if (token === '') {
+        said_el.textContent = 'Paste the token first';
+        token_el.focus();
+        return;
+    }
     said_el.textContent = '';
     try {
-        const answer = await fetch('/api/v1/session', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: token_el.value.trim()})});
-        if (answer.ok) {
-            location.reload();
-            return;
-        }
-        said_el.textContent = (await answer.json()).error;
+        answer = await fetch('/api/v1/session', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token})});
     }
-    catch (error) {
-        said_el.textContent = error.message;
+    catch {
+        said_el.textContent = 'serviceman is not answering: try again once it is back';
+        return;
     }
+    if (answer.ok) {
+        location.reload();
+        return;
+    }
+
+    // Not JSON: a proxy in front of it answered in its place
+    const loaded = await answer.json().catch(() => null);
+    said_el.textContent = ((loaded === null) ? '' : loaded.error) || ('serviceman answered ' + answer.status);
 });
 `;
 
