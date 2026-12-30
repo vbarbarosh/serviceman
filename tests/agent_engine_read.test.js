@@ -12,6 +12,7 @@ const PODMAN = path.join(__dirname, 'bin', 'podman');
 test('docker is taken where it is, podman where there is no docker, and the docker of podman-docker is podman', async function (t) {
     const both = machine_make(t, {docker: DOCKER, podman: PODMAN});
     assert.deepStrictEqual([(await agent_engine_read(both)).name, both.docker], ['docker', 'docker']);
+    assert.deepStrictEqual([(await agent_engine_read(both)).helpers, fs.existsSync(path.join(both.dir, 'agent'))], [null, false], 'docker has a network of its own');
 
     const alone = machine_make(t, {podman: PODMAN});
     assert.deepStrictEqual(await agent_engine_read(alone), {
@@ -21,6 +22,7 @@ test('docker is taken where it is, podman where there is no docker, and the dock
         rootless: true,
         socket: path.join(alone.dir, 'podman.sock'),
         init: true,
+        helpers: path.join(alone.dir, 'agent', 'bin.podman'),
     });
     assert.strictEqual(alone.docker, 'podman', 'every other line of the agent runs it from then on');
 

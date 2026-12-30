@@ -1,3 +1,4 @@
+const env_from_engine = require('./env_from_engine');
 const fs = require('fs');
 const path = require('path');
 const program_line_argv = require('./program_line_argv');
@@ -41,7 +42,7 @@ async function program_install_here(dir, install, update, mark, env, look, made,
     const line = (step === 'install') ? install : update;
     const answer = await shell_stream(program_line_argv(line, dir, image, env, engine, user, secrets), {
         cwd: dir,
-        env: Object.assign({}, process.env, secrets_env(secrets), env || {}),
+        env: env_from_engine(engine, Object.assign({}, process.env, secrets_env(secrets), env || {})),
     }, say);
     if (answer.ok) {
         fs.writeFileSync(file, `${mark}\n`);

@@ -389,6 +389,7 @@ minute, and they would bury the rest.
 | `agent_call_stdout`       | One line the command printed, as it printed it.             |
 | `agent_call_stderr`       | And one from the other stream.                              |
 | `agent_frame_error`       | A frame made no sense, so the agent closed the link.        |
+| `agent_podman_helpers_error` | `bin.podman/` could not be written, and why: a container there has no limit ([Docker or podman](remotes.md#docker-or-podman)). |
 | `forward_listen`          | A forward listens here, and where: a socket file or a port. |
 | `forward_listen_error`    | It could not listen, and why; tried again every minute.     |
 | `forward_close`           | A forward taken out of the config stopped listening.        |

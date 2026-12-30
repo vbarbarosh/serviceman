@@ -66,6 +66,7 @@ const agent_volume_terminals = require('./agent_volume_terminals');
 const agent_volumes_link = require('./agent_volumes_link');
 const argv_logged = require('../../helpers/argv_logged');
 const docker_argv_complete = require('../../helpers/docker_argv_complete');
+const env_from_engine = require('../../helpers/env_from_engine');
 const format_seconds = require('../../helpers/format_seconds');
 const last_line = require('../../helpers/last_line');
 const link_read = require('../../helpers/link_read');
@@ -502,14 +503,15 @@ async function method_run(options, state, method, params, say, group)
     if (method === 'docker') {
         const engine = await agent_engine_read(options);
         const line = [engine.command].concat(docker_argv_complete(params.argv, engine));
+        const env = env_from_engine(engine, process.env);
 
         // An answer to be read as it is, JSON of any length: a stream of lines keeps the last alone
         if (params.whole === true) {
-            return await agent_shell(line);
+            return await agent_shell(line, {env});
         }
         // A pull the host is showing to somebody: docker only draws its progress for a
         // terminal, so it is given one
-        return await shell_stream((params.pty === true) ? shell_pty_argv(line) : line, {}, say);
+        return await shell_stream((params.pty === true) ? shell_pty_argv(line) : line, {env}, say);
     }
     if (method === 'dir_create') {
         return await agent_dir_create(params.path, params.root, params.kept);

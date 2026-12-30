@@ -1,4 +1,5 @@
 const agent_doors_state = require('./agent_doors_state');
+const agent_engine_read = require('./agent_engine_read');
 const agent_program_kept = require('./agent_program_kept');
 const agent_program_ready = require('./agent_program_ready');
 const agent_program_start = require('./agent_program_start');
@@ -6,6 +7,7 @@ const agent_shell = require('./agent_shell');
 const compose_port_container = require('../../helpers/compose_port_container');
 const container_fits = require('../../helpers/container_fits');
 const container_from_inspect = require('../../helpers/container_from_inspect');
+const env_from_engine = require('../../helpers/env_from_engine');
 const http = require('http');
 const link_send_message = require('../../helpers/link_send_message');
 const timers = require('timers/promises');
@@ -113,7 +115,8 @@ async function docker_wake(where, options)
     if (found.running || (is_as_now(where, found) === false)) {
         return null;
     }
-    const started = await agent_shell([options.docker, 'start', where.container]);
+    const engine = await agent_engine_read(options);
+    const started = await agent_shell([engine.command, 'start', where.container], {env: env_from_engine(engine, process.env)});
     if (started.ok === false) {
         return null;
     }
@@ -169,7 +172,8 @@ async function compose_target(where, options)
 
 async function compose_wake(where, options)
 {
-    const up = await agent_shell([options.docker, 'compose', '--project-directory', where.cwd, 'up', '-d']);
+    const engine = await agent_engine_read(options);
+    const up = await agent_shell([engine.command, 'compose', '--project-directory', where.cwd, 'up', '-d'], {env: env_from_engine(engine, process.env)});
     if (up.ok === false) {
         return null;
     }

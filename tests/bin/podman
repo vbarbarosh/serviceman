@@ -4,7 +4,9 @@
 // registries.conf names no registry. What podman does otherwise than docker is here, in its own
 // words; the containers are the docker stand-in's beside it, kept in the same file.
 //
-// Every command line goes to <SERVICEMAN_TEST_STATE>.podman as it came, a JSON list a line.
+// Every command line goes to <SERVICEMAN_TEST_STATE>.podman as it came, a JSON list a line. What
+// carries the network of a container it starts goes to <SERVICEMAN_TEST_STATE>.helpers, a line for
+// each: the first slirp4netns on its PATH, or none.
 // <SERVICEMAN_TEST_STATE>.no-init is a machine without catatonit.
 const child_process = require('child_process');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
@@ -45,6 +47,9 @@ function main()
         refuse(`short-name "${image}" did not resolve to an alias and no unqualified-search registries are defined in "/etc/containers/registries.conf"`);
         return;
     }
+    if ((argv[0] === 'run') || (argv[0] === 'start')) {
+        fs.appendFileSync(`${process.env.SERVICEMAN_TEST_STATE}.helpers`, `${helper_find()}\n`);
+    }
     if ((argv[0] === 'run') && (is_folder_own(argv) === false)) {
         process.stderr.write('mkdir: can\'t create directory \'data\': Permission denied\n');
         process.exitCode = 1;
@@ -55,6 +60,12 @@ function main()
         return;
     }
     docker_run(argv);
+}
+
+function helper_find()
+{
+    const found = process.env.PATH.split(':').map(v => path.join(v, 'slirp4netns')).find(v => fs.existsSync(v));
+    return (found === undefined) ? 'none' : found;
 }
 
 // The image a `pull` or a `run` names; null for a command that names none podman has to find

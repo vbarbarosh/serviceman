@@ -188,6 +188,8 @@ port is open here and no address is needed.
     logs/agent/    the agent's log, one file a day, in the same shape as the host's log
     logs/servermon/  servermon's, a JSON line a second, one file a day, 30 days kept
     services/      everything the host asked this machine to install, a folder each
+    bin.podman/    on a machine with podman: what carries a container's network, with a limit, so
+                   that no container takes every port of the machine. Written by the agent.
     bin/install    puts the agent under systemd, or says how to run it. Safe to run again.
     bin/install-root  sudo it to give this machine a root half — the same file, run by the
                    system's systemd, answering a socket for the work that has to be root.

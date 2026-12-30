@@ -1,3 +1,4 @@
+const agent_podman_helpers_write = require('./agent_podman_helpers_write');
 const agent_shell = require('./agent_shell');
 const os = require('os');
 
@@ -12,7 +13,7 @@ const INIT_ASK = 'serviceman-init-ask';
 // it is docker's, or podman's on a machine that has podman and no docker, and `options.docker`
 // is that from then on.
 //
-//     {command, name, version, rootless, socket, init}
+//     {command, name, version, rootless, socket, init, helpers}
 //     name       'docker' or 'podman'
 //
 // The rest is podman's, null for docker, and null while podman does not say:
@@ -22,6 +23,8 @@ const INIT_ASK = 'serviceman-init-ask';
 //     socket     where its API answers, once somebody turned it on
 //     init       whether it can give a container an init as pid 1: podman runs catatonit as one,
 //                a package of its own
+//     helpers    the folder it finds what carries a container's network in first, each with a limit
+//                (agent_podman_helpers_write); env_from_engine puts it on the PATH
 //
 // Asked once, for the life of the agent: a docker installed beside a podman takes nothing over
 // while podman's containers run. An engine that is not there, or a podman that cannot start a
@@ -65,12 +68,12 @@ async function engine_ask(options)
 
 function engine_from_docker(command)
 {
-    return {command, name: 'docker', version: null, rootless: null, socket: null, init: null};
+    return {command, name: 'docker', version: null, rootless: null, socket: null, init: null, helpers: null};
 }
 
 async function podman_ask(command, version)
 {
-    const out = {command, name: 'podman', version, rootless: null, socket: null, init: null};
+    const out = {command, name: 'podman', version, rootless: null, socket: null, init: null, helpers: agent_podman_helpers_write()};
     const info = await agent_shell([command, 'info', '--format', '{{.Host.Security.Rootless}} {{.Host.RemoteSocket.Path}}']);
     if (info.ok === false) {
         return out;

@@ -35,6 +35,8 @@ describe('App folder in an image runs on a VPS with podman | stories', function 
         assert.strictEqual(again.status, 200, again.body);
         assert.strictEqual(podman_lines_read(v => (v[0] === 'run') && v.includes('-d')).length, 1, 'the container made at first is the one started');
         assert.deepStrictEqual(podman_lines_read(v => v.includes('node:26-alpine')), [], 'podman is given the whole name');
+        const helpers = fs.readFileSync(`${process.env.SERVICEMAN_TEST_STATE}.helpers`, 'utf8').trim().split('\n');
+        assert.deepStrictEqual(helpers, Array(3).fill(path.join(agent.dir, 'bin.podman', 'slirp4netns')), 'its set-up, its first start and the next one each have a network with a limit');
 
         const running = container_notes_read().pid;
         agent.process.kill('SIGTERM');

@@ -880,6 +880,48 @@ is turned on:</p>
 prints does not reach Logline: <code>podman logs serviceman-&lt;name&gt;</code> there has it. A docker service kept
 as a folder is run by <code>docker compose</code>, which podman does not bring, and podman-compose does not
 take its lines.</p>
+<p><strong>An app there cannot take all of the machine&#39;s ports.</strong> Beside each container of a rootless podman
+runs a program that carries its network, <code>slirp4netns</code> with podman 4 and <code>pasta</code> with podman 5. It
+holds a UDP port of the machine for every conversation of the container, a name lookup too, until
+that has been silent for a while. With no limit one app can take all 28,232, and then nothing on the
+machine looks up a name. So the agent puts a folder of its own, <code>bin.podman/</code>, first in the <code>PATH</code> of
+its podman commands: a script there for each of the two sets a limit of open files, then runs the
+machine&#39;s own.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>open files at most</th>
+<th>a silent port comes back after</th>
+<th>lookups a second it keeps up</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>slirp4netns</code></td>
+<td>4,096</td>
+<td>10 s after an answered lookup, 4 minutes otherwise</td>
+<td>400</td>
+</tr>
+<tr>
+<td><code>pasta</code></td>
+<td>16,384</td>
+<td>3 minutes</td>
+<td>130</td>
+</tr>
+</tbody></table>
+</div>
+<p>At its limit an app looks up no name and opens nothing new until older conversations of its own end;
+the machine and the other apps go on. With <code>pasta</code> its visitors count too, 2,700 connections at once
+at most. Containers on a network made with <code>podman network create</code> share one such program between
+them, made with the first, and its limit; their visitors do not count.</p>
+<p>An app that ran before the agent had this gets the limit at its next start; one on such a network,
+once every container on it was stopped. A container you start yourself, by hand or in the Docker tab,
+has none; by hand it is the same folder:</p>
+<pre><code>PATH=&quot;$HOME/serviceman-agent/bin.podman:$PATH&quot; podman run …
+</code></pre>
+<p>What each of these programs on the machine has open, and of how many:</p>
+<pre><code>podman unshare sh -c &#39;for p in $(pgrep -x &quot;slirp4netns|pasta|pasta.avx2&quot;); do echo &quot;$(cat /proc/$p/comm) has $(ls /proc/$p/fd | wc -l) open of $(awk &quot;/open files/ {print \$5}&quot; /proc/$p/limits)&quot;; done&#39;
+</code></pre>
 <p>The agent looks for docker and podman when it starts, and again each minute while the machine has
 neither. A docker installed beside a podman is used from the agent&#39;s next start, and what ran in
 podman goes on there unseen: stop those services first, or keep podman with
@@ -915,6 +957,7 @@ status.sock    where the agent answers bin/status; nothing is kept on disk to go
 logs/agent/    the agent&#39;s log, one file a day: logs/agent/20260823.txt
 logs/servermon/  servermon&#39;s, a JSON line a second, one file a day: logs/servermon/20260823.jsonl
 services/      everything the host asked this machine to install, a folder each
+bin.podman/    where its podman finds what carries a container&#39;s network, with a limit
 bin/install    puts it under systemd, or says how to run it. Safe to run again.
 bin/status     asks the agent what it is doing now: its link, its programs, its last error
 bin/restart    starts it again — what a line added to env needs to take
