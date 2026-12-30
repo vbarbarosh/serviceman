@@ -493,13 +493,13 @@ test('a machine whose definition changed carries its services again once its age
         assert.strictEqual((await fetch_host({port: running.port, host: 'whoami.test', path: '/'})).status, 200);
         const was = running.app.remote_by_name.vps1;
 
-        // The machine is retitled: its link is dropped, the agent dials in again, and the
-        // container it carries is found again — reached through the link that is there now,
-        // not the one that went
+        // The entry is another machine's now, by the id one that adds itself has: its link is
+        // dropped, the agent dials in again, and the container it carries is found again —
+        // reached through the link that is there now, not the one that went
         await app_apply_config(running.app, config_from_json({
             listen: {host: '127.0.0.1', port: 0},
             control: {host: 'serviceman.localhost', port: 0},
-            remotes: [{name: 'vps1', title: 'the box, renamed', token: TOKEN}],
+            remotes: [{name: 'vps1', machine: 'another-box', token: TOKEN}],
             services: [service_json],
         }, __dirname));
         assert.notStrictEqual(running.app.remote_by_name.vps1, was, 'a changed definition is a new machine object');
@@ -525,6 +525,36 @@ test('an agent that hears nothing from the host hangs up and dials again by itse
         const first = running.app.log_lines.filter(v => /\[remote_online\] remote=vps1/.test(v)).length;
         await wait_until(() => running.app.log_lines.some(v => /\[agent_host_quiet\] remote=vps1 silent=\d+\.\d{3}s then="dialling fresh"/.test(v)), 15000);
         await wait_until(() => running.app.log_lines.filter(v => /\[remote_online\] remote=vps1/.test(v)).length > first, 15000);
+    }
+    finally {
+        await running.close();
+    }
+});
+
+// A title saved took the machine's link down for a second: what runs on it was lost meanwhile, a
+// terminal open there ended, and its page said it was not connected
+test('a machine given another title or other tags keeps its link, and what runs on it goes on', async function () {
+    const service_json = {name: 'whoami', type: 'docker', remote: 'vps1', publish: {host: 'whoami.test', port: 8080}, image: 'demo/whoami'};
+    const running = await serviceman_start([service_json]);
+    try {
+        await running.agent_start();
+        assert.strictEqual((await fetch_host({port: running.port, host: 'whoami.test', path: '/'})).status, 200);
+        const remote = running.app.remote_by_name.vps1;
+        const {socket} = remote.state;
+
+        const applied = await app_apply_config(running.app, config_from_json({
+            listen: {host: '127.0.0.1', port: 0},
+            control: {host: 'serviceman.localhost', port: 0},
+            remotes: [{name: 'vps1', title: 'Kitchen laptop', tags: ['portable'], token: TOKEN}],
+            services: [service_json],
+        }, __dirname));
+        assert.deepStrictEqual(applied.notes, ['remote vps1: its title changed', 'remote vps1: its tags changed']);
+        assert.strictEqual(running.app.remote_by_name.vps1, remote);
+        assert.deepStrictEqual([remote.title, remote.tags], ['Kitchen laptop', ['portable']]);
+        assert.strictEqual(remote.state.socket, socket, 'the link is the one it was');
+        assert.strictEqual(service_phase(running.app.service_by_name.whoami), 'running');
+        assert.strictEqual((await fetch_host({port: running.port, host: 'whoami.test', path: '/again'})).status, 200);
+        assert.deepStrictEqual(running.app.log_lines.filter(v => /\[(remote_dropped|remote_offline|remote_service_lost)\]/.test(v)), []);
     }
     finally {
         await running.close();

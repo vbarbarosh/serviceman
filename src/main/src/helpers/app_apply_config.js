@@ -37,7 +37,7 @@ const BYE_MS = 150;
 
 // What a remote's entry may change without its link: blanked on both sides before they are
 // compared
-const LINK_KEPT = {logs: null, log_dirs: null, inbound: null};
+const LINK_KEPT = {title: null, tags: null, logs: null, log_dirs: null, inbound: null};
 
 // A new config lands on the running app: untouched services keep their state, the rest
 // start fresh and are reconciled with their containers at the next start
@@ -266,15 +266,23 @@ function remotes_apply(app, config, note)
             continue;
         }
         // Whether its logs go to Logline is told to the agent over the link it is on, and the
-        // names its door answers are read on this end at every request; nothing about the
-        // machine changed, so it does not have to dial in again
+        // names its door answers, its title and its tags are read on this end; nothing about
+        // the machine changed, so it does not have to dial in again
         if ((old !== undefined) && (JSON.stringify(Object.assign({}, old_item, LINK_KEPT)) === JSON.stringify(Object.assign({}, item, LINK_KEPT)))) {
+            if (old_item.title !== item.title) {
+                note(`remote ${item.name}: its title changed`);
+            }
+            if (JSON.stringify(old_item.tags) !== JSON.stringify(item.tags)) {
+                note(`remote ${item.name}: its tags changed`);
+            }
             if (JSON.stringify([old_item.logs, old_item.log_dirs]) !== JSON.stringify([item.logs, item.log_dirs])) {
                 note(`remote ${item.name}: logs ${item.logs}${(item.log_dirs.length === 0) ? '' : `, and ${(item.log_dirs.length === 1) ? 'a folder' : `${item.log_dirs.length} folders`}`}`);
             }
             if (JSON.stringify(old_item.inbound) !== JSON.stringify(item.inbound)) {
                 note(`remote ${item.name}: the names its door answers changed`);
             }
+            old.title = item.title;
+            old.tags = item.tags;
             old.logs = item.logs;
             old.log_dirs = item.log_dirs;
             old.inbound = item.inbound;
