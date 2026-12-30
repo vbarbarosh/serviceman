@@ -4,7 +4,8 @@ const fs = require('fs');
 // is refused as body_bytes_read refuses one: the rest of it is left unread, and the refusal
 // carries `status` 413 for the caller to answer with before it closes the connection. A body
 // the disk has no room for, or one the sender gave up on, is refused too. The file is the
-// caller's to remove, whole or not.
+// caller's to remove, whole or not: a refusal comes once it is closed, so nothing of it
+// appears in a folder removed since.
 //
 //     {bytes}   how long the body was
 function body_file_write(req, file, limit_bytes)
@@ -20,8 +21,8 @@ function body_file_write(req, file, limit_bytes)
             settled = true;
             req.unpipe(writer);
             req.pause();
+            writer.on('close', () => reject(error));
             writer.destroy();
-            reject(error);
         }
         req.on('data', function (chunk) {
             size += chunk.length;
