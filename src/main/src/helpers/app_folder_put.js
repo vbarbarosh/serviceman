@@ -14,9 +14,11 @@ const docker_shell = require('./docker_shell');
 const fs = require('fs');
 const log_event = require('./log_event');
 const path = require('path');
+const program_devices = require('../../../helpers/program_devices');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
+const remote_devices_refusal = require('./remote_devices_refusal');
 const remote_disk = require('./remote_disk');
 const remote_from_instance = require('./remote_from_instance');
 const service_ensure_running = require('./service_ensure_running');
@@ -54,7 +56,7 @@ const KIND_WORDS = {docker: 'a docker service', external: 'something already run
 // A small web app put on a machine by one call, and each new version of it: the zip of an app
 // folder, as the page takes one. bin/run serves it on PORT, bin/configure and bin/build make it
 // ready, and all three run in a container of the image named, which sees the app's folder and
-// nothing else of the machine.
+// nothing else of the machine; bin/run is given a device of it too, where the call asks for one.
 //
 // A name serviceman has not seen becomes an app folder of that machine, at the names an app of
 // files gets (app_files_put.hosts). It is set up before the config has it, so nothing starts one
@@ -63,8 +65,9 @@ const KIND_WORDS = {docker: 'a docker service', external: 'something already run
 // gone meanwhile, is said in the error. A name that is there takes the zip as a new version
 // (service_zip_replace), its data/ kept.
 //
-//     given   {remote, image, title, start}, each '' when not said. For an app that is there only
-//             the machine is looked at: the others are its settings by then, and the owner's.
+//     given   {remote, image, title, start}, each '' when not said, and devices, those of its machine
+//             it is given, [] for none. For an app that is there only the machine is looked at: the
+//             others are its settings by then, and the owner's.
 //             And env, the variables it brings (app_env_read), {} for none: they are there before
 //             bin/configure runs, and over those an app that is there has
 //     zip     the path of the zip on this host's disk
@@ -176,9 +179,14 @@ async function place_of(app, name, given, token)
     if (RE_IMAGE.test(given.image) === false) {
         throw failure(400, 'check', `the image is the name of a docker image, node:26-alpine say, not ${JSON.stringify(given.image)}`);
     }
+    const odd = given.devices.find(v => (program_devices.DEVICES.includes(v) === false));
+    if (odd !== undefined) {
+        throw failure(400, 'check', `an app is given ${program_devices.DEVICES.join(', ')} of its machine and no other device, not ${JSON.stringify(odd)}`);
+    }
     if (app.config.path === undefined) {
         throw failure(409, 'check', 'serviceman runs without a config file, so a new app cannot be written into it');
     }
+    await devices_check(app, remote, given.devices);
     const folder = path.posix.join(remote.state.resources.services, name);
     const entry = entry_of(app, name, folder, given);
     const item = (await config_locked(app, () => config_with(app, entry))).config.services.find(v => v.name === name);
@@ -195,6 +203,22 @@ async function place_of(app, name, given, token)
     }
     app_env_check(app, remote, service, given.env);
     return {remote, folder, entry, service, in_config: false};
+}
+
+// The machine gives what the app is to have
+async function devices_check(app, remote, devices)
+{
+    let refused;
+
+    try {
+        refused = await remote_devices_refusal(app, remote, devices);
+    }
+    catch (error) {
+        throw failure(502, 'check', error.message);
+    }
+    if (refused !== '') {
+        throw failure(409, 'check', refused);
+    }
 }
 
 // The names in a folder of the machine, none for one that is not there
@@ -330,6 +354,7 @@ function entry_of(app, name, folder, given)
         type: 'shell',
         remote: given.remote,
         image: given.image,
+    }, (given.devices.length === 0) ? {} : {devices: given.devices}, {
         command: 'bin/run',
         cwd: folder,
         publish: Object.assign((hosts.length === 1) ? {host: hosts[0]} : {hosts}, {port: PORT}),

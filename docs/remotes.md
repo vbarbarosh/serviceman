@@ -480,9 +480,10 @@ dimmed, and History the ten minutes before it went: serviceman reads every machi
 minutes and its hour, every half minute itself, its uptime with them, whether a page has it open or
 not, and keeps the last answer for each. Its **Overview** tab shows what no other tab of its page
 shows: its history, a card for the machine (its title, its system, its cores, memory and disk, how
-long it is up, its uptime day by day, its temperature and its battery among them, while it is
-online), and its raw state folded away at the end; a machine away since before serviceman started
-has a line saying so there, and its raw state. What has a tab of its own is not said there again:
+long it is up, its uptime day by day, its temperature, its battery and
+[its /dev/kvm](#devkvm-for-its-apps) among them, while it is online), and its raw state folded away
+at the end; a machine away since before serviceman started has a line saying so there, and its raw
+state. What has a tab of its own is not said there again:
 the services on it are its **Services** tab, its agent (its version, its link and **Test the
 link**, its node, the user it runs as, its root half) and its updates are its **Configure** tab,
 its logs its **Logs** tab. It is `src/main/public/remote_overview.js`.
@@ -827,6 +828,51 @@ to do it by hand and opens the tab that does.
 answers the machines being looked at; `POST /api/v1/security/mend` `{"remote", "mend"}`
 (`ssh_passwords_off`, `ssh_passwords_on`, `auto_updates_on`) is a click, one at a time a
 machine, and answers once the machine has been looked at again.
+
+## /dev/kvm for its apps
+
+A program that emulates a phone or a computer wants the processor's virtualization, `/dev/kvm`, and
+an app run in an image is given it where its settings ask
+([A device of the machine](config.md#a-device-of-the-machine)). The machine's **Overview** says how it
+stands, under **Virtualization** in the card **Machine**, and `GET /api/v1/status` the same in
+`remotes[].machine.devices`:
+
+| The page                          | The status               | What it means |
+|-----------------------------------|--------------------------|--------------------------------------------------|
+| `/dev/kvm` open to apps           | `{"/dev/kvm": "open"}`   | A program in a container here can use it. |
+| `/dev/kvm` closed to apps         | `{"/dev/kvm": "closed"}` | It is there, and a program could not open it. |
+| no `/dev/kvm` here to give an app | `{}`                     | The machine has none: a VPS whose host keeps it to itself, or a computer with virtualization switched off in its BIOS. |
+| nothing                           | `null`                   | Its agent is from before this, and updates itself. |
+
+The agent tries it, with every beat: it opens the device to read and write, as the user it runs as,
+which is who an app runs as. Under docker it is open too where the device's group may read and write
+it, since docker gives the app that group. So what is opened or closed on the machine, by a press or
+by hand, is on the page and in the status with the next beat, and nothing is restarted for it. A
+machine with neither docker nor podman runs no container, and its page says nothing of it.
+
+**Open it** opens a closed one, where the machine has its agent's root half (`sudo bin/install-root`):
+the root half writes a rule for udev, the part of linux that makes the files in `/dev`, to
+`/etc/udev/rules.d/90-serviceman-kvm.rules`,
+
+    KERNEL=="kvm", SUBSYSTEM=="misc", OWNER="user", OPTIONS+="static_node=kvm"
+
+with the name of the user the agent runs as, and has udev read it and look at the device again:
+
+    udevadm control --reload
+    udevadm trigger --name-match=kvm
+
+The device is that user's from then on, at once and after every restart of the machine. It is not
+done by putting the user into the group `kvm`: what runs already, the agent first, would not know of
+its new group until it is started again. A rule that changes nothing is taken out again, and the page
+says what udev said. **By hand**, beside it, has the same as three lines for the machine's Shell, and
+is all there is where the machine has no root half. To close it again, on the machine:
+
+    sudo rm /etc/udev/rules.d/90-serviceman-kvm.rules
+    sudo udevadm control --reload
+    sudo chown root /dev/kvm
+
+The press is `POST /api/v1/remotes/<name>/devices/open` `{"device": "/dev/kvm"}`, the owner's alone,
+and answers `{"remote", "devices"}` once the agent could open it.
 
 ## Its vulnerabilities
 
@@ -1435,7 +1481,8 @@ and keeps them, reads, writes and deletes files as the user it runs as, lists th
 processes, ports, packages and disks, and takes a picture of its screen where it has one. It
 upgrades packages with apt; and where the machine has the agent's root half
 (`sudo bin/install-root`), it writes ufw's rules, turns ssh's passwords off, turns automatic
-updates on, and makes, opens and mounts encrypted volumes and shared folders, as root. Streams
+updates on, opens `/dev/kvm` to its apps, and makes, opens and mounts encrypted volumes and shared
+folders, as root. Streams
 go to any port on the machine's loopback and to its docker socket. So a remote trusts this host
 as much as this host trusts whoever reaches its control page: whoever holds the owner's token
 there holds every machine as its agent's user, and as root where the root half is. A token

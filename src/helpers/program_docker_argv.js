@@ -4,6 +4,7 @@
 // finds it again. `engine` is what runs it (agent_engine_read): podman is given the image's whole
 // name and a user of its own numbering, and the rest of the line is the same.
 const image_name_complete = require('./image_name_complete');
+const program_devices = require('./program_devices');
 const program_user = require('./program_user');
 const secrets_mounts = require('./secrets_mounts');
 const volume_text = require('./volume_text');
@@ -39,7 +40,7 @@ function program_docker_argv(params)
         '--label', `serviceman.spec=${params.spec}`,
         '--volume', `${params.dir}:${INSIDE}`,
         '--workdir', INSIDE,
-    ].concat(program_user(params.user, params.engine)).concat(secrets_mounts(params.secrets)).concat(volume_mounts(params.volumes, params.keep_root));
+    ].concat(program_user(params.user, params.engine)).concat(secrets_mounts(params.secrets)).concat(volume_mounts(params.volumes, params.keep_root)).concat(program_devices(params.devices, params.engine));
     if ((params.port !== null) && (params.port !== undefined)) {
         out.push('--publish', `${PUBLISHED_AT}::${params.port}`);
     }

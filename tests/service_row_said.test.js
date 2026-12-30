@@ -24,6 +24,7 @@ test('what runs a service is one sentence, whatever its kind', async function ()
         [{type: 'shell', command: 'node server.js', cwd: '/srv/notes', publish: {port: 8080}}, 'node server.js on the machine itself, on port 8080'],
         [{type: 'shell', command: 'node worker.js'}, 'node worker.js on the machine itself'],
         [{type: 'shell', command: 'bin/run', image: 'node:26-alpine', cwd: '/srv/notes', publish: {port: 8080}}, 'bin/run in a docker container of node:26-alpine, on port 8080'],
+        [{type: 'shell', command: 'bin/run', image: 'node:26-alpine', devices: ['/dev/kvm'], publish: {port: 8080}}, 'bin/run in a docker container of node:26-alpine, given /dev/kvm, on port 8080'],
         [{type: 'shell', argv: ['node', 'server.js', '--port', '8080'], publish: {port: 8080}}, 'node server.js --port 8080 on the machine itself, on port 8080'],
         [{type: 'external', upstream: 'http://192.0.2.10:9000'}, 'already answers at http://192.0.2.10:9000'],
         [{type: 'external', socket: '/run/notes.sock'}, 'already runs, and listens on /run/notes.sock'],

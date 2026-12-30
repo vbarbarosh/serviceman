@@ -93,6 +93,7 @@ function create(app, remote, service, instance, container, spec, secrets)
         network: (service.network === undefined) ? null : service.network,
         port: service.port,
         volumes: service.volumes,
+        devices: service.devices,
         secrets,
     }, START_TIMEOUT_MS);
 }

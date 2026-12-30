@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
+const remote_devices_refusal = require('./remote_devices_refusal');
 const remote_disk = require('./remote_disk');
 const service_compose_folder = require('./service_compose_folder');
 const service_move_can = require('./service_move_can');
@@ -60,6 +61,11 @@ async function service_move_plan(app, service, asked)
     }
     const has_docker = (service.type === 'docker') || (service.image !== null);
     if (has_docker && (await docker_refuse(app, to, service, out) === true)) {
+        return out;
+    }
+    const no_devices = await remote_devices_refusal(app, to, service.devices);
+    if (no_devices !== '') {
+        out.stops.push(`${out.service} is given ${service.devices.join(', ')}, and ${no_devices}`);
         return out;
     }
     Object.assign(out, await service_move_things(app, service, from));

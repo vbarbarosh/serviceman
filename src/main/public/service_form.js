@@ -18,6 +18,7 @@ import folder_found_said from './folder_found_said.js';
 import format_bytes from './format_bytes.js';
 import forwards_from_brought from './forwards_from_brought.js';
 import github_address_parse from './github_address_parse.js';
+import kvm_said from './kvm_said.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
 import remote_fs_base from './remote_fs_base.js';
@@ -157,7 +158,7 @@ const ROWS_OFFERED = {ports: 'Port on another machine', scale: 'Copies'};
 // from what is saved, and Cancel puts it back
 const SECTION_FIELDS = {
     name: ['name', 'title', 'type'],
-    runs: ['image', 'port', 'network', 'init', 'prepull', 'command', 'user', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
+    runs: ['image', 'port', 'network', 'init', 'prepull', 'command', 'user', 'devices', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
     where: ['places'],
     address: ['hosts', 'strip_prefix', 'redirect', 'auth'],
     ports: ['brought'],
@@ -574,6 +575,8 @@ const service_form = {
                         <input id="svc-run-user" :value="run_user" readonly placeholder="the agent's own, once it has dialled in" title="The user the machine's agent runs as: a program runs as it">
                     </div>
                 </div>
+                <label v-if="(m.image !== '')" class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> given <code>/dev/kvm</code>, virtualization: for an emulator in it</label>
+                <p v-if="(kvm_trouble !== '' && kvm_trouble !== kvm_trouble_of(model))" class="bad">{{ kvm_trouble }}</p>
                 <div class="svc-fold" :class="{open: fold_open}">
                     <button type="button" class="svc-fold-head" :aria-expanded="fold_open" @click="fold_open = (fold_open === false)">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -620,6 +623,11 @@ const service_form = {
                 <template v-if="(m.image !== '')">
                     <label>User</label>
                     <div><input v-model.trim="m.user" placeholder="node:node — optional" spellcheck="false"></div>
+                    <label>Device</label>
+                    <div>
+                        <label class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> given <code>/dev/kvm</code>, virtualization: for an emulator in it</label>
+                        <p v-if="(kvm_trouble !== '')" class="bad">{{ kvm_trouble }}</p>
+                    </div>
                 </template>
                 <label>Install</label>
                 <div>
@@ -1062,6 +1070,10 @@ const service_form = {
         in_container: function () {
             return (this.m.type === 'docker') || (this.m.image !== '');
         },
+        // Why the machine picked would not give it the device it is to have, '' for nothing
+        kvm_trouble: function () {
+            return this.kvm_trouble_of(this.m);
+        },
         // Where its files are, for the open card Storage and secrets
         keeps: function () {
             return this.keeps_of(this.m);
@@ -1410,6 +1422,10 @@ const service_form = {
                 if (was[field] !== now[field]) {
                     out.push(`${label} ${none_said(was[field])} → ${none_said(now[field])}`);
                 }
+            }
+            const given = now.devices.includes('/dev/kvm');
+            if (given !== was.devices.includes('/dev/kvm')) {
+                out.push(given ? 'given /dev/kvm' : '/dev/kvm taken away');
             }
             for (const [field, label] of [['install', 'install'], ['update', 'update'], ['stop', 'before stop'], ['uninstall', 'uninstall']]) {
                 if (was[field] !== now[field]) {
@@ -1878,7 +1894,9 @@ const service_form = {
                 }
                 if (model.image !== '') {
                     lines.push(`in ${model.image}`);
+                    lines.push(...model.devices.map(v => `given ${v}`));
                 }
+                warn = this.kvm_trouble_of(model);
                 if (model.install !== '') {
                     lines.push('installs itself');
                 }
@@ -2040,6 +2058,10 @@ const service_form = {
                     found.scrollIntoView({block: 'nearest'});
                 }
             });
+        },
+        kvm_trouble_of: function (model) {
+            const found = this.remotes.find(v => (v.name === model.places[0].text));
+            return ((model.image === '') || (model.devices.length === 0) || (found === undefined)) ? '' : kvm_said(found);
         },
         // A row's words: the label before them, the pieces of its sentence, whether it has a form,
         // and the whole of what a long one cuts
@@ -2758,6 +2780,8 @@ function form_from_service(service, defaults)
         // changed there
         argv: '',
         user: '',
+        // What of its machine a program in an image is given: ['/dev/kvm']
+        devices: [],
         secrets: [],
         start_tries: '',
         install: '',
@@ -2831,6 +2855,7 @@ function form_from_service(service, defaults)
     out.cwd = service.cwd || '';
     out.compose = (service.type === 'docker') && (typeof service.cwd === 'string');
     out.user = service.user || '';
+    out.devices = (service.devices || []).slice();
     const life = service.lifecycle || {};
     out.install = life.install || '';
     out.update = life.update || '';
@@ -2987,6 +3012,9 @@ function json_from_service(model, defaults)
         }
         if ((model.image !== '') && (model.user !== '')) {
             out.user = model.user;
+        }
+        if ((model.image !== '') && (model.devices.length > 0)) {
+            out.devices = model.devices.slice();
         }
         const lifecycle = {};
         for (const step of ['install', 'update', 'stop', 'uninstall']) {

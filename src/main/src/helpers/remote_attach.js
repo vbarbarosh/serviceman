@@ -224,6 +224,11 @@ function message_read(app, remote, message)
         if (Array.isArray(message.stats.can) && (state.resources !== null)) {
             state.resources.can = message.stats.can;
         }
+
+        // Nor is what it can give a program: a device is opened there, or closed, by hand too
+        if ((message.stats.devices !== undefined) && (state.resources !== null)) {
+            state.resources.devices = message.stats.devices;
+        }
         docker_look_again(app, remote);
         return;
     }

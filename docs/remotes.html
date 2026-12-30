@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li class="current"><a href="remotes.html" aria-current="page">Remotes</a><ul class="toc"><li><a href="#add-a-remote">Add a remote</a></li><li><a href="#put-the-agent-on-the-machine">Put the agent on the machine</a></li><li><a href="#what-the-installer-leaves-on-the-machine">What the installer leaves on the machine</a></li><li><a href="#newer-agents-find-their-way-over">Newer agents find their way over</a></li><li><a href="#keep-it-up">Keep it up</a></li><li><a href="#a-kind-of-machine-not-one-machine">A kind of machine, not one machine</a></li><li><a href="#a-machine-that-adds-itself">A machine that adds itself</a></li><li><a href="#run-a-service-there">Run a service there</a></li><li><a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a></li><li><a href="#its-updates">Its updates</a></li><li><a href="#a-restart-from-the-page">A restart from the page</a></li><li><a href="#its-ports-and-its-firewall">Its ports and its firewall</a></li><li><a href="#its-security">Its security</a></li><li><a href="#its-vulnerabilities">Its vulnerabilities</a></li><li><a href="#its-encrypted-volumes">Its encrypted volumes</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li><li><a href="#when-the-machine-is-away">When the machine is away</a></li><li><a href="#testing-its-link">Testing its link</a></li><li><a href="#dialling-in-over-a-socket-file">Dialling in over a socket file</a></li><li><a href="#reaching-this-host">Reaching this host</a></li><li><a href="#a-machine-that-takes-the-traffic">A machine that takes the traffic</a></li><li><a href="#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a></li><li><a href="#through-a-reverse-proxy">Through a reverse proxy</a></li><li><a href="#what-the-token-buys">What the token buys</a></li><li><a href="#not-built-yet">Not built yet</a></li></ul></li>
+<li class="current"><a href="remotes.html" aria-current="page">Remotes</a><ul class="toc"><li><a href="#add-a-remote">Add a remote</a></li><li><a href="#put-the-agent-on-the-machine">Put the agent on the machine</a></li><li><a href="#what-the-installer-leaves-on-the-machine">What the installer leaves on the machine</a></li><li><a href="#newer-agents-find-their-way-over">Newer agents find their way over</a></li><li><a href="#keep-it-up">Keep it up</a></li><li><a href="#a-kind-of-machine-not-one-machine">A kind of machine, not one machine</a></li><li><a href="#a-machine-that-adds-itself">A machine that adds itself</a></li><li><a href="#run-a-service-there">Run a service there</a></li><li><a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a></li><li><a href="#its-updates">Its updates</a></li><li><a href="#a-restart-from-the-page">A restart from the page</a></li><li><a href="#its-ports-and-its-firewall">Its ports and its firewall</a></li><li><a href="#its-security">Its security</a></li><li><a href="#devkvm-for-its-apps">/dev/kvm for its apps</a></li><li><a href="#its-vulnerabilities">Its vulnerabilities</a></li><li><a href="#its-encrypted-volumes">Its encrypted volumes</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li><li><a href="#when-the-machine-is-away">When the machine is away</a></li><li><a href="#testing-its-link">Testing its link</a></li><li><a href="#dialling-in-over-a-socket-file">Dialling in over a socket file</a></li><li><a href="#reaching-this-host">Reaching this host</a></li><li><a href="#a-machine-that-takes-the-traffic">A machine that takes the traffic</a></li><li><a href="#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a></li><li><a href="#through-a-reverse-proxy">Through a reverse proxy</a></li><li><a href="#what-the-token-buys">What the token buys</a></li><li><a href="#not-built-yet">Not built yet</a></li></ul></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -1185,9 +1185,10 @@ dimmed, and History the ten minutes before it went: serviceman reads every machi
 minutes and its hour, every half minute itself, its uptime with them, whether a page has it open or
 not, and keeps the last answer for each. Its <strong>Overview</strong> tab shows what no other tab of its page
 shows: its history, a card for the machine (its title, its system, its cores, memory and disk, how
-long it is up, its uptime day by day, its temperature and its battery among them, while it is
-online), and its raw state folded away at the end; a machine away since before serviceman started
-has a line saying so there, and its raw state. What has a tab of its own is not said there again:
+long it is up, its uptime day by day, its temperature, its battery and
+<a href="#devkvm-for-its-apps">its /dev/kvm</a> among them, while it is online), and its raw state folded away
+at the end; a machine away since before serviceman started has a line saying so there, and its raw
+state. What has a tab of its own is not said there again:
 the services on it are its <strong>Services</strong> tab, its agent (its version, its link and <strong>Test the
 link</strong>, its node, the user it runs as, its root half) and its updates are its <strong>Configure</strong> tab,
 its logs its <strong>Logs</strong> tab. It is <code>src/main/public/remote_overview.js</code>.</p>
@@ -1565,6 +1566,67 @@ to do it by hand and opens the tab that does.</p>
 answers the machines being looked at; <code>POST /api/v1/security/mend</code> <code>{&quot;remote&quot;, &quot;mend&quot;}</code>
 (<code>ssh_passwords_off</code>, <code>ssh_passwords_on</code>, <code>auto_updates_on</code>) is a click, one at a time a
 machine, and answers once the machine has been looked at again.</p>
+<h2 id="devkvm-for-its-apps"><a class="anchor" href="#devkvm-for-its-apps" aria-hidden="true" tabindex="-1">#</a>/dev/kvm for its apps</h2>
+<p>A program that emulates a phone or a computer wants the processor&#39;s virtualization, <code>/dev/kvm</code>, and
+an app run in an image is given it where its settings ask
+(<a href="config.html#a-device-of-the-machine">A device of the machine</a>). The machine&#39;s <strong>Overview</strong> says how it
+stands, under <strong>Virtualization</strong> in the card <strong>Machine</strong>, and <code>GET /api/v1/status</code> the same in
+<code>remotes[].machine.devices</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The page</th>
+<th>The status</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/dev/kvm</code> open to apps</td>
+<td><code>{&quot;/dev/kvm&quot;: &quot;open&quot;}</code></td>
+<td>A program in a container here can use it.</td>
+</tr>
+<tr>
+<td><code>/dev/kvm</code> closed to apps</td>
+<td><code>{&quot;/dev/kvm&quot;: &quot;closed&quot;}</code></td>
+<td>It is there, and a program could not open it.</td>
+</tr>
+<tr>
+<td>no <code>/dev/kvm</code> here to give an app</td>
+<td><code>{}</code></td>
+<td>The machine has none: a VPS whose host keeps it to itself, or a computer with virtualization switched off in its BIOS.</td>
+</tr>
+<tr>
+<td>nothing</td>
+<td><code>null</code></td>
+<td>Its agent is from before this, and updates itself.</td>
+</tr>
+</tbody></table>
+</div>
+<p>The agent tries it, with every beat: it opens the device to read and write, as the user it runs as,
+which is who an app runs as. Under docker it is open too where the device&#39;s group may read and write
+it, since docker gives the app that group. So what is opened or closed on the machine, by a press or
+by hand, is on the page and in the status with the next beat, and nothing is restarted for it. A
+machine with neither docker nor podman runs no container, and its page says nothing of it.</p>
+<p><strong>Open it</strong> opens a closed one, where the machine has its agent&#39;s root half (<code>sudo bin/install-root</code>):
+the root half writes a rule for udev, the part of linux that makes the files in <code>/dev</code>, to
+<code>/etc/udev/rules.d/90-serviceman-kvm.rules</code>,</p>
+<pre><code>KERNEL==&quot;kvm&quot;, SUBSYSTEM==&quot;misc&quot;, OWNER=&quot;user&quot;, OPTIONS+=&quot;static_node=kvm&quot;
+</code></pre>
+<p>with the name of the user the agent runs as, and has udev read it and look at the device again:</p>
+<pre><code>udevadm control --reload
+udevadm trigger --name-match=kvm
+</code></pre>
+<p>The device is that user&#39;s from then on, at once and after every restart of the machine. It is not
+done by putting the user into the group <code>kvm</code>: what runs already, the agent first, would not know of
+its new group until it is started again. A rule that changes nothing is taken out again, and the page
+says what udev said. <strong>By hand</strong>, beside it, has the same as three lines for the machine&#39;s Shell, and
+is all there is where the machine has no root half. To close it again, on the machine:</p>
+<pre><code>sudo rm /etc/udev/rules.d/90-serviceman-kvm.rules
+sudo udevadm control --reload
+sudo chown root /dev/kvm
+</code></pre>
+<p>The press is <code>POST /api/v1/remotes/&lt;name&gt;/devices/open</code> <code>{&quot;device&quot;: &quot;/dev/kvm&quot;}</code>, the owner&#39;s alone,
+and answers <code>{&quot;remote&quot;, &quot;devices&quot;}</code> once the agent could open it.</p>
 <h2 id="its-vulnerabilities"><a class="anchor" href="#its-vulnerabilities" aria-hidden="true" tabindex="-1">#</a>Its vulnerabilities</h2>
 <p>The <strong>Vulnerabilities</strong> column of the Security page, and the <strong>Vulnerabilities</strong> tab of a
 machine, say which of Ubuntu&#39;s critical CVEs hit it, as Ubuntu&#39;s own list says them: what each
@@ -2188,7 +2250,8 @@ and keeps them, reads, writes and deletes files as the user it runs as, lists th
 processes, ports, packages and disks, and takes a picture of its screen where it has one. It
 upgrades packages with apt; and where the machine has the agent&#39;s root half
 (<code>sudo bin/install-root</code>), it writes ufw&#39;s rules, turns ssh&#39;s passwords off, turns automatic
-updates on, and makes, opens and mounts encrypted volumes and shared folders, as root. Streams
+updates on, opens <code>/dev/kvm</code> to its apps, and makes, opens and mounts encrypted volumes and shared
+folders, as root. Streams
 go to any port on the machine&#39;s loopback and to its docker socket. So a remote trusts this host
 as much as this host trusts whoever reaches its control page: whoever holds the owner&#39;s token
 there holds every machine as its agent&#39;s user, and as root where the root half is. A token

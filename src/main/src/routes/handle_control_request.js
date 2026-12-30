@@ -97,6 +97,7 @@ const path = require('path');
 const problems_check = require('../helpers/problems_check');
 const problems_of_tailnet_cert = require('../helpers/problems_of_tailnet_cert');
 const processes_serve = require('../../../../modules/processes/server/processes_serve');
+const program_devices = require('../../../helpers/program_devices');
 const recording_route = require('./recording_route');
 const remote_call = require('../helpers/remote_call');
 const remote_can = require('../helpers/remote_can');
@@ -108,6 +109,7 @@ const remote_kind_of = require('../helpers/remote_kind_of');
 const remote_metrics_read = require('../helpers/remote_metrics_read');
 const remote_removed_add = require('../helpers/remote_removed_add');
 const remote_rename_ties = require('../helpers/remote_rename_ties');
+const remote_said_refusal = require('../helpers/remote_said_refusal');
 const remote_tags = require('../helpers/remote_tags');
 const remote_update_call = require('../helpers/remote_update_call');
 const remote_uptime_read = require('../helpers/remote_uptime_read');
@@ -227,6 +229,7 @@ const RE_STREAM = /^\/api\/v1\/streams\/([^/]+)$/;
 const RE_REMOTE_TERMINALS = /^\/api\/v1\/remotes\/([^/]+)\/terminals(\/.*)?$/;
 const RE_REMOTE_METRICS = /^\/api\/v1\/remotes\/([^/]+)\/metrics$/;
 const RE_REMOTE_UPTIME = /^\/api\/v1\/remotes\/([^/]+)\/uptime$/;
+const RE_REMOTE_DEVICE_OPEN = /^\/api\/v1\/remotes\/([^/]+)\/devices\/open$/;
 const RE_REMOTE_RESTART = /^\/api\/v1\/remotes\/([^/]+)\/restart$/;
 const RE_REMOTE_PORTS = /^\/api\/v1\/remotes\/([^/]+)\/ports$/;
 const RE_REMOTE_DISKS = /^\/api\/v1\/remotes\/([^/]+)\/disks(\/.*)?$/;
@@ -238,6 +241,9 @@ const MACHINE_READ_TIMEOUT_MS = 15000;
 // unattended-upgrades fetches apt's lists first
 const SECURITY_MENDS = ['ssh_passwords_off', 'ssh_passwords_on', 'auto_updates_on'];
 const SECURITY_MEND_TIMEOUT_MS = 6*60*1000;
+
+// udev reads its rules anew and looks at one device; the root half gives each of its steps 20 seconds
+const DEVICE_OPEN_TIMEOUT_MS = 90000;
 // A count of a whole disk reads every folder on it; the agent gives up a little before this
 const DISK_USAGE_TIMEOUT_MS = 300000;
 const METRICS_RANGES = ['10m', '1h', '24h', '7d', '30d'];
@@ -719,6 +725,11 @@ async function control_answer(app, req, res)
     }
     if ((remote_restart !== null) && (req.method === 'POST')) {
         await handle_remote_restart(app, res, route_param(remote_restart[1]));
+        return;
+    }
+    const remote_device_open = RE_REMOTE_DEVICE_OPEN.exec(url.pathname);
+    if ((remote_device_open !== null) && (req.method === 'POST')) {
+        await remote_device_open_answer(app, req, res, route_param(remote_device_open[1]));
         return;
     }
     const remote_uptime = RE_REMOTE_UPTIME.exec(url.pathname);
@@ -1952,6 +1963,47 @@ async function handle_remote_restart(app, res, name)
     }
 }
 
+// POST /api/v1/remotes/<name>/devices/open {"device": "/dev/kvm"}
+// A device its machine has and keeps closed, opened to the user its agent runs as, and so to the apps
+// it is given to: by a rule of udev's the machine's root half writes (agent_device_open). The owner's
+// alone. Answered once the agent opened it: the status says so from then on.
+async function remote_device_open_answer(app, req, res, name)
+{
+    const {device} = await body_fields(req, BODY_LIMIT_BYTES);
+    if (program_devices.DEVICES.includes(device) === false) {
+        send_json(res, 400, {error: `device is ${program_devices.DEVICES.join(', ')}: an app is given no other`});
+        return;
+    }
+    const remote = app.remote_by_name[name];
+    if (remote === undefined) {
+        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        return;
+    }
+    if (remote.state.phase !== 'online') {
+        send_json(res, 409, {error: `${name} is not connected`});
+        return;
+    }
+    if (remote_can(remote, 'device_open') === false) {
+        send_json(res, 400, {error: `the agent on ${name} is from before opening a device; it is asked to update, and can once it has`});
+        return;
+    }
+    try {
+        const {devices} = await remote_call(app, remote, 'device_open', {device}, DEVICE_OPEN_TIMEOUT_MS);
+        const odd = remote_said_refusal('devices', devices);
+        if (odd !== null) {
+            throw new Error(`${name} answered in a shape that cannot be kept: ${odd}`);
+        }
+        remote.state.resources.devices = devices;
+    }
+    catch (error) {
+        log_event(app, 'device_open_error', {remote: name, device, reason: error.message});
+        send_json(res, 502, {error: error.message});
+        return;
+    }
+    log_event(app, 'device_opened', {remote: name, device});
+    send_json(res, 200, {remote: name, devices: remote.state.resources.devices});
+}
+
 // What a restart of the machine would touch, for the page that asks first, and why it would
 // be refused now, or null
 async function handle_remote_restart_facts(app, res, name)
@@ -2356,7 +2408,7 @@ async function handle_app_github(app, req, res, name)
     }
 }
 
-// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&title=<title>&start=<on_demand|always> (body, header:x-app-env)
+// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm>&title=<title>&start=<on_demand|always> (body, header:x-app-env)
 // A small web app on a machine, or its next version: the zip of its folder as the body
 // (app_folder_put), and the variables it is given in a header, base64 of their JSON (app_env_read):
 // an address is in every log on its way. For the owner, and for a token with the app_folders right.
@@ -2375,6 +2427,7 @@ async function app_folder_put_answer(app, req, res, url, name)
     for (const key of ['remote', 'image', 'title', 'start']) {
         given[key] = String(url.searchParams.get(key) || '').trim();
     }
+    given.devices = Array.from(new Set(url.searchParams.getAll('devices').flatMap(v => v.split(',')).map(v => v.trim()).filter(v => (v !== ''))));
     const hang_up = new AbortController();
     res.on('close', function () {
         if (res.writableFinished === false) {
@@ -2402,7 +2455,7 @@ async function app_folder_put_answer(app, req, res, url, name)
             return;
         }
         const done = await app_folder_put(app, name, given, zip, req.control_token, hang_up.signal);
-        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, address: done.address, tailnet: done.tailnet, public: done.public, env: done.env, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
+        send_json(res, done.made ? 201 : 200, {name, made: done.made, remote: done.remote, image: done.image, devices: done.service.devices, address: done.address, tailnet: done.tailnet, public: done.public, env: done.env, files: done.files, bytes: done.bytes, data_files: done.data_files, service: view_from_service(done.service)});
     }
     catch (error) {
         log_event(app, 'control_error', {service: name, step: error.step, reason: error.message});

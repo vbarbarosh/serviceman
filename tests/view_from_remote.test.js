@@ -26,6 +26,17 @@ test('a machine shows its tailnet name and address as its agent said them', func
     assert.strictEqual(view_from_remote(remote).machine.tailnet, null);
 });
 
+// What a program in an image can be given there: a machine with none says so, and an agent from
+// before it says nothing, which is not the same
+test('a machine shows which devices it gives an app, and an agent from before them none said', function () {
+    const remote = remote_make({devices: {'/dev/kvm': 'open'}});
+    assert.deepStrictEqual(view_from_remote(remote).machine.devices, {'/dev/kvm': 'open'});
+    remote.state.resources.devices = {};
+    assert.deepStrictEqual(view_from_remote(remote).machine.devices, {});
+    delete remote.state.resources.devices;
+    assert.strictEqual(view_from_remote(remote).machine.devices, null);
+});
+
 function remote_make(resources)
 {
     return {

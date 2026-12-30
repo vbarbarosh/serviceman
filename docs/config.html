@@ -1699,6 +1699,10 @@ the next visitor through the door starts it again.</p>
 <td>Who it is inside that image: <code>node:node</code>, <code>1000:1000</code>. Default: whoever runs the agent, by number.</td>
 </tr>
 <tr>
+<td><code>devices</code></td>
+<td>What of its machine that image&#39;s container is given: <code>[&quot;/dev/kvm&quot;]</code>, or nothing (<a href="#a-device-of-the-machine">A device of the machine</a>).</td>
+</tr>
+<tr>
 <td><code>lifecycle</code></td>
 <td>A line for each moment of its life. See below.</td>
 </tr>
@@ -1950,6 +1954,10 @@ before it where the folder has them. Its own <code>data/</code> is left out and 
 <td>The docker image its three lines run in, <code>node:26-alpine</code>.</td>
 </tr>
 <tr>
+<td><code>devices</code></td>
+<td>What of its machine <code>bin/run</code> is given: <code>/dev/kvm</code>, for an emulator (<a href="#a-device-of-the-machine">A device of the machine</a>). Several go with commas; any other device is refused. Left out, nothing.</td>
+</tr>
+<tr>
 <td><code>title</code></td>
 <td>What its card says over the name; left out, nothing.</td>
 </tr>
@@ -1959,8 +1967,8 @@ before it where the folder has them. Its own <code>data/</code> is left out and 
 </tr>
 </tbody></table>
 </div>
-<p><code>image</code>, <code>title</code> and <code>start</code> are read for a new app alone. From then on they are the app&#39;s settings,
-changed on its page, and a new version leaves them as they are, whatever it says of them.</p>
+<p><code>image</code>, <code>devices</code>, <code>title</code> and <code>start</code> are read for a new app alone. From then on they are the app&#39;s
+settings, changed on its page, and a new version leaves them as they are, whatever it says of them.</p>
 <p><strong>A URL or a token the app needs goes along in a header,</strong> <code>X-App-Env</code>: the base64 of a JSON object of
 names and values. Never in the address, which every log on its way keeps:</p>
 <pre><code>curl -T notes.zip -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;X-App-Env: $(printf &#39;{&quot;APP_URL&quot;:&quot;https://tracker.example.com&quot;}&#39; | base64 -w0)&quot; &quot;https://serviceman.example.com/api/v1/apps/notes/folder?remote=laptop&amp;image=node:26-alpine&quot;
@@ -1972,7 +1980,8 @@ app</a>).</p>
 folder. Its files are sent, <code>bin/configure</code> and <code>bin/build</code> run, and only then is it written into
 the config, the entry the New service form writes for an app folder with an image, and started.
 Every line of it runs in a container of the image, which sees the app&#39;s folder as <code>/app</code> and nothing
-else of the machine; the app is started by the same <code>docker run</code> line as every program in an image
+else of the machine, but for <code>/dev/kvm</code> where the call asked for it; the app is started by the same
+<code>docker run</code> line as every program in an image
 (<a href="#an-image-as-the-environment">An image as the environment</a>). <strong>A name that is there</strong> takes the zip
 as its new version, <code>data/</code> kept. The answer comes once the app answers, <code>201</code> for a new one and <code>200</code>
 for a new version:</p>
@@ -1981,6 +1990,7 @@ for a new version:</p>
     &quot;made&quot;: true,
     &quot;remote&quot;: &quot;laptop&quot;,
     &quot;image&quot;: &quot;node:26-alpine&quot;,
+    &quot;devices&quot;: [],
     &quot;address&quot;: &quot;http://notes.localhost:8080/&quot;,
     &quot;tailnet&quot;: &quot;https://serviceman.tail1234.ts.net:3402/&quot;,
     &quot;public&quot;: &quot;notes.apps.example.com&quot;,
@@ -1991,11 +2001,12 @@ for a new version:</p>
     &quot;service&quot;: {}
 }
 </code></pre>
-<p><code>made</code> is whether it is new; <code>address</code> opens it on the computer serviceman runs on, <code>tailnet</code> on every
-device of the tailnet (<code>null</code> off it), and <code>public</code> is its name outside (<code>null</code> with no apps domain).
-<code>env</code> is the names of its variables, never a value.
-<code>files</code> and <code>bytes</code> are what went to the machine, <code>data_files</code> how many files of the zip&#39;s own <code>data/</code>
-stayed out (<code>null</code> for none), and <code>service</code> is the app as the page shows it.</p>
+<p><code>made</code> is whether it is new; <code>devices</code> is what of its machine it runs with, <code>[&quot;/dev/kvm&quot;]</code> or <code>[]</code>;
+<code>address</code> opens it on the computer serviceman runs on, <code>tailnet</code> on every device of the tailnet
+(<code>null</code> off it), and <code>public</code> is its name outside (<code>null</code> with no apps domain). <code>env</code> is the names
+of its variables, never a value. <code>files</code> and <code>bytes</code> are what went to the machine, <code>data_files</code> how
+many files of the zip&#39;s own <code>data/</code> stayed out (<code>null</code> for none), and <code>service</code> is the app as the
+page shows it.</p>
 <p><strong>What fails says where, and what was printed there:</strong></p>
 <pre><code>{
     &quot;error&quot;: &quot;notes: its program ended (code 3) before anything answered&quot;,
@@ -2036,11 +2047,11 @@ stayed out (<code>null</code> for none), and <code>service</code> is the app as 
 once it was in place says what <a href="#a-new-version-of-an-app-folder">its own call</a> says of one. The status
 is <code>400</code> for a call or a zip to mend, <code>403</code> for a machine or an app that is not the token&#39;s, <code>409</code> for
 a name taken by something else, an app that runs on its machine itself, in no image (its new version
-goes to <code>/api/v1/services/&lt;name&gt;/zip</code>), a machine offline or with no docker, or an app that is taking
-another zip (one goes at a time), <code>413</code> and <code>507</code> for a zip too big, and <code>502</code> for what failed on the
-machine. What its variables are refused for is with them, <a href="#the-variables-of-an-app">below</a>. A token
-turned away at the door, with no such right or asking for an app it did not make, gets a <code>403</code> too,
-with <code>error</code> alone.</p>
+goes to <code>/api/v1/services/&lt;name&gt;/zip</code>), a machine offline, with no docker, or that has no <code>/dev/kvm</code>
+to give or keeps it closed, or an app that is taking another zip (one goes at a time), <code>413</code> and
+<code>507</code> for a zip too big, and <code>502</code> for what failed on the machine. What its variables are refused
+for is with them, <a href="#the-variables-of-an-app">below</a>. A token turned away at the door, with no such
+right or asking for an app it did not make, gets a <code>403</code> too, with <code>error</code> alone.</p>
 <p>A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
 name is free for the next try. With its machine gone in the middle, what could not be taken away is
 named in the error. A sender that hangs up before the app is started leaves nothing either; a step on
@@ -2361,6 +2372,43 @@ as old as it was, a program with no port too. A restart of the agent touches non
 either: a program goes on running, and the agent that starts next takes it back by the note the
 one before it left, with the last of what it printed. So a program is stopped by stopping its
 service; restarting serviceman or its agent does not stop it.</p>
+<h3 id="a-device-of-the-machine"><a class="anchor" href="#a-device-of-the-machine" aria-hidden="true" tabindex="-1">#</a>A device of the machine</h3>
+<p>A program that emulates a phone or a computer is slow without the processor&#39;s virtualization, which
+linux offers as <code>/dev/kvm</code>. A program run in an image is given it where its entry asks:</p>
+<pre><code class="language-json">{
+    &quot;name&quot;: &quot;phone&quot;,
+    &quot;type&quot;: &quot;shell&quot;,
+    &quot;remote&quot;: &quot;vps1&quot;,
+    &quot;image&quot;: &quot;node:26-alpine&quot;,
+    &quot;devices&quot;: [&quot;/dev/kvm&quot;],
+    &quot;command&quot;: &quot;bin/run&quot;,
+    &quot;publish&quot;: {&quot;host&quot;: &quot;phone.example.com&quot;, &quot;port&quot;: 8080}
+}
+</code></pre>
+<p>The line that runs it gets the device, and a way to open it, since the program is no root there and
+the device opens to root and to one group:</p>
+<pre><code>docker run -d … --device /dev/kvm --group-add 993 … node:26-alpine /bin/sh -c &quot;bin/run&quot;
+podman run -d … --device /dev/kvm --group-add keep-groups … docker.io/library/node:26-alpine /bin/sh -c &quot;bin/run&quot;
+</code></pre>
+<ul>
+<li><strong>docker</strong>: <code>993</code> is the number of the device&#39;s group on that machine, looked up when the container
+is made: the image need not know a group of that name.</li>
+<li><strong>rootless podman</strong>: <code>keep-groups</code> leaves the program the groups of the agent&#39;s user, so what that
+user opens, the program does.</li>
+</ul>
+<p>It is the only device there is to ask for: a disk, the memory or the screen of a machine is refused,
+and a docker service names its devices to docker itself, in <code>run_args</code> or in its compose file. On
+the app&#39;s page it is a tick in the form of <strong>Runs</strong>, for a program in an image alone. <code>bin/configure</code>,
+<code>bin/build</code> and the lines of <code>lifecycle</code> are not given it. With a <code>user</code> of its own in the entry the
+program is no longer who the device was opened to: docker&#39;s group lets it in all the same, a
+rootless podman only where the agent&#39;s user is in that group.</p>
+<p>The machine must have it, and let its agent&#39;s user, or docker&#39;s group, open it: its page says which
+(<a href="remotes.html#devkvm-for-its-apps">/dev/kvm for its apps</a>). Where it does not, the app is not put
+there, moved there or started, and the answer says why: <code>vps1 has no /dev/kvm</code>, or <code>vps1 keeps /dev/kvm closed to user, who runs its agent: the page of vps1 opens it, or says how</code>. What runs
+already goes on.</p>
+<p>What it gives is the kernel&#39;s virtualization and no more: no file, no memory and no other program of
+the machine. It is a door into the kernel all the same, one an app that is not given it does not
+have: ask for it where the app has a use for it.</p>
 <h2 id="policy"><a class="anchor" href="#policy" aria-hidden="true" tabindex="-1">#</a>Policy</h2>
 <div class="table-wrap"><table>
 <thead>

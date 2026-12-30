@@ -13,6 +13,12 @@ test('the definition of a service that has no variables kept has the hash it alw
     assert.deepStrictEqual([docker_spec_hash(DOCKER), docker_spec_hash(IN_IMAGE), program_spec_hash(ON_MACHINE)], ['006e2400ffca', 'f90366e848a6', '5ecffbb709b9']);
 });
 
+// The hashes above are those of services that say nothing of a device; an empty list is as little
+test('a program given a device has another container, and no other container is made anew for it', function () {
+    assert.deepStrictEqual([docker_spec_hash({...DOCKER, devices: []}), docker_spec_hash({...IN_IMAGE, devices: []})], ['006e2400ffca', 'f90366e848a6']);
+    assert.notStrictEqual(docker_spec_hash({...IN_IMAGE, devices: ['/dev/kvm']}), docker_spec_hash(IN_IMAGE));
+});
+
 test('a variable kept for a program in an image is part of what its container is made of', function () {
     const [first, second, renamed] = [{APP_URL: 'https://one.example.com'}, {APP_URL: 'https://two.example.com'}, {API_URL: 'https://one.example.com'}].map(v => docker_spec_hash({...IN_IMAGE, env_kept: v}));
     assert.strictEqual(new Set([docker_spec_hash(IN_IMAGE), first, second, renamed]).size, 4);

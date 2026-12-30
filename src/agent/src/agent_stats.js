@@ -9,6 +9,7 @@ const agent_uptime_of = require('./agent_uptime_of');
 const agent_uptime_state = require('./agent_uptime_state');
 const os = require('os');
 const path = require('path');
+const program_devices = require('../../helpers/program_devices');
 
 // servermon writes a line a second: a last line older than this is a servermon that stopped
 const SILENT_MS = 5000;
@@ -42,6 +43,10 @@ async function agent_stats(options)
         door: agent_http_serve.door(),
         temperature: ((now === null) || (now.temperature === undefined)) ? null : now.temperature,
         updates: await agent_updates(options),
+        // As the hello says them, looked at again: a device is opened, or closed, with the agent
+        // running. After every wait above, so that no beat says what stood before an answer that
+        // went out first
+        devices: program_devices.here(options.engine_said),
         // How its lines to Logline are going
         logline: agent_logline_status(),
         // How long ago each service of this machine last had a request through a door, in this

@@ -1,6 +1,7 @@
 const agent_apt = require('./agent_apt');
 const agent_apt_lists_at = require('./agent_apt_lists_at');
 const agent_built = require('./agent_built');
+const agent_device_open = require('./agent_device_open');
 const agent_disk_files = require('./agent_disk_files');
 const agent_disk_usage = require('./agent_disk_usage');
 const agent_machine_restart = require('./agent_machine_restart');
@@ -78,7 +79,7 @@ function agent_root_serve(options)
 function owner_set(path, options)
 {
     fs.chmodSync(path, SOCKET_MODE);
-    const user = (options.root_for === '') ? (process.env.SUDO_USER || '') : options.root_for;
+    const user = user_from_options(options);
     if (user === '') {
         return null;
     }
@@ -93,6 +94,12 @@ function owner_set(path, options)
         // the line above says who that is
         return null;
     }
+}
+
+// Whose agent this half serves, as it was told when it was installed; '' where nobody said
+function user_from_options(options)
+{
+    return (options.root_for === '') ? (process.env.SUDO_USER || '') : options.root_for;
 }
 
 // The shared folders this machine was told to mount, kept mounted with nobody asking: at the
@@ -338,6 +345,15 @@ async function method_run(state, options, job, say, group)
         // What the Security page mends with a click: ssh's passwords off or on again, automatic
         // updates on; each judged by sshd or apt before it holds
         return await agent_security_mend(state, options, job.params);
+    }
+    if (method === 'device_open') {
+        // A device of the machine opened to the apps it is given to. The user it is opened to is
+        // the one this half was installed for, never one the asker names.
+        const user = user_from_options(options);
+        if (user === '') {
+            throw new Error('the root agent here was not told whose agent it serves: sudo bin/install-root in the agent\'s folder tells it');
+        }
+        return await agent_device_open(options, user, job.params);
     }
     if (method === 'machine_restart') {
         // The machine restarted into whatever was installed last, a kernel above all: the answer

@@ -75,6 +75,8 @@ const link_send_message = require('../../helpers/link_send_message');
 const log_uid = require('../../helpers/log_uid');
 const log_words = require('../../helpers/log_words');
 const net_counters_read = require('../../helpers/net_counters_read');
+const os = require('os');
+const program_devices = require('../../helpers/program_devices');
 const shell_pty_argv = require('../../helpers/shell_pty_argv');
 const shell_stream = require('../../helpers/shell_stream');
 const term_size_valid = require('../../helpers/term_size_valid');
@@ -628,6 +630,20 @@ async function method_run(options, state, method, params, say, group)
             }
             throw new Error('a click mends this only through the root agent, and this machine has none; its page says how to install it, or its Shell does it by hand');
         });
+    }
+    if (method === 'device_open') {
+        // Root's alone: a rule of udev's, and udev told to read it
+        const opened = await agent_root_or(options, 'device_open', {device: params.device}, undefined, function (why) {
+            if (why.root_old === true) {
+                throw new Error('the root half on this machine is from before opening a device; it updates itself within half a minute — ask again then');
+            }
+            throw new Error('a click opens a device only through the root agent, and this machine has none; its page says how to install it, or how it is done by hand');
+        });
+        const devices = program_devices.here(options.engine_said);
+        if (devices[opened.device] !== 'open') {
+            throw new Error(`${opened.device} is ${opened.user}'s now, by ${opened.file}, and the agent, run by ${os.userInfo().username}, still cannot open it`);
+        }
+        return {devices};
     }
     if (method === 'machine_restart') {
         // Root's alone, like the mends: a sudo here would ask for a password nobody is there

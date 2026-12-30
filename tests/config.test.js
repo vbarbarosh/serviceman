@@ -332,6 +332,25 @@ test('a docker service from an image still needs its image', function () {
     assert.throws(() => config_from_json({remotes: REMOTES, services: [service]}, '/srv'), /services\[0\]\.image/);
 });
 
+test('a program in an image may be given /dev/kvm of its machine, and nothing else is', function () {
+    function service_of(json) {
+        const service = Object.assign({name: 'phone', type: 'shell', remote: 'vps1', image: 'node:26-alpine', command: 'bin/run', publish: {host: 'phone.test', port: 8080}}, json);
+        return config_from_json({remotes: REMOTES, services: [service]}, '/srv').services[0];
+    }
+    assert.deepStrictEqual([undefined, null, [], ['/dev/kvm'], ['/dev/kvm', '/dev/kvm']].map(v => service_of({devices: v}).devices), [[], [], [], ['/dev/kvm'], ['/dev/kvm']]);
+    for (const devices of [['/dev/sda'], ['/dev/kvm', '/dev/mem'], ['/dev/../dev/kvm'], ['/dev/kvm:/dev/kvm:rwm'], [['/dev/kvm']], [null], '/dev/kvm', {'/dev/kvm': true}, true]) {
+        assert.throws(() => service_of({devices}), /^Error: services\[0\]\.devices: a list with \/dev\/kvm in it, and no other device \(got /, JSON.stringify(devices));
+    }
+
+    // Where no container of serviceman's is made of it, it would be asked for and never given
+    const devices = ['/dev/kvm'];
+    assert.throws(() => service_of({image: undefined, devices}), /services\[0\]\.devices: only a program run in an image is given a device of its machine/);
+    assert.throws(() => service_of({type: 'external', upstream: '127.0.0.1:7000', publish: {host: 'phone.test'}, devices}), /\.devices: only a program run in an image/);
+    assert.throws(() => service_of({type: 'docker', devices}), /\.devices: a docker service names its devices to docker itself, in run_args/);
+    assert.throws(() => service_of({type: 'docker', image: undefined, cwd: '/srv/phone', devices}), /\.devices: a docker service names its devices to docker itself/);
+    assert.deepStrictEqual(service_of({image: undefined, devices: []}).devices, []);
+});
+
 test('the log folder comes from the environment, data/logs next to the config by default', function () {
     assert.strictEqual(file_log_from_env({}, '/srv').dir, '/srv/data/logs');
     assert.strictEqual(file_log_from_env({SERVICEMAN_LOG_DIR: 'here'}, '/srv').dir, '/srv/here');

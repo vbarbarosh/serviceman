@@ -40,6 +40,11 @@ function docker_spec_hash(service)
         spec.init = false;
     }
 
+    // And only where it is given a device of its machine
+    if ((service.devices !== undefined) && (service.devices.length > 0)) {
+        spec.devices = service.devices;
+    }
+
     // And only where variables are kept for it (service_with_env_kept)
     if (service.env_kept !== undefined) {
         spec.env_kept = service.env_kept;

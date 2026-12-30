@@ -143,3 +143,8 @@ of its own, and a change to how serviceman works is weighed against them.
   next version is sent without them and has them too, a new token goes in by a call of its own, and no
   answer, log line or config has either →
   `coding_agents_app_has_its_address_and_token_from_its_first_start.md`, `coding_agents_app_has_its_address_and_token_from_its_first_start.test.js`
+- Zoe's coding agent sends her an app that shows an emulated phone and asks for `/dev/kvm`: the VPS
+  that has none refuses it before anything goes there, the one that keeps it closed says its page opens
+  it, one press there does, and the same line puts the app up with it, while the app beside it that
+  asked for nothing has none →
+  `phone_emulator_gets_the_virtualization_of_a_vps.md`, `phone_emulator_gets_the_virtualization_of_a_vps.test.js`

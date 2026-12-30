@@ -494,6 +494,7 @@ async function run(argv)
             spec: options.spec,
             port: options.port,
             volumes: options.volumes,
+            devices: options.devices,
             user: argv.includes('--user') ? argv[argv.indexOf('--user') + 1] : '',
             line: options.line,
             env: options.env,
@@ -580,6 +581,11 @@ function env_of(options, dir)
     const out = Object.assign({}, process.env, options.env);
     for (const name of Object.keys(options.env).filter(v => (options.env[v] === INSIDE))) {
         out[name] = dir;
+    }
+
+    // A container has no /dev/kvm but one it was given (kvm_stand_in)
+    if ((options.devices || []).includes('/dev/kvm') === false) {
+        delete out.SERVICEMAN_TEST_KVM;
     }
     const secrets = mounted_at(options, INSIDE_SECRETS);
     if (secrets !== undefined) {
@@ -917,7 +923,7 @@ function is_ended(pid)
 
 function options_from_argv(argv)
 {
-    const out = {name: null, label: null, spec: null, port: null, image: null, volumes: [], env: {}, line: null};
+    const out = {name: null, label: null, spec: null, port: null, image: null, volumes: [], devices: [], env: {}, line: null};
     for (let i = 1; i < argv.length; i++) {
         if (argv[i] === '--name') {
             out.name = argv[++i];
@@ -948,7 +954,11 @@ function options_from_argv(argv)
             }
             continue;
         }
-        if (['--network', '--user', '--workdir'].includes(argv[i])) {
+        if (argv[i] === '--device') {
+            out.devices.push(argv[++i]);
+            continue;
+        }
+        if (['--group-add', '--network', '--user', '--workdir'].includes(argv[i])) {
             i++;
             continue;
         }

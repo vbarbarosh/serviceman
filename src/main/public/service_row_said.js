@@ -54,7 +54,8 @@ function runs_said(model, here)
     const command = (model.command || model.argv).replace(/\s*\\?\n\s*/g, ' ');
     const first = (command.length > COMMAND_MAX) ? `${command.slice(0, COMMAND_MAX - 1)}…` : command;
     const where = (model.image === '') ? [muted(' on the machine itself')] : [muted(' in a docker container of '), code(model.image)];
-    return [code(first), ...where, ...port_said(model.port)];
+    const given = (model.image === '') ? [] : model.devices.flatMap(v => [muted(', given '), code(v)]);
+    return [code(first), ...where, ...given, ...port_said(model.port)];
 }
 
 // Its machine while no name says it: what already answers somewhere has none, and a tag is every

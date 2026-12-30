@@ -90,6 +90,9 @@ function machine_of(state)
         // Where its engine's API answers, null where the agent reaches none: a podman, until
         // somebody turns its socket on
         docker_socket: (resources.docker_socket === undefined) ? null : resources.docker_socket,
+        // What of the machine a program in an image can be given there, {'/dev/kvm': 'open'}, or
+        // 'closed', no key for what it has not; null from an agent that does not say, and gives none
+        devices: (resources.devices === undefined) ? null : resources.devices,
         // null says the agent is from before the naming — not the same as an empty list
         can: Array.isArray(resources.can) ? resources.can : null,
         // The addresses others may see it at; null from an agent that does not say

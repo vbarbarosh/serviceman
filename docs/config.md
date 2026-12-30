@@ -779,6 +779,7 @@ The agent runs the command on its machine and keeps it alive:
 | `image`   | The environment its lines run in. Without one they run on the machine itself. |
 | `volumes` | The paths it keeps inside its image ([Storage](#storage)). A service with any runs on one named machine. |
 | `user`    | Who it is inside that image: `node:node`, `1000:1000`. Default: whoever runs the agent, by number. |
+| `devices` | What of its machine that image's container is given: `["/dev/kvm"]`, or nothing ([A device of the machine](#a-device-of-the-machine)). |
 | `lifecycle` | A line for each moment of its life. See below.                             |
 | `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
 | `env`     | Added to the environment serviceman itself has, after `PORT` (below). What is kept out of the config goes over it: [the variables of an app](#the-variables-of-an-app). |
@@ -1023,11 +1024,12 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 | `<name>`       | The app's name, and its address: `notes` is `notes.localhost`, and `notes.apps.example.com` under an apps domain, as [an app sent to serviceman](#an-app-sent-to-serviceman) gets them. Lowercase letters, digits, `-` and `_`. |
 | `remote`       | The machine it runs on: online, with docker. A new version may leave it out; one that names another machine is refused. |
 | `image`        | The docker image its three lines run in, `node:26-alpine`.                          |
+| `devices`      | What of its machine `bin/run` is given: `/dev/kvm`, for an emulator ([A device of the machine](#a-device-of-the-machine)). Several go with commas; any other device is refused. Left out, nothing. |
 | `title`        | What its card says over the name; left out, nothing.                                |
 | `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
 
-`image`, `title` and `start` are read for a new app alone. From then on they are the app's settings,
-changed on its page, and a new version leaves them as they are, whatever it says of them.
+`image`, `devices`, `title` and `start` are read for a new app alone. From then on they are the app's
+settings, changed on its page, and a new version leaves them as they are, whatever it says of them.
 
 **A URL or a token the app needs goes along in a header,** `X-App-Env`: the base64 of a JSON object of
 names and values. Never in the address, which every log on its way keeps:
@@ -1042,7 +1044,8 @@ app](#the-variables-of-an-app)).
 folder. Its files are sent, `bin/configure` and `bin/build` run, and only then is it written into
 the config, the entry the New service form writes for an app folder with an image, and started.
 Every line of it runs in a container of the image, which sees the app's folder as `/app` and nothing
-else of the machine; the app is started by the same `docker run` line as every program in an image
+else of the machine, but for `/dev/kvm` where the call asked for it; the app is started by the same
+`docker run` line as every program in an image
 ([An image as the environment](#an-image-as-the-environment)). **A name that is there** takes the zip
 as its new version, `data/` kept. The answer comes once the app answers, `201` for a new one and `200`
 for a new version:
@@ -1053,6 +1056,7 @@ for a new version:
     "made": true,
     "remote": "laptop",
     "image": "node:26-alpine",
+    "devices": [],
     "address": "http://notes.localhost:8080/",
     "tailnet": "https://serviceman.tail1234.ts.net:3402/",
     "public": "notes.apps.example.com",
@@ -1064,11 +1068,12 @@ for a new version:
 }
 ```
 
-`made` is whether it is new; `address` opens it on the computer serviceman runs on, `tailnet` on every
-device of the tailnet (`null` off it), and `public` is its name outside (`null` with no apps domain).
-`env` is the names of its variables, never a value.
-`files` and `bytes` are what went to the machine, `data_files` how many files of the zip's own `data/`
-stayed out (`null` for none), and `service` is the app as the page shows it.
+`made` is whether it is new; `devices` is what of its machine it runs with, `["/dev/kvm"]` or `[]`;
+`address` opens it on the computer serviceman runs on, `tailnet` on every device of the tailnet
+(`null` off it), and `public` is its name outside (`null` with no apps domain). `env` is the names
+of its variables, never a value. `files` and `bytes` are what went to the machine, `data_files` how
+many files of the zip's own `data/` stayed out (`null` for none), and `service` is the app as the
+page shows it.
 
 **What fails says where, and what was printed there:**
 
@@ -1092,11 +1097,11 @@ stayed out (`null` for none), and `service` is the app as the page shows it.
 once it was in place says what [its own call](#a-new-version-of-an-app-folder) says of one. The status
 is `400` for a call or a zip to mend, `403` for a machine or an app that is not the token's, `409` for
 a name taken by something else, an app that runs on its machine itself, in no image (its new version
-goes to `/api/v1/services/<name>/zip`), a machine offline or with no docker, or an app that is taking
-another zip (one goes at a time), `413` and `507` for a zip too big, and `502` for what failed on the
-machine. What its variables are refused for is with them, [below](#the-variables-of-an-app). A token
-turned away at the door, with no such right or asking for an app it did not make, gets a `403` too,
-with `error` alone.
+goes to `/api/v1/services/<name>/zip`), a machine offline, with no docker, or that has no `/dev/kvm`
+to give or keeps it closed, or an app that is taking another zip (one goes at a time), `413` and
+`507` for a zip too big, and `502` for what failed on the machine. What its variables are refused
+for is with them, [below](#the-variables-of-an-app). A token turned away at the door, with no such
+right or asking for an app it did not make, gets a `403` too, with `error` alone.
 
 A new app that fails leaves nothing: no entry in the config, no container and no folder, so the
 name is free for the next try. With its machine gone in the middle, what could not be taken away is
@@ -1437,6 +1442,51 @@ as old as it was, a program with no port too. A restart of the agent touches non
 either: a program goes on running, and the agent that starts next takes it back by the note the
 one before it left, with the last of what it printed. So a program is stopped by stopping its
 service; restarting serviceman or its agent does not stop it.
+
+### A device of the machine
+
+A program that emulates a phone or a computer is slow without the processor's virtualization, which
+linux offers as `/dev/kvm`. A program run in an image is given it where its entry asks:
+
+```json
+{
+    "name": "phone",
+    "type": "shell",
+    "remote": "vps1",
+    "image": "node:26-alpine",
+    "devices": ["/dev/kvm"],
+    "command": "bin/run",
+    "publish": {"host": "phone.example.com", "port": 8080}
+}
+```
+
+The line that runs it gets the device, and a way to open it, since the program is no root there and
+the device opens to root and to one group:
+
+    docker run -d … --device /dev/kvm --group-add 993 … node:26-alpine /bin/sh -c "bin/run"
+    podman run -d … --device /dev/kvm --group-add keep-groups … docker.io/library/node:26-alpine /bin/sh -c "bin/run"
+
+- **docker**: `993` is the number of the device's group on that machine, looked up when the container
+  is made: the image need not know a group of that name.
+- **rootless podman**: `keep-groups` leaves the program the groups of the agent's user, so what that
+  user opens, the program does.
+
+It is the only device there is to ask for: a disk, the memory or the screen of a machine is refused,
+and a docker service names its devices to docker itself, in `run_args` or in its compose file. On
+the app's page it is a tick in the form of **Runs**, for a program in an image alone. `bin/configure`,
+`bin/build` and the lines of `lifecycle` are not given it. With a `user` of its own in the entry the
+program is no longer who the device was opened to: docker's group lets it in all the same, a
+rootless podman only where the agent's user is in that group.
+
+The machine must have it, and let its agent's user, or docker's group, open it: its page says which
+([/dev/kvm for its apps](remotes.md#devkvm-for-its-apps)). Where it does not, the app is not put
+there, moved there or started, and the answer says why: `vps1 has no /dev/kvm`, or `vps1 keeps
+/dev/kvm closed to user, who runs its agent: the page of vps1 opens it, or says how`. What runs
+already goes on.
+
+What it gives is the kernel's virtualization and no more: no file, no memory and no other program of
+the machine. It is a door into the kernel all the same, one an app that is not given it does not
+have: ask for it where the app has a use for it.
 
 ## Policy
 

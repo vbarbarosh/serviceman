@@ -610,6 +610,8 @@ list, in a bar under its header and first on its Health page.
 | `security_view_error`    | No checks could be made of what a machine's look found, and why: said once, its row says the same until the next look, and the other machines keep theirs. |
 | `security_mended`        | A click on the Security page mended a machine: `mend=` what (`ssh_passwords_off`, `ssh_passwords_on`, `auto_updates_on`). |
 | `security_mend_error`    | That mend failed, and why (sshd refused the file, no root half…); its check says the same. |
+| `device_opened`          | **Open it** on a machine's page opened a device of it to its apps: `device=` which (`/dev/kvm`). |
+| `device_open_error`      | It did not, and why (no root half, what udev said); the page says the same. |
 | `machine_restart_asked`  | A machine was asked to restart from the page (a kernel card's or its Updates' **Restart**). |
 | `machine_restart_going`  | Its root half answered and is restarting it: `by=` with what (`systemctl reboot`, `shutdown -r now`). |
 | `machine_restart_down`   | Its link went: it is down, and has ten minutes to dial in again. |

@@ -23,7 +23,7 @@ test('a zip of an app folder is a new app on the machine named, answered once it
     ]), {title: 'My notes'});
     assert.strictEqual(made.status, 201, JSON.stringify(made.body));
     const {service, bytes, ...answered} = made.body;
-    assert.deepStrictEqual(answered, {name: 'notes', made: true, remote: 'vps1', image: 'node:26-alpine', address: `http://notes.localhost:${rig.port}/`, tailnet: null, public: 'notes.apps.example.com', env: [], files: 5, data_files: 2});
+    assert.deepStrictEqual(answered, {name: 'notes', made: true, remote: 'vps1', image: 'node:26-alpine', devices: [], address: `http://notes.localhost:${rig.port}/`, tailnet: null, public: 'notes.apps.example.com', env: [], files: 5, data_files: 2});
     assert.deepStrictEqual([service.name, service.title, service.phase, service.remotes, service.policy.start], ['notes', 'My notes', 'running', ['vps1'], 'on_demand']);
     assert.ok(bytes > 100);
     assert.deepStrictEqual(await rig.page_of('notes'), [200, 'Notes 1']);

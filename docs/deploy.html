@@ -1051,7 +1051,10 @@ sends none. <code>app_folders</code> makes small web apps on its machines and gi
 <a href="config.html#the-variables-of-an-app">their variables</a>, whose values it cannot read back, lists them,
 and starts, stops and removes them. An app it makes runs in a container that sees the app&#39;s own
 folder and nothing else of the machine&#39;s disk, but what it sends is a program that runs there and
-reaches the network from there. <strong>Create</strong> in Apps gives both rights and keeps them to the apps the
+reaches the network from there, and, where it asks for it and the machine keeps it open, the
+processor&#39;s virtualization, <code>/dev/kvm</code>
+(<a href="config.html#a-device-of-the-machine">a device of the machine</a>).
+<strong>Create</strong> in Apps gives both rights and keeps them to the apps the
 token makes: another&#39;s is refused, the owner&#39;s or another token&#39;s
 (<a href="mcp.html#the-token">Apps from a coding agent</a>). <strong>Write</strong> does not: every app of files is its to
 replace and every app folder on its machines its to update, and those run in an image its to start,
@@ -1372,7 +1375,7 @@ the control hostname over the service port.</p>
 <td>The apps a caller may send to, or with <code>apps_read</code> see: <a href="config.html#an-app-sent-to-serviceman">of files, on a socket</a>, and <a href="config.html#an-app-put-on-a-machine-in-one-call">on a machine</a>.</td>
 </tr>
 <tr>
-<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=</code></td>
+<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=&amp;devices=</code></td>
 <td><a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>.</td>
 </tr>
 <tr>
@@ -1414,6 +1417,10 @@ the control hostname over the service port.</p>
 <tr>
 <td><code>DELETE /api/v1/remotes/&lt;name&gt;</code></td>
 <td>Take one away, unless a service names it.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/remotes/&lt;name&gt;/devices/open</code></td>
+<td>Open <a href="remotes.html#devkvm-for-its-apps">a device it keeps closed</a> to the apps on it: <code>{&quot;device&quot;: &quot;/dev/kvm&quot;}</code>.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/tokens</code></td>

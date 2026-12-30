@@ -9,6 +9,7 @@ const load_tests_from_json = require('./load_tests_from_json');
 const logline_from_json = require('./logline_from_json');
 const mounts_from_json = require('./mounts_from_json');
 const path = require('path');
+const program_devices = require('../../../helpers/program_devices');
 const program_mark = require('./program_mark');
 const remotes_from_json = require('./remotes_from_json');
 const service_is_app = require('./service_is_app');
@@ -457,6 +458,9 @@ function service_from_json(json, service_defaults, base_dir, label)
         // Who it runs as inside that image: `node:node` for a node image, `1000:1000` for a
         // number. Without one, the user running serviceman or the agent, by number.
         out.user = (json.user === undefined) ? null : String(json.user);
+
+        // What of its machine that image's container is given beside the folder: ['/dev/kvm']
+        out.devices = devices_from_json(json.devices, `${label}.devices`);
         // Storage, for a program that keeps something. It lives on one machine, which is why
         // a service with a volume may name only one.
         out.volumes = volumes_from_json(json.volumes, base_dir, `${label}.volumes`, out.name);
@@ -514,8 +518,24 @@ function service_from_json(json, service_defaults, base_dir, label)
             out.policy.stop_after_idle_ms = null;
         }
     }
+    assert_devices_used(out, json, label);
     assert_service_valid(out, label);
     return out;
+}
+
+// A device is put in the container of a program run in an image: where there is none it would be
+// asked for and never given
+function assert_devices_used(service, json, label)
+{
+    if ((json.devices === undefined) || (json.devices === null) || (Array.isArray(json.devices) && (json.devices.length === 0))) {
+        return;
+    }
+    if (service.type === 'docker') {
+        throw new Error(`${label}.devices: a docker service names its devices to docker itself, in run_args ("--device", "/dev/kvm") or in its compose file`);
+    }
+    if ((service.type !== 'shell') || (service.image === null)) {
+        throw new Error(`${label}.devices: only a program run in an image is given a device of its machine`);
+    }
 }
 
 // A docker service kept as a folder on its machine: its compose.yaml says what runs, with what
@@ -598,6 +618,19 @@ function databases_from_json(json, label)
         names.add(env);
         return {server: item.server, database: item.database, env};
     });
+}
+
+// The devices of its machine a program is given, each once; [] for none
+function devices_from_json(json, label)
+{
+    if ((json === undefined) || (json === null)) {
+        return [];
+    }
+    const known = program_devices.DEVICES;
+    if ((Array.isArray(json) === false) || json.some(v => (known.includes(v) === false))) {
+        throw new Error(`${label}: a list with ${known.join(', ')} in it, and no other device (got ${JSON.stringify(json)})`);
+    }
+    return Array.from(new Set(json));
 }
 
 // The folders an app picked on its page, each one variable of its env at every start:

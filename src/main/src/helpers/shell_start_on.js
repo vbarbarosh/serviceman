@@ -6,6 +6,7 @@ const program_env = require('./program_env');
 const program_install = require('./program_install');
 const program_spec_hash = require('./program_spec_hash');
 const remote_call = require('./remote_call');
+const remote_devices_refusal = require('./remote_devices_refusal');
 const secrets_deliver = require('./secrets_deliver');
 const secrets_env = require('../../../helpers/secrets_env');
 const service_with_env_kept = require('./service_with_env_kept');
@@ -17,6 +18,12 @@ async function shell_start_on(app, remote, service, instance)
 {
     if (service.image !== null) {
         await assert_remote_has_init(app, remote);
+
+        // Said before its folder is set up and its image fetched
+        const refused = await remote_devices_refusal(app, remote, service.devices);
+        if (refused !== '') {
+            throw new Error(refused);
+        }
     }
     await program_install(app, remote, service);
     const secrets = await secrets_deliver(app, remote, service);

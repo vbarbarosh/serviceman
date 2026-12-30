@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const docker_socket_path = require('../../helpers/docker_socket_path');
 const fs = require('fs');
 const os = require('os');
+const program_devices = require('../../helpers/program_devices');
 const timers = require('timers/promises');
 
 // A docker that does not answer in this is a docker that is not there for the hello: the host
@@ -31,6 +32,9 @@ async function agent_resources(options)
         agent_tailnet(options),
     ]);
     const can = await agent_can(options);
+
+    // The beats look at the devices anew by it (agent_stats): the engine itself is not asked in each
+    options.engine_said = docker.engine;
     return {
         hostname: os.hostname(),
         // Who the agent is on that machine: whose desktop session it can reach, whose shell a
@@ -54,6 +58,9 @@ async function agent_resources(options)
         // What the host has to know of the engine beside that, {name, rootless, init}
         // (agent_engine_read); null with `docker`
         engine: docker.engine,
+        // What of the machine itself a program in an image can be given here, {'/dev/kvm': 'open'}, or
+        // 'closed' where it is there and does not open to one; no key for a device the machine lacks
+        devices: program_devices.here(docker.engine),
         // What this agent can be asked for, by name. The host reads the list before asking:
         // a feature not named here is one this agent predates, and it is not asked.
         can,

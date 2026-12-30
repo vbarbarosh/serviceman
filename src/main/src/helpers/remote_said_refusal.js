@@ -6,7 +6,10 @@
 // is one for each name, whatever the names. maybe() is a part an agent may leave out or say
 // null: an agent from before it, or one with nothing to say. A part not named here is read by
 // nothing, but for the folders Logline reads (`logline.dirs`), only compared as they stand.
+const DEVICES = {'*': 'text'};
 const SHAPES = {
+    // What of it a program in an image can be given, said with both, and again once one was opened
+    devices: DEVICES,
     resources: {
         hostname: 'text',
         user: maybe('text'),
@@ -21,6 +24,7 @@ const SHAPES = {
         docker: 'text?',
         docker_socket: maybe('text'),
         engine: maybe({name: 'text', rootless: maybe('flag'), init: maybe('flag')}),
+        devices: maybe(DEVICES),
         can: maybe(['text']),
         dir: maybe('text'),
         services: maybe('text'),
@@ -30,6 +34,7 @@ const SHAPES = {
     },
     stats: {
         can: maybe(['text']),
+        devices: maybe(DEVICES),
         uptime_ms: 'number',
         // null, the three of them, while servermon is off or silent
         load: 'number?',
@@ -64,7 +69,7 @@ const SHAPES = {
 // what it will, and what is kept is read for as long as serviceman runs: it is checked here,
 // once, before it is kept.
 //
-//     what   'resources' or 'stats'
+//     what   'resources', 'stats' or 'devices'
 function remote_said_refusal(what, said)
 {
     return part_odd(said, SHAPES[what], what);
