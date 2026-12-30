@@ -56,6 +56,10 @@ const WHOLE_MAX_BYTES = 1024*1024;
 // The longest pause between two tries, in seconds; the first is one, then two, four…
 const RETRY_MAX_S = 30;
 
+// What a disk says of a file however often it is sent: it may not write there, a folder has that
+// name, or it takes no such name or size. A full disk is none of these: room may come
+const RE_REFUSED = /EACCES|EPERM|EROFS|EISDIR|ENOTDIR|ENAMETOOLONG|EINVAL|EILSEQ|EFBIG/;
+
 // Where the browser keeps the ids of the uploads not finished yet
 const IDS_KEY = 'file_manager.uploads';
 
@@ -71,16 +75,17 @@ addEventListener('beforeunload', function (event) {
 });
 
 // base -> {copies, copying, paused, samples, note, bad, landed, landed_dirs, making, whole,
-// no_stream, part_bytes, began, take, folders_make, refuse, pause, resume, stop, clear}.
+// no_stream, one_by_one, part_bytes, began, take, folders_make, refuse, pause, resume, stop, clear}.
 // `making` is {done, total} while the folders of a choice are made. `samples` are the speed
 // across the copy, [{x: how far it is, 0 to 1; y: bytes a second}]. `landed` counts the
 // landings and `landed_dirs` are the folders of the last one, for a tab showing one of them to
 // read it again. `whole` is a disk that keeps no parts, `no_stream` one that takes no tar;
-// `part_bytes` is how big a part gets through; `began` is when the copying under way started.
+// `one_by_one` is from a refused stream to the next file that is in; `part_bytes` is how big a
+// part gets through; `began` is when the copying under way started.
 function upload_queue(base)
 {
     if (queues[base] === undefined) {
-        const queue = reactive({base, copies: [], copying: false, cancelled: false, paused: false, samples: [], note: '', bad: false, landed: 0, landed_dirs: [], making: null, began: 0, paused_ms: 0, whole: false, no_stream: false, stream_known: false, stream_bytes: STREAM_FIRST_BYTES, batches: 0, part_bytes: PART_BYTES});
+        const queue = reactive({base, copies: [], copying: false, cancelled: false, paused: false, samples: [], note: '', bad: false, landed: 0, landed_dirs: [], making: null, began: 0, paused_ms: 0, whole: false, no_stream: false, one_by_one: false, stream_known: false, stream_bytes: STREAM_FIRST_BYTES, batches: 0, part_bytes: PART_BYTES});
         queue.take = function (list, plan) {
             take(queue, list, plan);
         };
@@ -215,7 +220,7 @@ async function copy(queue)
                 continue;
             }
             const batch = stream_next(queue, item);
-            if ((batch.length > 1) && (queue.no_stream === false)) {
+            if ((batch.length > 1) && (queue.no_stream === false) && (queue.one_by_one === false)) {
                 await copy_stream(queue, batch);
             }
             else {
@@ -286,6 +291,7 @@ async function copy_one(queue, item)
                 item.phase = 'error';
                 item.said = error.message;
                 report(queue, `${item.label} did not land`, true);
+                part_drop(queue, item);
                 return;
             }
             // Whatever went wrong, the disk is asked again where the file stands
@@ -304,7 +310,12 @@ async function copy_one(queue, item)
     }
     item.phase = 'cancelled';
     report(queue, 'stopped', false);
-    // What came of it goes: a part of a file is nobody's file
+    part_drop(queue, item);
+}
+
+// What came of a file that goes no further goes too: a part of a file is nobody's file
+function part_drop(queue, item)
+{
     upload_call(queue, 'POST', 'cancel', item, {}).catch(function () {});
     upload_id_forget(queue.base, item);
 }
@@ -414,6 +425,7 @@ function land(queue, item, landed)
     item.phase = 'ok';
     item.said = landed.path;
     item.replaced = landed.replaced;
+    queue.one_by_one = false;
     queue.landed_dirs = [item.dir];
     queue.landed++;
     report(queue, 'copied', false);
@@ -490,12 +502,11 @@ async function copy_stream(queue, items)
         queue.stream_bytes = Math.max(STREAM_MIN_BYTES, Math.floor(queue.stream_bytes/2));
         return;
     }
+
+    // The disk will not take one of them, and does not say which: each is asked for by itself,
+    // until one is in
     if (failed.lasting === true) {
-        for (const item of items.filter(v => v.phase === 'waiting')) {
-            item.phase = 'error';
-            item.said = failed.message;
-        }
-        report(queue, `the stream was refused: ${failed.message}`, true);
+        queue.one_by_one = true;
         return;
     }
     const first = items.find(v => v.phase === 'waiting');
@@ -624,7 +635,7 @@ function upload_call(queue, method, action, item, query, body, progress)
             }
             const failure = new Error((outcome === null) ? `the server answered ${request.status}` : outcome.error);
             failure.status = request.status;
-            failure.lasting = (request.status === 400) || (request.status === 404) || (request.status === 409) || ((request.status === 413) && (action !== 'part'));
+            failure.lasting = (request.status === 400) || (request.status === 404) || (request.status === 409) || ((request.status === 413) && (action !== 'part')) || RE_REFUSED.test(failure.message);
             reject(failure);
         });
         request.addEventListener('error', function () {
