@@ -5692,6 +5692,29 @@ article.logline > .page-head {
     background: var(--hover);
 }
 
+/* A finger needs more than a line of text is tall: the name that leads home, the search, a crumb
+   and a link in a card's head take what is over and under them too, and nothing moves for it */
+@media (pointer: coarse) {
+    header .brand,
+    #find,
+    .card-head .link {
+        position: relative;
+    }
+
+    header .brand::after,
+    #find::after,
+    .card-head .link::after {
+        position: absolute;
+        inset: -12px 0;
+        content: '';
+    }
+
+    .crumb-link {
+        margin-block: -12px;
+        padding-block: 12px;
+    }
+}
+
 @media (max-width: 600px) {
     article {
         padding-top: 16px;

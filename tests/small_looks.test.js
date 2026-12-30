@@ -52,6 +52,13 @@ test('on a phone a ⋯ that is all a head can do stands beside the name', functi
     assert.match(text_of('src/main/public/serviceman.css'), /\n    \.item-acts:has\(> \.item-menu-wrap:first-child\) \{\n        width: auto;\n    \}/);
 });
 
+// The name that leads home and a link in a card's head are one line of text tall
+test('where a finger points, the top of the page takes what is over and under it too', function () {
+    const coarse = text_of('src/main/public/serviceman.css').match(/\n@media \(pointer: coarse\) \{\n[^]*?\n\}\n/)[0];
+    assert.match(coarse, /    header \.brand::after,\n    #find::after,\n    \.card-head \.link::after \{\n        position: absolute;\n        inset: -12px 0;\n/);
+    assert.match(coarse, /    \.crumb-link \{\n        margin-block: -12px;\n        padding-block: 12px;\n/);
+});
+
 // "Services on server" stood under a head that says Home server, beside "Databases on Home server"
 test('a machine\'s services are listed under its title', async function () {
     const services_pane = (await import(path.join(PUBLIC, 'services_pane.js'))).default;
