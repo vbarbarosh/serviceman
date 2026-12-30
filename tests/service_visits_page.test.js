@@ -102,6 +102,14 @@ test('its page opens on Settings, the whole head there on a phone, and leads to 
     assert.deepStrictEqual(page_of(CRM), ['overview logs settings files data shell', 'overview', 'overview', true]);
 });
 
+// "The Logline page has the form for it" was all it said, with nothing to press
+test('with no Logline set the Logs tab leads to the form that says where it is', async function (t) {
+    window_mocked(t);
+    const service_logs = await component_from_file('serviceman.js', 'service_logs');
+    const html = await renderToString(createSSRApp(service_logs, {view: CRM, logline: null, remotes: [], theme: 'dark'}));
+    assert.match(html, /<h3>Logline is not set<\/h3>[^]*<a class="button" href="\/logline\/where">Say where it is<\/a>/);
+});
+
 // The Logs tab of a service as the page draws it, `given` its data once it read: {text, edges}
 async function tab_drawn(t, view, given)
 {

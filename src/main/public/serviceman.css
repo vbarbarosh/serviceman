@@ -3543,6 +3543,12 @@ pre {
 article.service-logs {
     display: flex;
     flex-direction: column;
+    gap: 18px;
+}
+
+/* As tall as what it holds: only the card of its lines is cut to the window */
+.service-logs > .card:not(.lines-card) {
+    flex: none;
 }
 
 /* The page's stretched row is its last: the pane takes it whether a note stands above or not */

@@ -206,7 +206,8 @@ const service_logs = {
         <div class="dt-empty-big">
             <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="LOGLINE_ICON"/></span>
             <h3>Logline is not set</h3>
-            <p>What this service writes goes to Logline, from the machines that send their logs there. Where Logline is is not set, so there is nothing to show here — the Logline page has the form for it.</p>
+            <p>What this service writes goes to Logline, from the machines that send their logs there. Nobody has said yet where Logline is.</p>
+            <a class="button" href="/logline/where">Say where it is</a>
         </div>
     </section>
     <section v-else class="card lines-card" :class="{opened: (opened !== null)}">
