@@ -1,3 +1,5 @@
+import dot_files from './dot_files.js';
+
 // The folders that stand in the list at once; a longer one is narrowed by typing on
 const SHOWN = 100;
 
@@ -127,7 +129,7 @@ const folder_field = {
             return `Folders in ${this.dir_path}${(this.where === '') ? '' : ` on ${this.where}`}`;
         },
         // Those whose name begins as written, then those that hold it further on. One with a dot
-        // before its name shows once a dot is written.
+        // before its name shows once a dot is written, or where Files shows them.
         folders: function () {
             if (this.reading) {
                 return [];
@@ -137,7 +139,7 @@ const folder_field = {
             const hold = [];
             for (const name of this.listing.dirs) {
                 const at = name.toLowerCase().indexOf(sought);
-                if ((at !== -1) && ((name.startsWith('.') === false) || sought.startsWith('.'))) {
+                if ((at !== -1) && (dot_files.shown || (name.startsWith('.') === false) || sought.startsWith('.'))) {
                     ((at === 0) ? begin : hold).push(name);
                 }
             }
@@ -176,7 +178,7 @@ const folder_field = {
             if ((this.dir_beside === '') || !over || (over.is !== 'dir')) {
                 return [];
             }
-            const names = over.dirs.filter(v => (v.startsWith('.') === false) && (`${this.dir_beside}${v}` !== this.dir_path));
+            const names = over.dirs.filter(v => (dot_files.shown || (v.startsWith('.') === false)) && (`${this.dir_beside}${v}` !== this.dir_path));
             return names.slice(0, SHOWN).map(v => ({key: `beside ${v}`, kind: 'dir', name: v, path: `${this.dir_beside}${v}`}));
         },
         // What the row that ends the picking takes, one that is not there too; '' for none: no such

@@ -48,6 +48,28 @@ test('the file is shown whatever the list was narrowed to', async function (t) {
     assert.deepStrictEqual([vm.path, vm.chosen_names, vm.filter], ['/home/user/media', ['talk-1.mkv'], '']);
 });
 
+// Chosen in one folder, the dot files were hidden again in the next one, on the next machine and
+// after a reload: it is one choice, kept in the browser. A dot file led to by its path is shown and
+// chooses nothing
+test('the dot files, once chosen, are shown in every list until they are hidden again', async function (t) {
+    const kept = {};
+    globalThis.localStorage = {getItem: v => ((kept[v] === undefined) ? null : kept[v]), setItem: (name, value) => (kept[name] = value)};
+    t.after(() => delete globalThis.localStorage);
+    const dot_files = (await import(url.pathToFileURL(path.join(PUBLIC, 'dot_files.js')).href)).default;
+    t.after(() => (dot_files.shown = false));
+    const led = await files_open(t, '/home/user/.cache.bin');
+    const other = await files_open(t, '/home/user');
+    assert.deepStrictEqual([led.vm.show_dot_files, other.vm.show_dot_files, kept], [true, false, {}]);
+    other.vm.click_dot_files();
+    assert.deepStrictEqual([other.vm.items_shown.map(v => v.name), kept], [['media', '.cache.bin'], {'serviceman.dot_files': 'true'}]);
+    const next = await files_open(t, '/home');
+    assert.strictEqual(next.vm.show_dot_files, true, 'in a list opened after it');
+
+    // Hidden in the list a dot file was led to, they are hidden there as well
+    led.vm.click_dot_files();
+    assert.deepStrictEqual([led.vm.show_dot_files, next.vm.show_dot_files, kept], [false, false, {'serviceman.dot_files': 'false'}]);
+});
+
 // In a long folder only the rows near the view are on the page, and a file far down has none yet:
 // the table draws it, by columns as wide as the longest names ask for
 test('a file named in a long folder is drawn before it is brought into view', async function (t) {

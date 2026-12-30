@@ -1,6 +1,7 @@
 import copy_progress from './copy_progress.js';
 import data_table from '../../data_table.js';
 import data_transfer_read from './data_transfer_read.js';
+import dot_files from '../../dot_files.js';
 import folder_field from '../../folder_field.js';
 import markdown_view from './markdown_view.js';
 import place_said from './place_said.js';
@@ -214,7 +215,7 @@ const file_manager = {
             </template>
             <template v-else>
                 <input v-model.trim="filter" type="search" class="find-box" placeholder="Find in this folder" aria-label="Find in this folder" spellcheck="false">
-                <button type="button" class="chip" :class="{on: show_dot_files}" :aria-pressed="(show_dot_files ? 'true' : 'false')" :title="(show_dot_files ? 'Hide the names that start with a dot' : 'Show the names that start with a dot')" @click="show_dot_files = !show_dot_files"><span class="chip-check" aria-hidden="true"></span>Dot files <span class="muted">{{ dot_count }}</span></button>
+                <button type="button" class="chip" :class="{on: show_dot_files}" :aria-pressed="(show_dot_files ? 'true' : 'false')" :title="(show_dot_files ? 'Hide the names that start with a dot' : 'Show the names that start with a dot')" @click="click_dot_files"><span class="chip-check" aria-hidden="true"></span>Dot files <span class="muted">{{ dot_count }}</span></button>
                 <span class="list-right">
                     <button type="button" class="add" :disabled="(offline || path === null)" @click="mode_open('folder')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New folder</button>
                     <button type="button" :disabled="(offline || path === null)" title="A whole folder, its inner folders too; or drop it on the list" @click="$refs.folder_picker.click()">Upload folder</button>
@@ -441,7 +442,9 @@ const file_manager = {
             note: '',
             bad: false,
             busy: false,
-            show_dot_files: false,
+            // A file led to by its path has a dot before its name: the list it is in shows it,
+            // whatever the choice is
+            dot_file_led: false,
             // Narrows the open folder by name; walking into another folder keeps it
             filter: '',
             sort: 'name',
@@ -853,6 +856,9 @@ const file_manager = {
         columns: function () {
             return [{key: 'name', label: 'Name', sort: true, wraps: true}, {key: 'size', label: 'Size', sort: true, fold: 2, align: 'right'}, {key: 'mtime', label: 'Modified', sort: true, fold: 1}];
         },
+        show_dot_files: function () {
+            return dot_files.shown || this.dot_file_led;
+        },
         dot_count: function () {
             return this.items.filter(v => v.name.startsWith('.')).length;
         },
@@ -1251,7 +1257,7 @@ const file_manager = {
         file_show: async function (name) {
             if (this.items_shown.some(v => v.name === name) === false) {
                 this.filter = '';
-                this.show_dot_files = this.show_dot_files || name.startsWith('.');
+                this.dot_file_led = this.dot_file_led || name.startsWith('.');
             }
             this.chosen = {[name]: true};
             await this.$nextTick();
@@ -1262,6 +1268,10 @@ const file_manager = {
             if (row !== null) {
                 row.scrollIntoView({block: 'center'});
             }
+        },
+        click_dot_files: function () {
+            dot_files.set(this.show_dot_files === false);
+            this.dot_file_led = false;
         },
         // One quiet read for all that lands within a second
         reread_soon: function () {

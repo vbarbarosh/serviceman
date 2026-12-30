@@ -33,6 +33,7 @@ const SHARED = [
     '/command_copy.js',
     '/remote_shell.js',
     '/data_table.js',
+    '/dot_files.js',
     '/fold_table.js',
     '/folder_field.js',
     '/format_bytes.js',

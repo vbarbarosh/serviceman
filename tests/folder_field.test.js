@@ -56,6 +56,18 @@ test('the folders beside the one given are offered until something is written', 
     }
 });
 
+// Files shows the dot files by one choice for every list: the field offers the folders of a dot by it
+test('where the dot files are shown, a folder with a dot before its name is offered too', async function (t) {
+    const dot_files = (await import(path.join(path.dirname(FIELD), 'dot_files.js'))).default;
+    t.after(() => (dot_files.shown = false));
+    const {vm} = await field_open(t, {modelValue: '/home/user/media', beside: true});
+    dot_files.shown = true;
+    assert.deepStrictEqual(names(vm), ['Up to /home/user', 'photos', 'trip 2', 'trip 10', '.ssh', 'music']);
+    write(vm, '/home/user/ss');
+    await settled();
+    assert.deepStrictEqual(names(vm), ['.ssh']);
+});
+
 test('a name begun is finished with Enter or Tab, and Enter on one written whole is the form\'s', async function (t) {
     const {vm, emitted} = await field_open(t, {modelValue: '/home/user'});
     write(vm, '/home/user/m');
