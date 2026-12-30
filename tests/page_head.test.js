@@ -1,4 +1,5 @@
 const assert = require('assert');
+const component_drive = require('./component_drive.js');
 const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
@@ -86,7 +87,7 @@ test('a long name is cut where its column ends, never at a width of its own', fu
 // beside every name, at the same place, and no page folds out words of its own under its head
 test('every section\'s head has the book that opens its topic, and nothing else explains it', async function () {
     const page_head = (await import(path.join(PUBLIC, 'page_head.js'))).default;
-    assert.match(page_head.template, /<\/h1>\n {12}<doc-link v-if="\(category !== 'docs'\)" :topic="category" :apart="doc_apart"\/>\n {8}<\/div>/, 'right after the name');
+    assert.match(page_head.template, /<slot name="state"\/>\n {4}<doc-link v-if="\(category !== 'docs'\)" :topic="category" :apart="doc_apart"\/>\n {4}<p class="page-head-says"/, 'after the name and its count, before the line');
     assert.deepStrictEqual(Object.keys(page_head.components), ['doc-link']);
     assert.doesNotMatch(page_text(), /<template #how>|how_label/, 'no text folds out on a page');
     // Nothing else keeps what is typed in the config from a press that leads away
@@ -152,35 +153,49 @@ test('every module\'s list and a machine\'s tabs are the kit\'s cards', function
     }
 });
 
-// Shell is in a machine's head alone, no tab of it: hidden there, a phone had no way to a terminal
-test('a phone shows every button of a page\'s head', function () {
-    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
-    const hidden = css.split('}').filter(v => /\.item-acts[^{]*\{[^{]*display: none/.test(v)).map(v => v.trim());
-    assert.deepStrictEqual(hidden, []);
+// A button of the bar with no room for its words on a phone is its icon alone, never gone: with it
+// would go the way to what it does
+test('a phone shows every button of the bar on top, its words said of the icon', function () {
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+    const hidden = css.match(/[^{}]+\{[^{}]*\bdisplay: none;[^{}]*\}/g).flatMap(v => v.slice(0, v.indexOf('{')).split(',')).map(v => v.trim());
+    assert.deepStrictEqual(hidden.filter(v => v.includes('.bar-acts')), ['.bar-acts > button > svg + span'], 'only the words of a button that has an icon');
+    const buttons = page_text().match(/<button (?:(?!<button )[^\n])*<\/svg><span>[^<]+<\/span><\/button>/g);
+    assert.ok(buttons.length > 7, `${buttons.length} such buttons`);
+    for (const button of buttons) {
+        const words = /<span>([^<]+)<\/span><\/button>$/.exec(button)[1];
+        assert.ok(button.slice(0, button.indexOf('<svg')).includes(` aria-label="${words}"`), `a reader of the page is told the words: ${button.slice(0, 120)}`);
+    }
 });
 
-// A machine's page shows six tabs in its head's foot, as drawn; the rest are under More ▾
-test('a machine\'s page shows six tabs, the rest under More', function () {
+// A machine's page shows seven tabs in the bar, Shell among them as it is on a service's page: it
+// was a button of the head alone. The rest are under More ▾
+test('a machine\'s page shows seven tabs, the rest under More', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const found = /const REMOTE_TABS = \[([\s\S]*?)\n\];/.exec(text);
     assert.notStrictEqual(found, null, 'the machine\'s tabs are listed');
     const main = found[1].split('\n').filter(v => v.includes('main: true')).map(v => /key: '([a-z]+)'/.exec(v)[1]);
-    assert.deepStrictEqual(main, ['overview', 'services', 'databases', 'files', 'logs', 'settings']);
-    assert.match(text, /class="item-card"/, 'its head is the kit\'s card');
+    assert.deepStrictEqual(main, ['overview', 'services', 'databases', 'files', 'shell', 'logs', 'settings']);
 });
 
-// The head of a service's page took a third of a laptop's screen: a card with its name, its facts
-// and its tabs, over cards that said the half of it again. It is in the bar on top now, one row
-// beside its name (bar_item)
-test('a service\'s page has its state, its tabs and its buttons in the bar on top', function () {
+// The head of a service's page and of a machine's took a third of a laptop's screen: a card with
+// its name, its facts and its tabs, over cards that said the half of it again. It is in the bar on
+// top now, one row beside its name (bar_item); so is a database's
+test('the page of one thing has its state, its tabs and its buttons in the bar on top', async function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const found = /const SERVICE_TABS = \[([\s\S]*?)\n\];/.exec(text);
     assert.notStrictEqual(found, null, 'the service\'s tabs are listed');
     const keys = found[1].split('\n').filter(v => v.includes('key: ')).map(v => /key: '([a-z]+)'/.exec(v)[1]);
     assert.deepStrictEqual(keys, ['overview', 'logs', 'files', 'shell']);
-    const page = template_of(text, 'service_page');
-    assert.match(page, /^<div id="page" class="one" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :tabs="tabs" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/);
-    assert.doesNotMatch(page, /item-card|item-slim|class="tabbar"/, 'no head of its own under the bar');
+    const databases_pane = (await import(path.join(PUBLIC, 'databases_pane.js'))).default;
+    const pages = [
+        [template_of(text, 'service_page'), /^<div id="page" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :tabs="tabs" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/],
+        [template_of(text, 'remote_page'), /^<div id="page" :class="\{fills\}">\n {4}<bar-item :name="view\.name" :state="state_pill" :facts="facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="\$emit\('tab', \$event\)">/],
+        [databases_pane.template, /\n {8}<bar-item :name="open_title" :state="head_pill" :facts="open_facts">/],
+    ];
+    for (const [page, bar] of pages) {
+        assert.match(page, bar);
+        assert.doesNotMatch(page, /item-card|class="tabbar"/, 'no head of its own under the bar');
+    }
     const crumbs_bar = fs.readFileSync(path.join(PUBLIC, 'crumbs_bar.js'), 'utf8');
     assert.match(crumbs_bar, /<div class="page-bar">\n<div class="crumbs-bar"[^]*?\n<\/div>\n<div id="bar-item"><\/div>\n<\/div>\n`,/, 'the bar has a place for them beside the crumbs');
 });
@@ -240,19 +255,6 @@ test('a machine\'s Overview has no table of its services, nor a card one of its 
     assert.match(configure, /\{\{ held_said \}\}/, 'and what Ubuntu holds back');
 });
 
-// A component's data, computed and methods on one object, as the page reads them
-function vm_of(component, fields)
-{
-    const vm = Object.assign((component.data === undefined) ? {} : component.data(), fields);
-    for (const [key, method] of Object.entries(component.methods || {})) {
-        vm[key] = method.bind(vm);
-    }
-    for (const [key, computed] of Object.entries(component.computed || {})) {
-        Object.defineProperty(vm, key, {get: () => computed.call(vm)});
-    }
-    return vm;
-}
-
 // A page's template as serviceman.js has it
 function template_of(text, name)
 {
@@ -261,50 +263,47 @@ function template_of(text, name)
     return found[1];
 }
 
-// A machine's page scrolls as one, the crumbs and the head with it; right under its card the head
-// folds into a slim row with the same tabs, which takes no room in the page. A tab that fills the
-// height (a terminal) keeps the page still where the screen has room for both; Files scrolls with
-// the page, a file open in it as tall as the screen under the slim row. A service's head is in the
-// bar, which stays: its page scrolls under it, and nothing folds.
-test('a machine\'s head folds into a slim row as the page scrolls, a service\'s stays in the bar', function () {
+// A machine's page scrolled with its head, which folded into a slim row over it. The bar stays: a
+// page scrolls under it, and nothing folds. A tab that fills the height (a terminal, a service's
+// lines) takes what is under the bar in a window of any size, and so does a file open in Files
+test('a page scrolls under the bar on top, and a tab that fills the height takes what is under it', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
-    const pages = {
-        remote_page: {slim: /^    <item-slim v-if="\(fills === false\)" :icon="icon" :name="view\.name" :state="state_pill" :facts="head_facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="\$emit\('tab', \$event\)">$/m, filling: 'REMOTE_TABS_FILLING', fills: ['shell']},
-    };
-    for (const [name, page] of Object.entries(pages)) {
-        const template = template_of(text, name);
-        assert.ok(template.startsWith('<div id="page" :class="{fills}">'), `${name} says when it fills`);
-        assert.match(template, page.slim, `${name} folds its head with its own tabs`);
-        const after_card = template.split('\n').slice(template.split('\n').findIndex(v => /^        <div class="tabbar">$/.test(v)));
-        const next = after_card.findIndex(v => /^    <(?!\/div>|!--)/.test(v));
-        assert.match(after_card[next], /^    <item-slim /, `${name}: the slim row stands right under the card`);
-        const filling = new RegExp(`\\nconst ${page.filling} = \\[([^\\]]*)\\];`).exec(text);
+    for (const [name, tabs] of [['REMOTE_TABS_FILLING', ['shell']], ['SERVICE_TABS_FILLING', ['logs', 'shell']]]) {
+        const filling = new RegExp(`\\nconst ${name} = \\[([^\\]]*)\\];`).exec(text);
         assert.notStrictEqual(filling, null, `${name} lists the tabs that fill`);
-        assert.deepStrictEqual(filling[1].split(', ').map(v => v.replace(/'/g, '')), page.fills);
+        assert.deepStrictEqual(filling[1].split(', ').map(v => v.replace(/'/g, '')), tabs);
     }
-    assert.match(css, /\nmain > section:has\(> #page:not\(\.fills, \.one\)\) \{\n    display: block;\n    overflow-y: auto;\n    scrollbar-gutter: stable;\n\}/, 'the section under the bar scrolls, the crumbs in it, keeping its scrollbar\'s room so the head keeps its width');
-    assert.match(css, /\n#page\.one:not\(\.fills\) \{\n    overflow-y: auto;\n    scrollbar-gutter: stable;\n/, 'a service\'s page scrolls itself, under the bar that has its head');
-    assert.match(css, /\n#page:not\(\.fills\) > #detail \{\n    overflow: visible;\n\}/, 'the pane does not scroll on its own');
-    assert.match(css, /\nmain > section:has\(> #page:not\(\.one\) > #detail\.fm\),\n#page\.one:has\(> #detail\.fm\) \{\n    container-type: size;\n\}\n\n#page:not\(\.fills\) > #detail\.fm:has\(> \.fm-editor\) \{\n    height: calc\(100cqh - var\(--slim-h, 0px\)\);\n\}/, 'a file open in Files takes the screen under the slim row, and scrolls inside');
-    assert.match(css, /\n\.item-slim \{\n    position: sticky;\n    top: 0;\n    z-index: 10;\n    height: 0;\n\}/, 'the slim row takes no room');
+    assert.match(css, /\n#page:not\(\.fills\),\n\.db-browse \{\n(?: {4}[^\n]+\n)* {4}overflow-y: auto;\n {4}scrollbar-gutter: stable;\n/, 'a page scrolls itself, its scrollbar\'s room kept');
+    assert.match(css, /\n#page:not\(\.fills\) > article,\n\.db-browse > article \{\n {4}overflow: visible;\n\}/, 'the pane in it does not scroll on its own');
+    assert.match(css, /\n#page\.fills > #detail \{\n {4}flex: 1;\n {4}min-height: 0;\n/, 'a terminal takes what is under the bar');
+    assert.match(css, /\n#page:has\(> #detail\.fm\) \{\n {4}container-type: size;\n\}\n\n#page:not\(\.fills\) > #detail\.fm:has\(> \.fm-editor\) \{\n {4}height: 100cqh;\n\}/, 'a file open in Files is as tall, and scrolls inside');
 });
 
-// A window under 900 px wide or 720 px tall, a phone among them, has no room for a machine's head
-// and a pane that fills the rest: there a filling tab scrolls with the page too, its pane as tall
-// as the section (cqh); a service's head is a row or two of the bar, and its panes take the rest at
-// any size. The file manager's bar and the note under it are one head, which stays at the top of
-// what scrolls the list, under the page's slim row, at every size, while something is ticked or
-// asked; on a phone the bar's right end wraps.
-test('on a phone a tab that fills the height scrolls with the page, the file manager\'s bar in view', function () {
+// The cards of a page end where its bar does: the scrollbar's own room is a part of the margin at
+// the right, as wide as this browser's scrollbar is, none where it lies over the page
+test('the margin at the right of what scrolls has its scrollbar in it', async function (t) {
+    const {default: scroll_room} = await import(path.join(PUBLIC, 'scroll_room.js'));
+    const was = globalThis.document;
+    t.after(() => (globalThis.document = was));
+    for (const [taken, said] of [[11, '11px'], [0, '0px']]) {
+        const root = {};
+        const box = {style: {}, offsetWidth: 100, clientWidth: 100 - taken, remove: () => (box.left = true)};
+        globalThis.document = {createElement: () => box, body: {append: () => null}, documentElement: {style: {setProperty: (name, value) => (root[name] = value)}}};
+        scroll_room();
+        assert.deepStrictEqual(root, {'--scroll-room': said});
+        assert.strictEqual(box.left, true, 'the box measured is taken away');
+    }
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
-    const found = /\n@media \(max-width: 900px\), \(max-height: 720px\) \{\n([\s\S]*?)\n\}\n/.exec(css);
-    assert.notStrictEqual(found, null, 'a narrow window and a short one have rules of their own');
-    assert.match(found[1], /^    main > section:has\(> #page\.fills:not\(\.one\)\) \{\n        container-type: size;\n        display: block;\n        overflow-y: auto;\n        scrollbar-gutter: stable;\n    \}$/m, 'the section scrolls, keeping its scrollbar\'s room, and the panes are measured by it');
-    assert.match(found[1], /^    #page\.fills:not\(\.one\) > #detail \{\n        height: 100cqh;\n    \}$/m, 'a terminal takes the screen');
-    assert.match(css, /\n#page\.one\.fills > #detail \{\n    flex: 1;\n    min-height: 0;\n\}/, 'a service\'s lines and its terminal take what is under the bar');
+    assert.match(css, /\n {4}--page-end: max\(0px, calc\(var\(--page-x\) - var\(--scroll-room, 0px\)\)\);\n/);
+});
+
+// The file manager's bar and the note under it are one head, which stays at the top of what scrolls
+// the list, in a window of any size, while something is ticked or asked; on a phone the bar's right
+// end wraps
+test('the file manager\'s bar stays in view while something is ticked, its notes with it', function () {
     const fm_css = fs.readFileSync(path.join(__dirname, '..', 'modules', 'file_manager', 'ui', 'file_manager.css'), 'utf8');
-    assert.match(fm_css, /\n\.fm > \.fm-head:has\(> \.fm-bar\.picked\) \{\n    position: sticky;\n    top: calc\(var\(--slim-h, 0px\) \+ \.45rem\);\n/, 'the bar stays in view while something is ticked, at every size, under the slim row');
+    assert.match(fm_css, /\n\.fm > \.fm-head:has\(> \.fm-bar\.picked\) \{\n {4}position: sticky;\n {4}top: \.45rem;\n/, 'under the bar on top');
     assert.match(fm_css, /\n@media \(max-width: 40rem\) \{\n[^@]*?\n    \.fm-bar \.list-right \{\n        flex-wrap: wrap;\n    \}\n/, 'a phone wraps the bar\'s right end');
     // Each bar of the file manager's, the list's and the editor's, opens a head, and every note
     // under a bar is in the head before it closes
@@ -332,53 +331,33 @@ test('on a phone a tab that fills the height scrolls with the page, the file man
     assert.deepStrictEqual(notes.filter(v => (inside.has(v) === false)), [], 'every note under a bar is in its head');
 });
 
-// The slim row says the state in its first word and Memory short; it shows once the mark under
-// the head has passed the top of the page that scrolls, and folds its tabs where they do not fit
-test('the slim row docks once the head is gone, and folds tabs that do not fit', async function () {
-    const item_slim = (await import(path.join(PUBLIC, 'item_slim.js'))).default;
+// The tabs under More ▾ are a machine's lesser ones: the button that opens them says the one open;
+// a phone has all of them in one row that a finger moves
+test('More names the tab open under it, and a phone has its tabs in the row', async function () {
+    const {default: bar_item} = await import(path.join(PUBLIC, 'bar_item.js'));
     const tabs = [{key: 'overview', label: 'Overview', count: null}, {key: 'services', label: 'Services', count: 3}];
     const more = [{key: 'docker', label: 'Docker'}, {key: 'disks', label: 'Disks'}];
-    const slim = vm_of(item_slim, {icon: '', name: 'vps1', state: {tone: 'run', text: 'online · up 41d 0s'}, facts: [], tabs, more, tab: 'docker'});
-    assert.strictEqual(slim.word, 'online');
-    assert.strictEqual(slim.label_short('Memory'), 'Mem');
-    assert.strictEqual(slim.label_short('CPU'), 'CPU');
-    assert.deepStrictEqual(slim.tabs_all.map(v => v.key), ['overview', 'services', 'docker', 'disks']);
-    assert.strictEqual(slim.tab_now.label, 'Docker', 'the folded button names the tab open');
-    assert.strictEqual(slim.more_now.label, 'Docker', 'More ▾ names the tab open under it');
-    assert.strictEqual(vm_of(item_slim, {state: {tone: 'bad', text: 'not connected'}}).word, 'not connected');
+    const bar = component_drive(bar_item, {name: 'vps1', tabs, more, tab: 'docker'});
+    assert.strictEqual(bar.more_now.label, 'Docker');
+    assert.strictEqual(component_drive(bar_item, {name: 'vps1', tabs, more, tab: 'services'}).more_now, null, 'More, while the one open is in the row');
+    bar.more_open = true;
+    bar.click_tab('disks');
+    assert.deepStrictEqual([bar.more_open, bar.emitted], [false, [['tab', 'disks']]], 'a tab picked puts the menu away');
+    bar.more_open = true;
+    bar.menu_away({type: 'keydown', key: 'a'});
+    assert.strictEqual(bar.more_open, true);
+    bar.menu_away({type: 'keydown', key: 'Escape'});
+    assert.strictEqual(bar.more_open, false);
 
-    slim.refresh_shown([{isIntersecting: true, boundingClientRect: {top: 300}, rootBounds: {top: 52}}]);
-    assert.strictEqual(slim.shown, false, 'the head in sight');
-    slim.refresh_shown([{isIntersecting: false, boundingClientRect: {top: 51}, rootBounds: {top: 52}}]);
-    assert.strictEqual(slim.shown, true, 'the head scrolled away');
-    slim.menu = 'more';
-    slim.refresh_shown([{isIntersecting: false, boundingClientRect: {top: 1200}, rootBounds: {top: 52}}]);
-    assert.strictEqual(slim.shown, false, 'a head below the window is not gone');
-    assert.strictEqual(slim.menu, '', 'its menu goes with it');
-
-    slim.$refs = {room: {clientWidth: 300}, need: {offsetWidth: 546}};
-    slim.refresh_fold();
-    assert.strictEqual(slim.fold, true, 'too narrow: one button');
-    slim.$refs.room.clientWidth = 546;
-    slim.refresh_fold();
-    assert.strictEqual(slim.fold, false, 'room enough: the tabs');
-
-    // Its height is the page's, for a bar that sticks under it
-    const said = {};
-    slim.page = {style: {setProperty: (name, value) => (said[name] = value)}};
-    slim.$refs.bar = {offsetHeight: 53};
-    slim.refresh_height();
-    assert.deepStrictEqual(said, {'--slim-h': '53px'});
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    assert.match(css, /\n\.bar-tabs > \.tab\.tab-more \{\n {4}display: none;\n\}/, 'under More on a wide window');
+    assert.match(css, /\n {4}\.bar-tabs > \.tab\.tab-more \{\n {8}display: flex;\n {4}\}\n\n {4}\.bar-tabs > \.item-menu-wrap \{\n {8}display: none;\n {4}\}/, 'in the row on a phone');
 });
 
-// The slim row carries the head's one switch, the rate, and never History's span: scrolled away
-// or not, the machine's head reads at one rate and picks no span
-test('the slim row carries the head\'s rate, never History\'s span', function () {
-    const page = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
-    const slim = /<item-slim [^>]*>\n\s*(<[^\n]*)\n\s*<\/item-slim>/.exec(page);
-    assert.ok(slim !== null, 'the slim row holds one element');
-    assert.match(slim[1], /^<charts-rate-switch v-if="charts_able" :view="view" :rate="charts_rate" @rate="charts_rate_pick"\/>$/);
-    assert.doesNotMatch(page, /<charts-switch|<charts-range-switch/, 'the span is History\'s alone');
-    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
-    assert.doesNotMatch(css, /\.charts-switch\.compact/, 'no compact switch is left');
+// The bar's numbers and History are one reading: how often it is read is picked once, in History's
+// own head beside the span it shows
+test('how often a machine\'s numbers are read is picked in History\'s head, beside its span', function () {
+    const text = page_text();
+    assert.match(text, /<charts-rate-switch :view="view" :rate="rate" @rate="\$emit\('rate', \$event\)"\/>\n\s*<charts-range-switch :view="view" /);
+    assert.strictEqual(text.match(/<charts-(rate|range)-switch/g).length, 2, 'each in one place');
 });

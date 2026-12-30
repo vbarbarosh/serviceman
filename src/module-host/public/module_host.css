@@ -66,32 +66,27 @@
     font-weight: 600;
 }
 
+/* A module's page has its own room at the sides, the bar's over it */
 .mh-main {
-    --room-x: 1.5rem;
-    --room-y: 1rem;
     position: relative;
     min-width: 0;
     overflow: auto;
-    padding: var(--room-y) var(--room-x) 2rem;
+    padding-bottom: 1.5rem;
 }
 
-/* The way back over what is open under a module's list, edge to edge on top, in line with it */
-.mh-main > .crumbs-bar {
-    margin: calc(-1 * var(--room-y)) calc(-1 * var(--room-x)) 0;
-    padding-right: calc(var(--room-x) + var(--page-x));
-    padding-left: calc(var(--room-x) + var(--page-x));
+.mh-main > p {
+    margin: 12px var(--page-x);
+}
+
+/* A SQLite file's data scrolls with the module's room */
+.mh-main > .db-browse {
+    overflow: visible;
 }
 
 @media (max-width: 40rem) {
     .mh-body {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
-    }
-
-    .mh-main {
-        --room-x: 1rem;
-        --room-y: .75rem;
-        padding-bottom: 1.5rem;
     }
 
     .mh-nav {

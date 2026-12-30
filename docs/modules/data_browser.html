@@ -904,7 +904,7 @@ all of them within 5 s; past either, the rows its engine estimates it holds are 
 <code>estimated</code> (the page puts <code>~</code> before them, and &quot;about&quot; in the table&#39;s head). Once a page of
 the open table is read with no condition, the rows that page counted are said in the list and
 the head in their place; a condition&#39;s count never is. A view has no numbers, but a
-materialized one&#39;s. The database&#39;s head counts the same tables.</li>
+materialized one&#39;s. The database&#39;s page counts the same tables.</li>
 <li><strong>Rows.</strong> <code>filter</code> is a condition, as typed after <code>WHERE</code> (<code>status = &#39;active&#39; AND joined &gt; &#39;2025-06-01&#39;</code>), <code>sort</code> an <code>ORDER BY</code> (<code>joined DESC</code>), <code>fields</code> the columns (<code>name, email</code>);
 a <code>WHERE</code> or an <code>ORDER BY</code> typed before them by habit, and a <code>;</code> after, are dropped. The
 table&#39;s name is found in its list and quoted the engine&#39;s way, never pasted. A click on a

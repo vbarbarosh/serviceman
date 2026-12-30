@@ -12,7 +12,7 @@ article.fm {
 }
 
 .fm > .card {
-    margin: .9rem 0;
+    margin: var(--page-gap) 0;
 }
 
 .fm > * {
@@ -27,20 +27,19 @@ article.fm {
 .fm-head {
     display: flex;
     flex-direction: column;
-    gap: .6rem;
+    gap: 6px;
 }
 
 /* While something is ticked or asked, the head stays a little under the top of what scrolls the
-   list, its own pane or the page, under the page's slim row where it has one (--slim-h, its
-   height: item_slim.js): a file ticked deep in a long folder keeps its buttons in view. It is the
-   card's whole width and of the card's colour, so the rows passing under it are hidden; a band of
-   the page's colour 2.5rem higher hides them in the gap over it, as a pane stops it under its own
-   padding. The line that says how the copies stand, their panel far above, stays there too, under
-   the head when both do */
+   list, its own pane or the page: a file ticked deep in a long folder keeps its buttons in view.
+   It is the card's whole width and of the card's colour, so the rows passing under it are hidden;
+   a band of the page's colour 2.5rem higher hides them in the gap over it, as a pane stops it
+   under its own padding. The line that says how the copies stand, their panel far above, stays
+   there too, under the head when both do */
 .fm > .fm-said,
 .fm > .fm-head:has(> .fm-bar.picked) {
     position: sticky;
-    top: calc(var(--slim-h, 0px) + .45rem);
+    top: .45rem;
     z-index: 3;
     box-shadow: 0 -2.5rem 0 0 var(--bg);
 }
@@ -60,8 +59,8 @@ article.fm {
     display: flex;
     gap: .35rem;
     align-items: center;
-    min-height: 50px;
-    padding: 0 10px;
+    min-height: var(--card-head);
+    padding: 0 6px;
     border: 1px solid var(--line);
     border-radius: 6px 6px 0 0;
     background: var(--panel-2, var(--panel));
@@ -77,11 +76,11 @@ article.fm {
 }
 
 .fm > .fm-head {
-    padding: 12px 14px;
+    padding: var(--tools-pad);
 }
 
 .fm > .fm-said {
-    padding: 8px 14px;
+    padding: 5px 12px;
     border: 1px solid var(--line);
     border-top: 0;
     background: var(--panel);
@@ -93,12 +92,13 @@ article.fm {
 
 /* The list's count closes the card, a band as every list's foot */
 .fm > p.fm-foot {
-    padding: 12px 14px;
+    padding: 6px 12px;
     border: 1px solid var(--line);
     border-top: 0;
     border-radius: 0 0 6px 6px;
     background: var(--panel-2, var(--panel));
     color: var(--muted);
+    font-size: var(--text-line);
 }
 
 /* An open file closes the card under the bar */
@@ -112,8 +112,8 @@ article.fm {
 button.fm-icon {
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: var(--control-h);
+    height: var(--control-h);
     padding: 0;
     border-color: transparent;
     background: none;
@@ -131,7 +131,7 @@ button.fm-icon:hover {
     gap: .15rem;
     align-items: center;
     min-width: 0;
-    min-height: 2rem;
+    min-height: var(--control-h);
     overflow-x: auto;
     border-right: 0;
     background: none;
@@ -176,19 +176,19 @@ input.fm-typed {
 /* The tools and the band they turn into once something is ticked are as tall, its buttons and
    its padding: the list under them stays where it is */
 .fm-bar {
-    min-height: 44px;
+    min-height: var(--control-h);
     border-radius: 6px;
 }
 
 .fm-bar button,
 .fm-bar a.button {
-    height: 36px;
+    height: var(--control-h);
 }
 
 /* Ticked, asked or a file open, the bar is a band of its own: what it says and its buttons stand
    inside it, off its edges */
 .fm-bar.picked {
-    padding: 4px 4px 4px 12px;
+    padding: 0 0 0 10px;
     background: var(--hover);
 }
 
@@ -993,7 +993,7 @@ p.fm-foot {
 .fm-doc :is(h1, h2, h3, h4, h5, h6) {
     margin: 1.8rem 0 .7rem;
     line-height: 1.3;
-    scroll-margin-top: calc(var(--slim-h, 0px) + 5rem);
+    scroll-margin-top: 5rem;
 }
 
 .fm-doc h1 {

@@ -836,9 +836,9 @@ link:</p>
 <p>The server is started by the machine&#39;s own command, <code>docker start serviceman-db-&lt;name&gt;</code>. Under podman
 that gives its network a limit, which the apps on it share (<a href="remotes.html#docker-or-podman">Docker or podman</a>).</p>
 <h2 id="a-databases-page"><a class="anchor" href="#a-databases-page" aria-hidden="true" tabindex="-1">#</a>A database&#39;s page</h2>
-<p>Its head: its name, how it stands, its engine, its server and its machine (a link to the
-machine&#39;s page), then its size, its tables (a MongoDB&#39;s collections, a CouchDB&#39;s users) and
-where it is reached from. Under it, two cards side by side, one above the other on a narrow page:</p>
+<p>The bar on top has its name, how it stands, its size, its tables (a MongoDB&#39;s collections, a
+CouchDB&#39;s users) and <strong>Browse</strong>. Under it, two cards side by side, one above the other on a narrow
+page:</p>
 <ul>
 <li><strong>Given to</strong>: the apps given it, each with its kind and machine, the variable it finds it in
 and how it stands; a CouchDB&#39;s lists the apps whose store for each user it is too, finding it
@@ -848,9 +848,10 @@ machine or, for a program, on a machine its port is <a href="#its-port-on-anothe
 then those given it already, ticked and greyed, with their variable, then the others greyed,
 saying why; each one ticked is given it as its page gives one
 (<a href="#an-app-picks-one">below</a>), from its next start.</li>
-<li><strong>How an app reaches it</strong>: the variable it is found in, its user, its URL from a container and
-from its machine (the password as dots), its volume and where in the container it is, and that
-the password stays with serviceman.</li>
+<li><strong>How an app reaches it</strong>: its engine, its server and its machine (a link to the machine&#39;s page),
+the variable it is found in, its user, its URL from a container and from its machine (the
+password as dots), its volume and where in the container it is, and that the password stays with
+serviceman.</li>
 </ul>
 <p>Then <strong>Reached from</strong>, its own machine, each other one its port is brought to and its public
 port, a line each with how it stands, in a pill (active, starting, set aside, or its machine
@@ -858,10 +859,10 @@ offline), and <strong>Copy URL</strong>; on a phone a line&#39;s buttons take a 
 the databases beside it in its server, and two <strong>Remove…</strong> strips at the foot (<a href="#remove">Remove</a>).
 Coming up, its steps are listed, the one now turning; failed, a red note says why, with <strong>Bring
 it up again</strong>; its machine away, a red note says so, and its numbers are the last read, with
-when. A server with no database in it yet is a page of its own, with
-<strong>New database in it</strong>, New database opened on its engine and machine.</p>
+when. A server has a page of its own too: <strong>New database in it</strong>, which is New database opened on
+its engine and machine, where it is reached from, and the databases in it.</p>
 <h2 id="its-data-browsed"><a class="anchor" href="#its-data-browsed" aria-hidden="true" tabindex="-1">#</a>Its data, browsed</h2>
-<p>A MongoDB&#39;s, a PostgreSQL&#39;s or a MySQL&#39;s page has <strong>Browse</strong> in its head, which opens its data
+<p>A MongoDB&#39;s, a PostgreSQL&#39;s or a MySQL&#39;s page has <strong>Browse</strong> in the bar, which opens its data
 at <code>/databases/&lt;server&gt;/&lt;database&gt;/browse</code>: the <a href="modules/data_browser.html">Data</a> module
 on it. Its collections down the left, each with how many documents it holds; a click opens one,
 its documents as a table, 50 a page, a column for each key found in them, and ‹ › for the pages,
@@ -890,7 +891,7 @@ server not up, Browse is greyed and says why.</p>
 <p>A PostgreSQL&#39;s or a MySQL&#39;s is the same page in their words: <strong>Tables</strong> down the left (a
 PostgreSQL&#39;s of every schema, <code>archive.orders</code> where the schema is not <code>public</code>), each with its
 rows, <code>~</code> before a number its engine estimates for a table too big to count at once, until its
-page, opened with no condition, counts them; the database&#39;s head counts the same tables.
+page, opened with no condition, counts them; the database&#39;s page counts the same tables.
 <strong>Find</strong> takes plain words, looked for in every column, or a condition as it goes after <code>WHERE</code>,
 <code>status = &#39;active&#39; AND joined &gt; &#39;2025-06-01&#39;</code>, and
 <strong>Order by and columns</strong> opens <code>joined DESC</code> and <code>name, email</code>; a click on a header orders by
@@ -965,8 +966,8 @@ name, has Browse on its card too). A service&#39;s Files tab, its folder on its 
 well.</p>
 <p>Browse opens the same page as a database&#39;s data, at
 <code>/remotes/&lt;machine&gt;/files/browse?path=&lt;file&gt;</code>, under Files in the crumbs: Remotes › vps1 ›
-Files › app.db. Its head is the file&#39;s: its name, <strong>SQLite</strong>, its machine, its path, its size and
-when it last changed, and <strong>Its folder</strong>, which goes back to Files, at the folder it is in. Under
+Files › app.db, where Files goes back to the folder it is in. The bar on top says of the file its
+path, its size, when it last changed, and that it is read only. Under
 it, its tables and views down the left, each with its rows (a table too big to count with the
 list counted once its page is opened with no condition); <strong>Find</strong> with a condition, <strong>Order
 by and columns</strong>, <strong>Query</strong> for a <code>SELECT</code> of your own, a page at a time, and a click on a row

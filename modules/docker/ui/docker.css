@@ -190,7 +190,7 @@
 }
 
 .dk-tabs button {
-    height: 36px;
+    height: var(--control-h);
 }
 
 /* How far a long action is: the bar, and the numbers beside it */

@@ -1,14 +1,14 @@
 import CHARTS_RATES from './charts_rates.js';
 import charts_range_of from './charts_range_of.js';
 
-// How often a machine's head reads its numbers again, at its head's top right and at its slim
-// row's end, the same switch in both: its CPU, Memory and Disk, their small charts of the last
-// ten minutes, and History while it shows those ten minutes, all of one reading. History's longer
-// spans are read every half minute whatever is picked here. An agent from before the ten minutes
-// has the rates disabled, its version said on them: its head reads its hour every half minute.
+// How often a machine's numbers are read again, in History's own head beside its span: the CPU,
+// Memory and Disk in the bar, and History while it shows the last ten minutes, all of one
+// reading. History's longer spans are read every half minute whatever is picked here. An agent
+// from before the ten minutes has the rates disabled, its version said on them: its hour is read
+// every half minute.
 //
 //     view     a remote of the status: {agent_version, machine: {can}}
-//     rate     how often the head reads, in ms: 1000, 2000, 5000
+//     rate     how often the numbers are read, in ms: 1000, 2000, 5000
 //     @rate    a rate picked: 5000
 const charts_rate_switch = {
     template: `

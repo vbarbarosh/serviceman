@@ -24,7 +24,6 @@ test('a machine only named so far opens on the line to run there, and on its Ove
     const fresh = head_of(remote_page, page);
     assert.deepStrictEqual(fresh.state_pill, {tone: 'idle', text: 'not connected yet'});
     assert.strictEqual(fresh.down, null, 'nothing is wrong with it');
-    assert.deepStrictEqual([fresh.line_title, fresh.seen_said], ['VPS in Helsinki', 'its agent has not dialled in yet']);
     assert.deepStrictEqual(fresh.tabs_shown.map(v => v.key), ['install', 'services', 'databases', 'logs', 'settings']);
     assert.deepStrictEqual(fresh.tabs_more.map(v => v.key), ['configure']);
 

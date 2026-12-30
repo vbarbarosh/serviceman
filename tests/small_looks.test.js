@@ -14,7 +14,7 @@ function text_of(...parts)
 
 // "Uptime Kuma a docker image on server uptime.localhost" read as one sentence
 test('what a head says of a thing is told apart by dots, and a title from the kind after it', function () {
-    assert.match(text_of('src/main/public/serviceman.css'), /\n\.item-line > :not\(\.tag, :last-child\)::after \{\n[^}]*content: '·';/);
+    assert.match(text_of('src/main/public/serviceman.css'), /\n\.item-line > :not\(:last-child\)::after \{\n[^}]*content: '·';/);
     assert.match(text_of('src/main/public/service_form.js'), /<span>\{\{ kind_said\.title \}\}<\/span><\/h2>\n {8}<span v-if="\(kind_said\.more !== ''\)" class="muted">\{\{ kind_said\.more \}\}<\/span>/);
 });
 
@@ -51,7 +51,7 @@ test('on a phone a ⋯ that is all a head can do stands beside the name', functi
 
 // The name that leads home and a link in a card's head are one line of text tall
 test('where a finger points, the top of the page takes what is over and under it too', function () {
-    const coarse = text_of('src/main/public/serviceman.css').match(/\n@media \(pointer: coarse\) \{\n[^]*?\n\}\n/)[0];
+    const coarse = text_of('src/main/public/serviceman.css').match(/\n@media \(pointer: coarse\) \{\n[^]*?\n\}\n/g).join('');
     assert.match(coarse, /    header \.brand::after,\n    #find::after,\n    \.card-head \.link::after \{\n        position: absolute;\n        inset: -12px 0;\n/);
     assert.match(coarse, /    \.crumb-link \{\n        margin-block: -12px;\n        padding-block: 12px;\n/);
 });

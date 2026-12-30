@@ -24,7 +24,7 @@ const remotes_pane = {
     <page-head category="remotes" :count="remotes.length">
         <template #acts>
             <button type="button" title="What apt has waiting on each machine, and Install" @click="$emit('updates')">Updates</button>
-            <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New remote</button>
+            <button type="button" class="primary" aria-label="New remote" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New remote</span></button>
         </template>
     </page-head>
     <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in: one line to run on it, and it shows up here with its memory, disk and services.">

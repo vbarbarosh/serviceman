@@ -20,30 +20,27 @@ test('a category page has no crumb after the first', async function () {
     assert.deepStrictEqual(page_crumbs({page: 'list', name: '', title: '', tab: ''}), []);
 });
 
-// An item on its first tab is where you are: its name, not a link
-test('a machine on its Overview is its name alone, the last crumb', async function () {
-    const page_crumbs = await page_crumbs_of();
-    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'overview'}), [{label: 'vps1', to: null}]);
-});
-
-// Remotes ▾ › vps1 › Settings: the name goes back up to its Overview, the tab is where you are
-test('a tab of an item is a crumb after its name, the name a way back to its Overview', async function () {
-    const page_crumbs = await page_crumbs_of();
-    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: 'Hetzner, Falkenstein', tab: 'settings'}), [
-        {label: 'Hetzner, Falkenstein', to: {page: 'remote', name: 'vps1', tab: 'overview'}},
-        {label: 'Settings', to: null},
-    ]);
-    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'laptop', title: '', tab: 'shell'}).map(v => v.label), ['laptop', 'Shell']);
-});
-
 // Its tabs stand right beside its name in the bar, the one open marked: a crumb for it would say it
 // twice
-test('a service is its name alone on any of its tabs, and the title of its page', async function () {
+test('a service and a machine are their name alone on any of their tabs, and the title of their page', async function () {
     const page_crumbs = await page_crumbs_of();
     for (const tab of ['overview', 'files', 'shell']) {
         assert.deepStrictEqual(page_crumbs({page: 'service', name: 'my-site', title: 'My site', tab}), [{label: 'My site', to: null, head: true}], tab);
+        assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: 'Hetzner, Falkenstein', tab}), [{label: 'Hetzner, Falkenstein', to: null, head: true}], tab);
     }
     assert.deepStrictEqual(page_crumbs({page: 'service', name: 'grafana', title: '', tab: 'logs'}), [{label: 'grafana', to: null, head: true}]);
+    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'laptop', title: '', tab: 'settings'}), [{label: 'laptop', to: null, head: true}]);
+});
+
+// Remotes ▾ › vps1 › Docker: while a container of it is open the bar is its crumbs alone, so the tab
+// is a step of the way back; the Overview is the machine itself
+test('a machine\'s tab is a crumb while something is open under it', async function () {
+    const page_crumbs = await page_crumbs_of();
+    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: 'Hetzner, Falkenstein', tab: 'docker', under: true}), [
+        {label: 'Hetzner, Falkenstein', to: {page: 'remote', name: 'vps1', tab: 'overview'}},
+        {label: 'Docker', to: null},
+    ]);
+    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'overview', under: true}), [{label: 'vps1', to: null, head: true}]);
 });
 
 // Remotes ▾ › vps1 › Files › shop.db: a SQLite file browsed is under its machine's Files, which
@@ -53,15 +50,15 @@ test('a SQLite file browsed is a crumb after its machine\'s Files', async functi
     assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'files', file: 'shop.db'}), [
         {label: 'vps1', to: {page: 'remote', name: 'vps1', tab: 'overview'}},
         {label: 'Files', to: {page: 'remote', name: 'vps1', tab: 'files'}},
-        {label: 'shop.db', to: null},
+        {label: 'shop.db', to: null, head: true},
     ]);
-    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'files', file: ''}).map(v => v.label), ['vps1', 'Files']);
+    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'files', file: ''}).map(v => v.label), ['vps1']);
 });
 
 // A tab the page does not know (an address from an older serviceman) is not a crumb of its own
 test('a tab no tab bar has is left out, the item its last crumb', async function () {
     const page_crumbs = await page_crumbs_of();
-    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'data'}), [{label: 'vps1', to: null}]);
+    assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'data', under: true}), [{label: 'vps1', to: null, head: true}]);
 });
 
 test('a form is one crumb after its category', async function () {
@@ -69,13 +66,18 @@ test('a form is one crumb after its category', async function () {
     assert.deepStrictEqual(page_crumbs({page: 'new-service', name: '', title: '', tab: ''}), [{label: 'New service', to: null}]);
     assert.deepStrictEqual(page_crumbs({page: 'new-remote', name: '', title: '', tab: ''}), [{label: 'New remote', to: null}]);
     assert.deepStrictEqual(page_crumbs({page: 'new-database', name: '', title: '', tab: ''}), [{label: 'New database', to: null}]);
+    assert.deepStrictEqual(page_crumbs({page: 'updates', name: '', title: '', tab: ''}), [{label: 'Updates', to: null, head: true}], 'Updates is a page of its own');
 });
 
 // Databases ▾ › orders: a database is its name; a server with none in it is the server's name
 test('a database is one crumb, its name, or its server\'s when it has none', async function () {
     const page_crumbs = await page_crumbs_of();
-    assert.deepStrictEqual(page_crumbs({page: 'database', name: 'postgresql-1', title: 'orders', tab: ''}), [{label: 'orders', to: null}]);
-    assert.deepStrictEqual(page_crumbs({page: 'database', name: 'postgresql-1', title: '', tab: ''}), [{label: 'postgresql-1', to: null}]);
+    assert.deepStrictEqual(page_crumbs({page: 'database', name: 'postgresql-1', title: 'orders', tab: ''}), [{label: 'orders', to: null, head: true}]);
+    assert.deepStrictEqual(page_crumbs({page: 'database', name: 'postgresql-1', title: '', tab: ''}), [{label: 'postgresql-1', to: null, head: true}]);
+    assert.deepStrictEqual(page_crumbs({page: 'database', name: 'postgresql-1', title: 'orders', tab: 'browse'}), [
+        {label: 'orders', to: {page: 'database', name: 'postgresql-1', tab: 'orders'}},
+        {label: 'Browse', to: null, head: true},
+    ], 'its data browsed is under its page');
 });
 
 // The first crumb's menu lists the seven the designer drew, in that order; every category has

@@ -64,12 +64,12 @@
 }
 
 .fw-state button {
-    height: 36px;
+    height: var(--control-h);
 }
 
 /* A section's title is its card's head: the ports' note beside it, in the line's own size */
 .fw-ports-card .card-head h2 > span {
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 400;
 }
 
@@ -121,7 +121,7 @@
 .fw-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: .75rem;
+    gap: var(--page-gap);
 }
 
 /* Two a row on a phone */
@@ -131,16 +131,29 @@
     }
 }
 
+/* A figure: the number, beside it what it counts, with a line under that */
 .fw-tile {
-    display: flex;
-    flex-direction: column;
-    gap: .15rem;
-    padding: .8rem 1rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 12px;
+    align-content: center;
+    padding: 6px var(--card-x);
+    line-height: 17px;
+}
+
+.fw-tile > * {
+    grid-column: 2;
+}
+
+.fw-tile > b {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    align-self: center;
 }
 
 .fw-tile b {
-    font-size: 1.5rem;
-    line-height: 1.2;
+    font-size: 20px;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 

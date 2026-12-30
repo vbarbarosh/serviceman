@@ -63,7 +63,7 @@ test('what is open under a module\'s list has the way back over it', function ()
     const css = fs.readFileSync(path.join(__dirname, '../src/main/public/serviceman.css'), 'utf8');
     const kept = /^\.has-under > :not\((.+?)\) \{$/m.exec(css)[1].split(', ');
     const page = fs.readFileSync(path.join(__dirname, '../src/module-host/public/module_host.js'), 'utf8');
-    const way_back = /'has-under': under_shown\}">\n +<div v-if="under_shown" class="([a-z-]+)"/.exec(page)[1];
+    const way_back = /'has-under': under_shown\}">\n +<div v-if="\(under_shown \|\| \(browse !== null\)\)" class="([a-z-]+)"/.exec(page)[1];
     assert.ok(kept.includes(`.${way_back}`), `the list's rule hides .${way_back} too: ${kept}`);
 });
 

@@ -58,17 +58,21 @@ const module_host = {
         <button v-for="item in listed" :key="item.key" type="button" :class="{on: (item.key === key)}" @click="open(item.key, [])">{{ item.title }}</button>
     </div>
     <div ref="room" class="mh-main" :class="{'has-under': under_shown}">
-        <div v-if="under_shown" class="crumbs-bar" role="navigation" aria-label="Where you are">
-            <span v-for="(crumb, index) of crumbs" :key="index" class="crumb-step">
-                <span v-if="(index > 0)" class="crumb-sep" aria-hidden="true">›</span>
-                <button v-if="(crumb.to !== null)" type="button" class="crumb-link" @click="click_crumb(crumb)">{{ crumb.label }}</button>
-                <b v-else class="crumb-here" aria-current="page">{{ crumb.label }}</b>
-            </span>
+        <div v-if="(under_shown || (browse !== null))" class="page-bar">
+            <div class="crumbs-bar" role="navigation" aria-label="Where you are">
+                <span v-for="(crumb, index) of crumbs" :key="index" class="crumb-step">
+                    <span v-if="(index > 0)" class="crumb-sep" aria-hidden="true">›</span>
+                    <button v-if="(crumb.to !== null)" type="button" class="crumb-link" @click="click_crumb(crumb)">{{ crumb.label }}</button>
+                    <h1 v-else-if="crumb.head" class="crumb-here" :title="crumb.label">{{ crumb.label }}</h1>
+                    <b v-else class="crumb-here" aria-current="page">{{ crumb.label }}</b>
+                </span>
+            </div>
+            <div id="bar-item"></div>
         </div>
         <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
         <p v-if="(error !== '')" class="bad">{{ error }}</p>
         <p v-else-if="((loaded === null) || (machine === null))" class="muted">Loading…</p>
-        <component v-else-if="(browse !== null)" :is="loaded" :key="browse.path" :place="browse" :view="machine_view" api="/api/data_browser" @place="browse_keep" @folder="folder_open" @remote="folder_open('')"/>
+        <component v-else-if="(browse !== null)" :is="loaded" :key="browse.path" :place="browse" :view="machine_view" api="/api/data_browser" @place="browse_keep"/>
         <article v-else-if="WITHIN_PAGE.includes(key)" class="list">
             <component :is="loaded" :key="key" v-bind="props"/>
         </article>
@@ -120,7 +124,7 @@ const module_host = {
                 return under_crumbs([{label: this.title_now, to: null}], page_under);
             }
             const file = this.browse.path.slice(this.browse.path.lastIndexOf('/') + 1);
-            return under_crumbs([{label: this.title_now, to: {page: 'folder'}}, {label: file, to: null}], page_under);
+            return under_crumbs([{label: this.title_now, to: {page: 'folder'}}, {label: file, to: null, head: true}], page_under);
         },
         // The address: the module and what is open under its list, #docker/containers/web, or a
         // SQLite file's data, #browse=<path>&collection=<table>, and a row of it,

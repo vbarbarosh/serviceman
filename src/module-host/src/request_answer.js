@@ -28,6 +28,7 @@ const TYPES = {
 // The control page's files every module's tables are drawn with, and what they import: a
 // module asks for them beside itself, as they are served on the control page
 const SHARED = [
+    '/bar_item.js',
     '/chips_follow.js',
     '/clock_of.js',
     '/command_copy.js',
@@ -56,6 +57,7 @@ const SHARED = [
     '/step_frame.js',
     '/storage_get.js',
     '/storage_set.js',
+    '/tab_ink.js',
     '/to_clipboard.js',
     '/under_crumbs.js',
     '/under_page.js',

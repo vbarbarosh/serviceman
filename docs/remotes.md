@@ -50,7 +50,7 @@ same install line run again finds it there. Any node runs it; reading a SQLite f
 whole, and an older one says so on Browse.
 
 A machine's page has them all on its **Install** tab (the first until its agent has dialled in;
-later, while it is away, under **More ▾** and **Install the agent** in its head), in two cards.
+later, while it is away, under **More ▾** and **Install the agent** in its bar), in two cards.
 **Install the agent on vps1** is the one command, to
 run there as yourself: where it dials (`It dials`, this serviceman as that machine reaches it,
 with `address | socket file` beside the field where the config gives both ways in), **Root half
@@ -397,18 +397,18 @@ Nothing is placed for you, and nothing moves on its own: a service runs where yo
 
 ## What the host knows about a remote
 
-**Its page** opens from its row under **Remotes**, with its head in a card: its icon, its name
-and how it stands (`online`), a line of what it is (its title, its system, its cores, its agent
-or when it was last seen), **Shell** and **+ Service here**, or **Install the agent**
-while it is away, and **⋯** for Logs in Logline ↗ and its Settings. Its tabs are in the card's
-foot, six of them: **Overview**, **Services** (what it carries, the table of the Services page,
-a row each that opens the service), **Databases** (the databases on it, a row each that opens its
-page, and **+ New database here**), **Files**, **Logs**, **Settings**; the rest of what can be
+**Its page** opens from its row under **Remotes**, with its head in the bar on top, one row: its
+name; how it stands (`online · up 41d`); its tabs; its CPU, memory and disk; and
+**+ Service here**, or **Install the agent** while it is away. Seven tabs stand there:
+**Overview**, **Services** (what it carries, the table of the Services page, a row each that opens
+the service), **Databases** (the databases on it, a row each that opens its page, and
+**+ New database here**), **Files**, **Shell**, **Logs**, **Settings**; the rest of what can be
 done on it is under **More ▾**: **Configure**, **Docker**, **Firewall**, **Processes**, **Disks**,
-**Packages**, **Vulnerabilities**, and **Install** while it is away. On a phone all of them stand
-in one row that a finger moves, with no **More ▾**. While it is away, a red note
-under the head says since when, which services wait for it, and the line to run there to see
-why (`systemctl status serviceman-agent`).
+**Packages**, **Vulnerabilities**, and **Install** while it is away. In a window under 1000 px wide
+the tabs are a row of their own under it; on a phone all of them stand in that row, which a finger
+moves, with no **More ▾**. While it is away, a red note under the bar says since when, which
+services wait for it, and the line to run there to see why
+(`systemctl status serviceman-agent`).
 
 A machine only named so far, whose agent has not dialled in yet, is not one that went: its page
 and every list say `not connected yet`, in grey, and it is in no count of what is offline. Its
@@ -417,13 +417,13 @@ once the agent dials in, the page turns to its Overview by itself. How each mach
 last is in `remotes_linked.json`, in the state folder, so a serviceman that starts again knows
 the one from the other, and since when a machine is away.
 
-**Settings** is a card a setting, two a row, each read until its **Edit**: **Name** (how the
+**Settings** is a row a setting, each read until its **Edit**: **Name** (how the
 services name it; its agent dials in under it), **Title** (how the pages name it), **Drawn as**
 (how the pages draw it: a server, a laptop or a home computer), **Access**, its token
 as dots with **Copy** and **Another one**, and **Boards**, a tick for each
 [app board](config.md#app-boards) a browser on it opens, at an address like
-`apps.localhost:3000`. **Edit** opens the card across its row, where it
-stands, the others' Edit greyed; its foot says the change (`a server → a laptop`) and what Save
+`apps.localhost:3000`. **Edit** opens the row where it
+stands, the others greyed; its foot says the change (`a server → a laptop`) and what Save
 does, with a **Cancel** and a **Save** of its own, which save that setting alone: the rest of the
 machine's entry, its logs and its door among them, stays as it is. A new name is not saved while
 a service, a forward, a mount, a board or a load test names the machine, and the foot says which;
@@ -435,29 +435,12 @@ is given the new one. **Remove**, apart at the end, forgets the machine; what st
 said there, and keeps it until it moves. What a machine is drawn as, a server until set, is not in
 the config but in `remote_kinds.json`, in the state folder.
 
-The page scrolls as one under serviceman's bar, the crumbs and the head with it. Once the head
-is gone, it folds into a slim row docked at the top: the machine's icon and name (cut at 11rem,
-the whole of it in its title), its state in a word, `CPU 23% Mem 41% Disk 62%`, its tabs, and the
-range its charts show, the rates beside it once 10m is picked. Nothing under it moves when it
-shows. A row too narrow for the tabs folds them into one button, the open tab's, whose menu has
-them all. On a phone the slim row holds the name, the state and the numbers, with the range and
-the rates on a row of their own, and no tabs. A tab picked in it opens at the top of the page,
-the head over it again. **Files** scrolls with the page as well, the folder's rows in the one
-scroll, and a file open in it takes the screen under the slim row. **Shell** fills the height
-instead: the page stays still, its head on top, and the terminal scrolls inside. It is
-`src/main/public/item_slim.js`. A window under
-900 px wide, a phone or a tablet standing up, or one under 720 px tall has no room for a head and
-a pane that fills the rest: there such a tab scrolls with the page too, and the terminal takes the
-screen once the head is gone. A service's head is a row of the bar on top
-(`src/main/public/bar_item.js`), which stays: its page scrolls under it, and its Logs and its
-Shell fill what is left. At
-any size, while something is ticked, the folder's bar stays at the top of what scrolls the list,
-under the slim row, with the note under it.
-
-A phone, and a window under 500 px tall, has no room for the whole head over every tab: a
-machine's stands on its Overview. Over the others the head
-is one row: the name, the state in its word, the buttons, each its icon alone, and **⋯**, where a
-machine then has **Service here**. A tab picked there opens at the top of the page.
+The bar stays, and the page scrolls under it. While something is open under a tab, a container or
+a process, the bar is its crumbs alone, the tab one of them (Remotes › vps1 › Docker › web).
+**Files** scrolls with the page, the folder's rows in the one scroll; while something is ticked, the
+folder's bar stays at the top of it, with the note under it. A file open in it, **Shell**'s terminal
+and a service's Logs and Shell are as tall as what is left under the bar, in a window of any size,
+and scroll inside. The bar is `src/main/public/bar_item.js`.
 
 The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
 docker's or podman's version, node version — and repeats the numbers that move every 5 seconds: among them
@@ -470,7 +453,7 @@ pings the agent every 30 seconds for the delay, and sends a megabyte there and b
 minutes for the speed. All of it is on the control page, and in `/api/v1/status`.
 
 **Its name on the tailnet** stands beside the one serviceman gives it: in its row under
-**Remotes**, and on its page, under the name and in the **Machine** card with its tailnet
+**Remotes**, and on its page in the **Machine** card, with its tailnet
 address. The agent asks the machine's own tailscale (`tailscale status`) at every hello; an agent
 before 1.37 does not, and a machine on no tailnet shows none. The filter and the search in the
 header find a machine by it as by its name.
@@ -482,42 +465,36 @@ shape are left out and the link stays: the page shows none, where the last good 
 for now. The log names the machine and the part, in `remote_link_error`, once a link each:
 `reason=hello_shape part=resources.mem.total`, `reason=stats_shape part=stats.load`.
 
-A machine's head says how it stands at a glance: how long it is up in its state (`online · up
-41d 3h`), and its CPU, memory and disk (all its disks together) between its name and its
-buttons. Each is the newest point of the head's own reading, its last ten minutes, with a small
-chart of those ten minutes under it: 0 to 100%, faint dashed lines at 100% and 50%, a dot on the
-newest point and a gap where the machine measured nothing. A value the newest seconds do not say
-is `—`, never a number from minutes before. The head's one switch, at its top right corner, is
-how often it reads, `1s · 2s · 5s`; the browser keeps it, the same for every machine, every 2
-seconds at first, and on a narrow screen it takes a row of its own, over the charts. The
-machine's page reads the head once a tick, on whichever of its tabs is open; a page in a browser
-tab out of sight reads nothing, and reads at once when it is shown again. Nothing in the head
-appears, vanishes or moves when History's span is picked. An agent before 1.32 has no ten
-minutes: the head reads its hour every half minute, the rates disabled with its version said on
-them. An agent before 1.9 keeps no charts, and its head shows a bar instead (amber from 80%, red
-from 92%). While it is away, the head says how long it is down in its state (`offline · 3h
-11m`) and the last numbers it said, dimmed, the ten minutes before it went charted in grey and
-History's hour with them: serviceman reads every machine online, its ten minutes and its hour,
-every half minute itself, its uptime with them, whether a page has it open or not, and keeps the
-last answer for each. Its **Overview** tab
-shows what no other tab of its page shows: its history, a card for the
-machine (how long it is up, its temperature and its battery among them, while it is online), and
-its raw state folded away at the end; a
-machine away since before serviceman started has a line saying so there, and its raw state. What
-has a tab
-of its own is not said there again: the services on it are its **Services** tab, its agent (its
-version, its link and **Test the link**, its node, the user it runs as, its root half) and its
-updates are its **Configure** tab, its logs its **Logs** tab.
-It is `src/main/public/remote_overview.js`.
+The bar says how a machine stands at a glance: how long it is up in its state (`online · up 41d`,
+the whole of it in its title), and its CPU, memory and disk (all its disks together), as many of
+them as the window has room for, how much there is in their titles. Each is the newest point of the
+last ten minutes, the reading History draws at 10m. A value the newest seconds do not say is `—`,
+never a number from minutes before. How often they are read is picked in History's head, `1s · 2s ·
+5s`; the browser keeps it, the same for every machine, every 2 seconds at first. The machine's page
+reads them once a tick, on whichever of its tabs is open; a page in a browser tab out of sight
+reads nothing, and reads at once when it is shown again. An agent before 1.32 has no ten minutes:
+its hour is read every half minute, the rates disabled with its version said on them. An agent
+before 1.9 keeps no charts, and the numbers are those it says in the status. While a machine is
+away, the bar says how long it is down in its state (`offline · 3h`) and the last numbers it said,
+dimmed, and History the ten minutes before it went: serviceman reads every machine online, its ten
+minutes and its hour, every half minute itself, its uptime with them, whether a page has it open or
+not, and keeps the last answer for each. Its **Overview** tab shows what no other tab of its page
+shows: its history, a card for the machine (its title, its system, its cores, memory and disk, how
+long it is up, its uptime day by day, its temperature and its battery among them, while it is
+online), and its raw state folded away at the end; a machine away since before serviceman started
+has a line saying so there, and its raw state. What has a tab of its own is not said there again:
+the services on it are its **Services** tab, its agent (its version, its link and **Test the
+link**, its node, the user it runs as, its root half) and its updates are its **Configure** tab,
+its logs its **Logs** tab. It is `src/main/public/remote_overview.js`.
 
-**History** is the machine's charts: CPU, memory, the space on all its disks together (as the remotes list counts it, and as the Disk in its head), disk I/O, network, open tcp
+**History** is the machine's charts: CPU, memory, the space on all its disks together (as the remotes list counts it, and as the Disk in the bar), disk I/O, network, open tcp
 connections and ping, over the span picked in History's own head, at its right end, `10m · 1h ·
 24h · 7d · 30d`, and said beside its title: the last ten minutes, hour, day, week or month. They
 stand four a row where the window has room, CPU's as wide as two. The
 browser keeps the span, the same for every machine, from 10m at first. At 10m History draws the
-head's own reading; a longer span is History's own, read every half minute. Each chart's number
-is the newest point of the head's reading at every span, so the head and History say one number,
-and both move at the head's rate. The agent keeps the numbers on
+bar's own reading; a longer span is History's own, read every half minute. Each chart's number
+is the newest point of the bar's reading at every span, so the bar and History say one number,
+and both move at the rate picked. The agent keeps the numbers on
 its own disk, under `metrics/` in its folder, whether serviceman is there or not: a line every
 30 seconds made from servermon's lines of that half minute, for two days, and five-minute averages for 90 days, a few megabytes at most. Ping is
 the time from each of its beats to serviceman's answer. **10m** is servermon's own lines, a
@@ -528,7 +505,7 @@ seconds since the one before. The longer spans are read every half minute, all o
 `GET /api/v1/remotes/<name>/metrics?range=10m|1h|24h|7d|30d`, which asks the agent and keeps
 nothing but the last answer for each range: that answer is shown while the machine is offline,
 marked with the time it was read. A refresh does not dim the charts; another span picked dims
-History's, until it comes; the head's stay as they are. A machine slow to answer keeps the charts shown, with why
+them, until it comes. A machine slow to answer keeps the charts shown, with why
 beside History. The minutes a machine was off
 are a gap in its lines. The cursor runs through every chart at once, so a spike in one is read
 against the others. An agent before 1.9 has no charts, and the pane says how to update it; one
@@ -547,11 +524,10 @@ another day says its day at both ends, a week or a month days alone. The time po
 tag over them, and the times it would touch give way while it is there. It is
 `src/main/public/chart_scale_of.js` and `chart_times_of.js`.
 
-**Uptime** is in the head, after Disk: `Uptime, 30 days`, its share of those days (`99.9%`)
-and how long it was down (`down 4m`), and under them a dot a day for the last 30, 4 px wide and
-2 px apart: green when servermon wrote a line every second of it, orange from 99%, red below,
-grey for the days before servermon came. A head too narrow for it beside the charts gives it a
-row of its own under them, the dots spread across it. A gap of more than 10 seconds between
+**Uptime** is in the **Machine** card: `Uptime, 30 days`, its share of those days (`99.9%`),
+how long it was down (`down 4m`), and beside them a dot a day for the last 30: green when servermon
+wrote a line every second of it, orange from 99%, red below, grey for the days before servermon
+came. A gap of more than 10 seconds between
 two lines is a stretch the machine was down; a dot pointed at, focused or tapped says, in a box
 under it, its day, its share and its longest stretches, in the machine's own time zone, each with why,
 told from the lines on both sides of it:
@@ -578,7 +554,7 @@ in `metrics/uptime.json`, 90 days, longer than servermon keeps its files. The pa
 `GET /api/v1/remotes/<name>/uptime?days=30` when it opens and every minute after, serviceman every
 half minute itself, with the charts, and shows the last answer while the machine is offline, the
 day it went red, its box saying since when
-nothing was heard from its agent. An agent before 1.22 has none: the head says `agent too old`,
+nothing was heard from its agent. An agent before 1.22 has none: the card says `agent too old`,
 and its title that Configure updates it.
 
 **servermon** is the one thing that reads the machine, second by second, and the night it

@@ -3,6 +3,8 @@ import format_ms from './format_ms.js';
 import overview_card from './overview_card.js';
 import remote_charts from './remote_charts.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
+import remote_uptime from './remote_uptime.js';
+import size_short from './size_short.js';
 import to_clipboard from './to_clipboard.js';
 
 // How long the Copy button says it copied
@@ -10,9 +12,9 @@ const COPIED_MS = 1500;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // A remote's Overview tab: what no other tab of its page shows. Its history, the machine as a
-// card, and the raw state folded away at the end; its name, its state, its CPU, memory and disk
-// and its uptime are the page's head. What a tab of its own shows is not said here
-// again: its services are the Services tab, its agent and its updates Configure, its logs Logs.
+// card, its uptime in it, and the raw state folded away at the end; its name, its state and its
+// CPU, memory and disk are in the bar on top. What a tab of its own shows is not said here
+// again: its services are the Services tab, its updates Configure, its logs Logs.
 // It is drawn again with every beat of the machine.
 const remote_overview = {
     template: `
@@ -22,12 +24,16 @@ const remote_overview = {
         <p v-if="view.error" class="alert"><strong>Last error</strong> · {{ view.error }}</p>
         <p v-if="servermon_text" class="alert">{{ servermon_text }}</p>
         <p v-if="(view.machine === null)" class="muted">Nothing is known about this machine yet: what it is and its history show here once its agent dials in.</p>
-        <remote-charts v-if="(view.machine !== null)" :view="view" :charts="charts" @range="$emit('range', $event)" @tab="$emit('tab', $event)"/>
+        <remote-charts v-if="(view.machine !== null)" :view="view" :charts="charts" :rate="rate" @range="$emit('range', $event)" @rate="$emit('rate', $event)" @tab="$emit('tab', $event)"/>
         <overview-card v-if="(view.machine !== null)" icon="monitor" title="Machine">
-            <template #aside>{{ view.machine.hostname }}</template>
+            <template #aside>{{ named_said }}</template>
             <div>
                 <dt>System</dt>
                 <dd>{{ (view.machine.os || view.machine.platform) }}</dd>
+            </div>
+            <div v-if="(hardware_said !== '')">
+                <dt>Hardware</dt>
+                <dd>{{ hardware_said }}</dd>
             </div>
             <div v-if="view.machine.os">
                 <dt>Kernel</dt>
@@ -43,6 +49,13 @@ const remote_overview = {
                     <dt>Up</dt>
                     <dd>{{ format_ms(view.machine.uptime_ms) }}, since {{ day_of(Date.now() - view.machine.uptime_ms) }}</dd>
                 </div>
+            </template>
+            <remote-uptime :key="('uptime-' + view.name)" :view="view"/>
+            <div v-if="view.agent_version">
+                <dt>Agent</dt>
+                <dd>{{ view.agent_version }}</dd>
+            </div>
+            <template v-if="(view.phase === 'online')">
                 <div v-if="((view.machine.temperature !== null) && (view.machine.temperature !== undefined))">
                     <dt>Temperature</dt>
                     <dd>{{ view.machine.temperature.c }}°C<span class="muted"> · {{ view.machine.temperature.of }}</span></dd>
@@ -75,11 +88,12 @@ const remote_overview = {
     </div>
 </article>
 `,
-    components: {'overview-card': overview_card, 'remote-charts': remote_charts},
-    // charts: History's numbers as its page reads them, the head's reading among them
-    // (remote_charts says their shape); @range: a span picked in History's head
-    props: ['view', 'charts'],
-    emits: ['range', 'tab'],
+    components: {'overview-card': overview_card, 'remote-charts': remote_charts, 'remote-uptime': remote_uptime},
+    // charts: History's numbers as its page reads them, the bar's reading among them
+    // (remote_charts says their shape); rate: how often that is read; @range, @rate: a span and a
+    // rate picked in History's head
+    props: ['view', 'charts', 'rate'],
+    emits: ['range', 'rate', 'tab'],
     data: function () {
         // The raw state stays open while the pane is drawn again with every beat of the machine
         return {raw_open: false, copied: false, copied_timer: null};
@@ -103,6 +117,27 @@ const remote_overview = {
                 return `No numbers: servermon ${(last_at === null) ? 'has written nothing yet' : `has been silent since ${clock_of(last_at)}`}. The agent starts it again within a minute.`;
             }
             return null;
+        },
+        // What it is called beside its name: the title its config gives it, and what it calls itself
+        named_said: function () {
+            return [this.view.title, this.view.machine.hostname].filter(v => v && (v !== this.view.name)).join(' · ');
+        },
+        // What it has, each as far as its agent says it: `20 cores · 63 GB memory · 436 GB disk`, the
+        // disk all its disks together where they are counted
+        hardware_said: function () {
+            const {cpu, mem, disk, disks} = this.view.machine;
+            const disk_total = ((disks !== null) && (disks !== undefined) && (disks.total > 0)) ? disks.total : disk.total;
+            const parts = [];
+            if ((cpu !== null) && (cpu !== undefined)) {
+                parts.push(`${cpu.count} ${(cpu.count === 1) ? 'core' : 'cores'}`);
+            }
+            if (mem.total > 0) {
+                parts.push(`${size_short(mem.total)} memory`);
+            }
+            if (disk_total > 0) {
+                parts.push(`${size_short(disk_total)} disk`);
+            }
+            return parts.join(' · ');
         },
         addresses: function () {
             const found = this.view.machine.addresses;

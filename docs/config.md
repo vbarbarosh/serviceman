@@ -66,7 +66,7 @@ A service's own page has its head in the bar on top, one row: its name; how it s
 with its time (`running · 58s`, `starting · 12s`, `restarting · 3rd time`); its tabs,
 **Overview**, **Logs**, **Files** and **Shell**, those it has; and the buttons that fit, Stop and
 Restart while it runs, Start when it is stopped, with **⋯** for **Clone**, **Move to another
-machine…**, **Rename** and **Remove…**. On a phone the tabs are a row under it. When how it stands
+machine…**, **Rename** and **Remove…**. In a narrow window the tabs are a row under it. When how it stands
 wants a word, a note under the bar says why, with **All logs** or the way to its machine: starting
 (how long so far, when it is up, its last lines), stopped by you (when, how long it ran, that only
 Start starts it), failed (how it ended and when, the starts in a row, whether serviceman stopped
@@ -202,7 +202,7 @@ the control page and nothing else. Set either to `null` to close that door.
 | `socket_mode` | `"0600"`    | Who may open that file, and so who may reach the page through it.            |
 | `exposed`     | `false`     | Answer callers other than this machine. See below.                           |
 | `names`       | `[]`        | Other hostnames the control page may be asked by, when something renames it. |
-| `shell`       | `true`      | `false` keeps the page and takes the **Shell** button away.                  |
+| `shell`       | `true`      | `false` keeps the page and opens no shell: every **Shell** tab says so.      |
 
 The control page reads and writes the config, opens shells inside containers and holds the
 remote tokens. So it answers **the machine serviceman runs on** and nobody else: asked from
@@ -862,8 +862,9 @@ its start attempts gets them back, because this is a different program now.
 ### A new version of an app folder
 
 An app folder (`bin/run` in a folder named in `cwd`, as **An app folder** on the New service
-form makes one), and a docker service [kept as a folder](#a-folder-of-its-own), take a new version the two ways it was made: **New version, a folder…** or
-**New version, a zip…**, under **⋯** on its page, in place of **Fetch again**. **`data/` is the service's working space, never merged
+form makes one), and a docker service [kept as a folder](#a-folder-of-its-own), take a new version the two ways it was made: **New version…**
+at the head of its card, then **A folder…** or **A zip…**, in place of **Fetch again**.
+**`data/` is the service's working space, never merged
 or overwritten:** what the app keeps lives there, and it is all that outlives a new version:
 
 1. the page reads the folder or the zip and sends its files beside the folder, to `<folder>.new`,
@@ -1668,8 +1669,8 @@ units of its own also start and stop has two keepers: turn those off once servic
 
 **New service**, **App folder**, makes one from a folder on this computer or a `.zip` of it
 holding a compose file, in `services/<name>` on the machine, as
-[Edit from the control page](#edit-from-the-control-page) says. Under **⋯** on its page, **New
-version, a folder…** and **New version, a zip…** replace it as an
+[Edit from the control page](#edit-from-the-control-page) says. **New version…** on its
+page, then **A folder…** or **A zip…**, replaces it as an
 [app folder's](#a-new-version-of-an-app-folder) is replaced: `docker compose stop`, everything
 but `data/` swapped, then `docker compose up -d`. The list and its page call it a Compose folder.
 

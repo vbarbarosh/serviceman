@@ -26,10 +26,10 @@ test('each page of Databases begins at its top, and the list is come back to as 
     assert.strictEqual(await open(null), 140, 'the list, where it was left');
 });
 
-// A database's page as the design draws it, read through its own computed parts: a forward's
-// state as its pill under Reached from, what How an app reaches it says (a URL breaking only
-// after its @ and before its /<database>), a CouchDB's store apps among Given to, what Remove says,
-// and the steps of one coming up.
+// A database's page as the design draws it, read through its own computed parts: its numbers in the
+// bar on top, a forward's state as its pill under Reached from, what How an app reaches it says (a
+// URL breaking only after its @ and before its /<database>), a CouchDB's store apps among Given to,
+// what Remove says, and the steps of one coming up.
 test('a database\'s page says each part as drawn', async function () {
     const pane = (await import('../src/main/public/databases_pane.js')).default;
     const engines = [
@@ -61,6 +61,12 @@ test('a database\'s page says each part as drawn', async function () {
         'cannot_listen: bad cannot listen — port 27018 is taken on vps2',
         'link_down: bad vps2 link down',
     ]);
+
+    // Its numbers in the bar; its machine away, as last read, dim
+    assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}: ${v.title}`), ['Size 1 KB: Its data, on vps1', 'Collections 3: As its server says them']);
+    Object.assign(server, {online: false, read_at: 0});
+    assert.deepStrictEqual(vm.open_facts.map(v => [v.dim, / as read at /.test(v.title)]), [[true, true], [true, true]]);
+    Object.assign(server, {online: true, read_at: null});
 
     // Given to, a row an app with its kind, its machine and how it stands
     assert.deepStrictEqual(vm.given_rows.map(v => `${v.name} · ${v.line} · ${v.codes.join(' and ')} · ${v.word} ${v.tone}`), ['shop · App folder · vps2 · MONGODB_URL · running run']);
@@ -140,12 +146,17 @@ test('a database\'s page says each part as drawn', async function () {
     Object.assign(server, {engine: 'mysql', version: '8.4', phase: 'up'});
     assert.deepStrictEqual([vm.browse_shown, vm.browse_why], [true, '']);
 
-    // An empty server: its own head line, Remove its container alone
+    // An empty server: how many databases it has in the bar, Remove its container alone; its own
+    // page once there are some says they go with it
     Object.assign(server, {engine: 'mongodb', version: '8.0', sample: '', phase: 'up', said: '', databases: []});
     vm.place = {page: 'database', server: 'mongodb-1', database: ''};
     assert.strictEqual(vm.server_only, true);
-    assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 0', 'Reached from 2 machines']);
+    assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 0']);
     assert.deepStrictEqual(removes(), ['Remove mongodb-1. Removes its container and its volume on vps1.']);
+    server.databases = [Object.assign({}, orders, {apps: []}), orders_test];
+    assert.strictEqual(vm.server_only, true);
+    assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 2']);
+    assert.deepStrictEqual(removes(), ['Remove mongodb-1. Its container on vps1 stops, and every database in it goes for good: orders and orders_test.']);
 });
 
 // /databases/<server>/<database>/give, a link kept or a reload: the page of the apps to give it to,
@@ -180,6 +191,23 @@ test('the apps to give a database to are shown once it can be given, and why not
     }
     page.vm.view = Object.assign({}, page.vm.view, {servers: []});
     assert.deepStrictEqual(said(), {known: true, lost: true, trouble: 'There is no gone in postgresql-1 now.'});
+});
+
+// Left the page of the apps to give it to, a database's stood at its top again: the address names the
+// same database once more, and only another one begins at its top
+test('a database named again stays where it is scrolled, another one begins at its top', async function (t) {
+    const databases = ['shop', 'other'].map(v => ({name: v, bytes: 1, tables: 1, apps: [], envs: {}, user: v}));
+    const page = await pane_live(t, {page: 'database', server: 'mysql-1', database: 'shop'}, [{name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'vps1', title: 'vps1', online: true, phase: 'up', port: 3306, forwards: [], databases}]);
+    page.vm.$el.scrollTop = 200;
+    page.vm.note = 'given to shop';
+    page.props.place = {page: 'database', server: 'mysql-1', database: 'shop'};
+    await nextTick();
+    await nextTick();
+    assert.deepStrictEqual([page.vm.$el.scrollTop, page.vm.note], [200, 'given to shop']);
+    page.props.place = {page: 'database', server: 'mysql-1', database: 'other'};
+    await nextTick();
+    await nextTick();
+    assert.deepStrictEqual([page.vm.$el.scrollTop, page.vm.note], [0, '']);
 });
 
 // Asked at the page's foot, no window over it. The name of what goes, typed whole, is what lets it

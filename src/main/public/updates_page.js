@@ -28,18 +28,14 @@ const UPDATES_ICON = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4.5 7.
 const updates_page = {
     template: `
 <article id="detail" class="list updates-page">
-    <page-head category="remotes" title="Updates" :icon="UPDATES_ICON" :count="((mode === 'pick') ? waiting_count : null)">
-        <template #says>
-            <template v-if="(mode === 'pick')">What apt has waiting on each machine; nothing installs by itself. <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where it has snap, on every machine ticked, at once, keeping the config files you changed.</template>
-            <template v-else-if="ended">Installed on {{ batch.remotes.length }} {{ ((batch.remotes.length === 1) ? 'machine' : 'machines') }}, each its own apt: each row says how it ended.</template>
-            <template v-else>Installing on {{ batch.remotes.length }} {{ ((batch.remotes.length === 1) ? 'machine' : 'machines') }}, each its own apt. The runs are serviceman's: leave the page and they go on.</template>
-        </template>
+    <page-head category="remotes" :says="says" :count="((mode === 'pick') ? waiting_count : null)">
         <template #acts>
             <button v-if="(mode === 'pick')" type="button" class="primary" :disabled="((ticked.length === 0) || sending || (answering === false))" @click="start"><span v-if="sending" class="spin"/><svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="UPDATES_ICON"/>{{ (looking ? 'looking…' : (sending ? 'starting…' : ('Install on ' + ticked.length))) }}</button>
             <button v-else-if="(ended === false)" type="button" :disabled="cancelling" @click="cancel"><span v-if="cancelling" class="spin"/>{{ (cancelling ? 'stopping…' : 'Cancel all') }}</button>
             <button v-else type="button" @click="back">Back to the list</button>
         </template>
     </page-head>
+    <p v-if="(mode === 'pick')" class="muted">Install runs <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where it has snap, on every machine ticked, at once, and keeps the config files you changed.</p>
     <p v-if="looking" class="muted"><span class="spin"/>No answer from serviceman: looking whether the install began…</p>
     <p v-else-if="((mode === 'pick') && (answering === false))" class="muted">serviceman is not answering: Install waits until it is back.</p>
     <p v-if="forgotten" class="muted">serviceman restarted during the install (an upgrade of Docker on its own machine restarts it), and keeps no install over a restart: each row is as it was last seen, and the machine's Configure tab says what it has now.</p>
@@ -134,6 +130,14 @@ const updates_page = {
                 {value: 'offline', label: 'Offline', phase: 'failed', count: count.offline},
                 {value: 'new', label: 'Not connected yet', phase: 'stopped', count: count.new},
             ].filter(v => (v.value !== 'new') || (count.new > 0) || (this.show === 'new'));
+        },
+        // What the page is, beside its name: what waits, the run while it goes, and the run ended
+        says: function () {
+            if (this.mode === 'pick') {
+                return 'What apt has waiting on each machine; nothing installs by itself.';
+            }
+            const machines = `${this.batch.remotes.length} ${(this.batch.remotes.length === 1) ? 'machine' : 'machines'}`;
+            return this.ended ? `Installed on ${machines}, each its own apt: each row says how it ended.` : `Installing on ${machines}, each its own apt. The runs are serviceman's: leave the page and they go on.`;
         },
         // How many machines have something to install, the count beside the page's name
         waiting_count: function () {

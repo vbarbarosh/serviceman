@@ -105,9 +105,66 @@
     accent-color: var(--accent);
 }
 
-/* A page's side margin: the bars on top, a page's head and every card under it start on one line */
+/* The measures of every page, as a mouse needs them: a page is one screen. The side margin, which
+   the bars on top, a page's head and every card under it start on, and at the right what is left
+   of it beside a scrollbar's room (scroll_room); the gap between two cards, and the room inside
+   one; the heads of a card and of a table, a row, a table's foot; what is pressed, a small one,
+   an app of a board, a field of a form; the icon and the pill of a row; the words, a name's and
+   small ones */
 :root {
     --page-x: 12px;
+    --page-end: max(0px, calc(var(--page-x) - var(--scroll-room, 0px)));
+    --page-gap: 10px;
+    --card-x: 12px;
+    --card-head: 32px;
+    --tools-pad: 6px 8px;
+    --th-h: 27px;
+    --td-h: 29px;
+    --td-pad: 3px 12px;
+    --foot-h: 29px;
+    --control-h: 26px;
+    --control-small: 24px;
+    --board-cell: 32px;
+    --button-pad: 3px 10px;
+    --field-h: 28px;
+    --field-text: 13px;
+    --tile: 22px;
+    --pill-h: 20px;
+    --text: 13px;
+    --text-name: 13.5px;
+    --text-line: 12.5px;
+    --text-small: 12px;
+    --text-lines: 1.4;
+    font-size: 90%;
+}
+
+/* A finger's, which presses one thing and not the one beside it; a field under 16 px is zoomed in
+   on by a phone as it is typed in */
+@media (pointer: coarse) {
+    :root {
+        --page-gap: 12px;
+        --card-x: 14px;
+        --card-head: 44px;
+        --tools-pad: 12px 14px;
+        --th-h: 40px;
+        --td-h: 44px;
+        --td-pad: 6px 14px;
+        --foot-h: 46px;
+        --control-h: 36px;
+        --control-small: 30px;
+        --board-cell: 42px;
+        --button-pad: .3rem .7rem;
+        --field-h: 44px;
+        --field-text: 16px;
+        --tile: 32px;
+        --pill-h: 26px;
+        --text: 14px;
+        --text-name: 15.5px;
+        --text-line: 13.5px;
+        --text-small: 13px;
+        --text-lines: 1.5;
+        font-size: 100%;
+    }
 }
 
 * {
@@ -123,7 +180,7 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--fg);
-    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font: var(--text)/var(--text-lines) ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
 }
 
 #app {
@@ -248,7 +305,7 @@ main > section {
     min-height: 0;
 }
 
-.has-under > :not(.page-bar, .crumbs-bar, #page-under) {
+.has-under > :not(.page-bar, #page-under) {
     position: absolute;
     top: 0;
     left: 0;
@@ -256,12 +313,6 @@ main > section {
     height: 0;
     overflow: hidden;
     visibility: hidden;
-}
-
-/* A machine's page scrolls as one, and so does what is open under one of its lists */
-main > section:has(> #page:not(.fills, .one)) > #page-under > article {
-    overflow: visible;
-    scrollbar-gutter: auto;
 }
 
 /* One thing at a time: the page a level up waits behind the one open, and what is being read is
@@ -288,10 +339,10 @@ main > section:has(> #page:not(.fills, .one)) > #page-under > article {
 .under-lost {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 24px;
+    gap: 6px 24px;
     align-items: center;
     justify-content: space-between;
-    padding: 18px 24px;
+    padding: 6px var(--card-x);
 }
 
 .under-lost > p {
@@ -334,7 +385,8 @@ main > section:has(> #page:not(.fills, .one)) > #page-under > article {
 #bar-item {
     display: flex;
     flex: 1 1 auto;
-    gap: 0 18px;
+    flex-wrap: wrap;
+    gap: 0 14px;
     align-items: center;
     min-width: 0;
 }
@@ -351,21 +403,32 @@ main > section:has(> #page:not(.fills, .one)) > #page-under > article {
     padding-right: 8px;
 }
 
-h1.crumb-here {
+h1:is(.crumb-here, .crumb-list) {
     margin: 0;
     font-size: 17px;
     font-weight: 700;
     line-height: 26px;
 }
 
+/* On the category's own page its name is the title, and a press still shows it as it opens */
+h1.crumb-list > .crumb-pick {
+    color: var(--fg);
+    font: inherit;
+}
+
+.bar-row {
+    align-self: stretch;
+    min-width: 0;
+}
+
 .tabs.bar-tabs {
     position: relative;
     gap: 0;
-    align-self: stretch;
+    height: 100%;
     margin: 0;
 }
 
-.bar-tabs > .tab {
+.bar-tabs .tab {
     display: flex;
     gap: 7px;
     align-items: center;
@@ -379,10 +442,60 @@ h1.crumb-here {
     white-space: nowrap;
 }
 
-.bar-tabs > .tab:hover,
-.bar-tabs > .tab.on {
+.bar-tabs .tab:hover,
+.bar-tabs .tab.on {
     background: none;
     color: var(--fg);
+}
+
+/* With tabs under More ▾ there are many of them: closer together, and those of More ▾ in the row
+   on a phone alone, which moves it by a finger */
+.bar-tabs:has(> .tab-more) .tab {
+    padding: 0 10px;
+}
+
+.bar-tabs > .tab.tab-more {
+    display: none;
+}
+
+.tab-count {
+    padding: 0 5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+/* Its numbers, at the right before its buttons, as many as the room there holds: the ones that
+   do not fit go to a second line, which does not show */
+.bar-facts {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    justify-content: flex-end;
+    width: 0;
+    min-width: 0;
+    height: 20px;
+    margin: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-line);
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+.bar-facts b {
+    color: var(--fg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The last known of a machine that is away */
+.bar-facts > .dim b {
+    color: var(--muted);
 }
 
 .bar-acts {
@@ -391,6 +504,11 @@ h1.crumb-here {
     align-items: center;
     margin-left: auto;
     padding-right: var(--page-x);
+}
+
+.bar-acts button.on {
+    border-color: var(--accent);
+    color: var(--link);
 }
 
 .bar-acts button {
@@ -416,7 +534,7 @@ h1.crumb-here {
 }
 
 /* The first two crumbs, links as every other step back up: Home its icon alone, with its name on
-   Home itself, and the category its name */
+   Home itself, and the category its name, with its icon on its own page */
 .crumb-pick {
     display: flex;
     flex: none;
@@ -435,7 +553,7 @@ h1.crumb-here {
 }
 
 .crumb-home:not(.here) .crumb-name,
-.crumb-step > .crumb-pick > svg {
+span.crumb-list > .crumb-pick > svg {
     display: none;
 }
 
@@ -484,8 +602,9 @@ h1.crumb-here {
    as its content grows past the window or shrinks back, and no line breaks in another place */
 article {
     overflow: auto;
-    padding: 12px var(--page-x) 16px;
+    padding: 12px var(--page-end) 16px var(--page-x);
     scrollbar-gutter: stable;
+    scrollbar-width: thin;
 }
 
 .muted {
@@ -493,7 +612,7 @@ article {
 }
 
 button {
-    padding: .3rem .7rem;
+    padding: var(--button-pad);
     border: 1px solid var(--line-strong);
     border-radius: 4px;
     background: var(--panel);
@@ -808,19 +927,19 @@ button:disabled:hover {
 .dt-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
-    padding: 12px 14px;
+    padding: var(--tools-pad);
     border-bottom: 1px solid var(--line);
 }
 
 .dt-tools > input[type=search] {
     width: 300px;
-    height: 36px;
-    padding: 0 12px 0 34px;
+    height: var(--control-h);
+    padding: 0 10px 0 30px;
     border: 1px solid var(--line-strong);
     border-radius: 4px;
-    background: var(--code) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8c80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 11px 50% / 15px no-repeat;
+    background: var(--code) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8c80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 9px 50% / 14px no-repeat;
     color: var(--fg);
     font: inherit;
 }
@@ -842,12 +961,12 @@ button:disabled:hover {
 
 .dt-chips > button.chip {
     gap: 7px;
-    height: 36px;
+    height: var(--control-h);
     margin-left: -1px;
-    padding: 0 13px;
+    padding: 0 10px;
     border-radius: 0;
     background: var(--panel-2);
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -894,12 +1013,12 @@ button:disabled:hover {
 }
 
 .fold-room > table.dt-framed > thead > tr > th {
-    height: 40px;
-    padding: 0 14px;
+    height: var(--th-h);
+    padding: 0 12px;
     border-bottom: 1px solid var(--line);
     background: var(--panel-2);
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -907,8 +1026,8 @@ button:disabled:hover {
 }
 
 .fold-room > table.dt-framed > tbody > tr > td {
-    height: 44px;
-    padding: 6px 14px;
+    height: var(--td-h);
+    padding: var(--td-pad);
     border-top: 1px solid var(--line);
     border-bottom: 0;
     vertical-align: middle;
@@ -939,8 +1058,8 @@ button:disabled:hover {
 button.dt-menu {
     display: inline-grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: var(--control-small);
+    height: var(--control-small);
     padding: 0;
     border: 0;
     background: transparent;
@@ -953,37 +1072,23 @@ button.dt-menu[aria-expanded="true"] {
     color: var(--fg);
 }
 
-/* A thing's own page, opened from its row: the kit's item head, the row's first cell in it at a
-   head's size, its actions at its right end, and its other columns as facts under them */
+/* A thing's own page, opened from its row: a card with the row's first cell in its head, its
+   actions at the head's right end, and its other columns as facts under them */
 .item-card.dt-page {
     margin: 0;
 }
 
-.dt-page > .item-top {
-    flex-wrap: wrap;
-}
-
 .dt-page-name {
     margin: 0;
-    font-size: 26px;
+    font-size: 15px;
+    font-weight: 700;
     overflow-wrap: anywhere;
 }
 
-.dt-page-name .dt-name {
-    gap: 16px;
-}
-
-.dt-page-name .dt-name-tile {
-    width: 56px;
-    height: 56px;
-    border-color: var(--accent-edge);
-    border-radius: 6px;
-    background: var(--sel);
-}
-
-.dt-page-name .dt-name-tile > svg {
-    width: 28px;
-    height: 28px;
+.dt-page-name .dt-name-text {
+    flex-flow: row wrap;
+    gap: 0 10px;
+    align-items: baseline;
 }
 
 .dt-page-name .dt-name-main,
@@ -991,18 +1096,14 @@ button.dt-menu[aria-expanded="true"] {
     white-space: normal;
 }
 
-.dt-page-name .dt-name-main {
-    font-size: 26px;
+.dt-page-name .dt-name-main,
+.dt-page-name .dt-name-main.mono {
+    font-size: 15px;
     font-weight: 700;
 }
 
-.dt-page-name .dt-name-main.mono {
-    font-size: 22px;
-}
-
 .dt-page-name .dt-name-line {
-    margin-top: 4px;
-    font-size: 15px;
+    font-size: var(--text-line);
     font-weight: 400;
 }
 
@@ -1013,7 +1114,7 @@ button.dt-menu[aria-expanded="true"] {
 }
 
 .dt-page-facts {
-    padding: 18px 24px 20px;
+    padding: 8px var(--card-x) 10px;
     border-top: 1px solid var(--line);
 }
 
@@ -1047,7 +1148,7 @@ button.dt-menu[aria-expanded="true"] {
 
 .ask-rows > dt,
 .ask-rows > dd {
-    padding: 10px 0;
+    padding: 5px 0;
     border-bottom: 1px solid var(--line);
     overflow-wrap: anywhere;
 }
@@ -1058,11 +1159,11 @@ button.dt-menu[aria-expanded="true"] {
 }
 
 .dt-page > .ask-rows > dt {
-    padding-left: 24px;
+    padding-left: var(--card-x);
 }
 
 .dt-page > .ask-rows > dd {
-    padding-right: 24px;
+    padding-right: var(--card-x);
 }
 
 .dt-page > .ask-rows > dt:last-of-type,
@@ -1073,7 +1174,7 @@ button.dt-menu[aria-expanded="true"] {
 /* Why it cannot be done now, or that it is being looked at, between the head and the rows */
 .ask-note {
     margin: 0;
-    padding: 0 24px 16px;
+    padding: 0 var(--card-x) 8px;
     overflow-wrap: anywhere;
 }
 
@@ -1094,19 +1195,15 @@ button.dt-menu[aria-expanded="true"] {
 
     .dt-page > .ask-rows > dt,
     .dt-page > .ask-rows > dd {
-        padding-right: 16px;
-        padding-left: 16px;
-    }
-
-    .ask-note {
-        padding: 0 16px 14px;
+        padding-right: var(--card-x);
+        padding-left: var(--card-x);
     }
 }
 
 /* A question in the head takes a row of its own under the name */
 .dt-page .item-acts:has(> .dt-confirm) {
     flex: 1 0 100%;
-    padding-top: 14px;
+    padding-top: 8px;
     border-top: 1px solid var(--line);
 }
 
@@ -1122,12 +1219,12 @@ button.dt-menu[aria-expanded="true"] {
     flex-wrap: wrap;
     gap: 6px 12px;
     align-items: center;
-    min-height: 46px;
-    padding: 8px 14px;
+    min-height: var(--foot-h);
+    padding: 4px 12px;
     border-top: 1px solid var(--line);
     background: var(--panel-2);
     color: var(--muted);
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .dt-foot-says .bad {
@@ -1145,9 +1242,9 @@ button.dt-menu[aria-expanded="true"] {
 }
 
 .dt-foot-more > button {
-    height: 30px;
+    height: var(--control-small);
     padding: 0 10px;
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .dt-card > .data-table-empty,
@@ -1158,18 +1255,18 @@ button.dt-menu[aria-expanded="true"] {
 .dt-empty-big {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 3px;
     align-items: center;
-    padding: 46px 20px 50px;
+    padding: 14px 20px 16px;
     text-align: center;
 }
 
 .dt-empty-icon {
     display: grid;
     place-items: center;
-    width: 72px;
-    height: 72px;
-    margin-bottom: 6px;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 4px;
     border: 1px solid var(--accent-edge);
     border-radius: 50%;
     background: var(--sel);
@@ -1178,12 +1275,12 @@ button.dt-menu[aria-expanded="true"] {
 
 .dt-empty-big h3 {
     margin: 0;
-    font-size: 19px;
+    font-size: var(--text-name);
 }
 
 .dt-empty-big p {
     max-width: 520px;
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     color: var(--muted);
 }
 
@@ -1191,16 +1288,16 @@ button.dt-menu[aria-expanded="true"] {
     display: inline-flex;
     gap: 7px;
     align-items: center;
-    height: 42px;
-    padding: 0 20px;
-    font-size: 15.5px;
+    height: var(--control-h);
+    padding: 0 12px;
+    font-size: var(--text-name);
     font-weight: 600;
 }
 
 /* A row's name: its icon in a tile, the name, and a line under it, red or orange for trouble */
 .dt-name {
     display: flex;
-    gap: 11px;
+    gap: 9px;
     align-items: center;
     min-width: 0;
 }
@@ -1209,8 +1306,8 @@ button.dt-menu[aria-expanded="true"] {
     display: grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: var(--tile);
+    height: var(--tile);
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--panel-2);
@@ -1261,13 +1358,13 @@ button.dt-menu[aria-expanded="true"] {
 
 .dt-name-main {
     color: var(--fg);
-    font-size: 15.5px;
+    font-size: var(--text-name);
     font-weight: 650;
 }
 
 .dt-name-main.mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 14.5px;
+    font-size: var(--text);
     font-weight: 400;
 }
 
@@ -1277,7 +1374,7 @@ button.dt-menu[aria-expanded="true"] {
 
 .dt-name-line {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .dt-name-line.bad {
@@ -1292,14 +1389,14 @@ button.dt-menu[aria-expanded="true"] {
    image with a long name, is cut inside the room it has, never drawn over what is beside it. */
 .st-pill {
     display: inline-flex;
-    gap: 7px;
+    gap: 6px;
     align-items: center;
     max-width: min(100%, 40ch);
-    height: 26px;
-    padding: 0 10px;
+    height: var(--pill-h);
+    padding: 0 8px;
     border: 1px solid transparent;
     border-radius: 4px;
-    font-size: 13.5px;
+    font-size: var(--text-small);
     font-weight: 650;
     white-space: nowrap;
 }
@@ -1317,8 +1414,8 @@ button.dt-menu[aria-expanded="true"] {
 .fold-room > table > * > tr > .wraps .st-pill {
     max-width: none;
     height: auto;
-    min-height: 26px;
-    padding-block: 3px;
+    min-height: var(--pill-h);
+    padding-block: 1px;
 }
 
 .fold-room > table > * > tr > .wraps .st-pill > span {
@@ -1334,8 +1431,8 @@ button.dt-menu[aria-expanded="true"] {
 
 .st-pill > i {
     flex: none;
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: currentColor;
 }
@@ -1379,7 +1476,7 @@ button.dt-menu[aria-expanded="true"] {
 a.dt-address {
     color: var(--link);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 /* A column of links is no column of lines: a cell's link is underlined under the pointer alone */
@@ -1801,112 +1898,44 @@ ul.tried {
     padding-left: 1.1rem;
 }
 
+/* The page of one thing, its head in the bar (bar_item): the bar stays where it is and the page
+   scrolls under it, a database's data too. A tab that fills the height, a terminal, a service's
+   lines, marks the page "fills": its pane takes all that is under the bar and scrolls inside */
 #page {
-    display: grid;
-    grid-template-rows: auto auto 1fr;
+    display: flex;
+    flex-direction: column;
     min-height: 0;
 }
 
-/* A new version on its way is a row of its own between the header and the tabs: without one
-   of its own the tabs take the stretched row, and the pane is pushed under the page's foot */
-#page:has(> .version-wrap) {
-    grid-template-rows: auto auto auto 1fr;
-}
-
-/* A machine's or a service's page scrolls as one under serviceman's bar, its crumbs and its head
-   with it, the head folding into a slim row once it is gone (item_slim.js); a folder's list too.
-   A tab that fills the height (a terminal, a service's lines) marks the page "fills": the page
-   stays still, its head and crumbs on top, and the pane takes the rest and scrolls inside itself */
-main > section:has(> #page:not(.fills, .one)) {
-    display: block;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-}
-
-#page:not(.fills) {
+#page:not(.fills),
+.db-browse {
     display: flow-root;
-}
-
-/* The page of one thing whose head is in the bar (bar_item): the bar stays where it is and the
-   page scrolls under it; a pane that fills the height takes all that is under the bar */
-#page.one:not(.fills) {
+    min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
 }
 
-/* The room kept for the scrollbar is a part of the margin at the right: the cards end under the
-   end of the bar whether it shows or not, and where one takes no room */
-#page.one:not(.fills) > * {
-    --page-end: max(0px, calc(var(--page-x) - (100vw - 100%)));
-}
-
-#page.one:not(.fills) > article {
-    padding-right: var(--page-end);
-}
-
-#page.one:not(.fills) > :not(article) {
-    margin-right: var(--page-end);
-}
-
-#page.one.fills {
-    display: flex;
-    flex-direction: column;
-    scrollbar-gutter: auto;
-}
-
-#page.one.fills > #detail {
-    flex: 1;
-    min-height: 0;
-}
-
-#page:not(.fills) > #detail {
-    overflow: visible;
-}
-
-/* A page that stays still keeps that scrollbar's room too, and the pane in it needs none of its
-   own: a machine's head is as wide on every tab, and the pane under it as wide as its head */
-#page.fills,
-#editor {
-    overflow: hidden;
-    scrollbar-gutter: stable;
-}
-
-#page.fills > #detail {
-    padding-bottom: 12px;
-    scrollbar-gutter: auto;
-}
-
-/* A database's data scrolls as one with its head too */
-main > section:has(> .db-browse) {
-    display: block;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-}
-
+#page:not(.fills) > article,
 .db-browse > article {
     overflow: visible;
 }
 
-/* The crumbs' strip goes on into the room these pages keep for a scrollbar, 15 px of it, where it
-   ended short of the window's edge. Only the page that scrolls paints there, so the strip's end
-   leaves with the crumbs as the page scrolls, and is there again under the slim row */
-main > section:has(> :is(#page:not(.fills, .one), .db-browse)) {
-    background: linear-gradient(var(--bar) 41px, var(--line) 41px) top right / 15px 42px no-repeat;
+#page:not(.fills) > :not(article) {
+    margin-right: var(--page-end);
 }
 
-@supports (animation-timeline: scroll()) {
-    main > section:has(> :is(#page:not(.fills, .one), .db-browse)):not(:has(.item-slim.shown)) {
-        animation: crumbs-end linear both;
-        animation-timeline: scroll(self);
-        animation-range: 0px 42px;
-    }
+#page.fills,
+#editor {
+    overflow: hidden;
 }
 
-@keyframes crumbs-end {
-    to {
-        background-position-y: -42px;
-    }
+#page.fills > #detail {
+    flex: 1;
+    min-height: 0;
+    padding-right: var(--page-x);
+    padding-bottom: 12px;
+    scrollbar-gutter: auto;
 }
 
 /* A form's Save sticks to the window's foot: the page that scrolls has no padding of its own for
@@ -1915,258 +1944,19 @@ main > section:has(> :is(#page:not(.fills, .one), .db-browse)) {
     bottom: 0;
 }
 
-/* A file open in Files is as tall as the screen under the slim row, and scrolls inside its editor:
-   scrolled to its end, the head gone, the editor takes what is left of the window, however long
-   the file. The section is what it is measured by */
-main > section:has(> #page:not(.one) > #detail.fm),
-#page.one:has(> #detail.fm) {
+/* A file open in Files is as tall as the screen under the bar, and scrolls inside its editor,
+   however long the file. The page is what it is measured by */
+#page:has(> #detail.fm) {
     container-type: size;
 }
 
 #page:not(.fills) > #detail.fm:has(> .fm-editor) {
-    height: calc(100cqh - var(--slim-h, 0px));
+    height: 100cqh;
 }
 
-/* A window under 900 px wide, where the head stands in rows, or under 720 px tall, as a laptop's
-   is, has no room for a head and a pane that fills the rest: under a machine's head a 390 x 844
-   phone left a pane 172 px of its 792, and on its side none in view. There a tab that fills the
-   height scrolls with the page too, the way the other tabs do, and its pane takes the screen
-   under serviceman's bar once the head is gone: a terminal as tall as that, a service's lines
-   at least as tall and longer as they grow, in the one scroll of the page. The
-   section is what the panes are measured by (cqh); a fixed window inside it still covers the
-   whole screen */
-@media (max-width: 900px), (max-height: 720px) {
-    main > section:has(> #page.fills:not(.one)) {
-        container-type: size;
-        display: block;
-        overflow-y: auto;
-        scrollbar-gutter: stable;
-    }
-
-    #page.fills:not(.one) {
-        display: flow-root;
-        overflow: visible;
-    }
-
-    #page.fills:not(.one) > #detail {
-        height: 100cqh;
-    }
-}
-
-/* The slim row hangs from a box of no height right under the head, docked at the top of the
-   page as it scrolls: nothing under it moves when it shows. Hidden, it waits above the top,
-   and slides down from under serviceman's bar once the head is gone */
-.item-slim {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    height: 0;
-}
-
-.item-slim-bar {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 18px;
-    align-items: center;
-    min-width: 0;
-    min-height: 52px;
-    padding: 0 var(--page-x);
-    border-bottom: 1px solid var(--line);
-    background: var(--bar);
-    box-shadow: var(--shadow-pop);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-100%);
-    transition: transform .16s ease, opacity .16s ease, visibility .16s;
-}
-
-.item-slim.shown > .item-slim-bar {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .item-slim-bar {
-        transform: none;
-        transition: opacity .12s ease, visibility .12s;
-    }
-}
-
-/* Where it is: its icon small, its name cut at 11rem with the whole of it in its title, its
-   state in a word, a long one cut at 28 characters so the name keeps its room. A row too narrow
-   cuts the name further before anything wraps */
-.item-slim-where {
-    display: flex;
-    flex: 1 1 6rem;
-    gap: 10px;
-    align-items: center;
-    min-width: 0;
-    max-width: max-content;
-}
-
-.item-slim-tile {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--accent-edge);
-    border-radius: 4px;
-    background: var(--sel);
-    color: var(--link);
-}
-
-.item-slim-name {
-    min-width: 0;
-    max-width: 11rem;
-    overflow: hidden;
-    font-size: 16px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.item-slim-where > .st-pill {
-    flex: none;
-    max-width: 28ch;
-}
-
-.item-slim-facts {
-    display: flex;
-    flex: none;
-    gap: 14px;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.item-slim-facts b.dim {
-    color: var(--muted);
-}
-
-/* Whose the numbers after it are, a program's machine: a long name is cut, its title has it */
-.item-slim-of {
-    display: inline-block;
-    max-width: 8rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-}
-
-/* Its tabs take what the row leaves them, and fold into one button where they would not fit;
-   a row too narrow for that button and the rates puts the rates on a row of their own */
-.item-slim-tabs {
-    position: relative;
-    display: flex;
-    flex: 1 1 0;
-    align-self: stretch;
-    gap: 2px;
-    min-width: 9rem;
-}
-
-.item-slim-tabs .tab {
-    display: inline-flex;
-    flex: none;
-    gap: 6px;
-    align-items: center;
-    height: 51px;
-    padding: 0 9px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    background: none;
-    color: var(--muted);
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.item-slim-tabs .tab:hover {
-    background: none;
-    color: var(--fg);
-}
-
-.item-slim-tabs .tab.on {
-    border-bottom-color: var(--accent);
-    color: var(--fg);
-}
-
-/* Its menus open to the right, over the page under the row */
-.item-slim-tabs .item-menu {
-    right: auto;
-    left: 0;
-}
-
-/* The tabs as they would stand unfolded, measured out of sight in a box of no size */
-.item-slim-need {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-    visibility: hidden;
-}
-
-.item-slim-need > span {
-    display: flex;
-    gap: 2px;
-    width: max-content;
-}
-
-.item-slim-bar > .charts-switch {
-    flex: none;
-    flex-wrap: nowrap;
-    margin: 8px 0 8px auto;
-}
-
-/* A phone: the name, its state and its numbers, the rates on a row of their own, no tabs */
-@media (max-width: 600px) {
-    .item-slim-bar {
-        gap: 6px 10px;
-        padding: 8px 12px;
-    }
-
-    .item-slim-where {
-        flex: 0 1 auto;
-        max-width: none;
-    }
-
-    .item-slim-tile,
-    .item-slim-tabs {
-        display: none;
-    }
-
-    .item-slim-name {
-        max-width: none;
-        font-size: 15px;
-    }
-
-    .item-slim-facts {
-        flex: 0 1 auto;
-        flex-wrap: wrap;
-        gap: 2px 10px;
-        justify-content: flex-end;
-        margin-left: auto;
-        font-size: 13px;
-    }
-
-    .item-slim-bar > .charts-switch {
-        display: flex;
-        width: 100%;
-        margin: 0;
-    }
-}
-
-/* The kit's item head: a card with a 56 px icon tile, the name at 26 px and its state pill, a
-   line of what it is, the actions on the right, and the tabs in the card's foot, at most six,
-   the rest under More ▾ */
+/* A card of one thing, its name in its head, what is done to it at the head's right end */
 .item-card {
-    container: item-card / inline-size;
     min-width: 0;
-    margin: 12px var(--page-x) 0;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
@@ -2174,21 +1964,11 @@ main > section:has(> #page:not(.one) > #detail.fm),
 
 .item-top {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 4px 10px;
     align-items: center;
-    padding: 20px 24px;
-}
-
-.item-tile {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border: 1px solid var(--accent-edge);
-    border-radius: 6px;
-    background: var(--sel);
-    color: var(--link);
+    min-height: var(--card-head);
+    padding: 4px var(--card-x);
 }
 
 .item-what {
@@ -2196,47 +1976,23 @@ main > section:has(> #page:not(.one) > #detail.fm),
     min-width: 0;
 }
 
-.item-name {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    align-items: center;
-}
-
-.item-name h1 {
-    min-width: 0;
-    margin: 0;
-    font-size: 26px;
-    overflow-wrap: anywhere;
-}
-
 .item-line {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 8px;
     align-items: center;
-    margin-top: 6px;
     color: var(--muted);
-    font-size: 15px;
+    font-size: var(--text-line);
     overflow-wrap: anywhere;
 }
 
 /* Its parts are told apart by a dot, at the end of the one before: a part that goes on to the next
-   row begins it. A tag's edge does that by itself */
-.item-line > :not(.tag, :last-child)::after {
+   row begins it */
+.item-line > :not(:last-child)::after {
     display: inline-block;
     margin-left: 8px;
     color: var(--muted);
     content: '·';
-}
-
-/* A second line under the name, closer to the first than the first is to the name */
-.item-line + .item-line {
-    margin-top: 2px;
-}
-
-.item-line .tag {
-    font-size: 13px;
 }
 
 .item-acts {
@@ -2246,220 +2002,13 @@ main > section:has(> #page:not(.one) > #detail.fm),
     align-items: center;
 }
 
-/* A machine's head's right side: how often its numbers are read at the card's top right corner,
-   its buttons under it */
-.item-side {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: 10px;
-    align-items: flex-end;
-}
-
-/* How often a machine's head reads its numbers, at the head's top right and in its slim row, and
-   the span History shows, in History's head: a segment each */
+/* How often a machine's numbers are read and the span its History shows, in History's head: a
+   segment each */
 .charts-switch {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 6px 8px;
     justify-content: flex-end;
-}
-
-/* What a page's tiles said, in its head's empty part between the name and the buttons: a label
-   over a value, a bar under the ones that have one */
-.item-facts {
-    display: flex;
-    flex: none;
-    margin: 0 0 0 auto;
-}
-
-.item-facts > div {
-    min-width: 0;
-    padding: 2px 22px;
-    border-left: 1px solid var(--line);
-}
-
-.item-facts > div:first-child {
-    border-left: 0;
-}
-
-.item-facts dt {
-    color: var(--muted);
-    font-size: 13px;
-    white-space: nowrap;
-}
-
-/* Whose a fact is never makes it wider than its number does: a long name is cut, its title has it */
-.item-facts > .fact-of dt {
-    width: 0;
-    min-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.item-facts dd {
-    margin: 4px 0 0;
-    font-size: 17px;
-    font-weight: 650;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
-
-.item-facts dd small {
-    margin-left: 4px;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 500;
-}
-
-/* A fact's last ten minutes, in place of its bar: the line in the accent over the area under it,
-   a dot on the newest point; grey and with no dot for a machine that is away */
-.item-facts .spark {
-    position: relative;
-    display: block;
-    width: 120px;
-    height: 30px;
-    margin-top: 6px;
-}
-
-/* Its scale on its lines, inside it, as History's: faint dashed lines at its top and its middle,
-   100% and 50%, under its line. No words: at its height they would cover the line, and its
-   title says them. */
-.item-facts .spark::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    box-sizing: border-box;
-    height: calc(50% + 1px);
-    border-top: 1px dashed var(--line);
-    border-bottom: 1px dashed var(--line);
-    pointer-events: none;
-}
-
-.item-facts .spark svg {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.item-facts .spark-line {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1.6;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
-}
-
-.item-facts .spark-area {
-    fill: var(--accent);
-    fill-opacity: .3;
-    stroke: none;
-}
-
-.item-facts .spark.dim .spark-line {
-    stroke: var(--muted);
-}
-
-.item-facts .spark.dim .spark-area {
-    fill: var(--muted);
-    fill-opacity: .16;
-}
-
-.item-facts .spark-dot {
-    position: absolute;
-    width: 5.5px;
-    height: 5.5px;
-    margin: -2.75px 0 0 -2.75px;
-    border-radius: 50%;
-    background: var(--accent);
-}
-
-.item-facts dd small.mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* The last number known of a machine that is away: dim, with no bar */
-.item-facts dd.dim {
-    color: var(--muted);
-}
-
-/* The first reading on its way: the charts' room, their scale's lines in it, dimmed as
-   History's are */
-.item-facts.loading .spark {
-    opacity: .6;
-}
-
-.item-facts .meter {
-    display: block;
-    width: 120px;
-    max-width: none;
-    height: 6px;
-    margin: 7px 0 0;
-}
-
-/* In a head of a row of its own (a database's), they stand just before its buttons */
-.item-facts + .crumb-acts {
-    margin-left: 6px;
-}
-
-/* A head too narrow for them beside the name: the facts take a row of their own under it */
-@container item-card (max-width: 72rem) {
-    .item-top {
-        flex-wrap: wrap;
-    }
-
-    .item-facts {
-        order: 3;
-        width: 100%;
-        margin: 0;
-        padding-top: 12px;
-        border-top: 1px solid var(--line);
-    }
-
-    .item-facts > div {
-        flex: 1;
-        padding: 0 12px;
-    }
-
-    .item-facts > div:first-child {
-        padding-left: 0;
-    }
-
-    .item-facts .meter,
-    .item-facts .spark {
-        width: 100%;
-    }
-
-    /* The chart is as wide as its fact, which is as wide as what it says: three fit on a phone */
-    .item-facts .spark svg {
-        position: absolute;
-        inset: 0;
-    }
-}
-
-/* A head too narrow for its rates above its buttons, the name squeezed: the rates take a row of
-   their own over the facts they read, at its right end, the line between the buttons and the
-   facts above it */
-@container item-card (max-width: 52rem) {
-    .item-side {
-        display: contents;
-    }
-
-    .charts-switch {
-        order: 2;
-        width: 100%;
-        padding-top: 12px;
-        border-top: 1px solid var(--line);
-    }
-
-    .item-top:has(> .item-side > .charts-switch) > .item-facts {
-        padding-top: 0;
-        border-top: 0;
-    }
 }
 
 .item-acts > a.button,
@@ -2468,8 +2017,8 @@ main > section:has(> #page:not(.one) > #detail.fm),
     display: inline-flex;
     gap: 7px;
     align-items: center;
-    height: 36px;
-    padding: 0 14px;
+    height: var(--control-h);
+    padding: 0 12px;
     font-weight: 600;
 }
 
@@ -2484,46 +2033,6 @@ main > section:has(> #page:not(.one) > #detail.fm),
     padding: 0;
     font-size: 18px;
     letter-spacing: 1px;
-}
-
-/* A head too narrow for its facts side by side: they wrap onto rows, each as wide as what it
-   says or wider, as many to a row as fit, a line over each row and between two beside each
-   other, each fact's own. The facts reach 13 px to the left and that strip is cut away, so the
-   fact a row begins with shows no line on its left and starts where the name does. */
-@container item-card (max-width: 72rem) {
-    .item-facts {
-        flex-wrap: wrap;
-        gap: 0;
-        width: calc(100% + 13px);
-        margin-left: -13px;
-        padding-top: 0;
-        border-top: 0;
-        clip-path: inset(0 0 0 13px);
-    }
-
-    .item-facts > div,
-    .item-facts > div:first-child {
-        flex: 1 0 auto;
-        padding: 12px 12px 0;
-        border-top: 1px solid var(--line);
-        border-left: 1px solid var(--line);
-    }
-
-    .item-facts > div + div {
-        padding-left: 12px;
-    }
-
-    .item-facts > .fact-of {
-        min-width: 9rem;
-    }
-}
-
-/* A machine's rates on a row of their own carry the line over them: the facts' first row draws
-   none of its own under it */
-@container item-card (max-width: 52rem) {
-    .item-top:has(> .item-side > .charts-switch) > .item-facts {
-        clip-path: inset(2px 0 0 13px);
-    }
 }
 
 /* A menu that opens under its button: the ⋯ of the head, More ▾ of the tabs */
@@ -2595,7 +2104,7 @@ main > section:has(> #page:not(.one) > #detail.fm),
     max-width: calc(100vw - 16px);
     margin: 0;
     color: var(--fg);
-    font-size: 15px;
+    font-size: var(--text);
     text-align: left;
     white-space: normal;
 }
@@ -2646,7 +2155,7 @@ main > section:has(> #page:not(.one) > #detail.fm),
 .folder-list-head {
     padding: 6px 10px 4px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
     overflow-wrap: anywhere;
 }
 
@@ -2688,25 +2197,6 @@ main > section:has(> #page:not(.one) > #detail.fm),
     overflow-wrap: anywhere;
 }
 
-.item-line a.mono {
-    color: var(--link);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 14px;
-    text-decoration: none;
-}
-
-.item-line .link {
-    font-size: inherit;
-}
-
-/* A SQLite file's path in its Browse page's head: whole, broken anywhere it must on a phone */
-.item-line .sqb-path {
-    min-width: 0;
-    color: var(--fg);
-    font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
 /* Why a SQLite file is not read, its path in it as whole */
 .sqb-refusal {
     overflow-wrap: anywhere;
@@ -2722,46 +2212,15 @@ main > section:has(> #page:not(.one) > #detail.fm),
     color: var(--link);
 }
 
-.item-card .tabbar {
-    padding: 0 16px;
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
-    border-radius: 0 0 6px 6px;
-    background: none;
-}
-
-.item-card .tabbar button.tab {
-    display: inline-flex;
-    gap: 7px;
-    align-items: center;
-    padding: 12px 8px;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-/* A tab under More ▾, in the row itself: on a phone alone, where the row scrolls */
-.item-card .tabbar button.tab.tab-more {
-    display: none;
-}
-
-.tab-count {
-    padding: 0 6px;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-/* Something wrong with the item, said under its head: a red note card, its action at its end */
+/* Something wrong with the item, said under the bar: a red note card, its action at its end */
 .item-note {
     --edge: var(--bad);
     position: relative;
     display: flex;
-    gap: 14px;
+    gap: 10px;
     align-items: center;
     margin: 12px var(--page-x) 0;
-    padding: 14px 18px 14px 21px;
+    padding: 7px var(--card-x) 7px calc(var(--card-x) + 3px);
     border: 1px solid var(--bad-edge);
     border-radius: 0;
     background: var(--bad-soft);
@@ -2789,8 +2248,8 @@ main > section:has(> #page:not(.one) > #detail.fm),
 .item-note > span {
     display: flex;
     flex: 1;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 0 12px;
     min-width: 0;
     overflow-wrap: anywhere;
 }
@@ -2807,57 +2266,10 @@ main > section:has(> #page:not(.one) > #detail.fm),
 }
 
 @media (max-width: 600px) {
-    .item-card {
-        margin-top: 16px;
-    }
-
+    /* Its buttons go to a row under its name, which a finger tells from it */
     .item-top {
-        flex-wrap: wrap;
-        align-items: flex-start;
-        padding: 16px;
-    }
-
-    .dt-page-facts {
-        padding: 16px;
-    }
-
-    .item-tile {
-        width: 44px;
-        height: 44px;
-    }
-
-    .item-what {
-        flex-basis: 100%;
-    }
-
-    /* Beside its icon, not under it */
-    .item-tile + .item-what {
-        flex-basis: 0;
-    }
-
-    /* A page under a list has its first cell for a head: as big as the other heads' */
-    .item-name h1,
-    .dt-page-name,
-    .dt-page-name .dt-name-main {
-        font-size: 22px;
-    }
-
-    .dt-page-name .dt-name-main.mono {
-        font-size: 19px;
-    }
-
-    .dt-page-name .dt-name-tile {
-        width: 44px;
-        height: 44px;
-    }
-
-    /* Its state is beside it while the two fit in a row */
-    .item-what:has(+ .st-pill) {
-        flex: 0 1 auto;
-    }
-
-    .item-what + .st-pill {
-        align-self: center;
+        row-gap: 8px;
+        padding-block: 8px;
     }
 
     /* With its ⋯ alone there is nothing to give a row to: it stands beside the name */
@@ -2889,52 +2301,6 @@ main > section:has(> #page:not(.one) > #detail.fm),
         padding: .2rem .5rem;
     }
 
-    /* On a phone, a value alone, but a size keeps the whole it is out of: "8 GB of 63 GB" */
-    .item-facts dd small:not(.whole) {
-        display: none;
-    }
-
-    .item-head .item-facts {
-        order: 3;
-        width: 100%;
-        margin: 0;
-        padding-top: 12px;
-        border-top: 1px solid var(--line);
-    }
-
-    .item-head .item-facts > div {
-        flex: 1;
-        padding: 0 12px;
-    }
-
-    .item-head .item-facts > div:first-child {
-        padding-left: 0;
-    }
-
-    /* Every tab in one row, More ▾'s too; tab_ink brings the open one into it. A pixel under the
-       tabs is where the line of the open one ends. */
-    .item-card .tabbar {
-        padding: 0 6px 1px;
-    }
-
-    .item-card .tabbar .tabs {
-        flex: none;
-        flex-wrap: nowrap;
-    }
-
-    .item-card .tabbar button.tab {
-        flex: none;
-        white-space: nowrap;
-    }
-
-    .item-card .tabbar button.tab.tab-more {
-        display: inline-flex;
-    }
-
-    .item-card .tabbar .item-menu-wrap {
-        display: none;
-    }
-
     .item-note {
         flex-wrap: wrap;
         margin-top: 12px;
@@ -2946,71 +2312,7 @@ main > section:has(> #page:not(.one) > #detail.fm),
     }
 }
 
-/* A phone and a short window have no room for the whole head over every tab. It stands on the first
-   one, and over the others it is one row above the tabs: the name, the state in its word, and the
-   buttons, each its icon alone. A machine's button beside ⋯ is left out, its icon alone would say
-   another thing: Service here is in ⋯, in words, and Install, while it is away, is a tab */
-.item-menu > .item-brief-row {
-    display: none;
-}
-
-@media (max-width: 600px), (max-height: 500px) {
-    .item-brief .item-top {
-        flex-wrap: nowrap;
-        gap: 8px;
-        align-items: center;
-        padding: 10px 16px;
-    }
-
-    .item-brief .item-tile,
-    .item-brief .item-line,
-    .item-brief .item-facts,
-    .item-brief .item-uptime,
-    .item-brief .charts-switch,
-    .item-brief .item-side button:has(+ .item-menu-wrap),
-    .item-brief .item-name > .st-pill + .st-pill,
-    .item-brief .st-pill-rest {
-        display: none;
-    }
-
-    .item-brief .item-name {
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-
-    .item-brief .item-name h1 {
-        overflow: hidden;
-        font-size: 16px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    /* What it is doing now may be as long as an image's name */
-    .item-brief .item-name > .st-pill {
-        flex: none;
-        max-width: 65%;
-    }
-
-    .item-brief .item-acts {
-        gap: 6px;
-        width: auto;
-    }
-
-    .item-brief .item-acts > button {
-        flex: none;
-        gap: 0;
-        justify-content: center;
-        width: 36px;
-        padding: 0;
-        font-size: 0;
-    }
-
-    .item-brief .item-menu > .item-brief-row {
-        display: flex;
-    }
-}
-
-/* A row too long for a phone, the tabs of a head or a table's chips, is moved by a finger, with
+/* A row too long for a phone, the tabs in the bar or a table's chips, is moved by a finger, with
    no scrollbar drawn: an end of it fades while there is more past it */
 @property --row-fade-start {
     syntax: "<length>";
@@ -3037,7 +2339,21 @@ main > section:has(> #page:not(.one) > #detail.fm),
 }
 
 @media (max-width: 600px) {
-    .item-card .tabbar,
+    /* Every tab in one row, More ▾'s too; tab_ink brings the open one into it */
+    .bar-tabs {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .bar-tabs > .tab.tab-more {
+        display: flex;
+    }
+
+    .bar-tabs > .item-menu-wrap {
+        display: none;
+    }
+
+    .bar-row,
     .dt-chips {
         overflow: auto hidden;
         overscroll-behavior-x: contain;
@@ -3048,7 +2364,7 @@ main > section:has(> #page:not(.one) > #detail.fm),
     }
 
     /* A right end that always fades: room past the last one, to move it clear of that */
-    .item-card .tabbar .tabs::after,
+    .bar-tabs:has(> .tab-more)::after,
     .dt-chips::after {
         content: "";
         flex: none;
@@ -3056,32 +2372,26 @@ main > section:has(> #page:not(.one) > #detail.fm),
     }
 
     @supports (animation-timeline: scroll()) {
-        .item-card .tabbar,
+        .bar-row,
         .dt-chips {
-            --row-fade-top: 0px;
             -webkit-mask-image: none;
             mask:
                 linear-gradient(#000, #000) no-clip subtract,
-                linear-gradient(to right, #000, transparent) 0 var(--row-fade-top) / var(--row-fade-start) 100% no-repeat no-clip,
-                linear-gradient(to right, transparent, #000) 100% var(--row-fade-top) / var(--row-fade-end) 100% no-repeat no-clip;
+                linear-gradient(to right, #000, transparent) 0 0 / var(--row-fade-start) 100% no-repeat no-clip,
+                linear-gradient(to right, transparent, #000) 100% 0 / var(--row-fade-end) 100% no-repeat no-clip;
             animation: row-fade-start linear both, row-fade-end linear both;
             animation-timeline: scroll(self inline);
             animation-range: 0 3rem, calc(100% - 3rem) 100%;
         }
 
-        /* The line over the tabs stays whole */
-        .item-card .tabbar {
-            --row-fade-top: 1px;
-        }
-
-        .item-card .tabbar .tabs::after,
+        .bar-tabs:has(> .tab-more)::after,
         .dt-chips::after {
             content: none;
         }
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .item-card .tabbar,
+        .bar-row,
         .dt-chips {
             scroll-behavior: smooth;
         }
@@ -3091,9 +2401,9 @@ main > section:has(> #page:not(.one) > #detail.fm),
 /* What a program said, whole, a line of its own each: under a list of lines that has none */
 .svc-tail {
     margin: 0;
-    padding: 14px 18px;
-    font-size: 13px;
-    line-height: 1.6;
+    padding: 6px 12px;
+    font-size: var(--text-small);
+    line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -3115,97 +2425,6 @@ article.list.one-cards {
 
 .one-note {
     margin: 12px var(--page-x) 0;
-}
-
-/* The other tabs of such a page in the same measures, where a mouse points: a head of 32 px, tools
-   of 26, a row of 29. A finger keeps the ones it can press. */
-@media not all and (pointer: coarse) {
-    .one :is(.card-head, .term-card .term-band, .fm-path) {
-        min-height: 32px;
-        padding: 3px 12px;
-        font-size: 13px;
-        line-height: 18px;
-    }
-
-    .one .fm-path {
-        padding: 0 6px;
-    }
-
-    .one .card-head h2 {
-        font-size: 13.5px;
-    }
-
-    .one :is(.dt-tools, .list-tools) {
-        gap: 8px;
-        min-height: 0;
-        font-size: 13px;
-    }
-
-    .one :is(.dt-tools, .fm > .fm-head) {
-        padding: 6px 8px;
-    }
-
-    .one :is(.dt-tools, .list-tools) :is(input[type="search"], .find-box, button:not(.link, .fm-icon, .lines-chip), a.button, select),
-    .one .term-card .actions > button {
-        height: 26px;
-        font-size: 13px;
-    }
-
-    .one :is(.dt-tools, .list-tools) :is(button:not(.link, .fm-icon, .lines-chip, .lines-live), a.button),
-    .one .term-card .actions > button {
-        padding: 0 10px;
-    }
-
-    .one :is(.dt-tools > input[type="search"], input.find-box) {
-        padding: 0 10px 0 30px;
-        background-position: 9px 50%;
-        background-size: 13px;
-    }
-
-    .one button.fm-icon {
-        width: 26px;
-        height: 26px;
-    }
-
-    .one .fm-crumbs {
-        min-height: 26px;
-    }
-
-    .one .dt-banded > .fold-room > table.data-table > thead > tr > th {
-        height: 27px;
-        padding: 0 12px;
-        font-size: 11.5px;
-    }
-
-    .one .dt-banded > .fold-room > table.data-table > tbody > tr > td {
-        height: 29px;
-        padding: 3px 12px;
-        font-size: 13px;
-        line-height: 18px;
-    }
-
-    .one :is(.fm > p.fm-foot, .lines-foot, .term-card > p),
-    .one .service-logs > .lines-card > p.lines-note {
-        margin: 0;
-        padding: 6px 12px;
-        font-size: 12.5px;
-        line-height: 18px;
-    }
-
-    .one .svc-files-lead {
-        font-size: 13px;
-        line-height: 18px;
-    }
-
-    .one .svc-files-lead ~ #detail {
-        padding-top: 8px;
-    }
-
-    .one .svc-tail {
-        padding: 6px 12px;
-        font-size: 12px;
-        line-height: 18px;
-    }
 }
 
 .one-card {
@@ -3795,23 +3014,6 @@ button.fact-edit:disabled:hover {
     margin-right: 6px;
 }
 
-#page:has(> .svc-note) {
-    grid-template-rows: auto auto auto 1fr;
-}
-
-#page:has(> .svc-note):has(> .version-wrap) {
-    grid-template-rows: auto auto auto auto 1fr;
-}
-
-/* What is said of its moves is one row, above how it stands */
-#page:has(> .svc-moves) {
-    grid-template-rows: auto auto auto 1fr;
-}
-
-#page:has(> .svc-moves):has(> .svc-note, > .version-wrap) {
-    grid-template-rows: auto auto auto auto 1fr;
-}
-
 @media (max-width: 600px) {
     .card.svc-note {
         flex-wrap: wrap;
@@ -3896,45 +3098,6 @@ a.tag:hover {
     text-decoration: underline;
 }
 
-.tabbar {
-    display: flex;
-    gap: .75rem;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    padding: 0 1.25rem;
-    border-bottom: 1px solid var(--line);
-    background: var(--bar);
-}
-
-.tabbar .tabs {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    /* Tabs that wrap to a second row sit right under the first, not a tab's height away */
-    gap: 0 1.4rem;
-    margin: 0;
-}
-
-/* Not a pill: flat words on the bar's own rule; the underline is the tabink below */
-.tabbar button.tab {
-    padding: .6rem .1rem;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: var(--muted);
-}
-
-.tabbar button.tab:hover {
-    background: none;
-    border-color: transparent;
-    color: var(--fg);
-}
-
-.tabbar button.tab.on {
-    color: var(--fg);
-}
-
 /* One underline for the whole row, sliding to the open tab instead of appearing under it */
 .tabink {
     position: absolute;
@@ -3953,11 +3116,6 @@ a.tag:hover {
     .tabink {
         transition: none;
     }
-}
-
-.tabbar svg {
-    vertical-align: -2px;
-    margin-right: .3rem;
 }
 
 .row {
@@ -4142,7 +3300,7 @@ dd {
    whole card, four a row at most, fewer where it is narrow */
 .facts {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, (100% - 80px)/4)), 1fr));
-    gap: 16px 24px;
+    gap: 8px 24px;
     margin: 0;
 }
 
@@ -4152,11 +3310,11 @@ dd {
 }
 
 .facts dt {
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .facts dd {
-    margin-top: 3px;
+    margin-top: 1px;
     overflow-wrap: anywhere;
 }
 
@@ -4215,7 +3373,7 @@ pre {
 article.service-logs {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 /* The page's stretched row is its last: the pane takes it whether a note stands above or not */
@@ -4226,11 +3384,12 @@ article.service-logs {
 /* A program's Files: the line over them takes the row the pane would, and the pane the last */
 .svc-files-lead {
     margin: 12px var(--page-x) 0;
-    font-size: 14px;
+    font-size: var(--text);
 }
 
 #page > .svc-files-lead ~ #detail {
     grid-row: -2;
+    padding-top: 8px;
 }
 
 .service-logs > .lines-card {
@@ -4252,7 +3411,7 @@ article.service-logs {
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    height: 36px;
+    height: var(--control-h);
     padding: 0 4px;
     border: 0;
     background: none;
@@ -4288,7 +3447,7 @@ article.service-logs {
 
 .lines-note {
     margin: 0;
-    padding: 16px;
+    padding: 6px 12px;
     overflow-wrap: anywhere;
 }
 
@@ -4330,7 +3489,7 @@ article.service-logs {
 /* Logline failed: a band across the card, over the lines it gave last, in both themes (the dark
    one makes any other red message a tag) */
 .service-logs > .lines-card > p.lines-note.bad {
-    padding: 10px 16px;
+    padding: 6px 12px;
     border-bottom: 1px solid var(--line);
     border-radius: 0;
     background: var(--bad-soft);
@@ -4406,9 +3565,9 @@ article.service-logs {
 
 .lines-foot {
     margin: 0;
-    padding: 10px 16px;
+    padding: 6px 12px;
     border-top: 1px solid var(--line);
-    font-size: 13px;
+    font-size: var(--text-line);
 }
 
 /* The lines kept, when not all of them: the surroundings of a line, its labels; a chip each,
@@ -4418,9 +3577,9 @@ article.service-logs {
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
-    padding: 8px 16px;
+    padding: 5px 12px;
     border-bottom: 1px solid var(--line);
-    font-size: 13px;
+    font-size: var(--text-line);
 }
 
 /* A label as Logline's viewer draws it, its name grey and its value bright; kept: the
@@ -4475,7 +3634,7 @@ button.lines-chip.on {
 }
 
 .lines-card .svc-tail {
-    padding: 14px 16px;
+    padding: 6px 12px;
 }
 
 .lines-split > .lines {
@@ -4694,7 +3853,7 @@ pre.line-body.stderr {
 #editor {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     padding: 12px var(--page-x);
 }
@@ -4718,7 +3877,7 @@ pre.line-body.stderr {
 .editor-card > .card-head h2 {
     flex: 1 1 12rem;
     min-width: 0;
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 400;
 }
 
@@ -4739,7 +3898,7 @@ pre.line-body.stderr {
     flex: none;
     margin-left: auto;
     color: var(--muted);
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .editor-changed.warn {
@@ -5155,7 +4314,7 @@ pre.line-body.stderr {
 
 .tk-rights h4 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text);
 }
 
 /* A token's rights by section, a row each: its name, what it may then do, and its levels; what Files asks
@@ -5235,7 +4394,7 @@ pre.line-body.stderr {
     gap: 14px;
     align-items: baseline;
     margin: 0 0 8px;
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .tu-chart-head > span {
@@ -5328,7 +4487,7 @@ pre.line-body.stderr {
 .tu-times {
     display: block;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .tu-use > .ask-rows {
@@ -5337,7 +4496,7 @@ pre.line-body.stderr {
 
 .tu-use dd.mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 14px;
+    font-size: var(--text);
     white-space: pre-wrap;
 }
 
@@ -5505,7 +4664,7 @@ pre.line-body.stderr {
 
 .tr-title {
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: var(--text);
 }
 
 .tr-lines {
@@ -5912,7 +5071,7 @@ button.command-copy.done {
 article.ins {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 /* On a page longer than the window it scrolls: no card gives up its height for it */
@@ -5923,8 +5082,8 @@ article.ins > * {
 .ins-card {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 18px;
+    gap: 8px;
+    padding: 10px var(--card-x);
 }
 
 .ins-head {
@@ -5939,7 +5098,7 @@ article.ins > * {
     gap: 8px;
     align-items: center;
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-name);
     font-weight: 700;
 }
 
@@ -5968,7 +5127,7 @@ article.ins > * {
     border-radius: 4px;
     background: var(--code);
     color: var(--fg);
-    font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: var(--text-small) ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* With one way in there is no switch beside it, and its field goes on to the card's edge */
@@ -5985,7 +5144,7 @@ article.ins > * {
 .ins-root {
     grid-column: 2 / -1;
     margin: 0;
-    font-size: 13px;
+    font-size: var(--text-small);
     overflow-wrap: anywhere;
 }
 
@@ -5994,7 +5153,7 @@ article.ins > * {
     gap: 8px;
     align-items: baseline;
     margin-top: 6px;
-    font-size: 14px;
+    font-size: var(--text);
 }
 
 .ins-root input {
@@ -6010,7 +5169,7 @@ article.ins > * {
     margin: -4px 0 0;
     padding: 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
     list-style: none;
 }
 
@@ -6044,7 +5203,7 @@ article.ins > * {
 
 .ins-tabs button {
     margin-bottom: -1px;
-    padding: 8px 12px;
+    padding: 5px 12px;
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: 0;
@@ -6066,7 +5225,7 @@ article.ins > * {
 .ins-steps {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -6075,8 +5234,8 @@ article.ins > * {
 
 .ins-steps li {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 8px 10px;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 5px 10px;
     counter-increment: ins-step;
 }
 
@@ -6084,8 +5243,8 @@ article.ins > * {
     content: counter(ins-step);
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: var(--sel);
     color: var(--link);
@@ -6173,7 +5332,7 @@ kbd {
 article.list {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 /* Each part keeps its own height: a card that scrolls sideways would otherwise be squeezed
@@ -6203,8 +5362,8 @@ article.list > p {
     display: flex;
     gap: .6rem;
     align-items: center;
-    min-height: 50px;
-    padding: 0 18px;
+    min-height: var(--card-head);
+    padding: 0 var(--card-x);
     border-bottom: 1px solid var(--line);
     border-radius: 6px 6px 0 0;
     background: var(--panel-2);
@@ -6215,7 +5374,7 @@ article.list > p {
     gap: 8px;
     align-items: center;
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-name);
     font-weight: 700;
     overflow-wrap: anywhere;
 }
@@ -6230,68 +5389,30 @@ article.list > p {
 }
 
 .card-body {
-    padding: 18px;
+    padding: var(--card-x);
 }
 
-/* A page's head: the category's icon in a tile, its name 26 px with a count chip and the book
-   that opens its topic in Documentation, one line of what the page is, the actions on the right,
-   the primary last */
-.page-head {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    margin: 0 0 24px;
-}
-
-article.list > .page-head,
-article.logline > .page-head {
-    margin-bottom: 6px;
-}
-
-.page-head-icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--accent-edge);
-    border-radius: 6px;
-    background: var(--sel);
-    color: var(--link);
-}
-
-.page-head-text {
-    min-width: 0;
-}
-
-.page-head-name {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-
-.page-head h1 {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    margin: 0;
-    font-size: 26px;
-    line-height: 1.15;
+/* What a category's page has in the bar after its name: a count chip, the book that opens its
+   topic in Documentation, one line of what the page is, cut where the room ends; its actions are
+   at the right, as those of the page of one thing */
+#bar-item:has(> .page-head-says) {
+    gap: 0 10px;
 }
 
 .page-head-count {
     display: inline-flex;
+    flex: none;
     gap: .4rem;
     align-items: center;
-    padding: 2px 8px;
+    padding: 1px 7px;
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--panel-2);
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 650;
-    line-height: 1.4;
+    line-height: 20px;
+    white-space: nowrap;
 }
 
 /* The gap alone parts its dot from its words */
@@ -6318,33 +5439,15 @@ article.logline > .page-head {
 }
 
 .page-head-says {
-    margin: 4px 0 0;
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
     color: var(--muted);
-    font-size: 15px;
-}
-
-.page-head-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    justify-content: flex-end;
-    margin-left: auto;
-}
-
-.page-head-acts > button {
-    display: inline-flex;
-    gap: 7px;
-    align-items: center;
-    justify-content: center;
-    height: 36px;
-    padding: 0 14px;
-    font-weight: 600;
+    font-size: 13.5px;
+    text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.page-head-acts > button:not(.primary) {
-    background: var(--panel-2);
 }
 
 /* When it last looked, beside the button that looks again */
@@ -6385,7 +5488,7 @@ article.logline > .page-head {
 /* A finger needs more than a line of text is tall: the name that leads home, the search, a crumb
    and a link in a card's head take what is over and under them too, and nothing moves for it */
 @media (pointer: coarse) {
-    .bar-tabs > .tab {
+    .bar-tabs .tab {
         min-height: 44px;
     }
 
@@ -6470,40 +5573,6 @@ article.logline > .page-head {
     }
 }
 
-@media (max-width: 600px) {
-    .page-head {
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: flex-start;
-    }
-
-    .page-head-icon {
-        width: 40px;
-        height: 40px;
-    }
-
-    .page-head-text {
-        flex: 1;
-    }
-
-    .page-head h1 {
-        font-size: 22px;
-    }
-
-    .page-head-says {
-        font-size: 14px;
-    }
-
-    .page-head-acts {
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .page-head-acts > button {
-        flex: 1;
-    }
-}
-
 /* The step frame: a card of its own, centred, at most 980 px. Its head holds the title and Step
    by step | One page; the steps sit in a band under it, joined by a line; one question with a
    line under it; a bar at its foot. Tiles, cards and the frame stand alone, 6 px; step numbers,
@@ -6513,7 +5582,7 @@ article.logline > .page-head {
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 980px;
+    max-width: 860px;
     margin: 0 auto;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -6526,34 +5595,35 @@ article.logline > .page-head {
     flex-wrap: wrap;
     gap: 12px;
     align-items: center;
-    padding: 18px 24px;
+    padding: 6px 16px;
     border-bottom: 1px solid var(--line);
+    min-height: 40px;
 }
 
 .sf-head h1 {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 22px;
+    font-size: 16px;
 }
 
 .step-frame .seg button {
     display: inline-flex;
     align-items: center;
-    height: 38px;
-    padding: 0 16px;
+    height: var(--field-h);
+    padding: 0 12px;
     background: var(--panel-2);
     color: var(--muted);
-    font-size: 14.5px;
+    font-size: var(--text);
     font-weight: 600;
     white-space: nowrap;
     transition: background-color .12s ease, color .12s ease;
 }
 
 .step-frame .seg.sf-mode button {
-    height: 34px;
-    padding: 0 14px;
-    font-size: 14px;
+    height: var(--control-h);
+    padding: 0 12px;
+    font-size: var(--text);
 }
 
 .step-frame .seg button.on {
@@ -6565,7 +5635,7 @@ article.logline > .page-head {
 }
 
 .sf-band {
-    padding: 18px 24px;
+    padding: 7px 16px;
     border-bottom: 1px solid var(--line);
     background: var(--panel-2);
 }
@@ -6588,8 +5658,8 @@ article.logline > .page-head {
 .sf-steps li:not(:last-child)::after {
     content: '';
     position: absolute;
-    top: 15px;
-    left: 40px;
+    top: 11px;
+    left: 32px;
     right: 10px;
     height: 2px;
     background: var(--line);
@@ -6599,7 +5669,7 @@ article.logline > .page-head {
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: flex-start;
     min-width: 0;
     max-width: 100%;
@@ -6621,13 +5691,13 @@ article.logline > .page-head {
     flex: none;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 2px solid var(--line-strong);
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
     background: var(--panel);
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 750;
 }
 
@@ -6648,8 +5718,8 @@ article.logline > .page-head {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    margin-top: 4px;
-    font-size: 14.5px;
+    margin-top: 3px;
+    font-size: var(--text);
     font-weight: 650;
 }
 
@@ -6665,7 +5735,7 @@ article.logline > .page-head {
     max-width: 130px;
     overflow: hidden;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
     font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6704,9 +5774,9 @@ article.logline > .page-head {
 .sf-body {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    min-height: 330px;
-    padding: 26px 28px 30px;
+    gap: 12px;
+    min-height: 220px;
+    padding: 14px 16px 18px;
 }
 
 /* The keys come to it with nothing in it to answer; a ring round the whole step says nothing */
@@ -6716,20 +5786,20 @@ article.logline > .page-head {
 
 .sf-body h2 {
     margin: 0;
-    font-size: 22px;
+    font-size: 16px;
 }
 
 .sf-says {
-    margin: -12px 0 2px;
+    margin: -10px 0 0;
     color: var(--muted);
 }
 
 .sf-foot {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
-    padding: 14px 24px;
+    padding: 7px 16px;
     border-top: 1px solid var(--line);
     background: var(--panel-2);
 }
@@ -6740,8 +5810,8 @@ article.logline > .page-head {
     gap: 6px;
     align-items: center;
     justify-content: center;
-    height: 36px;
-    padding: 0 14px;
+    height: var(--field-h);
+    padding: 0 12px;
     font-weight: 600;
 }
 
@@ -6755,7 +5825,7 @@ article.logline > .page-head {
 
 .sf-waits {
     max-width: 22rem;
-    font-size: 13.5px;
+    font-size: var(--text-line);
     text-align: right;
 }
 
@@ -6775,12 +5845,12 @@ article.logline > .page-head {
 
 .sf-sections {
     min-width: 0;
-    padding: 8px 28px 26px;
+    padding: 0 16px 12px;
     border-right: 1px solid var(--line);
 }
 
 .sf-section {
-    padding: 20px 0;
+    padding: 12px 0;
     border-top: 1px solid var(--line);
 }
 
@@ -6790,17 +5860,16 @@ article.logline > .page-head {
 
 .sf-section h3 {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
-    margin: 0 0 14px;
-    font-size: 17px;
+    margin: 0 0 8px;
+    font-size: 14px;
 }
 
 .sf-section h3 .sf-num {
-    width: 26px;
-    height: 26px;
-    border-width: 1px;
-    font-size: 13px;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
 }
 
 /* One question alone has no number to be told by */
@@ -6811,7 +5880,7 @@ article.logline > .page-head {
 .sf-section-body {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 10px;
     min-width: 0;
 }
 
@@ -6833,10 +5902,10 @@ main > section:has(.sf-side) {
     top: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     box-sizing: border-box;
     max-height: calc(100cqh - 11rem);
-    padding: 22px 20px;
+    padding: 12px 14px;
 }
 
 /* On a phone it stands under the sections, with nothing to stay beside */
@@ -6881,11 +5950,11 @@ main > section:has(.sf-side) {
     display: flex;
     gap: 10px;
     align-items: center;
-    min-height: 50px;
+    min-height: var(--td-h);
     margin: 0;
-    padding: 10px 14px;
+    padding: 5px 10px;
     border-top: 1px solid var(--line);
-    font-size: 14px;
+    font-size: var(--text);
     overflow-wrap: anywhere;
 }
 
@@ -6910,8 +5979,8 @@ main > section:has(.sf-side) {
 .sf-acts > button {
     flex: 1 1 auto;
     height: auto;
-    min-height: 42px;
-    font-size: 15px;
+    min-height: var(--field-h);
+    font-size: var(--text);
 }
 
 .sf-acts > .primary {
@@ -6922,13 +5991,14 @@ main > section:has(.sf-side) {
     text-align: center;
 }
 
-/* Tiles to pick one from, four a row: a 40 px icon tile, a name and a line; the picked one with
-   a 2 px accent border and a tick. A machine's tile adds its dot and a meter of its memory */
+/* Tiles to pick one from, four a row: its icon, beside it its name with a line under it; the
+   picked one with a 2 px accent border and a tick. A machine's tile adds its dot and a meter of
+   its memory */
 .kind-tiles,
 .machine-cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
 }
 
 .kind-tiles.three {
@@ -6942,14 +6012,12 @@ main > section:has(.sf-side) {
 .kind-tile,
 .machine-card {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-items: flex-start;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1px 10px;
+    align-content: start;
     min-width: 0;
-    min-height: 124px;
-    padding: 16px;
+    padding: 9px 11px;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     background: var(--panel-2);
@@ -6970,24 +6038,34 @@ main > section:has(.sf-side) {
     opacity: .5;
 }
 
+.kind-tile > *,
+.machine-card > * {
+    grid-column: 2;
+}
+
+.kind-tile > :first-child,
+.machine-card > :first-child {
+    grid-row: 1 / span 4;
+    grid-column: 1;
+}
+
 .kt-icon {
-    flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    margin-bottom: 4px;
+    width: 28px;
+    height: 28px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
     color: var(--link);
+    margin-top: 2px;
 }
 
 .kind-tile b,
 .machine-card b {
     max-width: 100%;
     overflow: hidden;
-    font-size: 15.5px;
+    font-size: var(--text-name);
     font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6996,13 +6074,13 @@ main > section:has(.sf-side) {
 .kind-tile .muted,
 .machine-card .muted {
     max-width: 100%;
-    font-size: 13.5px;
+    font-size: var(--text-line);
     overflow-wrap: anywhere;
 }
 
 .kind-tile.on,
 .machine-card.on {
-    padding: 15px;
+    padding: 8px 10px;
     border: 2px solid var(--accent);
     background: var(--sel);
 }
@@ -7018,20 +6096,20 @@ main > section:has(.sf-side) {
 .machine-card.on::after {
     content: '';
     position: absolute;
-    top: 10px;
-    right: 12px;
-    width: 22px;
-    height: 22px;
+    top: 8px;
+    right: 9px;
+    width: 18px;
+    height: 18px;
     border-radius: 4px;
     background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 14px no-repeat;
 }
 
 .mc-dot {
     position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 10px;
-    height: 10px;
+    top: 13px;
+    right: 11px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--run);
 }
@@ -7041,8 +6119,17 @@ main > section:has(.sf-side) {
     background: transparent;
 }
 
+.kind-tile.on > b,
+.machine-card > b {
+    padding-right: 20px;
+}
+
+.machine-card.on > b {
+    padding-right: 42px;
+}
+
 .machine-card.on .mc-dot {
-    right: 42px;
+    right: 34px;
 }
 
 .machine-card.away {
@@ -7051,9 +6138,8 @@ main > section:has(.sf-side) {
 
 .mc-meter {
     display: block;
-    align-self: stretch;
     height: 6px;
-    margin-top: auto;
+    margin-top: 4px;
     border: 1px solid var(--line);
     background: var(--panel);
 }
@@ -7069,12 +6155,9 @@ main > section:has(.sf-side) {
 }
 
 .machine-card.mc-add {
-    align-items: center;
-    justify-content: center;
     border-style: dashed;
     background: transparent;
     color: var(--link);
-    text-align: center;
 }
 
 .machine-card.mc-add b {
@@ -7084,29 +6167,25 @@ main > section:has(.sf-side) {
 /* With no machine at all, Add a machine is the step's one tile, across it */
 .machine-card.mc-add.alone {
     grid-column: 1 / -1;
-    min-height: 180px;
-}
-
-.machine-card.mc-add.alone b {
-    font-size: 18px;
+    padding: 14px 12px;
 }
 
 /* One page: the tiles are names to pick, the machines' a name and a meter */
 .sf-page .kind-tile,
 .sf-page .machine-card {
-    min-height: 0;
-    padding: 12px;
+    display: block;
+    padding: 6px 10px;
 }
 
 .sf-page .kind-tile.on,
 .sf-page .machine-card.on {
-    padding: 11px;
+    padding: 5px 9px;
 }
 
 .sf-page .kind-tile b,
 .sf-page .machine-card b {
     padding-right: 22px;
-    font-size: 14.5px;
+    font-size: var(--text);
     white-space: normal;
 }
 
@@ -7120,22 +6199,18 @@ main > section:has(.sf-side) {
 
 .sf-page .kind-tile.on::after,
 .sf-page .machine-card.on::after {
-    top: 8px;
-    right: 8px;
-    width: 18px;
-    height: 18px;
+    top: 6px;
+    right: 6px;
+    width: 16px;
+    height: 16px;
     background-size: 12px;
-}
-
-.sf-page .machine-card.mc-add {
-    min-height: 0;
 }
 
 /* A field: its label above, 44 px, a hint under it */
 .sf-field {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;
     min-width: 0;
 }
 
@@ -7155,18 +6230,18 @@ main > section:has(.sf-side) {
 
 .step-frame input:not([type=checkbox]):not([type=radio]),
 .step-frame select {
-    height: 44px;
+    height: var(--field-h);
     max-width: none;
-    padding: 0 14px;
+    padding: 0 10px;
     background: var(--code);
-    font-size: 16px;
+    font-size: var(--field-text);
 }
 
 .step-frame textarea {
     max-width: none;
-    padding: 12px 14px;
+    padding: 6px 10px;
     background: var(--code);
-    font-size: 15px;
+    font-size: var(--field-text);
 }
 
 .step-frame input:not([type=checkbox]):not([type=radio]):focus,
@@ -7185,13 +6260,13 @@ main > section:has(.sf-side) {
 .step-frame input.sf-mono:not([type=checkbox]):not([type=radio]),
 .step-frame input.sf-big:not([type=checkbox]):not([type=radio]) {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 15px;
+    font-size: var(--field-text);
 }
 
 .sf-hint {
     margin: 0;
     color: var(--muted);
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .sf-hint.ok,
@@ -7211,13 +6286,13 @@ main > section:has(.sf-side) {
 .sf-row {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
 }
 
 .sf-fields {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
 }
 
 .sf-fields p {
@@ -7225,14 +6300,14 @@ main > section:has(.sf-side) {
 }
 
 .sf-sub {
-    margin: 8px 0 -6px;
-    font-size: 16px;
+    margin: 4px 0 -6px;
+    font-size: var(--text-name);
 }
 
 .sf-more {
     align-self: flex-start;
-    margin-top: -12px;
-    font-size: 13.5px;
+    margin-top: -6px;
+    font-size: var(--text-line);
 }
 
 /* A label beside a row of choices: Version 17 16 15, On laptop it is … */
@@ -7244,16 +6319,16 @@ main > section:has(.sf-side) {
 }
 
 .sf-inline > b {
-    font-size: 16px;
+    font-size: var(--text-name);
 }
 
 /* A note in the step: an icon and a line or two, in a card of its own */
 .sf-info {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: flex-start;
     margin: 0;
-    padding: 12px 16px;
+    padding: 7px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel-2);
@@ -7261,7 +6336,7 @@ main > section:has(.sf-side) {
 
 .sf-info > svg {
     flex: none;
-    margin-top: 2px;
+    margin-top: 1px;
     color: var(--link);
 }
 
@@ -7271,7 +6346,7 @@ main > section:has(.sf-side) {
     flex-wrap: wrap;
     gap: 10px 14px;
     align-items: center;
-    padding: 26px 22px;
+    padding: 14px 14px;
     border: 1px dashed var(--line-strong);
     border-radius: 6px;
     background: var(--code);
@@ -7292,10 +6367,10 @@ main > section:has(.sf-side) {
 /* Create refused: what was said, and that nothing was written */
 .sf-failed {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: flex-start;
     margin: 0;
-    padding: 12px 16px;
+    padding: 7px 12px;
     border: 1px solid var(--bad-edge);
     border-radius: 6px;
     background: var(--bad-soft);
@@ -7304,7 +6379,7 @@ main > section:has(.sf-side) {
 
 .sf-failed > svg {
     flex: none;
-    margin-top: 2px;
+    margin-top: 1px;
     color: var(--bad);
 }
 
@@ -7329,10 +6404,10 @@ main > section:has(.sf-side) {
 .sf-li,
 .check-row {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
-    min-height: 52px;
-    padding: 8px 14px;
+    min-height: var(--td-h);
+    padding: 4px 12px;
     border-top: 1px solid var(--line);
 }
 
@@ -7350,11 +6425,11 @@ main > section:has(.sf-side) {
 }
 
 .sf-li .muted {
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .sf-li input[type=checkbox] {
-    --tick-size: 20px;
+    --tick-size: 16px;
     margin: 0;
 }
 
@@ -7367,7 +6442,7 @@ main > section:has(.sf-side) {
 
 .sf-li-end code {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .check-row svg {
@@ -7403,11 +6478,11 @@ main > section:has(.sf-side) {
 
 .mv-rows .check-row {
     align-items: flex-start;
-    padding: 12px 14px;
+    padding: 7px 12px;
 }
 
 .mv-rows .check-row > svg {
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
 .mv-what {
@@ -7420,11 +6495,11 @@ main > section:has(.sf-side) {
 }
 
 .mv-what code {
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .mv-what .muted {
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .mv-use {
@@ -7458,27 +6533,27 @@ main > section:has(.sf-side) {
 
 /* What a new one has at serviceman's defaults: a card each, its value and a Change */
 .rest-title {
-    margin: 8px 0 -6px;
-    font-size: 16px;
+    margin: 4px 0 -6px;
+    font-size: var(--text-name);
 }
 
 .rest-title .muted {
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 400;
 }
 
 .rest-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: 18px;
+    gap: 10px;
 }
 
 .rest-card {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 3px;
     align-items: flex-start;
-    padding: 14px 16px;
+    padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel-2);
@@ -7488,7 +6563,7 @@ main > section:has(.sf-side) {
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 13.5px;
+    font-size: var(--text-line);
     font-weight: 600;
 }
 
@@ -7504,13 +6579,13 @@ main > section:has(.sf-side) {
    as the Install tab's commands do, so the whole of it can be read before it is run */
 .sf-code {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
-    padding: 12px 14px;
+    padding: 6px 10px;
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--code);
-    font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: var(--text-line) ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .sf-code > code {
@@ -7525,13 +6600,13 @@ main > section:has(.sf-side) {
     flex: none;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--panel-2);
     color: var(--muted);
-    font: 700 13px system-ui, sans-serif;
+    font: 700 var(--text-small) system-ui, sans-serif;
 }
 
 .sf-code > button {
@@ -7539,16 +6614,16 @@ main > section:has(.sf-side) {
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    height: 30px;
-    font: 600 13px system-ui, sans-serif;
+    height: var(--control-small);
+    font: 600 var(--text-small) system-ui, sans-serif;
 }
 
 /* Waiting for something outside the page: a ring that turns, and what it waits for */
 .sf-waiting {
     display: flex;
-    gap: 16px;
+    gap: 12px;
     align-items: center;
-    padding: 18px;
+    padding: 10px 12px;
     border: 1px dashed var(--accent-edge);
     border-radius: 6px;
     background: var(--sel);
@@ -7556,23 +6631,23 @@ main > section:has(.sf-side) {
 
 .sf-waiting > .spin {
     flex: none;
-    width: 34px;
-    height: 34px;
-    border-width: 4px;
+    width: 22px;
+    height: 22px;
+    border-width: 3px;
 }
 
 .sf-waiting b,
 .sf-here b {
     display: block;
-    font-size: 16px;
+    font-size: var(--text-name);
 }
 
 /* A machine that has just dialled in: a green card, then what it said of itself */
 .sf-here {
     display: flex;
-    gap: 18px;
+    gap: 12px;
     align-items: center;
-    padding: 20px;
+    padding: 10px 12px;
     border: 1px solid var(--run-edge);
     border-radius: 6px;
     background: var(--run-soft);
@@ -7582,8 +6657,8 @@ main > section:has(.sf-side) {
     flex: none;
     display: grid;
     place-items: center;
-    width: 64px;
-    height: 64px;
+    width: 36px;
+    height: 36px;
     border: 1px solid var(--run-edge);
     border-radius: 6px;
     background: var(--panel);
@@ -7595,7 +6670,7 @@ main > section:has(.sf-side) {
     flex-wrap: wrap;
     gap: 8px 10px;
     align-items: center;
-    font-size: 22px;
+    font-size: 16px;
     font-weight: 700;
 }
 
@@ -7604,18 +6679,18 @@ main > section:has(.sf-side) {
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .sf-specs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
 }
 
 .sf-spec {
     min-width: 0;
-    padding: 14px;
+    padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel-2);
@@ -7626,7 +6701,7 @@ main > section:has(.sf-side) {
     gap: 6px;
     align-items: center;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 .sf-spec > span svg {
@@ -7635,8 +6710,8 @@ main > section:has(.sf-side) {
 
 .sf-spec > b {
     display: block;
-    margin-top: 6px;
-    font-size: 17px;
+    margin-top: 2px;
+    font-size: 14px;
     overflow-wrap: anywhere;
 }
 
@@ -7644,7 +6719,7 @@ main > section:has(.sf-side) {
    and where it appears */
 .sf-flow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
     align-items: stretch;
 }
 
@@ -7657,16 +6732,16 @@ main > section:has(.sf-side) {
 .sf-end {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
-    padding: 16px;
+    padding: 12px;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     background: var(--panel-2);
 }
 
 .sf-end.on {
-    padding: 15px;
+    padding: 11px;
     border: 2px solid var(--accent);
     background: var(--sel);
 }
@@ -7675,12 +6750,12 @@ main > section:has(.sf-side) {
 .sf-end-value {
     display: flex;
     align-items: center;
-    min-height: 44px;
-    padding: 0 14px;
+    min-height: var(--field-h);
+    padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--code);
-    font: 15px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: var(--text) ui-monospace, SFMono-Regular, Menlo, monospace;
     overflow-wrap: anywhere;
 }
 
@@ -7693,15 +6768,15 @@ main > section:has(.sf-side) {
 .sf-counts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
 }
 
 .sf-count {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
-    padding: 16px;
+    padding: 8px 12px;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     background: var(--panel-2);
@@ -7709,7 +6784,7 @@ main > section:has(.sf-side) {
 
 .sf-count > label {
     color: var(--muted);
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .step-frame .sf-count input.sf-count-value:not([type=checkbox]):not([type=radio]) {
@@ -7719,7 +6794,7 @@ main > section:has(.sf-side) {
     border: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 34px;
+    font-size: 22px;
     font-weight: 800;
 }
 
@@ -7731,7 +6806,7 @@ main > section:has(.sf-side) {
 
 .sf-count-value-row small {
     color: var(--muted);
-    font-size: 16px;
+    font-size: var(--text);
     font-weight: 600;
 }
 
@@ -7747,7 +6822,7 @@ main > section:has(.sf-side) {
 
 /* What a token may do, a section a row: its name, its sentence, its levels */
 .sf-rights .sf-li {
-    min-height: 60px;
+    min-height: 36px;
 }
 
 .sf-rights .sf-li > b {
@@ -7761,20 +6836,20 @@ main > section:has(.sf-side) {
 }
 
 .sf-rights .seg button {
-    height: 36px;
-    padding: 0 14px;
+    height: var(--control-h);
+    padding: 0 10px;
 }
 
 /* What Create writes to serviceman.json, under the frame and as wide */
 .svc-json.framed {
-    max-width: 980px;
-    margin: 18px auto 0;
+    max-width: 860px;
+    margin: var(--page-gap) auto 0;
 }
 
 .cr-text .mono,
 .sum-line .mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 /* A phone: the frame from edge to edge, Step n of m with a bar, the summary under the sections */
@@ -7864,18 +6939,6 @@ main > section:has(.sf-side) {
     .kind-tiles.three,
     .machine-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .kind-tile,
-    .machine-card {
-        min-height: 108px;
-        padding: 13px;
-    }
-
-    .kind-tile.on,
-    .machine-card.on {
-        padding: 12px;
     }
 
     .sf-row,
@@ -7909,6 +6972,21 @@ main > section:has(.sf-side) {
     .sf-li.wraps > .sf-li-end {
         flex-basis: 100%;
         margin-left: 32px;
+    }
+}
+
+/* A phone: a tile a row, its line beside its icon whole */
+@container form-room (max-width: 27rem) {
+    .kind-tiles,
+    .kind-tiles.three,
+    .machine-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sf-page .kind-tiles,
+    .sf-page .kind-tiles.three,
+    .sf-page .machine-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -7946,115 +7024,87 @@ main > section:has(.sf-side) {
     display: contents;
 }
 
-.svc-cards.grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-    align-items: stretch;
+/* A machine's Settings, a row each in one card: its label, what it is set to with a word on it,
+   its buttons at the end; the one opened stays where it stands, its field under it. Remove is a
+   row of its own under them */
+.svc-cards.rf-cards {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
 }
 
-/* Settings as cards: one per setting, four a row, each with its icon, its title and Edit on top,
-   what it is set to under them; Remove last, a row of its own */
-.svc-cards.grid .svc-sec .svc-head > b,
-.svc-remove .svc-head > b {
+.rf-cards > .svc-sec {
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+.rf-cards > .svc-sec + .svc-sec {
+    border-top: 1px solid var(--line);
+}
+
+:is(.rf-cards, .svc-remove) .svc-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    align-items: center;
+    min-height: 37px;
+    padding: 5px var(--card-x);
+}
+
+:is(.rf-cards, .svc-remove) .svc-head > b {
     display: inline-flex;
     gap: 8px;
     align-items: center;
-    font-size: 15px;
 }
 
-.svc-cards.grid .svc-sec .svc-head > b svg,
-.svc-remove .svc-head > b svg {
+.rf-cards .svc-head > b svg {
     flex: none;
     color: var(--link);
 }
 
-.svc-cards.grid .svc-sec:not(.open) .list-right button {
-    height: 30px;
-    padding: 0 10px;
-    font-size: 13px;
-}
-
-.svc-cards.grid .svc-sec:not(.open) .svc-sum {
-    margin-top: 6px;
-}
-
-@media (max-width: 600px) {
-    .svc-cards.grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 12px;
-    }
-}
-
-/* A card at rest in the grid: its title and its buttons on top, what it says under them */
-.svc-cards.grid .svc-sec:not(.open) .svc-head {
+:is(.rf-cards, .svc-remove) .svc-sum {
+    display: flex;
+    flex: 1 1 12rem;
     flex-wrap: wrap;
-    align-items: center;
-    height: 100%;
-    align-content: flex-start;
+    gap: 0 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-.svc-cards.grid .svc-sec:not(.open) .svc-head > b {
-    flex: 1;
-    width: auto;
-}
-
-.svc-cards.grid .svc-sec:not(.open) .svc-sum {
-    order: 3;
-    flex-basis: 100%;
-    flex-direction: column;
-    color: var(--fg);
-}
-
-.svc-cards.grid .svc-sec:not(.open) .svc-sum > span + span {
+.rf-cards .svc-sum > span + span,
+.svc-remove .svc-sum {
     color: var(--muted);
-    font-size: .9rem;
 }
 
-.svc-cards.grid .svc-sec.open {
-    order: -1;
-    grid-column: 1 / -1;
-}
-
-/* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
-   Boards in a row of its own, one line as Remove's under it, so no place is left empty beside
-   them; the card opened stays where it stands, across the row, its field under its head */
 @media (min-width: 601px) {
-    .svc-cards.grid.rf-cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    :is(.rf-cards, .svc-remove) .svc-head > b {
+        width: 9rem;
     }
+}
 
-    .svc-cards.grid.rf-cards #rf-boards {
-        grid-column: 1 / -1;
-    }
-
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head {
-        flex-wrap: nowrap;
-    }
-
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head > b {
-        flex: none;
-        width: 10rem;
-    }
-
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-sum {
-        order: 0;
+/* On a phone the buttons stay beside the label, and what it is set to is under them */
+@media (max-width: 600px) {
+    :is(.rf-cards, .svc-remove) .svc-head > b {
         flex: 1;
-        margin-top: 0;
+    }
+
+    :is(.rf-cards, .svc-remove) .svc-sum {
+        flex-basis: 100%;
+        order: 3;
     }
 }
 
-@media (min-width: 1500px) {
-    .svc-cards.grid.rf-cards {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+:is(.rf-cards, .svc-remove) .list-right button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: var(--control-small);
+    padding: 0 10px;
+    font-size: var(--text-line);
 }
 
-.svc-cards.grid.rf-cards .svc-sec.open {
-    order: 0;
-}
-
-.rf-cards .svc-sec:not(.open) .list-right button,
 .rf-cards .rf-field .line button {
     display: inline-flex;
     gap: 6px;
@@ -8062,53 +7112,16 @@ main > section:has(.sf-side) {
 }
 
 .form .rf-cards .rf-says {
-    margin: -4px 16px 0;
+    margin: 0 var(--card-x);
 }
 
 .rf-cards .rf-field,
 .rf-cards .kind-tiles {
-    margin: 12px 16px 16px;
+    margin: 7px var(--card-x) 10px;
 }
 
 .form .rf-cards .rf-field p {
     margin: 6px 0 0;
-}
-
-/* Drawn as's three: the icon beside its name, a line under them, the one picked in the accent */
-.rf-cards .kind-tile {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px 8px;
-    align-items: center;
-    min-height: 0;
-    padding: 14px 16px;
-}
-
-.rf-cards .kind-tile.on {
-    padding: 13px 15px;
-}
-
-.rf-cards .kind-tile::after {
-    display: none;
-}
-
-.rf-cards .kind-tile .kt-icon,
-.rf-cards .kind-tile.on .kt-icon {
-    width: auto;
-    height: auto;
-    margin: 0;
-    border: 0;
-    background: none;
-    color: var(--link);
-}
-
-.rf-cards .kind-tile .kt-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.rf-cards .kind-tile .muted {
-    grid-column: 1 / -1;
 }
 
 .rf-change span + span::before {
@@ -8118,7 +7131,7 @@ main > section:has(.sf-side) {
 .rf-remove-note,
 .rf-remove-by {
     margin: 0;
-    padding: 0 16px 12px;
+    padding: 0 var(--card-x) 8px;
 }
 
 .rf-remove-by {
@@ -8131,17 +7144,11 @@ main > section:has(.sf-side) {
 @media (max-width: 600px) {
     .rf-cards .kind-tiles.three {
         grid-template-columns: minmax(0, 1fr);
-        gap: 10px;
     }
 }
 
 .svc-sec.dim {
     opacity: .45;
-}
-
-/* One row of words and a button: all on its middle */
-.svc-remove .svc-head {
-    align-items: center;
 }
 
 /* A long name goes on in the next row of its own, not out of the card */
@@ -8150,19 +7157,10 @@ main > section:has(.sf-side) {
     overflow-wrap: anywhere;
 }
 
-.svc-sec.changed {
-    border-color: var(--accent);
-}
-
 .tag.svc-changed {
     background: var(--busy-soft);
     color: var(--busy-text);
     font-weight: 600;
-}
-
-/* An open card's title: its change tag right beside it, as drawn */
-.svc-cards.grid .svc-sec.open .svc-head > b {
-    width: auto;
 }
 
 /* A program's What runs opened, as drawn: its command an option a line in a numbered box, its
@@ -8176,7 +7174,7 @@ main > section:has(.sf-side) {
 }
 
 .svc-run-label {
-    font-size: 14px;
+    font-size: var(--text);
 }
 
 .form .svc-run-edit > p {
@@ -8200,13 +7198,13 @@ main > section:has(.sf-side) {
 
 .svc-run-pair label {
     font-weight: 700;
-    font-size: 14px;
+    font-size: var(--text);
 }
 
 .form .svc-run-pair input {
     max-width: none;
     height: 38px;
-    font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: var(--text) ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Runs as the user, the agent's own, and the name of a variable kept for it: shown and not set */
@@ -8222,7 +7220,7 @@ main > section:has(.sf-side) {
    same padding, the same wrapping, so a mark stands on its line however long the line is */
 .code-lines {
     --cl-gutter: 52px;
-    --cl-font: 13.5px/24px ui-monospace, SFMono-Regular, Menlo, monospace;
+    --cl-font: var(--text-line)/24px ui-monospace, SFMono-Regular, Menlo, monospace;
     overflow: hidden;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
@@ -8378,8 +7376,8 @@ main > section:has(.sf-side) {
 /* The open card's foot: the change and what Save does on the left, the Saves on the right */
 .svc-cards .svc-foot {
     justify-content: space-between;
-    gap: 10px 16px;
-    padding: 14px 20px;
+    gap: 6px 16px;
+    padding: 6px var(--card-x);
     background: var(--panel-2);
 }
 
@@ -8401,7 +7399,7 @@ main > section:has(.sf-side) {
     flex-wrap: nowrap;
     align-items: flex-start;
     margin-top: 4px;
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 /* What the change takes away, in the tone of a question before a removal */
@@ -8421,7 +7419,7 @@ main > section:has(.sf-side) {
 
 .svc-foot-change code {
     margin-right: 8px;
-    font-size: 13.5px;
+    font-size: var(--text-line);
     overflow-wrap: anywhere;
 }
 
@@ -8435,8 +7433,8 @@ main > section:has(.sf-side) {
 }
 
 .svc-foot-acts > button:not(.link) {
-    height: 38px;
-    padding: 0 16px;
+    height: var(--control-h);
+    padding: 0 12px;
 }
 
 .svc-foot-acts > .link {
@@ -8466,7 +7464,7 @@ main > section:has(.sf-side) {
     }
 
     .svc-cards .svc-foot {
-        padding: 12px 14px;
+        padding: 8px var(--card-x);
     }
 
     .svc-foot-acts {
@@ -8490,10 +7488,10 @@ main > section:has(.sf-side) {
 article.home {
     display: grid;
     grid-template-columns: 236px minmax(0, 1fr);
-    gap: 14px;
+    gap: var(--page-gap);
     align-items: start;
     align-content: start;
-    padding-top: 16px;
+    padding-top: 12px;
     padding-bottom: 12px;
 }
 
@@ -8538,7 +7536,7 @@ article.home {
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -8563,7 +7561,7 @@ article.home {
 .home-things {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--page-gap);
     min-width: 0;
 }
 
@@ -8573,8 +7571,8 @@ article.home {
 }
 
 .home-things .card-head {
-    min-height: 42px;
-    padding: 0 14px;
+    min-height: var(--card-head);
+    padding: 0 var(--card-x);
 }
 
 .home-things h2 .muted {
@@ -8655,7 +7653,7 @@ button.link.home-head {
 
 .home-cell-name {
     color: var(--fg);
-    font-size: 14.5px;
+    font-size: var(--text);
     font-weight: 650;
     text-decoration: none;
 }
@@ -8785,7 +7783,7 @@ button.link.home-head {
     background: linear-gradient(145deg, hsl(var(--hue) 55% 48%), hsl(var(--hue) 45% 32%));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
     color: #fff;
-    font-size: 16px;
+    font-size: var(--text-name);
     font-weight: 800;
 }
 
@@ -8903,13 +7901,13 @@ button.link.home-head {
     gap: 2px;
     align-content: start;
     min-width: 0;
-    font-size: 14.5px;
+    font-size: var(--text);
     line-height: 20px;
 }
 
 .docs-cell-says {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-small);
     line-height: 18px;
 }
 
@@ -8921,9 +7919,8 @@ button.link.home-head {
 
 .doc {
     display: grid;
-    grid-template-columns: 236px minmax(0, 752px) minmax(0, 200px);
-    grid-template-rows: auto 1fr;
-    gap: 20px 24px;
+    grid-template-columns: 210px minmax(0, 700px) minmax(0, 200px);
+    gap: var(--page-gap);
     align-items: start;
 }
 
@@ -8933,10 +7930,6 @@ button.link.home-head {
     top: 0;
     max-height: 100cqh;
     overflow-y: auto;
-}
-
-.doc-list {
-    grid-row: 1 / span 2;
 }
 
 .doc-list-name {
@@ -8951,22 +7944,40 @@ button.link.home-head {
     text-decoration: none;
 }
 
-.doc > .page-head {
-    margin: 0;
+.doc-card {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 10px 20px 20px;
 }
 
-.doc-card {
-    grid-row: 2;
-    grid-column: 2;
-    padding: 24px 28px 28px;
+.doc-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+}
+
+.doc-head > h1 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.3;
+}
+
+.doc-head > p {
+    flex: 1;
+    margin: 0;
 }
 
 .doc-parts {
     display: grid;
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 3;
-    gap: 7px;
-    font-size: 13.5px;
+    gap: 5px;
+    padding: 10px 6px;
+    font-size: var(--text-line);
     line-height: 1.4;
 }
 
@@ -8995,16 +8006,16 @@ button.link.home-head {
 /* No room for the parts beside the text: they are a row over it, which scrolls sideways */
 @media (max-width: 1290px) {
     .doc {
-        grid-template-columns: 236px minmax(0, 752px);
-        grid-template-rows: auto auto 1fr;
+        grid-template-columns: 210px minmax(0, 700px);
+        grid-template-rows: auto 1fr;
     }
 
     .doc-list {
-        grid-row: 1 / span 3;
+        grid-row: 1 / span 2;
     }
 
     .doc-card {
-        grid-row: 3;
+        grid-row: 2;
     }
 
     .doc-parts {
@@ -9012,7 +8023,9 @@ button.link.home-head {
         display: flex;
         grid-column: 2;
         gap: 18px;
+        padding: 0 2px;
         overflow-x: auto;
+        scrollbar-width: thin;
         white-space: nowrap;
     }
 }
@@ -9030,11 +8043,21 @@ button.link.home-head {
 
     .doc-parts {
         grid-column: 1;
+        scrollbar-width: none;
     }
 
     .doc-card {
         grid-column: 1;
-        padding: 18px 16px 20px;
+        padding: 12px var(--card-x) 16px;
+    }
+
+    .doc-head > p {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .doc-head > button {
+        margin-left: auto;
     }
 }
 
@@ -9042,9 +8065,16 @@ button.link.home-head {
    what is wider than the text, a table, a command, a picture on a phone, scrolling by itself */
 .doc-text {
     min-width: 0;
-    font-size: 15px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.55;
     overflow-wrap: break-word;
+}
+
+@media (pointer: coarse) {
+    .doc-text {
+        font-size: 15px;
+        line-height: 1.6;
+    }
 }
 
 .doc-text > :first-child {
@@ -9061,7 +8091,7 @@ button.link.home-head {
 .doc-text pre,
 .doc-text blockquote,
 .doc-text .table-wrap {
-    margin: 0 0 14px;
+    margin: 0 0 10px;
 }
 
 .doc-text ul,
@@ -9070,7 +8100,7 @@ button.link.home-head {
 }
 
 .doc-text li + li {
-    margin-top: 5px;
+    margin-top: 3px;
 }
 
 .doc-text li > ul,
@@ -9082,21 +8112,21 @@ button.link.home-head {
 .doc-text h3,
 .doc-text h4 {
     position: relative;
-    margin: 30px 0 10px;
+    margin: 22px 0 8px;
     line-height: 1.3;
-    scroll-margin-top: 20px;
+    scroll-margin-top: 14px;
 }
 
 .doc-text h2 {
-    font-size: 20px;
+    font-size: 1.25em;
 }
 
 .doc-text h3 {
-    font-size: 17px;
+    font-size: 1.1em;
 }
 
 .doc-text h4 {
-    font-size: 15px;
+    font-size: 1em;
 }
 
 /* A heading's own address, beside it as the pointer comes */
@@ -9121,10 +8151,10 @@ button.link.home-head {
 }
 
 .doc-text pre {
-    padding: 12px 14px;
+    padding: 9px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    font-size: 13px;
+    font-size: .89em;
     white-space: pre;
 }
 
@@ -9149,13 +8179,13 @@ button.link.home-head {
 .doc-text table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: .93em;
+    line-height: 1.45;
 }
 
 .doc-text th,
 .doc-text td {
-    padding: 8px 12px;
+    padding: 5px 10px;
     border-top: 1px solid var(--line);
     text-align: left;
     vertical-align: top;
@@ -9203,7 +8233,7 @@ button.link.home-head {
 
 .list-tools input {
     width: 20rem;
-    padding: .3rem .6rem;
+    padding: var(--button-pad);
     border: 1px solid var(--line-strong);
     border-radius: 4px;
     background: var(--panel);
@@ -9227,9 +8257,9 @@ button.chip {
     display: inline-flex;
     gap: .4rem;
     align-items: center;
-    padding: .2rem .7rem;
+    padding: var(--button-pad);
     border-radius: 4px;
-    font-size: .9rem;
+    font-size: var(--text);
 }
 
 /* A box to tick, every one of the page as the design draws it: 16 px, slightly rounded, dark
@@ -9416,7 +8446,7 @@ input[type=checkbox]:disabled:checked::before {
 .term-card > :is(p, .unread-note) {
     order: 2;
     margin: 0;
-    padding: 10px 14px;
+    padding: 6px 12px;
     border: 1px solid var(--line);
     border-radius: 0 0 6px 6px;
     background: var(--panel-2);
@@ -9424,11 +8454,11 @@ input[type=checkbox]:disabled:checked::before {
 
 .term-card > :not(:first-child, .term, p, .unread-note) {
     order: 3;
-    margin-top: 12px;
+    margin-top: var(--page-gap);
 }
 
 .term-lead {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
 }
 
 /* A folder's path or a name longer than a phone is wide breaks where it must: past the edge it
@@ -9442,7 +8472,7 @@ input[type=checkbox]:disabled:checked::before {
 .term-card .term-tabs,
 .term-card .term-band {
     margin: 0;
-    padding: 6px 8px;
+    padding: 3px 6px;
     border: 1px solid var(--line);
     border-radius: 6px 6px 0 0;
     background: var(--panel-2);
@@ -9453,8 +8483,8 @@ input[type=checkbox]:disabled:checked::before {
     flex-wrap: wrap;
     gap: 0 8px;
     align-items: center;
-    min-height: 46px;
-    padding: 6px 14px;
+    min-height: var(--card-head);
+    padding: 3px 12px;
 }
 
 .term-band > .muted {
@@ -9473,9 +8503,9 @@ button.chip.on {
 }
 
 .seg button {
-    padding: .2rem .7rem;
+    padding: var(--button-pad);
     border-radius: 0;
-    font-size: .9rem;
+    font-size: var(--text);
 }
 
 .seg button:first-child {
@@ -9730,38 +8760,49 @@ button.palette-hit.on {
     font-size: .85rem;
 }
 
+/* A machine's tabs, many of them, give their icons to stay in one row */
+@media (max-width: 1180px) {
+    .bar-tabs:has(> .tab-more) > .tab > svg {
+        display: none;
+    }
+}
+
 /* The page of one thing where its bar has no room for one row: its name, how it stands and what is
    done to it, and its tabs in a row under them. A long state is cut before the name is */
-@media (max-width: 860px) {
-    .page-bar:has(> #bar-item > *) {
+@media (max-width: 1000px) {
+    :not(.has-under) > .page-bar:has(.bar-tabs) {
         display: grid;
-        grid-template-columns: minmax(16rem, 1fr) minmax(0, auto) auto;
+        grid-template-columns: minmax(16rem, 1fr) repeat(2, minmax(0, auto)) auto;
+        gap: 0 8px;
         align-items: center;
         padding-left: 0;
     }
 
-    .page-bar:has(> #bar-item > *) > .crumbs-bar {
+    :not(.has-under) > .page-bar:has(.bar-tabs) > .crumbs-bar {
         flex-wrap: nowrap;
         padding-left: var(--page-x);
     }
 
-    .page-bar:has(> #bar-item > *) .crumb-step:has(> .crumb-pick) {
-        flex: none;
-    }
-
-    #bar-item {
+    :not(.has-under) > .page-bar:has(.bar-tabs) > #bar-item {
         display: contents;
     }
 
-    .bar-acts {
-        grid-column: 3;
-        margin-left: 10px;
+    .page-bar:has(.bar-tabs) .crumb-step:has(> .crumb-list) {
+        flex: none;
     }
 
-    .tabs.bar-tabs {
+    .page-bar:has(.bar-tabs) .bar-acts {
+        grid-column: 4;
+    }
+
+    .bar-row {
         grid-row: 2;
         grid-column: 1 / -1;
         border-top: 1px solid var(--line);
+    }
+
+    .page-bar:has(.bar-tabs) :is(.bar-facts, .page-head-says) {
+        display: none;
     }
 }
 
@@ -9785,7 +8826,7 @@ button.palette-hit.on {
         flex-wrap: nowrap;
     }
 
-    .crumb-step:has(> .crumb-pick) {
+    .crumb-step:has(> .crumb-list) {
         flex: none;
     }
 
@@ -9826,38 +8867,54 @@ button.palette-hit.on {
         max-width: none;
     }
 
-    /* Over the page of one thing the category is its icon alone, and the brand over it leads Home */
-    .page-bar:has(> #bar-item > *) {
-        grid-template-columns: minmax(8rem, 1fr) minmax(0, auto) auto;
+    :not(.has-under) > .page-bar:has(.bar-tabs) {
+        grid-template-columns: minmax(7rem, 1fr) repeat(2, minmax(0, auto)) auto;
+        column-gap: 6px;
     }
 
-    .crumbs-bar:has(> .crumb-step > h1) > .crumb-home,
-    .crumbs-bar:has(> .crumb-step > h1) > .crumb-home + .crumb-step > .crumb-sep,
-    .crumbs-bar:has(> .crumb-step > h1) .crumb-name,
+    /* The brand over it leads Home, and over the page of one thing the category is its icon alone */
+    .crumbs-bar:has(h1) > .crumb-home,
+    .crumbs-bar:has(h1) > .crumb-home + .crumb-step > .crumb-sep,
+    .crumbs-bar:has(h1.crumb-here) .crumb-name,
     #bar-item .st-pill-rest,
-    .bar-acts > button > span {
+    .bar-acts > button > svg + span {
         display: none;
     }
 
-    .crumbs-bar:has(> .crumb-step > h1) .crumb-pick > svg {
+    .crumbs-bar:has(h1.crumb-here, > :nth-child(5)) .crumb-pick > svg {
         display: block;
+    }
+
+    .bar-acts > button:has(> svg + span) {
+        justify-content: center;
+        width: 34px;
+        padding: 0;
+    }
+
+    /* The line of a category's page is in Documentation too, and its buttons take a row of their
+       own where they have no room beside its name */
+    :not(.has-under) > .page-bar:has(.page-head-says) {
+        gap: 0 8px;
+        align-items: center;
+    }
+
+    :not(.has-under) > .page-bar:has(.page-head-says) > #bar-item {
+        display: contents;
+    }
+
+    .page-head-says {
+        display: none;
     }
 
     .crumbs-bar > .crumb-step:has(> h1) {
         flex: 0 1 auto;
     }
 
-    .bar-acts > button {
-        justify-content: center;
-        width: 34px;
-        padding: 0;
-    }
-
     .tabs.bar-tabs {
         justify-content: space-around;
     }
 
-    .bar-tabs > .tab {
+    .bar-tabs .tab {
         padding: 0 8px;
     }
 
@@ -9911,7 +8968,7 @@ a.button:hover {
 article.logline {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 article.logline > p {
@@ -9920,8 +8977,8 @@ article.logline > p {
 
 .ll-head {
     flex-wrap: wrap;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
 
 .ll-head > .seg {
@@ -9951,20 +9008,40 @@ article.logline .card-body > p {
 .logline-tiles {
     display: flex;
     flex-wrap: wrap;
-    gap: .75rem;
+    gap: var(--page-gap);
+}
+
+/* A figure: the number, beside it what it counts, with a line under that */
+.logline-tile,
+.ov-tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 12px;
+    align-content: center;
+    align-items: baseline;
+    min-width: 0;
+    padding: 6px var(--card-x);
+    line-height: 17px;
 }
 
 .logline-tile {
-    display: flex;
-    flex: 1 1 10rem;
-    flex-direction: column;
-    gap: .2rem;
-    padding: .8rem 1rem;
+    flex: 1 1 11rem;
+}
+
+:is(.logline-tile, .ov-tile) > * {
+    grid-column: 2;
+}
+
+:is(.logline-tile, .ov-tile) > b {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    align-self: center;
 }
 
 .logline-tile b {
-    font-size: 1.5rem;
+    font-size: 20px;
     font-variant-numeric: tabular-nums;
+    line-height: 1;
 }
 
 .logline-tile b.busy {
@@ -9989,9 +9066,9 @@ article.logline .card-body > p {
 .ll-state {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 12px;
+    gap: 8px 12px;
     align-items: center;
-    padding: 12px 14px;
+    padding: 6px var(--card-x);
 }
 
 .ll-state-acts {
@@ -10008,14 +9085,14 @@ article.logline .card-body > p {
 /* Under the form that changes where it is, as wide as the form: taking it away */
 .ll-away {
     width: 100%;
-    max-width: 980px;
+    max-width: 1000px;
     margin: 0 auto;
-    padding: 18px 20px;
+    padding: 10px var(--card-x);
 }
 
 .ll-away h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-name);
 }
 
 /* Its files that differ on its machine: a path breaks anywhere rather than leave the card */
@@ -10109,7 +9186,7 @@ article.ov-pane {
 .ov {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 .ov-head {
@@ -10142,15 +9219,7 @@ article.ov-pane {
 .ov-tiles {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-}
-
-.ov-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-    padding: 16px 18px;
+    gap: var(--page-gap);
 }
 
 .ov-label {
@@ -10158,7 +9227,7 @@ article.ov-pane {
     gap: 8px;
     align-items: center;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 600;
 }
 
@@ -10167,8 +9236,8 @@ article.ov-pane {
 }
 
 .ov-tile b {
-    font-size: 32px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 700;
     line-height: 1;
     letter-spacing: -.01em;
     font-variant-numeric: tabular-nums;
@@ -10177,7 +9246,7 @@ article.ov-pane {
 .ov-tile b small {
     margin-left: 4px;
     color: var(--muted);
-    font-size: 16px;
+    font-size: var(--text);
     font-weight: 600;
 }
 
@@ -10193,21 +9262,15 @@ article.ov-pane {
     color: var(--bad);
 }
 
-.ov-tile .meter {
-    max-width: none;
-    height: 8px;
-    margin: 0;
-}
-
 @media (max-width: 600px) {
     .ov-tiles {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+        gap: 8px;
     }
 }
 
 .ov-tile > small {
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .ov-tile small {
@@ -10217,8 +9280,8 @@ article.ov-pane {
 }
 
 .ov-tile .ov-go {
-    align-self: flex-start;
-    font-size: .85rem;
+    font-size: var(--text-line);
+    justify-self: start;
 }
 
 /* A machine's link test, under the Agent card of its Configure tab: a chart per way and the
@@ -10362,7 +9425,7 @@ article.ov-pane {
     container: ov-charts / inline-size;
     display: flex;
     flex-direction: column;
-    gap: .6rem;
+    gap: 7px;
 }
 
 .ov-charts.loading .ov-chart-grid {
@@ -10389,11 +9452,14 @@ article.ov-pane {
     margin-left: auto;
 }
 
-/* Too narrow for the words between: the title and the span on the first row, the words under */
+/* Too narrow for the words between: the title and its words on the first row, the switches under */
 @container ov-charts (max-width: 34rem) {
     .ov-charts-head > .ov-charts-note {
-        flex-basis: 100%;
-        order: 3;
+        flex-basis: calc(100% - 6rem);
+    }
+
+    .ov-charts-head > .ov-charts-note + .charts-switch {
+        margin-left: 0;
     }
 }
 
@@ -10402,7 +9468,7 @@ article.ov-pane {
 .ov-chart-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: .75rem;
+    gap: var(--page-gap);
 }
 
 @container ov-charts (min-width: 45rem) {
@@ -10436,7 +9502,7 @@ article.ov-pane {
     flex-direction: column;
     gap: .35rem;
     min-width: 0;
-    padding: .7rem 1rem .5rem;
+    padding: 6px var(--card-x) 4px;
 }
 
 .ov-chart-head {
@@ -10586,17 +9652,17 @@ article.ov-pane {
     transform: translateX(-50%);
 }
 
-/* The machine's uptime in its head, after its Disk, a column of its own as a fact is: its share of
-   the last 30 days over a dot a day, 4 px wide and 2 px apart, each a target taller than itself.
-   It sits beside the facts, not among them: a narrow head cuts the facts' left edge away, and
-   would cut the day's box with it. A head too narrow gives it a row of its own under the facts,
-   the dots spread across it. The day pointed at says itself in a box over what is below, so the
-   head never grows; the box fades and follows the pointer from day to day. */
+/* The machine's uptime, a fact of its card: its share of the last 30 days, beside it a dot a day,
+   4 px wide and 2 px apart, each a target taller than itself; on a phone they take the row's
+   width. The day pointed at says itself in a box over what is below, so the card never grows; the
+   box follows the pointer from day to day, inside the fact's own column. */
 .item-uptime {
-    flex: none;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    align-items: center;
     min-width: 0;
-    padding: 2px 0 2px 22px;
-    border-left: 1px solid var(--line);
     transition: opacity .2s ease;
 }
 
@@ -10604,17 +9670,11 @@ article.ov-pane {
     opacity: .8;
 }
 
-.item-uptime-label {
-    margin: 0;
-    color: var(--muted);
-    font-size: 13px;
-    white-space: nowrap;
+.item-uptime > dt {
+    grid-column: 1 / -1;
 }
 
 .item-uptime-value {
-    margin: 4px 0 0;
-    font-size: 17px;
-    font-weight: 650;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
@@ -10622,26 +9682,29 @@ article.ov-pane {
 .item-uptime-value small {
     margin-left: 4px;
     color: var(--muted);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: var(--text-small);
 }
 
 .item-uptime-track {
-    position: relative;
-    min-height: 30px;
-    margin-top: 6px;
-}
-
-/* A machine away since serviceman started has no charts and no dots: with their room kept, Uptime
-   stood 18 px above CPU, Memory and Disk */
-.item-facts:not(:has(.spark, .meter)) + .item-uptime > .item-uptime-track:empty {
-    display: none;
+    height: 18px;
 }
 
 .item-uptime-dots {
     display: flex;
     gap: 2px;
-    height: 30px;
+    height: 100%;
+}
+
+@media (max-width: 600px) {
+    .item-uptime-track {
+        height: 30px;
+    }
+
+    .item-uptime-dots > .item-uptime-day {
+        flex: 1 1 0;
+        width: auto;
+        max-width: 24px;
+    }
 }
 
 .item-uptime-day {
@@ -10726,11 +9789,6 @@ article.ov-pane {
     transition: opacity .12s ease, visibility .12s ease, left .12s ease, transform .12s ease;
 }
 
-/* In the head the dots are narrow: the box takes the room its lines need, not theirs */
-.item-uptime .ov-uptime-tip {
-    max-width: min(24rem, calc(100vw - 32px));
-}
-
 .ov-uptime-tip.open,
 .tu-tip.open {
     opacity: 1;
@@ -10756,43 +9814,6 @@ article.ov-pane {
 /* A head too narrow for it beside the charts: a row of its own under them, the dots spread
    across it, each still a target as tall as the row. It goes there before the facts go under
    the name (72rem): beside them it leaves the name no room, squeezed to a letter a line. */
-@container item-card (max-width: 90rem) {
-    .item-top:has(> .item-uptime) {
-        flex-wrap: wrap;
-    }
-
-    .item-uptime {
-        order: 4;
-        width: 100%;
-        padding: 12px 0 0;
-        border-top: 1px solid var(--line);
-        border-left: 0;
-    }
-
-    .item-uptime-label,
-    .item-uptime-value {
-        display: inline;
-    }
-
-    .item-uptime-value {
-        margin-left: 10px;
-    }
-
-    .item-uptime-dots {
-        justify-content: space-between;
-    }
-
-    .item-uptime-day {
-        flex: 1 1 0;
-        width: auto;
-        max-width: 24px;
-    }
-
-    .item-uptime .ov-uptime-tip {
-        max-width: 100%;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .ov-uptime-tip,
     .tu-tip {
@@ -10835,7 +9856,7 @@ details.card > summary {
     flex-wrap: wrap;
     gap: 4px 10px;
     align-items: center;
-    min-height: 50px;
+    min-height: var(--card-head);
     padding: 8px 18px;
     cursor: pointer;
     list-style: none;
@@ -10878,7 +9899,7 @@ details.card > pre {
 article.cfg {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
     container: cfg / inline-size;
 }
 
@@ -10898,7 +9919,7 @@ article.cfg > p {
 .cfg-pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
-    gap: 1rem;
+    gap: var(--page-gap);
 }
 
 /* The agent's card, the tallest, at the left of the others; a picture of the screen, with a row
@@ -10929,13 +9950,13 @@ article.cfg > p {
 .cfg-card {
     display: flex;
     flex-direction: column;
-    gap: .6rem;
-    padding: 0 0 16px;
+    gap: 7px;
+    padding: 0 0 10px;
 }
 
 .cfg-card > :not(.cfg-head) {
-    margin-right: 18px;
-    margin-left: 18px;
+    margin-right: var(--card-x);
+    margin-left: var(--card-x);
 }
 
 .cfg-card p,
@@ -10946,9 +9967,9 @@ article.cfg > p {
 
 .cfg-head {
     flex-wrap: wrap;
-    margin-bottom: 4px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    margin-bottom: 1px;
+    padding-top: 3px;
+    padding-bottom: 3px;
 }
 
 /* Where it stands, beside its title; the button alone goes to the right end */
@@ -10979,7 +10000,7 @@ article.cfg > p {
 article.rf {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 .rf-token {
@@ -11029,12 +10050,12 @@ textarea.secret-hidden {
     flex-wrap: wrap;
     row-gap: 6px;
     /* The tools' and the first column's 14 px from the card's edge, not a form's 18 */
-    padding: 7px 14px;
+    padding: 3px 12px;
 }
 
 .list-card > .list-tools {
-    gap: 10px;
-    padding: 12px 14px;
+    gap: 8px;
+    padding: var(--tools-pad);
     border-bottom: 1px solid var(--line);
 }
 
@@ -11042,9 +10063,9 @@ textarea.secret-hidden {
 input.find-box {
     width: 300px;
     max-width: 100%;
-    height: 36px;
-    padding: 0 12px 0 34px;
-    background: var(--code) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8c80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 11px 50% / 15px no-repeat;
+    height: var(--control-h);
+    padding: 0 10px 0 30px;
+    background: var(--code) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8c80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 9px 50% / 14px no-repeat;
 }
 
 /* On a phone it takes its line, as the framed table's does */
@@ -11056,7 +10077,7 @@ input.find-box {
 
 .list-card > .list-tools button,
 .list-card > .list-tools > .list-right > .seg > button {
-    height: 36px;
+    height: var(--control-h);
     white-space: nowrap;
 }
 
@@ -11100,16 +10121,16 @@ input.find-box {
 }
 
 .list-card > .list-tools > .list-right > .seg > button {
-    padding: 0 13px;
-    font-size: 14px;
+    padding: 0 10px;
+    font-size: var(--text);
 }
 
 /* A button of one icon, its word in its title: Refresh */
 button.icon-button {
     display: inline-grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: var(--control-h);
+    height: var(--control-h);
     padding: 0;
     color: var(--muted);
 }
@@ -11120,7 +10141,7 @@ button.icon-button:hover {
 
 /* What the whole list comes to, a band under the tools; nothing to say, no band */
 .list-card > .list-band {
-    padding: 12px 14px;
+    padding: 7px 12px;
     border-bottom: 1px solid var(--line);
 }
 
@@ -11145,16 +10166,16 @@ button.icon-button:hover {
 /* A list's table with the kit's band of headers and lines between its rows, in a list card or
    another card of its own (Files) */
 .dt-banded {
-    --dt-first: 14px;
+    --dt-first: 12px;
 }
 
 .dt-banded > .fold-room > table.data-table > thead > tr > th {
-    height: 40px;
-    padding: 0 14px;
+    height: var(--th-h);
+    padding: 0 12px;
     border-bottom: 1px solid var(--line);
     background: var(--panel-2);
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -11162,8 +10183,8 @@ button.icon-button:hover {
 }
 
 .dt-banded > .fold-room > table.data-table > tbody > tr > td {
-    height: 44px;
-    padding: 6px 14px;
+    height: var(--td-h);
+    padding: var(--td-pad);
     border-top: 1px solid var(--line);
     border-bottom: 0;
     vertical-align: middle;
@@ -11190,7 +10211,7 @@ button.icon-button:hover {
 .dt-banded > .fold-room > table.data-table > tbody > tr.iv-group > td {
     padding-top: 6px;
     background: var(--panel-2);
-    font-size: 14px;
+    font-size: var(--text);
     font-weight: 400;
 }
 
@@ -11238,7 +10259,7 @@ button.icon-button:hover {
     align-items: center;
     margin: 0;
     padding: 2px 18px 16px;
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .map-legend span {
@@ -11546,7 +10567,7 @@ button.icon-button:hover {
 .health-tiles .ov-tile b small {
     margin-left: 4px;
     color: var(--muted);
-    font-size: 15px;
+    font-size: var(--text);
     font-weight: 400;
 }
 
@@ -11568,16 +10589,16 @@ button.icon-button:hover {
 
 /* A tile leads to it: its head stands a little under the page's own */
 .health-tables .dt-card {
-    scroll-margin-top: 18px;
+    scroll-margin-top: var(--page-gap);
 }
 
 .card.problem {
     --edge: var(--bad);
     position: relative;
     display: flex;
-    gap: 14px;
+    gap: 10px;
     align-items: flex-start;
-    padding: 16px 18px 16px 21px;
+    padding: 7px var(--card-x) 8px calc(var(--card-x) + 3px);
     border-color: var(--bad-edge);
     border-radius: 0;
     background: var(--bad-soft);
@@ -11614,7 +10635,7 @@ button.icon-button:hover {
 .problem-body {
     display: grid;
     flex: 1;
-    gap: 6px;
+    gap: 2px;
     min-width: 0;
 }
 
@@ -11639,14 +10660,14 @@ button.st-pill.problem-where {
 
 .problem-since {
     margin-left: auto;
-    font-size: 13px;
+    font-size: var(--text-small);
     white-space: nowrap;
 }
 
 .problem-cause {
     margin: 0;
     color: var(--muted);
-    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: var(--text-small)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
     overflow-wrap: anywhere;
 }
 
@@ -11671,7 +10692,7 @@ button.st-pill.problem-where {
 .health-tables {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: var(--page-gap);
     align-items: start;
 }
 
@@ -11679,7 +10700,7 @@ button.st-pill.problem-where {
 .health-stack {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 /* On a phone's card a cell's checks read on in the row's line, joined as its cells are */
@@ -11739,28 +10760,33 @@ button.st-pill.problem-where {
 .ts-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 .ts-card,
 .ts-state {
     display: flex;
-    gap: 16px;
+    gap: 10px;
     align-items: flex-start;
     min-width: 0;
-    padding: 18px;
+    padding: 9px var(--card-x);
 }
 
 .ts-tile {
     display: grid;
     flex: none;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 30px;
+    height: 30px;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     background: var(--panel-2);
     color: var(--muted);
+}
+
+.ts-tile > svg {
+    width: 18px;
+    height: 18px;
 }
 
 .ts-tile.ok {
@@ -11785,7 +10811,7 @@ button.st-pill.problem-where {
 .ts-state > div {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 1px;
     min-width: 0;
 }
 
@@ -11797,7 +10823,7 @@ button.st-pill.problem-where {
 
 .ts-card-body .mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13.5px;
+    font-size: var(--text-line);
 }
 
 .ts-card-body .bad {
@@ -11831,7 +10857,7 @@ button.st-pill.problem-where {
 
 @media (max-width: 600px) {
     .card.problem {
-        padding: 14px;
+        padding: 10px var(--card-x);
     }
 
     .problem-since {
@@ -11864,7 +10890,7 @@ button.st-pill.problem-where {
     gap: 8px;
     align-items: center;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--text);
 }
 
 .shared-folders .sf-home-first h3 svg {
@@ -11960,11 +10986,11 @@ button.st-pill.problem-where {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: .5rem;
 }
 
 .databases .db-fwds > p {
     margin: 0;
+    padding: 7px var(--card-x) 0;
     overflow-wrap: anywhere;
 }
 
@@ -11973,12 +10999,11 @@ button.st-pill.problem-where {
     flex-wrap: wrap;
     align-items: center;
     align-self: stretch;
-    gap: .4rem .9rem;
+    gap: 4px 14px;
     min-width: 0;
-    padding: .45rem .5rem .45rem .8rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
+    min-height: 33px;
+    padding: 3px var(--card-x);
+    border-bottom: 1px solid var(--line);
 }
 
 .databases .db-fwd > b,
@@ -11989,7 +11014,7 @@ button.st-pill.problem-where {
 
 .databases .db-fwd-acts {
     display: inline-flex;
-    gap: .5rem;
+    gap: 8px;
     align-items: center;
     margin-left: auto;
 }
@@ -12005,11 +11030,12 @@ button.st-pill.problem-where {
 /* The × of a line: an icon, muted, with no edge until pointed at */
 .databases .db-fwd-acts > button.db-fwd-x {
     justify-content: center;
-    width: 34px;
-    padding: .3rem 0;
+    width: var(--control-h);
+    padding: 0;
     border-color: transparent;
     background: none;
     color: var(--muted);
+    height: var(--control-h);
 }
 
 .databases .db-fwd-acts > button.db-fwd-x:hover {
@@ -12066,23 +11092,17 @@ button.st-pill.problem-where {
     outline: 0;
 }
 
-/* A database's page, as the design draws it: the kit's item head, then Given to beside How an app
-   reaches it, two columns that stack on a narrow page; Reached from and the others in its server
-   as cards under them; Remove as a strip at the foot, which opens where it is to ask */
-/* The head inside the page's article: its edges are the cards' under it, not a page's of its own */
-.databases .db-head {
-    margin: 0 0 18px;
-}
-
-/* Its notes take the cards' edges too */
+/* A database's page: Given to beside How an app reaches it, two columns that stack on a narrow
+   page; Reached from and the others in its server as cards under them; Remove as a strip at the
+   foot, which opens where it is to ask */
 .databases > .item-note {
-    margin: 0 0 18px;
+    margin: 0;
 }
 
 .databases .db-remove-type > input {
     width: 100%;
     max-width: 24rem;
-    padding: .55rem .7rem;
+    padding: 4px 8px;
     border: 1px solid var(--line-strong);
     border-radius: 4px;
     background: var(--panel-2);
@@ -12117,9 +11137,9 @@ button.st-pill.problem-where {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas: "name status" "rest rest";
-        gap: 6px 12px;
+        gap: 4px 12px;
         align-items: center;
-        padding: 10px 14px;
+        padding: 8px var(--card-x);
         border-top: 1px solid var(--line);
     }
 
@@ -12175,17 +11195,11 @@ button.st-pill.problem-where {
     overflow-wrap: anywhere;
 }
 
-.databases > .item-note,
-.databases > .db-steps {
-    margin-bottom: 18px;
-}
-
 .databases .db-cols {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--page-gap);
     align-items: start;
-    margin-bottom: 18px;
 }
 
 @container (max-width: 900px) {
@@ -12200,12 +11214,6 @@ button.st-pill.problem-where {
     }
 }
 
-.databases .db-reached,
-.databases .db-beside,
-.databases .db-remove {
-    margin-bottom: 18px;
-}
-
 .databases .card-head .link {
     display: inline-flex;
     gap: .35rem;
@@ -12214,19 +11222,19 @@ button.st-pill.problem-where {
     font-weight: 600;
 }
 
-/* A card's table in the kit's mould: a band of headers in small caps, rows of 44 px */
+/* A card's table in the kit's mould: a band of headers in small caps, then its rows */
 .databases .db-table {
     width: 100%;
     border-collapse: collapse;
 }
 
 .databases .db-table th {
-    height: 40px;
-    padding: 0 14px;
+    height: var(--th-h);
+    padding: 0 var(--card-x);
     border-bottom: 1px solid var(--line);
     background: var(--panel-2);
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: .06em;
     text-align: left;
@@ -12234,8 +11242,8 @@ button.st-pill.problem-where {
 }
 
 .databases .db-table td {
-    height: 44px;
-    padding: 6px 14px;
+    height: var(--td-h);
+    padding: var(--td-pad);
     border-top: 1px solid var(--line);
     vertical-align: middle;
     overflow-wrap: anywhere;
@@ -12274,50 +11282,44 @@ button.st-pill.problem-where {
 
 .databases .db-app > span:last-child {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-items: baseline;
     min-width: 0;
 }
 
 .databases .db-app small {
     color: var(--muted);
-    font-size: .85rem;
+    font-size: var(--text-small);
 }
 
-.databases .db-app-tile,
-.databases .db-empty-tile {
+.databases .db-app-tile {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: var(--tile);
+    height: var(--tile);
     border: 1px solid var(--line-strong);
-    border-radius: 6px;
+    border-radius: 4px;
     background: var(--panel-2);
     color: var(--link);
 }
 
 .databases .db-foot {
     margin: 0;
-    padding: 12px 18px;
+    padding: 6px var(--card-x);
     border-top: 1px solid var(--line);
-    font-size: .9rem;
+    font-size: var(--text-line);
 }
 
-/* Given to with no app: centred, its tile, why or what one finds, its button */
+/* Given to with no app: why, or what one finds, and its button at the end of the row */
 .databases .db-empty {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 6px 14px;
     align-items: center;
-    padding: 48px 18px;
-    text-align: center;
-}
-
-.databases .db-empty-tile {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
+    padding: 9px var(--card-x);
 }
 
 .databases .db-empty button {
@@ -12327,33 +11329,36 @@ button.st-pill.problem-where {
 }
 
 .databases .db-empty p {
-    max-width: 30rem;
+    flex: 1 1 18rem;
     margin: 0;
     overflow-wrap: anywhere;
 }
 
-/* How an app reaches it: a label over each value, a line between them */
+/* How an app reaches it: a row each, its label and its value, a line between them */
 .databases .db-reach-rows {
-    display: block;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0;
     margin: 0;
 }
 
-.databases .db-reach-rows dt {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: .9rem;
+.databases .db-reach-rows > * {
+    margin: 0;
+    padding: 5px var(--card-x);
+    border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    line-height: 18px;
 }
 
-.databases .db-reach-rows dt:first-child {
-    margin-top: 0;
-    padding-top: 0;
+.databases .db-reach-rows > dt {
+    padding-right: 4px;
+    color: var(--muted);
+}
+
+.databases .db-reach-rows > :is(dt:first-of-type, dd:first-of-type) {
     border-top: 0;
 }
 
 .databases .db-reach-rows dd {
-    margin: 4px 0 0;
     overflow-wrap: anywhere;
 }
 
@@ -12368,19 +11373,17 @@ button.st-pill.problem-where {
 
 .databases .db-reach-rows .db-lock {
     display: flex;
+    grid-column: 1 / -1;
     gap: 6px;
     align-items: center;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-    font-size: .85rem;
+    font-size: var(--text-line);
 }
 
 /* Coming up: its steps, the one now turning */
 .databases .db-steps ol {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
     margin: 0;
     list-style: none;
 }
@@ -12411,9 +11414,9 @@ button.st-pill.problem-where {
 .databases .db-remove {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: 4px 14px;
     align-items: center;
-    padding: 16px 18px;
+    padding: 6px var(--card-x);
 }
 
 .databases .db-remove > span {
@@ -12431,9 +11434,9 @@ button.st-pill.problem-where {
     display: flex;
     flex: 1 1 100%;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
     min-width: 0;
-    padding-top: 8px;
+    padding-top: 4px;
 }
 
 .databases .db-remove-asks > .ask-rows {
@@ -12443,7 +11446,7 @@ button.st-pill.problem-where {
 .databases .db-remove-type {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 5px;
 }
 
 .databases .db-remove-asks > .bad {
@@ -12454,7 +11457,7 @@ button.st-pill.problem-where {
 .databases .db-remove-acts {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
 }
 
 /* Give it to an app: a row an app, ticked ones lit, greyed ones saying why at the right; one that
@@ -12580,7 +11583,8 @@ button.st-pill.problem-where {
 .databases .db-fwd-adds {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: .5rem;
+    gap: 8px;
+    padding: 6px var(--card-x);
 }
 
 /* The apps of a row wrap in their cell, each a link to its service */
@@ -12847,17 +11851,17 @@ button.st-pill.problem-where {
 .service-drop {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: var(--page-gap);
 }
 
 .apps-pane .app-drop {
     display: flex;
     flex-wrap: wrap;
-    gap: 18px;
+    gap: 6px 10px;
     align-items: center;
-    margin: 16px;
-    padding: 22px 24px;
-    border: 2px dashed var(--line-strong);
+    margin: -1px;
+    padding: 6px 7px 6px var(--card-x);
+    border: 1px dashed var(--line-strong);
     border-radius: 6px;
     background: var(--panel-2);
     color: var(--muted);
@@ -12868,26 +11872,24 @@ button.st-pill.problem-where {
 .apps-pane .app-drop-icon {
     display: grid;
     flex: none;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border: 1px solid var(--accent-edge);
-    border-radius: 6px;
-    background: var(--sel);
     color: var(--link);
+}
+
+.apps-pane .app-drop-icon > svg {
+    width: 18px;
+    height: 18px;
 }
 
 .apps-pane .app-drop-text {
     display: flex;
     flex: 1 1 18rem;
-    flex-direction: column;
-    gap: 3px;
+    flex-wrap: wrap;
+    gap: 0 10px;
     min-width: 0;
 }
 
 .apps-pane .app-drop b {
     color: var(--fg);
-    font-size: 16.5px;
 }
 
 .apps-pane .app-drop-ways {
@@ -12901,7 +11903,7 @@ button.st-pill.problem-where {
     display: inline-flex;
     gap: 7px;
     align-items: center;
-    height: 36px;
+    height: var(--control-h);
     font-weight: 600;
 }
 
@@ -12912,9 +11914,7 @@ button.st-pill.problem-where {
 /* On a phone the cards are one a row, the tile on their left, as drawn */
 @media (max-width: 600px) {
     article.apps-pane .app-drop {
-        gap: 12px;
-        margin: 10px;
-        padding: 14px;
+        padding: 10px;
     }
 
     /* The words beside the icon, not under it: the list is what one comes for */
@@ -12924,8 +11924,6 @@ button.st-pill.problem-where {
 
     article.apps-pane .app-drop-icon {
         align-self: flex-start;
-        width: 40px;
-        height: 40px;
     }
 
     article.apps-pane .app-drop-ways {
@@ -12943,26 +11941,7 @@ button.st-pill.problem-where {
     article.apps-pane .app-cells {
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
-        padding: 10px;
-    }
-
-    article.apps-pane .app-cell {
-        display: grid;
-        grid-template-columns: 44px minmax(0, 1fr);
-        column-gap: 12px;
-    }
-
-    article.apps-pane .app-cell > .app-tile {
-        grid-row: span 3;
-        align-self: center;
-        width: 44px;
-        height: 44px;
-        margin: 0;
-        font-size: 19px;
-    }
-
-    article.apps-pane .app-cell > .app-socket {
-        grid-column: 2;
+        padding: 8px;
     }
 }
 
@@ -13012,10 +11991,10 @@ button.st-pill.problem-where {
 
 .apps-pane .app-cells {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: 8px;
     margin: 0;
-    padding: 16px;
+    padding: 8px;
     list-style: none;
 }
 
@@ -13108,16 +12087,27 @@ button.st-pill.problem-where {
 }
 
 .apps-pane .app-cell {
-    display: flex;
+    display: grid;
     flex: 1 1 auto;
-    flex-direction: column;
-    gap: .2rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    align-content: start;
     min-width: 0;
-    padding: .8rem .8rem .6rem;
+    padding: 8px 10px 6px;
+    line-height: 18px;
     border-radius: 6px 6px 0 0;
     color: inherit;
     text-decoration: none;
     transition: background .12s ease;
+}
+
+.apps-pane .app-cell > * {
+    grid-column: 2;
+}
+
+.apps-pane .app-cell > .app-tile {
+    grid-row: 1 / span 4;
+    grid-column: 1;
 }
 
 .apps-pane .app-cell:hover {
@@ -13127,12 +12117,15 @@ button.st-pill.problem-where {
 .apps-pane .app-acts {
     display: flex;
     flex-wrap: wrap;
-    gap: .4rem;
-    padding: 0 .8rem .8rem;
+    gap: 6px;
+    padding: 0 8px 8px;
 }
 
 .apps-pane .app-acts button {
     flex: 1 1 auto;
+    height: var(--control-small);
+    padding: 0 8px;
+    font-size: var(--text-line);
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
@@ -13143,7 +12136,7 @@ button.st-pill.problem-where {
    as the tallest, which would move the buttons of the others: while one says why, each is as tall as
    its own words */
 .apps-pane .app-cells .app-update-error {
-    margin: 0 .8rem .8rem;
+    margin: 0 10px 8px;
     font-size: .85rem;
     overflow-wrap: anywhere;
 }
@@ -13155,15 +12148,15 @@ button.st-pill.problem-where {
 .apps-pane .app-tile {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 4px;
+    width: 34px;
+    height: 34px;
     border-radius: 6px;
     background: linear-gradient(145deg, hsl(var(--hue) 55% 48%), hsl(var(--hue) 45% 32%));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
     color: #fff;
-    font-size: 21px;
+    font-size: 16px;
     font-weight: 800;
+    margin-top: 2px;
 }
 
 .apps-pane .app-cell b,
@@ -13390,7 +12383,7 @@ a.app-tailnet:hover {
 .boards-pane .boards-layout {
     display: grid;
     grid-template-columns: minmax(15rem, 28%) minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--page-gap);
     align-items: start;
 }
 
@@ -13430,27 +12423,27 @@ a.app-tailnet:hover {
 .boards-pane .boards-palette > .find-box {
     flex: none;
     width: auto;
-    margin: 12px 12px 0;
+    margin: 8px 8px 0;
 }
 
 .boards-pane .boards-palette > .board-cells {
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-    margin-top: 12px;
-    padding: 0 12px;
+    margin-top: 8px;
+    padding: 0 8px;
     overflow-y: auto;
 }
 
 .boards-pane .boards-palette-says {
     margin: 0;
-    padding: 12px;
-    font-size: 13px;
+    padding: 8px var(--card-x);
+    font-size: var(--text-small);
 }
 
 /* A board's own page: its apps beside every app, its machines beside every machine, its name */
 .boards-pane.board-parts {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--page-gap);
 }
 
 /* Two columns to put something together from (board_pick), one as tall as the other: anywhere on
@@ -13458,7 +12451,7 @@ a.app-tailnet:hover {
 .boards-pane .board-pick {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: var(--page-gap);
 }
 
 .boards-pane .board-pick > .card {
@@ -13482,7 +12475,7 @@ a.app-tailnet:hover {
 }
 
 .boards-pane .board-said {
-    font-size: 13.5px;
+    font-size: var(--text-line);
     text-align: right;
 }
 
@@ -13492,7 +12485,7 @@ a.app-tailnet:hover {
     grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
     gap: 6px;
     margin: 0;
-    padding: 12px;
+    padding: 8px;
     list-style: none;
 }
 
@@ -13508,7 +12501,7 @@ a.app-tailnet:hover {
     align-items: center;
     box-sizing: border-box;
     width: 100%;
-    height: 42px;
+    height: var(--board-cell);
     padding: 0 6px 0 0;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -13585,12 +12578,12 @@ a.app-tailnet:hover {
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 4px;
     background: hsl(var(--hue) 40% 34%);
     color: #fff;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
 }
 
@@ -13654,7 +12647,7 @@ a.app-tailnet:hover {
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    height: 42px;
+    height: var(--board-cell);
     padding: 0 6px 0 0;
     border: 1px solid var(--accent);
     border-radius: 6px;
@@ -13687,9 +12680,9 @@ a.app-tailnet:hover {
     display: grid;
     flex: 1;
     place-items: center;
-    min-height: 42px;
-    margin: 12px;
-    padding: 12px;
+    min-height: var(--board-cell);
+    margin: 8px;
+    padding: 8px;
     border: 1px dashed var(--line-strong);
     border-radius: 6px;
     text-align: center;
@@ -13697,19 +12690,19 @@ a.app-tailnet:hover {
 
 .boards-pane .board-none {
     margin: 0;
-    padding: 18px;
+    padding: 10px var(--card-x);
 }
 
 /* What is said under the right column stays at its foot, however many are in it */
 .boards-pane .board-says {
     margin: auto 0 0;
-    padding: 0 18px 14px;
-    font-size: 13.5px;
+    padding: 0 var(--card-x) 8px;
+    font-size: var(--text-line);
     overflow-wrap: anywhere;
 }
 
 .boards-pane .board-says.bad {
-    margin: 0 18px 14px;
+    margin: 0 var(--card-x) 8px;
     padding: 0;
 }
 
@@ -13718,12 +12711,12 @@ a.app-tailnet:hover {
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    padding: 12px 18px;
+    padding: 6px var(--card-x);
 }
 
 .boards-pane .board-rename > label {
     margin-right: 8px;
-    font-size: 16px;
+    font-size: var(--text-name);
     font-weight: 700;
 }
 
@@ -13814,7 +12807,7 @@ a.app-tailnet:hover {
 }
 
 .updates-line {
-    font-size: 13px;
+    font-size: var(--text-small);
 }
 
 /* A machine Install cannot take: its row's text in grey, its box dashed; lists days old in

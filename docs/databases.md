@@ -64,9 +64,9 @@ that gives its network a limit, which the apps on it share ([Docker or podman](r
 
 ## A database's page
 
-Its head: its name, how it stands, its engine, its server and its machine (a link to the
-machine's page), then its size, its tables (a MongoDB's collections, a CouchDB's users) and
-where it is reached from. Under it, two cards side by side, one above the other on a narrow page:
+The bar on top has its name, how it stands, its size, its tables (a MongoDB's collections, a
+CouchDB's users) and **Browse**. Under it, two cards side by side, one above the other on a narrow
+page:
 
 - **Given to**: the apps given it, each with its kind and machine, the variable it finds it in
   and how it stands; a CouchDB's lists the apps whose store for each user it is too, finding it
@@ -76,9 +76,10 @@ where it is reached from. Under it, two cards side by side, one above the other 
   then those given it already, ticked and greyed, with their variable, then the others greyed,
   saying why; each one ticked is given it as its page gives one
   ([below](#an-app-picks-one)), from its next start.
-- **How an app reaches it**: the variable it is found in, its user, its URL from a container and
-  from its machine (the password as dots), its volume and where in the container it is, and that
-  the password stays with serviceman.
+- **How an app reaches it**: its engine, its server and its machine (a link to the machine's page),
+  the variable it is found in, its user, its URL from a container and from its machine (the
+  password as dots), its volume and where in the container it is, and that the password stays with
+  serviceman.
 
 Then **Reached from**, its own machine, each other one its port is brought to and its public
 port, a line each with how it stands, in a pill (active, starting, set aside, or its machine
@@ -86,12 +87,12 @@ offline), and **Copy URL**; on a phone a line's buttons take a row of their own 
 the databases beside it in its server, and two **Remove…** strips at the foot ([Remove](#remove)).
 Coming up, its steps are listed, the one now turning; failed, a red note says why, with **Bring
 it up again**; its machine away, a red note says so, and its numbers are the last read, with
-when. A server with no database in it yet is a page of its own, with
-**New database in it**, New database opened on its engine and machine.
+when. A server has a page of its own too: **New database in it**, which is New database opened on
+its engine and machine, where it is reached from, and the databases in it.
 
 ## Its data, browsed
 
-A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** in its head, which opens its data
+A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** in the bar, which opens its data
 at `/databases/<server>/<database>/browse`: the [Data](../modules/data_browser/README.md) module
 on it. Its collections down the left, each with how many documents it holds; a click opens one,
 its documents as a table, 50 a page, a column for each key found in them, and ‹ › for the pages,
@@ -124,7 +125,7 @@ server not up, Browse is greyed and says why.
 A PostgreSQL's or a MySQL's is the same page in their words: **Tables** down the left (a
 PostgreSQL's of every schema, `archive.orders` where the schema is not `public`), each with its
 rows, `~` before a number its engine estimates for a table too big to count at once, until its
-page, opened with no condition, counts them; the database's head counts the same tables.
+page, opened with no condition, counts them; the database's page counts the same tables.
 **Find** takes plain words, looked for in every column, or a condition as it goes after `WHERE`,
 `status = 'active' AND joined > '2025-06-01'`, and
 **Order by and columns** opens `joined DESC` and `name, email`; a click on a header orders by
@@ -185,8 +186,8 @@ well.
 
 Browse opens the same page as a database's data, at
 `/remotes/<machine>/files/browse?path=<file>`, under Files in the crumbs: Remotes › vps1 ›
-Files › app.db. Its head is the file's: its name, **SQLite**, its machine, its path, its size and
-when it last changed, and **Its folder**, which goes back to Files, at the folder it is in. Under
+Files › app.db, where Files goes back to the folder it is in. The bar on top says of the file its
+path, its size, when it last changed, and that it is read only. Under
 it, its tables and views down the left, each with its rows (a table too big to count with the
 list counted once its page is opened with no condition); **Find** with a condition, **Order
 by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a row

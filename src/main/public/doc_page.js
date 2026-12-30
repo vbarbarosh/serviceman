@@ -1,5 +1,4 @@
 import CATEGORIES from './categories.js';
-import page_head from './page_head.js';
 import page_under from './page_under.js';
 import scroller_of from './scroller_of.js';
 
@@ -7,7 +6,7 @@ import scroller_of from './scroller_of.js';
 const PLACE_AFTER_MS = 150;
 
 // One doc of Documentation, to read: on the left every doc there is, in the list Home has, the
-// open one marked; the doc under a head of its own, a section's with the way to the section
+// open one marked; the doc in a card, its name on top, a section's with the way to the section
 // itself; on the right its parts. Where the window is narrow the list goes, the crumb leads to
 // it, and the parts are a row over the text.
 //
@@ -25,18 +24,20 @@ const doc_page = {
             </a>
         </div>
     </nav>
-    <page-head category="docs" :title="doc.name" :icon="item.icon">
-        <template #says>{{ item.says }}.</template>
-        <template v-if="(section !== null)" #acts><button type="button" @click="$emit('pick', section.key)">Open {{ section.name }}</button></template>
-    </page-head>
     <nav v-if="(doc.parts.length > 0)" class="doc-parts" aria-label="On this page">
         <b>On this page</b>
         <a v-for="part of doc.parts" :key="part.id" :href="('#' + part.id)">{{ part.name }}</a>
     </nav>
-    <section class="card doc-card"><div ref="text" class="doc-text" v-html="doc.html"/></section>
+    <section class="card doc-card">
+        <div class="doc-head">
+            <h1>{{ doc.name }}</h1>
+            <p class="muted">{{ item.says }}.</p>
+            <button v-if="(section !== null)" type="button" @click="$emit('pick', section.key)">Open {{ section.name }}</button>
+        </div>
+        <div ref="text" class="doc-text" v-html="doc.html"/>
+    </section>
 </div>
 `,
-    components: {'page-head': page_head},
     emits: ['pick'],
     props: {
         // The doc as serviceman drew it, {at, name, html, parts}: the one before while the one

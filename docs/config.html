@@ -819,7 +819,7 @@ its prefix.</p>
 with its time (<code>running · 58s</code>, <code>starting · 12s</code>, <code>restarting · 3rd time</code>); its tabs,
 <strong>Overview</strong>, <strong>Logs</strong>, <strong>Files</strong> and <strong>Shell</strong>, those it has; and the buttons that fit, Stop and
 Restart while it runs, Start when it is stopped, with <strong>⋯</strong> for <strong>Clone</strong>, <strong>Move to another
-machine…</strong>, <strong>Rename</strong> and <strong>Remove…</strong>. On a phone the tabs are a row under it. When how it stands
+machine…</strong>, <strong>Rename</strong> and <strong>Remove…</strong>. In a narrow window the tabs are a row under it. When how it stands
 wants a word, a note under the bar says why, with <strong>All logs</strong> or the way to its machine: starting
 (how long so far, when it is up, its last lines), stopped by you (when, how long it ran, that only
 Start starts it), failed (how it ended and when, the starts in a row, whether serviceman stopped
@@ -1014,7 +1014,7 @@ the control page and nothing else. Set either to <code>null</code> to close that
 <tr>
 <td><code>shell</code></td>
 <td><code>true</code></td>
-<td><code>false</code> keeps the page and takes the <strong>Shell</strong> button away.</td>
+<td><code>false</code> keeps the page and opens no shell: every <strong>Shell</strong> tab says so.</td>
 </tr>
 </tbody></table>
 </div>
@@ -1794,8 +1794,9 @@ exactly what it was.</p>
 its start attempts gets them back, because this is a different program now.</p>
 <h3 id="a-new-version-of-an-app-folder"><a class="anchor" href="#a-new-version-of-an-app-folder" aria-hidden="true" tabindex="-1">#</a>A new version of an app folder</h3>
 <p>An app folder (<code>bin/run</code> in a folder named in <code>cwd</code>, as <strong>An app folder</strong> on the New service
-form makes one), and a docker service <a href="#a-folder-of-its-own">kept as a folder</a>, take a new version the two ways it was made: <strong>New version, a folder…</strong> or
-<strong>New version, a zip…</strong>, under <strong>⋯</strong> on its page, in place of <strong>Fetch again</strong>. <strong><code>data/</code> is the service&#39;s working space, never merged
+form makes one), and a docker service <a href="#a-folder-of-its-own">kept as a folder</a>, take a new version the two ways it was made: <strong>New version…</strong>
+at the head of its card, then <strong>A folder…</strong> or <strong>A zip…</strong>, in place of <strong>Fetch again</strong>.
+<strong><code>data/</code> is the service&#39;s working space, never merged
 or overwritten:</strong> what the app keeps lives there, and it is all that outlives a new version:</p>
 <ol>
 <li>the page reads the folder or the zip and sends its files beside the folder, to <code>&lt;folder&gt;.new</code>,
@@ -2630,8 +2631,8 @@ file changed meanwhile is applied by the next <code>docker compose up -d</code>.
 units of its own also start and stop has two keepers: turn those off once serviceman runs it.</p>
 <p><strong>New service</strong>, <strong>App folder</strong>, makes one from a folder on this computer or a <code>.zip</code> of it
 holding a compose file, in <code>services/&lt;name&gt;</code> on the machine, as
-<a href="#edit-from-the-control-page">Edit from the control page</a> says. Under <strong>⋯</strong> on its page, <strong>New
-version, a folder…</strong> and <strong>New version, a zip…</strong> replace it as an
+<a href="#edit-from-the-control-page">Edit from the control page</a> says. <strong>New version…</strong> on its
+page, then <strong>A folder…</strong> or <strong>A zip…</strong>, replaces it as an
 <a href="#a-new-version-of-an-app-folder">app folder&#39;s</a> is replaced: <code>docker compose stop</code>, everything
 but <code>data/</code> swapped, then <code>docker compose up -d</code>. The list and its page call it a Compose folder.</p>
 <p><strong>New service</strong>, <strong>Docker image</strong>, on one machine and as one copy, writes the image as such a

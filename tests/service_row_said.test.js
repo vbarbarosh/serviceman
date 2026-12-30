@@ -4,7 +4,7 @@ const folder_env_inside = require('../src/main/src/helpers/folder_env_inside');
 const path = require('path');
 const test = require('node:test');
 const timers = require('timers/promises');
-const {createRenderer, createSSRApp, h, nextTick} = require('vue');
+const {Comment, createRenderer, createSSRApp, h, nextTick} = require('vue');
 const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
@@ -193,7 +193,7 @@ test('the bar has how a thing stands, its tabs with the open one marked, and wha
     const bar = drawn.teleports['#bar-item'];
     assert.strictEqual(under.includes('Restart'), false, 'nothing of it stands in the page under the bar');
     assert.match(bar, /<span class="st-pill run" title="running · up 2d">/);
-    const tabs = Array.from(bar.matchAll(/<button type="button" class="([^"]*)"([^>]*)>.*?<\/svg>([^<]*)<\/button>/g));
+    const tabs = Array.from(bar.matchAll(/<button type="button" class="([^"]*)"([^>]*)>.*?<\/svg>([^<]*)(?:<!--.*?-->)*<\/button>/g));
     assert.deepStrictEqual(tabs.map(v => [v[3], v[1], v[2].trim()]), [['Overview', 'tab', ''], ['Logs', 'on tab', 'aria-current="page"']]);
     assert.ok(bar.includes('<path d="M4 8h16"/>'));
     assert.match(bar, /<div class="bar-acts">.*<button>Restart<\/button>/);
@@ -202,9 +202,15 @@ test('the bar has how a thing stands, its tabs with the open one marked, and wha
 test('a tab pressed in the bar is told by its key', async function (t) {
     const bar_item = await public_of('bar_item');
 
+    // A click anywhere on the page puts More away
+    globalThis.document = {addEventListener: function () {}, removeEventListener: function () {}};
+
     // The line under the open tab is measured in a browser alone
     const components = Object.assign({}, bar_item.components, {ink: {props: ['mark'], render: () => null}});
     const page = await drawn_open(t, Object.assign({}, bar_item, {components}), {name: 'notes', state: {tone: 'idle', text: 'asleep'}, tabs: TABS, tab: 'overview'});
+    t.after(function () {
+        delete globalThis.document;
+    });
     await page.press('Logs');
     await page.press('Overview');
     assert.deepStrictEqual(page.emitted, [['tab', 'logs'], ['tab', 'overview']]);
@@ -247,27 +253,37 @@ async function drawn_open(t, component, props)
         };
     }
     function node_make() {
-        const out = {};
+        const out = {parent: null, nodes: []};
         out.click = function () {
             clicked.push(out);
         };
         return out;
     }
+    function node_remove(node) {
+        if (node.parent !== null) {
+            node.parent.nodes.splice(node.parent.nodes.indexOf(node), 1);
+            node.parent = null;
+        }
+    }
     const {createApp} = createRenderer({
         createComment: node_make,
         createElement: node_make,
         createText: node_make,
-        insert: function () {},
-        nextSibling: () => null,
-        parentNode: () => null,
+        insert: function (node, parent, before = null) {
+            node_remove(node);
+            parent.nodes.splice((before === null) ? parent.nodes.length : parent.nodes.indexOf(before), 0, node);
+            node.parent = parent;
+        },
+        nextSibling: v => v.parent.nodes[v.parent.nodes.indexOf(v) + 1] || null,
+        parentNode: v => v.parent,
         patchProp: function () {},
         querySelector: node_make,
-        remove: function () {},
+        remove: node_remove,
         setElementText: function () {},
         setText: function () {},
     });
     const app = createApp({render: () => h(component, Object.assign({}, props, listeners))});
-    app.mount({});
+    app.mount(node_make());
     t.after(() => app.unmount());
     await nextTick();
 
@@ -296,7 +312,8 @@ function parts_of(part)
     return [part, ...(Array.isArray(part.children) ? part.children.flatMap(parts_of) : [])];
 }
 
+// The words of a piece; what is not shown leaves a comment, and no words
 function text_in(part)
 {
-    return parts_of(part).map(v => v.children).filter(v => (typeof v === 'string')).join(' ').replace(/\s+/g, ' ').trim();
+    return parts_of(part).filter(v => (v.type !== Comment)).map(v => v.children).filter(v => (typeof v === 'string')).join(' ').replace(/\s+/g, ' ').trim();
 }

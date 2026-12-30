@@ -3,6 +3,7 @@ import chart_newest_of from './chart_newest_of.js';
 import chart_scale_of from './chart_scale_of.js';
 import chart_times_of from './chart_times_of.js';
 import charts_range_switch from './charts_range_switch.js';
+import charts_rate_switch from './charts_rate_switch.js';
 import clock_of from './clock_of.js';
 import format_bps from './format_bps.js';
 import overview_icons from './overview_icons.js';
@@ -34,13 +35,13 @@ const OVERVIEW_CHARTS = [
 ];
 
 // The machine's history, one chart per OVERVIEW_CHARTS entry, over the span picked in its own
-// head, at its right end (charts_range_switch): History's alone, the machine's head charting its
-// ten minutes whatever is picked. It reads nothing itself: the machine's page reads the numbers
-// once a tick, its head's and these (remote_page in serviceman.js). The ten minutes are the head's
-// own reading; a longer span is read every half minute, and its lines are drawn from that, but
-// each chart's number is the newest point of the head's reading, at every span: the number at
-// the head is the one each chart says, and both move at the head's rate. What was read stays on
-// screen while the next is read, dimmed only while another span is on its way.
+// head, at its right end (charts_range_switch), beside how often the numbers are read
+// (charts_rate_switch). It reads nothing itself: the machine's page reads the numbers once a tick,
+// its bar's and these (remote_page in serviceman.js). The ten minutes are the bar's own reading; a
+// longer span is read every half minute, and its lines are drawn from that, but each chart's
+// number is the newest point of the bar's reading, at every span: the number in the bar is the
+// one each chart says, and both move at the rate picked. What was read stays on screen while the
+// next is read, dimmed only while another span is on its way.
 // The cursor follows the mouse over any chart, and every chart shows its value at that moment:
 // the spike in one is read against the others.
 // A chart says its scale on its lines, inside it: the top and the middle under their dashed
@@ -50,11 +51,13 @@ const OVERVIEW_CHARTS = [
 //
 //     charts    {range, data, now, error, old, loading}: the span picked; the machine's answer,
 //               for it or, while it is on its way, for the span before; undefined before the first
-//               answer, null for none; the head's reading, whose newest point each chart says,
+//               answer, null for none; the bar's reading, whose newest point each chart says,
 //               the same answer as data at 10m (null or undefined: data's own newest); why there
 //               is none, or why the one shown is not new; whether its agent is from before charts;
 //               whether another span is on its way
-//     @range   a span picked: '24h'
+//     rate      how often the bar reads, in ms: 1000, 2000, 5000
+//     @range    a span picked: '24h'
+//     @rate     a rate picked: 5000
 const remote_charts = {
     template: `
 <section class="ov-charts" :class="{loading}" @mouseleave="hover_leave">
@@ -62,7 +65,10 @@ const remote_charts = {
         <b>History</b>
         <span v-if="old" class="muted ov-charts-note">Charts need agent 1.9 or newer; this machine runs {{ (view.agent_version || 'an older one') }}. <button type="button" class="link" @click="$emit('tab', 'configure')">Update it in Configure →</button></span>
         <span v-else class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
-        <charts-range-switch v-if="(old === false)" :view="view" :range="charts.range" @range="$emit('range', $event)"/>
+        <template v-if="(old === false)">
+            <charts-rate-switch :view="view" :rate="rate" @rate="$emit('rate', $event)"/>
+            <charts-range-switch :view="view" :range="charts.range" @range="$emit('range', $event)"/>
+        </template>
     </div>
     <div v-if="((data !== null) || loading)" class="ov-chart-grid">
         <section v-for="chart in plots" :key="chart.key" class="card ov-chart">
@@ -94,9 +100,9 @@ const remote_charts = {
     </div>
 </section>
 `,
-    components: {'charts-range-switch': charts_range_switch},
-    props: ['view', 'charts'],
-    emits: ['range', 'tab'],
+    components: {'charts-range-switch': charts_range_switch, 'charts-rate-switch': charts_rate_switch},
+    props: ['view', 'charts', 'rate'],
+    emits: ['range', 'rate', 'tab'],
     data: function () {
         // hover_at: the moment under the mouse, null for none; plot_width: the narrowest chart's
         // width in px, as the page lays it out, for how many times fit under it
@@ -161,12 +167,12 @@ const remote_charts = {
         point: function () {
             return ((this.hover_at === null) || (this.data === null)) ? null : point_nearest(this.data, this.hover_at);
         },
-        // The answer each chart's number is the newest point of: the head's reading, which is
-        // the one drawn at 10m; the one drawn where the head has none
+        // The answer each chart's number is the newest point of: the bar's reading, which is
+        // the one drawn at 10m; the one drawn where the bar has none
         now: function () {
             return ((this.charts.now === null) || (this.charts.now === undefined)) ? this.data : this.charts.now;
         },
-        // Each chart's value: at the cursor, or the newest point that says it, as the head says
+        // Each chart's value: at the cursor, or the newest point that says it, as the bar says
         // its numbers (chart_newest_of); null for none. Each line is said with its name where the
         // chart has more than one.
         values: function () {
