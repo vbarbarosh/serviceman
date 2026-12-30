@@ -4128,9 +4128,6 @@ pre.line-body.stderr {
     transition: border-color .12s ease;
 }
 
-.step-frame input:focus,
-.step-frame select:focus,
-.step-frame textarea:focus,
 /* As wide as an input in its place */
 .form .grid .folder-field {
     width: 100%;

@@ -21,6 +21,12 @@ test('what a head says of a thing is told apart by dots, its title first', funct
     assert.ok(line.indexOf('view.title') < line.indexOf('kind_said'), line);
 });
 
+// A tick box went as wide as its row once it had the focus, and a text box shrank when it was clicked
+test('what has the focus in a form step by step keeps its size', function () {
+    const sized = text_of('src/main/public/serviceman.css').match(/^[^{}]*\.step-frame [^{}]*:focus[^{}]*\{[^}]*\bwidth:[^}]*\}/gm);
+    assert.strictEqual(sized, null);
+});
+
 // Its Close led to where the crumbs do, and Save shone on a file nobody had touched. A file changed
 // on the disk is applied by a Save with nothing changed here
 test('Config: Save stands out once something is changed, and can be pressed all the same', function () {
