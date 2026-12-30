@@ -30,6 +30,37 @@ test('every query of a range reads only the days of that range', function () {
     assert.strictEqual(params.get('param_range_since'), '2026-11-01T10:00:00.000Z');
 });
 
+// The tables ClickStack makes now have no TimestampTime: ClickHouse refuses the three queries of the
+// first search for it, in its own words here, and each is asked again without it; the next search
+// goes without it at once
+test('a table with no TimestampTime is asked again without it, and never by it after', async function () {
+    const page = page_start();
+    const search = page.app.runSearch();
+    assert.deepStrictEqual([page.parts(), by_second(page)], [['rows', 'volume', 'labels'], 3]);
+    for (const part of ['rows', 'volume', 'labels']) {
+        page.fail(part, 'Unknown expression or function identifier `TimestampTime`. Maybe you meant: [\'Timestamp\']. In scope SELECT 1. (UNKNOWN_IDENTIFIER)', 47);
+    }
+    await settled();
+    assert.deepStrictEqual([page.parts(), by_second(page)], [['rows', 'volume', 'labels', 'rows', 'volume', 'labels'], 3]);
+    assert.ok(page.calls.slice(3).every(v => v.sql.includes('Timestamp >= parseDateTime64BestEffort({range_since:String}, 9, \'UTC\')')), 'still its range alone');
+    page.answer('rows', [row_json('2026-11-01 10:59:00.000000000', 'hello')]);
+    page.answer('volume', [{bucket: 1793530740, count: 1}]);
+    page.answer('labels', [{name: 'service', value: 'notes', hits: 1, value_count: 1}]);
+    assert.strictEqual(await search, true);
+    assert.deepStrictEqual([page.app.rows.length, plain(page.app.loadErrors)], [1, {rows: '', volume: '', labels: ''}]);
+
+    page.app.runSearch();
+    assert.deepStrictEqual([page.calls.length, by_second(page)], [9, 3]);
+});
+
+test('why ClickHouse refused is shown without the query it was sent', async function () {
+    const page = page_start();
+    page.app.runSearch();
+    page.fail('rows', 'Unknown expression identifier `Body` in scope SELECT Body FROM default.otel_logs. (UNKNOWN_IDENTIFIER)', 47);
+    await settled();
+    assert.strictEqual(page.app.loadErrors.rows, 'Unknown expression identifier `Body`');
+});
+
 test('the lines show the moment they land, while the volume and the labels are still counted', async function () {
     const page = page_start();
     const search = page.app.runSearch();
@@ -218,7 +249,7 @@ function page_start(search = '')
         sync,
         parts: () => calls.map(v => v.part),
         answer: (part, rows) => calls.find(v => (v.part === part) && !v.done).answer(rows),
-        fail: (part, text) => calls.find(v => (v.part === part) && !v.done).fail(text),
+        fail: (part, text, code) => calls.find(v => (v.part === part) && !v.done).fail(text, code),
     };
     pages.push(out);
     return out;
@@ -232,15 +263,16 @@ function clickhouse_fake(calls, url, init)
         const sql = init.body;
         const call = {
             part: sql.includes('ARRAY JOIN') ? 'labels' : (sql.includes('toStartOfInterval') ? 'volume' : 'rows'),
+            sql,
             signal: init.signal,
             done: false,
             answer: function (rows) {
                 call.done = true;
                 resolve({ok: true, status: 200, text: async () => rows.map(v => JSON.stringify(v)).join('\n')});
             },
-            fail: function (text) {
+            fail: function (text, code = 159) {
                 call.done = true;
-                resolve({ok: false, status: 500, text: async () => `Code: 159. DB::Exception: ${text}`});
+                resolve({ok: false, status: 500, text: async () => `Code: ${code}. DB::Exception: ${text}`});
             },
         };
         calls.push(call);
@@ -254,6 +286,12 @@ function clickhouse_fake(calls, url, init)
 function row_json(time, body)
 {
     return {cursor: time, time_utc: time, timestamp_ms: Date.parse(`${time.slice(0, 23).replace(' ', 'T')}Z`), service: 'notes', severity: '', body, stream: 'stdout', subject: '', group_uid: '', parent_group_uid: '', image: '', container_id: '', resource: {}};
+}
+
+// How many of the page's queries name the second of a line
+function by_second(page)
+{
+    return page.calls.filter(v => v.sql.includes('TimestampTime')).length;
 }
 
 // A value of the page's own realm, compared as plain data

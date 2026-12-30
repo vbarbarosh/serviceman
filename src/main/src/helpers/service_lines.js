@@ -26,6 +26,14 @@ const TIMEOUT_MS = 10000;
 // What one answer may hold: 500 lines, and their count, of any length a line may have
 const ANSWER_LIMIT_BYTES = 64*1024*1024;
 const AROUND_MS = 120000;
+
+// The tables ClickStack made before are split by day and kept in order by TimestampTime, the second
+// of each line, and a query that names it reads those days alone. The ones it makes now are split by
+// Timestamp itself and have no such column. The conditions on it, for the last day and for a line's
+// surroundings
+const DAY_BY_SECOND = 'TimestampTime >= now() - INTERVAL 1 DAY';
+const AROUND_BY_SECOND = 'TimestampTime >= toDateTime({from_s:Int64}) AND TimestampTime <= toDateTime({to_s:Int64})';
+
 // A line's group, subject and parent: its own fields when it was sent with them, otherwise read
 // from its words in the rules' form, `[group_uid][sender] details parent=<uid>`; Logline's viewer
 // reads them so
@@ -51,15 +59,16 @@ async function service_lines(app, service, ask)
     const params = new URLSearchParams({default_format: 'JSONEachRow', param_name: service.name, param_container: `serviceman-${service.name}`, param_limit: String(LIMIT)});
     const where = [];
     if (ask.around_ms === null) {
-        where.push('TimestampTime >= now() - INTERVAL 1 DAY', 'Timestamp >= now64(9) - INTERVAL 1 DAY');
+        where.push(DAY_BY_SECOND, 'Timestamp >= now64(9) - INTERVAL 1 DAY');
     }
     else {
         params.set('param_around', String(ask.around_ms));
         params.set('param_from_s', String(Math.floor((ask.around_ms - AROUND_MS)/1000)));
         params.set('param_to_s', String(Math.ceil((ask.around_ms + AROUND_MS)/1000)));
         where.push(
-            'TimestampTime >= toDateTime({from_s:Int64})',
-            'TimestampTime <= toDateTime({to_s:Int64})',
+            AROUND_BY_SECOND,
+            'Timestamp >= toDateTime({from_s:Int64})',
+            'Timestamp <= toDateTime({to_s:Int64})',
             `abs(toUnixTimestamp64Milli(Timestamp) - {around:Int64}) <= ${AROUND_MS}`,
         );
     }
@@ -171,14 +180,16 @@ function label_compare(a, b)
 }
 
 // The rows a query answers, JSONEachRow; an error says what Logline said, or why it was not
-// asked: its machine away, ClickHouse not answering there (logline_clickhouse)
+// asked: its machine away, ClickHouse not answering there (logline_clickhouse). A table with no
+// TimestampTime refuses the query that names it: it is asked again without, and so is every later one
 async function clickhouse(app, params, sql)
 {
     const signal = AbortSignal.timeout(TIMEOUT_MS);
+    const asked = app.logline_by_second ? sql : sql.replace(DAY_BY_SECOND, '1').replace(AROUND_BY_SECOND, '1');
     let status;
     let text;
     try {
-        const answer = await logline_clickhouse(app, params, Buffer.from(sql), signal);
+        const answer = await logline_clickhouse(app, params, Buffer.from(asked), signal);
         status = answer.statusCode;
         text = (await body_bytes_read(answer, ANSWER_LIMIT_BYTES)).toString('utf8');
     }
@@ -189,7 +200,13 @@ async function clickhouse(app, params, sql)
         throw error;
     }
     if ((status < 200) || (status > 299)) {
-        throw new Error(`Logline answered ${status}: ${text.replace(/^Code: \d+\. DB::Exception: /, '').trim().slice(0, 300)}`);
+        // `Code: 47. DB::Exception: <why>. In scope <the whole query>`: 47 is a column not there
+        const [, code, why] = text.match(/^(?:Code: (\d+)\. DB::Exception: )?([^]*?)(?:\.? in scope [^]*)?$/i);
+        if ((code === '47') && why.includes('TimestampTime') && asked.includes('TimestampTime')) {
+            app.logline_by_second = false;
+            return clickhouse(app, params, sql);
+        }
+        throw new Error(`Logline answered ${status}: ${why.trim().slice(0, 300)}`);
     }
     try {
         return text.split('\n').filter(v => v.trim() !== '').map(v => JSON.parse(v));

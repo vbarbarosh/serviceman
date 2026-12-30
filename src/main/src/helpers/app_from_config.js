@@ -70,6 +70,8 @@ function app_from_config(config)
         problems_check: null,
         // How far serviceman's own log was read for each Logs tab that shows it (service_visits)
         visit_looks: new Map(),
+        // Whether Logline's table has TimestampTime, as far as ClickHouse said (service_lines)
+        logline_by_second: true,
         // What the last check asked and heard, the good with the bad, by key (health_from_views)
         health_seen: {checked_at: null, items: new Map()},
         // The Security page's last look at each machine, by name, the looks going on now

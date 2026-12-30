@@ -28,6 +28,13 @@
         {value: 'month', label: 'This month'},
     ];
     const RANGE_UNITS = {s: 1, m: 60, h: 3600, d: 86400, w: 604800};
+
+    // The tables ClickStack made before are split by day and kept in order by TimestampTime, the
+    // second of each line: bounded by it too, a query reads the days of its range alone, not the
+    // table. The ones it makes now are split by Timestamp itself and have no such column.
+    const BY_SECOND = "TimestampTime >= toDateTime(parseDateTime64BestEffort({range_since:String}, 9, 'UTC'))"
+        + " AND TimestampTime <= toDateTime(parseDateTime64BestEffort({range_until:String}, 9, 'UTC'))";
+
     const RE_RANGE_NOW = /^now(?:\s*-\s*(\d+)\s*([smhdw]))?$/i;
     const RE_RANGE_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
     const RE_RANGE_CLOCK = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
@@ -181,6 +188,8 @@
                 // Logs tab): no labels, no volume, no disk, a slim bar with a find box and the
                 // way to the whole viewer
                 embed: new URLSearchParams(window.location.search).get('embed') === '1',
+                // Whether the table has TimestampTime, as far as ClickHouse said (clickhouse)
+                bySecond: true,
                 activeRange: '1h',
                 relativeRanges: RELATIVE_RANGES,
                 calendarRanges: CALENDAR_RANGES,
@@ -793,11 +802,8 @@
                     param_range_since: filters.since,
                     param_range_until: filters.until,
                 });
-                // The table is split by day and kept in order by TimestampTime, the second of each
-                // line: bounded by it too, a query reads the days of its range alone, not the table
                 const clauses = [
-                    "TimestampTime >= toDateTime(parseDateTime64BestEffort({range_since:String}, 9, 'UTC'))",
-                    "TimestampTime <= toDateTime(parseDateTime64BestEffort({range_until:String}, 9, 'UTC'))",
+                    ...(this.bySecond ? [BY_SECOND] : []),
                     "Timestamp >= parseDateTime64BestEffort({range_since:String}, 9, 'UTC')",
                     "Timestamp < parseDateTime64BestEffort({range_until:String}, 9, 'UTC')",
                 ];
@@ -913,8 +919,16 @@
                     body: sql,
                 });
                 const text = await response.text();
+
+                // 47 is a column the table does not have: asked again without it, as every
+                // query after this one is
+                if (!response.ok && /^Code: 47\.[^]*TimestampTime/.test(text) && sql.includes(BY_SECOND)) {
+                    this.bySecond = false;
+                    return this.clickhouse(sql.replace(BY_SECOND, '1'), params, signal);
+                }
                 if (!response.ok) {
-                    throw new Error(text.replace(/^Code: \d+\. DB::Exception: /, '').trim() || `ClickHouse returned HTTP ${response.status}`);
+                    // `Code: 60. DB::Exception: <why>. In scope <the whole query>`: why, alone
+                    throw new Error(text.replace(/^Code: \d+\. DB::Exception: /, '').replace(/\.? in scope [^]*$/i, '').trim() || `ClickHouse returned HTTP ${response.status}`);
                 }
                 if (!text.trim()) {
                     return [];

@@ -115,6 +115,30 @@ test('a service\'s lines with no find, on no machine: neither asked of Logline',
     }
 });
 
+// The tables ClickStack makes now have no TimestampTime, which bounds a range on the ones it made
+// before: ClickHouse refuses the query, and it is asked again by Timestamp alone, as every later one
+// is. The words are ClickHouse's own.
+test('the lines of a table with no TimestampTime, asked again without it once', async function (t) {
+    const viewer = await clickhouse_start(t, function (asked) {
+        if (asked.sql.includes('TimestampTime')) {
+            return {status: 404, text: `Code: 47. DB::Exception: Unknown expression or function identifier \`TimestampTime\`. Maybe you meant: ['Timestamp']. In scope ${asked.sql.trim()}. (UNKNOWN_IDENTIFIER)`};
+        }
+        if (asked.sql.includes('count()')) {
+            return {status: 200, text: '{"total":"1"}\n'};
+        }
+        return {status: 200, text: JSON.stringify(row_of({at: '2026-11-20 14:02:17.930000000', time_ms: '1700000000000', line: 'listening', stream: 'stdout'})) + '\n'};
+    });
+    const read = await service_lines(viewer.app, {name: 'notes', remotes: ['vps1']}, ASK_ALL);
+    assert.deepStrictEqual([read.total, read.lines.map(v => v.line)], [1, ['listening']]);
+    assert.deepStrictEqual(viewer.asked.map(v => v.sql.includes('TimestampTime')), [true, true, false, false], 'the lines and their count, then both again');
+    assert.ok(viewer.asked[2].sql.includes('Timestamp >= now64(9) - INTERVAL 1 DAY'), 'still the last day alone');
+
+    const around = await service_lines(viewer.app, {name: 'notes', remotes: ['vps1']}, {find: '', labels: [], around_ms: 1700000000000});
+    assert.deepStrictEqual(around.lines.map(v => v.line), ['listening']);
+    assert.strictEqual(viewer.asked.length, 6, 'the next ones go without it at once');
+    assert.match(viewer.asked[5].sql, /Timestamp >= toDateTime\(\{from_s:Int64\}\) AND Timestamp <= toDateTime\(\{to_s:Int64\}\)/, 'and still read those minutes alone');
+});
+
 // What the tab says when Logline does not give the lines: what ClickHouse answered, an answer
 // that is not lines, or that nothing answered
 test('Logline\'s refusal, an answer that is not lines, and no answer', async function (t) {
@@ -122,6 +146,14 @@ test('Logline\'s refusal, an answer that is not lines, and no answer', async fun
         return {status: 500, text: 'Code: 60. DB::Exception: Table default.otel_logs does not exist. (UNKNOWN_TABLE)'};
     });
     await assert.rejects(service_lines(failing.app, {name: 'notes', remotes: []}, ASK_ALL), {message: 'Logline answered 500: Table default.otel_logs does not exist. (UNKNOWN_TABLE)'});
+
+    // Another column missing is no reason to ask again, and the query itself is not said
+    const other = await clickhouse_start(t, function (asked) {
+        return {status: 404, text: `Code: 47. DB::Exception: Unknown expression identifier \`Body\` in scope ${asked.sql.trim()}. (UNKNOWN_IDENTIFIER)`};
+    });
+    await assert.rejects(service_lines(other.app, {name: 'notes', remotes: []}, ASK_ALL), {message: 'Logline answered 404: Unknown expression identifier `Body`'});
+    assert.strictEqual(other.asked.length, 2);
+
     const page = await clickhouse_start(t, function () {
         return {status: 200, text: '<!doctype html><title>Sign in</title>'};
     });
