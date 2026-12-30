@@ -2,6 +2,8 @@ const assert = require('assert');
 const component_drive = require('./component_drive');
 const path = require('path');
 const test = require('node:test');
+const {createSSRApp} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const STATE = {
@@ -51,6 +53,38 @@ test('a forward has a line of its traffic only when something went through', asy
     assert.strictEqual(moved({history_sent: [0, 0], history_back: [0, 12]}), true);
     assert.strictEqual(moved({history_sent: [], history_back: []}), false);
 });
+
+// On a serviceman with nothing set up each of these opened on an empty list and a Next that never
+// lit, with no word of what was missing
+test('a form that needs a machine or a service says what to add first, where there is none', async function () {
+    const says = {
+        'forward_form.js': ['No machine yet. A forward brings over what one of them has: add a remote first.'],
+        'mount_form.js': ['No machine yet. A folder is mounted on one of them: add a remote first.'],
+        'door_form.js': ['No machine yet. A door is on one of them: add a remote first.'],
+        'load_test_form.js': ['No service yet. A test is sent at one: add a service first.', 'No machine yet. k6 runs where an agent is: add a remote first.'],
+    };
+    const service = {name: 'notes', title: '', type: 'docker', remotes: ['laptop'], publish: {hosts: ['notes.localhost']}};
+    const remote = Object.assign({}, STATE.remotes[0], {kind: 'laptop', logline: {}});
+    for (const [file, wanted] of Object.entries(says)) {
+        assert.deepStrictEqual(await missing_said(file, Object.assign({}, STATE, {listen: {port: 80}, remotes: [], load_tests: []})), wanted, file);
+        assert.deepStrictEqual(await missing_said(file, Object.assign({}, STATE, {listen: {port: 80}, remotes: [remote], services: [service], load_tests: []})), [], `${file} with both`);
+    }
+});
+
+// What a new one's form says is missing, on one page, so every step is on it
+async function missing_said(file, state)
+{
+    const component = (await import(path.join(PUBLIC, file))).default;
+    const data = Object.assign({}, component, {
+        data: function () {
+            return Object.assign(component.data.call(this), {mode: 'page'});
+        },
+    });
+    const app = createSSRApp(data, {state, forward: null, mount: null, rule: null, test: null, to: '', machine: '', service: ''});
+    app.config.warnHandler = function () {};
+    const html = await renderToString(app);
+    return Array.from(html.matchAll(/<p[^>]*>(No (?:machine|service) yet\.[^<]*)<\/p>/g), v => v[1]);
+}
 
 async function form_drive(file, props)
 {

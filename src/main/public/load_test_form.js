@@ -19,6 +19,7 @@ const load_test_form = {
             <select id="lt-service" v-model="form.service" @change="form_service_picked">
                 <option v-for="item of service_options" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
+            <p v-if="(service_options.length === 0)" class="sf-hint warn">No service yet. A test is sent at one: add a service first.</p>
         </div>
         <div class="sf-field">
             <label for="lt-url">Address</label>
@@ -40,9 +41,10 @@ const load_test_form = {
             </div>
         </div>
         <h3 class="sf-sub">Run from</h3>
-        <div class="machine-cards" role="radiogroup" aria-label="The machine k6 runs on">
+        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine k6 runs on">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === form.remote)" @click="form.remote = item.value"/>
         </div>
+        <p v-else class="sf-hint warn">No machine yet. k6 runs where an agent is: add a remote first.</p>
         <p class="sf-hint">An address under <code>.localhost</code> is serviceman's own: k6 is sent to serviceman over the tailnet, so any machine will do. A public name is asked as it is.</p>
     </template>
     <template #passes>

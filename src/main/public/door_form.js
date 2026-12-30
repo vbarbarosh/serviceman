@@ -32,9 +32,10 @@ const door_form = {
         </div>
         <div class="sf-field">
             <span class="sf-label">Answered at the door of</span>
-            <div class="machine-cards" role="radiogroup" aria-label="The machine whose door answers the name">
+            <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine whose door answers the name">
                 <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === machine)" @click="machine = item.value"/>
             </div>
+            <p v-else class="sf-hint warn">No machine yet. A door is on one of them: add a remote first.</p>
         </div>
     </template>
     <template #service>

@@ -23,6 +23,7 @@ const forward_form = {
                     <option value="">a machine…</option>
                     <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
+                <p v-if="(machine_options.length === 0)" class="sf-hint warn">No machine yet. A forward brings over what one of them has: add a remote first.</p>
             </div>
             <div class="sf-field">
                 <label for="fwd-from">Port, address or socket</label>

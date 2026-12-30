@@ -24,6 +24,7 @@ const mount_form = {
                     <option :value="here_value">this host, serviceman's {{ state_folder }}/</option>
                     <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
+                <p v-if="(machine_options.length === 0)" class="sf-hint warn">No machine yet. A folder is mounted on one of them: add a remote first.</p>
             </div>
             <div class="sf-field">
                 <label for="mnt-from">Folder</label>
