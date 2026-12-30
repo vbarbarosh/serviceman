@@ -4,7 +4,8 @@ const os = require('os');
 
 // Node alone cannot open a pty. python3's pty module forks the program under a real one; fd 3
 // carries the resizes, because the bytes on stdin are the person typing and nothing else. The
-// same few lines serve serviceman's agent (src/agent/src/agent_machine_shell.js).
+// same few lines serve serviceman's agent (src/agent/src/agent_machine_shell.js). It is started with
+// -I, which imports nothing from the folder it starts in: a pty.py in the home would run in its place.
 const PTY_PY = `
 import fcntl, os, pty, select, signal, struct, sys, termios
 
@@ -73,7 +74,7 @@ os.close(fd)
 // the pty away: an unnamed shell goes with it, a tmux client lets go of a session that stays.
 function pty_spawn(argv)
 {
-    const child = child_process.spawn('python3', ['-c', PTY_PY, '80', '24', ...argv], {
+    const child = child_process.spawn('python3', ['-I', '-c', PTY_PY, '80', '24', ...argv], {
         cwd: os.homedir(),
         env: Object.assign({}, process.env, {TERM: 'xterm-256color'}),
         stdio: ['pipe', 'pipe', 'pipe', 'pipe'],

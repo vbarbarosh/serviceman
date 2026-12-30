@@ -258,6 +258,33 @@ test('a machine shell and a web terminal close with their shell, though a job it
     }
 });
 
+// python imports from the folder it is started in first: a project's own json.py ran in place of
+// its terminal, which never opened
+test('a terminal opens in a folder with a json.py and a pty.py of its own, and neither is run', async function (t) {
+    const dir = agent_dir(t);
+    const home = process.env.HOME;
+    process.env.HOME = dir;
+    t.after(() => process.env.HOME = home);
+    const ran = path.join(dir, 'ran');
+    for (const name of ['json.py', 'pty.py']) {
+        fs.writeFileSync(path.join(dir, name), `open(${JSON.stringify(ran)}, 'w').close()\n`);
+    }
+    await agent_term_start('work', 80, 24, {}, dir);
+    const shells = {
+        kept: agent_term_join({name: 'work'}),
+        machine: agent_machine_shell({cols: 80, rows: 24}),
+        web: pty_spawn(['bash', '--norc', '--noprofile', '-i']),
+    };
+    for (const [name, shell] of Object.entries(shells)) {
+        t.after(() => shell.destroy());
+        let heard = '';
+        shell.on('data', v => heard += v.toString('utf8'));
+        shell.write('echo opened-$((40+2))\n');
+        await until(() => heard.includes('opened-42\r\n'), 10000, `an answer of the ${name} shell`);
+    }
+    assert.strictEqual(fs.existsSync(ran), false);
+});
+
 // A pane that reads slower than the program prints holds the terminal back (terminal_attach).
 // Held, it hands over no more and its program waits to print; let go, it goes on where it
 // stopped. A web terminal had no way to be held: the first pane that fell behind ended it.

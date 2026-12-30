@@ -18,6 +18,8 @@ const HOLDER_POLL_MS = 50;
 // socket is open. The holder is detached and writes to nothing this agent holds, so a restart
 // of the agent leaves it running. Its shell has this agent's variables with `env` over them, and
 // starts in `cwd`, under home when it is not absolute; a terminal running already keeps its own.
+// python is started with -I: without it, it imports from the folder it starts in first, and a
+// project's own json.py ran in place of the holder.
 async function agent_term_start(name, cols, rows, env, cwd)
 {
     if (term_name_valid(name) === false) {
@@ -41,7 +43,7 @@ async function agent_term_start(name, cols, rows, env, cwd)
     // The keeper of the machine's screens, up first so the holder sends it every byte from the
     // first; none, and the holder goes on without it
     const keeper = await agent_term_keeper_start();
-    const child = child_process.spawn('python3', ['-c', agent_term_holder_py, base, String(cols), String(rows), shell, '-l'], {
+    const child = child_process.spawn('python3', ['-I', '-c', agent_term_holder_py, base, String(cols), String(rows), shell, '-l'], {
         cwd: dir,
         env: Object.assign(agent_child_env({TERM: 'xterm-256color'}, env), {SERVICEMAN_TERM_KEEPER: (keeper === null) ? '' : keeper}),
         detached: true,

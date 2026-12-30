@@ -7,7 +7,8 @@ const os = require('os');
 // Node alone cannot open a pty, and a terminal without one is not a terminal — no prompt
 // colors, no vim, no ctrl-c. Every machine this runs on has python3, whose pty module forks
 // the shell under a real one. Fd 3 carries the resizes, because the bytes on stdin are the
-// person typing and nothing else.
+// person typing and nothing else. It is started with -I, which imports nothing from the folder it
+// starts in: a pty.py in the home would run in its place.
 const PTY_PY = `
 import fcntl, os, pty, select, signal, struct, sys, termios
 
@@ -86,7 +87,7 @@ function agent_machine_shell(target)
     }
     const shell = process.env.SHELL || '/bin/bash';
     const argv = [shell, '-l'];
-    const child = child_process.spawn('python3', ['-c', PTY_PY, String(target.cols || 80), String(target.rows || 24), ...argv], {
+    const child = child_process.spawn('python3', ['-I', '-c', PTY_PY, String(target.cols || 80), String(target.rows || 24), ...argv], {
         cwd: os.homedir(),
         env: agent_child_env({TERM: 'xterm-256color'}),
         stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
