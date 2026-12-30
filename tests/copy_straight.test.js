@@ -398,7 +398,9 @@ test('a copy\'s grant opens the folder or the file copied and nothing else, to i
     }
     assert.strictEqual((await stream_ask(rig.peer, '/copy/constructor', secret)).status, 403);
     assert.strictEqual((await stream_ask(rig.peer, `/copy/${one}/..`, secret)).status, 403);
-    assert.strictEqual(rig.app.log_lines.filter(v => v.includes('[peer_copy_refused]')).length, 9, 'each refusal is a line in the log');
+
+    // Each refusal is a line in the log, which comes over the machine's link, behind the answer
+    await wait_until(() => rig.app.log_lines.filter(v => v.includes('[peer_copy_refused]')).length === 9);
 
     // Its folder, and nothing outside it, whatever the name says
     async function read(asked) {

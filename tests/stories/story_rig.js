@@ -110,7 +110,9 @@ async function story_rig(t, json)
             await process_ended(serviceman);
         },
         // serviceman started again after serviceman_stop, on the same config and state, at the
-        // same ports, so the machines find it where it was
+        // same ports, so the machines find it where it was. A door nobody came to before the
+        // stop is given its port by the story (free_port): the system may hand one it picked to
+        // another program meanwhile
         //
         //     await rig.serviceman_start()
         serviceman_start: async function () {

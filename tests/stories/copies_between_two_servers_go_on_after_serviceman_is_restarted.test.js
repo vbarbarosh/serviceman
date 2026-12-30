@@ -17,8 +17,11 @@ describe('Copies between two servers go on after serviceman is restarted | stori
 
     it('carries on two folders where a restart cut them, and both arrive whole', async function (t) {
         const remotes = ['server1', 'server2'].map(v => ({name: v, token: crypto.randomBytes(16).toString('hex')}));
+
+        // Nobody visits a service here, so nothing holds that door's port while serviceman is
+        // stopped: one the system picked could be another program's before it starts again
         const rig = await story_rig(t, {
-            listen: {host: '127.0.0.1', port: 0},
+            listen: {host: '127.0.0.1', port: await free_port()},
             control: {host: 'serviceman.localhost', port: 0},
             remotes,
             services: [],

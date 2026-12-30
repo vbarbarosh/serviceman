@@ -2928,10 +2928,11 @@ async function machine_read(running, name, what)
 
 test('a machine keeps its own numbers, the page reads them, and sees the last of them while it is away', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
-    // A sample every 1.5s and a beat every 100ms: a test cannot wait half a minute. Not faster:
-    // a sample looks back as far as the last one, and servermon dates its lines to the second,
-    // so a sample every 300ms found none of them
-    const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_METRICS_MS: '1500', SERVICEMAN_BEAT_MS: '100'}, LOGS_ENV));
+
+    // A sample every 2.5s and a beat every 100ms: a test cannot wait half a minute. Not faster:
+    // the first sample looks back that far, and servermon's newest line is up to two seconds old,
+    // dated to the second it was begun in and written once its pings are in
+    const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_METRICS_MS: '2500', SERVICEMAN_BEAT_MS: '100'}, LOGS_ENV));
     try {
         const remote = running.app.remote_by_name.ui1;
         await wait_until(() => remote.state.phase === 'online');
@@ -3011,12 +3012,15 @@ test('a machine keeps its own numbers, the page reads them, and sees the last of
 // its hour alone.
 test('serviceman keeps a machine\'s last minutes and its days itself, and the page sees them once it is away', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
-    const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_METRICS_MS: '1500', SERVICEMAN_BEAT_MS: '100'}, LOGS_ENV));
+    const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_METRICS_MS: '2500', SERVICEMAN_BEAT_MS: '100'}, LOGS_ENV));
     try {
         const remote = running.app.remote_by_name.ui1;
         await wait_until(() => remote.state.phase === 'online');
+
+        // Both are waited for: where servermon runs already its seconds are there at once, and the
+        // hour has its first point only with the agent's first sample
         const deadline = Date.now() + 10000;
-        while ((Date.now() < deadline) && ((remote.state.metrics['10m'] === undefined) || (remote.state.metrics['10m'].points.length === 0))) {
+        while ((Date.now() < deadline) && ['10m', '1h'].some(v => (remote.state.metrics[v] === undefined) || (remote.state.metrics[v].points.length === 0))) {
             await remotes_metrics_keep(running.app);
             await timers.setTimeout(300);
         }
