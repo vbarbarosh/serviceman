@@ -198,7 +198,7 @@ const file_manager = {
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(mode === 'delete')">
-                <span class="bad">Delete {{ chosen_text }}{{ (title ? ' from ' + title : '') }}? A folder goes with everything in it, and nothing brings it back.</span>
+                <span class="bad">Delete {{ chosen_text }}{{ (title ? ' from ' + title : '') }}? {{ delete_says }}</span>
                 <button type="button" class="danger" :disabled="(acting || offline)" @click="remove">Delete</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
@@ -893,6 +893,14 @@ const file_manager = {
         chosen_text: function () {
             const count = this.chosen_names.length;
             return (count === 1) ? this.chosen_names[0] : `${count} items`;
+        },
+        // What Delete takes along: a folder goes with all it holds
+        delete_says: function () {
+            const dirs = this.items.filter(v => (v.kind === 'dir') && this.chosen_names.includes(v.name));
+            if (this.chosen_names.length === 1) {
+                return (dirs.length === 1) ? 'It goes with everything in it, and nothing brings it back.' : 'Nothing brings it back.';
+            }
+            return (dirs.length === 0) ? 'Nothing brings them back.' : 'A folder goes with everything in it, and nothing brings them back.';
         },
         // The one file ticked, {name, path, size, mtime_ms}; null for a folder or several names
         chosen_file: function () {

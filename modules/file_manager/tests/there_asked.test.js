@@ -121,6 +121,26 @@ test('the question stands in the bar with the files under it, each as it is ther
     assert.deepStrictEqual((await bar_draw({})).acts, [], 'with nothing asked the bar is as it was');
 });
 
+// One file was asked about in a folder's words: "Delete notes.txt? A folder goes with everything
+// in it, and nothing brings it back."
+test('Delete says what goes with what is ticked: a folder takes all it holds', async function () {
+    const file_manager = (await import('../ui/file_manager.js')).default;
+    const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, transfers: '/api/v1/transfers', disk: 'laptop', targets: []});
+    page.items = [['photos', 'dir'], ['music', 'dir'], ['notes.txt', 'file'], ['plan.md', 'file'], ['latest', 'link']].map(v => ({name: v[0], kind: v[1], size: null, mtime_ms: 1}));
+    const asked = {
+        'notes.txt': ['notes.txt', 'Nothing brings it back.'],
+        latest: ['latest', 'Nothing brings it back.'],
+        photos: ['photos', 'It goes with everything in it, and nothing brings it back.'],
+        'notes.txt plan.md': ['2 items', 'Nothing brings them back.'],
+        'photos notes.txt': ['2 items', 'A folder goes with everything in it, and nothing brings them back.'],
+        'photos music': ['2 items', 'A folder goes with everything in it, and nothing brings them back.'],
+    };
+    for (const [names, said] of Object.entries(asked)) {
+        page.chosen = Object.fromEntries(names.split(' ').map(v => [v, true]));
+        assert.deepStrictEqual([page.chosen_text, page.delete_says], said, names);
+    }
+});
+
 // The list of the laptop's /home/user, and what it asked of the copies: {page, asked}
 //
 //     there      the answer to what is there already; null for a machine that cannot be reached
