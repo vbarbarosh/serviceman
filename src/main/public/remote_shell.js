@@ -73,7 +73,7 @@ const term_tabs = {
                 said.push(`Opened with the token "${item.opened_with}"`);
             }
             if (item.fence) {
-                said.push(`It sees ${NAMES.format(item.fence.folders.concat('the machine\'s programs', item.fence.internet ? 'the internet' : []))}, nothing else`);
+                said.push(`It sees ${NAMES.format(item.fence.folders.concat('the machine\'s programs', item.fence.internet ? 'the internet' : []))}, nothing else${item.fence.ai_box ? ', and opens ai-box\'s boxes on those folders' : ''}`);
             }
             return said.join('\n');
         },

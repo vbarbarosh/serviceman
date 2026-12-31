@@ -9,6 +9,7 @@ const agent_fence_py = `#!/usr/bin/python3
 #     python3 fence.py ~/notes               a shell that sees ~/notes
 #     python3 fence.py ~/notes -- npm test   one command in place of the shell
 #     python3 fence.py --internet ~/notes    the internet too, but no machine near this one
+#     python3 fence.py --ai-box KEPT ~/notes ai-box's boxes too, on ~/notes (ai_box_door.py)
 #     python3 fence.py --check ~/notes       only whether this machine can make it, and if not, why
 #
 # bubblewrap (bwrap) makes it: a world with files, processes and a network of its own. The folders
@@ -18,6 +19,7 @@ const agent_fence_py = `#!/usr/bin/python3
 import argparse, ctypes, errno, glob, ipaddress, json, os, pwd, shlex, shutil, signal, struct, subprocess, sys, termios, time
 
 HOME = os.path.expanduser('~')
+AI_BOX_DOOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ai_box_door.py')
 USER = pwd.getpwuid(os.getuid()).pw_name
 PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'.split(':')
 
@@ -53,8 +55,8 @@ NAMES_AT = '169.254.1.1'
 # comes, pasta passes on both, and answers for this machine at its gateway's address
 PASTA = f'pasta --quiet --config-net -t none -u none -T none -U none --no-map-gw --dns-forward {NAMES_AT} --'.split()
 
-# What a machine wants for a fence, the last two for one with the internet: the package, the
-# program looked for, and what it does
+# What a machine wants for a fence, the last two for one with the internet, the last for ai-box's
+# boxes too: the package, the program looked for, and what it does
 PACKAGES = (
     ('bubblewrap', 'bwrap', 'bubblewrap, which makes the fence,'),
     ('passt', 'pasta', 'pasta, which brings the internet into it,'),
@@ -74,22 +76,24 @@ def main():
         in_pasta(json.loads(os.environ['FENCE']))
     if '--' in args:
         args, command = args[:args.index('--')], args[args.index('--') + 1:]
-    parser = argparse.ArgumentParser(usage='fence.py [--check] [--internet] [--start FOLDER] FOLDER... [-- COMMAND...]')
+    parser = argparse.ArgumentParser(usage='fence.py [--check] [--internet] [--ai-box KEPT] [--start FOLDER] FOLDER... [-- COMMAND...]')
     parser.add_argument('--check', action='store_true', help='only say whether this machine can make it')
     parser.add_argument('--internet', action='store_true', help='the internet too, but no machine near this one')
+    parser.add_argument('--ai-box', metavar='KEPT', help="ai-box's boxes too, on these folders; what they keep is in the folder KEPT")
     parser.add_argument('--start', metavar='FOLDER', help='where it starts, in one of the folders; the first of them')
     parser.add_argument('folders', nargs='+', metavar='FOLDER', help='what it sees, to read and to write')
     asked = parser.parse_args(args)
     folders = outermost([os.path.abspath(os.path.expanduser(v)) for v in asked.folders])
     start = folders[0] if asked.start is None else os.path.abspath(os.path.expanduser(asked.start))
-    why = refusal(folders, start, asked.internet)
+    why = refusal(folders, start, asked.internet, asked.ai_box)
     if why is not None:
         sys.exit(why)
     if asked.check:
         return
     if command == []:
-        print(f"Fenced: {', '.join(folders)} to read and write, and the programs of this machine. Nothing else of it, {'the internet, but no machine near this one' if asked.internet else 'no network'}.", flush=True)
-    child = fence(folders, start, command or ['/bin/bash'], asked.internet)
+        print(f"Fenced: {', '.join(folders)} to read and write, and the programs of this machine. Nothing else of it, {'the internet, but no machine near this one' if asked.internet else 'no network'}.{'' if asked.ai_box is None else ' ~/ai-box/bin/run opens its boxes on these folders.'}", flush=True)
+    door = None if asked.ai_box is None else ai_box_door(asked.ai_box, folders)
+    child = fence(folders, start, command or ['/bin/bash'], asked.internet, door)
 
     # What is typed is for the shell in there, and so is a hang-up
     for name in (signal.SIGINT, signal.SIGQUIT, signal.SIGTSTP, signal.SIGTTOU):
@@ -114,7 +118,7 @@ def outermost(folders):
 
 # Why there can be no such fence on this machine, with the command that mends it on a line of its
 # own when there is one, or None
-def refusal(folders, start, internet):
+def refusal(folders, start, internet, ai_box):
     for folder in folders:
         real = os.path.realpath(folder)
         if not os.path.isdir(real):
@@ -122,7 +126,7 @@ def refusal(folders, start, internet):
         for inside, said in ((HOME, 'your home'), (__file__, 'the fence itself')):
             if (os.path.realpath(inside) + '/').startswith(real.rstrip('/') + '/'):
                 return f'{folder} holds {said}: whoever writes there is not kept apart from this machine. Name folders in it'
-    wanting = [(package, said) for package, program, said in PACKAGES if ((program == 'bwrap') or internet) and (shutil.which(program) is None)]
+    wanting = [(package, said) for package, program, said in PACKAGES if ((program == 'bwrap') or internet or ((program == 'ip') and (ai_box is not None))) and (shutil.which(program) is None)]
     kept = [v for v in ('bwrap', 'pasta') if ((v == 'bwrap') or internet) and is_kept_by_apparmor(v)]
     mend = APPARMOR.format(' '.join(kept))
     if wanting != []:
@@ -135,8 +139,11 @@ def refusal(folders, start, internet):
         return why
     child = fence(folders, start, ['true'], internet, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     said = '; '.join(child.communicate()[1].decode('utf8', 'replace').strip().split('\\n'))
-    if child.returncode == 0:
+    if (child.returncode == 0) and (ai_box is None):
         return None
+    if child.returncode == 0:
+        checked = subprocess.run([sys.executable, '-I', AI_BOX_DOOR, '--check', ai_box] + folders, stderr=subprocess.PIPE, text=True)
+        return None if checked.returncode == 0 else checked.stderr.strip()
     if "Can't chdir" in said:
         return f'there is no folder {start} in the fence'
     if kept != []:
@@ -164,10 +171,19 @@ def keys_leave():
         return f'the keys this machine keeps for you stay in sight: {os.strerror(ctypes.get_errno())}'
     return None
 
-def fence(folders, start, command, internet, **options):
+# The door for ai-box, and where the fence finds it. It stands out here, in no terminal, until this
+# program ends, however it does: then its end of the pipe closes
+def ai_box_door(kept, folders):
+    child = subprocess.Popen([sys.executable, '-I', AI_BOX_DOOR, kept] + folders, stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True, text=True)
+    place = child.stdout.readline().strip()
+    if place == '':
+        sys.exit('the door for ai-box did not open')
+    return child, place
+
+def fence(folders, start, command, internet, door=None, **options):
     uid, gid = os.getuid(), os.getgid()
     words = ['--unshare-user', '--unshare-all', '--uid', str(uid), '--gid', str(gid), '--cap-drop', 'ALL', '--die-with-parent']
-    words += ['--ro-bind', '/usr', '/usr', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--dir', '/run', '--symlink', '/tmp', '/var/tmp', '--dir', HOME]
+    words += ['--ro-bind', '/usr', '/usr', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--dir', '/run', '--dir', '/var/tmp', '--dir', HOME]
     for name in ('bin', 'lib', 'lib32', 'lib64', 'libx32', 'sbin'):
         if os.path.islink(f'/{name}'):
             words += ['--symlink', os.readlink(f'/{name}'), f'/{name}']
@@ -188,15 +204,14 @@ def fence(folders, start, command, internet, **options):
         words += ['--bind', real, real]
         if real != folder:
             words += ['--symlink', real, folder]
+    if door is not None:
+        words += ['--ro-bind', door[1], '/run/ai-box', '--ro-bind', AI_BOX_DOOR, f'{HOME}/ai-box/bin/run']
     for name, value in variables().items():
         words += ['--setenv', name, value]
     made = {'words': words + ['--chdir', start], 'files': files, 'command': command}
     env = {'PATH': os.environ.get('PATH', os.defpath)}
     if internet:
-        addresses = json.loads(subprocess.run(['ip', '-json', 'address'], stdout=subprocess.PIPE, check=True).stdout)
-        own = [str(ipaddress.ip_interface(f"{v['local']}/{v['prefixlen']}").network) for vv in addresses for v in vv['addr_info'] if 'local' in v]
-        # Each once: two links of a machine may have the same one, and a rule is not taken twice
-        made['near'] = list(dict.fromkeys(NEAR + own))
+        made['near'] = near()
         # At a terminal pasta is not heard: a program may be drawing there, and Ubuntu 24.04's
         # opens with a complaint that it knows no name server, though it asks one
         made['is_terminal'] = (options == {}) and os.isatty(0) and os.isatty(2)
@@ -223,12 +238,25 @@ def bwrap_line(made):
     words = [v for path, text in made['files'].items() for v in ('--ro-bind-data', in_memory(text), path)] + made['words']
     return ['bwrap', '--args', in_memory('\\0'.join(words) + '\\0'), '/bin/sh', '-c', SHELL_RUN, 'fence'] + made['command'], opened
 
+# The networks near this machine, its own among them: each once, for two links of a machine may have
+# the same one, and a rule is not taken twice
+def near():
+    addresses = json.loads(subprocess.run(['ip', '-json', 'address'], stdout=subprocess.PIPE, check=True).stdout)
+    own = [str(ipaddress.ip_interface(f"{v['local']}/{v['prefixlen']}").network) for vv in addresses for v in vv['addr_info'] if 'local' in v]
+    return list(dict.fromkeys(NEAR + own))
+
+# Takes the ways to them off a network, this one or the one that a command leads into. Names are
+# asked for at one address, which stays. A machine may have no IPv6 at all
+def near_off(networks, names_at, command=()):
+    rules = [f'rule add pref 1 to {names_at} dport 53 lookup main'] + [f'rule add pref 2 to {v} unreachable' for v in networks]
+    kinds = [('-4', '.')] + ([('-6', ':')] if os.path.exists('/proc/net/if_inet6') else [])
+    for flag, mark in kinds:
+        subprocess.run([*command, 'ip', flag, '-batch', '-'], input='\\n'.join(v for v in rules if mark in v) + '\\n', text=True, check=True)
+
 # The second half of a fence with the internet, run by pasta in a network of its own: the ways to
 # the machines near this one are taken off it, and the fence is made there
 def in_pasta(made):
-    rules = [f'rule add pref 1 to {NAMES_AT} lookup main'] + [f'rule add pref 2 to {v} unreachable' for v in made['near']]
-    for flag, mark in (('-4', '.'), ('-6', ':')):
-        subprocess.run(['ip', flag, '-batch', '-'], input='\\n'.join(v for v in rules if mark in v) + '\\n', text=True, check=True)
+    near_off(made['near'], NAMES_AT)
     if made['is_terminal']:
         os.dup2(0, 2)
     line, opened = bwrap_line(made)
@@ -274,7 +302,8 @@ def file_read(path):
     except OSError:
         return ''
 
-main()
+if __name__ == '__main__':
+    main()
 `;
 
 module.exports = agent_fence_py;

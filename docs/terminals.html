@@ -787,7 +787,7 @@ terminals_list.js, terminal_connect.js and terminal_call.js (create, signal, end
 hand, over ssh: the holder&#39;s socket carries the terminal as it is.</p>
 <p><code>cwd</code> is the folder the terminal&#39;s shell is in now; it follows every <code>cd</code>. <code>cols</code> and <code>rows</code> are the
 size it has now; one started by an agent from before them has neither.</p>
-<p><code>fence</code> is null, or for <a href="deploy.html#a-fenced-terminal">a fenced terminal</a> what it sees, <code>{token, folders, internet}</code>, the token by its id. The owner is told the token&#39;s label too, <code>opened_with</code>.</p>
+<p><code>fence</code> is null, or for <a href="deploy.html#a-fenced-terminal">a fenced terminal</a> what it sees, <code>{token, folders, internet, ai_box}</code>, the token by its id. The owner is told the token&#39;s label too, <code>opened_with</code>.</p>
 <p><strong>Create:</strong> <code>POST /api/v1/remotes/&lt;remote&gt;/terminals</code> with <code>{name, cols, rows, env, cwd}</code> (all
 optional) makes a terminal without joining it, the lowest free number when no name is given, and
 answers <code>{name, created}</code>; <code>created</code> is false when it was running already, and it keeps the

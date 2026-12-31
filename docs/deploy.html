@@ -1108,7 +1108,7 @@ them:</p>
 <tr>
 <td>Terminals</td>
 <td>none: a shell writes</td>
-<td><strong>Fenced:</strong> <code>terminals_fenced</code>, in its folders, <code>&quot;fence_with&quot;: [&quot;internet&quot;]</code> or not</td>
+<td><strong>Fenced:</strong> <code>terminals_fenced</code>, in its folders; <code>fence_with</code>: <code>internet</code>, <code>ai-box</code></td>
 <td><code>terminals</code></td>
 </tr>
 <tr>
@@ -1261,6 +1261,10 @@ with <code>terminals_fenced</code>, <strong>Fenced</strong> in the section Termi
 <td>The internet, when <strong>the internet</strong> is ticked, <code>&quot;fence_with&quot;: [&quot;internet&quot;]</code></td>
 <td>This machine&#39;s ports, those of the machines near it and of the tailnet</td>
 </tr>
+<tr>
+<td><code>~/ai-box/bin/run</code>, when it is ticked, <code>&quot;fence_with&quot;: [&quot;ai-box&quot;]</code></td>
+<td>podman, your own boxes (<a href="#ai-box-from-a-fence">ai-box from a fence</a>)</td>
+</tr>
 </tbody></table>
 </div>
 <p>So an agent that needs <code>sudo</code> or docker cannot work in one: it gets the whole of the terminals, or none.</p>
@@ -1270,7 +1274,7 @@ hook in <code>.git</code>, a <code>package.json</code>. Look at what it changed 
 whole home, since a fence around it would keep nothing apart. The token lists, joins, signals and ends
 the terminals of its own fence and no others, and what it does in them is recorded as below. On the
 machine&#39;s page they are among the rest, marked <strong>fenced</strong>, and say whose they are. Once the token&#39;s
-folders or its internet are changed, what it holds open is cut, and a terminal opened before that is
+folders or what is with them are changed, what it holds open is cut, and a terminal opened before that is
 refused to it until it is ended and opened again.</p>
 <p><strong>The machine makes the fence itself,</strong> with bubblewrap, and pasta brings the internet into it. The
 token&#39;s form asks each machine ticked whether it can, and where one cannot, it gives the command to run
@@ -1286,6 +1290,37 @@ the first time a machine is asked, and it runs by hand as well, and shows what w
 sees:</p>
 <pre><code>python3 ~/serviceman-agent/fence.py ~/notes
 python3 ~/serviceman-agent/fence.py --internet ~/notes -- npm test
+</code></pre>
+<h4 id="ai-box-from-a-fence"><a class="anchor" href="#ai-box-from-a-fence" aria-hidden="true" tabindex="-1">#</a>ai-box from a fence</h4>
+<p><a href="https://github.com/vbarbarosh/ai-box">ai-box</a> opens a coding agent in a box on one folder, and podman,
+which makes the box, does not run in a fence. With <code>~/ai-box/bin/run</code> ticked, the line you enter works in
+there too:</p>
+<pre><code>~/ai-box/bin/run claude
+AGENTDIR=~/notes/agent GIT=commit ~/ai-box/bin/run claude
+</code></pre>
+<p>It asks a program outside the fence, a door, for the box, and the door starts the machine&#39;s own
+<code>~/ai-box/bin/run</code> with the same words at the same terminal:</p>
+<ul>
+<li><strong>On the fence&#39;s folders alone:</strong> the one it is entered in, and those <code>AGENTDIR</code>, <code>AGENTS</code>, <code>REPOS</code> and
+<code>SOCKETS</code> name. Your <code>~/repos</code> and <code>~/sockets</code> are not in the box, though ai-box puts them in yours.
+Before anything runs in it, the door asks the kernel what the box has mounted: one with a folder that is
+not the fence&#39;s, swapped for a link while the box was made, is removed.</li>
+<li><strong>With the internet, and no machine near:</strong> neither this machine&#39;s ports, nor those of the machines
+near it and of the tailnet. The box has it with <strong>the internet</strong> ticked or not, or Claude in it could not
+answer.</li>
+<li><strong>With a Claude sign-in of its own.</strong> ai-box keeps the sign-in and the conversations of all its boxes in
+one folder, which every box reads. Those of a fence have a folder of their own, <code>ai-box/&lt;token&gt;</code> in the
+agent&#39;s folder: sign in once, in the first of them. The folder stays when the token is revoked, and may
+be deleted then.</li>
+<li><strong><code>GIT=commit</code> commits as you do,</strong> under your name. <code>push</code> and <code>pull</code> have no key of yours there and
+fail: the pushes stay yours. Git runs for them in a fence of its own, since the settings of a repository
+name programs to run, and the repository is the agent&#39;s to write.</li>
+<li><code>PROXY</code>, <code>TOR</code> and <code>GPU</code> are refused. When the terminal ends, its boxes end.</li>
+</ul>
+<p>ai-box has to be there and built, its folder in none of the token&#39;s, and the agent of the machine run as
+you, not as root: the form says what is missing, with the command. The door is a file beside <code>fence.py</code>,
+<code>ai_box_door.py</code>, and runs by hand with it:</p>
+<pre><code>python3 ~/serviceman-agent/fence.py --ai-box ~/serviceman-agent/ai-box/mine ~/notes
 </code></pre>
 <h3 id="the-terminals-a-token-joined"><a class="anchor" href="#the-terminals-a-token-joined" aria-hidden="true" tabindex="-1">#</a>The terminals a token joined</h3>
 <p>A token&#39;s shell does whatever is typed in it, so what it did there is recorded whole,
@@ -1489,7 +1524,7 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/fence_check?remote=&amp;folder=&amp;with=</code></td>
-<td>Whether machines can make <a href="#a-fenced-terminal">a fence</a> around these folders, <code>with=internet</code> or without it; <code>remote</code> and <code>folder</code> as many times as there are. It answers each by its name, <code>{&quot;laptop&quot;: {&quot;said&quot;: null, &quot;command&quot;: null}}</code>, or why not and the command that mends it.</td>
+<td>Whether machines can make <a href="#a-fenced-terminal">a fence</a> around these folders; <code>with=internet</code> and <code>with=ai-box</code> ask for one with them. <code>remote</code> and <code>folder</code> come as many times as there are. It answers each by its name, <code>{&quot;laptop&quot;: {&quot;said&quot;: null, &quot;command&quot;: null}}</code>, or why not and the command that mends it.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/tokens/&lt;id&gt;/uses</code></td>

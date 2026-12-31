@@ -51,6 +51,7 @@ const docker_shell = require('../helpers/docker_shell');
 const docker_shell_said = require('../helpers/docker_shell_said');
 const docs_list = require('../helpers/docs_list');
 const doors_tell = require('../helpers/doors_tell');
+const fence_before = require('../helpers/fence_before');
 const file_manager_serve = require('../../../../modules/file_manager/server/file_manager_serve');
 const file_manager_transfers_serve = require('../../../../modules/file_manager/server/file_manager_transfers_serve');
 const firewall_serve = require('../../../../modules/firewall/server/firewall_serve');
@@ -2125,8 +2126,9 @@ async function terminal_call(app, remote, token, method, params)
         return params.all ? listed : Object.assign({}, listed, {items: await terminals_seen(app, token, listed.items)});
     }
     const fence = token_fence(token);
-    if ((fence !== null) && (remote_can(remote, 'term_fence') === false)) {
-        throw status_error(400, `the agent on ${remote.name} is from before fenced terminals — its page says how it updates`);
+    const before = (fence === null) ? null : fence_before(remote, fence);
+    if (before !== null) {
+        throw status_error(400, `the agent on ${remote.name} is from before ${before} — its page says how it updates`);
     }
     if ((remote_can(remote, 'term_list') === false) || ((method !== 'term_end') && (remote_can(remote, 'term_signal') === false))) {
         throw status_error(400, `the agent on ${remote.name} is from before ${(method === 'term_end') ? 'kept terminals' : 'creating and signalling terminals'} — its page says how it updates`);

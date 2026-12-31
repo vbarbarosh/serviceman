@@ -6,7 +6,8 @@ function token_fence(token)
     if ((token === undefined) || (token === null) || token.rights.includes('terminals')) {
         return null;
     }
-    return {token: token.id, folders: token.folders, internet: Array.isArray(token.fence_with) && token.fence_with.includes('internet')};
+    const fence_with = Array.isArray(token.fence_with) ? token.fence_with : [];
+    return {token: token.id, folders: token.folders, internet: fence_with.includes('internet'), ai_box: fence_with.includes('ai-box')};
 }
 
 module.exports = token_fence;

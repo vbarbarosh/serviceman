@@ -65,8 +65,11 @@ const token_form = {
                 </div>
                 <div v-if="((section.value === 'terminals') && fenced)" class="sf-li tk-under sf-field">
                     <label for="tk-internet">With</label>
-                    <div class="check"><input id="tk-internet" v-model="fence_with" type="checkbox" value="internet"> <label for="tk-internet">the internet, but no machine near it</label></div>
-                    <p class="sf-hint">{{ (folders_under === 'files') ? 'The folders are the ones named under Files. ' : '' }}Its home is empty at every start, and sudo and docker do not work in there: an agent that needs them wants Write.</p>
+                    <div class="tk-with">
+                        <div class="check"><input id="tk-internet" v-model="fence_with" type="checkbox" value="internet"> <label for="tk-internet">the internet, but no machine near it</label></div>
+                        <div class="check"><input id="tk-ai-box" v-model="fence_with" type="checkbox" value="ai-box"> <label for="tk-ai-box"><code>~/ai-box/bin/run</code>, its boxes on these folders alone</label></div>
+                    </div>
+                    <p class="sf-hint">{{ (folders_under === 'files') ? 'The folders are the ones named under Files. ' : '' }}Its home is empty at every start, and sudo and docker do not work in there: an agent that needs them wants Write.{{ fence_with.includes('ai-box') ? ' Its boxes have a Claude sign-in of their own: sign in once, in the first of them.' : '' }}</p>
                 </div>
             </template>
         </div>

@@ -17,7 +17,8 @@ function token_section_brief(section, token)
         return [`${name} ${level} in `, ...names_joined(token.folders)];
     }
     if (level === 'fenced') {
-        return [`${name} fenced in `, ...((token.folders.length === 0) ? ['the folders you name'] : names_joined(token.folders)), ...(token.fence_with.includes('internet') ? [', with the internet'] : [])];
+        const more = ['internet', 'ai-box'].filter(v => token.fence_with.includes(v)).map(v => (v === 'internet') ? 'the internet' : v);
+        return [`${name} fenced in `, ...((token.folders.length === 0) ? ['the folders you name'] : names_joined(token.folders)), ...((more.length === 0) ? [] : [`, with ${more.join(' and ')}`])];
     }
     return [`${name} ${level}`];
 }

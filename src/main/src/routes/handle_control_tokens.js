@@ -22,7 +22,7 @@ const LABEL_MAX = 100;
 const FOLDER_MAX = 500;
 const FOLDERS_MAX = 20;
 // What a token's fence may have besides its folders
-const FENCE_WITH = ['internet'];
+const FENCE_WITH = ['internet', 'ai-box'];
 const SERVICES_MAX = 50;
 // A year: the page stays signed in until its owner signs out or the token changes
 const COOKIE_MAX_AGE_S = 365*24*60*60;
@@ -39,7 +39,8 @@ const RE_TOKEN_ROTATE = /^\/api\/v1\/tokens\/([0-9a-f]+)\/rotate$/;
 // POST /api/v1/tokens/<id>/rotate    a new value, said once; the old one is refused at once
 // DELETE /api/v1/tokens/<id>         revoked, at once
 // GET /api/v1/fence_check (query)    whether each `remote` can make a fence of these folders
-//                                    (`folder`, `with=internet`): {<remote>: {said, command}}
+//                                    (`folder`, `with=internet`, `with=ai-box`):
+//                                    {<remote>: {said, command}}
 //
 // A change, a rotation and a revocation cut what the token may no longer do at once, its open
 // connections and the forwards it asked for, and answer forwards_set_aside: the labels of those
@@ -248,7 +249,8 @@ async function fences_check(app, res, asked)
         return;
     }
     const names = asked.getAll('remote');
-    const answers = await Promise.all(names.map(v => fence_check(app, v, {folders, internet: asked.getAll('with').includes('internet')})));
+    const fence = {folders, internet: asked.getAll('with').includes('internet'), ai_box: asked.getAll('with').includes('ai-box')};
+    const answers = await Promise.all(names.map(v => fence_check(app, v, fence)));
     send_json(res, 200, Object.fromEntries(names.map((v, i) => [v, answers[i]])));
 }
 

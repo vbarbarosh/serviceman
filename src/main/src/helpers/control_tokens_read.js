@@ -13,7 +13,8 @@ const fs = require('fs');
 //           its own terminals alone, each in a fence (token_fence)
 // folders   the folders its files or files_read right and its fence are kept within, the first
 //           its start; none without one of them
-// fence_with  what is in its fence besides them: internet or nothing; missing in one from before
+// fence_with  what is in its fence besides them: internet, ai-box or nothing; missing in one from
+//           before
 // services  the app folders its versions right is kept to, by name; none for every app folder
 //           on its machines
 // apps_own  true when its apps right is kept to the apps it makes: a new name, and those on

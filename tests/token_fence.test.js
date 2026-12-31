@@ -42,7 +42,7 @@ test('a token with fenced terminals comes in at the doors of the terminals, and 
     const running = await serviceman_start(t);
     const {item, token} = await token_make(running, {label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes', '~/notes']});
     assert.deepStrictEqual([item.rights, item.folders, item.fence_with], [['terminals_fenced'], ['~/notes'], []]);
-    assert.deepStrictEqual(token_fence({id: item.id, rights: item.rights, folders: item.folders}), {token: item.id, folders: ['~/notes'], internet: false});
+    assert.deepStrictEqual(token_fence({id: item.id, rights: item.rights, folders: item.folders}), {token: item.id, folders: ['~/notes'], internet: false, ai_box: false});
     assert.deepStrictEqual([token_fence(null), token_fence({id: 'x', rights: ['terminals', 'terminals_fenced'], folders: ['~/notes']})], [null, null], 'the owner\'s and those of a whole machine are in none');
     for (const [method, tail] of [['GET', ''], ['POST', ''], ['POST', '/work/end'], ['POST', '/work/signal'], ['POST', '/work/join']]) {
         const right = control_route_right(method, `/api/v1/remotes/vps1/terminals${tail}`);
@@ -59,8 +59,8 @@ test('a token with fenced terminals comes in at the doors of the terminals, and 
         const answer = await call(running, 'POST', '/api/v1/tokens', {label: 'x', remotes: ['vps1'], rights: ['terminals_fenced'], folders});
         assert.deepStrictEqual([answer.status, answer.body.error], [400, wanted]);
     }
-    const online = await token_make(running, {label: 'x', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['the moon', 'internet']});
-    assert.deepStrictEqual(online.item.fence_with, ['internet']);
+    const online = await token_make(running, {label: 'x', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box', 'the moon', 'internet']});
+    assert.deepStrictEqual(online.item.fence_with, ['internet', 'ai-box']);
     const whole = await token_make(running, {label: 'x', remotes: ['vps1'], rights: ['terminals'], folders: ['~/notes'], fence_with: ['internet']});
     assert.deepStrictEqual([whole.item.folders, whole.item.fence_with], [[], []], 'without a fence they mean nothing');
 });
@@ -72,7 +72,7 @@ test('a fenced token lists, makes, ends and joins the terminals of its own fence
     const gone = await token_make(running, {label: 'an agent of before', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/old']});
     await call(running, 'GET', '/api/v1/remotes/vps1/terminals', undefined, gone.token);
     assert.strictEqual((await call(running, 'DELETE', `/api/v1/tokens/${gone.item.id}`)).status, 200);
-    const fence = {token: item.id, folders: ['~/notes'], internet: true};
+    const fence = {token: item.id, folders: ['~/notes'], internet: true, ai_box: false};
     const kept = [
         {name: '1', created_at: 1, fence: null},
         {name: '2', created_at: 2, fence},
@@ -128,7 +128,7 @@ test('an open terminal of a fenced token is cut the moment its folders change, a
     const body = {label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes']};
     const {item, token} = await token_make(running, body);
     const vps1 = await agent_fake(t, running, 'vps1', ['term_list', 'term_signal', 'term_env', 'term_fence', 'machine_shell'], {term_create: {name: 'work', created: false}, shell_resize: {}});
-    for (const [change, stays] of [[{label: 'the night agent'}, true], [{folders: ['~/notes', '~/more']}, false], [{fence_with: ['internet']}, false], [{rights: ['terminals_fenced', 'terminals']}, true]]) {
+    for (const [change, stays] of [[{label: 'the night agent'}, true], [{folders: ['~/notes', '~/more']}, false], [{fence_with: ['internet']}, false], [{fence_with: ['ai-box']}, false], [{rights: ['terminals_fenced', 'terminals']}, true]]) {
         assert.strictEqual((await call(running, 'PUT', `/api/v1/tokens/${item.id}`, body)).status, 200);
         const terminal = terminal_connect({url: `http://127.0.0.1:${running.control_port}`, remote: 'vps1', name: 'work', token});
         let closed = false;
@@ -140,7 +140,7 @@ test('an open terminal of a fenced token is cut the moment its folders change, a
         terminal.close();
     }
     const last = vps1.asked.filter(v => (v.method === 'term_create')).at(-1);
-    assert.deepStrictEqual(last.params, {name: 'work', fence: {token: item.id, folders: ['~/notes'], internet: false}}, 'a join is asked for with no size when it names none');
+    assert.deepStrictEqual(last.params, {name: 'work', fence: {token: item.id, folders: ['~/notes'], internet: false, ai_box: false}}, 'a join is asked for with no size when it names none');
     const {rows} = (await call(running, 'GET', `/api/v1/tokens/${item.id}/uses?limit=10`)).body;
     assert.deepStrictEqual(Array.from(new Set(rows.map(v => v.cut))).sort(), [null, 'the token has other folders for its terminals now']);
 });
@@ -149,7 +149,7 @@ test('an open terminal of a fenced token is cut the moment its folders change, a
 test('each machine is asked whether it can make the fence, and one that cannot is said why by its name', async function (t) {
     const running = await serviceman_start(t);
     const said = {said: 'bubblewrap, which makes the fence, is not on this machine', command: 'sudo apt-get install -y bubblewrap'};
-    const vps1 = await agent_fake(t, running, 'vps1', ['term_list', 'term_fence'], {fence_check: said});
+    const vps1 = await agent_fake(t, running, 'vps1', ['term_list', 'term_fence', 'machine_shell'], {fence_check: said});
     await agent_fake(t, running, 'vps2', ['term_list', 'term_signal', 'machine_shell'], {term_list: {items: []}});
     const answer = await call(running, 'GET', '/api/v1/fence_check?remote=vps1&remote=vps2&remote=vps3&remote=vps4&folder=~/notes&folder=/srv/data&with=internet');
     assert.strictEqual(answer.status, 200);
@@ -159,7 +159,7 @@ test('each machine is asked whether it can make the fence, and one that cannot i
         vps3: {said: 'it is not connected now: whether it can make a fence is seen once it is', command: null},
         vps4: {said: 'no remote named "vps4"', command: null},
     });
-    assert.deepStrictEqual(vps1.asked.at(-1), {method: 'fence_check', params: {folders: ['~/notes', '/srv/data'], internet: true}});
+    assert.deepStrictEqual(vps1.asked.at(-1), {method: 'fence_check', params: {folders: ['~/notes', '/srv/data'], internet: true, ai_box: false}});
     vps1.answers.fence_check = new Error('no disk');
     assert.deepStrictEqual((await call(running, 'GET', '/api/v1/fence_check?remote=vps1&folder=~/notes')).body, {vps1: {said: 'remote vps1: no disk', command: null}});
     assert.deepStrictEqual([await call(running, 'GET', '/api/v1/fence_check?remote=vps1')].map(v => [v.status, v.body.error]), [[400, 'a fence is of 1 to 20 folders']]);
@@ -171,6 +171,15 @@ test('each machine is asked whether it can make the fence, and one that cannot i
     assert.deepStrictEqual([made.status, made.body.error], [400, old]);
     const terminal = terminal_connect({url: `http://127.0.0.1:${running.control_port}`, remote: 'vps2', name: 'work', token});
     assert.strictEqual(await new Promise(v => terminal.on('note', v)), old);
+
+    // Nor is one from before ai-box in them for that: it would open one without, and not say so
+    const boxes = await token_make(running, {label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box']});
+    const older = 'from before ai-box in fenced terminals';
+    assert.deepStrictEqual((await call(running, 'GET', '/api/v1/fence_check?remote=vps1&folder=~/notes&with=ai-box')).body, {vps1: {said: `its agent is ${older}: its page says how it updates`, command: null}});
+    const refused = await call(running, 'POST', '/api/v1/remotes/vps1/terminals', {name: 'work'}, boxes.token);
+    assert.deepStrictEqual([refused.status, refused.body.error], [400, `the agent on vps1 is ${older} — its page says how it updates`]);
+    const joined = terminal_connect({url: `http://127.0.0.1:${running.control_port}`, remote: 'vps1', name: 'work', token: boxes.token});
+    assert.strictEqual(await new Promise(v => joined.on('note', v)), `the agent on vps1 is ${older} — its page says how it updates`);
 });
 
 // Fenced is a level of the section Terminals: its folders are typed under it, or are those of
@@ -212,12 +221,12 @@ test('the form of a token fences its terminals in the folders it names, and says
     await vm.$nextTick();
     assert.deepStrictEqual([vm.fenced, vm.fence_query, vm.fence_rows, vm.fence_asking], [false, '', [], false]);
 
-    // Drawn, a token that is fenced has its folders and the internet under its level, once each
-    const kept = {id: 't1', label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['internet'], services: [], apps_own: false, apps: []};
+    // Drawn, a token that is fenced has its folders, the internet and ai-box under its level, once each
+    const kept = {id: 't1', label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box'], services: [], apps_own: false, apps: []};
     const html = await renderToString(createSSRApp(token_form, {token: kept, remotes: ['vps1'], services: [], services_on: {}}));
-    const drawn = Array.from(html.matchAll(/aria-label="What it may do with (\w+)"|id="(tk-folders|tk-internet)"/g), v => v[1] || v[2]);
-    assert.deepStrictEqual(drawn, ['Machines', 'Files', 'Terminals', 'tk-folders', 'tk-internet', 'Apps', 'Forwards']);
-    assert.match(html, /<input id="tk-internet"[^>]* checked/);
+    const drawn = Array.from(html.matchAll(/aria-label="What it may do with (\w+)"|id="(tk-folders|tk-internet|tk-ai-box)"/g), v => v[1] || v[2]);
+    assert.deepStrictEqual(drawn, ['Machines', 'Files', 'Terminals', 'tk-folders', 'tk-internet', 'tk-ai-box', 'Apps', 'Forwards']);
+    assert.deepStrictEqual(Array.from(html.matchAll(/<input id="(tk-internet|tk-ai-box)"[^>]* checked/g), v => v[1]), ['tk-ai-box']);
 });
 
 test('a machine\'s fenced terminals are marked in its list, with whose each is and what it sees', async function (t) {
@@ -225,13 +234,13 @@ test('a machine\'s fenced terminals are marked in its list, with whose each is a
     const items = [
         {name: '1', created_at: 1, fence: null},
         {name: '2', created_at: 2, fence: {token: 'a1', folders: ['~/notes', '/srv/data'], internet: true}, opened_with: 'the coding agent'},
-        {name: 'stray', created_at: 3, fence: {token: 'b2', folders: ['~/stray'], internet: false}},
+        {name: 'stray', created_at: 3, fence: {token: 'b2', folders: ['~/stray'], internet: false, ai_box: true}},
     ];
     const html = await renderToString(createSSRApp(remote_shell.components['term-tabs'], {items, pick: '1', machine: 'vps1', error: null, commands: [], asking: null, ending: ''}));
     assert.deepStrictEqual(Array.from(html.matchAll(/class="term-tab-name" title="([^"]*)"[^>]*>(.*?)<\/button>/gs), v => [v[2].replace(/<!--.*?-->|<[^>]*>/g, '').trim(), v[1]]), [
         ['1 · Shell', 'Kept running on vps1'],
         ['2 · Shell fenced', 'Kept running on vps1\nOpened with the token &quot;the coding agent&quot;\nIt sees ~/notes, /srv/data, the machine&#39;s programs and the internet, nothing else'],
-        ['stray fenced', 'Kept running on vps1\nIt sees ~/stray and the machine&#39;s programs, nothing else'],
+        ['stray fenced', 'Kept running on vps1\nIt sees ~/stray and the machine&#39;s programs, nothing else, and opens ai-box&#39;s boxes on those folders'],
     ]);
 });
 

@@ -202,6 +202,7 @@ test('each level says in a sentence what whoever holds the token may then do, an
     }
     assert.strictEqual(said('files', {rights: ['files'], folders: []}), 'It reads and changes files in the folders you name.');
     assert.strictEqual(said('terminals', {rights: ['terminals_fenced'], folders: [], fence_with: ['internet']}), 'It opens a terminal that sees the folders you name, the machine\'s programs and the internet, nothing else.');
+    assert.strictEqual(said('terminals', {rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box']}), 'It opens a terminal that sees ~/notes and the machine\'s programs, nothing else, and has no network. ai-box opens boxes from there on those folders alone, with the internet.');
     assert.strictEqual(said('machines', {rights: ['status', 'metrics', 'processes']}), 'It sees only their status, charts and processes.');
 
     // A part of a level of the apps: a token made before has one, or one made with the rights one by one
@@ -232,7 +233,12 @@ test('a token\'s row in the list says each section it has rights in in a few wor
     }
     assert.deepStrictEqual(brief({rights: ['files_read', 'status'], folders: ['~/notes', '/srv/data']}), ['machines: status', 'files read in ~/notes, /srv/data']);
     assert.deepStrictEqual(brief({rights: ['terminals', 'forwards_read', 'apps_read']}), ['terminals write', 'apps read', 'forwards read']);
-    assert.deepStrictEqual([[], ['internet']].map(v => brief({rights: ['terminals_fenced'], folders: ['~/notes', '/srv/data'], fence_with: v})), [['terminals fenced in ~/notes, /srv/data'], ['terminals fenced in ~/notes, /srv/data, with the internet']]);
+    assert.deepStrictEqual([[], ['internet'], ['ai-box'], ['internet', 'ai-box']].map(v => brief({rights: ['terminals_fenced'], folders: ['~/notes', '/srv/data'], fence_with: v})), [
+        ['terminals fenced in ~/notes, /srv/data'],
+        ['terminals fenced in ~/notes, /srv/data, with the internet'],
+        ['terminals fenced in ~/notes, /srv/data, with ai-box'],
+        ['terminals fenced in ~/notes, /srv/data, with the internet and ai-box'],
+    ]);
     const apps = [
         ['apps create', {rights: ['apps', 'app_folders'], apps_own: true, apps: null}],
         ['apps create, none made yet', {rights: ['apps', 'app_folders'], apps_own: true}],

@@ -144,7 +144,8 @@ and paste the code back into the Shell. For Codex, open the box with `~/ai-box/b
 subscriptions' logins, no API key.
 
 The logins are kept in `~/ai-box/data/` on this machine, so every box opened here is logged
-in from now on. Another machine logs in on its own; copying the files over is what ServiceMan's
+in from now on, but for those opened [from a fence](../deploy.md#ai-box-from-a-fence): these log in
+once, on their own. Another machine logs in on its own; copying the files over is what ServiceMan's
 synced files are for, and they are not built yet ([terminal services](../../notes/terminal-services.md)).
 
 Leave Claude with `/exit`: the box closes with it. A box opened with a bare `bin/run` closes with `exit`.

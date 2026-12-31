@@ -4522,6 +4522,13 @@ pre.line-body.stderr {
     border-bottom: 1px solid var(--line);
 }
 
+/* What a fenced terminal has besides its folders: side by side where there is room */
+.tk-with {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+}
+
 /* A table card's own action, at the end of its title's band */
 .dt-head-act {
     display: inline-flex;

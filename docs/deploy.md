@@ -296,7 +296,7 @@ them:
 |-----------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 | Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` |                                                                                    | none: what changes a machine stays the owner's                     |
 | Files     | `files_read`, within its folders                                                                |                                                                                    | `files`, within its folders                                        |
-| Terminals | none: a shell writes                                                                            | **Fenced:** `terminals_fenced`, in its folders, `"fence_with": ["internet"]` or not | `terminals`                                                        |
+| Terminals | none: a shell writes                                                                            | **Fenced:** `terminals_fenced`, in its folders; `fence_with`: `internet`, `ai-box` | `terminals`                                                        |
 | Apps      | `apps_read`                                                                                     | **Create:** `apps` and `app_folders`, with `"apps_own": true`                      | `apps`, `app_folders` and `versions`, with `"apps_own": false`     |
 | Forwards  | `forwards_read`                                                                                 |                                                                                    | `forwards`                                                         |
 
@@ -396,6 +396,7 @@ with `terminals_fenced`, **Fenced** in the section Terminals, has a shell in a w
 | The processes it started                                                        | Any other process of the machine                                         |
 | A home and a `/tmp` of its own, in memory, empty at each start                  | Your keys and your ssh agent, `sudo`, docker, systemd                    |
 | The internet, when **the internet** is ticked, `"fence_with": ["internet"]`     | This machine's ports, those of the machines near it and of the tailnet   |
+| `~/ai-box/bin/run`, when it is ticked, `"fence_with": ["ai-box"]`               | podman, your own boxes ([ai-box from a fence](#ai-box-from-a-fence))     |
 
 So an agent that needs `sudo` or docker cannot work in one: it gets the whole of the terminals, or none.
 
@@ -406,7 +407,7 @@ Its folders are there already: one that is not is refused, with the `mkdir` that
 whole home, since a fence around it would keep nothing apart. The token lists, joins, signals and ends
 the terminals of its own fence and no others, and what it does in them is recorded as below. On the
 machine's page they are among the rest, marked **fenced**, and say whose they are. Once the token's
-folders or its internet are changed, what it holds open is cut, and a terminal opened before that is
+folders or what is with them are changed, what it holds open is cut, and a terminal opened before that is
 refused to it until it is ended and opened again.
 
 **The machine makes the fence itself,** with bubblewrap, and pasta brings the internet into it. The
@@ -426,6 +427,40 @@ sees:
 
     python3 ~/serviceman-agent/fence.py ~/notes
     python3 ~/serviceman-agent/fence.py --internet ~/notes -- npm test
+
+#### ai-box from a fence
+
+[ai-box](https://github.com/vbarbarosh/ai-box) opens a coding agent in a box on one folder, and podman,
+which makes the box, does not run in a fence. With `~/ai-box/bin/run` ticked, the line you enter works in
+there too:
+
+    ~/ai-box/bin/run claude
+    AGENTDIR=~/notes/agent GIT=commit ~/ai-box/bin/run claude
+
+It asks a program outside the fence, a door, for the box, and the door starts the machine's own
+`~/ai-box/bin/run` with the same words at the same terminal:
+
+- **On the fence's folders alone:** the one it is entered in, and those `AGENTDIR`, `AGENTS`, `REPOS` and
+  `SOCKETS` name. Your `~/repos` and `~/sockets` are not in the box, though ai-box puts them in yours.
+  Before anything runs in it, the door asks the kernel what the box has mounted: one with a folder that is
+  not the fence's, swapped for a link while the box was made, is removed.
+- **With the internet, and no machine near:** neither this machine's ports, nor those of the machines
+  near it and of the tailnet. The box has it with **the internet** ticked or not, or Claude in it could not
+  answer.
+- **With a Claude sign-in of its own.** ai-box keeps the sign-in and the conversations of all its boxes in
+  one folder, which every box reads. Those of a fence have a folder of their own, `ai-box/<token>` in the
+  agent's folder: sign in once, in the first of them. The folder stays when the token is revoked, and may
+  be deleted then.
+- **`GIT=commit` commits as you do,** under your name. `push` and `pull` have no key of yours there and
+  fail: the pushes stay yours. Git runs for them in a fence of its own, since the settings of a repository
+  name programs to run, and the repository is the agent's to write.
+- `PROXY`, `TOR` and `GPU` are refused. When the terminal ends, its boxes end.
+
+ai-box has to be there and built, its folder in none of the token's, and the agent of the machine run as
+you, not as root: the form says what is missing, with the command. The door is a file beside `fence.py`,
+`ai_box_door.py`, and runs by hand with it:
+
+    python3 ~/serviceman-agent/fence.py --ai-box ~/serviceman-agent/ai-box/mine ~/notes
 
 ### The terminals a token joined
 
@@ -522,7 +557,7 @@ the control hostname over the service port.
 | `DELETE /api/v1/remotes/<name>`          | Take one away, unless a service names it.       |
 | `POST /api/v1/remotes/<name>/devices/open` | Open [a device it keeps closed](remotes.md#devkvm-for-its-apps) to the apps on it: `{"device": "/dev/kvm"}`. |
 | `GET /api/v1/tokens`                     | The agents' tokens, what each may do and when it was last used; those revoked whose history is kept. |
-| `GET /api/v1/fence_check?remote=&folder=&with=` | Whether machines can make [a fence](#a-fenced-terminal) around these folders, `with=internet` or without it; `remote` and `folder` as many times as there are. It answers each by its name, `{"laptop": {"said": null, "command": null}}`, or why not and the command that mends it. |
+| `GET /api/v1/fence_check?remote=&folder=&with=` | Whether machines can make [a fence](#a-fenced-terminal) around these folders; `with=internet` and `with=ai-box` ask for one with them. `remote` and `folder` come as many times as there are. It answers each by its name, `{"laptop": {"said": null, "command": null}}`, or why not and the command that mends it. |
 | `GET /api/v1/tokens/<id>/uses`           | [What a token did](#what-each-token-did), the newest first, and its uses by hour. `show` is `all`, `changes`, `refused` or `failed`, `find` some words, `from` and `to` times in ms, `limit` how many, `hours_from` a time in ms to count the hours from; `before`, as the last answer gave it, is the next page. `kept` and `terminals` say where its history and the recordings of its terminals are, how much they take and since when. |
 | `GET /api/v1/tokens/<id>/uses/<use>`     | One use of it, by its `id`.                     |
 | `GET /api/v1/tokens/<id>/uses/<use>/recording` | What there is of the [recording](#the-terminals-a-token-joined) of the terminal this use joined: its `parts`, from when to when each goes, the `lines` entered, and whether it goes on, `open`. |

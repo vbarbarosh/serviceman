@@ -29,7 +29,8 @@ const HOLDER_POLL_MS = 50;
 // is under the first of them, or that one itself. No process out here has the variables or stands
 // in a folder: whoever holds the token writes both, and either could make python run its code.
 //
-//     fence = {token, folders, internet}   whose it is, a token's id, and what it sees
+//     fence = {token, folders, internet, ai_box}   whose it is, a token's id, what it sees, and
+//                                                  whether ai-box works from there
 async function agent_term_start(name, cols, rows, env, cwd, fence)
 {
     if (term_name_valid(name) === false) {
@@ -99,7 +100,7 @@ async function agent_term_start(name, cols, rows, env, cwd, fence)
 
 function is_same_fence(a, b)
 {
-    return JSON.stringify([a.folders, a.internet]) === JSON.stringify([b.folders, b.internet]);
+    return JSON.stringify([a.folders, a.internet, Boolean(a.ai_box)]) === JSON.stringify([b.folders, b.internet, Boolean(b.ai_box)]);
 }
 
 module.exports = agent_term_start;

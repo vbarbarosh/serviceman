@@ -46,6 +46,11 @@ of its own, and a change to how serviceman works is weighed against them.
   `data/` of its own: the blog stops, everything but `data/` is replaced, her posts stay as they
   were, and `docker compose up -d` runs there again →
   `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.md`, `docker_folder_takes_a_new_version_as_a_zip_and_keeps_its_data.test.js`
+- Hugo's agent, fenced in his shop's folder on his server, opens the coding boxes he opens: he ticks
+  `~/ai-box/bin/run` for its token, the form says the server is ready, and the same line in its terminal
+  opens a box on the shop alone, with a Claude sign-in apart from his own; one on his keys is refused in
+  words, and the box ends with the terminal →
+  `fenced_agent_opens_a_coding_box_on_its_project.md`, `fenced_agent_opens_a_coding_box_on_its_project.test.js`
 - Ida's VPS is nearly full: **What takes the space** names the file that fills it, a log among the
   folders, a click opens Files on it, and once she deleted it the tree says so, and Refresh has
   the room back →

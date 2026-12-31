@@ -39,7 +39,7 @@ hand, over ssh: the holder's socket carries the terminal as it is.
 size it has now; one started by an agent from before them has neither.
 
 `fence` is null, or for [a fenced terminal](deploy.md#a-fenced-terminal) what it sees, `{token, folders,
-internet}`, the token by its id. The owner is told the token's label too, `opened_with`.
+internet, ai_box}`, the token by its id. The owner is told the token's label too, `opened_with`.
 
 **Create:** `POST /api/v1/remotes/<remote>/terminals` with `{name, cols, rows, env, cwd}` (all
 optional) makes a terminal without joining it, the lowest free number when no name is given, and

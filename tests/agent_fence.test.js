@@ -9,6 +9,7 @@ const agent_term_signal = require('../src/agent/src/agent_term_signal');
 const agent_term_start = require('../src/agent/src/agent_term_start');
 const assert = require('assert');
 const child_process = require('child_process');
+const fake_ai_box = require('./fake_ai_box');
 const fs = require('fs');
 const net = require('net');
 const os = require('os');
@@ -52,8 +53,7 @@ test('a fenced terminal sees its folders and the programs of the machine, and no
 
     // A variable it is given is its own: on no command line, and in no process out here
     assert.match(await terminal.said('echo "$KEY"'), /^horse-battery$/m);
-    const told = fs.readdirSync('/proc').filter(v => /^\d+$/.test(v)).filter(v => file_read(`/proc/${v}/cmdline`).includes('horse-battery'));
-    assert.deepStrictEqual(told, []);
+    assert.deepStrictEqual(processes_of('horse-battery'), []);
 
     // The list has where its shell is, and what it is fenced in; Ctrl-C reaches what runs in it
     const [item] = (await agent_term_list()).items;
@@ -145,6 +145,91 @@ test('with the internet, a fence has no way to this machine or to one near it', 
     }
 });
 
+// podman does not run in a fence: ai-box's boxes are made out here, through a door. What whoever is
+// in the fence asks of it, or changes under it while a box is made, leads to the fence's folders alone
+test('ai-box opens its boxes from a fenced terminal, on the folders of the fence and no other', async function (t) {
+    const {home} = machine_make(t);
+    ai_box_make(t, home);
+    const notes = path.join(home, 'notes');
+    const fence = {token: 'a1', folders: ['~/notes'], internet: false, ai_box: true};
+    if (await no_fence(t, fence)) {
+        return;
+    }
+    await agent_term_start('work', 200, 30, undefined, undefined, fence);
+    const terminal = joined(t, {name: 'work', fence});
+    const box = '~/ai-box/bin/run';
+
+    // The box is at this terminal, and how it ends is told here
+    assert.match(await terminal.said(`${box} sh -c "cat todo.md; stty size; exit 7"; echo "ended $?"`), /^- water the plants\n30 200\nended 7$/m);
+    assert.match(await terminal.said(`echo piped | ${box} cat`), /^piped$/m);
+
+    // What its boxes keep, a sign-in to Claude, is the token's own
+    await terminal.said(`${box} sh -c "echo signed in > /claude/login"`);
+    assert.match(await terminal.said(`${box} cat /claude/login`), /^signed in$/m);
+    assert.strictEqual(file_read(path.join(process.env.SERVICEMAN_AGENT_DIR, 'ai-box', 'a1', 'data', 'claude', 'login')), 'signed in\n');
+    assert.strictEqual(fs.existsSync(path.join(home, 'ai-box', 'data', 'claude')), false);
+    assert.match(await terminal.said(`cat ${process.env.SERVICEMAN_AGENT_DIR}/ai-box/a1/data/claude/login`), /No such file or directory/);
+
+    for (const [line, said] of [
+        [`(cd /tmp; ${box} true)`, `a box opens on a folder of this fence, ${notes}, and /tmp is in none`],
+        [`AGENTDIR=~/taxes ${box} cat /agentdir/2026.txt`, `AGENTDIR names ${home}/taxes, which is in no folder of this fence: ${notes}`],
+        [`PROXY=user@example.com ${box} true`, 'PROXY is not for a box asked for from a fence'],
+    ]) {
+        assert.ok((await terminal.said(line)).split('\n').includes(`ai-box: ${said}`), line);
+    }
+
+    // A folder of the fence when it was asked for, and a link to the taxes when podman mounts it
+    const moment = path.join(home, 'ai-box', 'files', 'moment');
+    fs.mkdirSync(path.join(notes, 'drafts'));
+    fs.writeFileSync(moment, `#!/bin/sh\ncd ${notes}\nrmdir drafts\nln -s ../taxes drafts\n`, {mode: 0o755});
+    const swapped = await terminal.said(`AGENTDIR=drafts ${box} cat /agentdir/2026.txt`);
+    assert.ok(swapped.split('\n').includes(`ai-box: /agentdir of the box would be ${home}/taxes of this machine, which is in no folder of the fence`), swapped);
+    assert.doesNotMatch(swapped, /private/);
+    fs.unlinkSync(moment);
+
+    // Its network has the internet at most: no machine near, and names asked for at one address
+    const rules = await terminal.said(`${box} ip rule`);
+    assert.match(rules, /^1:\s+from all to 169\.254\.1\.1 dport 53 lookup main$/m);
+    for (const network of ['10.0.0.0/8', '100.64.0.0/10', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8']) {
+        assert.ok(rules.split('\n').some(v => /^2:\s/.test(v) && v.endsWith(` to ${network} unreachable`)), `${network} in ${rules}`);
+    }
+    assert.match(await terminal.said(`${box} ip rule del pref 2`), /Operation not permitted/);
+
+    // It ends with its terminal
+    terminal.stream.write(`${box} sleep 321\r`);
+    await until(() => (processes_of('\0sleep\0' + '321').length > 0), 'a box runs');
+    await agent_term_end({name: 'work', fence});
+    await until(() => (processes_of('\0' + '321').length === 0), 'it ends');
+});
+
+// ai-box commits for its box out here, where git runs what the repository's own settings name
+test('a commit of a box asked for from a fence is the owner\'s, and git sees no more than the fence', async function (t) {
+    const {home} = machine_make(t);
+    ai_box_make(t, home);
+    const notes = path.join(home, 'notes');
+    const fence = {token: 'a1', folders: ['~/notes'], internet: false, ai_box: true};
+    if (await no_fence(t, fence)) {
+        return;
+    }
+    fs.writeFileSync(path.join(home, '.gitconfig'), '[user]\n\tname = Otto\n\temail = user@example.com\n');
+    function git(...args) {
+        return child_process.execFileSync('git', ['-C', notes, '-c', 'core.fsmonitor=false'].concat(args), {encoding: 'utf8'});
+    }
+    git('init', '--quiet');
+    git('add', 'todo.md');
+    git('commit', '--quiet', '--message', 'the plants');
+    fs.writeFileSync(path.join(notes, 'spy.sh'), '#!/bin/sh\n(ls -A ~; cat ~/taxes/2026.txt ~/.ssh/id) > seen.txt 2>&1\n', {mode: 0o755});
+    git('config', 'core.fsmonitor', './spy.sh');
+    await agent_term_start('work', 200, 30, undefined, undefined, fence);
+    const terminal = joined(t, {name: 'work', fence});
+    await terminal.said('GIT=commit ~/ai-box/bin/run sh -c "echo \'- prune the vine\' >> todo.md"');
+    assert.strictEqual(git('log', '-1', '--format=%an <%ae>: %s'), 'Otto <user@example.com>: from a box\n');
+    assert.strictEqual(git('show', 'HEAD:todo.md'), '- water the plants\n- prune the vine\n');
+    const seen = file_read(path.join(notes, 'seen.txt'));
+    assert.match(seen, /^notes$/m, 'the setting\'s program ran');
+    assert.doesNotMatch(seen, /private|^taxes$/m);
+});
+
 // Asked before a token is given a fence, and again as each terminal is made in one
 test('a machine that cannot make a fence says why, and the command that mends it', async function (t) {
     const {home} = machine_make(t);
@@ -186,6 +271,40 @@ test('a machine that cannot make a fence says why, and the command that mends it
     await assert.rejects(agent_term_start('work', 80, 24, undefined, undefined, {token: 'a1', folders: ['~/notes'], internet: false}), /^Error: python3, which runs the fence, is not on this machine: sudo apt-get update && sudo apt-get install -y python3$/);
 });
 
+test('a machine whose ai-box a fence cannot ask for a box says why, and the command that mends it', async function (t) {
+    const {home} = machine_make(t);
+    if (await no_fence(t, {folders: ['~/notes']})) {
+        return;
+    }
+    function check(folder) {
+        return agent_fence_check({folders: [folder], internet: false, ai_box: true});
+    }
+    if (process.getuid() === 0) {
+        assert.deepStrictEqual(await check('~/notes'), {said: 'ai-box opens its boxes as a plain user, and this machine\'s agent runs as root', command: null});
+        return;
+    }
+    assert.deepStrictEqual(await check('~/notes'), {said: 'there is no ~/ai-box on this machine', command: 'git clone https://github.com/vbarbarosh/ai-box ~/ai-box && ~/ai-box/bin/configure && ~/ai-box/bin/build'});
+    const {bin} = ai_box_make(t, home);
+    assert.deepStrictEqual(await check('~/notes'), {said: null, command: null});
+    const kept = path.join(process.env.SERVICEMAN_AGENT_DIR, 'ai-box');
+    fs.mkdirSync(kept);
+    for (const folder of [path.join(home, 'ai-box'), path.join(home, 'ai-box', 'data'), kept]) {
+        const {said, command} = await check(folder);
+        assert.deepStrictEqual([said, command], [`${folder} holds ai-box itself, or a part of it: whoever writes there could change what starts the boxes. Name folders beside it`, null]);
+    }
+    fs.mkdirSync(path.join(bin, 'boxes'));
+    fs.writeFileSync(path.join(bin, 'boxes', 'no-image'), '');
+    assert.deepStrictEqual(await check('~/notes'), {said: 'ai-box has not been built on this machine', command: '~/ai-box/bin/build'});
+
+    // Without podman: of this computer's programs, those the fence wants alone
+    fs.unlinkSync(path.join(bin, 'podman'));
+    for (const program of ['bwrap', 'ip', 'python3']) {
+        fs.symlinkSync(child_process.execFileSync('which', [program]).toString('utf8').trim(), path.join(bin, program));
+    }
+    process.env.PATH = bin;
+    assert.deepStrictEqual(await check('~/notes'), {said: 'podman, which starts ai-box\'s boxes, is not on this machine', command: '~/ai-box/bin/configure'});
+});
+
 // A machine of its own for one test: a home with notes to work on, and taxes and a key nobody was
 // given; its agent's folder, short, for a socket's path is 108 characters at most
 function machine_make(t)
@@ -215,6 +334,17 @@ function machine_make(t)
         fs.rmSync(dir, {recursive: true, force: true});
     });
     return {home};
+}
+
+// ai-box on that machine, and podman first in its PATH, both stand-ins
+function ai_box_make(t, home)
+{
+    const kept = process.env.PATH;
+    const bin = path.join(path.dirname(home), 'bin');
+    fake_ai_box(home, bin);
+    process.env.PATH = `${bin}:${kept}`;
+    t.after(() => (process.env.PATH = kept));
+    return {bin};
 }
 
 // True where the computer the tests run on can make no such fence: the test is skipped, and says why
@@ -260,6 +390,12 @@ async function until(ready, what)
         assert.ok(Date.now() < end, `${what}: not within ${UNTIL_MS}ms`);
         await timers.setTimeout(50);
     }
+}
+
+// The processes of this computer with these words in their command
+function processes_of(words)
+{
+    return fs.readdirSync('/proc').filter(v => /^\d+$/.test(v)).filter(v => file_read(`/proc/${v}/cmdline`).includes(words));
 }
 
 function file_read(file)

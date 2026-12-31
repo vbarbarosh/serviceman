@@ -27,7 +27,9 @@ function token_section_said(section, token)
         return [`${level.said} `, ...((token.folders.length === 0) ? ['the folders you name'] : names_listed(token.folders)), '.'];
     }
     if (value === 'fenced') {
-        return [`${level.said} `, ...fence_listed(token), (token.fence_with.includes('internet') ? ', nothing else.' : ', nothing else, and has no network.')];
+        const end = token.fence_with.includes('internet') ? ', nothing else.' : ', nothing else, and has no network.';
+        const boxes = token.fence_with.includes('ai-box') ? ' ai-box opens boxes from there on those folders alone, with the internet.' : '';
+        return [`${level.said} `, ...fence_listed(token), `${end}${boxes}`];
     }
     return [level.said];
 }

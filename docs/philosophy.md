@@ -44,7 +44,8 @@ writes, with no file or command behind them to run again. What containers write 
 service moves, by the machine's own `tar` run as root: by `docker run`, in an empty container that
 sees that one folder and nothing else, so an agent that may run docker needs no `sudo` for it. The
 line is in the agent's `agent_box_argv.js`, and works typed by hand. A token's fenced terminal is made
-by the machine's own bubblewrap, by one file in the agent's folder that anybody can run there
+by the machine's own bubblewrap, by one file in the agent's folder that anybody can run there, and a box
+of ai-box asked for from one by the machine's own `~/ai-box/bin/run`, through a second file beside it
 ([A fenced terminal](deploy.md#a-fenced-terminal)).
 
 ## serviceman sets the machines up; they carry the traffic

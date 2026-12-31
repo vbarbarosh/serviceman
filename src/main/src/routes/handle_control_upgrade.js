@@ -8,6 +8,7 @@ const docker_container_name = require('../helpers/docker_container_name');
 const docker_exec_connect = require('../helpers/docker_exec_connect');
 const docker_exec_open = require('../helpers/docker_exec_open');
 const docker_exec_resize = require('../helpers/docker_exec_resize');
+const fence_before = require('../helpers/fence_before');
 const handle_remote_upgrade = require('./handle_remote_upgrade');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const log_bind = require('../helpers/log_bind');
@@ -289,8 +290,9 @@ async function machine_join(app, client, name, term, size, joiner)
         throw new Error(`a terminal name is letters, digits, - and _, at most 64 of them: ${JSON.stringify(term)}`);
     }
     const fence = (joiner === null) ? null : token_fence(joiner.token);
-    if ((fence !== null) && (remote_can(remote, 'term_fence') === false)) {
-        throw new Error(`the agent on ${name} is from before fenced terminals — its page says how it updates`);
+    const before = (fence === null) ? null : fence_before(remote, fence);
+    if (before !== null) {
+        throw new Error(`the agent on ${name} is from before ${before} — its page says how it updates`);
     }
     if (fence !== null) {
         // Made or refused by a call of its own, whose answer says why: a stream that ends does not

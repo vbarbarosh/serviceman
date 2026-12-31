@@ -548,7 +548,8 @@ name, the rights you give, and nothing else.
 - **Write** in **Terminals** is a whole shell on each of those machines. Keep such a token as you keep
   an ssh key.
 - **Fenced** in **Terminals** is a shell that sees the folders you name and the machine's programs, and
-  nothing else of it. The form says at once whether each machine is ready for it.
+  nothing else of it. The form says at once whether each machine is ready for it. The internet and
+  `~/ai-box/bin/run`, for coding agents in boxes on those folders, are ticks of their own.
 - A click on its row opens its page: what it may do, and its **History**, a bar a day and a row a
   use. A click on a use says all there is of it.
 - **Change…** there changes what it may do. The token itself stays the same.

@@ -1,0 +1,31 @@
+#!/bin/bash
+# A stand-in for ai-box's own bin/run (https://github.com/vbarbarosh/ai-box), as far as a box asked
+# for from a fence goes: a box on the folder it is run in, what its boxes keep in data/ beside it,
+# AGENTDIR and GIT=commit as there. PATH has the stand-in for podman (ai_box_podman).
+set -o nounset -o errexit -o pipefail
+
+script=$(realpath "$0")
+data=${script%/bin/run}/data
+workspace=$(realpath "$PWD")
+rundir=$(mktemp -d "${TMPDIR:-/tmp}/ai-box.XXXXXX")
+trap 'rm -rf "$rundir"' EXIT
+mkdir -p "$data/claude"
+
+opts=(-v "$workspace:/app" -v "$data/claude:/claude")
+if test -n "${AGENTDIR:-}"; then
+    opts+=(-v "$(realpath "$AGENTDIR"):/agentdir")
+fi
+
+# A test's own moment, between this look at the folders and podman's: what is swapped there now is
+# what podman mounts
+moment=$(realpath "${script%/bin/run}/files")/moment
+if test -x "$moment"; then
+    "$moment"
+fi
+
+code=0
+podman run -i --cidfile "$rundir/cid" "${opts[@]}" ai-box "$@" || code=$?
+if test "${GIT:-}" = commit; then
+    git -C "$workspace" commit --quiet --all --message 'from a box'
+fi
+exit "$code"

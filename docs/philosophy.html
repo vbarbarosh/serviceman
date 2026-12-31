@@ -821,7 +821,8 @@ writes, with no file or command behind them to run again. What containers write 
 service moves, by the machine&#39;s own <code>tar</code> run as root: by <code>docker run</code>, in an empty container that
 sees that one folder and nothing else, so an agent that may run docker needs no <code>sudo</code> for it. The
 line is in the agent&#39;s <code>agent_box_argv.js</code>, and works typed by hand. A token&#39;s fenced terminal is made
-by the machine&#39;s own bubblewrap, by one file in the agent&#39;s folder that anybody can run there
+by the machine&#39;s own bubblewrap, by one file in the agent&#39;s folder that anybody can run there, and a box
+of ai-box asked for from one by the machine&#39;s own <code>~/ai-box/bin/run</code>, through a second file beside it
 (<a href="deploy.html#a-fenced-terminal">A fenced terminal</a>).</p>
 <h2 id="serviceman-sets-the-machines-up-they-carry-the-traffic"><a class="anchor" href="#serviceman-sets-the-machines-up-they-carry-the-traffic" aria-hidden="true" tabindex="-1">#</a>serviceman sets the machines up; they carry the traffic</h2>
 <p>serviceman&#39;s part is to set the agents up: which one listens where, what each may reach, which
