@@ -52,6 +52,14 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   terminals go on running.
 - **The running serviceman is the docker image.** A change shows only after `bin/build` and a
   restart; say so when handing a change over.
+- **Visual Agency's File browser is a copy of the file manager:** `modules/file_manager`, taken from
+  GitHub as it is and never changed there, so what it needs is changed here. A change to the module,
+  or to a file of `src/main/public` its page takes
+  (`modules/file_manager/app/src/page_file_by_address.js` lists them), is handed over with a last
+  part headed `## For visual-agency`:
+  `Take the file manager again, as of <commit>: <what changed, in a line>`. It names any file new to
+  that list, and a commit that has no hash yet by its title. It is passed on once the commit is on
+  GitHub.
 - **An app folder's `data/` is the service's working space.** A service run as `bin/run` in a
   folder of its own keeps its state in `data/` (its keys, saves, logs), and nothing serviceman
   does ever merges into it or overwrites it: a new version, a zip or a folder sends no `data/`
