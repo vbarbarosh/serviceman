@@ -4,6 +4,7 @@ const child_process = require('child_process');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const copy_straight_of = require('../src/main/src/helpers/copy_straight_of');
 const crypto = require('crypto');
+const folder_removed = require('./folder_removed');
 const free_port = require('./free_port');
 const fs = require('fs');
 const os = require('os');
@@ -211,7 +212,7 @@ async function rig_start(t)
     const docker_state = path.join(dir, 'docker.json');
     const servers = await server_start(app);
     const agents = [];
-    t.after(function () {
+    t.after(async function () {
         for (const agent of agents) {
             agent.kill('SIGKILL');
         }
@@ -225,7 +226,7 @@ async function rig_start(t)
             door.closeAllConnections();
         }
         child_process.spawnSync('chmod', ['-R', 'u+rwX', dir]);
-        fs.rmSync(dir, {recursive: true, force: true});
+        await wait_until(() => folder_removed(dir));
     });
     for (const name of Object.keys(TOKENS)) {
         const env = {SERVICEMAN_AGENT_DIR: path.join(dir, `agent-${name}`), SERVICEMAN_PEER_HOST: '127.0.0.1', SERVICEMAN_PEER_PORT: String(await free_port()), SERVICEMAN_TEST_STATE: docker_state, SERVICEMAN_LOG_DIR: 'none'};

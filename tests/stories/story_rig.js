@@ -2,6 +2,7 @@ const assert = require('assert');
 const child_process = require('child_process');
 const containers_kill = require('../containers_kill');
 const fetch_host = require('../fetch_host');
+const folder_removed = require('../folder_removed');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -158,22 +159,6 @@ async function page_call(control_port, method, url_path, body)
     const answer = await fetch_host({port: control_port, host: 'serviceman.localhost', method, path: url_path, body: (body === undefined) ? undefined : JSON.stringify(body)});
     const json_type = /json/.test(answer.headers['content-type'] || '');
     return {status: answer.status, headers: answer.headers, body: json_type ? JSON.parse(answer.body) : answer.body};
-}
-
-// Whether the folder is gone: a docker command that a killed machine had just begun may still
-// write its answer in it, and it is removed once that one has ended
-function folder_removed(dir)
-{
-    try {
-        fs.rmSync(dir, {recursive: true, force: true});
-        return true;
-    }
-    catch (error) {
-        if (error.code !== 'ENOTEMPTY') {
-            throw error;
-        }
-        return false;
-    }
 }
 
 // The agent's docker is the stand-in, unless the story has it find its own, and it asks no

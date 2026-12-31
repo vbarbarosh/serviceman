@@ -3,6 +3,7 @@ const assert = require('assert');
 const child_process = require('child_process');
 const containers_kill = require('./containers_kill');
 const fetch_host = require('./fetch_host');
+const folder_removed = require('./folder_removed');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -164,22 +165,6 @@ async function until(ready, what)
     while (await ready() === false) {
         assert.ok(Date.now() < end, `${what}: not within ${UNTIL_MS}ms`);
         await timers.setTimeout(25);
-    }
-}
-
-// Whether the folder is gone: a docker command that a killed machine had just begun may still
-// write its answer in it, and it is removed once that one has ended
-function folder_removed(dir)
-{
-    try {
-        fs.rmSync(dir, {recursive: true, force: true});
-        return true;
-    }
-    catch (error) {
-        if (error.code !== 'ENOTEMPTY') {
-            throw error;
-        }
-        return false;
     }
 }
 
