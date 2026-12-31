@@ -90,7 +90,7 @@ const remote_form = {
         </template>
     </step-frame>
     <template v-else>
-    <!-- A machine's Settings, as a service's are: a card a setting, read until its Edit. The card
+    <!-- A machine's Settings: a card a setting, read until its Edit. The card
          opened stays where it stands, across the row, the others stepping back; its foot says the
          change and what Save does, and saves that setting alone -->
     <div class="svc-cards grid rf-cards">

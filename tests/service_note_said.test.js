@@ -1,4 +1,5 @@
 const assert = require('assert');
+const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 
@@ -30,6 +31,23 @@ test('starting: on which machine, how long so far, when it is up, and its lines'
     assert.strictEqual(note.text, 'It is up once it answers on port 8080.');
     assert.deepStrictEqual(note.lines, ['b', 'c', 'load_tensors: done']);
     assert.strictEqual(note.action, 'logs');
+});
+
+// Each "Save and restart" moved the fields down by the note, and a second later back up
+test('starting, on its Settings: said by the head alone, unless there is more to say than that', async function () {
+    async function starting(fields, first) {
+        const view = program(Object.assign({phase: 'starting', doing: 'starting the container that is already here', publish: {port: 8080}, said: ['a']}, fields), Object.assign({starting_ms: 1200}, first));
+        return said(view, MACHINE, {fields_below: true});
+    }
+    assert.strictEqual(await starting({}), null);
+    assert.strictEqual((await starting({progress: .4, progress_text: 'Fetching nginx:1.27'})).progress, .4);
+    assert.deepStrictEqual((await starting({}, {listens: {text: 'it listens on port 8099', ports: [8099]}})).ports, [8099], 'a port to take');
+    assert.strictEqual((await starting({copy: {title: 'app.zip to vps1'}})).title, 'A new version on its way on vps1 · 1s so far');
+    assert.strictEqual((await said(program({doing: 'fetching nginx:1.27'}), MACHINE, {fields_below: true})).title, 'Fetching nginx:1.27 on vps1');
+    assert.strictEqual((await starting({phase: 'failed', doing: null}, {exit: 'code 1'})).tone, 'bad');
+
+    const page = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'public', 'serviceman.js'), 'utf8');
+    assert.match(page, /<service-note [^>]*:lines_below="\(tab_now === 'logs'\)" :fields_below="\(tab_now === 'settings'\)"/);
 });
 
 // It was said to be down for as long as its next version was on its way to serviceman

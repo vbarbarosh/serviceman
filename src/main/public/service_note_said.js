@@ -18,6 +18,9 @@ const LINES_SHOWN = 3;
 //     now       the time now, in ms
 //     lines_below    true where its lines stand right under the note, on its Logs: they are not
 //                    said twice, nor the way to them
+//     fields_below   true where its fields do, on its Settings: a start with nothing more to say than
+//                    the head has is left to the head, as its note would move them down and, a
+//                    second later, back up from under the pointer
 //
 //     {tone: 'acc', icon: 'clock', title: 'Starting on vps1 · 12s so far',
 //      text: 'It is up once it answers on port 8080.', lines: ['…'], progress: 0.4,
@@ -28,7 +31,7 @@ const LINES_SHOWN = 3;
 //
 // tone is acc, idle, bad or busy; icon clock, stop, bad, again or away; progress null when
 // nothing says how far; action logs (All logs) or machine (See the machine)
-function service_note_said(view, machine, now, {lines_below = false} = {})
+function service_note_said(view, machine, now, {lines_below = false, fields_below = false} = {})
 {
     // A program runs as one copy: the first says how it went
     const first = (view.instances.length === 0) ? null : view.instances[0];
@@ -74,13 +77,19 @@ function service_note_said(view, machine, now, {lines_below = false} = {})
     const ports = (listens === null) ? [] : listens.ports;
 
     // A new version or an image on its way is said the same way, its copy shown in the note
-    if ((view.phase === 'starting') || (view.doing !== null) || ((view.copy !== null) && (view.copy !== undefined))) {
+    const has_copy = (view.copy !== null) && (view.copy !== undefined);
+    if ((view.phase === 'starting') || (view.doing !== null) || has_copy) {
+        const says_more = has_copy || (view.progress !== null) || (view.progress_text !== null) || (listens !== null);
+        if (fields_below && (view.phase === 'starting') && (says_more === false)) {
+            return null;
+        }
+
         // On its way up, what it waits for is the text, not the title; other work is the title
         const doing = ((view.doing === null) || (view.phase === 'starting')) ? null : view.doing;
 
         // Work that names a place of its own takes no other: 'sending its new version to vps1'
         const where = ((machine === null) || / (from|to) /.test(doing || '')) ? '' : ` on ${machine.name}`;
-        const word = (doing === null) ? (((view.copy !== null) && (view.copy !== undefined)) ? 'A new version on its way' : 'Starting') : capital(doing);
+        const word = (doing === null) ? (has_copy ? 'A new version on its way' : 'Starting') : capital(doing);
         const far = ((first === null) || (first.starting_ms === null)) ? '' : ` · ${format_ms(first.starting_ms)} so far`;
         const text = (view.progress_text !== null) ? view.progress_text : until_said(view);
         return {tone: 'acc', icon: 'clock', title: `${word}${where}${far}`, text: `${text}${elsewhere}`, lines, progress: view.progress, action: to_logs, ports};

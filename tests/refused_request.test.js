@@ -248,7 +248,7 @@ test('an agent\'s install line says why its token is not in it', async function 
 });
 
 // Its card said nothing of secrets where it could not read them, as if the service had none; read
-// later, they come into the copy an open card edits too
+// later, they come into its fields too
 test('a service\'s Settings say that its secrets could not be read', async function (t) {
     const original = {name: 'notes', type: 'shell', command: 'node server.js', publish: {hosts: ['notes.localhost'], port: 8080}};
     fetch_as(t, v => (v.startsWith('/api/v1/secrets') ? refusal(500, {error: WHY}) : refusal(200, {})));
@@ -256,19 +256,17 @@ test('a service\'s Settings say that its secrets could not be read', async funct
     t.after(page.close);
     await settled();
     assert.strictEqual(page.vm.secrets_trouble, `The secrets could not be read: ${WHY}`);
-    page.vm.section_open('keep');
     fetch_as(t, () => refusal(200, {global: [{name: 'smtp'}], services: [{service: 'notes', name: 'credentials', length: 12}, {service: 'shop', name: 'other', length: 3}], env: []}));
     await page.vm.secrets_read();
     assert.deepStrictEqual([page.vm.secrets_trouble, page.vm.library], ['', ['smtp']]);
     assert.deepStrictEqual(page.vm.model.secrets.map(v => v.name), ['credentials']);
-    assert.deepStrictEqual(page.vm.m.secrets.map(v => v.name), ['credentials'], 'in the open card too');
-    page.vm.section_cancel();
-    assert.deepStrictEqual(page.vm.m.secrets.map(v => v.name), ['credentials'], 'and once it is cancelled');
+    assert.deepStrictEqual([page.vm.m.secrets.map(v => v.name), page.vm.foot_changes], [['credentials'], []], 'in its fields too, and no change');
+    page.vm.cancel();
+    assert.deepStrictEqual(page.vm.m.secrets.map(v => v.name), ['credentials'], 'and once they are cancelled');
 });
 
-// The buttons went grey and came back, with no word of why: it stood in the foot of a card, and
-// no card is open
-test('a service that could not be removed says why under Remove, and asks anew', async function (t) {
+// The buttons went grey and came back, with no word of why
+test('a service that could not be removed says why, and asks anew', async function (t) {
     const original = {name: 'notes', type: 'shell', command: 'node server.js', publish: {hosts: ['notes.localhost'], port: 8080}};
     const item = {file: 'service_form', props: {original, remotes: [], names: ['notes'], walls: [], tied: [], forward_labels: [], start: '', port: 3000, redir: null, stands: '', source: null, remote: null}};
     let refused = true;
@@ -279,7 +277,7 @@ test('a service that could not be removed says why under Remove, and asks anew',
     page.vm.removing = true;
     await page.vm.remove();
     const drawn = await page_drawn(item, page);
-    assert.ok(drawn.includes(WHY), text_of(drawn.slice(drawn.indexOf('svc-remove'))));
+    assert.ok(drawn.includes(WHY), text_of(drawn.slice(drawn.indexOf('id="svc-remove"'))));
     assert.deepStrictEqual([page.vm.busy, page.vm.removing, page.emitted], [false, false, []]);
 
     // Pressed again, the old words are gone before the new answer is there

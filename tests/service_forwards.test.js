@@ -264,7 +264,7 @@ test('the program\'s card says what is wrong where it is wrong', async function 
         [said('8080', [target('server', 'port', '', '8080')], {}), '8080 is where the program listens on server: another port, or a socket file.'],
         [said('8080', [target('laptop', 'port', '', '70000')], {}), 'A port is a whole number from 1 to 65535.'],
         [said('8080', [target('laptop', 'socket', '', ''), target('laptop', 'socket', '~/.sockets/llm.sock', '')], {}), 'a line above already brings it there: another socket file or port'],
-        [said('8080', [target('laptop', 'socket', '', '')], {machine: null}), 'It is brought over from the one machine it runs on: name one under Where it runs, not a list or a tag.'],
+        [said('8080', [target('laptop', 'socket', '', '')], {machine: null}), 'It is brought over from the one machine it runs on: pick that one, not a list or a tag.'],
         [said('', [target('laptop', 'socket', '', '')], {tried: true}), 'The port it listens on is needed, to be brought over.'],
         [said('8080', [target('server', 'port', '', '')], {tried: true}), 'On server itself, a port of its own: 8080 is the program\'s.'],
         [said('8080', [target('', 'socket', '', '')], {tried: true}), 'Pick the machine it is brought to.'],

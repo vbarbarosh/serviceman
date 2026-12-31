@@ -40,7 +40,7 @@ function port_said(brought, program)
     const value = (brought.port === '') ? program.port : brought.port;
     const placeholder = (program.port === '') ? '8080' : program.port;
     if ((brought.targets.length > 0) && (program.machine === null)) {
-        return {placeholder, value, text: 'It is brought over from the one machine it runs on: name one under Where it runs, not a list or a tag.', bad: true};
+        return {placeholder, value, text: 'It is brought over from the one machine it runs on: pick that one, not a list or a tag.', bad: true};
     }
     if ((value !== '') && (port_is_good(value) === false)) {
         return {placeholder, value, text: 'A port is a whole number from 1 to 65535.', bad: true};

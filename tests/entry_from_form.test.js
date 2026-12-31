@@ -127,8 +127,8 @@ test('a form\'s entry is the file\'s own, changed only where what the form write
     assert.deepStrictEqual([untwinned.twin, untwinned.twin_long], [undefined, undefined]);
 });
 
-// SM-261, as the page's own code sends it: the Name card of the note's service, a new Title, Save
-test('a card\'s Save of a service keeps run_args, args and argv, and the page shows what it sends', async function () {
+// SM-261, as the page's own code sends it: the Settings of the note's service, a new Title, Save
+test('a Save of a service\'s Settings keeps run_args, args and argv, and the page shows what it sends', async function () {
     const saved = await service_save(WHOAMI, v => Object.assign(v, {title: 'Who am I really'}));
     const expected = {name: 'whoami', title: 'Who am I really', type: 'docker', remote: 'laptop', publish: {host: 'whoami.localhost', port: 80}, image: 'demo/whoami', run_args: ['--memory', '256m'], args: ['--verbose']};
     assert.strictEqual(JSON.stringify(saved.sent), JSON.stringify(expected), 'the new title under the name, and the rest as the file has it');
@@ -167,7 +167,7 @@ test('a docker service kept as a folder is saved as its folder, with no image, e
 });
 
 test('a new docker image on one machine is made as its folder there; copies, a tag or a list run it with docker run', async function () {
-    const form = await component_of('service_form.js', ['./brought_from_forwards.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js']);
+    const form = await component_of('service_form.js', ['./brought_from_forwards.js', './service_command_lines.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js']);
     const model = form.data.call({original: null, source: undefined, names: []}).model;
     // The form as New service, Docker image, leaves it at Check: one machine whose agent says
     // where it installs
@@ -369,7 +369,7 @@ async function fetch_swap(sent, port, run)
 // `source` is the service a new one is a clone of.
 async function service_save(original, change, source, port)
 {
-    const form = await component_of('service_form.js', ['./brought_from_forwards.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js']);
+    const form = await component_of('service_form.js', ['./brought_from_forwards.js', './service_command_lines.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js']);
     const props = {original: entry_freeze(original), source: (source === undefined) ? source : entry_freeze(source), names: []};
     // The fields as they stand, as on a service's own page: a new one's short form fills none in
     const self = Object.assign({}, form.methods, form.data.call(props), props, {model_now: () => self.model});

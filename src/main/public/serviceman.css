@@ -7394,8 +7394,9 @@ main > section:has(.sf-side) {
     }
 }
 
-/* Editing a service: a card left aside while another is open steps back; the open one is
-   marked while it differs from what is saved, and its Save writes it at once */
+/* A machine's Settings: a card left aside while another is open steps back; the open one is
+   marked while it differs from what is saved, and its Save writes it at once. While a new service
+   is made its cards are a column */
 .svc-cards {
     display: contents;
 }
@@ -7407,12 +7408,8 @@ main > section:has(.sf-side) {
     align-items: stretch;
 }
 
-/* A service's Settings, as drawn: a card per setting, four a row, What runs over two; each with
-   its icon, its title and Edit on top, what it is set to under them; Remove last, a row of its own */
-.svc-cards.grid #svc-runs:not(.open) {
-    grid-column: span 2;
-}
-
+/* Each with its icon, its title and Edit on top, what it is set to under them; Remove last, a row of
+   its own */
 .svc-cards.grid .svc-sec .svc-head > b,
 .svc-remove .svc-head > b {
     display: inline-flex;
@@ -7437,22 +7434,10 @@ main > section:has(.sf-side) {
     margin-top: 6px;
 }
 
-.svc-cards.grid #svc-runs:not(.open, .words) .svc-sum > span:first-child {
-    display: -webkit-box;
-    overflow: hidden;
-    font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
 @media (max-width: 600px) {
     .svc-cards.grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
-    }
-
-    .svc-cards.grid #svc-runs:not(.open) {
-        grid-column: auto;
     }
 }
 
@@ -7491,38 +7476,28 @@ main > section:has(.sf-side) {
     grid-column: 1 / -1;
 }
 
-/* Its head is scrolled to when it opened out of sight, and stops under the slim row */
-.svc-cards.grid .svc-sec.open .svc-head {
-    scroll-margin-top: calc(var(--slim-h, 0px) + 18px);
-}
-
 /* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
    Boards in a row of its own, one line as Remove's under it, so no place is left empty beside
-   them; the card opened stays where it stands, across the row, its field under its head. A
-   service's repository on GitHub has such a row after its cards */
+   them; the card opened stays where it stands, across the row, its field under its head */
 @media (min-width: 601px) {
     .svc-cards.grid.rf-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .svc-cards.grid.rf-cards #rf-boards,
-    .svc-cards.grid .svc-github {
+    .svc-cards.grid.rf-cards #rf-boards {
         grid-column: 1 / -1;
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head,
-    .svc-cards.grid .svc-github:not(.open) .svc-head {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head {
         flex-wrap: nowrap;
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head > b,
-    .svc-cards.grid .svc-github:not(.open) .svc-head > b {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head > b {
         flex: none;
         width: 10rem;
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-sum,
-    .svc-cards.grid .svc-github:not(.open) .svc-sum {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-sum {
         order: 0;
         flex: 1;
         margin-top: 0;
@@ -7536,8 +7511,7 @@ main > section:has(.sf-side) {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open),
-    .svc-cards.grid .svc-github:not(.open) {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) {
         grid-column: span 2;
     }
 
@@ -7661,59 +7635,6 @@ main > section:has(.sf-side) {
     width: auto;
 }
 
-/* A program's What runs opened, as drawn: its command an option a line in a numbered box, its
-   folder and its group side by side, the rest folded in a row that says what it holds */
-.form .svc-run-edit {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    grid-column: 1 / -1;
-    min-width: 0;
-}
-
-.svc-run-label {
-    font-size: 14px;
-}
-
-.form .svc-run-edit > p {
-    margin: 0;
-}
-
-.svc-run-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 6px;
-}
-
-.svc-run-pair > div,
-.svc-run-pair label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-}
-
-.svc-run-pair label {
-    font-weight: 700;
-    font-size: 14px;
-}
-
-.form .svc-run-pair input {
-    max-width: none;
-    height: 38px;
-    font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* Runs as the user, the agent's own, and the name of a variable kept for it: shown and not set */
-.form .svc-fold input[readonly],
-.form .svc-run-pair input[readonly] {
-    border-style: dashed;
-    background: var(--panel-2);
-    color: var(--muted);
-    text-overflow: ellipsis;
-}
-
 /* The lines are drawn behind a textarea whose own letters are see-through: the same font, the
    same padding, the same wrapping, so a mark stands on its line however long the line is */
 .code-lines {
@@ -7828,49 +7749,6 @@ main > section:has(.sf-side) {
     background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
-.svc-fold {
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel-2);
-}
-
-.svc-fold > .svc-fold-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: baseline;
-    width: 100%;
-    padding: 12px 16px;
-    border: 0;
-    background: transparent;
-    text-align: left;
-}
-
-.svc-fold > .svc-fold-head:hover {
-    background: var(--hover);
-}
-
-.svc-fold-head svg {
-    align-self: center;
-    flex: none;
-    color: var(--muted);
-    transform: rotate(-90deg);
-    transition: transform .12s ease;
-}
-
-.svc-fold.open .svc-fold-head svg {
-    transform: none;
-}
-
-.svc-fold-head .muted {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.form .svc-fold .svc-body {
-    padding: 4px 16px 16px;
-}
-
 /* The open card's foot: the change and what Save does on the left, the Saves on the right */
 .svc-cards .svc-foot {
     justify-content: space-between;
@@ -7939,17 +7817,7 @@ main > section:has(.sf-side) {
     margin-right: 6px;
 }
 
-.svc-card-json {
-    max-height: 24rem;
-    margin: 0 20px 16px;
-    overflow: auto;
-}
-
 @media (max-width: 600px) {
-    .svc-run-pair {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .code-lines {
         --cl-gutter: 40px;
         --cl-font: 12.5px/22px ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -7977,6 +7845,475 @@ main > section:has(.sf-side) {
 
     .svc-foot-acts > button:not(.link) {
         flex: 1 1 auto;
+    }
+}
+
+/* A service's Settings, every field where it stands: two columns of cards, then those that hold
+   nothing yet, a line each, three a row; and the bar that saves what is changed, at the foot of the
+   window as long as something is */
+.svc-set {
+    /* How high that bar stands, until it is there and measured */
+    --svc-bar: 60px;
+}
+
+.svc-set-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.svc-set-left,
+.svc-set-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+
+.svc-set-rest {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 18px;
+    align-items: start;
+}
+
+/* The table of its public addresses, once it has any */
+.svc-set-rest > .svc-doors.wide {
+    grid-column: 1 / -1;
+}
+
+.svc-set-rest > .svc-doors > .data-table-room {
+    margin: 0;
+}
+
+.svc-set-head {
+    display: flex;
+    gap: 7px 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 6px 16px;
+}
+
+.svc-set-head > b {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.svc-set-head > b > svg {
+    flex: none;
+    color: var(--link);
+}
+
+.svc-set-acts {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.svc-set-acts button {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
+}
+
+/* A label and its field, a row each; a label stands beside the first line of what it is for */
+.svc-set-grid {
+    display: grid;
+    grid-template-columns: minmax(104px, max-content) minmax(0, 1fr);
+    gap: 8px 14px;
+    align-items: start;
+    padding: 0 16px 14px;
+}
+
+.svc-set-grid > label,
+.svc-set-grid > span {
+    font-size: 14px;
+    line-height: 32px;
+}
+
+.svc-set-grid > label {
+    color: var(--muted);
+}
+
+.svc-set-grid > code {
+    padding: 6px 0;
+    background: none;
+    overflow-wrap: anywhere;
+}
+
+.svc-set-rows {
+    display: grid;
+    gap: 8px;
+    padding: 0 16px 14px;
+}
+
+.form .svc-set .line {
+    margin: 0;
+}
+
+.form .svc-set .line + .line {
+    margin-top: 8px;
+}
+
+.form .svc-set-rows > .line + .line {
+    margin-top: 0;
+}
+
+.svc-set .line + button.add {
+    margin-top: 8px;
+}
+
+/* What is gone to stands clear of the head over it, and of the bar, whose changes take a line or two */
+.svc-set-cards input,
+.svc-set-cards select,
+.svc-set-cards textarea,
+.svc-set-cards button,
+.svc-set-cards [data-row],
+.svc-set-cards .svc-set-card {
+    scroll-margin: 76px 0 calc(var(--svc-bar) + 16px);
+}
+
+/* An address to copy is as wide and as high as the fields around it */
+.form .svc-set .snip {
+    max-width: none;
+}
+
+.svc-set .snip pre.tail {
+    overflow: hidden;
+    max-width: none;
+    margin: 0;
+    padding: 5px 90px 5px 10px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.svc-set .snip .snip-copy {
+    top: 3px;
+    right: 3px;
+    height: 26px;
+    padding: 0 8px;
+}
+
+.form .svc-set p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.form .svc-set input:not([type=checkbox]),
+.form .svc-set select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13.5px;
+}
+
+.form .svc-set .folder-field {
+    width: 100%;
+}
+
+.form .svc-set .line > input:not(.short, .tiny, .name-field),
+.form .svc-set .line > select {
+    flex: 1;
+}
+
+.form .svc-set input.short {
+    flex: none;
+    width: 96px;
+}
+
+.form .svc-set input.tiny {
+    flex: none;
+    width: 56px;
+}
+
+.form .svc-set .dur select {
+    width: auto;
+}
+
+.form .svc-set input[readonly] {
+    border-style: dashed;
+    background: var(--panel-2);
+    color: var(--muted);
+}
+
+/* What is longer than its field ends in an ellipsis, until the cursor is in it */
+.form .svc-set input {
+    text-overflow: ellipsis;
+}
+
+/* Changed, and not saved yet */
+.svc-set .seg.changed button,
+.form .svc-set input.changed,
+.form .svc-set select.changed,
+.form .svc-set .changed input,
+.form .svc-set .code-lines.changed {
+    border-color: var(--accent);
+}
+
+.form .svc-set input.wrong,
+.form .svc-set select.wrong,
+.form .svc-set .code-lines.wrong {
+    border-color: var(--bad);
+}
+
+/* The names of its variables stand in a column as wide as the longest */
+.form .svc-set input.name-field {
+    flex: none;
+    width: var(--name, 23ch);
+    max-width: 45%;
+}
+
+.svc-set .x {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+}
+
+/* Its buttons are as high as its fields; the folders offered under one are rows, as high as their
+   paths are long */
+.svc-set-grid button:not(.link, .x, .seg > button, .folder-list > button) {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13.5px;
+}
+
+.svc-set .seg {
+    flex: none;
+    max-width: 100%;
+}
+
+.svc-set .seg button {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13.5px;
+}
+
+.svc-set-grid .check {
+    line-height: 32px;
+}
+
+/* A command of one line is a field as any other; its lines are numbered once it has more */
+.svc-set .code-lines {
+    --cl-gutter: 40px;
+    border-radius: 4px;
+    background: var(--panel);
+}
+
+.svc-set .code-lines.one {
+    --cl-gutter: 10px;
+}
+
+.svc-set .code-lines.one .cl-back {
+    padding: 3px 0;
+}
+
+.svc-set .code-lines.one .cl-input {
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+.svc-set .code-lines.one .cl-num {
+    visibility: hidden;
+}
+
+.svc-set .code-lines.one .cl-text.first:not(.empty) {
+    color: var(--fg);
+}
+
+.svc-set-target {
+    display: grid;
+    gap: 8px;
+}
+
+.svc-set-target + .svc-set-target {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+/* It comes with the first change and stands over what is under it, at the foot of the window */
+.svc-set-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: grid;
+    align-items: end;
+    min-height: var(--svc-bar);
+    margin-top: 18px;
+    pointer-events: none;
+}
+
+.svc-set-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    min-width: 0;
+    min-height: 60px;
+    padding: 10px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--panel);
+    box-shadow: var(--shadow-up);
+    pointer-events: auto;
+}
+
+/* It comes and goes in a moment */
+.svc-bar-enter-active,
+.svc-bar-leave-active {
+    transition: opacity .16s ease-out;
+}
+
+.svc-bar-enter-from,
+.svc-bar-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .svc-bar-enter-active,
+    .svc-bar-leave-active {
+        transition: none;
+    }
+}
+
+.svc-set-bar .svc-foot-change b {
+    color: var(--fg);
+}
+
+.svc-set-bar .svc-foot-change code + code::before {
+    margin-right: 8px;
+    color: var(--muted);
+    content: "·";
+}
+
+.svc-set-bar .svc-set-saved {
+    gap: 8px;
+    color: var(--run);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* A secret with a copy from the library beside its value: in a card of one line, and in any where the
+   window is narrower, its name stands over them, a pair apart from the next */
+.form .svc-set-rest .line.pair {
+    flex-wrap: wrap;
+}
+
+.form .svc-set-rest .line.pair > input.name-field {
+    flex: 1 1 100%;
+    max-width: none;
+}
+
+.form .svc-set-rest .line.pair + .line.pair {
+    margin-top: 16px;
+}
+
+@media (max-width: 1400px) {
+    .form .svc-set-grid .line.pair {
+        flex-wrap: wrap;
+    }
+
+    .form .svc-set-grid .line.pair > input.name-field {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    .form .svc-set-grid .line.pair + .line.pair {
+        margin-top: 16px;
+    }
+
+    /* A card of one line is too narrow for a label beside its field */
+    .svc-set-rest .svc-set-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .svc-set-rest .svc-set-grid > :nth-child(even):not(:last-child) {
+        margin-bottom: 8px;
+    }
+
+    .svc-set-rest .svc-set-grid > label {
+        line-height: 24px;
+    }
+}
+
+/* One table wide, a field and its label lose nothing by standing one over the other */
+@media (max-width: 1000px) {
+    .svc-set-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .svc-set-rest {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .svc-set-cards,
+    .svc-set-left,
+    .svc-set-right,
+    .svc-set-rest {
+        gap: 12px;
+    }
+
+    .svc-set-rest {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Its buttons stand under its words there, in two rows for what runs */
+    .svc-set {
+        --svc-bar: 142px;
+    }
+
+    .svc-set-bar {
+        min-height: 0;
+    }
+
+    .svc-set-head,
+    .svc-set-bar {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    .svc-set-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+        padding: 0 14px 14px;
+    }
+
+    .svc-set-grid > :nth-child(even):not(:last-child) {
+        margin-bottom: 8px;
+    }
+
+    .svc-set-grid > label {
+        line-height: 24px;
+    }
+
+    .svc-set-rows {
+        padding: 0 14px 14px;
+    }
+}
+
+/* There a name stands over its value (.form .line.pair), each as wide as the card, and a pair apart
+   from the next */
+@media (max-width: 40rem) {
+    .form .svc-set input.name-field {
+        max-width: none;
+    }
+
+    .svc-set-rows {
+        gap: 16px;
     }
 }
 

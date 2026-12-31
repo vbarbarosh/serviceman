@@ -78,6 +78,19 @@ test('New address: the service is known, and its wall is the one there is unless
     assert.deepStrictEqual(emitted, [['saved', {machine: 'vps1', host: 'echo.example.com'}]]);
 });
 
+// With none it is a card of one line among those of Settings, and with some a table as wide as the page
+test('Public addresses: a new one is asked for from where there are none too', async function () {
+    const service_doors = (await import(path.join(PUBLIC, 'service_doors.js'))).default;
+    async function drawn_of(remotes) {
+        return renderToString(createSSRApp(service_doors, {view: service('notes'), state: {services: [service('notes')], remotes}}));
+    }
+    const none = await drawn_of([remote('vps1')]);
+    assert.match(none, /^<div class="svc-doors"[^>]*>.*<section class="card svc-set-card"[^>]*>.*<button type="button" class="add">.*address<\/button>/);
+    assert.doesNotMatch(none, /<table/);
+    assert.match(await drawn_of([remote('vps1', {inbound: {'echo.example.com': 'notes'}})]), /^<div class="svc-doors wide"[^>]*>.*New address<\/button>/s);
+    assert.strictEqual(service_doors.template.match(/@click="click_new_address"/g).length, 2);
+});
+
 // The page that asks calls the form by its own name, in place of the one it has on Doors
 test('New address: the form is called so on the page of a service', async function (t) {
     const page_under = (await import(path.join(PUBLIC, 'page_under.js'))).default;

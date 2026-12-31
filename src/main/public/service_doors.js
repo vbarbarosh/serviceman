@@ -17,19 +17,28 @@ const COLUMNS = [
     {key: 'state', label: 'Status', phone: 'state'},
 ];
 
+// The icon of an address
+const ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
+
 // A service's public addresses, where the service is rather than among every machine's: the names
-// machines' doors answer for it, a row each, with the door, the wall in front and how it stands.
-// A click on a row goes to the name's own page, on Doors, where it is changed; New address is a
-// page under the service's Settings, /services/<name>/settings/addresses/new.
+// machines' doors answer for it, a row each, with the door, the wall in front and how it stands;
+// with none, a card of one line among those of its Settings. A click on a row goes to the name's
+// own page, on Doors, where it is changed; + address is a page under the service's Settings,
+// /services/<name>/settings/addresses/new.
 //
 // Emits: door(key), a name's own page asked for, by its key on Doors
 const service_doors = {
     template: `
-<div class="svc-doors">
+<div class="svc-doors" :class="{wide: (rows.length > 0)}">
     <p v-if="(note !== '')" class="bad">{{ note }}</p>
-    <data-table :columns="COLUMNS" :rows="rows" :total="rows.length" :row_key="row_key" :row_class="row_class" :on_row="(row => $emit('door', door_key(row)))" framed title="Public addresses" :foot="foot">
+    <section v-if="(rows.length === 0)" class="card svc-set-card">
+        <div class="svc-set-head">
+            <b title="The names that a machine's door answers for it, open to anyone or behind a wall">${ICON}Public addresses</b>
+            <span class="svc-set-acts"><button type="button" class="add" @click="click_new_address"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>address</button></span>
+        </div>
+    </section>
+    <data-table v-else :columns="COLUMNS" :rows="rows" :total="rows.length" :row_key="row_key" :row_class="row_class" :on_row="(row => $emit('door', door_key(row)))" framed title="Public addresses" :foot="foot">
         <template #head_acts><button type="button" class="link dt-head-act" @click="click_new_address"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New address</button></template>
-        <template #empty>None. A public address is a name a machine's door answers for this service, <code>echo.example.com</code>, beside its own address on serviceman, and behind a wall if you like.</template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="line_of(row)" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
             <template v-else-if="(column.key === 'title')">{{ row.title }}</template>

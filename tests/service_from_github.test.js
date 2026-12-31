@@ -57,15 +57,14 @@ test('the page of an app sent as files takes its new version, picked there', asy
     assert.match(page.renewed_now.error, /^site\.zip: /);
 });
 
-test('its Settings hold the repository, and an app sent as a folder is given one there', async function () {
+test('a Save of its Settings leaves it its repository, and a clone may be given one of its own', async function () {
     const games = await form_of(GAMES);
-    assert.deepStrictEqual(games.summary_of('runs', games.model).lines, ['kept by serviceman', 'from github.com/you/games']);
-    assert.deepStrictEqual(games.problems, {});
+    games.draft.title = 'Games';
+    assert.deepStrictEqual([games.entry_of(games.draft), games.problems], [Object.assign({title: 'Games'}, GAMES), {}]);
 
     const notes = await form_of({name: 'notes', type: 'files', publish: {host: 'notes.localhost'}});
-    assert.deepStrictEqual(notes.summary_of('runs', notes.model).lines, ['kept by serviceman']);
     notes.draft = Object.assign({}, notes.model, {github: 'github.com/you/notes/'});
-    assert.deepStrictEqual([notes.foot_changes, notes.problems], [['none → from github.com/you/notes/'], {}]);
+    assert.deepStrictEqual(notes.problems, {});
     assert.strictEqual(notes.entry_of(notes.draft).github, 'https://github.com/you/notes', 'as the config keeps it');
     notes.draft = Object.assign({}, notes.model, {github: 'https://gitlab.com/you/notes'});
     assert.match(notes.problems.github, /^A repository as the browser shows it, https:\/\/github\.com\/you\/games/);
@@ -220,25 +219,52 @@ test('GitHub is asked where the page says how it stands: a program\'s note where
     assert.strictEqual(page.github_shown, false, 'on its way to another machine its page says that alone');
 });
 
-test('its card stands among those of Settings: one is open at a time, and the page can lead to it', async function (t) {
+test('its card stands among those of Settings, the page can lead to it, and what is typed in it is saved with the rest', async function (t) {
     const entry = {name: 'notes', type: 'shell', remote: 'laptop', cwd: '/srv/notes', command: 'bin/run', publish: {host: 'notes.localhost', port: 3000}, github: NOTES.github};
     const form = await form_of(entry);
-    Object.assign(form, {start: 'github', $nextTick: function () {}});
+    form.$slots = {github: function () {}, script: function () {}};
+    form.$nextTick = async function () {};
+    form.cards_lay();
+    assert.deepStrictEqual(form.laid.map(v => v.cards), [['runs', 'policy'], ['env', 'address', 'name', 'github'], ['keep', 'ports', 'script']]);
+    form.start = 'github';
     form.start_take();
-    assert.deepStrictEqual([form.editing, form.sections.filter(v => v.open), form.emitted], ['github', [], [['start_taken']]]);
-
-    // A token is shown once on GitHub: Rename picked over it does not drop it
-    form.edit_beside('github', true);
-    form.start = 'name';
-    form.start_take();
-    assert.strictEqual(form.editing, 'github');
-    form.edit_beside('github', false);
-    form.start_take();
-    assert.strictEqual(form.editing, 'name');
-    form.edit_beside('');
-    assert.strictEqual(form.editing, '');
+    assert.deepStrictEqual([form.led_to, form.emitted], ['github', [['start_taken']]]);
     const {template} = await component_from_file('service_form.js', 'service_form');
-    assert.match(template, /<slot name="cards" :editing="editing" :edit="edit_beside"\/>/);
+    assert.match(template, /<slot v-if="BESIDE\.includes\(id\)" :name="id" :asked="\(led_to === id\)" :tried="tried" :take="beside_take"\/>/);
+
+    // A token alone: nothing is written into the service itself
+    const saved = [];
+    let refusal = 'GitHub does not take this token';
+    const change = {
+        changes: ['token for GitHub changed'],
+        problem: '',
+        save: async function (name) {
+            saved.push(name);
+            if (refusal === '') {
+                form.beside_take(null);
+            }
+            return refusal;
+        },
+        cancel: () => saved.push('cancelled'),
+    };
+    form.beside_take(change);
+    assert.deepStrictEqual([form.foot_changes, form.save_way.says, form.save_way.restart], [change.changes, 'notes takes it at once.', false]);
+    t.mock.timers.enable({apis: ['setTimeout']});
+    await form.save(false);
+    assert.deepStrictEqual([saved, form.note, form.bad, form.saved_says], [['notes'], refusal, true, '']);
+    refusal = '';
+    await form.save(false);
+    assert.deepStrictEqual([saved, form.note, form.saved_says], [['notes', 'notes'], '', 'Saved']);
+    form.beside_take(change);
+    form.cancel();
+    assert.deepStrictEqual(saved.slice(2), ['cancelled']);
+
+    // What is wrong in it stops the whole Save
+    form.beside_take(Object.assign({}, change, {problem: 'Which repository is the token for?'}));
+    form.$el = {querySelector: () => null};
+    await form.save(false);
+    assert.deepStrictEqual([saved.length, form.note, form.bad], [3, 'Which repository is the token for?', true]);
+    form.beside_take(null);
 
     // Another card saved leaves it the repository it has
     form.draft = Object.assign({}, form.model, {title: 'Notes in two columns'});

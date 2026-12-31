@@ -87,7 +87,8 @@ test('the search: every page, by its name, its machine or what is done on it', a
     assert.deepStrictEqual(await paths('restart'), ['/remotes/updates']);
     assert.ok((await paths('doors')).includes('/networking'));
     assert.ok((await paths('apps')).includes('/services'), 'as the cards there are called too');
-    assert.deepStrictEqual(await paths('variables notes'), ['/services/notes/data']);
+    assert.deepStrictEqual(await paths('variables notes'), ['/services/notes/settings', '/services/notes/data']);
+    assert.deepStrictEqual(await paths('environment notes'), ['/services/notes/settings']);
 });
 
 test('the search: the kinds found, six of each at first, and every word marked', async function () {

@@ -20,7 +20,6 @@ test('an app\'s form gives its container /dev/kvm and takes it away, and leaves 
 
     const given = await form_of(GIVEN, {});
     assert.deepStrictEqual(given.entry_of(given.model), GIVEN);
-    assert.ok(given.summary_of('runs', given.model).lines.includes('given /dev/kvm'));
     given.model.devices = [];
     assert.deepStrictEqual(given.entry_of(given.model), PHONE, 'taken away, its key goes');
 
@@ -32,36 +31,34 @@ test('an app\'s form gives its container /dev/kvm and takes it away, and leaves 
 });
 
 test('what a Save would change says the device', async function () {
-    for (const [entry, devices, said] of [[PHONE, ['/dev/kvm'], ['given /dev/kvm']], [GIVEN, [], ['/dev/kvm taken away']], [GIVEN, ['/dev/kvm'], []]]) {
+    for (const [entry, devices, said] of [[PHONE, ['/dev/kvm'], ['device /dev/kvm added']], [GIVEN, [], ['device /dev/kvm removed']], [GIVEN, ['/dev/kvm'], []]]) {
         const form = await form_of(entry, {});
-        form.draft = JSON.parse(JSON.stringify(form.model));
         form.draft.devices = devices;
-        form.editing = 'runs';
-        form.cmd = {text: 'bin/run'};
-        assert.deepStrictEqual([form.changed_ids, form.runs_changes], [(said.length === 0) ? [] : ['runs'], said]);
+        assert.deepStrictEqual([form.changed_ids, form.foot_changes], [(said.length === 0) ? [] : ['runs'], said]);
     }
 });
 
-// It is folded away with the image it is for, so the folded row names it, and neither form asks it of a
-// program on the machine itself
+// Neither form asks it of a program on the machine itself, and Settings shows it unasked only where it
+// is given
 test('a new app\'s form and the one that changes it have the tick beside the image', async function () {
-    const component = await component_from_file('service_form.js', 'service_form');
-    const forms = component.template.split('v-if="((section.id === \'runs\') && (m.type === \'shell\')').slice(1);
-    assert.strictEqual(forms.length, 2);
-    for (const form of forms) {
-        const [asked] = form.match(/<template v-if="\(m\.image !== ''\)">\s*<label>User<\/label>[^]*?<\/template>/);
-        assert.match(asked, /<input type="checkbox" v-model="m\.devices" value="\/dev\/kvm">/);
-        assert.match(asked, /<p v-if="\(kvm_trouble !== ''\)" class="bad">\{\{ kvm_trouble \}\}<\/p>/);
+    const {template} = await component_from_file('service_form.js', 'service_form');
+    const [made] = template.match(/<template v-if="\(m\.image !== ''\)">\s*<label>User<\/label>[^]*?<\/template>/);
+    assert.match(made, /<input type="checkbox" v-model="m\.devices" value="\/dev\/kvm">/);
+    const [changed] = template.match(/<template v-if="\(way_on\('image'\) && is_shown\('runs', 'devices'\)\)">[^]*?<\/template>/);
+    assert.match(changed, /<input v-model="m\.devices" type="checkbox" value="\/dev\/kvm">/);
+    for (const form of [made, changed]) {
+        assert.match(form, /<p v-if="\(kvm_trouble !== ''\)" class="bad">\{\{ kvm_trouble \}\}<\/p>/);
     }
-    const given = await form_of(GIVEN, {});
-    given.draft = JSON.parse(JSON.stringify(given.model));
-    given.editing = 'runs';
-    given.cmd = {text: 'bin/run'};
-    assert.strictEqual(given.fold_says, 'port 8080, in node:26-alpine, given /dev/kvm, no install or update lines, no variables');
+
+    const [given, plain, bare] = await Promise.all([GIVEN, PHONE, Object.assign({}, PHONE, {image: undefined})].map(v => form_of(v, {})));
+    assert.deepStrictEqual([given, plain].map(v => v.is_shown('runs', 'devices')), [true, false]);
+    plain.more.runs = true;
+    assert.strictEqual(plain.is_shown('runs', 'devices'), true, 'More shows it');
+    assert.deepStrictEqual([given, plain, bare].map(v => v.way_on('image')), [true, true, false]);
 });
 
 // Said where the app is, and before its next start says it
-test('an app\'s row warns where its machine does not give it the device', async function () {
+test('an app\'s Settings warn where its machine does not give it the device', async function () {
     const cases = [
         [{devices: {'/dev/kvm': 'open'}}, ''],
         [{devices: {'/dev/kvm': 'closed'}}, 'vps1 keeps /dev/kvm closed: its page opens it, or says how'],
@@ -71,12 +68,12 @@ test('an app\'s row warns where its machine does not give it the device', async 
     ];
     for (const [machine, said] of cases) {
         const given = await form_of(GIVEN, machine);
-        assert.strictEqual(given.summary_of('runs', given.model).warn, said);
+        assert.strictEqual(given.kvm_trouble, said);
         const plain = await form_of(PHONE, machine);
-        assert.strictEqual(plain.summary_of('runs', plain.model).warn, '', 'one that asks for none is told nothing');
+        assert.strictEqual(plain.kvm_trouble, '', 'one that asks for none is told nothing');
     }
     const tagged = await form_of(Object.assign({}, GIVEN, {remote: '#gpu'}), {devices: {}});
-    assert.strictEqual(tagged.summary_of('runs', tagged.model).warn, '', 'any machine of a tag: nobody knows which yet');
+    assert.strictEqual(tagged.kvm_trouble, '', 'any machine of a tag: nobody knows which yet');
 });
 
 test('a machine\'s card says its /dev/kvm is open, closed or not there, and nothing where nobody can say or nothing runs in a container', async function () {

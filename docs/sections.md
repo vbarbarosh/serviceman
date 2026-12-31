@@ -221,7 +221,7 @@ its settings; what it wrote into a kept folder stays.
 ### Keep a folder
 
 1. Open the service, then its **Settings**.
-2. On the card **Storage and secrets** press **Edit** and add the path inside it.
+2. On the card **Storage and secrets** press + **path** and type the path inside it.
 3. Press **Save and restart**.
 
 ### Encrypted volumes
@@ -467,8 +467,8 @@ changed.
 
 1. Press **New wall**: the team it is for, then its first user, or none yet. **Create wall** makes it,
    as a copy of the service `authwall`.
-2. In the app's **Settings**, on its page, press **Edit** on **Addresses** and pick the wall under
-   **Sign-in**.
+2. In the app's **Settings**, on its page, pick the wall under **Sign-in**, on the card
+   **Addresses**, and press **Save**.
 3. For a name of a machine's door alone, pick it on the name's page, under **Behind**.
 
 ### Good to know

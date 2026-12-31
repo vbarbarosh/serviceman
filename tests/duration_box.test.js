@@ -24,7 +24,7 @@ test('a time of its own stands in the box, and one the box cannot read is typed 
 test('every box of a time in the form has a default to show', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'service_form.js'), 'utf8');
     const boxes = Array.from(text.matchAll(/<duration\b[^>]*\/>/g)).map(v => v[0]);
-    assert.strictEqual(boxes.length, 9);
+    assert.strictEqual(boxes.length, 18, 'nine of a new service, and the same nine in its Settings');
     assert.deepStrictEqual(boxes.filter(v => (v.includes('placeholder="') === false)), []);
 });
 

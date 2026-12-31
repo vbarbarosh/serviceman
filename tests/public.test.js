@@ -36,6 +36,7 @@ test('a template that cannot compile is caught here', function () {
 function templates_of(text)
 {
     const out = [];
+    const pieces = pieces_of(text);
     const mark = 'template: `';
     for (let at = text.indexOf(mark); at !== -1; at = text.indexOf(mark, at + 1)) {
         const close_at = text.indexOf('`', at + mark.length);
@@ -44,7 +45,17 @@ function templates_of(text)
         }
         const raw = text.slice(at + mark.length, close_at);
          
-        out.push(new Function(`return \`${raw}\`;`)());
+        out.push(new Function(...Object.keys(pieces), `return \`${raw}\`;`)(...Object.values(pieces)));
+    }
+    return out;
+}
+
+// What a template takes in by its name: a text at the top of its file, itself made of those above it
+function pieces_of(text)
+{
+    const out = {};
+    for (const [, name, piece] of text.matchAll(/^const ([A-Z_]+) = ('[^\n]*'|`[^`]*`);$/gm)) {
+        out[name] = new Function(...Object.keys(out), `return ${piece};`)(...Object.values(out));
     }
     return out;
 }

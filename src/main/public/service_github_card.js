@@ -5,100 +5,103 @@ import github_token_hint from './github_token_hint.js';
 import plural from './plural.js';
 import refusal_said from './refusal_said.js';
 
-// A service's repository on GitHub, a card of its Settings beside the form's own (service_form):
-// which one it is, and in a few words how what runs here stands with it, Look again asking anew;
-// what to do about it is the note's under the head (service_github_note_said). Edit opens the
-// fields that connect it, put another one or another token in the place of what it has, or let it
-// go. GitHub is asked with what was typed before any of it is kept, and no version comes in by it.
+const SITE = 'https://github.com/';
+
+// A service's repository on GitHub, a card of its Settings (service_form): its address and its token
+// in fields, and in a few words how what runs here stands with it, Look again asking anew; what to
+// do about it is the note's under the head (service_github_note_said). With none it is one line,
+// and Connect gives it the fields. What is typed is saved with the rest of the page, by the same
+// Save: GitHub is asked before any of it is kept, and no version comes in by it. An address taken
+// away lets the repository go.
 //
 //     view       the service, as the status has it
 //     news       how it stands with its repository (service_github_news), null until it is known
 //     looking    GitHub is asked again because a person pressed
-//     editing    the card that is open, 'github' when it is this one; '' for none
+//     asked      the page led here to connect it, or to give it another token
+//     tried      the page's Save was pressed: what is wrong is said from then on
 //     before     the address it had until it was let go here, offered to connect again; or ''
 //
-// Emits: edit(card, is_typed), 'github' to be opened, '' to be closed, and whether something is
-// typed in it; look, GitHub to be asked again; saved(before), another repository is kept, or none,
-// before being the one let go, or ''
+// Emits: change({changes, problem, save, cancel}), what is typed and not saved (service_form), or
+// null; look, GitHub to be asked again; saved(before), another repository is kept, or none, before
+// being the one let go, or ''
 const service_github_card = {
     template: `
-<div id="svc-github" class="card svc-sec svc-github" :class="{open: is_open, dim: ((editing !== '') && (is_open === false))}">
-    <div class="svc-head">
+<section id="svc-github" class="card svc-set-card">
+    <div class="svc-set-head">
         <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>GitHub</b>
-        <span v-if="(is_open === false)" class="svc-sum">
-            <span v-if="is_connected"><a :href="view.github" target="_blank" rel="noopener">{{ view.github.replace('https://github.com/', '') }} ↗</a></span>
-            <span v-else>no repository</span>
-            <span v-if="(says !== '')">{{ says }}</span>
-        </span>
-        <span class="list-right">
-            <button v-if="((is_open === false) && can_look)" type="button" title="Ask GitHub now whether there is a newer one" @click="$emit('look')">Look again</button>
-            <button v-if="(is_open === false)" type="button" :disabled="(editing !== '')" @click="$emit('edit', 'github')">{{ is_connected ? 'Edit' : 'Connect' }}</button>
+        <span class="svc-set-acts">
+            <button v-if="can_look" type="button" title="Ask GitHub now whether there is a newer version" @click="$emit('look')">Look again</button>
+            <button v-if="(is_open === false)" type="button" title="Its new versions come from a repository, each once you press for it" @click="open">Connect</button>
         </span>
     </div>
-    <form v-if="is_open" @submit.prevent="submit" @keydown.esc="$emit('edit', '')">
-        <div class="grid svc-body">
-            <label for="svc-github-address">Repository</label>
-            <div>
-                <input id="svc-github-address" ref="address" v-model.trim="address" :class="{wrong: is_wrong}" inputmode="url" placeholder="https://github.com/you/notes" spellcheck="false" autocomplete="off" autocapitalize="none" :aria-invalid="is_wrong" aria-describedby="svc-github-address-hint">
-                <p id="svc-github-address-hint" :class="(is_wrong ? 'bad' : 'muted')">{{ is_wrong ? 'An address on GitHub, like https://github.com/you/notes' : 'As the browser shows it; the address of a folder in it takes that folder alone.' }}</p>
+    <div v-if="is_open" class="svc-set-grid">
+        <label for="svc-github-address" title="As the browser shows it; the address of a folder in it takes that folder alone">Repository</label>
+        <div>
+            <div class="line">
+                <input id="svc-github-address" ref="address" v-model.trim="address" :class="{changed: (address !== address_now), wrong: (trouble !== '')}" inputmode="url" placeholder="https://github.com/you/notes" spellcheck="false" autocomplete="off" autocapitalize="none" :aria-invalid="String(trouble !== '')">
+                <button type="button" class="x" title="Take this repository away: it goes on as it is, and no new version comes from there" aria-label="Take this repository away" @click="click_away">×</button>
             </div>
-            <label for="svc-github-token">Token</label>
-            <div>
-                <input id="svc-github-token" ref="token" v-model.trim="token" class="secret" :placeholder="token_says" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="svc-github-token-hint">
-                <github-token-hint id="svc-github-token-hint" class="muted" :given="given"/>
-            </div>
+            <p v-if="(trouble !== '')" class="bad">{{ trouble }}</p>
         </div>
-        <div class="svc-foot">
-            <div class="svc-foot-says">
-                <p v-if="(trouble !== '')" class="bad" role="alert">{{ trouble }}</p>
-                <p v-else class="muted">{{ foot }}</p>
-            </div>
-            <div class="svc-foot-acts">
-                <button v-if="is_connected" type="button" class="link" :disabled="(busy !== '')" title="It goes on as it is, and no new version is taken from there; the token stays in Secrets" @click="click_disconnect">Disconnect</button>
-                <button type="button" :disabled="(busy !== '')" @click="$emit('edit', '')">Cancel</button>
-                <button type="submit" class="primary" :disabled="((busy !== '') || (can_save === false))"><span v-if="(busy === 'save')" class="spin"/>{{ (busy === 'save') ? 'asking GitHub…' : (is_connected ? 'Save' : 'Connect') }}</button>
-            </div>
+        <label for="svc-github-token">Token</label>
+        <div>
+            <input id="svc-github-token" ref="token" v-model.trim="token" class="secret" :class="{changed: (token !== '')}" :placeholder="token_says" spellcheck="false" autocomplete="off" autocapitalize="none">
+            <github-token-hint v-if="((is_connected === false) || has_token_refused || (address !== address_now))" class="muted" brief :given="given"/>
         </div>
-    </form>
-</div>
+        <template v-if="(is_connected && (is_said_above === false))">
+            <label>Version</label>
+            <span>{{ says }}</span>
+        </template>
+    </div>
+</section>
 `,
     components: {'github-token-hint': github_token_hint},
     props: {
         view: {type: Object, required: true},
         news: {type: Object, default: null},
         looking: {type: Boolean, default: false},
-        editing: {type: String, default: ''},
+        asked: {type: Boolean, default: false},
+        tried: {type: Boolean, default: false},
         before: {type: String, default: ''},
     },
-    emits: ['edit', 'look', 'saved'],
+    emits: ['change', 'look', 'saved'],
     data: function () {
-        // busy: what is on its way, 'save' or 'disconnect', or ''; trouble: why the last one was
-        // not taken, or ''
-        return {address: '', token: '', busy: '', trouble: ''};
+        // address, token: as typed; kept: the address just saved, until the status says it too, then
+        // null; is_asked: Connect was pressed
+        return {address: this.view.github || '', token: '', kept: null, is_asked: false};
     },
     computed: {
-        is_open: function () {
-            return (this.editing === 'github');
+        // The repository it has, '' for none
+        address_now: function () {
+            return (this.kept === null) ? (this.view.github || '') : this.kept;
         },
         is_connected: function () {
-            return (typeof this.view.github === 'string');
+            return (this.address_now !== '');
+        },
+        is_open: function () {
+            return this.is_connected || this.is_asked;
         },
         // What the address names (github_address_parse), or null
         given: function () {
             return github_address_parse(this.address);
         },
-        is_wrong: function () {
-            return (this.address !== '') && (this.given === null);
+        // Why what is typed cannot be saved, or ''
+        problem: function () {
+            if (this.address === '') {
+                return (this.token === '') ? '' : 'Which repository is the token for?';
+            }
+            return (this.given === null) ? 'An address on GitHub, like https://github.com/you/notes' : '';
         },
-        // What its fields open with
-        address_now: function () {
-            return this.is_connected ? this.view.github : this.before;
+        trouble: function () {
+            return this.tried ? this.problem : '';
         },
-        is_typed: function () {
-            return (this.address !== this.address_now) || (this.token !== '');
-        },
-        can_save: function () {
-            return (this.given !== null) && ((this.is_connected === false) || this.is_typed);
+        // What the page saves with the rest, or null for nothing
+        change: function () {
+            const changes = (this.address === this.address_now) ? [] : [`repository ${name_of(this.address_now)} → ${name_of(this.address)}`];
+            if (this.token !== '') {
+                changes.push('token for GitHub changed');
+            }
+            return (changes.length === 0) ? null : {changes, problem: this.problem, save: this.save, cancel: this.cancel};
         },
         has_token_refused: function () {
             const {news} = this;
@@ -106,89 +109,102 @@ const service_github_card = {
         },
         // Left empty, the one kept stays; one that GitHub does not take is asked for anew
         token_says: function () {
-            const {news} = this;
-            const is_taken = (news !== null) && news.has_token && (this.has_token_refused === false);
-            return (is_taken && (this.address === this.view.github)) ? 'kept in Secrets' : 'github_pat_…';
+            if (this.address !== this.address_now) {
+                return 'only for a private repository';
+            }
+            if (this.has_token_refused) {
+                return 'github_pat_…';
+            }
+            return ((this.news !== null) && this.news.has_token) ? 'kept in Secrets' : 'only for a private repository';
         },
-        // The button that takes a new version, by its name on the page
-        press: function () {
-            return (this.view.type === 'files') ? 'Update from GitHub' : 'Update';
-        },
-        // What it says beside its buttons; a tooltip on Disconnect is not seen on a phone
-        foot: function () {
-            const source_says = `Its new versions come from there, each once you press ${this.press}.`;
-            const has_token = this.is_connected && (this.news !== null) && this.news.has_token;
-            return has_token ? `${source_says} Disconnect leaves the token in Secrets.` : source_says;
+        // Why GitHub does not say how it stands: the note under the head says it, but for files, which
+        // have none
+        is_said_above: function () {
+            return (this.view.type !== 'files') && (this.looking === false) && (this.news !== null) && (this.news.trouble !== null);
         },
         can_look: function () {
             return this.is_connected && (this.looking === false) && (this.news !== null);
         },
         says: function () {
-            if (this.is_connected === false) {
-                return `its new versions can come from one, each once you press ${this.press}`;
-            }
             return (this.looking || (this.news === null)) ? 'asking GitHub…' : stands_said(this.news, Date.now());
         },
     },
     watch: {
-        is_open: {
+        asked: {
             immediate: true,
             handler: function (now) {
-                this.token = '';
-                this.trouble = '';
-                this.address = this.address_now;
                 if (now) {
-                    this.$nextTick(() => this.$refs[this.has_token_refused ? 'token' : 'address'].focus({preventScroll: true}));
+                    this.open();
                 }
             },
         },
-        is_typed: function (now) {
-            if (this.is_open) {
-                this.$emit('edit', 'github', now);
+        change: function (now) {
+            this.$emit('change', now);
+        },
+        // What was kept a moment ago, or a repository somebody changed elsewhere: shown, unless
+        // another is being typed
+        'view.github': function (now, was) {
+            if (this.address === (this.kept || was || '')) {
+                this.address = now || '';
             }
+            this.kept = null;
         },
     },
     methods: {
-        submit: async function () {
-            if ((this.busy !== '') || (this.can_save === false)) {
-                return;
+        // Its fields, with the repository it had last, and the cursor where something is to be typed
+        open: function () {
+            this.is_asked = true;
+            if ((this.is_connected === false) && (this.address === '')) {
+                this.address = this.before;
             }
-            const is_same = (this.given.address === this.view.github);
-            const is_done = await this.ask('save', 'PUT', {address: this.given.address, token: this.token});
-            if (is_done) {
-                this.$emit('edit', '');
-                this.$emit('saved', '');
-                if (is_same) {
-                    this.$emit('look');
-                }
-            }
+            this.$nextTick(() => this.$refs[this.has_token_refused ? 'token' : 'address'].focus({preventScroll: true}));
         },
-        click_disconnect: async function () {
-            const {github} = this.view;
-            const is_done = await this.ask('disconnect', 'DELETE');
-            if (is_done) {
-                this.$emit('edit', '');
-                this.$emit('saved', github);
-            }
+        click_away: function () {
+            this.address = '';
+            this.token = '';
+            this.is_asked = this.is_connected;
         },
-        // Whether serviceman took it; why not is said in the card's foot
-        ask: async function (busy, method, body) {
-            this.busy = busy;
-            this.trouble = '';
+        cancel: function () {
+            this.address = this.address_now;
+            this.token = '';
+            this.is_asked = false;
+        },
+        // '' once serviceman took it, else why not, for the page to say; name is the service's, which may
+        // have been saved under another one just now
+        save: async function (name) {
+            const {address, address_now, given, token} = this;
+            const url = `/api/v1/services/${encodeURIComponent(name)}/github`;
             try {
-                await control_call(`/api/v1/services/${encodeURIComponent(this.view.name)}/github`, method, body);
-                return true;
+                await ((given === null) ? control_call(url, 'DELETE') : control_call(url, 'PUT', {address: given.address, token}));
             }
             catch (error) {
-                this.trouble = refusal_said(error.message);
-                return false;
+                return refusal_said(error.message);
             }
-            finally {
-                this.busy = '';
+            this.kept = (given === null) ? '' : given.address;
+
+            // What was typed meanwhile stays typed, for the next Save
+            if (this.address === address) {
+                this.address = this.kept;
             }
+            if (this.token === token) {
+                this.token = '';
+            }
+            this.is_asked = false;
+            this.$emit('saved', (given === null) ? address_now : '');
+
+            // The same one with another token: nothing on the page changes that would have it asked
+            if (this.kept === address_now) {
+                this.$emit('look');
+            }
+            return '';
         },
     },
 };
+
+function name_of(address)
+{
+    return (address === '') ? 'none' : address.replace(SITE, '');
+}
 
 // How what runs here stands with the last commit there (service_github_news)
 function stands_said({trouble, state, last, newer}, now)
@@ -198,7 +214,7 @@ function stands_said({trouble, state, last, newer}, now)
     }
     if (state === 'same') {
         const {title, made} = github_commit_said(last, now);
-        return `its last commit runs here: ${title}, ${made}`;
+        return `the last commit there: ${title}, ${made}`;
     }
     if (['newer', 'apart'].includes(state)) {
         return (newer === null) ? 'newer commits there' : plural(newer, '1 newer commit there', '# newer commits there');

@@ -69,7 +69,8 @@ lines), stopped by you (when, how long it ran, that only Start starts it), faile
 and when, the starts in a row, whether serviceman stopped trying), stopping badly over and over
 (how many times since when, the next try, how it ended the last time) and its machine offline
 (since when). On **Logs**, where its lines stand right under it, the note leaves out both them and
-**All logs**. A new version or an image on its way is shown there too, with its bar. Its
+**All logs**; on **Settings** a start that has no more to say than the head does has no note, so that
+nothing moves under your hand after **Save and restart**. A new version or an image on its way is shown there too, with its bar. Its
 head says how it runs: how long it is up, in its state, then its requests once it has an
 address, and the CPU, memory and disk of the machine it runs on, the whole machine's and named so
 (**Memory of server**), each with
@@ -78,37 +79,40 @@ its bar. Its **Overview** shows what no other tab shows: **When it ran**,
 Logline, or the newest ones serviceman keeps where Logline has none. What runs and
 its addresses are on its **Settings** tab, and a folder of files or an app already running,
 which serviceman neither starts nor stops, has no Overview and opens there; its **Logs** tab has
-[the visits to it](#the-visits-to-a-service). **Settings** has its cards four a row,
-**What runs** over two, each with
-**Edit** — addresses, image, storage, environment, the whole policy. **Edit** opens that card
-across the top, the others stepping back. A program's **What runs** shows its command, numbered,
-with **Working directory** and **Runs as the user** beside it: the user its machine's agent runs as,
-shown and not set, since a program runs as its agent does (one run through `sg <group> -c '…'`
-shows that as part of its command). The command is one shell expression that `/bin/sh -c` runs
-as it is written: a command written over several lines shows as it is, and one written on one
-line shows an option a line, each line but the last ending in ` \`, which the shell reads as that
-same one line. A line changed is marked with what it was, and Save keeps the lines as they are,
-never joined: a command not changed stays as the file has it. Its port, image, install and update
-lines and variables are folded in a row that says what it holds. The card's foot says its change alone
-(`--ctx-size 65536 → 262144`) and what Save does to the service as it stands now: a save
-writes the config file and applies it at once, starts nothing stopped and restarts nothing
-running. What runs, where it runs and what it keeps are taken at its next start: a running
-one offers **Save, restart later** and **Save and restart**, which restarts it once on what
-was saved, and a stopped one stays stopped and runs it at its next Start. Its addresses, its
-policy and its copies are taken at once; a new name stops it and starts it again under that
-name. **Cancel** puts the card back. **Show serviceman.json**, in the same foot, shows the
-whole entry before you save; only the fields you fill land in the file, and what no card
-shows (`run_args`, `args`, `argv`, a key written by hand) stays in the file as it was. A
-service made another kind loses
-what the kind it was alone reads (`run_args` and `args`, or `argv`), and a line typed into a
-program's **Command** takes the place of its `argv`. **Remove…**, the last card, takes a
-service out of the config. A container keeps running; a program stops, its `uninstall` line runs,
-and the folder serviceman made for its install line is deleted. The card says which before it
-asks.
+[the visits to it](#the-visits-to-a-service).
 
-Everything in this file has a place on that page: **Runs on** is a list of machines and
-`#tags` in the order they are tried, **Follow the load** turns the autoscaler on under
-**Copies**, and the checkbox beside the image fetches it before the first visit. A remote's tags
+**Settings** has every field in its place, to type in or press right there: **What runs** and
+**When it runs**, **Variables**, **Addresses** with the wall in front, the name. A card's **More**
+opens what is seldom set, the timeouts, the kind, the lines run before and after; a field that is set
+is in sight without it. What holds nothing yet, storage and secrets, copies, a repository on GitHub,
+is a card of one line below, with the button that adds the first one.
+
+Nothing is saved as you type. The first change brings a bar to the foot of the window that says each
+by the label of its field (`port 8080 → 8090`, a variable by its name alone), with **Cancel**, which
+takes all of it back, and **Save**, which writes all of it at once. A save writes the config file and
+applies it, starts nothing stopped and restarts nothing running. What runs, where it runs and what it
+keeps are taken at its next start: a running service offers **Save, restart later** and **Save and
+restart**, which restarts it once on what was saved, and a stopped one stays stopped and runs it at
+its next Start. Its addresses, its policy and its copies are taken at once; a new name stops it and
+starts it again under that name. Only the fields you fill land in the file, and what no field shows
+(`run_args`, `args`, `argv`, a key written by hand) stays in the file as it was. A service made
+another kind loses what the kind it was alone reads (`run_args` and `args`, or `argv`).
+
+A program's **Command** is one shell expression that `/bin/sh -c` runs as it is written: a command
+written over several lines shows as it is, and one written on one line shows an option a line, each
+line but the last ending in ` \`, which the shell reads as that same one line. A line changed is marked
+with what it was, and Save keeps the lines as they are, never joined: a command not changed stays as
+the file has it, and one typed takes the place of the program's `argv`. A program runs as its
+machine's agent does, so its **User**, under **More**, is shown and not set (one run through
+`sg <group> -c '…'` shows that as part of its command).
+
+**Remove…**, the last card, takes a service out of the config. A container keeps running; a program
+stops, its `uninstall` line runs, and the folder serviceman made for its install line is deleted. The
+card says which before it asks.
+
+Everything in this file has a place on that page: **Machine** is one, or a list of machines and
+`#tags` in the order they are tried, **Follows the load** turns the autoscaler on under **Copies**, and
+**Fetched** says whether an image comes before the first visit or at it. A remote's tags
 and the join token are written here alone, for now: the page shows neither.
 
 For the edge cases the pencil opens the config file in a code editor. Its head names the
@@ -780,9 +784,9 @@ The agent runs the command on its machine and keeps it alive:
 ### Its port on another machine
 
 A program that listens on a port of its machine's loopback, a language model's server say, is
-used from another machine: the laptop. **Its port on another machine**, a card of the program's
-form, says which port and where it shows up, and the program's **Create** or **Save** writes the
-program and its forwards together. Each machine picked gets the port as a socket file,
+used from another machine: the laptop. **Its port on another machine**, a card of a new
+program, and **Port on another machine**, a card of a program's **Settings**, say where it shows up,
+and **Create** or **Save** writes the program and its forwards together. Each machine picked gets the port as a socket file,
 `~/.sockets/<name>.sock` unless another is typed (an agent after 1.40.1 makes the folder,
 `0700`; an older one wants it there), or as a port on its loopback; the program's own machine
 may be picked too, for another port there. **This host**, where serviceman runs, needs no agent:
@@ -1002,7 +1006,7 @@ it. With Logline not set, the tab says where to set it.
 An app folder, and a docker service [kept as a folder](#a-folder-of-its-own), can take their new
 versions from a repository on GitHub, private or public. **New version, from GitHub…**, under **⋯** on
 its page, opens the card **GitHub** of its **Settings**, which asks the repository's address, as the
-browser shows it, and a token where the repository is private. **Connect** asks GitHub with both before
+browser shows it, and a token where the repository is private. **Save** asks GitHub with both before
 they are kept, and the app goes on as it runs. An app that is not here yet is made from its folder or
 its zip first.
 
@@ -1233,7 +1237,7 @@ to [the version before](#a-new-version-of-an-app-folder), and that one has the v
 | `413`  | All the variables of the app together are above 8192 bytes, written as JSON. A proxy on the way may take a shorter header than that: `/env` has them in the body. |
 
 **No value is ever said back:** not in an answer, an error, a line of serviceman's log or [what a token
-did](deploy.md#what-each-token-did). On the app's page, in **What runs**, they stand by name: a new
+did](deploy.md#what-each-token-did). In the app's **Settings**, under **Variables**, they stand by name: a new
 value is typed over the one kept, which is not shown. What the app prints is its own. In the lines
 serviceman shows of it, a value of four characters or more is `***` where it stands as it was given;
 `docker logs`, and Logline where that machine sends its logs, have it as it was printed.
@@ -1301,7 +1305,7 @@ the machine's **Logs** tab.
 ### Storage
 
 A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
-there at its next start. The card **Storage and secrets** of its Settings says which folder that is.
+there at its next start. **Folder**, under **What runs** in its Settings, says which folder that is.
 The folder serviceman made for an install line is emptied when that line runs again, and deleted
 with the service ([An image as the environment](#an-image-as-the-environment) says so in full).
 
@@ -1507,9 +1511,8 @@ the device opens to root and to one group:
 
 It is the only device there is to ask for: a disk, the memory or the screen of a machine is refused,
 and a docker service names its devices to docker itself, in `run_args` or in its compose file. In the
-app's **Settings** it is a tick in **What runs**, for a program in an image alone, under **Image,
-lines and variables**. `bin/configure`,
-`bin/build` and the lines of `lifecycle` are not given it. With a `user` of its own in the entry the
+app's **Settings** it is a tick in **What runs**, for a program in an image alone, under **More** until
+it is given. `bin/configure`, `bin/build` and the lines of `lifecycle` are not given it. With a `user` of its own in the entry the
 program is no longer who the device was opened to: docker's group lets it in all the same, a
 rootless podman only where the agent's user is in that group.
 

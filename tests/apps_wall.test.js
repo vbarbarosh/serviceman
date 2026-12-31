@@ -72,9 +72,8 @@ test('the form names the wall of every app for those serviceman puts behind it, 
             const config = config_from_json({apps: {auth: 'authwall'}, services: [entry, ...walls], remotes: [{name: 'laptop', token: 'laptop'.repeat(8)}]}, '/srv');
             const {auth, auth_from} = config.services[0];
             const form = component_drive(service_form, {original: entry, names: [], remotes: [], tied: [], stands: 'served', wall_every: 'authwall'});
-            const said = form.summary_of('address', form.model).lines.find(v => v.startsWith('behind ')) || '';
             const is_every = (auth_from === 'apps');
-            assert.strictEqual(said, (auth === null) ? '' : `behind ${auth}, ${is_every ? 'as every app' : 'at every address'}`, JSON.stringify(entry));
+            assert.strictEqual(form.model.auth || form.wall_default, auth || '', JSON.stringify(entry));
             if (is_every) {
                 behind_every.push(`${entry.name} ${entry.type} ${entry.cwd || entry.socket || ''}`);
             }

@@ -49,7 +49,7 @@ const WORDS_BY_TAB = {
     data: 'databases folders variables given',
     files: 'folders upload download copy',
     logs: 'lines errors',
-    settings: 'title rename remove',
+    settings: 'title rename remove variables environment',
     shell: 'terminal console command',
     docker: 'containers images volumes networks',
     firewall: 'open ports',

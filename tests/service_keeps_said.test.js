@@ -1,11 +1,10 @@
 const assert = require('assert');
+const component_drive = require('./component_drive');
+const component_from_file = require('./component_from_file');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
-const fs = require('fs');
-const path = require('path');
 const test = require('node:test');
 const volumes_of_app = require('../src/main/src/helpers/volumes_of_app');
 
-const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const SERVICES = '/home/user/serviceman-agent/services';
 const REMOTES = [
     {name: 'laptop', title: 'Laptop', phase: 'online', machine: {services: `${SERVICES}/`}, logline: {endpoint: null}},
@@ -61,24 +60,11 @@ test('an app folder keeps its data/ through a new version, as before', async fun
     assert.deepStrictEqual((await card_of(app)).lines, ['keeps /home/user/projects/tasks/data/ through a new version', 'data/logs/ stays on the machine: no Logline is set']);
 });
 
-// The closed card Storage and secrets of a service, by the page's own code: its lines and what
-// it warns of. `folder` is the one the status names (view_from_service)
+// The closed card Storage and secrets of a service: its lines and what it warns of. `folder` is the
+// one the status names (view_from_service)
 async function card_of(entry, folder)
 {
-    const kept = ['./brought_from_forwards.js', './service_keeps_said.js'];
-    const text = fs.readFileSync(path.join(PUBLIC, 'service_form.js'), 'utf8');
-    const names = [];
-    const values = [];
-    for (const [, name, from] of text.matchAll(/^import (\w+) from '([^']+)';$/gm)) {
-        names.push(name);
-        values.push(kept.includes(from) ? (await import(path.join(PUBLIC, from))).default : undefined);
-    }
-    const form = new Function(...names, `'use strict';\n${text.replace(/^import .*$/gm, '').replace(/^export default (\w+);$/m, 'return $1;')}`)(...values);
-    const vm = {original: JSON.parse(JSON.stringify(entry)), names: [], remotes: REMOTES, tied: [], stands: 'up', runs_in: (folder === undefined) ? null : folder};
-    for (const [name, read] of Object.entries(form.computed)) {
-        Object.defineProperty(vm, name, {get: () => read.call(vm)});
-    }
-    Object.assign(vm, form.methods, form.data.call(vm));
+    const vm = component_drive(await component_from_file('service_form.js', 'service_form'), {original: JSON.parse(JSON.stringify(entry)), names: [], remotes: REMOTES, tied: [], stands: 'up', runs_in: (folder === undefined) ? null : folder});
     const {lines, warn} = vm.summary_of('keep', vm.model);
     return {lines, warn};
 }

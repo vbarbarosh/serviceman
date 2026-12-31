@@ -115,7 +115,7 @@ test('a machine\'s own services have what serviceman keeps there', async functio
     assert.deepStrictEqual([games.machine.name, games.machine_now], ['vps1', null], 'no note says its machine is offline');
 });
 
-test('Home, the Map and its Settings name the machine serviceman keeps it on', async function () {
+test('Home and the Map name the machine serviceman keeps it on', async function () {
     const [home_pane, map_pane] = await Promise.all(['home_pane.js', 'map_pane.js'].map(page_import));
     const state = state_of();
     const home = component_drive(home_pane, {state});
@@ -128,8 +128,6 @@ test('Home, the Map and its Settings name the machine serviceman keeps it on', a
         'answers · Already running',
     ]);
     assert.strictEqual(component_drive(map_pane, {state}).graph.nodes.find(v => v.id === 'm:').sub, 'serviceman, on VPS in Frankfurt');
-    const form = component_drive(await component_from_file('service_form.js', 'service_form'), {original: SERVICES[0], names: [], remotes: state.remotes, tied: [], stands: 'served'});
-    assert.deepStrictEqual(form.summary_of('runs', form.model).lines, ['kept by serviceman on vps1', 'from github.com/you/games']);
 });
 
 // The status of these services, none started, serviceman's container among those of vps1

@@ -117,9 +117,9 @@ service, its state, its addresses, its policy and its instances, and it does the
   comes from, the machine, its address and who may open it, then Check. The name and the port
   come from the image when left empty, and an address with a path strips its prefix. The rest
   — storage, policy, copies — stays on serviceman's defaults until changed on Check.
-- **The service page** — its state on top, then one card per part of it: name, what runs,
-  where it runs, addresses, storage and secrets, when it runs, copies. **Edit** on a card
-  opens it, and its **Save** writes that card at once; **Cancel** puts it back.
+- **The service page** — its state on top. Its **Settings** have every field in its place: what
+  runs and when, variables, addresses, name, storage and secrets, copies. **Save** writes all
+  that was changed at once; **Cancel** takes it back.
 - **Start**, **Stop** — by hand, whatever the policy says.
 - **Logs** — what the service writes, from Logline; the visits to it, for a folder of files or
   an app already running.

@@ -68,18 +68,37 @@ test('a machine\'s services are listed under its title', async function () {
     assert.match(services_pane.template, /'Services on ' \+ \(\(place === null\) \? remote : place\.title\)/);
 });
 
-// "already answers at 127.0.0.1:9100" and "kept by serviceman" are words, not a command
-test('a Settings card draws as code only what runs', async function () {
-    assert.match(text_of('src/main/public/serviceman.css'), /\n\.svc-cards\.grid #svc-runs:not\(\.open, \.words\) \.svc-sum > span:first-child \{/);
-    assert.match(text_of('src/main/public/service_form.js'), /const words = \(item\.id === 'runs'\) && \['external', 'files'\]\.includes\(this\.m\.type\);/);
-});
-
 // On a full-HD screen Boards, GitHub and Remove went across the page, the button a thousand pixels
 // away from the words it is about
-test('a Settings card of one line is half a wide page, its button beside its words', function () {
-    const wide = text_of('src/main/public/serviceman.css').match(/\n@media \(min-width: 1500px\) \{\n    \.svc-cards\.grid\.rf-cards \{\n[^]*?\n\}\n/)[0];
-    assert.match(wide, /\n    \.svc-cards\.grid\.rf-cards #rf-boards:not\(\.open\),\n    \.svc-cards\.grid \.svc-github:not\(\.open\) \{\n        grid-column: span 2;\n    \}\n/);
+test('a Settings card of one line is a part of a wide page, its button beside its words', function () {
+    const styles = text_of('src/main/public/serviceman.css');
+    const wide = styles.match(/\n@media \(min-width: 1500px\) \{\n    \.svc-cards\.grid\.rf-cards \{\n[^]*?\n\}\n/)[0];
+    assert.match(wide, /\n    \.svc-cards\.grid\.rf-cards #rf-boards:not\(\.open\) \{\n        grid-column: span 2;\n    \}\n/);
     assert.match(wide, /\n    \.svc-remove \{\n        width: calc\(50% - 9px\);\n    \}\n/);
+    assert.match(styles, /\n\.svc-set-rest \{\n    display: grid;\n    grid-column: 1 \/ -1;\n    grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);\n/, 'a service\'s, three a row');
+    assert.match(styles, /\n\.svc-set-rest > \.svc-doors\.wide \{\n    grid-column: 1 \/ -1;\n\}/, 'but the table of its addresses');
+});
+
+// A secret's value had four letters of room beside its name and the copy it can be filled from
+test('in a card a third of the page wide a secret\'s name stands over its value', function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n\.form \.svc-set-rest \.line\.pair \{\n    flex-wrap: wrap;\n\}\n\n\.form \.svc-set-rest \.line\.pair > input\.name-field \{\n    flex: 1 1 100%;\n/);
+});
+
+// On a phone a path on two lines ran into the next, and an address went on under its Copy
+test('what is too long for its place in Settings ends in …, and the folders offered there keep their rows', function () {
+    const styles = text_of('src/main/public/serviceman.css');
+    assert.match(styles, /\n\.svc-set-grid button:not\(\.link, \.x, \.seg > button, \.folder-list > button\) \{\n    height: 32px;\n/);
+    assert.match(styles, /\n\.form \.svc-set input \{\n    text-overflow: ellipsis;\n\}/);
+    assert.match(styles, /\n\.svc-set \.snip pre\.tail \{\n    overflow: hidden;\n[^}]*\n    padding: 5px 90px 5px 10px;\n[^}]*\n    text-overflow: ellipsis;\n    white-space: nowrap;\n\}/);
+});
+
+// Once a save had landed the page was shorter by the bar, and what was pressed next was another button
+test('Settings keep the room of the bar with Save, so nothing moves as it comes and goes', function () {
+    const styles = text_of('src/main/public/serviceman.css');
+    assert.match(styles, /\n\.svc-set-foot \{\n    position: sticky;\n    bottom: 0;\n[^}]*\n    min-height: var\(--svc-bar\);\n/);
+    assert.match(styles, /\n    scroll-margin: 76px 0 calc\(var\(--svc-bar\) \+ 16px\);\n/, 'and what is gone to stands clear of it');
+    assert.match(styles, /\n\.svc-set \{\n[^}]*\n    --svc-bar: 60px;\n\}/);
+    assert.match(styles, /\n    \.svc-set \{\n        --svc-bar: 142px;\n    \}/, 'on a phone its buttons stand under its words');
 });
 
 // The rows of a clone's form showed in the strip under its buttons

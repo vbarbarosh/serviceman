@@ -20,6 +20,7 @@ const ICONS = {
 //     view      the service as the status has it
 //     machine   the machine it runs on as the status has it, or null
 //     lines_below    whether its lines stand right under the note
+//     fields_below    whether the fields of its Settings do
 const service_note = {
     template: `
 <div v-if="(note !== null)" class="card svc-note" :class="('svc-note-' + note.tone)" role="status">
@@ -44,6 +45,7 @@ const service_note = {
         view: {type: Object, required: true},
         machine: {type: Object, default: null},
         lines_below: {type: Boolean, default: false},
+        fields_below: {type: Boolean, default: false},
     },
     emits: ['logs', 'machine'],
     data: function () {
@@ -51,7 +53,7 @@ const service_note = {
     },
     computed: {
         note: function () {
-            return service_note_said(this.view, this.machine, Date.now(), {lines_below: this.lines_below});
+            return service_note_said(this.view, this.machine, Date.now(), {lines_below: this.lines_below, fields_below: this.fields_below});
         },
     },
     methods: {

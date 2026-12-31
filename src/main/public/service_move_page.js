@@ -107,7 +107,7 @@ const service_move_page = {
                 return `${name} is on no machine of serviceman's: there is nothing to move.`;
             }
             if ((remotes.length !== 1) || remotes[0].startsWith('#')) {
-                return `${name} runs on whichever of ${remotes.join(', ')} is there: that list is in its Settings, Where it runs.`;
+                return `${name} runs on whichever of ${remotes.join(', ')} is there: that list is in its Settings, under What runs.`;
             }
             return (move.going === null) ? '' : `${name} is on its way to ${move.going.to}: its page says how far it is.`;
         },

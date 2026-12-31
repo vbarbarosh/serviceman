@@ -28,7 +28,7 @@ test('every form that asks for a folder of a machine offers that machine\'s fold
         ['log_folder_form.js', {remote: 'laptop', dirs: []}, {}, ['log-folder-path laptop']],
         ['app_file_browser_add.js', {tiles: TILES, names: [], suffix: 'localhost'}, {from: 'machine', step: 1}, ['app-new-path laptop']],
         ['app_data_tab.js', {app, host: 'notes.localhost'}, {}, ['The folder on its machine laptop']],
-        ['service_form.js', Object.assign({original: NOTES, source: null, start: ''}, service), {editing: 'runs', cmd: {text: NOTES.command}}, ['svc-cwd laptop']],
+        ['service_form.js', Object.assign({original: NOTES, source: null, start: ''}, service), {laid: [{key: 'left', cards: ['runs']}]}, ['set-cwd laptop']],
         ['service_form.js', Object.assign({original: null, source: NOTES, start: ''}, service), {}, ['Folder laptop']],
     ]) {
         assert.deepStrictEqual(await folders_asked(file, props, data), asked, file);

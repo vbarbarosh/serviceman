@@ -2209,7 +2209,7 @@ const service_page = {
         </div>
     </div>
     <!-- How it stands, when that wants a word: why, and the way to its logs or its machine -->
-    <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="(tab_now === 'logs')" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
+    <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="(tab_now === 'logs')" :fields_below="(tab_now === 'settings')" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
     <!-- What waits for a person in its repository on GitHub: newer commits, with the press that
          takes the last one -->
     <service-github v-if="(github_at !== '')" ref="github" :key="('github-' + view.name)" :view="view" :remotes="remotes" :shown="github_shown" :busy="((view.doing !== null) || version_busy || renewed_now.busy)" @changed="$emit('changed')" @token="settings_at('github')" @told="github = $event"/>
@@ -2237,16 +2237,14 @@ const service_page = {
     <!-- The overview is when it ran -->
     <keep-alive :max="10">
     <service-overview v-if="(tab_now === 'overview')" :view="view" @settings="$emit('tab', 'settings')"/>
-    <!-- Its settings, a card each, edited and saved in place; Remove last; then the names a
-         machine's door answers for it, and a new version from a script -->
-    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key)" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">
-        <template v-if="takes_github" #cards="{editing, edit}">
-            <service-github-card :view="view" :news="github.news" :looking="github.is_looking" :editing="editing" :before="github_before" @edit="edit" @look="$refs.github.look()" @saved="github_saved"/>
+    <!-- Its settings, changed where they stand and saved together; among its cards of one line the
+         names machines' doors answer for it, its repository, and a new version from a script -->
+    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="form_key" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @renaming="rename_begun" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">
+        <template #doors><service-doors :view="view" :state="state" @door="$emit('door', $event)"/></template>
+        <template v-if="takes_github" #github="{asked, take, tried}">
+            <service-github-card :view="view" :news="github.news" :looking="github.is_looking" :asked="asked" :tried="tried" :before="github_before" @change="take" @look="$refs.github.look()" @saved="github_saved"/>
         </template>
-        <template #after>
-            <service-doors :view="view" :state="state" @door="$emit('door', $event)"/>
-            <service-script v-if="(view.app_folder !== null)" :view="view"/>
-        </template>
+        <template v-if="(view.app_folder !== null)" #script><service-script :view="view"/></template>
     </service-form>
     <article v-else-if="(tab_now === 'settings')" id="detail" class="list svc"><unread-note :trouble="original_trouble" card :under="[]" @again="original_load(view.name)"/></article>
     <service-logs v-else-if="(tab_now === 'logs')" :key="('logs-' + view.name)" :view="view" :logline="logline" :remotes="remotes" :theme="theme"/>
@@ -2260,7 +2258,7 @@ const service_page = {
     components: {'app-data-tab': app_data_tab, 'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-github': service_github, 'service-github-card': service_github_card, 'service-logs': service_logs, 'service-move-notes': service_move_notes, 'service-move-page': service_move_page, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'tailnet-link': tailnet_link, 'unread-note': unread_note},
     // refused: why the last thing asked of it was not taken on, or ''
     props: ['view', 'state', 'busy', 'refused', 'port', 'remotes', 'names', 'walls', 'tab', 'theme', 'logline', 'control'],
-    emits: ['browse', 'changed', 'clone', 'door', 'forwards', 'machine', 'new_database', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
+    emits: ['browse', 'changed', 'clone', 'door', 'forwards', 'machine', 'new_database', 'pull', 'remote', 'renaming', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
     data: function () {
         // original: its entry in the config, null until read; original_trouble: why it could not
         // be read, or ''
@@ -2276,7 +2274,9 @@ const service_page = {
         // and of which service; move_to: the machine its Move page opens with, '' for none
         // github: what is known of its repository, {news, is_looking}, as service_github tells it;
         // github_before: the address of the one let go here, offered to connect again, or ''
-        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', renewed: RENEWED_NONE, move_to: '', github: {news: null, is_looking: false}, github_before: ''};
+        // form_key: the form of Settings, another for each service opened; renaming: the new name on
+        // its way to serviceman, {from, to}, null for none
+        return {original: null, original_trouble: '', tied: [], forward_labels: [], form_key: 0, renaming: null, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', renewed: RENEWED_NONE, move_to: '', github: {news: null, is_looking: false}, github_before: ''};
     },
     computed: {
         kind: function () {
@@ -2465,10 +2465,18 @@ const service_page = {
             page_at_top(this.$refs.head, this.$nextTick());
         },
         // The cards edit the config entry, which the status does not carry: read for every
-        // service the page shows, and again after each save
+        // service the page shows, and again after each save. A new name given here is the same
+        // service: its form stays as it is
         'view.name': {
             immediate: true,
             handler: function (name) {
+                const is_renamed = (this.renaming !== null) && (this.renaming.to === name);
+                this.renaming = null;
+                if (is_renamed) {
+                    this.original_load(name);
+                    return;
+                }
+                this.form_key++;
                 this.original = null;
                 this.fetch_asking = false;
                 this.settings_start = '';
@@ -2576,7 +2584,6 @@ const service_page = {
                 this.original = found.entry;
                 this.tied = forwards.filter(v => v.service === name);
                 this.forward_labels = forwards.map(v => ((v.label === undefined) ? v.name : v.label));
-                this.edit_key++;
             }
         },
         size_text: function (bytes) {
@@ -2663,8 +2670,13 @@ const service_page = {
             this.original_load(this.view.name);
             this.$emit('changed');
         },
-        // A card saved: the app hears which service it was — a renamed one moves the page —
-        // and the cards are read again from what landed in the file
+        // Its new name is on its way, or was not taken (null): the app hears of it too
+        rename_begun: function (renaming) {
+            this.renaming = renaming;
+            this.$emit('renaming', renaming);
+        },
+        // Saved: the app hears which service it was — a renamed one moves the page — and the
+        // cards are read again from what landed in the file
         saved: function (name) {
             this.$emit('saved', name);
             if ((name !== null) && (name === this.view.name)) {
@@ -2843,7 +2855,7 @@ const app = {
         <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :wall_every="apps_wall(state)" :original="null" :defaults="state.defaults" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
         <sqlite-browse v-else-if="((selected_remote !== null) && (sqlite_place !== null) && (sqlite_place.remote === selected_remote.name))" :key="sqlite_place.path" :place="sqlite_place" :view="selected_remote" @place="sqlite_place = $event" @remote="remote_select_named" @folder="sqlite_folder_open"/>
         <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="files_path_take" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
-        <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :refused="(refused[selected.name] || '')" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @changed="poll" @clone="clone" @door="networking_show" @forwards="forwards_show" @machine="remote_new" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
+        <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :refused="(refused[selected.name] || '')" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @changed="poll" @clone="clone" @door="networking_show" @forwards="forwards_show" @machine="remote_new" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @pull="pull" @remote="remote_select_named" @renaming="renaming = $event" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
         <services-pane v-else :state="state" :remote="list_remote" :every="services_every" @create="create" @only="list_remote = $event" @saved="poll" @select="select_named" @walls="wall_new"/>
     </section>
     <find-palette v-if="find_open" :state="state" :remote_tabs="REMOTE_PAGES" :service_tabs="SERVICE_TABS" @close="find_open = false" @pick="find_pick"/>
@@ -2858,6 +2870,8 @@ const app = {
             state: null,
             selected_name: null,
             remote_name: null,
+            // The new name of a service on its way to serviceman, {from, to}, null for none
+            renaming: null,
             // By service: whether what was asked of it is on its way to serviceman, and why
             // serviceman did not take the last on
             busy: {},
@@ -3410,6 +3424,19 @@ const app = {
             this.routed = true;
             this.route_replace = false;
             window.history.replaceState(null, '', path);
+        },
+        // A service may stand under its new name before the answer to its save is here: its page goes
+        // on under it, at its new address in place of the one that leads nowhere now
+        state: function (state) {
+            const {renaming} = this;
+            if ((renaming === null) || state.services.some(v => v.name === renaming.from)) {
+                return;
+            }
+            this.renaming = null;
+            if ((this.selected_name === renaming.from) && state.services.some(v => v.name === renaming.to)) {
+                this.route_replace = true;
+                this.selected_name = renaming.to;
+            }
         },
         // Why the last thing asked of a service was not taken on is said until its page is left
         selected_name: function (name, before) {

@@ -29,18 +29,19 @@ describe('App takes its next version from a private repository with a press | st
         assert.strictEqual(sent.status, 200, sent.body);
         assert.strictEqual(await scores(rig), 'season: Ann 3, Dan 2');
 
-        // New version, from GitHub… opens the card in Settings; Connect
+        // New version, from GitHub… opens the card in Settings; Save
         page_calls_to(t, rig);
         const page = await page_open(rig);
         assert.deepStrictEqual([page.takes_github, page.github_at], [true, '']);
-        const card = component_drive(await component_from_file('service_github_card.js', 'service_github_card'), {view: page.view, editing: 'github'});
+        const card = component_drive(await component_from_file('service_github_card.js', 'service_github_card'), {view: page.view, asked: true});
         Object.assign(card, {address: 'https://github.com/you/scores', token: GITHUB_TOKEN});
-        await card.submit();
-        assert.deepStrictEqual([card.trouble, card.emitted], ['', [['edit', ''], ['saved', '']]]);
+        assert.deepStrictEqual(card.change.changes, ['repository none → you/scores', 'token for GitHub changed']);
+        assert.strictEqual(await card.change.save('scores'), '');
+        assert.deepStrictEqual(card.emitted, [['saved', '']]);
         const github_said = component_drive(await component_from_file('service_github.js', 'service_github'), {view: page.view, remotes: [], shown: true});
         await page_refresh(rig, page, github_said);
-        Object.assign(card, {view: page.view, news: github_said.news, editing: ''});
-        assert.deepStrictEqual([page.github_at, github_said.note, card.says], ['github.com/you/scores', null, 'its last commit runs here: A table of the season, committed on 2 Jan 2020']);
+        Object.assign(card, {view: page.view, news: github_said.news});
+        assert.deepStrictEqual([page.github_at, github_said.note, card.says], ['github.com/you/scores', null, 'the last commit there: A table of the season, committed on 2 Jan 2020']);
 
         // Two commits are pushed: said, and nothing changes for the club
         github.push('you/scores', {title: 'Half of the draws', at: AT, files: version('draws, half')});

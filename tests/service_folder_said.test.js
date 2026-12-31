@@ -1,12 +1,11 @@
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
+const component_drive = require('./component_drive');
+const component_from_file = require('./component_from_file');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
-const fs = require('fs');
-const path = require('path');
 const test = require('node:test');
 const view_from_service = require('../src/main/src/helpers/view_from_service');
 
-const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const REMOTES = [{name: 'laptop', title: 'Laptop', phase: 'online'}, {name: 'server', title: 'Home server', phase: 'online'}];
 
 // A program that installs itself, in a folder serviceman makes for it; one in a folder of its
@@ -97,28 +96,17 @@ test('the status says whether fetching a program again empties its folder', func
     assert.deepStrictEqual(app.services.map(v => [v.name, view_from_service(v, 0).installs, view_from_service(v, 0).fetch_empties]), [['board', true, true], ['fork', true, false], ['notes', true, false], ['box', false, false]]);
 });
 
-// The form of a service as its Settings opens it, by the page's own code: `change` is what was
-// done to the fields of the open card, `stands` how the service stands, `remotes` the machines
-// where they are not both online
+// The form of a service as its Settings opens it: `change` is what was typed into its fields, `stands`
+// how the service stands, `remotes` the machines where they are not both online
 async function form_of(entry, change, stands, remotes)
 {
-    const kept = ['./brought_from_forwards.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js'];
-    const text = fs.readFileSync(path.join(PUBLIC, 'service_form.js'), 'utf8');
-    const names = [];
-    const values = [];
-    for (const [, name, from] of text.matchAll(/^import (\w+) from '([^']+)';$/gm)) {
-        names.push(name);
-        values.push(kept.includes(from) ? (await import(path.join(PUBLIC, from))).default : undefined);
-    }
-    const form = new Function(...names, `'use strict';\n${text.replace(/^import .*$/gm, '').replace(/^export default (\w+);$/m, 'return $1;')}`)(...values);
-    const props = {original: JSON.parse(JSON.stringify(entry)), names: [], remotes: (remotes === undefined) ? REMOTES : remotes, tied: [], stands: (stands === undefined) ? 'up' : stands};
-    const out = Object.assign({}, props);
-    for (const [name, read] of Object.entries(form.computed)) {
-        Object.defineProperty(out, name, {get: () => read.call(out)});
-    }
-    Object.assign(out, form.methods, form.data.call(out));
-    if (change !== undefined) {
-        out.draft = Object.assign(JSON.parse(JSON.stringify(out.model)), change);
-    }
+    const out = component_drive(await component_from_file('service_form.js', 'service_form'), {
+        original: JSON.parse(JSON.stringify(entry)),
+        names: [],
+        remotes: (remotes === undefined) ? REMOTES : remotes,
+        tied: [],
+        stands: (stands === undefined) ? 'up' : stands,
+    });
+    Object.assign(out.draft, change);
     return out;
 }
