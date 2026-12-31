@@ -7537,9 +7537,20 @@ main > section:has(.sf-side) {
     }
 }
 
+/* A page this wide has a machine's four in one row. A card of one line is as wide as two of them,
+   Remove's too: across the whole page its button would stand far from its words */
 @media (min-width: 1500px) {
     .svc-cards.grid.rf-cards {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .svc-cards.grid.rf-cards #rf-boards:not(.open),
+    .svc-cards.grid .svc-github:not(.open) {
+        grid-column: span 2;
+    }
+
+    .svc-remove {
+        width: calc(50% - 9px);
     }
 }
 
