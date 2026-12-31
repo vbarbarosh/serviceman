@@ -240,15 +240,23 @@ function row_of(given)
 
 // serviceman with Logline on its machine, and a stand-in for ClickHouse there (logline_rig):
 // each request kept as {method, path, params, headers, sql}, answered as `answer` says.
-// `logline` is the config's, set unless given.
+// `logline` is the config's, set unless given. The lines and their count are asked for at once, and
+// the first refusal ends the call: both are answered once both are in, so none is still on its way
 async function clickhouse_start(t, answer, logline)
 {
+    const waiting = [];
     return await logline_rig(t, {
         logline: (logline === undefined) ? {endpoint: 'http://127.0.0.1:9/lines', admin: 'logline'} : logline,
         clickhouse: function (item, res) {
-            const given = answer(item);
-            res.writeHead(given.status, {'content-type': 'text/plain'});
-            res.end(given.text);
+            waiting.push({item, res});
+            if (waiting.length < 2) {
+                return;
+            }
+            for (const v of waiting.splice(0)) {
+                const given = answer(v.item);
+                v.res.writeHead(given.status, {'content-type': 'text/plain'});
+                v.res.end(given.text);
+            }
         },
     });
 }
