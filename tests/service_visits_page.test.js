@@ -91,15 +91,15 @@ test('the tab asks for the visits where it shows them, and for no more than it d
     assert.deepStrictEqual(edges, ['', 'line-error'], 'a word of an address is no error, one of what a program prints is');
 });
 
-test('its page opens on Settings, the whole head there on a phone, and leads to no Logline that has none of its lines', async function (t) {
+test('its page opens on Settings, the whole head there on a phone', async function (t) {
     window_mocked(t);
     const service_page = await component_from_file('serviceman.js', 'service_page');
     function page_of(view) {
         const page = component_drive(service_page, {view, tab: 'overview', logline: LOGLINE, remotes: []});
-        return [page.tabs.map(v => v.key).join(' '), page.tab_now, page.tab_first, page.logline_url !== null];
+        return [page.tabs.map(v => v.key).join(' '), page.tab_now, page.tab_first];
     }
-    assert.deepStrictEqual(page_of(MAP), ['logs settings data', 'settings', 'settings', false]);
-    assert.deepStrictEqual(page_of(CRM), ['overview logs settings files data shell', 'overview', 'overview', true]);
+    assert.deepStrictEqual(page_of(MAP), ['logs settings data', 'settings', 'settings']);
+    assert.deepStrictEqual(page_of(CRM), ['overview logs settings files data shell', 'overview', 'overview']);
 });
 
 // "The Logline page has the form for it" was all it said, with nothing to press

@@ -403,7 +403,7 @@ Nothing is placed for you, and nothing moves on its own: a service runs where yo
 **Its page** opens from its row under **Remotes**, with its head in a card: its icon, its name
 and how it stands (`online`), a line of what it is (its title, its system, its cores, its agent
 or when it was last seen), **Shell** and **+ Service here**, or **Install the agent**
-while it is away, and **⋯** for Logs in Logline ↗ and its Settings. Its tabs are in the card's
+while it is away, and **⋯** for its Settings. Its tabs are in the card's
 foot, six of them: **Overview**, **Services** (what it carries, the table of the Services page,
 a row each that opens the service), **Databases** (the databases on it, a row each that opens its
 page, and **+ New database here**), **Files**, **Logs**, **Settings**; the rest of what can be

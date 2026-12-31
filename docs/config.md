@@ -961,15 +961,15 @@ An app folder's `data/` is its working space and its storage, with nothing to se
 what other services keep, and nothing but a person removes it. What the app writes to
 `data/logs/` goes to Logline wherever its machine sends its lines there: the agent reads every
 file in that folder, from the first line once the app makes it, and the lines carry the app's
-name as `service`, so **Logs in Logline** on the app's page shows them with the rest of its
+name as `service`, so the **Logs** tab of the app's page shows them with the rest of its
 lines. The app's **Storage** card says where they go, or why they stay on the machine.
 
-A service's **Logs in Logline** shows the lines of the machines its config names and no other's:
+A service's **Logs** tab shows the lines of the machines its config names and no other's:
 `service` is a label a machine writes as it likes, and `remote` the one Logline writes from the
 machine's token, so a machine cannot put its lines under a service it does not run. A service
 run here, with no machine named, is shown by its name alone.
 
-Its **Logs** tab shows the same lines in the page, a row each, under the day they are of: its
+Each is a row there, under the day it is of, the newest at the foot: its
 time, and its words as they were written. A line that came on stderr is pink; one that says
 "error" has a red edge on its left, one that says "warn" or "warning" an amber one, as does one
 whose severity says so. Above them, a find box (any case), **live** (new lines every 3 seconds

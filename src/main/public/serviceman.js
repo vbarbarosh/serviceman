@@ -1592,7 +1592,6 @@ const remote_page = {
                         <button type="button" class="item-dots" aria-label="More for this machine" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                         <span v-if="menu_open" class="item-menu" role="menu">
                             <button type="button" role="menuitem" :class="{'item-brief-row': (view.phase === 'online')}" @click="menu_pick(() => $emit('create', view.name))">Service here</button>
-                            <a v-if="(logline_url !== null)" role="menuitem" :href="logline_url" target="_blank" rel="noopener" title="This machine's lines in Logline, the last 24 hours" @click="menu_open = false">Logs in Logline ↗</a>
                             <button type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'settings'))">Settings</button>
                             <button v-if="(view.phase === 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'configure'))">Configure its agent</button>
                         </span>
@@ -1662,7 +1661,7 @@ const remote_page = {
 `,
     components: {'agent-pill': agent_pill, 'charts-rate-switch': charts_rate_switch, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'services-pane': services_pane, 'state-pill': state_pill, 'remote-databases': remote_databases, 'remote-configure': remote_configure, 'remote-docker': remote_docker, 'remote-firewall': remote_firewall, 'remote-files': remote_files, 'remote-form': remote_form, 'remote-install': remote_install, 'remote-logline': remote_logline, 'remote-overview': remote_overview, 'remote-disks': remote_disks, 'remote-packages': remote_packages, 'remote-processes': remote_processes, 'remote-shell': remote_shell, 'remote-uptime': remote_uptime, 'remote-vulnerabilities': remote_vulnerabilities, 'unread-note': unread_note},
     // state: the whole status, for the table of its services
-    props: ['view', 'answering', 'remotes', 'services', 'control', 'tailnet', 'tab', 'theme', 'served', 'logline', 'terminal', 'prefer', 'files_path', 'state'],
+    props: ['view', 'answering', 'remotes', 'services', 'control', 'tailnet', 'tab', 'theme', 'served', 'terminal', 'prefer', 'files_path', 'state'],
     emits: ['boards', 'browse', 'create', 'databases', 'files_path', 'logline', 'saved', 'select', 'select_named', 'service', 'tab'],
     data: function () {
         // menu_open: its ⋯; more_open: the tabs under More ▾; copied: the note's Copy, said a moment;
@@ -1794,9 +1793,6 @@ const remote_page = {
         },
         agent_now: function () {
             return agent_current(this.view, this.served);
-        },
-        logline_url: function () {
-            return logline_link(this.logline, 'remote', this.view.name);
         },
         // Whether the agent over there knows how to open one — an old agent gets a word about
         // updating instead of a terminal that cannot work
@@ -2166,7 +2162,6 @@ const service_page = {
                             <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as a zip or as one .html page: every file it has is replaced" @click="menu_pick(() => $refs.page_file.click())">New version, a zip or a page…</button>
                         </template>
                         <button v-if="(takes_github && (github_at === ''))" type="button" role="menuitem" title="A repository its new versions come from, each once you press for it" @click="menu_pick(() => settings_at('github'))">New version, from GitHub…</button>
-                        <a v-if="(logline_url !== null)" role="menuitem" :href="logline_url" target="_blank" rel="noopener" title="This service's lines in Logline, the last 24 hours" @click="menu_open = false">Logs in Logline ↗</a>
                         <button type="button" role="menuitem" @click="menu_pick(() => settings_at('name'))">Rename</button>
                         <button type="button" role="menuitem" class="danger-item" @click="menu_pick(() => settings_at('remove'))">Remove…</button>
                     </span>
@@ -2418,9 +2413,6 @@ const service_page = {
         // Its tabs: Overview, Logs, Settings, Files, Data, Shell, those it has
         tabs: function () {
             return SERVICE_TABS.filter(v => service_tab_allowed(this.view, v.key));
-        },
-        logline_url: function () {
-            return service_logline_link(this.logline, this.view, this.remotes);
         },
         tab_now: function () {
             return service_tab_of(this.view, this.tab);
@@ -2850,7 +2842,7 @@ const app = {
         <remote-form v-else-if="remote_form_open" :key="remote_form_key" :original="null" :control="state.control" :tailnet="tailnet_name" @close="remote_form_close" @saved="remote_saved" @service_here="remote_service_here"/>
         <service-form v-else-if="form_open" :key="form_key" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :wall_every="apps_wall(state)" :original="null" :defaults="state.defaults" :source="form_source" :remote="form_remote" :control="state.control" :port="state.listen.port" :redir="null" :ports_taken="state.services.filter(v => v.type === 'shell').map(v => v.publish.port)" :folder="state_folder" :forward_labels="(state.forwards === undefined ? [] : state.forwards.map(v => v.label))" :restore="form_restore" :counts="service_counts" @close="form_open = false" @databases="databases_show({page: 'new'})" @machine="machine_add" @saved="form_saved" @walls="wall_new"/>
         <sqlite-browse v-else-if="((selected_remote !== null) && (sqlite_place !== null) && (sqlite_place.remote === selected_remote.name))" :key="sqlite_place.path" :place="sqlite_place" :view="selected_remote" @place="sqlite_place = $event" @remote="remote_select_named" @folder="sqlite_folder_open"/>
-        <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :logline="(state.logline === undefined ? null : state.logline)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="files_path_take" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
+        <remote-page v-else-if="(selected_remote !== null)" :key="(selected_remote.name + '-' + remote_key)" :view="selected_remote" :answering="answering" :remotes="state.remotes" :services="remote_services" :control="state.control" :tailnet="tailnet_name" :tab="remote_tab" :theme="theme" :served="(state.agent_built === undefined ? null : state.agent_built)" :terminal="remote_terminal_now" :prefer="terminal_last" :files_path="remote_files_paths[selected_remote.name]" :state="state" @files_path="files_path_take" @boards="boards_show" @browse="sqlite_open" @create="create" @databases="databases_show" @logline="logline_show" @tab="remote_tab_pick" @terminal="remote_terminal_pick" @saved="remote_saved" @select="select" @select_named="select_named" @service="service_settings"/>
         <service-page v-else-if="(selected !== null)" :view="selected" :state="state" :logline="(state.logline === undefined ? null : state.logline)" :busy="busy[selected.name]" :refused="(refused[selected.name] || '')" :port="state.listen.port" :remotes="state.remotes" :names="state.services.map(v => v.name)" :walls="walls" :tab="service_tab" :theme="theme" :control="state.control" @tab="tab_pick" @browse="sqlite_open" @changed="poll" @clone="clone" @door="networking_show" @forwards="forwards_show" @machine="remote_new" @new_database="databases_show(Object.assign({page: 'new'}, $event))" @pull="pull" @remote="remote_select_named" @restart="restart" @saved="form_saved" @start="start" @stop="stop" @update="update" @walls="wall_new"/>
         <services-pane v-else :state="state" :remote="list_remote" :every="services_every" @create="create" @only="list_remote = $event" @saved="poll" @select="select_named" @walls="wall_new"/>
     </section>
