@@ -1,4 +1,5 @@
 const app_zip_items = require('./app_zip_items');
+const commit_from_zip = require('./commit_from_zip');
 const fs = require('fs');
 const log_event = require('./log_event');
 const remote_can = require('./remote_can');
@@ -31,6 +32,8 @@ const tar_stream = require('./tar_stream');
 //             version only to a machine it sees, and only to the apps it is kept to, if any
 //     signal  an AbortSignal, aborted when the sender hangs up
 //     env     what it changes of the app's variables (service_replace), undefined for nothing
+//     github  for the zip GitHub made of a repository, {name, folder}: you/tools, and the folder of
+//             it that is the app, tools/lab, '' for all of it. undefined for any other zip
 //
 //     {data_dropped, data_files, files, bytes}
 //     data_dropped  what service_replace says: a data/ among the new files was set aside
@@ -39,7 +42,7 @@ const tar_stream = require('./tar_stream');
 //
 // What fails before the swap is thrown with step, check or send; after it, as service_replace throws
 // it.
-async function service_zip_replace(app, service, zip, token, signal, env)
+async function service_zip_replace(app, service, zip, token, signal, env, github)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
@@ -57,7 +60,7 @@ async function service_zip_replace(app, service, zip, token, signal, env)
     try {
         let read;
         try {
-            read = await items_read(service, zip);
+            read = await items_read(service, zip, github);
             hung_up_check(signal);
             const remote = remote_from_instance(app, service, service.state.instances[0]);
             if ((token !== undefined) && (token.remotes.includes('*') === false) && (token.remotes.includes(remote.name) === false)) {
@@ -91,7 +94,7 @@ async function service_zip_replace(app, service, zip, token, signal, env)
         step = null;
         // Nothing waits between the two: service_replace takes the service before its first
         // await, so no other zip comes between the files sent and their swap
-        const done = await service_replace(app, service, env);
+        const done = await service_replace(app, service, env, commit_from_zip(zip));
         log_event(app, 'service_zip_end_ok', {service: service.name, files: read.files, bytes: read.bytes, data_files: read.data_files});
         return {data_dropped: done.data_dropped, data_files: read.data_files, files: read.files, bytes: read.bytes};
     }
@@ -129,10 +132,11 @@ function hung_up_error()
 }
 
 // The zip as its files, or the refusal: a zip that is no app is the sender's to fix
-async function items_read(service, zip)
+async function items_read(service, zip, github)
 {
+    const {name, folder} = (github === undefined) ? {name: `${service.name}.zip`, folder: ''} : github;
     try {
-        return await app_zip_items(`${service.name}.zip`, zip, (service.type === 'docker') ? app_zip_items.COMPOSE_FILES : ['bin/run']);
+        return await app_zip_items((folder === '') ? name : `${folder} of ${name}`, zip, (service.type === 'docker') ? app_zip_items.COMPOSE_FILES : ['bin/run'], folder);
     }
     catch (error) {
         throw status_error(400, error.message);

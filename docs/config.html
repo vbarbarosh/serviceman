@@ -1710,6 +1710,10 @@ the next visitor through the door starts it again.</p>
 <td><code>env</code></td>
 <td>Added to the environment serviceman itself has, after <code>PORT</code> (below). What is kept out of the config goes over it: <a href="#the-variables-of-an-app">the variables of an app</a>.</td>
 </tr>
+<tr>
+<td><code>github</code></td>
+<td>The repository on GitHub an app folder takes its new versions from, <code>https://github.com/you/notes</code>, or a folder in it (<a href="#a-new-version-from-github">a new version from GitHub</a>). Optional: its page writes it.</td>
+</tr>
 </tbody></table>
 </div>
 <h3 id="its-port-on-another-machine"><a class="anchor" href="#its-port-on-another-machine" aria-hidden="true" tabindex="-1">#</a>Its port on another machine</h3>
@@ -1797,7 +1801,8 @@ its start attempts gets them back, because this is a different program now.</p>
 <h3 id="a-new-version-of-an-app-folder"><a class="anchor" href="#a-new-version-of-an-app-folder" aria-hidden="true" tabindex="-1">#</a>A new version of an app folder</h3>
 <p>An app folder (<code>bin/run</code> in a folder named in <code>cwd</code>, as <strong>An app folder</strong> on the New service
 form makes one), and a docker service <a href="#a-folder-of-its-own">kept as a folder</a>, take a new version the two ways it was made: <strong>New version, a folder…</strong> or
-<strong>New version, a zip…</strong>, under <strong>⋯</strong> on its page, in place of <strong>Fetch again</strong>. <strong><code>data/</code> is the service&#39;s working space, never merged
+<strong>New version, a zip…</strong>, under <strong>⋯</strong> on its page, in place of <strong>Fetch again</strong>. One whose code is on
+GitHub takes it <a href="#a-new-version-from-github">from there</a>. <strong><code>data/</code> is the service&#39;s working space, never merged
 or overwritten:</strong> what the app keeps lives there, and it is all that outlives a new version:</p>
 <ol>
 <li>the page reads the folder or the zip and sends its files beside the folder, to <code>&lt;folder&gt;.new</code>,
@@ -1917,6 +1922,89 @@ find, the labels and a line&#39;s time for Surroundings go as parameters, never 
 Logline&#39;s machine not connected, or ClickHouse not answering there, is said in the tab over the
 last lines it gave. A wall in front of a viewer <code>ui</code> names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.</p>
+<h3 id="a-new-version-from-github"><a class="anchor" href="#a-new-version-from-github" aria-hidden="true" tabindex="-1">#</a>A new version from GitHub</h3>
+<p>An app folder, and a docker service <a href="#a-folder-of-its-own">kept as a folder</a>, can take their new
+versions from a repository on GitHub, private or public. <strong>New version, from GitHub…</strong>, under <strong>⋯</strong> on
+its page, opens the card <strong>GitHub</strong> of its <strong>Settings</strong>, which asks the repository&#39;s address, as the
+browser shows it, and a token where the repository is private. <strong>Connect</strong> asks GitHub with both before
+they are kept, and the app goes on as it runs. An app that is not here yet is made from its folder or
+its zip first.</p>
+<p>From then on its page says when something newer is there:</p>
+<blockquote>
+<p><strong>2 newer commits on GitHub</strong></p>
+<p>The last one: Time per round, committed at 13:23 to you/notes</p>
+</blockquote>
+<p><strong>Update</strong> beside it, or on its card in <strong>Services</strong>, takes the last commit. serviceman fetches the zip
+GitHub makes of it, and it goes in as any zip does, by the steps
+<a href="#a-new-version-of-an-app-folder">above</a>: <code>data/</code> stays, <code>bin/configure</code> and <code>bin/build</code> run, and a
+version that does not work gives way to the one before. Why it failed is on the page, with the last
+lines it printed, until another version runs or a newer commit is there. <strong>Nothing comes in by
+itself:</strong> what is pushed waits for the press, a commit that breaks something too.</p>
+<ul>
+<li><strong>A folder of the repository</strong> is taken alone by its address,
+<code>https://github.com/you/tools/tree/main/apps/lab</code>, from that branch. What changes elsewhere in the
+repository is nothing newer for the app.</li>
+<li><strong>Which commit runs</strong> is read from the zip a version came in: GitHub writes it there, and so does
+<code>git archive --format=zip HEAD</code>. A folder, or a zip made otherwise, says none; the page then offers
+the last commit there. It is kept in <code>data/commits.json</code>.</li>
+<li><strong>GitHub is asked</strong> each minute while the page is open, <strong>Logs</strong> and <strong>Shell</strong> aside, and each fifth
+minute without a token: it answers 60 questions an hour then. <strong>Look again</strong>, on the card
+<strong>GitHub</strong>, asks at once.</li>
+</ul>
+<p><strong>The token</strong> needs to read that one repository and nothing else. The link under its field opens
+GitHub&#39;s form for a new one, filled in but for the repository: pick <strong>Only select repositories</strong> and
+yours there, press <strong>Generate token</strong>, and paste it. serviceman keeps it in the library of
+<a href="#secrets">Secrets</a>, <code>github-you.notes</code>, for every app taken from that repository, and sends it to
+GitHub&#39;s API and nowhere else: no app, machine, page or line of the log is given it. It ends after a
+year unless you pick another day there; the page then asks for a new one, and the app runs on. For a
+repository you are only a collaborator of, GitHub has the classic token alone, with the scope <code>repo</code>,
+and that one opens every repository you can.</p>
+<p>By hand it is two lines:</p>
+<pre><code>curl -L -H &quot;Authorization: Bearer $GITHUB_TOKEN&quot; -o notes.zip https://api.github.com/repos/you/notes/zipball/main
+curl -T notes.zip -H &quot;Authorization: Bearer $TOKEN&quot; https://serviceman.example.com/api/v1/services/notes/zip
+</code></pre>
+<p>Through the control door it is the owner&#39;s alone; no right of a token opens it:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PUT /api/v1/services/notes/github</code></td>
+<td><strong>Connect</strong>: <code>{&quot;address&quot;: &quot;https://github.com/you/notes&quot;, &quot;token&quot;: &quot;github_pat_…&quot;}</code>. Without <code>token</code> it is the one kept, or none.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/services/notes/github</code></td>
+<td>How it stands now, below.</td>
+</tr>
+<tr>
+<td><code>PUT /api/v1/apps/notes/github</code></td>
+<td><strong>Update</strong>: <code>{&quot;address&quot;: &quot;https://github.com/you/notes&quot;}</code>, the address it has. It answers as a zip does, once the new version runs; <code>taken</code> is <code>false</code> where the last commit ran already, and nothing was stopped for it.</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/services/notes/github</code></td>
+<td><strong>Disconnect</strong>: the app runs on, and the token stays in Secrets.</td>
+</tr>
+</tbody></table>
+</div>
+<pre><code>{
+    &quot;address&quot;: &quot;https://github.com/you/notes&quot;,
+    &quot;repository&quot;: &quot;you/notes&quot;,
+    &quot;has_token&quot;: true,
+    &quot;running&quot;: &quot;0f3c…&quot;,
+    &quot;last&quot;: {&quot;commit&quot;: &quot;9b71…&quot;, &quot;title&quot;: &quot;Time per round&quot;, &quot;at&quot;: &quot;2030-01-02T11:23:00Z&quot;, &quot;address&quot;: &quot;https://github.com/you/notes/commit/9b71…&quot;, &quot;folder&quot;: &quot;&quot;},
+    &quot;state&quot;: &quot;newer&quot;,
+    &quot;newer&quot;: 2,
+    &quot;trouble&quot;: null,
+    &quot;failed&quot;: null
+}
+</code></pre>
+<p><code>state</code> is <code>same</code>, <code>newer</code>, <code>older</code> (what runs has commits that the last one there has not), <code>apart</code>
+(both have some of their own), <code>absent</code> (GitHub does not have the commit that runs) or <code>unknown</code>.
+<code>trouble</code> is why GitHub did not say, <code>{&quot;said&quot;, &quot;token&quot;}</code>, <code>token</code> whether another one would help, and
+<code>failed</code> how it went when that last commit was taken and did not come to run.</p>
 <h3 id="an-app-put-on-a-machine-in-one-call"><a class="anchor" href="#an-app-put-on-a-machine-in-one-call" aria-hidden="true" tabindex="-1">#</a>An app put on a machine in one call</h3>
 <p>A small web app goes up on a machine, and later gets its new versions, by one line: the zip of an
 app folder as the body of a <code>PUT</code>, with the owner&#39;s token or one with the <code>app_folders</code> right
@@ -2237,7 +2325,8 @@ you take them away on the <strong>Secrets</strong> page. A token comes by none o
 cannot be reused elsewhere: two services may both hold a <code>token</code>, and they are not the same
 token. The <strong>Secrets</strong> page, on <strong>Home</strong>, holds a <em>library</em> beside them — values written down once,
 to be copied into as many services as need them. Copying happens on the host: a value that is
-kept here never goes out to a page and back.</p>
+kept here never goes out to a page and back. The token that reads <a href="#a-new-version-from-github">a repository on
+GitHub</a> is in the library too, <code>github-you.notes</code>, given to no service.</p>
 <p>The variables a call gave an app are kept in the same file, as little shown as the secrets. Its
 program has them in its environment, with nothing to ask for: <a href="#the-variables-of-an-app">The variables of an
 app</a>.</p>
@@ -2678,7 +2767,8 @@ units of its own also start and stop has two keepers: turn those off once servic
 <p><strong>New service</strong>, <strong>App folder</strong>, makes one from a folder on this computer or a <code>.zip</code> of it
 holding a compose file, in <code>services/&lt;name&gt;</code> on the machine, as
 <a href="#edit-from-the-control-page">Edit from the control page</a> says. Under <strong>⋯</strong> on its page, <strong>New
-version, a folder…</strong> and <strong>New version, a zip…</strong> replace it as an
+version, a folder…</strong>, <strong>New version, a zip…</strong> and <a href="#a-new-version-from-github"><strong>New version, from
+GitHub…</strong></a> (<code>github</code> beside <code>cwd</code>) replace it as an
 <a href="#a-new-version-of-an-app-folder">app folder&#39;s</a> is replaced: <code>docker compose stop</code>, everything
 but <code>data/</code> swapped, then <code>docker compose up -d</code>. The list and its page call it a Compose folder.</p>
 <p><strong>New service</strong>, <strong>Docker image</strong>, on one machine and as one copy, writes the image as such a
@@ -2897,7 +2987,7 @@ at its root.</p>
 </tr>
 <tr>
 <td><code>github</code></td>
-<td>The repository on GitHub they were taken from, <code>https://github.com/you/games</code>, or a folder in it. Optional: <strong>From GitHub</strong> writes it, and <strong>Update</strong> takes them from there again (<a href="#an-app-from-github">An app from GitHub</a>). Beside a <code>folder</code> it does nothing.</td>
+<td>The repository on GitHub they are taken from, <code>https://github.com/you/games</code>, or a folder in it. Optional: <strong>From GitHub</strong> writes it, and <strong>Update</strong> takes them from there again (<a href="#an-app-from-github">An app from GitHub</a>). Beside a <code>folder</code> it does nothing.</td>
 </tr>
 </tbody></table>
 </div>
@@ -2930,7 +3020,7 @@ version of an app folder</a>); and an app on a socket. What is said of
 every app holds for these: a name under the apps domain, a port of its own on the tailnet and the
 wall in front of every app are given to them, and to no docker image, plain program or something
 already running. <strong>New version…</strong> and a drop on the card are for a page and an app folder, the kinds
-that take one.</p>
+that take one; where one has a repository on GitHub its card has <strong>Update</strong> instead, and still takes a drop.</p>
 <p><strong>An app on a socket</strong>, in the drop card on <strong>Services</strong>, adds one whose program listens on a socket file
 (<a href="#something-listening-on-a-socket-file">something listening on a socket file</a>). It is a page of
 its own, <code>/services/new/socket</code>, step by step: its name, then where its socket is, serviceman&#39;s own
@@ -3139,9 +3229,10 @@ port, which the tailnet reaches in its container, and the page of cells at
 <code>http://apps.example.com:3000/</code>; nothing of it is reached from outside the tailnet. <strong>Services</strong>
 leads with that link once <code>dns</code> is set. A change of <code>dns</code> or <code>address</code> waits for a restart.</p>
 <h3 id="an-app-from-github"><a class="anchor" href="#an-app-from-github" aria-hidden="true" tabindex="-1">#</a>An app from GitHub</h3>
-<p><strong>From GitHub</strong>, in the drop card on <strong>Services</strong>, makes an app of a public repository whose pages are
+<p><strong>From GitHub</strong>, in the drop card on <strong>Services</strong>, makes an app of a repository whose pages are
 ready to open: small games, say, each an HTML page in a folder of its own. Its page,
-<code>/services/new/github</code>, asks the repository&#39;s address, as the browser shows it, and the app&#39;s name,
+<code>/services/new/github</code>, asks the repository&#39;s address, as the browser shows it, a token where the
+repository is private, and the app&#39;s name,
 filled in from the address. serviceman fetches the zip that <strong>Download ZIP</strong> gives there and keeps
 its files as those of <a href="#an-app-sent-to-serviceman">an app sent to it</a>, in <code>apps/&lt;name&gt;</code>. They are
 served as they are: nothing in the repository is built or run, so one with no <code>.html</code> file is
@@ -3150,8 +3241,8 @@ refused, and links in it are left out.</p>
 serviceman, a file beside the others: it goes on to the one page there is, or lists them, each by
 the name of its folder. All that is under a folder with an <code>index.html</code> is one page.</p>
 <p>The address of a folder, <code>https://github.com/you/games/tree/main/arcade</code>, takes that folder alone,
-from that branch. A private repository is not taken: GitHub is asked as anybody may ask it, with
-no account.</p>
+from that branch. With no token GitHub is asked as anybody may ask it, with no account; a private
+repository needs one, made and kept as <a href="#a-new-version-from-github">an app folder&#39;s</a> is.</p>
 <p>The address stays in the config:</p>
 <pre><code class="language-json">{
     &quot;name&quot;: &quot;games&quot;,
@@ -3163,11 +3254,12 @@ no account.</p>
 <p><strong>Update</strong> on the app&#39;s card, there in place of <strong>New version…</strong>, or <strong>Update from GitHub</strong> on its
 service&#39;s page, takes what is on GitHub now, and it goes in whole, as every new version does. Until
 it is pressed the app stays as it is, whatever is pushed. The address is in the service&#39;s
-<strong>Settings</strong>, under <strong>What it serves</strong>: an app that came as a folder or a zip is given its
-repository there, and has the button from then on. The same through the control door, the owner&#39;s alone; sent again with the app&#39;s own
+<strong>Settings</strong>, on the card <strong>GitHub</strong>, which says whether something newer is there: an app that came as
+a folder or a zip is given its repository there, and has the button from then on. The same through the control door, the owner&#39;s alone; sent again with the app&#39;s own
 address, it is <strong>Update</strong>:</p>
 <pre><code>curl -X PUT -d &#39;{&quot;address&quot;: &quot;https://github.com/you/games&quot;}&#39; -H &quot;Authorization: Bearer $TOKEN&quot; --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
 </code></pre>
+<p>A private one has its <code>&quot;token&quot;</code> beside the <code>address</code> the first time.</p>
 <p>An app given a <code>folder</code> of your own has no <strong>Update</strong>: it would put the repository in that folder&#39;s
 place.</p>
 <h3 id="a-php-file"><a class="anchor" href="#a-php-file" aria-hidden="true" tabindex="-1">#</a>A PHP file</h3>

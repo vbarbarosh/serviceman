@@ -776,6 +776,7 @@ The agent runs the command on its machine and keeps it alive:
 | `lifecycle` | A line for each moment of its life. See below.                             |
 | `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
 | `env`     | Added to the environment serviceman itself has, after `PORT` (below). What is kept out of the config goes over it: [the variables of an app](#the-variables-of-an-app). |
+| `github`  | The repository on GitHub an app folder takes its new versions from, `https://github.com/you/notes`, or a folder in it ([a new version from GitHub](#a-new-version-from-github)). Optional: its page writes it. |
 
 ### Its port on another machine
 
@@ -859,7 +860,8 @@ its start attempts gets them back, because this is a different program now.
 
 An app folder (`bin/run` in a folder named in `cwd`, as **An app folder** on the New service
 form makes one), and a docker service [kept as a folder](#a-folder-of-its-own), take a new version the two ways it was made: **New version, a folder…** or
-**New version, a zip…**, under **⋯** on its page, in place of **Fetch again**. **`data/` is the service's working space, never merged
+**New version, a zip…**, under **⋯** on its page, in place of **Fetch again**. One whose code is on
+GitHub takes it [from there](#a-new-version-from-github). **`data/` is the service's working space, never merged
 or overwritten:** what the app keeps lives there, and it is all that outlives a new version:
 
 1. the page reads the folder or the zip and sends its files beside the folder, to `<folder>.new`,
@@ -995,6 +997,78 @@ find, the labels and a line's time for Surroundings go as parameters, never into
 Logline's machine not connected, or ClickHouse not answering there, is said in the tab over the
 last lines it gave. A wall in front of a viewer `ui` names is no matter: the tab does not ask
 it. With Logline not set, the tab says where to set it.
+
+### A new version from GitHub
+
+An app folder, and a docker service [kept as a folder](#a-folder-of-its-own), can take their new
+versions from a repository on GitHub, private or public. **New version, from GitHub…**, under **⋯** on
+its page, opens the card **GitHub** of its **Settings**, which asks the repository's address, as the
+browser shows it, and a token where the repository is private. **Connect** asks GitHub with both before
+they are kept, and the app goes on as it runs. An app that is not here yet is made from its folder or
+its zip first.
+
+From then on its page says when something newer is there:
+
+> **2 newer commits on GitHub**
+>
+> The last one: Time per round, committed at 13:23 to you/notes
+
+**Update** beside it, or on its card in **Services**, takes the last commit. serviceman fetches the zip
+GitHub makes of it, and it goes in as any zip does, by the steps
+[above](#a-new-version-of-an-app-folder): `data/` stays, `bin/configure` and `bin/build` run, and a
+version that does not work gives way to the one before. Why it failed is on the page, with the last
+lines it printed, until another version runs or a newer commit is there. **Nothing comes in by
+itself:** what is pushed waits for the press, a commit that breaks something too.
+
+- **A folder of the repository** is taken alone by its address,
+  `https://github.com/you/tools/tree/main/apps/lab`, from that branch. What changes elsewhere in the
+  repository is nothing newer for the app.
+- **Which commit runs** is read from the zip a version came in: GitHub writes it there, and so does
+  `git archive --format=zip HEAD`. A folder, or a zip made otherwise, says none; the page then offers
+  the last commit there. It is kept in `data/commits.json`.
+- **GitHub is asked** each minute while the page is open, **Logs** and **Shell** aside, and each fifth
+  minute without a token: it answers 60 questions an hour then. **Look again**, on the card
+  **GitHub**, asks at once.
+
+**The token** needs to read that one repository and nothing else. The link under its field opens
+GitHub's form for a new one, filled in but for the repository: pick **Only select repositories** and
+yours there, press **Generate token**, and paste it. serviceman keeps it in the library of
+[Secrets](#secrets), `github-you.notes`, for every app taken from that repository, and sends it to
+GitHub's API and nowhere else: no app, machine, page or line of the log is given it. It ends after a
+year unless you pick another day there; the page then asks for a new one, and the app runs on. For a
+repository you are only a collaborator of, GitHub has the classic token alone, with the scope `repo`,
+and that one opens every repository you can.
+
+By hand it is two lines:
+
+    curl -L -H "Authorization: Bearer $GITHUB_TOKEN" -o notes.zip https://api.github.com/repos/you/notes/zipball/main
+    curl -T notes.zip -H "Authorization: Bearer $TOKEN" https://serviceman.example.com/api/v1/services/notes/zip
+
+Through the control door it is the owner's alone; no right of a token opens it:
+
+| Call                                   | What it does                                                  |
+|----------------------------------------|---------------------------------------------------------------|
+| `PUT /api/v1/services/notes/github`    | **Connect**: `{"address": "https://github.com/you/notes", "token": "github_pat_…"}`. Without `token` it is the one kept, or none. |
+| `GET /api/v1/services/notes/github`    | How it stands now, below.                                     |
+| `PUT /api/v1/apps/notes/github`        | **Update**: `{"address": "https://github.com/you/notes"}`, the address it has. It answers as a zip does, once the new version runs; `taken` is `false` where the last commit ran already, and nothing was stopped for it. |
+| `DELETE /api/v1/services/notes/github` | **Disconnect**: the app runs on, and the token stays in Secrets. |
+
+    {
+        "address": "https://github.com/you/notes",
+        "repository": "you/notes",
+        "has_token": true,
+        "running": "0f3c…",
+        "last": {"commit": "9b71…", "title": "Time per round", "at": "2030-01-02T11:23:00Z", "address": "https://github.com/you/notes/commit/9b71…", "folder": ""},
+        "state": "newer",
+        "newer": 2,
+        "trouble": null,
+        "failed": null
+    }
+
+`state` is `same`, `newer`, `older` (what runs has commits that the last one there has not), `apart`
+(both have some of their own), `absent` (GitHub does not have the commit that runs) or `unknown`.
+`trouble` is why GitHub did not say, `{"said", "token"}`, `token` whether another one would help, and
+`failed` how it went when that last commit was taken and did not come to run.
 
 ### An app put on a machine in one call
 
@@ -1279,7 +1353,8 @@ you take them away on the **Secrets** page. A token comes by none of them: while
 cannot be reused elsewhere: two services may both hold a `token`, and they are not the same
 token. The **Secrets** page, on **Home**, holds a *library* beside them — values written down once,
 to be copied into as many services as need them. Copying happens on the host: a value that is
-kept here never goes out to a page and back.
+kept here never goes out to a page and back. The token that reads [a repository on
+GitHub](#a-new-version-from-github) is in the library too, `github-you.notes`, given to no service.
 
 The variables a call gave an app are kept in the same file, as little shown as the secrets. Its
 program has them in its environment, with nothing to ask for: [The variables of an
@@ -1714,7 +1789,8 @@ units of its own also start and stop has two keepers: turn those off once servic
 **New service**, **App folder**, makes one from a folder on this computer or a `.zip` of it
 holding a compose file, in `services/<name>` on the machine, as
 [Edit from the control page](#edit-from-the-control-page) says. Under **⋯** on its page, **New
-version, a folder…** and **New version, a zip…** replace it as an
+version, a folder…**, **New version, a zip…** and [**New version, from
+GitHub…**](#a-new-version-from-github) (`github` beside `cwd`) replace it as an
 [app folder's](#a-new-version-of-an-app-folder) is replaced: `docker compose stop`, everything
 but `data/` swapped, then `docker compose up -d`. The list and its page call it a Compose folder.
 
@@ -1933,7 +2009,7 @@ at its root.
 | Field    | What it is                                                                                  |
 |----------|---------------------------------------------------------------------------------------------|
 | `folder` | Where its files are, read from the config's own folder. Optional: without it they are kept by serviceman, in `apps/<name>` of its state folder. |
-| `github` | The repository on GitHub they were taken from, `https://github.com/you/games`, or a folder in it. Optional: **From GitHub** writes it, and **Update** takes them from there again ([An app from GitHub](#an-app-from-github)). Beside a `folder` it does nothing. |
+| `github` | The repository on GitHub they are taken from, `https://github.com/you/games`, or a folder in it. Optional: **From GitHub** writes it, and **Update** takes them from there again ([An app from GitHub](#an-app-from-github)). Beside a `folder` it does nothing. |
 
 There is no machine, no port and no copies: it is served by serviceman itself. On a machine's
 door ([Remotes](remotes.md)) its name is handed to serviceman as any other. **Start** and
@@ -1970,7 +2046,7 @@ version of an app folder](#a-new-version-of-an-app-folder)); and an app on a soc
 every app holds for these: a name under the apps domain, a port of its own on the tailnet and the
 wall in front of every app are given to them, and to no docker image, plain program or something
 already running. **New version…** and a drop on the card are for a page and an app folder, the kinds
-that take one.
+that take one; where one has a repository on GitHub its card has **Update** instead, and still takes a drop.
 
 **An app on a socket**, in the drop card on **Services**, adds one whose program listens on a socket file
 ([something listening on a socket file](#something-listening-on-a-socket-file)). It is a page of
@@ -2213,9 +2289,10 @@ leads with that link once `dns` is set. A change of `dns` or `address` waits for
 
 ### An app from GitHub
 
-**From GitHub**, in the drop card on **Services**, makes an app of a public repository whose pages are
+**From GitHub**, in the drop card on **Services**, makes an app of a repository whose pages are
 ready to open: small games, say, each an HTML page in a folder of its own. Its page,
-`/services/new/github`, asks the repository's address, as the browser shows it, and the app's name,
+`/services/new/github`, asks the repository's address, as the browser shows it, a token where the
+repository is private, and the app's name,
 filled in from the address. serviceman fetches the zip that **Download ZIP** gives there and keeps
 its files as those of [an app sent to it](#an-app-sent-to-serviceman), in `apps/<name>`. They are
 served as they are: nothing in the repository is built or run, so one with no `.html` file is
@@ -2226,8 +2303,8 @@ serviceman, a file beside the others: it goes on to the one page there is, or li
 the name of its folder. All that is under a folder with an `index.html` is one page.
 
 The address of a folder, `https://github.com/you/games/tree/main/arcade`, takes that folder alone,
-from that branch. A private repository is not taken: GitHub is asked as anybody may ask it, with
-no account.
+from that branch. With no token GitHub is asked as anybody may ask it, with no account; a private
+repository needs one, made and kept as [an app folder's](#a-new-version-from-github) is.
 
 The address stays in the config:
 
@@ -2243,11 +2320,13 @@ The address stays in the config:
 **Update** on the app's card, there in place of **New version…**, or **Update from GitHub** on its
 service's page, takes what is on GitHub now, and it goes in whole, as every new version does. Until
 it is pressed the app stays as it is, whatever is pushed. The address is in the service's
-**Settings**, under **What it serves**: an app that came as a folder or a zip is given its
-repository there, and has the button from then on. The same through the control door, the owner's alone; sent again with the app's own
+**Settings**, on the card **GitHub**, which says whether something newer is there: an app that came as
+a folder or a zip is given its repository there, and has the button from then on. The same through the control door, the owner's alone; sent again with the app's own
 address, it is **Update**:
 
     curl -X PUT -d '{"address": "https://github.com/you/games"}' -H "Authorization: Bearer $TOKEN" --unix-socket data/serviceman.sock http://localhost/api/v1/apps/games/github
+
+A private one has its `"token"` beside the `address` the first time.
 
 An app given a `folder` of your own has no **Update**: it would put the repository in that folder's
 place.

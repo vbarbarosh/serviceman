@@ -13,6 +13,7 @@ const program_devices = require('../../../helpers/program_devices');
 const program_mark = require('./program_mark');
 const remotes_from_json = require('./remotes_from_json');
 const service_is_app = require('./service_is_app');
+const service_version_folder = require('./service_version_folder');
 const upstream_from_text = require('./upstream_from_text');
 const volumes_from_json = require('./volumes_from_json');
 
@@ -507,6 +508,10 @@ function service_from_json(json, service_defaults, base_dir, label)
         out.policy.start = 'always';
         out.policy.stop_after_idle_ms = null;
     }
+    if (service_version_folder(out) !== null) {
+        // The repository Update takes its new versions from (service_github_replace)
+        out.github = github_from_json(json.github, `${label}.github`);
+    }
     if (out.redirect !== null) {
         if (TYPES_CARRIED.includes(out.type) === false) {
             throw new Error(`${label}.redirect: only a service serviceman starts can be woken and handed over — a ${out.type} service has nothing to wake`);
@@ -563,8 +568,8 @@ function docker_folder_from_json(json, out, publish, label)
     out.folders = [];
 }
 
-// The address of a public repository on GitHub, or of a folder in it, written one way whichever
-// way it was given; null for none
+// The address of a repository on GitHub, or of a folder in it, written one way whichever way it was
+// given; null for none
 function github_from_json(json, label)
 {
     if ((json === undefined) || (json === null)) {

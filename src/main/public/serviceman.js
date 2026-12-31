@@ -103,6 +103,8 @@ import service_address from './service_address.js';
 import service_doors from './service_doors.js';
 import service_dot from './service_dot.js';
 import service_form from './service_form.js';
+import service_github from './service_github.js';
+import service_github_card from './service_github_card.js';
 import service_kind from './service_kind.js';
 import service_logline_link from './service_logline_link.js';
 import service_machine_of from './service_machine_of.js';
@@ -2147,7 +2149,7 @@ const service_page = {
                 </template>
                 <button v-else-if="(acts === 'going')" type="button" :disabled="(busy === true)" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
                 <button v-else-if="(acts === 'stopped')" type="button" class="primary" :disabled="waiting" @click="$emit('start', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>Start</button>
-                <button v-if="(github_at !== '')" type="button" :disabled="renewed_now.busy" :title="('What is at ' + view.github + ' now, in place of what ' + view.name + ' has')" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>{{ renewed_now.busy ? 'Updating…' : 'Update from GitHub' }}</button>
+                <button v-if="((view.type === 'files') && (github_at !== ''))" type="button" :disabled="renewed_now.busy" :title="('What is at ' + view.github + ' now, in place of what ' + view.name + ' has')" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>{{ renewed_now.busy ? 'Updating…' : 'Update from GitHub' }}</button>
                 <span class="item-menu-wrap">
                     <button type="button" class="item-dots" aria-label="More for this service" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                     <span v-if="menu_open" class="item-menu" role="menu">
@@ -2163,6 +2165,7 @@ const service_page = {
                             <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as its folder on this computer: every file it has is replaced" @click="menu_pick(() => $refs.page_folder.click())">New version, a folder…</button>
                             <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as a zip or as one .html page: every file it has is replaced" @click="menu_pick(() => $refs.page_file.click())">New version, a zip or a page…</button>
                         </template>
+                        <button v-if="(takes_github && (github_at === ''))" type="button" role="menuitem" title="A repository its new versions come from, each once you press for it" @click="menu_pick(() => settings_at('github'))">New version, from GitHub…</button>
                         <a v-if="(logline_url !== null)" role="menuitem" :href="logline_url" target="_blank" rel="noopener" title="This service's lines in Logline, the last 24 hours" @click="menu_open = false">Logs in Logline ↗</a>
                         <button type="button" role="menuitem" @click="menu_pick(() => settings_at('name'))">Rename</button>
                         <button type="button" role="menuitem" class="danger-item" @click="menu_pick(() => settings_at('remove'))">Remove…</button>
@@ -2212,6 +2215,9 @@ const service_page = {
     </div>
     <!-- How it stands, when that wants a word: why, and the way to its logs or its machine -->
     <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="((tab_now === 'overview') || (tab_now === 'logs'))" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
+    <!-- What waits for a person in its repository on GitHub: newer commits, with the press that
+         takes the last one -->
+    <service-github v-if="(github_at !== '')" ref="github" :key="('github-' + view.name)" :view="view" :remotes="remotes" :shown="github_shown" :busy="((view.doing !== null) || version_busy || renewed_now.busy)" @changed="$emit('changed')" @token="settings_at('github')" @told="github = $event"/>
     <!-- A new version of an app folder goes in as soon as it is picked: the browser's pick is
          the ask. The bar says what it is, what happens to the folder, and how far it got; it
          stays with its own service when the page walks to another -->
@@ -2240,6 +2246,9 @@ const service_page = {
     <!-- Its settings, a card each, edited and saved in place; Remove last; then the names a
          machine's door answers for it, and a new version from a script -->
     <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key)" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">
+        <template v-if="takes_github" #cards="{editing, edit}">
+            <service-github-card :view="view" :news="github.news" :looking="github.is_looking" :editing="editing" :before="github_before" @edit="edit" @look="$refs.github.look()" @saved="github_saved"/>
+        </template>
         <template #after>
             <service-doors :view="view" :state="state" @door="$emit('door', $event)"/>
             <service-script v-if="(view.app_folder !== null)" :view="view"/>
@@ -2254,7 +2263,7 @@ const service_page = {
     </keep-alive>
 </div>
 `,
-    components: {'app-data-tab': app_data_tab, 'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-logs': service_logs, 'service-move-notes': service_move_notes, 'service-move-page': service_move_page, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'tailnet-link': tailnet_link, 'unread-note': unread_note},
+    components: {'app-data-tab': app_data_tab, 'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-github': service_github, 'service-github-card': service_github_card, 'service-logs': service_logs, 'service-move-notes': service_move_notes, 'service-move-page': service_move_page, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'tailnet-link': tailnet_link, 'unread-note': unread_note},
     // refused: why the last thing asked of it was not taken on, or ''
     props: ['view', 'state', 'busy', 'refused', 'port', 'remotes', 'names', 'walls', 'tab', 'theme', 'logline', 'control'],
     emits: ['browse', 'changed', 'clone', 'door', 'forwards', 'machine', 'new_database', 'pull', 'remote', 'restart', 'saved', 'start', 'stop', 'tab', 'update', 'walls'],
@@ -2268,19 +2277,33 @@ const service_page = {
         // it is for, done, error, and said, the lines one that failed printed); version_copy: its
         // files on their way, as every copy is shown
         // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
-        // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
+        // settings_start: what Settings opens at when ⋯ led there ('name', 'github' or 'remove'), ''
         // for nothing, as once they opened there; renewed: how the files taken anew here last went,
         // and of which service; move_to: the machine its Move page opens with, '' for none
-        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', renewed: RENEWED_NONE, move_to: ''};
+        // github: what is known of its repository, {news, is_looking}, as service_github tells it;
+        // github_before: the address of the one let go here, offered to connect again, or ''
+        return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', renewed: RENEWED_NONE, move_to: '', github: {news: null, is_looking: false}, github_before: ''};
     },
     computed: {
         kind: function () {
             return service_kind(this.view);
         },
-        // The repository its files are taken from, as the browser says it: github.com/you/games; ''
-        // for files that came another way, and for what is no folder of files
+        // The repository its new versions are taken from, as the browser says it: github.com/you/games;
+        // '' for one that has none
         github_at: function () {
             return ((this.view.github === null) || (this.view.github === undefined)) ? '' : this.view.github.replace('https://', '');
+        },
+        // Whether it may be given one: files in a folder the config names are nobody's to replace
+        takes_github: function () {
+            if (this.view.type === 'files') {
+                return (this.original !== null) && (typeof this.original.folder !== 'string');
+            }
+            return this.driven && (this.view.version_folder !== null);
+        },
+        // Where how it stands with its repository is said: in the note where the page scrolls, and
+        // for files alone, which have none, on their card in Settings
+        github_shown: function () {
+            return (this.moving === false) && ((this.view.type === 'files') ? (this.tab_now === 'settings') : (this.fills === false));
         },
         // How its files were taken anew last: this service's own, the page walks between services
         renewed_now: function () {
@@ -2458,6 +2481,7 @@ const service_page = {
                 this.original = null;
                 this.fetch_asking = false;
                 this.settings_start = '';
+                this.github_before = '';
                 this.original_load(name);
             },
         },
@@ -2641,6 +2665,12 @@ const service_page = {
                 this.version_busy = false;
                 this.version_note = '';
             }
+        },
+        // Its repository is another, or none
+        github_saved: function (before) {
+            this.github_before = before;
+            this.original_load(this.view.name);
+            this.$emit('changed');
         },
         // A card saved: the app hears which service it was — a renamed one moves the page —
         // and the cards are read again from what landed in the file

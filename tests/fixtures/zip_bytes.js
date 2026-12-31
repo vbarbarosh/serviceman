@@ -8,9 +8,11 @@ const zlib = require('zlib');
 //
 //     [{name, bytes, mode, link, size}]   bytes null for a folder
 //     options.zip64                       true for a zip64
+//     options.comment                     the zip's own comment, in which GitHub writes the commit
 function zip_bytes(files, options)
 {
     const zip64 = (options !== undefined) && (options.zip64 === true);
+    const comment = Buffer.from(((options === undefined) || (options.comment === undefined)) ? '' : options.comment);
     const locals = [];
     const centrals = [];
     let offset = 0;
@@ -60,8 +62,9 @@ function zip_bytes(files, options)
     end.writeUInt16LE(files.length, 10);
     end.writeUInt32LE(list.length, 12);
     end.writeUInt32LE(offset, 16);
+    end.writeUInt16LE(comment.length, 20);
     if (zip64 === false) {
-        return Buffer.concat(locals.concat([list, end]));
+        return Buffer.concat(locals.concat([list, end, comment]));
     }
     const record = Buffer.alloc(56);
     record.writeUInt32LE(0x06064b50, 0);
@@ -80,7 +83,7 @@ function zip_bytes(files, options)
     end.writeUInt16LE(0xffff, 10);
     end.writeUInt32LE(0xffffffff, 12);
     end.writeUInt32LE(0xffffffff, 16);
-    return Buffer.concat(locals.concat([list, record, locator, end]));
+    return Buffer.concat(locals.concat([list, record, locator, end, comment]));
 }
 
 module.exports = zip_bytes;

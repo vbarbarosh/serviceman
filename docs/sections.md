@@ -81,14 +81,15 @@ all of them as a table, and a page of yours is online once you drop it there.
 - It is named after the file, and its name becomes its address: `My Notes.zip` answers at
   `my-notes.localhost` on the computer serviceman runs on, and at `my-notes.apps.example.com` too
   once the config has a domain for apps. The card answers with the link that opens it.
-- **From GitHub** does the same with a public repository that has pages ready to open. **An app on a
-  socket** adds a program that listens on a socket file, and **A file browser** opens a folder of a
-  machine.
+- **From GitHub** does the same with a repository that has pages ready to open, a private one with a
+  token. **An app on a socket** adds a program that listens on a socket file, and **A file browser**
+  opens a folder of a machine.
 - A new version goes on the page's own card: drop it there, or press **New version…**. It is swapped
   in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`, and one
   whose new version does not start is back on the old one by itself.
 - One from GitHub has **Update** there instead: it takes what is in the repository now. Its own page
-  has the same, **Update from GitHub**.
+  has the same, **Update from GitHub**. An app folder has **Update** on its page once a newer commit is
+  there; the card **GitHub** of its **Settings** gives it a repository.
 
 ### Good to know
 
@@ -120,8 +121,9 @@ all of them as a table, and a page of yours is online once you drop it there.
 - In full: [A service](config.md#a-service), [Policy](config.md#policy),
   [What a request meets](overview.md#what-a-request-meets),
   [An app sent to serviceman](config.md#an-app-sent-to-serviceman),
-  [An app from GitHub](config.md#an-app-from-github), [A PHP file](config.md#a-php-file),
-  [Apps from a coding agent](mcp.md).
+  [An app from GitHub](config.md#an-app-from-github),
+  [A new version from GitHub](config.md#a-new-version-from-github),
+  [A PHP file](config.md#a-php-file), [Apps from a coding agent](mcp.md).
 - See also: [Addresses](#addresses), [Authwall](#authwall), [Boards](#boards), [Storage](#storage),
   [Secrets](#secrets), [Tokens](#tokens).
 

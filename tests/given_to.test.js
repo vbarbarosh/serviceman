@@ -31,6 +31,13 @@ test('Secrets names who holds each, and says when no service does', async functi
     assert.deepStrictEqual(rows.map(v => [v.name, v.users]), [['smtp', 'blog, shop'], ['spare', 'no service'], ['STRIPE_KEY', 'shop'], ['APP_URL', 'notes']]);
 });
 
+// A token that reads a repository on GitHub is given to no service, and is no spare one for that
+test('Secrets says of a token what it reads on GitHub, and for whom', async function () {
+    const secrets_form = await module_of('secrets_form');
+    const [row] = secrets_form.computed.rows.call({global: [{name: 'github-you.tools', length: 93, given_to: [], github: ['lab', 'notes']}], services: [], env: []});
+    assert.deepStrictEqual([row.users, row.question], ['GitHub, for lab, notes', 'Forget it? Without it GitHub gives no new version of lab, notes from a private repository.']);
+});
+
 // Any service could be ticked, and an image given a secret never saw it: only a program is started
 // with the command that reads one
 test('a new secret is offered to the programs alone', async function (t) {

@@ -75,13 +75,14 @@ function service_note_said(view, machine, now, {lines_below = false} = {})
 
     // A new version or an image on its way is said the same way, its copy shown in the note
     if ((view.phase === 'starting') || (view.doing !== null) || ((view.copy !== null) && (view.copy !== undefined))) {
-        const where = (machine === null) ? '' : ` on ${machine.name}`;
         // On its way up, what it waits for is the text, not the title; other work is the title
         const doing = ((view.doing === null) || (view.phase === 'starting')) ? null : view.doing;
+
+        // Work that names a place of its own takes no other: 'sending its new version to vps1'
+        const where = ((machine === null) || / (from|to) /.test(doing || '')) ? '' : ` on ${machine.name}`;
         const word = (doing === null) ? (((view.copy !== null) && (view.copy !== undefined)) ? 'A new version on its way' : 'Starting') : capital(doing);
         const far = ((first === null) || (first.starting_ms === null)) ? '' : ` · ${format_ms(first.starting_ms)} so far`;
-        const port = view.publish.port;
-        const text = (view.progress_text !== null) ? view.progress_text : ((port === null) ? 'It is up as soon as its program runs.' : `It is up once it answers on port ${port}.`);
+        const text = (view.progress_text !== null) ? view.progress_text : until_said(view);
         return {tone: 'acc', icon: 'clock', title: `${word}${where}${far}`, text: `${text}${elsewhere}`, lines, progress: view.progress, action: to_logs, ports};
     }
     if (view.phase === 'failed') {
@@ -104,6 +105,16 @@ function service_note_said(view, machine, now, {lines_below = false} = {})
         return {tone: 'idle', icon: 'stop', title: `Stopped by you${when}`, text: `${ran}It stays stopped until you start it; a Save or its machine coming back does not start it.${sleeps}`, lines: [], progress: null, action: ''};
     }
     return null;
+}
+
+// How it stands until what is done with it is done: it may run through it, as while its new version
+// is fetched
+function until_said({phase, publish})
+{
+    if (phase === 'running') {
+        return 'It runs as it did meanwhile.';
+    }
+    return (publish.port === null) ? 'It is up as soon as its program runs.' : `It is up once it answers on port ${publish.port}.`;
 }
 
 function capital(text)

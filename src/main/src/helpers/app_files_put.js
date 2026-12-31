@@ -1,6 +1,7 @@
 const app_address_of = require('./app_address_of');
 const app_apply_config = require('./app_apply_config');
 const app_token_refusal = require('./app_token_refusal');
+const commit_from_zip = require('./commit_from_zip');
 const config_file_save = require('./config_file_save');
 const config_from_file = require('./config_from_file');
 const config_locked = require('./config_locked');
@@ -10,6 +11,7 @@ const fs = require('fs');
 const github_zip_items = require('./github_zip_items');
 const log_event = require('./log_event');
 const path = require('path');
+const service_commits = require('./service_commits');
 const service_files_folder = require('./service_files_folder');
 const stream = require('stream');
 
@@ -78,6 +80,7 @@ async function app_files_put(app, name, zip, token, signal, github)
                 control_token_app_made(app, token, name);
             }
         }
+        service_commits.put(app, name, commit_from_zip(zip));
         log_event(app, 'app_files_put', {service: name, made: (before === undefined), files: items.files, bytes: items.bytes});
         const service = app.service_by_name[name];
         return Object.assign({service, made: (before === undefined), files: items.files, bytes: items.bytes}, app_address_of(app, service));

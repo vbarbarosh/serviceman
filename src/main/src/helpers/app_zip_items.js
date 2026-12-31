@@ -21,6 +21,8 @@ const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'do
 //     source  the path of the zip, or its bytes as a Buffer
 //     firsts  the files an app starts with, one of them: ['bin/run'] for a program,
 //             COMPOSE_FILES for a docker service kept as a folder
+//     folder  the folder of a repository that is the app, tools/lab, in a zip GitHub made of all of
+//             it; undefined or '' where the zip is the app
 //
 //     {items, files, bytes, data_files, configure, build}
 //     items       [{path, dir, mtime_s}, {path, mode, mtime_s, size, stream()}], paths under the app's folder
@@ -29,9 +31,9 @@ const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'do
 //     data_files  how many files its data/ held, left out; null when it had none
 //     configure   whether it has bin/configure
 //     build       whether it has bin/build
-async function app_zip_items(label, source, firsts)
+async function app_zip_items(label, source, firsts, folder)
 {
-    const entries = entries_read(label, source);
+    const entries = folder_entries(entries_read(label, source), folder);
     // Such a file at the top is an app as it is; one folder holding everything is the app's folder
     const tops = Array.from(new Set(entries.map(v => v.name.slice(0, v.name.indexOf('/') + 1))));
     const at_top = entries.some(v => firsts.includes(v.name));
@@ -81,6 +83,17 @@ function entries_read(label, source)
     catch (error) {
         throw new Error(`${label}: ${error.message}`);
     }
+}
+
+// What is in one folder of a repository, named from there on. GitHub zips a repository under one
+// folder, you-tools-0123456/
+function folder_entries(entries, folder)
+{
+    if ((folder === undefined) || (folder === '') || (entries.length === 0)) {
+        return entries;
+    }
+    const top = `${entries[0].name.slice(0, entries[0].name.indexOf('/') + 1)}${folder}/`;
+    return entries.filter(v => v.name.startsWith(top)).map(v => Object.assign({}, v, {name: v.name.slice(top.length)}));
 }
 
 // A file unpacked to its end, or what is wrong with it; its first two bytes, for its mode

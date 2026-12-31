@@ -1,4 +1,5 @@
 import name_hue from './name_hue.js';
+import service_version_waits from './service_version_waits.js';
 import tailnet_link from './tailnet_link.js';
 import to_clipboard from './to_clipboard.js';
 
@@ -33,7 +34,7 @@ const service_cells = {
         <tailnet-link :state="state" :name="row.name"/>
         <div class="app-acts">
             <button v-if="(row.service.socket !== null)" type="button" :title="('Copy ' + row.service.socket_said + ', the file its app listens on')" @click="copy(row.service.socket_said)">{{ (copied === row.service.socket_said ? 'Copied' : 'Copy socket') }}</button>
-            <button v-else-if="(row.service.github !== null)" type="button" :disabled="update_of(row.name).busy" :title="('What is at ' + row.service.github + ' now, in place of what ' + row.name + ' has')" @click="$emit('update', row.service)">Update</button>
+            <button v-else-if="(row.service.github !== null)" type="button" :disabled="(update_of(row.name).busy || (service_version_waits(row.service, state.remotes) !== ''))" :title="update_title(row.service)" @click="$emit('update', row.service)">Update</button>
             <button v-else-if="takes_version(row.service)" type="button" :disabled="sending" :title="version_title(row.service)" @click="$emit('version', row.name)">New version…</button>
             <button type="button" :title="('How ' + row.name + ' stands, its logs, its settings, its files and its data')" @click="$emit('select', row.name)">Details</button>
         </div>
@@ -55,6 +56,7 @@ const service_cells = {
         return {over: null, copied: null};
     },
     methods: {
+        service_version_waits,
         // One with no address opens its page here, as its Details does
         cell_click: function (event, row) {
             if (row.url === '') {
@@ -89,6 +91,14 @@ const service_cells = {
                 return `A new version of ${service.name}: pick its .zip, or drop its zip or its folder on this card; its data/ stays as it is`;
             }
             return `A new version of ${service.name}: pick its .zip or its .html page, or drop a zip, a folder or a page on this card`;
+        },
+        update_title: function (service) {
+            const what = `What is at ${service.github} now, in place of what ${service.name} has`;
+            const waits = service_version_waits(service, this.state.remotes);
+            if (waits !== '') {
+                return waits;
+            }
+            return (service.type === 'files') ? what : `${what}: its data/ stays as it is`;
         },
         dragged_over: function (event, service) {
             if (this.takes_version(service)) {

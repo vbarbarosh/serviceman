@@ -169,6 +169,30 @@ test('an app from GitHub is asked its address and its name, and sent with both',
     assert.deepStrictEqual(asks[2], ['PUT', '/api/v1/apps/play/github', '{"address":"https://github.com/you/other"}']);
 });
 
+test('a private repository is taken with a token, and the link to make one has its form filled in', async function (t) {
+    const asks = api_mocked(t, () => [201, {name: 'notes-2', made: true}]);
+    const form = await form_of('app_github_add.js', {});
+    form.address = 'https://github.com/you/notes/tree/main/pages';
+    form.token = 'github_pat_1';
+    form.name_typed = 'pages';
+    await form.make();
+    assert.deepStrictEqual(asks, [['PUT', '/api/v1/apps/pages/github', '{"address":"https://github.com/you/notes/tree/main/pages","token":"github_pat_1"}']]);
+
+    const github_token_address = await page_import('github_token_address.js');
+    const address = new URL(github_token_address(form.given, Date.UTC(2030, 0, 2, 12)));
+    assert.strictEqual(address.origin + address.pathname, 'https://github.com/settings/personal-access-tokens/new');
+    assert.deepStrictEqual(Object.fromEntries(address.searchParams), {
+        name: 'serviceman notes 2030-01-02',
+        description: 'serviceman takes the new versions of you/notes with it',
+        target_name: 'you',
+        expires_in: '366',
+        contents: 'read',
+    });
+    const long = new URL(github_token_address({owner: 'you', repo: 'a-name-of-a-repository-that-goes-on'}, Date.UTC(2030, 0, 2, 12)));
+    assert.strictEqual(long.searchParams.get('name').length, 40, 'GitHub takes no longer one');
+    assert.match(long.searchParams.get('name'), / 2030-01-02$/);
+});
+
 // What serviceman refuses is said in the form, everything typed as it was, to be sent again
 test('a refusal is said in the form, which stays', async function (t) {
     api_mocked(t, () => [409, {error: 'laptop is offline'}]);

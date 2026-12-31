@@ -152,6 +152,10 @@ of its own, and a change to how serviceman works is weighed against them.
   **Create** in the line **Apps**, and a tick beside the machine, and the agent puts up its own app there,
   updates it and removes it, while his diary and his laptop are refused to it, as the line said →
   `agent_is_given_one_machine_for_its_apps_with_one_press.md`, `agent_is_given_one_machine_for_its_apps_with_one_press.test.js`
+- Xenia pushes the next version of her chess club's app to its private repository on GitHub, and its
+  page says so: nothing changes for the club until she presses **Update**, every score is there after
+  it, and a commit that does not build leaves the version before running, and says why →
+  `app_takes_its_next_version_from_a_private_repository_with_a_press.md`, `app_takes_its_next_version_from_a_private_repository_with_a_press.test.js`
 - Yara's coding agent sends her an app that lists the open issues of her tracker, and the tracker's
   address and her token go with it in a header: the first page that opens has her issues on it, the
   next version is sent without them and has them too, a new token goes in by a call of its own, and no

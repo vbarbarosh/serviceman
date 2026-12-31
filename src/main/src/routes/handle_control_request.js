@@ -66,6 +66,12 @@ const fs_grant_make = require('../helpers/fs_grant_make');
 const fs_grant_of = require('../helpers/fs_grant_of');
 const fs_grant_read = require('../helpers/fs_grant_read');
 const fs_host_of = require('../helpers/fs_host_of');
+const github_address_parse = require('../helpers/github_address_parse');
+const github_commit_last = require('../helpers/github_commit_last');
+const github_token_from_text = require('../helpers/github_token_from_text');
+const github_token_name = require('../helpers/github_token_name');
+const github_token_read = require('../helpers/github_token_read');
+const github_token_write = require('../helpers/github_token_write');
 const handle_control_tokens = require('./handle_control_tokens');
 const handle_database_browse = require('./handle_database_browse');
 const handle_databases = require('./handle_databases');
@@ -130,6 +136,7 @@ const service_compose_folder = require('../helpers/service_compose_folder');
 const service_ensure_running = require('../helpers/service_ensure_running');
 const service_env_kept = require('../helpers/service_env_kept');
 const service_env_names = require('../helpers/service_env_names');
+const service_github_news = require('../helpers/service_github_news');
 const service_held_set = require('../helpers/service_held_set');
 const service_image_pull = require('../helpers/service_image_pull');
 const service_lines = require('../helpers/service_lines');
@@ -263,6 +270,7 @@ const UFW_TIMEOUT_MS = 40000;
 const VOLUME_TIMEOUT_MS = 600000;
 const RE_SERVICE = /^\/api\/v1\/services\/([^/]+)$/;
 const RE_SERVICE_LINES = /^\/api\/v1\/services\/([^/]+)\/lines$/;
+const RE_SERVICE_GITHUB = /^\/api\/v1\/services\/([^/]+)\/github$/;
 const RE_SERVICE_UPTIME = /^\/api\/v1\/services\/([^/]+)\/uptime$/;
 // A label a service's lines are narrowed by, as Logline names its labels: `stream:stderr`
 const RE_LINES_LABEL = /^([A-Za-z0-9_.-]{1,64}):(.*)$/s;
@@ -826,6 +834,11 @@ async function control_answer(app, req, res)
     const service_lines_path = RE_SERVICE_LINES.exec(url.pathname);
     if ((service_lines_path !== null) && (req.method === 'GET')) {
         await service_lines_send(app, res, route_param(service_lines_path[1]), url.searchParams);
+        return;
+    }
+    const service_github_path = RE_SERVICE_GITHUB.exec(url.pathname);
+    if (service_github_path !== null) {
+        await service_github_answer(app, req, res, route_param(service_github_path[1]));
         return;
     }
     const service_uptime_path = RE_SERVICE_UPTIME.exec(url.pathname);
@@ -2395,9 +2408,10 @@ async function handle_app_file_browser(app, req, res, name)
     }
 }
 
-// PUT /api/v1/apps/<name>/github (body)   {address}: a public repository on GitHub, or one folder
-// of it, as an app of files (app_github_put); sent again with the app's own address, what is there
-// now. The owner's alone; the answer says where it answers, as for an app of files.
+// PUT /api/v1/apps/<name>/github (body)   {address, token}: a repository on GitHub, or one folder
+// of it, as an app of files (app_github_put), with a token for a private one; sent again with the
+// app's own address, what is there now, which an app folder that names a repository takes too. The
+// owner's alone; the answer says where it answers, as for an app of files.
 async function handle_app_github(app, req, res, name)
 {
     if (req.method !== 'PUT') {
@@ -2412,13 +2426,111 @@ async function handle_app_github(app, req, res, name)
     });
     try {
         const given = await body_fields(req, BODY_LIMIT_BYTES);
-        const done = await app_github_put(app, name, given.address, ZIP_LIMIT_BYTES, hang_up.signal);
-        send_json(res, done.made ? 201 : 200, {name, made: done.made, address: done.address, public: done.public, files: done.files, bytes: done.bytes, service: view_from_service(done.service)});
+        const done = await app_github_put(app, name, given.address, ZIP_LIMIT_BYTES, hang_up.signal, given.token);
+        send_json(res, done.made ? 201 : 200, {name, made: done.made, commit: done.commit, taken: done.taken, data_dropped: done.data_dropped, data_files: done.data_files, address: done.address, public: done.public, files: done.files, bytes: done.bytes, service: view_from_service(done.service)});
     }
     catch (error) {
         log_event(app, 'control_error', {service: name, reason: error.message});
-        send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
+        send_json(res, (error.status === undefined) ? 502 : error.status, new_version_error(error));
     }
+}
+
+// A service's repository on GitHub: how it stands with it, another one, none
+async function service_github_answer(app, req, res, name)
+{
+    const service = app.service_by_name[name];
+    if (service === undefined) {
+        send_json(res, 404, {error: `no service named ${name}`});
+        return;
+    }
+    if (req.method === 'GET') {
+        await service_github_send(app, res, service);
+        return;
+    }
+    if (req.method === 'PUT') {
+        await service_github_put(app, req, res, service);
+        return;
+    }
+    if (req.method === 'DELETE') {
+        await service_github_delete(app, res, service);
+        return;
+    }
+    send_json(res, 405, {error: 'the repository of a service is asked about with a GET, named with a PUT of {"address": "https://github.com/you/games"}, and taken away with a DELETE'});
+}
+
+// GET /api/v1/services/<name>/github
+// The last commit there and the one that runs here (service_github_news). A GitHub that does not
+// say is no failure of this call: why it does not is in the answer, beside what is known here.
+async function service_github_send(app, res, service)
+{
+    if ((service.github === undefined) || (service.github === null)) {
+        send_json(res, 404, {error: `${service.name} has no repository on GitHub`});
+        return;
+    }
+    send_json(res, 200, await service_github_news(app, service, signal_of(res)));
+}
+
+// PUT /api/v1/services/<name>/github (body)
+// {address, token}: the repository its new versions are taken from, and a token for a private one,
+// left out for the one that is kept. GitHub is asked for its last commit with the two of them
+// first, and what it refuses changes nothing here. No version comes in by it.
+async function service_github_put(app, req, res, service)
+{
+    let token;
+
+    const body = await body_fields(req, BODY_LIMIT_BYTES);
+    const given = github_address_parse(body.address);
+    if (given === null) {
+        send_json(res, 400, {error: 'the address of a repository on GitHub is required: https://github.com/you/games, or of a folder in it'});
+        return;
+    }
+    if ((service_version_folder(service) === null) && ((service.type !== 'files') || (service.folder !== null))) {
+        send_json(res, 400, {error: `${service.name} is taken from no repository: an app folder is, a docker service kept as a folder, or an app of files that serviceman keeps`});
+        return;
+    }
+    try {
+        token = github_token_from_text(body.token);
+        await github_commit_last(given, (token === null) ? github_token_read(app, given) : token, signal_of(res));
+    }
+    catch (error) {
+        send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
+        return;
+    }
+    await config_file_mutate(app, res, v => service_github_name(v, service.name, given.address), 404, async function () {
+        if (token !== null) {
+            github_token_write(app, given, token);
+        }
+        log_event(app, 'service_github_put', {service: service.name, address: given.address});
+    });
+}
+
+// DELETE /api/v1/services/<name>/github
+// The service goes on as it is; the token stays in Secrets, as every secret does
+async function service_github_delete(app, res, service)
+{
+    await config_file_mutate(app, res, v => service_github_name(v, service.name, undefined), 404, async function () {
+        log_event(app, 'service_github_delete', {service: service.name});
+    });
+}
+
+// The repository a service of the config names, `undefined` for none; why it cannot be named, or
+// null, as config_file_mutate asks of a change
+function service_github_name(json, name, address)
+{
+    const entry = json.services.find(v => v.name === name);
+    if (entry === undefined) {
+        return `no service named ${name}`;
+    }
+    entry.github = address;
+    return null;
+}
+
+// Aborted once whoever asked is gone
+function signal_of(res)
+{
+    const hang_up = new AbortController();
+    res.on('close', () => hang_up.abort());
+    return hang_up.signal;
 }
 
 // PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm>&title=<title>&start=<on_demand|always>&beside=<app> (body, header:x-app-env)
@@ -2702,16 +2814,17 @@ function new_version_error(error)
 // What is kept, how long each value is, and who was given it. Never the values: a page that can
 // show a secret is a page that can leak one, and there is no reason to look at what you already
 // put there. `env` is the variables kept for the programs (service_env_kept), beside the secrets
-// they read.
+// they read. A token that reads repositories on GitHub has `github`, the services they are of.
 function secrets_list(app, res)
 {
     const kept = secrets_read(app);
     const global = [];
+    const services_by_token = github_services_group_by_token(app);
     for (const name of Object.keys(kept.global).sort()) {
         // Who was given it: whoever holds the same value. The page is told their names, no value
         const value = kept.global[name];
         const given_to = Object.keys(kept.services).filter(v => Object.values(kept.services[v]).includes(value)).sort();
-        global.push({name, length: value.length, given_to});
+        global.push(Object.assign({name, length: value.length, given_to}, (services_by_token[name] === undefined) ? {} : {github: services_by_token[name]}));
     }
     const services = [];
     for (const service of Object.keys(kept.services).sort()) {
@@ -2726,6 +2839,17 @@ function secrets_list(app, res)
         }
     }
     send_json(res, 200, {global, services, env});
+}
+
+// The services that have a repository on GitHub, by the name its token has in the library
+function github_services_group_by_token(app)
+{
+    const out = Object.create(null);
+    for (const service of app.services.filter(v => (v.github !== undefined) && (v.github !== null))) {
+        const name = github_token_name(github_address_parse(service.github));
+        out[name] = (out[name] || []).concat([service.name]).sort();
+    }
+    return out;
 }
 
 // PUT /api/v1/logline (body)

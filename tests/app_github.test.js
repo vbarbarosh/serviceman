@@ -165,8 +165,8 @@ test('what cannot be taken from GitHub is said, and nothing is made of it', asyn
         answers.push([address.replace('https://github.com/', ''), answer.status, answer.body.error]);
     }
     assert.deepStrictEqual(answers, [
-        ['you/none', 404, 'GitHub has no public repository you/none'],
-        ['you/games/tree/dev/arcade', 404, 'GitHub has no public repository you/games with a branch dev'],
+        ['you/none', 404, 'GitHub has no public repository you/none: a private one needs a token'],
+        ['you/games/tree/dev/arcade', 404, 'GitHub has no public repository you/games with a branch dev: a private one needs a token'],
         ['you/games/tree/main/puzzle', 400, 'you/games has no folder puzzle'],
         ['you/games/tree/main/arcade', 400, 'arcade of you/games has no page in it: not one .html file'],
         ['you/readme', 400, 'you/readme has no page in it: not one .html file'],
@@ -229,10 +229,27 @@ test('Update on an app\'s card takes it again, and that card says how it goes', 
     await pane.github_update(games);
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/apps/games/github', '{"address":"https://github.com/you/games"}', {busy: true, said: 'updating…', error: ''}, '']]);
     assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'updated', error: ''});
+    answer = [200, {name: 'games', made: false, taken: false}];
+    await pane.github_update(games);
+    assert.strictEqual(cells.update_of('games').said, 'nothing newer');
     answer = [404, {error: 'GitHub has no public repository you/games'}];
     await pane.github_update(games);
     assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'not updated', error: 'GitHub has no public repository you/games'});
     assert.strictEqual(cells.update_of('constructor').said, '');
+    assert.deepStrictEqual(pane.emitted, [['saved'], ['saved'], ['saved']], 'how it stands is read again after each');
+});
+
+test('Update on a card says what stays, and why it waits while the app\'s machine is away', async function () {
+    const service_cells = (await import(path.join(PUBLIC, 'service_cells.js'))).default;
+    const laptop = {name: 'laptop', phase: 'online'};
+    const cells = component_drive(service_cells, {state: {services: [], remotes: [laptop]}, rows: [], updates: new Map()});
+    const notes = {name: 'notes', type: 'shell', github: 'https://github.com/you/notes', remotes: ['laptop'], instances: [{remote: 'laptop'}]};
+    const what = 'What is at https://github.com/you/notes now, in place of what';
+    assert.strictEqual(cells.update_title(notes), `${what} notes has: its data/ stays as it is`);
+    assert.strictEqual(cells.update_title(Object.assign({}, notes, {name: 'games', type: 'files', remotes: [], instances: []})), `${what} games has`);
+    laptop.phase = 'offline';
+    assert.strictEqual(cells.update_title(notes), 'laptop is offline: a new version can come once it is back');
+    assert.match(service_cells.template, /:disabled="\(update_of\(row\.name\)\.busy \|\| \(service_version_waits\(row\.service, state\.remotes\) !== ''\)\)" :title="update_title\(row\.service\)"/);
 });
 
 // A serviceman with a service of another kind, far, and GitHub as it asks it: `zips` has the files

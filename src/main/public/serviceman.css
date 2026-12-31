@@ -3259,6 +3259,11 @@ main > section:has(> #page > #detail.fm) {
     overflow-wrap: anywhere;
 }
 
+.svc-note-body > p.bad {
+    margin-top: 6px;
+    color: var(--bad);
+}
+
 .svc-note-body .meter {
     max-width: 30rem;
     margin-top: 10px;
@@ -3310,8 +3315,20 @@ main > section:has(> #page > #detail.fm) {
     overflow-wrap: anywhere;
 }
 
-.svc-note-acts .spin {
+.svc-note-acts .spin,
+.svc-note-github .spin {
     margin-right: 6px;
+}
+
+/* What is new on GitHub, its press at the far end of the note; the lines of one that failed are
+   read by scrolling, so that the press stays in sight */
+.svc-note-github > button {
+    margin-left: auto;
+}
+
+.svc-note-github .svc-note-lines {
+    max-height: 12rem;
+    overflow-y: auto;
 }
 
 #page:has(> .svc-note) {
@@ -7486,26 +7503,31 @@ main > section:has(.sf-side) {
 
 /* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
    Boards in a row of its own, one line as Remove's under it, so no place is left empty beside
-   them; the card opened stays where it stands, across the row, its field under its head */
+   them; the card opened stays where it stands, across the row, its field under its head. A
+   service's repository on GitHub has such a row after its cards */
 @media (min-width: 601px) {
     .svc-cards.grid.rf-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .svc-cards.grid.rf-cards #rf-boards {
+    .svc-cards.grid.rf-cards #rf-boards,
+    .svc-cards.grid .svc-github {
         grid-column: 1 / -1;
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head,
+    .svc-cards.grid .svc-github:not(.open) .svc-head {
         flex-wrap: nowrap;
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head > b {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-head > b,
+    .svc-cards.grid .svc-github:not(.open) .svc-head > b {
         flex: none;
         width: 10rem;
     }
 
-    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-sum {
+    .svc-cards.grid.rf-cards #rf-boards:not(.open) .svc-sum,
+    .svc-cards.grid .svc-github:not(.open) .svc-sum {
         order: 0;
         flex: 1;
         margin-top: 0;

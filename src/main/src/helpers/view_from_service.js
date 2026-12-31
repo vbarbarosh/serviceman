@@ -58,7 +58,7 @@ function view_from_service(service, now, seen)
         // The folder a new version goes to, data/ kept: an app folder's, or a docker service's
         // kept as a folder; null for anything else
         version_folder: service_version_folder(service),
-        // The repository on GitHub an app of files is taken from, by its address; null for any other
+        // The repository on GitHub its new versions are taken from, by its address; null for none
         github: (service.github === undefined) ? null : service.github,
         // The socket file an app listens on, where serviceman passes its requests; null for any other
         socket: ((service.type === 'external') && (service.upstream.socket !== undefined)) ? service.upstream.socket : null,

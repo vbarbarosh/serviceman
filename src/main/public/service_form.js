@@ -663,12 +663,12 @@ const service_form = {
                     <input v-model.trim="m.folder" :placeholder="('apps/' + (m.name || 'its-name') + ', kept by serviceman')" spellcheck="false">
                     <p class="muted">Its files, served as they are: <code>index.html</code> for any page the app asks for that is no file. Left empty, serviceman keeps them itself, where an app sent to it goes; a folder written here is read from the config's own folder.</p>
                 </div>
-                <template v-if="(m.folder === '')">
+                <template v-if="(creating && (m.folder === ''))">
                     <label for="svc-github">GitHub</label>
                     <div>
                         <input id="svc-github" v-model.trim="m.github" placeholder="https://github.com/you/games" :class="{wrong: problems.github}" spellcheck="false">
                         <p v-if="problems.github" class="bad">{{ problems.github }}</p>
-                        <p v-else class="muted">The public repository its files are taken from, or a folder in it. <b>Update from GitHub</b>, above, puts what is there now in the place of what it has.</p>
+                        <p v-else class="muted">The public repository its files are taken from, or a folder in it, each time you press <b>Update from GitHub</b> on its page.</p>
                     </div>
                 </template>
             </template>
@@ -909,6 +909,9 @@ const service_form = {
         </div>
         <pre v-if="(section.open && section.last && (creating === false) && json_open)" class="tail svc-card-json">{{ config_text }}</pre>
     </div>
+    <!-- A card of the page's own, one open at a time with these: "editing" says which is, and
+         "edit" opens and closes it -->
+    <slot name="cards" :editing="editing" :edit="edit_beside"/>
     </div>
     <!-- What the page holding this puts under the cards, before Remove: the names a machine's
          door answers for it, a new version from a script -->
@@ -1002,8 +1005,10 @@ const service_form = {
             draft: null,
             // What is at a program's folder, once its field has looked
             cwd_found: null,
-            // The card open on a service that exists, one at a time
+            // The card open on a service that exists, one at a time; beside_typed: something is
+            // typed in one that the page put beside these
             editing: '',
+            beside_typed: false,
             // A program's command as its open What runs card edits it, {text}
             // (service_command_lines, its lines joined by \n); null while that card is closed
             cmd: null,
@@ -1828,12 +1833,15 @@ const service_form = {
                 return;
             }
             this.$emit('start_taken');
-            const is_typed = (this.changed_ids.length > 0);
+            const is_typed = (this.changed_ids.length > 0) || this.beside_typed;
             if (is_typed === false) {
                 this.section_cancel();
                 this.removing = (start === 'remove');
                 if (this.sections.some(v => v.id === start)) {
                     this.section_open(start);
+                }
+                else if (start !== 'remove') {
+                    this.edit_beside(start);
                 }
             }
             const card = is_typed ? this.editing : start;
@@ -1843,6 +1851,12 @@ const service_form = {
                     found.scrollIntoView({block: 'center'});
                 }
             });
+        },
+        // A card that the page put beside these is open, '' for none, and something is typed in it or
+        // not: they wait for it
+        edit_beside: function (id, is_typed) {
+            this.editing = id;
+            this.beside_typed = (is_typed === true);
         },
         host_from_name: function (name) {
             const host = ((this.control === undefined) || (this.control === null) || (typeof this.control.host !== 'string')) ? 'localhost' : this.control.host;

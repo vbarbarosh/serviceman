@@ -18,6 +18,7 @@ const mounts_tell = require('./mounts_tell');
 const remote_candidates = require('./remote_candidates');
 const remote_linked_known = require('./remote_linked_known');
 const remote_state = require('./remote_state');
+const service_commits = require('./service_commits');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
 const service_env_kept = require('./service_env_kept');
@@ -130,6 +131,7 @@ async function app_apply_config(app, config, given)
         else if (config.services.some(v => v.name === service.name) === false) {
             services_held.set(app, service.name, false);
             service_moves.forget(app, service.name);
+            service_commits.forget(app, service.name);
             const done = await service_uninstall(app, service).catch(left_said);
             note(`${service.name}: removed from the config — ${((done === null) || (done === '')) ? 'anything running keeps running' : done}`);
         }

@@ -309,12 +309,15 @@ const services_pane = {
         github_update: async function (service) {
             this.updates.set(service.name, {busy: true, said: 'updating…', error: ''});
             try {
-                await control_call(`/api/v1/apps/${encodeURIComponent(service.name)}/github`, 'PUT', {address: service.github});
-                this.updates.set(service.name, {busy: false, said: 'updated', error: ''});
+                const done = await control_call(`/api/v1/apps/${encodeURIComponent(service.name)}/github`, 'PUT', {address: service.github});
+                this.updates.set(service.name, {busy: false, said: (done.taken === false) ? 'nothing newer' : 'updated', error: ''});
             }
             catch (error) {
                 this.updates.set(service.name, {busy: false, said: 'not updated', error: error.message});
             }
+
+            // An app folder was stopped and started for it: its card says so beside how it went
+            this.$emit('saved');
         },
         // A page open under the list, another field, a focused button or link keep their own keys
         keydown_page: function (event) {

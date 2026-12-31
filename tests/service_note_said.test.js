@@ -32,6 +32,19 @@ test('starting: on which machine, how long so far, when it is up, and its lines'
     assert.strictEqual(note.action, 'logs');
 });
 
+// It was said to be down for as long as its next version was on its way to serviceman
+test('work on one that runs says that it runs through it, and names a machine once', async function () {
+    const words = [];
+    for (const doing of ['fetching its new version from GitHub', 'checking its new version', 'sending its new version to vps1', 'fetching nginx:1.27']) {
+        const {title, text} = await said(program({doing, publish: {port: 8080}}));
+        assert.strictEqual(text, 'It runs as it did meanwhile.', doing);
+        words.push(title);
+    }
+    assert.deepStrictEqual(words, ['Fetching its new version from GitHub', 'Checking its new version on vps1', 'Sending its new version to vps1', 'Fetching nginx:1.27 on vps1']);
+    const down = await said(program({phase: 'stopped', doing: 'taking its new version', publish: {port: 8080}}));
+    assert.deepStrictEqual([down.title, down.text], ['Taking its new version on vps1', 'It is up once it answers on port 8080.']);
+});
+
 test('stopped by you: when, how long it ran, and that nothing but Start starts it', async function () {
     const note = await said(program({phase: 'stopped', held: true, stopped_at: new Date(2026, 10, 19, 14, 18).getTime()}, {ran_ms: 3840000}));
     assert.strictEqual(note.tone, 'idle');

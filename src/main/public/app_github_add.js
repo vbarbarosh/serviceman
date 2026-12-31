@@ -5,11 +5,12 @@ import app_name_of from './app_name_of.js';
 import app_name_wrong from './app_name_wrong.js';
 import control_call from './control_call.js';
 import github_address_parse from './github_address_parse.js';
+import github_token_hint from './github_token_hint.js';
 import step_frame from './step_frame.js';
 
 // A new app from a repository on GitHub, in two steps: the repository's address, pasted as the
-// browser shows it, and the app's name, taken from the address until another is typed. serviceman
-// fetches the repository and serves its pages as they are.
+// browser shows it, with a token where it is private, and the app's name, taken from the address
+// until another is typed. serviceman fetches the repository and serves its pages as they are.
 //
 //     names     the names every service has
 //     suffix    what an app's address has after its name: localhost
@@ -24,6 +25,11 @@ const app_github_add = {
             <input id="app-new-github" ref="address" v-model.trim="address" class="sf-mono" :class="{wrong: is_address_wrong}" inputmode="url" placeholder="https://github.com/you/games" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="app-new-github-hint" :aria-invalid="is_address_wrong" @keydown.enter="go_on">
             <p id="app-new-github-hint" class="sf-hint" :class="{bad: is_address_wrong}">{{ is_address_wrong ? address_wrong : 'as the browser shows it; the address of a folder in it takes that folder alone' }}</p>
         </div>
+        <div class="sf-field">
+            <label for="app-new-github-token">Token</label>
+            <input id="app-new-github-token" v-model.trim="token" class="sf-mono secret" placeholder="github_pat_…" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="app-new-github-token-hint" @keydown.enter="go_on">
+            <github-token-hint id="app-new-github-token-hint" class="sf-hint" :given="given"/>
+        </div>
     </template>
     <template #name>
         <app-name-field :model-value="name" :wrong="name_wrong" :suffix="suffix" placeholder="games" @update:model-value="name_typed = $event" @enter="go_on"/>
@@ -36,7 +42,7 @@ const app_github_add = {
     </template>
 </step-frame>
 `,
-    components: {'app-name-field': app_name_field, 'step-frame': step_frame},
+    components: {'app-name-field': app_name_field, 'github-token-hint': github_token_hint, 'step-frame': step_frame},
     props: {
         names: {type: Array, required: true},
         suffix: {type: String, required: true},
@@ -44,12 +50,12 @@ const app_github_add = {
     emits: ['cancel', 'made'],
     data: function () {
         // name_typed: null while the name is the address's own
-        return {address: '', name_typed: null, step: 0, mode: 'steps', busy: false, note: ''};
+        return {address: '', token: '', name_typed: null, step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
         steps: function () {
             return [
-                {key: 'repository', name: 'Repository', question: 'Which repository on GitHub?', says: 'A public one, its pages ready to open: they are served as they are, nothing is built.', answer: this.repository},
+                {key: 'repository', name: 'Repository', question: 'Which repository on GitHub?', says: 'Its pages ready to open: they are served as they are, nothing is built.', answer: this.repository},
                 {key: 'name', name: 'Name', question: 'What is it called?', says: 'Its address is named after it.', answer: this.name},
             ];
         },
@@ -127,6 +133,7 @@ const app_github_add = {
                 return;
             }
             const typed = this.name_typed;
+            const body = Object.assign({address: this.given.address}, (this.token === '') ? {} : {token: this.token});
 
             // On its way it keeps the name it was sent with, though serviceman may list it, and the
             // address would then give the next one free
@@ -134,7 +141,7 @@ const app_github_add = {
             this.busy = true;
             this.note = '';
             try {
-                this.$emit('made', await control_call(`/api/v1/apps/${encodeURIComponent(this.name)}/github`, 'PUT', {address: this.given.address}));
+                this.$emit('made', await control_call(`/api/v1/apps/${encodeURIComponent(this.name)}/github`, 'PUT', body));
             }
             catch (error) {
                 this.note = error.message;

@@ -2,6 +2,7 @@ const control_tokens_read = require('./control_tokens_read');
 const control_tokens_write = require('./control_tokens_write');
 const secrets_read = require('./secrets_read');
 const secrets_write = require('./secrets_write');
+const service_commits = require('./service_commits');
 const service_env_kept = require('./service_env_kept');
 const service_moves = require('./service_moves');
 
@@ -14,7 +15,8 @@ const TOKEN_LISTS = ['services', 'apps'];
 // services it stands in front of as their own wall, the wall in front of every app, and the boards it
 // is on. Once that config is found good: its secrets and the variables kept for it, the tokens whose
 // new versions are kept to it, the token that made it, which goes on sending its new versions under
-// the new name, and what is known of its moves to other machines (service_moves).
+// the new name, what is known of its moves to other machines (service_moves), and the commit it
+// runs (service_commits).
 // Before, a rename of a service a door answered for was refused (the rule named a service nobody
 // had), and its secrets and tokens stayed under a name nobody had, read by no program.
 //
@@ -71,6 +73,7 @@ function service_rename_ties(app, json, before, after)
     }
     return function () {
         service_moves.rename(app, before, after);
+        service_commits.rename(app, before, after);
         const secrets = secrets_read(app);
         if (secrets.services[before] !== undefined) {
             secrets.services[after] = secrets.services[before];

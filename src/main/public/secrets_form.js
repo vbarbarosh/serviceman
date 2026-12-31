@@ -89,7 +89,7 @@ const secrets_form = {
         },
         // The library first, then each service's own, then the variables kept for each
         rows: function () {
-            const library = this.global.map(v => ({name: v.name, service: null, length: v.length, users: v.given_to.join(', ') || 'no service', question: `Forget ${v.name}? Services holding a copy keep theirs.`}));
+            const library = this.global.map(v => library_row(v));
             const own = this.services.map(v => ({name: v.name, service: v.service, length: v.length, users: v.service, question: `Forget it? ${v.service} will not find it any more.`}));
             const env = this.env.map(v => ({name: v.name, service: v.service, env: true, length: v.length, users: v.service, question: `Forget it? ${v.service} runs without it from its next start.`}));
             return library.concat(own, env);
@@ -157,5 +157,17 @@ const secrets_form = {
         this.load();
     },
 };
+
+// A secret of the library, with the services that have a copy of it; a token that reads a
+// repository on GitHub, with those it is of
+function library_row(secret)
+{
+    const {name, length} = secret;
+    if (secret.github === undefined) {
+        return {name, service: null, length, users: secret.given_to.join(', ') || 'no service', question: `Forget ${name}? Services holding a copy keep theirs.`};
+    }
+    const github = secret.github.join(', ');
+    return {name, service: null, length, users: `GitHub, for ${github}`, question: `Forget it? Without it GitHub gives no new version of ${github} from a private repository.`};
+}
 
 export default secrets_form;

@@ -5,6 +5,7 @@ const log_event = require('./log_event');
 const remote_disk = require('./remote_disk');
 const remote_from_instance = require('./remote_from_instance');
 const remote_reserve = require('./remote_reserve');
+const service_commits = require('./service_commits');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
 const service_env_kept = require('./service_env_kept');
@@ -53,8 +54,9 @@ const SAID_LINES = 40;
 //                     was kept in its place
 //
 // `env` is what the new version changes of its variables (service_env_kept.change), undefined for
-// nothing. They are there before bin/configure runs, and go back with the version before.
-async function service_replace(app, service, env)
+// nothing. They are there before bin/configure runs, and go back with the version before. `commit` is
+// the one its files are of (commit_from_zip), kept once it runs; undefined or null when not known.
+async function service_replace(app, service, env, commit)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
@@ -80,6 +82,7 @@ async function service_replace(app, service, env)
         if (failed !== null) {
             throw await old_version_start(app, service, swap, failed);
         }
+        service_commits.put(app, service.name, (commit === undefined) ? null : commit);
         service.state.doing = null;
         await old_version_remove(app, service, swap);
     }

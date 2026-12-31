@@ -4,6 +4,7 @@ const component_from_file = require('./component_from_file');
 const test = require('node:test');
 
 const GAMES = {name: 'games', type: 'files', publish: {host: 'games.localhost'}, github: 'https://github.com/you/games'};
+const NOTES = {name: 'notes', type: 'shell', github: 'https://github.com/you/notes', version_folder: '/srv/notes', doing: null, instances: [], remotes: []};
 
 // The page of an app from GitHub said "a folder of files, kept by serviceman", and Update was on
 // its card alone: whoever opened its page saw neither the repository nor a way to take what was
@@ -20,7 +21,7 @@ test('the page of an app from GitHub names its repository and updates from it', 
     assert.match(page.renewed_now.said, /^Updated at \d\d:\d\d: 1,204 files, 3\.1MB, as they are on GitHub now\.$/);
 
     const {template} = await component_from_file('serviceman.js', 'service_page');
-    assert.match(template, /<button v-if="\(github_at !== ''\)" type="button" :disabled="renewed_now\.busy"[^>]*@click="github_update">/);
+    assert.match(template, /<button v-if="\(\(view\.type === 'files'\) && \(github_at !== ''\)\)" type="button" :disabled="renewed_now\.busy"[^>]*@click="github_update">/);
 });
 
 test('an update GitHub does not give says why, and says nothing on another service\'s page', async function (t) {
@@ -74,6 +75,186 @@ test('its Settings hold the repository, and an app sent as a folder is given one
     assert.deepStrictEqual([notes.entry_of(notes.draft).folder, notes.entry_of(notes.draft).github], ['sites/notes', undefined]);
 });
 
+// A program had a new version from this computer or from a script alone, and what was pushed was
+// told nowhere
+test('the page of a program from GitHub says what is newer there, and one press takes it', async function (t) {
+    const asked = [];
+    const page = await github_of(t, asked, {
+        'GET /api/v1/services/notes/github': [[200, news_of('newer', {newer: 2})], [200, news_of('same')]],
+        'PUT /api/v1/apps/notes/github': [[200, {name: 'notes', made: false, taken: true, files: 1204, data_files: null}]],
+    });
+    assert.strictEqual(page.note, null, 'nothing is said before GitHub answers');
+    await page.news_again();
+    assert.deepStrictEqual([page.note.title, page.note.label], ['2 newer commits on GitHub', 'Update']);
+
+    const going = page.act('update');
+    assert.strictEqual(page.is_updating, true);
+    await going;
+    assert.deepStrictEqual(asked, [
+        ['GET', '/api/v1/services/notes/github', undefined],
+        ['PUT', '/api/v1/apps/notes/github', `{"address":"${NOTES.github}"}`],
+        ['GET', '/api/v1/services/notes/github', undefined],
+    ]);
+    assert.deepStrictEqual([page.is_updating, page.emitted], [false, [['changed']]]);
+    assert.match(page.note.title, /^Updated at \d\d:\d\d$/);
+
+    // How its new version comes in is said in the same place, and what fills the window has none
+    assert.strictEqual(Object.assign(page, {busy: true}).note, null);
+    assert.strictEqual(Object.assign(page, {busy: false, shown: false}).note, null);
+
+    // Files that are served have their button in the head
+    assert.notStrictEqual(Object.assign(page, {shown: true}).note, null);
+    assert.strictEqual(Object.assign(page, {view: Object.assign({}, NOTES, {type: 'files'})}).note, null);
+});
+
+test('a press that was refused says why, beside what is still there to take', async function (t) {
+    const page = await github_of(t, [], {
+        'GET /api/v1/services/notes/github': [[200, news_of('newer', {newer: 1})]],
+        'PUT /api/v1/apps/notes/github': [[409, {error: 'notes is busy moving'}]],
+    });
+    await page.act('update');
+    assert.deepStrictEqual([page.note.title, page.note.error, page.note.label], ['1 newer commit on GitHub', 'notes is busy moving', 'Update']);
+    await page.look();
+    assert.deepStrictEqual([page.note.title, page.note.error, page.is_looking], ['1 newer commit on GitHub', '', false], 'gone once GitHub is asked anew');
+    page.act('token');
+    assert.deepStrictEqual(page.emitted, [['changed'], ['token']]);
+});
+
+// Without a token GitHub answers 60 questions an hour, all of serviceman's apps together
+test('GitHub is asked again each minute with a token, each fifth without one, and never over something typed', async function (t) {
+    const asked = [];
+    const page = await github_of(t, asked, {'GET /api/v1/services/notes/github': [[200, news_of('same')]]});
+    async function asks_after(minutes, changes, focused = null) {
+        document.activeElement = focused;
+        Object.assign(page, {busy: false, shown: true, is_updating: false, news: news_of('same', {has_token: true}), news_at: Date.now() - minutes*60*1000}, changes);
+        const before = asked.length;
+        await page.news_again();
+        return asked.length - before;
+    }
+    assert.deepStrictEqual([await asks_after(0), await asks_after(1), await asks_after(1, {news: null})], [0, 1, 1]);
+    const is_public = {news: news_of('same')};
+    assert.deepStrictEqual([await asks_after(1, is_public), await asks_after(4, is_public), await asks_after(5, is_public)], [0, 0, 1]);
+    assert.deepStrictEqual([await asks_after(9, {busy: true}), await asks_after(9, {is_updating: true}), await asks_after(9, {shown: false})], [0, 0, 0]);
+    assert.deepStrictEqual([await asks_after(9, {}, {tagName: 'INPUT'}), await asks_after(9, {}, {tagName: 'BUTTON'})], [0, 1]);
+});
+
+test('an answer that comes after a later one is dropped, and serviceman away leaves what was known', async function (t) {
+    const page = await github_of(t, [], {});
+    const waiting = [];
+    t.mock.method(globalThis, 'fetch', () => new Promise((resolve, reject) => waiting.push({resolve: v => resolve(Response.json(v)), reject})));
+    const first = page.news_read();
+    const second = page.news_read();
+    waiting[1].resolve(news_of('newer', {newer: 1}));
+    await second;
+    waiting[0].resolve(news_of('same'));
+    await first;
+    assert.strictEqual(page.news.state, 'newer');
+    const third = page.news_read();
+    waiting[2].reject(new TypeError('fetch failed'));
+    await third;
+    assert.strictEqual(page.news.state, 'newer');
+});
+
+// Asked at every start and stop, a program that fails over and over would use up GitHub's hour
+test('GitHub is asked at once after a new version came, and when the page comes to where it is said', async function (t) {
+    const asked = [];
+    const page = await github_of(t, asked, {'GET /api/v1/services/notes/github': [[200, news_of('same')]]});
+    const {watch} = await component_from_file('service_github.js', 'service_github');
+    await page.news_again();
+    watch.busy.call(page, true);
+    watch.busy.call(page, false);
+    assert.strictEqual(asked.length, 2);
+    page.is_updating = true;
+    watch.busy.call(page, false);
+    assert.strictEqual(asked.length, 2, 'the press asks itself');
+    page.is_updating = false;
+    watch.shown.call(page);
+    assert.strictEqual(asked.length, 2, 'asked just now');
+    page.news_at = 0;
+    watch.shown.call(page);
+    assert.strictEqual(asked.length, 3);
+    page.pressed = {done: {}, at: 1, error: ''};
+    watch['view.github'].call(page);
+    assert.deepStrictEqual([asked.length, page.news, page.pressed], [4, null, null], 'another repository');
+
+    // Its card in Settings knows what the note knows
+    watch.told.handler.call(page, page.told);
+    assert.deepStrictEqual([watch.told.immediate, page.emitted], [true, [['told', {news: null, is_looking: false}]]]);
+
+    const {template} = await component_from_file('serviceman.js', 'service_page');
+    assert.match(template, /<service-github v-if="\(github_at !== ''\)" [^>]*:busy="\(\(view\.doing !== null\) \|\| version_busy \|\| renewed_now\.busy\)"/);
+});
+
+test('a repository is given to what takes a new version, never over a folder the config names', async function (t) {
+    const page = await page_of(t, [], NOTES);
+    const takes = [];
+    for (const [view, original] of [
+        [{type: 'files', version_folder: null}, null],
+        [{type: 'files', version_folder: null}, {}],
+        [{type: 'files', version_folder: null}, {folder: 'sites/games'}],
+        [{type: 'shell', version_folder: '/srv/notes'}, null],
+        [{type: 'shell', version_folder: null}, {}],
+        [{type: 'docker', version_folder: null}, {}],
+        [{type: 'docker', version_folder: '/srv/notes'}, {}],
+    ]) {
+        Object.assign(page, {view, original});
+        takes.push(page.takes_github);
+    }
+    assert.deepStrictEqual(takes, [false, true, false, true, false, false, true]);
+});
+
+test('GitHub is asked where the page says how it stands: a program\'s note where it scrolls, files\' card in Settings', async function (t) {
+    const page = await page_of(t, [], NOTES);
+    const shown = {};
+    for (const type of ['shell', 'files']) {
+        shown[type] = [];
+        for (const tab of ['overview', 'logs', 'settings', 'files', 'data', 'shell']) {
+            Object.assign(page, {view: Object.assign({}, NOTES, {type}), tab});
+            if (page.github_shown && (page.tab_now === tab)) {
+                shown[type].push(tab);
+            }
+        }
+    }
+    assert.deepStrictEqual(shown, {shell: ['overview', 'settings', 'files', 'data'], files: ['settings']});
+    Object.assign(page, {view: Object.assign({move: {going: {to: 'vps1'}}}, NOTES), tab: 'overview'});
+    assert.strictEqual(page.github_shown, false, 'on its way to another machine its page says that alone');
+});
+
+test('its card stands among those of Settings: one is open at a time, and the page can lead to it', async function (t) {
+    const entry = {name: 'notes', type: 'shell', remote: 'laptop', cwd: '/srv/notes', command: 'bin/run', publish: {host: 'notes.localhost', port: 3000}, github: NOTES.github};
+    const form = await form_of(entry);
+    Object.assign(form, {start: 'github', $nextTick: function () {}});
+    form.start_take();
+    assert.deepStrictEqual([form.editing, form.sections.filter(v => v.open), form.emitted], ['github', [], [['start_taken']]]);
+
+    // A token is shown once on GitHub: Rename picked over it does not drop it
+    form.edit_beside('github', true);
+    form.start = 'name';
+    form.start_take();
+    assert.strictEqual(form.editing, 'github');
+    form.edit_beside('github', false);
+    form.start_take();
+    assert.strictEqual(form.editing, 'name');
+    form.edit_beside('');
+    assert.strictEqual(form.editing, '');
+    const {template} = await component_from_file('service_form.js', 'service_form');
+    assert.match(template, /<slot name="cards" :editing="editing" :edit="edit_beside"\/>/);
+
+    // Another card saved leaves it the repository it has
+    form.draft = Object.assign({}, form.model, {title: 'Notes in two columns'});
+    assert.deepStrictEqual(form.entry_of(form.draft), Object.assign({}, entry, {title: 'Notes in two columns'}));
+
+    // Another one is kept: the cards are read again, or they would write the one before back
+    const asked = [];
+    const page = await page_of(t, asked, NOTES);
+    t.mock.method(globalThis, 'fetch', async function (url) {
+        asked.push(url);
+        return Response.json({config: {services: [entry]}});
+    });
+    await page.github_saved(NOTES.github);
+    assert.deepStrictEqual([page.github_before, page.emitted, asked.length], [NOTES.github, [['changed']], 1]);
+});
+
 // The service page's own code, over a stand-in for serviceman's answers
 async function page_of(t, asked, view)
 {
@@ -84,6 +265,31 @@ async function page_of(t, asked, view)
         return {ok: (is_gone === false), status: is_gone ? 502 : 200, json: async () => said};
     });
     return component_drive(await component_from_file('serviceman.js', 'service_page'), {view, remotes: []});
+}
+
+// How a service stands with its repository, as serviceman says it (service_github_news)
+function news_of(state, changes)
+{
+    const last = {commit: '2'.repeat(40), title: 'Time per round', at: '2030-01-02T10:00:00Z', address: `${NOTES.github}/commit/${'2'.repeat(40)}`, folder: ''};
+    return Object.assign({address: NOTES.github, repository: 'you/notes', has_token: false, running: '1'.repeat(40), last, state, newer: 0, trouble: null, failed: null}, changes);
+}
+
+// What the page of a program asks and says of its repository, over a stand-in for serviceman
+//
+//     asked      what it was asked, [method, address, body]
+//     answers    [status, body] of each question in turn, by its method and address; the last one
+//                goes on
+async function github_of(t, asked, answers)
+{
+    globalThis.document = {activeElement: null};
+    t.after(() => delete globalThis.document);
+    t.mock.method(globalThis, 'fetch', async function (url, options) {
+        asked.push([options.method, url, options.body]);
+        const left = answers[`${options.method} ${url}`];
+        const [status, body] = (left.length > 1) ? left.shift() : left[0];
+        return Response.json(body, {status});
+    });
+    return component_drive(await component_from_file('service_github.js', 'service_github'), {view: NOTES, remotes: [], shown: true});
 }
 
 // The form of a service as its Settings opens it

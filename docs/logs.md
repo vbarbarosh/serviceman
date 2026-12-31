@@ -277,6 +277,7 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `container_killed`        | A container took its whole stop timeout, so docker killed it. |
 | `secret_written`          | A secret was kept, by name. Never the value.                |
 | `secret_removed`          | A secret was taken away.                                    |
+| `github_token_written`    | A token that reads a repository on GitHub was kept, by its name in Secrets. Never the value. |
 | `secrets_file_remove_error` | The file of a program's secrets could not be taken off its machine once it had none; it was started all the same. |
 | `service_gave_up`         | It failed to start too many times in a row; it is left alone. |
 | `service_try_again`       | Something changed, so the count starts over.                |
@@ -301,6 +302,9 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `service_zip_begin`       | A new version came as a zip, by `PUT`, and how big.         |
 | `service_zip_end_ok`      | Its files went to the machine and the replace is done: how many, their bytes, and the files of its own `data/` left out. |
 | `service_zip_end_error`   | Why not: no app in the zip, a token that does not see the machine, or what the replace said. |
+| `service_github_put`      | A service was given a repository on GitHub, or another one: its address. |
+| `service_github_replace`  | An app folder runs the last commit of its repository: the address, and `commit=`. |
+| `service_github_delete`   | Its repository was taken away from it; it runs on.          |
 | `image_pull_begin`        | An image is missing on a machine and is being fetched.      |
 | `image_pull_end_ok`       | It is there now, and how long it took.                      |
 | `image_pull_end_error`    | It could not be fetched; the first visitor will try again.  |
