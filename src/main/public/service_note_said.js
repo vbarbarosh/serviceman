@@ -16,8 +16,8 @@ const LINES_SHOWN = 3;
 //     machine   the machine it runs on as the status has it ({name, phase, left_at,
 //               linked_once}), or null
 //     now       the time now, in ms
-//     lines_below    true where its lines stand right under the note, on its Overview and its
-//                    Logs: they are not said twice, nor the way to them
+//     lines_below    true where its lines stand right under the note, on its Logs: they are not
+//                    said twice, nor the way to them
 //
 //     {tone: 'acc', icon: 'clock', title: 'Starting on vps1 · 12s so far',
 //      text: 'It is up once it answers on port 8080.', lines: ['…'], progress: 0.4,
@@ -92,9 +92,13 @@ function service_note_said(view, machine, now, {lines_below = false} = {})
         const tries = (view.failures > 1) ? `, ${view.failures} starts in a row` : '';
         const gave_up = view.gave_up ? '; serviceman stopped trying' : '';
         const next = ((first !== null) && (first.next_try_ms !== null)) ? `; the next try in ${format_ms(first.next_try_ms)}` : '';
-        // Its own lines say why best; with none, serviceman's reason, its name taken off the front
+
+        // Its own lines say why best, under the title's word of how it ended. One that did not end, or
+        // printed none, has serviceman's reason, its name taken off the front
         const reason = ((view.error === null) || (view.error === undefined)) ? '' : capital(view.error.replace(`${view.name}: `, '').replace(/ — serviceman stopped trying after .*$/, ''));
-        const text = (lines.length > 0) ? 'Its last lines:' : reason;
+        const is_ended = (first !== null) && (first.exit !== null);
+        const why = (is_ended || (reason === '')) ? 'Its last lines:' : `${reason.replace(/([^.?!])$/, '$1.')} Its last lines:`;
+        const text = (lines.length > 0) ? why : reason;
         const answered = `Nothing answered on port ${view.publish.port}.${elsewhere}${(lines.length > 0) ? ' Its last lines:' : ''}`;
         return {tone: 'bad', icon: 'bad', title: `${how}${when}${tries}${gave_up}${next}`, text: (listens === null) ? text : answered, lines, progress: null, action: to_logs, ports};
     }

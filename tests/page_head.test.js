@@ -178,21 +178,18 @@ test('a service\'s page has its tabs in its head\'s card, Settings among them', 
     assert.deepStrictEqual(keys, ['overview', 'logs', 'settings', 'files', 'data', 'shell']);
 });
 
-// A service's Overview shows what no other tab of its page shows, its newest lines: what runs
-// and its addresses are its Settings' cards, with Edit there
-test('a service\'s Overview shows its newest lines alone, what runs and its addresses on Settings', async function () {
+// A service's Overview shows what no other tab of its page shows, when it ran: the lines it prints
+// are on its Logs, what runs and its addresses are its Settings' cards, with Edit there
+test('a service\'s Overview has no card that Logs or Settings has', async function () {
     const overview = (await import(path.join(PUBLIC, 'service_overview.js'))).default;
     assert.deepStrictEqual(overview.props, ['view']);
-    assert.match(overview.template, /Its newest lines/);
+    assert.doesNotMatch(overview.template, /newest lines|svc-tail|view\.said/, 'no card Logs has');
     assert.doesNotMatch(overview.template, /What runs<\/h2>|Addresses<\/h2>|svc-runs|svc-addr/, 'no card Settings has');
-    const said = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
-    assert.deepStrictEqual(overview.computed.lines.call({view: {phase: 'running', said}}), said, 'every line the status carries');
-    assert.deepStrictEqual(overview.computed.lines.call({view: {phase: 'stopped'}}), [], 'none said yet');
 });
 
-// Only what serviceman drives prints lines, so only a program or an image has an Overview: a
-// folder of files and an app already running open on Settings. Every service has Logs
-test('a service with no lines of its own has no Overview, and opens on Settings', async function () {
+// Only what serviceman drives, a program or an image, has an Overview, when it ran: a folder of
+// files and an app already running open on Settings. Every service has Logs
+test('a service that serviceman does not start has no Overview, and opens on Settings', async function () {
     const service_tab_allowed = (await import(path.join(PUBLIC, 'service_tab_allowed.js'))).default;
     const service_tab_of = (await import(path.join(PUBLIC, 'service_tab_of.js'))).default;
     const program = {type: 'shell', phase: 'running'};

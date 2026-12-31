@@ -209,11 +209,11 @@ test('the card: its rows, why it could not be read, and no more than words where
 });
 
 // Only what serviceman starts has an Overview (service_tab_allowed), so the chart is always of one it knows
-test('on the Overview it stands under the newest lines', async function () {
+test('on the Overview it is the only card, and under it the way to what runs', async function () {
     const {default: service_overview} = await import(path.join(PUBLIC, 'service_overview.js'));
     const html = await renderToString(createSSRApp(service_overview, {view: {name: 'crm', phase: 'running', said: ['listening on 8080']}}));
     const words = html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    assert.match(words, /^Its newest lines All logs → listening on 8080 When it ran .*What runs and its addresses: on Settings \.$/);
+    assert.match(words, /^When it ran .*What runs and its addresses: on Settings \.$/);
 });
 
 function at(day, time)

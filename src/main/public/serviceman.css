@@ -2979,15 +2979,7 @@ main > section:has(> #page > #detail.fm) {
     }
 }
 
-/* A service's Overview: its newest lines in a card, and under it where what runs and its
-   addresses are */
-.svc-ov .card-head > .link {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    font-weight: 600;
-}
-
+/* The newest lines serviceman keeps of what a service printed, on its Logs */
 .svc-tail {
     margin: 0;
     padding: 14px 18px;

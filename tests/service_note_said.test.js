@@ -62,7 +62,18 @@ test('failed: how it ended and when, the starts in a row, that serviceman stoppe
     assert.strictEqual(quiet.text, 'Its program ended (code 1) before anything answered', 'with no lines of its own, the reason, its name taken off');
 });
 
-test('on Overview and Logs its lines stand under the note: it says the reason, not the lines again', async function () {
+// Nothing in its title says why, and its own lines may not either
+test('one that failed and did not end says serviceman\'s reason over its last lines', async function () {
+    const silent = {name: 'llm', phase: 'failed', said: ['a', 'b', 'c', 'waiting for the database'], stopped_at: null};
+    const question = await said(program(Object.assign({error: 'nothing answered on 127.0.0.1:8080 — connect ECONNREFUSED 127.0.0.1:8080 — is publish.port (8080) the port it listens on inside?'}, silent)));
+    assert.strictEqual(question.title, 'It failed');
+    assert.strictEqual(question.text, 'Nothing answered on 127.0.0.1:8080 — connect ECONNREFUSED 127.0.0.1:8080 — is publish.port (8080) the port it listens on inside? Its last lines:');
+    assert.deepStrictEqual(question.lines, ['b', 'c', 'waiting for the database']);
+    const statement = await said(program(Object.assign({error: 'llm: docker has no image like it'}, silent)));
+    assert.strictEqual(statement.text, 'Docker has no image like it. Its last lines:');
+});
+
+test('on its Logs its lines stand under the note: it says the reason, not the lines again', async function () {
     const reason = 'llm: its program ended (code 1) before anything answered — serviceman stopped trying after 2 starts in a row that failed';
     const failed = await said(program({name: 'llm', phase: 'failed', failures: 2, gave_up: true, error: reason, said: ['main: error: unable to load model']}, {exit: 'code 1'}), MACHINE, {lines_below: true});
     assert.strictEqual(failed.title, 'It ended with code 1, 2 starts in a row; serviceman stopped trying');

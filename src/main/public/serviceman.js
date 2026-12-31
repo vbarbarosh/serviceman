@@ -2214,7 +2214,7 @@ const service_page = {
         </div>
     </div>
     <!-- How it stands, when that wants a word: why, and the way to its logs or its machine -->
-    <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="((tab_now === 'overview') || (tab_now === 'logs'))" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
+    <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="(tab_now === 'logs')" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
     <!-- What waits for a person in its repository on GitHub: newer commits, with the press that
          takes the last one -->
     <service-github v-if="(github_at !== '')" ref="github" :key="('github-' + view.name)" :view="view" :remotes="remotes" :shown="github_shown" :busy="((view.doing !== null) || version_busy || renewed_now.busy)" @changed="$emit('changed')" @token="settings_at('github')" @told="github = $event"/>
@@ -2239,10 +2239,9 @@ const service_page = {
         </div>
     </div></div>
     <!-- Walking between tabs keeps each pane as it stands, the way a remote's page does -->
-    <!-- The overview is how it stands, then what it is made of: one card per part, each
-         edited in place -->
+    <!-- The overview is when it ran -->
     <keep-alive :max="10">
-    <service-overview v-if="(tab_now === 'overview')" :view="view" @logs="$emit('tab', 'logs')" @settings="$emit('tab', 'settings')"/>
+    <service-overview v-if="(tab_now === 'overview')" :view="view" @settings="$emit('tab', 'settings')"/>
     <!-- Its settings, a card each, edited and saved in place; Remove last; then the names a
          machine's door answers for it, and a new version from a script -->
     <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key)" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">

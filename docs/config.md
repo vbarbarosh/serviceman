@@ -68,17 +68,16 @@ runs, Start when it is stopped). When that wants a word, a note under the head s
 lines), stopped by you (when, how long it ran, that only Start starts it), failed (how it ended
 and when, the starts in a row, whether serviceman stopped trying), stopping badly over and over
 (how many times since when, the next try, how it ended the last time) and its machine offline
-(since when). On **Overview** and **Logs**, where its lines stand right under it, the note
-leaves out both them and **All logs**. A new version or an image on its way is shown there too,
-with its bar. Its
+(since when). On **Logs**, where its lines stand right under it, the note leaves out both them and
+**All logs**. A new version or an image on its way is shown there too, with its bar. Its
 head says how it runs: how long it is up, in its state, then its requests once it has an
 address, and the CPU, memory and disk of the machine it runs on, the whole machine's and named so
 (**Memory of server**), each with
-its bar. Its **Overview** shows what no other tab shows: its newest lines, as serviceman keeps
-them of what it printed, with **All logs** to its **Logs** tab, which is Logline's, and under them
-**When it ran**, [its last seven days](#when-a-service-ran). What runs and
+its bar. Its **Overview** shows what no other tab shows: **When it ran**,
+[its last seven days](#when-a-service-ran). The lines it prints are on its **Logs** tab, from
+Logline, or the newest ones serviceman keeps where Logline has none. What runs and
 its addresses are on its **Settings** tab, and a folder of files or an app already running,
-which prints no lines, has no Overview and opens there; its **Logs** tab has
+which serviceman neither starts nor stops, has no Overview and opens there; its **Logs** tab has
 [the visits to it](#the-visits-to-a-service). **Settings** has its cards four a row,
 **What runs** over two, each with
 **Edit** — addresses, image, storage, environment, the whole policy. **Edit** opens that card
