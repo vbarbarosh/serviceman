@@ -1,10 +1,11 @@
-/* A head with this computer's name, the modules down the side, the one open beside them */
+/* A head with this computer's name, the modules down the side, the one open beside them. In a
+   window wider than the page (--page-x, serviceman.css) they stand in the middle, together */
 .mh-head {
     display: flex;
     gap: .75rem;
     align-items: center;
     min-width: 0;
-    padding: .6rem 1rem;
+    padding: .6rem calc(var(--page-x) - var(--page-edge) + 1rem);
     border-bottom: 1px solid var(--line);
     background: var(--panel);
 }
@@ -32,8 +33,9 @@
 }
 
 .mh-body {
+    --beside: calc(var(--page-x) - var(--page-edge));
     display: grid;
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: calc(var(--beside) + 11rem) minmax(0, 1fr);
     min-height: 0;
 }
 
@@ -41,7 +43,7 @@
     display: flex;
     flex-direction: column;
     gap: .15rem;
-    padding: .75rem .5rem;
+    padding: .75rem .5rem .75rem calc(var(--beside) + .5rem);
     border-right: 1px solid var(--line);
 }
 
@@ -67,18 +69,19 @@
 }
 
 .mh-main {
+    --page-x: var(--page-edge);
     --room-x: 1.5rem;
     --room-y: 1rem;
     position: relative;
     min-width: 0;
     overflow: auto;
-    padding: var(--room-y) var(--room-x) 2rem;
+    padding: var(--room-y) calc(var(--beside) + var(--room-x)) 2rem var(--room-x);
 }
 
 /* The way back over what is open under a module's list, edge to edge on top, in line with it */
 .mh-main > .crumbs-bar {
-    margin: calc(-1 * var(--room-y)) calc(-1 * var(--room-x)) 0;
-    padding-right: calc(var(--room-x) + var(--page-x));
+    margin: calc(-1 * var(--room-y)) calc(-1 * (var(--beside) + var(--room-x))) 0 calc(-1 * var(--room-x));
+    padding-right: calc(var(--beside) + var(--room-x) + var(--page-x));
     padding-left: calc(var(--room-x) + var(--page-x));
 }
 

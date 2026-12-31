@@ -105,14 +105,17 @@
     accent-color: var(--accent);
 }
 
-/* A page's side margin: the bars on top, a page's head and every card under it start on one line */
+/* A page's side margin: the bars on top, a page's head and every card under it start on one line.
+   In a window wider than a full-HD screen the page stays as wide as on one, in the middle: a name
+   and the buttons at the other end of its row are still seen together */
 :root {
-    --page-x: 24px;
+    --page-edge: 24px;
+    --page-x: max(var(--page-edge), (100vw - 1872px)/2);
 }
 
 @media (max-width: 600px) {
     :root {
-        --page-x: 12px;
+        --page-edge: 12px;
     }
 }
 
@@ -10858,7 +10861,8 @@ button.icon-button:hover {
 }
 
 /* What is wrong: a row of its own under the header, on every page, until it is mended or
-   closed; the close button is a square of its own at its right end */
+   closed; the close button is a square of its own at its right end. In a window wider than the
+   page it ends where the page does, and its colour goes on to the window's edges */
 #app:has(> #problems-bar) {
     grid-template-rows: auto auto minmax(0, 1fr);
 }
@@ -10866,6 +10870,7 @@ button.icon-button:hover {
 #problems-bar {
     display: flex;
     min-width: 0;
+    padding: 0 calc(var(--page-x) - var(--page-edge));
     border-bottom: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
     background: color-mix(in srgb, var(--bad) 12%, var(--panel));
 }
@@ -10890,7 +10895,7 @@ button.icon-button:hover {
     gap: .6rem;
     align-items: center;
     min-width: 0;
-    padding: .45rem var(--page-x);
+    padding: .45rem var(--page-edge);
     text-align: left;
 }
 

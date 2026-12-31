@@ -1,11 +1,12 @@
 /* The app's page: a head with its name, where its files are and the theme switch, and the File
-   Manager in the rest of the window (#app is two rows, serviceman.css) */
+   Manager in the rest of the window (#app is two rows, serviceman.css). In a window wider than
+   the page the head's words and its switch stand over the list, in the middle */
 .fa-head {
     display: flex;
     gap: .75rem;
     align-items: center;
     min-width: 0;
-    padding: .6rem 1rem;
+    padding: .6rem calc(var(--page-x) - var(--page-edge) + 1rem);
     border-bottom: 1px solid var(--line);
     background: var(--panel);
 }
