@@ -141,6 +141,36 @@ test('Delete says what goes with what is ticked: a folder takes all it holds', a
     }
 });
 
+// A desktop app puts what is deleted on its computer in the trash there. The same page then shows a
+// folder of a machine, where nothing brings it back
+test('Delete says where what is ticked goes, while the host names a place', async function () {
+    const file_manager = (await import('../ui/file_manager.js')).default;
+    const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, deletes_to: 'the trash of this computer'});
+    page.items = [['photos', 'dir'], ['music', 'dir'], ['notes.txt', 'file'], ['plan.md', 'file'], ['latest', 'link']].map(v => ({name: v[0], kind: v[1], size: null, mtime_ms: 1}));
+    const asked = {
+        'notes.txt': 'It goes to the trash of this computer.',
+        latest: 'It goes to the trash of this computer.',
+        photos: 'It goes with everything in it, to the trash of this computer.',
+        'notes.txt plan.md': 'They go to the trash of this computer.',
+        'photos notes.txt': 'A folder goes with everything in it, to the trash of this computer.',
+        'photos music': 'A folder goes with everything in it, to the trash of this computer.',
+    };
+    for (const [names, said] of Object.entries(asked)) {
+        page.chosen = Object.fromEntries(names.split(' ').map(v => [v, true]));
+        assert.strictEqual(page.delete_says, said, names);
+    }
+    for (const none of ['', null, undefined]) {
+        page.deletes_to = none;
+        assert.strictEqual(page.delete_says, 'A folder goes with everything in it, and nothing brings them back.');
+    }
+
+    const ticked = {mode: 'delete', items: page.items, chosen: {'notes.txt': true}};
+    const here = await bar_draw(ticked, {title: 'Laptop', deletes_to: 'the trash of this computer'});
+    assert.ok(here.text.includes('Delete notes.txt from Laptop? It goes to the trash of this computer. Delete Cancel'), here.text);
+    const there = await bar_draw(ticked, {title: 'Server'});
+    assert.ok(there.text.includes('Delete notes.txt from Server? Nothing brings it back. Delete Cancel'), there.text);
+});
+
 // The list of the laptop's /home/user, and what it asked of the copies: {page, asked}
 //
 //     there      the answer to what is there already; null for a machine that cannot be reached
@@ -195,7 +225,7 @@ async function settled()
 }
 
 // The page as it is drawn: its words in a line, and the answers in its bar
-async function bar_draw(data)
+async function bar_draw(data, props = {})
 {
     const file_manager = (await import('../ui/file_manager.js')).default;
     const page = Object.assign({}, file_manager, {
@@ -203,7 +233,7 @@ async function bar_draw(data)
             return Object.assign(file_manager.data.call(this), {path: '/home/user'}, data);
         },
     });
-    const html = await renderToString(createSSRApp(page, {base: '/fs', start: '', offline: false}));
+    const html = await renderToString(createSSRApp(page, Object.assign({base: '/fs', start: '', offline: false}, props)));
     return {
         text: words_of(html),
         acts: Array.from(html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)).map(v => words_of(v[1])).filter(v => /^(Copy the|Write over|Don)/.test(v)),

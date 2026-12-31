@@ -560,6 +560,7 @@ CodeMirror bundle made from `vendor_src/codemirror.js`, in its import map:
 | `open_base` | where a file opens in a tab of its own, its path appended; `<base>/file` by default |
 | `opens_in` | where that is, in the host's words, `in a tab` by default: **Open in a tab**. A desktop app that hands the file to another program says `in its own program` |
 | `title` | the name of the place, in the question before a delete |
+| `deletes_to` | where a deleted name goes, in the host's words, in that question too; none by default: **Nothing brings it back.** A desktop app that puts it in the trash says `the trash of this computer`: **It goes to the trash of this computer.** It may change while the page is open, from one folder to another |
 | `user` | who the files are written as, in the hint on a drop |
 | `home_title` | what the home button says it goes to |
 | `start` | the folder shown, or a file, shown ticked in its folder; the disk's starting folder when none. Another one given later is gone to |

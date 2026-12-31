@@ -389,6 +389,8 @@ const file_manager = {
     // opens_in   where that is, in the host's words, `in a tab` by default: a desktop app hands the
     //            file to another program, and says so
     // title      the name of the place, for the question before a delete
+    // deletes_to where a deleted name goes, in the host's words, for that question too: a desktop
+    //            app says `the trash of this computer`. None by default: nothing brings it back
     // user       who the files are written as, for the hint on a drop
     // home_title what the home button says it goes to
     // start      the folder opened first, or a file to show in its folder; the disk's starting
@@ -402,7 +404,7 @@ const file_manager = {
     //            first bytes are `head`, read when it is ticked alone, has a button `label`;
     //            `refusal`, when there is one, keeps it greyed, saying why. None by default.
     components: {'copy-progress': copy_progress, 'data-table': data_table, 'folder-field': folder_field, 'markdown-view': markdown_view},
-    props: ['base', 'theme', 'offline', 'open_base', 'opens_in', 'title', 'user', 'home_title', 'start', 'transfers', 'disk', 'targets', 'acts'],
+    props: ['base', 'theme', 'offline', 'open_base', 'opens_in', 'title', 'deletes_to', 'user', 'home_title', 'start', 'transfers', 'disk', 'targets', 'acts'],
     // path       the folder now shown, each time another one is, for the host to keep: in the
     //            address, say, where a reload finds it and gives it back as `start`. With true
     //            when it is where `start` led, and no step of its own.
@@ -900,9 +902,15 @@ const file_manager = {
             const count = this.chosen_names.length;
             return (count === 1) ? this.chosen_names[0] : `${count} items`;
         },
-        // What Delete takes along: a folder goes with all it holds
+        // What Delete takes along: a folder goes with all it holds. And where to, when the host says
         delete_says: function () {
             const dirs = this.items.filter(v => (v.kind === 'dir') && this.chosen_names.includes(v.name));
+            if (this.deletes_to) {
+                if (this.chosen_names.length === 1) {
+                    return (dirs.length === 1) ? `It goes with everything in it, to ${this.deletes_to}.` : `It goes to ${this.deletes_to}.`;
+                }
+                return (dirs.length === 0) ? `They go to ${this.deletes_to}.` : `A folder goes with everything in it, to ${this.deletes_to}.`;
+            }
             if (this.chosen_names.length === 1) {
                 return (dirs.length === 1) ? 'It goes with everything in it, and nothing brings it back.' : 'Nothing brings it back.';
             }
