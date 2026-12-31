@@ -2,6 +2,8 @@
 
 <img src="img/serviceman.svg" alt="serviceman" width="455">
 
+A UI for all your servers: watch them, browse their files, run docker images and programs on them.
+
 serviceman sets up the machines you give it, and their agents do the serving. Each machine runs
 an agent, which dials serviceman and is told what to run there and which names its door
 answers; from then on that agent answers them itself. It asks the wall in front of a service,

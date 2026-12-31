@@ -3,7 +3,7 @@
     "version": "1.0.147",
     "private": true,
     "license": "MIT",
-    "description": "Serve services by hostname, start them on the first request, stop them when idle",
+    "description": "A UI for all your servers: watch them, browse their files, run docker images and programs on them",
     "main": "src/main/index.js",
     "scripts": {
         "start": "node src/main",
