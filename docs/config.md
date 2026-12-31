@@ -2002,7 +2002,9 @@ list.
 
 Its **Data** tab, `/services/<name>/data`, is what the app is given, a row each, every row one
 variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
-cannot. **+ Database** picks a database of the [Databases](databases.md) page on the
+cannot. One pressed opens a row under the others, one at a time, and nothing is written before its
+**Add**: **Cancel**, or Esc in one of its fields, takes it away. A row that is there is kept as it is
+changed. **+ Database** picks a database of the [Databases](databases.md) page on the
 app's own machine, or, for a program, one [brought to it](databases.md#its-port-on-another-machine), `DATABASE_URL` unless renamed (a MongoDB's `MONGODB_URL`): it is written into
 the app's config as `databases` and handed to it at every start as its own user's URL, an Adminer
 opening on it logged in ([an app picks one](databases.md#an-app-picks-one)); a CouchDB comes as its admin,

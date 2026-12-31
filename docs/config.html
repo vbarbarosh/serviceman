@@ -2959,7 +2959,9 @@ another service is refused. The addresses of Apps, a page that Services took in,
 list.</p>
 <p>Its <strong>Data</strong> tab, <code>/services/&lt;name&gt;/data</code>, is what the app is given, a row each, every row one
 variable of its env; with nothing yet, a tile for each thing it can be given, and why not where it
-cannot. <strong>+ Database</strong> picks a database of the <a href="databases.html">Databases</a> page on the
+cannot. One pressed opens a row under the others, one at a time, and nothing is written before its
+<strong>Add</strong>: <strong>Cancel</strong>, or Esc in one of its fields, takes it away. A row that is there is kept as it is
+changed. <strong>+ Database</strong> picks a database of the <a href="databases.html">Databases</a> page on the
 app&#39;s own machine, or, for a program, one <a href="databases.html#its-port-on-another-machine">brought to it</a>, <code>DATABASE_URL</code> unless renamed (a MongoDB&#39;s <code>MONGODB_URL</code>): it is written into
 the app&#39;s config as <code>databases</code> and handed to it at every start as its own user&#39;s URL, an Adminer
 opening on it logged in (<a href="databases.html#an-app-picks-one">an app picks one</a>); a CouchDB comes as its admin,

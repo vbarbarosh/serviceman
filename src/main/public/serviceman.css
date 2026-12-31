@@ -12784,6 +12784,11 @@ a.app-tailnet:hover {
     list-style: none;
 }
 
+/* The row being added, under those it has */
+.app-data-list + .app-data-list {
+    border-top: 1px solid var(--line);
+}
+
 .app-data-item {
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1.6fr) auto;
@@ -12841,6 +12846,12 @@ a.app-tailnet:hover {
     overflow-wrap: anywhere;
 }
 
+/* Add and Cancel of the row being added, where the others have Remove */
+.app-data-acts {
+    display: inline-flex;
+    gap: 8px;
+}
+
 .app-data-says {
     grid-column: 2 / 4;
     margin: 0;
@@ -12882,6 +12893,7 @@ a.app-tailnet:hover {
         grid-column: 1 / -1;
     }
 
+    .app-data-acts,
     .app-data-remove {
         grid-row: 1;
         grid-column: 2;
