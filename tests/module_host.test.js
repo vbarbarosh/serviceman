@@ -129,8 +129,10 @@ test('module-host reads this computer through the agent it runs', {timeout: 6000
             assert.deepStrictEqual([notes.items, notes.count], [[{id: 1, text: 'hello'}], 1]);
             assert.strictEqual((await fetch(`${base}/api/data_browser/browse`, {headers: {cookie}})).status, 404);
         }
-        // The agent keeps what it keeps in its folder, and nothing in this checkout
-        assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['page.key']);
+
+        // The agent keeps what it keeps in its folder, and nothing in this checkout. On a machine with
+        // podman that is bin.podman too, what carries a container's network
+        assert.deepStrictEqual(fs.readdirSync(dir).filter(v => v !== 'bin.podman').sort(), ['page.key']);
     }
     finally {
         child.kill();
