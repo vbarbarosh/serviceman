@@ -21,6 +21,8 @@ test.beforeEach(async function () {
 test('a history is read a page at a time, and a search goes on until it has a page or there is no more', async function (t) {
     let found;
 
+    // The day of the uses: one of any other year is said with it
+    t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-12-23T15:41:07.123Z')});
     const serviceman = serviceman_of(t, [
         answer_of({rows: uses_of(50, 100), before: '20261223_150000_000_0001'}),
         answer_of({rows: uses_of(50, 50)}),

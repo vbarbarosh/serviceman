@@ -427,7 +427,10 @@ test('the counts are written whole a minute after the last time at the soonest, 
     const made = await token_make(running, {label: 'the notes agent', remotes: ['vps1'], rights: ['status']});
     const file = path.join(token_uses_dir(running.app, made.item.id), 'counts.json');
     const uses = token_uses_of(running.app, made.item.id);
-    uses.counts.hours = {'2026-01-02T03': {uses: 1, changes: 0, refused: 0, failed: 0, in: 0, out: 5}, '2026-01-02T04': {uses: 2, changes: 0, refused: 0, failed: 0, in: 0, out: 6}};
+
+    // Hours of the day before: those of over 400 days ago are not written any more
+    const day = new Date(Date.now() - 24*3600*1000).toISOString().slice(0, 10);
+    uses.counts.hours = {[`${day}T03`]: {uses: 1, changes: 0, refused: 0, failed: 0, in: 0, out: 5}, [`${day}T04`]: {uses: 2, changes: 0, refused: 0, failed: 0, in: 0, out: 6}};
     async function used() {
         await call(running, 'GET', '/api/v1/status', null, made.token);
         await token_uses_flush(running.app, made.item.id);
@@ -435,7 +438,7 @@ test('the counts are written whole a minute after the last time at the soonest, 
     }
 
     const at = await used();
-    assert.deepStrictEqual(fs.readFileSync(file, 'utf8').split('\n').slice(0, 3), [`{"used_at": "${at}", "hours": {`, '"2026-01-02T03": {"uses":1,"changes":0,"refused":0,"failed":0,"in":0,"out":5},', '"2026-01-02T04": {"uses":2,"changes":0,"refused":0,"failed":0,"in":0,"out":6},']);
+    assert.deepStrictEqual(fs.readFileSync(file, 'utf8').split('\n').slice(0, 3), [`{"used_at": "${at}", "hours": {`, `"${day}T03": {"uses":1,"changes":0,"refused":0,"failed":0,"in":0,"out":5},`, `"${day}T04": {"uses":2,"changes":0,"refused":0,"failed":0,"in":0,"out":6},`]);
     assert.strictEqual(await used(), at, 'as they were');
     uses.counts_at = Date.now() - 50*1000;
     assert.strictEqual(await used(), at, 'and are still');
@@ -443,8 +446,9 @@ test('the counts are written whole a minute after the last time at the soonest, 
     assert.strictEqual(await used(), uses.counts.used_at);
 
     const all = Object.keys((await uses_read(running, made, 'limit=0')).counts.hours);
-    assert.deepStrictEqual(all.slice(0, 2), ['2026-01-02T03', '2026-01-02T04']);
-    const {counts} = await uses_read(running, made, `limit=0&hours_from=${Date.parse('2026-01-02T04:30:00Z')}`);
+    assert.deepStrictEqual(all.slice(0, 2), [`${day}T03`, `${day}T04`]);
+    const from_ms = Date.parse(`${day}T04:30:00Z`);
+    const {counts} = await uses_read(running, made, `limit=0&hours_from=${from_ms}`);
     assert.deepStrictEqual([Object.keys(counts.hours), counts.used_at], [all.slice(1), uses.counts.used_at]);
 });
 

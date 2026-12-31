@@ -111,7 +111,9 @@ test('an upload asks the same, one drop after the other, and brings only what is
     assert.deepStrictEqual([went.slice(2), page.there_ask], [[['new.txt']], null], 'nothing to ask of a new one');
 });
 
-test('the question stands in the bar with the files under it, each as it is there and as it comes', async function () {
+test('the question stands in the bar with the files under it, each as it is there and as it comes', async function (t) {
+    // In the year of the files: a date of any other year is drawn with it
+    t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2026, 11, 28)});
     const drawn = await bar_draw({there_asks: [Object.assign({}, TWO_THERE, {id: 1, title: 'Copy 2 items to Server', files: 1300, there: 1282})]});
     assert.ok(drawn.text.includes('Copy 2 items to Server — '), drawn.text);
     assert.deepStrictEqual(drawn.acts, ['Copy the other 18', 'Write over the 1,282 too', DONT]);
