@@ -49,7 +49,7 @@ const token_use_page = {
     computed: {
         // Whether it joined a terminal, or is a line entered in one
         is_terminal: function () {
-            return (this.use.right === 'terminals') && (this.use.upgrade !== null);
+            return ['terminals', 'terminals_fenced'].includes(this.use.right) && (this.use.upgrade !== null);
         },
         // What there is to say of it, a line each: {name, text, more, bad, mono, opens}, `opens`
         // the id of another use, whose page it leads to

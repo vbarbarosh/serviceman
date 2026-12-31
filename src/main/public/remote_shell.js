@@ -11,6 +11,8 @@ const RECONNECT_MS = 1000;
 
 const NO_ANSWER = 'the answer never came back';
 
+const NAMES = new Intl.ListFormat('en-GB');
+
 // The row of a machine's terminals, as a terminal app has it: a tab each, × on each, + after; and
 // under it what × asks before it ends a program too
 //
@@ -21,7 +23,7 @@ const term_tabs = {
     template: `
 <div class="term-tabs" role="tablist">
     <div v-for="item of items" :key="item.name" class="term-tab" :class="{on: (item.name === pick)}" role="tab" :aria-selected="(item.name === pick)">
-        <button type="button" class="term-tab-name" :title="('Kept running on ' + machine)" @click="$emit('pick', item.name)">{{ label(item.name) }}</button>
+        <button type="button" class="term-tab-name" :title="kept_said(item)" @click="$emit('pick', item.name)">{{ label(item.name) }} <span v-if="item.fence" class="tag">fenced</span></button>
         <button type="button" class="term-tab-end" :disabled="(ending === item.name)" :title="('End ' + label(item.name))" :aria-label="('End ' + label(item.name))" @click="$emit('end', item.name)">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -63,6 +65,17 @@ const term_tabs = {
         // The terminals + makes are numbered, and read as a terminal app's tabs do
         label: function (name) {
             return /^\d+$/.test(name) ? `${name} · Shell` : name;
+        },
+        // A fenced one says whose it is and what it sees (terminals_seen)
+        kept_said: function (item) {
+            const said = [`Kept running on ${this.machine}`];
+            if (item.opened_with !== undefined) {
+                said.push(`Opened with the token "${item.opened_with}"`);
+            }
+            if (item.fence) {
+                said.push(`It sees ${NAMES.format(item.fence.folders.concat('the machine\'s programs', item.fence.internet ? 'the internet' : []))}, nothing else`);
+            }
+            return said.join('\n');
         },
     },
 };

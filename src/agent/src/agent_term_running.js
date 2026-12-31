@@ -1,4 +1,5 @@
 const agent_term_read = require('./agent_term_read');
+const agent_term_shell_pid = require('./agent_term_shell_pid');
 const argv_line = require('../../helpers/argv_line');
 const fs = require('fs');
 
@@ -8,20 +9,22 @@ const fs = require('fs');
 //
 // The end is a hang-up, and the shell passes it on to its jobs. One that does not listen to it
 // (nohup) runs on and is not counted, nor is a helper the prompt keeps behind the shell, which
-// has the terminal for none of its three streams.
+// has the terminal for none of its three streams. What makes a fence, in the group of the
+// holder's child, is no program of the terminal's either.
 function agent_term_running(name)
 {
     const found = agent_term_read(name);
-    const shell = (found === null) ? null : stat_read(found.shell_pid);
+    const shell_pid = (found === null) ? null : agent_term_shell_pid(found);
+    const shell = (shell_pid === null) ? null : stat_read(shell_pid);
     if (shell === null) {
         return [];
     }
-    const own = line_read(found.shell_pid);
+    const own = line_read(shell_pid);
     const lines = new Map([[shell.front, '']]);
     const pids = fs.readdirSync('/proc').filter(v => /^\d+$/.test(v)).map(Number).sort((a, b) => a - b);
     for (const pid of pids) {
         const stat = stat_read(pid);
-        if ((stat === null) || (stat.session !== found.shell_pid) || (stat.group === shell.group)) {
+        if ((stat === null) || (stat.session !== found.shell_pid) || [shell.group, found.shell_pid].includes(stat.group)) {
             continue;
         }
         if (hang_up_ignored(pid) || ((stat.group !== shell.front) && (terminal_held(pid) === false))) {

@@ -2330,7 +2330,7 @@ test('an agent\'s token with the files right is kept within its folder by the ma
         fs.writeFileSync(path.join(home, 'secret.txt'), 'not yours');
         fs.symlinkSync(home, path.join(notes, 'out'));
         const missing = await control(running, 'POST', '/api/v1/tokens', {label: 'notes', remotes: ['ui1'], rights: ['files']});
-        assert.deepStrictEqual([missing.status, missing.body.error], [400, 'the files right, or files_read, is of 1 to 20 folders, such as ~/notes or /srv/data, each one line of up to 500 characters']);
+        assert.deepStrictEqual([missing.status, missing.body.error], [400, 'the files right, files_read and terminals_fenced are of 1 to 20 folders, such as ~/notes or /srv/data, each one line of up to 500 characters']);
         const made = await control(running, 'POST', '/api/v1/tokens', {label: 'notes', remotes: ['ui1'], rights: ['files'], folders: ['~/notes', '~/visual-agency']});
         assert.strictEqual(made.status, 200);
         // The file manager of ui1, asked with that token

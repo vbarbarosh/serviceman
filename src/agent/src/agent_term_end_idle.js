@@ -1,4 +1,6 @@
 const agent_term_end = require('./agent_term_end');
+const agent_term_own = require('./agent_term_own');
+const agent_term_read = require('./agent_term_read');
 const agent_term_running = require('./agent_term_running');
 const term_name_valid = require('../../helpers/term_name_valid');
 
@@ -8,7 +10,11 @@ const term_name_valid = require('../../helpers/term_name_valid');
 //     {ended: false, running: ['node count.js']}
 async function agent_term_end_idle(params)
 {
-    const running = term_name_valid(params.name) ? agent_term_running(params.name) : [];
+    const found = term_name_valid(params.name) ? agent_term_read(params.name) : null;
+    if (found !== null) {
+        agent_term_own(found, params.fence);
+    }
+    const running = (found === null) ? [] : agent_term_running(params.name);
     if (running.length > 0) {
         return {ended: false, running};
     }

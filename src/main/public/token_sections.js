@@ -3,12 +3,12 @@
 // one (token_rights).
 //
 //     rights    the section's rights
-//     under     a read alone and the rights that hold it too: files holds files_read (control_route_right)
+//     under     a right and those that hold it too: files holds files_read, terminals the fenced ones
 //     levels    [{value, label, rights, said}], the least first: the rights it gives, and in a sentence what
-//               whoever holds the token may then do; the sentences of Files go on with its folders
-//               (token_section_said). A level that keeps the token to the apps it makes, or to none, says so in
-//               apps_own. None of the apps says how Create and Write differ, which their names do not: people
-//               looked for that before they pressed either
+//               whoever holds the token may then do; the sentences of Files, and of terminals fenced, go on
+//               with its folders (token_section_said). A level that keeps the token to the apps it makes, or to
+//               none, says so in apps_own. None of the apps says how Create and Write differ, which their names
+//               do not: people looked for that before they pressed either
 const token_sections = [
     {
         value: 'machines',
@@ -34,10 +34,11 @@ const token_sections = [
     {
         value: 'terminals',
         label: 'Terminals',
-        rights: ['terminals'],
-        under: {},
+        rights: ['terminals_fenced', 'terminals'],
+        under: {terminals_fenced: ['terminals']},
         levels: [
             {value: 'none', label: 'None', rights: [], said: 'It opens no terminal.'},
+            {value: 'fenced', label: 'Fenced', rights: ['terminals_fenced'], said: 'It opens a terminal that sees'},
             {value: 'write', label: 'Write', rights: ['terminals'], said: 'It opens a terminal there, and can do anything in it.'},
         ],
     },

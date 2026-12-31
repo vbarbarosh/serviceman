@@ -538,14 +538,17 @@ name, the rights you give, and nothing else.
 
 1. Press **New token** and say who it is for. That label is in the log at each use.
 2. **Rights**: press a level in each section it is to use, and read beside it what it may then do. For an
-   agent that puts up its own apps, **Create** in **Apps**. Files ask for their folders.
+   agent that puts up its own apps, **Create** in **Apps**. Files and fenced terminals ask for their
+   folders.
 3. **Where**: tick the machines.
 4. **Check**, then **Make the token**. Copy it now: it is shown once, and only its hash is kept.
 
 ### Good to know
 
-- The right to terminals is a shell on each of those machines. Keep such a token as you keep an ssh
-  key.
+- **Write** in **Terminals** is a whole shell on each of those machines. Keep such a token as you keep
+  an ssh key.
+- **Fenced** in **Terminals** is a shell that sees the folders you name and the machine's programs, and
+  nothing else of it. The form says at once whether each machine is ready for it.
 - A click on its row opens its page: what it may do, and its **History**, a bar a day and a row a
   use. A click on a use says all there is of it.
 - **Change…** there changes what it may do. The token itself stays the same.
@@ -557,6 +560,7 @@ name, the rights you give, and nothing else.
 ### Read more
 
 - In full: [A token for every caller](deploy.md#a-token-for-every-caller),
+  [A fenced terminal](deploy.md#a-fenced-terminal),
   [What each token did](deploy.md#what-each-token-did),
   [The control API](deploy.md#the-control-api), [Apps from a coding agent](mcp.md).
 - See also: [Secrets](#secrets), [Remotes](#remotes).

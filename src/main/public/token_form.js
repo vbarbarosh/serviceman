@@ -1,4 +1,5 @@
 import control_call from './control_call.js';
+import snippet from './snippet.js';
 import step_frame from './step_frame.js';
 import token_level_of from './token_level_of.js';
 import token_lines from './token_lines.js';
@@ -17,7 +18,10 @@ const NAMES = new Intl.ListFormat('en-GB', {type: 'conjunction'});
 const RIGHTS_SAYS = 'Press a level in a section to read what it may then do. It never touches the secrets, the config or another token.';
 
 // A new token's answers before any is given
-const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], services: [], apps_own: true};
+const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], fence_with: [], services: [], apps_own: true};
+
+// How long the machines are not asked whether they can make a fence, for the next letter of a folder
+const FENCE_WAIT_MS = 500;
 
 // What a token is for, may do and where: a new one's, step by step, or one there is, on its own
 // page, changed in place, the token staying the same.
@@ -53,10 +57,16 @@ const token_form = {
                     </span>
                     <span class="muted"><token-words :parts="token_section_said(section, form_item)"/></span>
                 </div>
-                <div v-if="((section.value === 'files') && files_chosen)" class="sf-li tk-under sf-field">
+                <div v-if="(section.value === folders_under)" class="sf-li tk-under sf-field">
                     <label for="tk-folders">Folders</label>
                     <textarea id="tk-folders" v-model="folders" :rows="Math.min(6, Math.max(2, folders_list.length + 1))" class="sf-mono" placeholder="~/visual-agency&#10;~/notes" spellcheck="false"></textarea>
-                    <p class="sf-hint">One a line, the same on each machine; <code>~</code> is its home. One not there yet is made at the first write; a link that leads out of it is refused.</p>
+                    <p v-if="(section.value === 'files')" class="sf-hint">One a line, the same on each machine; <code>~</code> is its home. One not there yet is made at the first write; a link that leads out of it is refused.</p>
+                    <p v-else class="sf-hint">One a line, the same on each machine, and there already; <code>~</code> is its home.</p>
+                </div>
+                <div v-if="((section.value === 'terminals') && fenced)" class="sf-li tk-under sf-field">
+                    <label for="tk-internet">With</label>
+                    <div class="check"><input id="tk-internet" v-model="fence_with" type="checkbox" value="internet"> <label for="tk-internet">the internet, but no machine near it</label></div>
+                    <p class="sf-hint">{{ (folders_under === 'files') ? 'The folders are the ones named under Files. ' : '' }}Its home is empty at every start, and sudo and docker do not work in there: an agent that needs them wants Write.</p>
                 </div>
             </template>
         </div>
@@ -68,6 +78,12 @@ const token_form = {
             <label v-for="name of remotes" :key="name" class="sf-li" :class="{on: (every === false) && remotes_chosen.includes(name), off: every}"><input v-model="remotes_chosen" type="checkbox" :value="name" :disabled="every"><b>{{ name }}</b></label>
         </div>
         <p v-if="(remotes.length === 0)" class="sf-hint">no machine yet</p>
+        <p v-if="fence_asking" class="sf-hint">Asking the machines whether they can fence a terminal…</p>
+        <template v-for="row of fence_rows" :key="row.names">
+            <p class="sf-hint" :class="((row.said === null) ? 'ok' : 'warn')">{{ row.names }}: {{ (row.said === null) ? 'ready to fence its terminals' : row.said }}{{ (row.command === null) ? '' : '. Run there once:' }}</p>
+            <snippet v-if="(row.command !== null)" :text="row.command" prompt/>
+        </template>
+        <p v-if="fence_rows.some(v => (v.said !== null))" class="sf-hint"><button type="button" class="link" @click="fence_ask">Ask again</button></p>
         <p v-for="text of machines_missing" :key="text" class="sf-hint warn">{{ text }}</p>
         <token-rights v-if="(mode_shown === 'page')" v-model:rights="rights_chosen" v-model:apps_own="apps_own" v-model:services_every="services_every" v-model:services_chosen="services_chosen" v-model:open="rights_open" :services="services"/>
     </template>
@@ -89,7 +105,7 @@ const token_form = {
     </template>
 </step-frame>
 `,
-    components: {'step-frame': step_frame, 'token-lines': token_lines, 'token-rights': token_rights, 'token-words': token_words},
+    components: {snippet, 'step-frame': step_frame, 'token-lines': token_lines, 'token-rights': token_rights, 'token-words': token_words},
     props: {
         token: {type: Object, default: null},
         remotes: {type: Array, required: true},
@@ -111,6 +127,11 @@ const token_form = {
             remotes_chosen: token.remotes.filter(v => (v !== '*')),
             rights_chosen: token.rights.slice(),
             folders: token.folders.join('\n'),
+            // What its fence has besides the folders, and whether each machine can make it, as it
+            // said when it was asked last; `fence_asking` while they are asked
+            fence_with: token.fence_with.slice(),
+            fence_answers: {},
+            fence_asking: false,
             // Its versions right is of the app folders ticked, or of every one, a tick of its own:
             // kept to none, as serviceman has it, is every one. One that is gone is ticked no more.
             services_every: token.rights.includes('versions') && (token.services.length === 0),
@@ -151,6 +172,35 @@ const token_form = {
         files_chosen: function () {
             return this.rights_chosen.includes('files') || this.rights_chosen.includes('files_read');
         },
+        // Terminals kept within the same folders, by a fence of its machine's
+        fenced: function () {
+            return this.rights_chosen.includes('terminals_fenced') && (this.rights_chosen.includes('terminals') === false);
+        },
+        // The section the folders are typed under: the files, or the terminals where it has no files
+        folders_under: function () {
+            if (this.files_chosen) {
+                return 'files';
+            }
+            return this.fenced ? 'terminals' : '';
+        },
+        // What its machines are asked of its fence, '' while there is nothing to ask
+        fence_query: function () {
+            const remotes = this.every ? this.remotes : this.remotes_chosen;
+            if ((this.fenced === false) || (this.folders_list.length === 0) || (remotes.length === 0)) {
+                return '';
+            }
+            const words = [].concat(remotes.map(v => ['remote', v]), this.folders_list.map(v => ['folder', v]), this.fence_with.map(v => ['with', v]));
+            return new URLSearchParams(words).toString();
+        },
+        // What its machines answered, those that said the same in one row
+        fence_rows: function () {
+            const rows = new Map();
+            for (const [name, {said, command}] of Object.entries(this.fence_answers)) {
+                const key = JSON.stringify([said, command]);
+                rows.set(key, {said, command, names: (rows.has(key) ? rows.get(key).names : []).concat(name)});
+            }
+            return Array.from(rows.values(), v => Object.assign(v, {names: NAMES.format(v.names)}));
+        },
         // Who for, its rights, its machines, then Check; an edit is one page of the first three
         steps: function () {
             const out = [
@@ -166,7 +216,7 @@ const token_form = {
         // The form's answers as a token is said: for its own lines, and Check's
         form_item: function () {
             const rights = this.versions_of_none ? this.rights_chosen.filter(v => (v !== 'versions')) : this.rights_chosen;
-            return {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights, folders: this.folders_list, services: this.services_every ? [] : this.services_chosen, apps_own: this.apps_own, apps: (this.token === null) ? null : this.token.apps};
+            return {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights, folders: this.folders_list, fence_with: this.fence_with, services: this.services_every ? [] : this.services_chosen, apps_own: this.apps_own, apps: (this.token === null) ? null : this.token.apps};
         },
         rights_text: function () {
             return token_sections_said(this.form_item).map(v => text_of(v.brief)).join(' · ');
@@ -225,20 +275,59 @@ const token_form = {
             if (this.files_chosen && (this.folders_list.length === 0)) {
                 return 'Its files want a folder: one a line, under Files.';
             }
+            if (this.fenced && (this.folders_list.length === 0)) {
+                return 'Its terminals want a folder: one a line, under Terminals.';
+            }
+            if (this.fenced && this.folders_list.some(v => /^(?:~|\/|\/home|\/root)\/*$/.test(v))) {
+                return 'A fence around a whole home keeps nothing apart: name folders in it.';
+            }
             if (this.versions_of_none) {
                 return 'Its new versions want an app folder: tick one under the rights one by one, or every one.';
             }
             return '';
         },
     },
+    watch: {
+        fence_query: {
+            immediate: true,
+            handler: function (query) {
+                clearTimeout(this.fence_timer);
+                this.fence_answers = {};
+                this.fence_asking = (query !== '');
+                if (this.fence_asking) {
+                    this.fence_timer = setTimeout(this.fence_ask, FENCE_WAIT_MS);
+                }
+            },
+        },
+    },
     methods: {
         token_section_said,
+        // Whether its machines can make the fence, said beside each: a token is made all the same,
+        // and one that cannot says why again when a terminal is asked for
+        fence_ask: async function () {
+            const query = this.fence_query;
+            let answers;
+            this.fence_answers = {};
+            this.fence_asking = true;
+            try {
+                answers = await control_call(`/api/v1/fence_check?${query}`, 'GET');
+            }
+            catch {
+                answers = {};
+            }
+
+            // The last question's answer alone: another was asked meanwhile, or none is any more
+            if (query === this.fence_query) {
+                this.fence_answers = answers;
+                this.fence_asking = false;
+            }
+        },
         level_of: function (section) {
             return token_level_of(section, this.form_item);
         },
         // The sentence of a level before it is pressed
         level_said: function (section, level) {
-            return text_of(token_section_said(section, {rights: level.rights, folders: this.folders_list, services: [], apps_own: (level.apps_own === true), apps: null}));
+            return text_of(token_section_said(section, {rights: level.rights, folders: this.folders_list, fence_with: this.fence_with, services: [], apps_own: (level.apps_own === true), apps: null}));
         },
         // A level is the whole of its section: with it goes which app folders the new versions were of
         click_level: function (section, level) {
@@ -272,8 +361,8 @@ const token_form = {
             await this.save();
         },
         save: async function () {
-            const {label, remotes, rights, folders, services, apps_own} = this.form_item;
-            const body = {label, remotes, rights, folders, services, apps_own};
+            const {label, remotes, rights, folders, fence_with, services, apps_own} = this.form_item;
+            const body = {label, remotes, rights, folders, fence_with, services, apps_own};
             this.busy = true;
             this.bad = false;
             this.note = '';
@@ -297,6 +386,9 @@ const token_form = {
         if (this.token === null) {
             this.$refs.label.focus();
         }
+    },
+    unmounted: function () {
+        clearTimeout(this.fence_timer);
     },
 };
 

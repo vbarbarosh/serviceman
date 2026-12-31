@@ -512,7 +512,7 @@ test('every request a token may be given has words of its own in the history', f
     }
     const rights = asked.map(v => control_route_right(v.method, v.path));
     assert.deepStrictEqual(asked.filter((v, i) => (rights[i] === null)), [], 'each is one a token may be given');
-    assert.deepStrictEqual(control_route_right.RIGHTS.filter(v => (rights.some(vv => (vv.right === v)) === false)), [], 'and every right is among them');
+    assert.deepStrictEqual(control_route_right.RIGHTS.filter(v => (rights.some(vv => ((vv.right === v) || (vv.fenced === v))) === false)), [], 'and every right is among them');
     assert.deepStrictEqual(asked.filter(v => (token_use_said(v).did === null)), []);
 
     // And the thing it was done to, from its address or from what was asked

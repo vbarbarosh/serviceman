@@ -1,4 +1,6 @@
+const agent_term_own = require('./agent_term_own');
 const agent_term_read = require('./agent_term_read');
+const agent_term_shell_pid = require('./agent_term_shell_pid');
 const fs = require('fs');
 const term_name_valid = require('../../helpers/term_name_valid');
 
@@ -12,7 +14,8 @@ const TARGETS = ['shell', 'foreground', 'session'];
 // (`to: 'foreground'`), the process group the terminal's keys would reach — SIGINT there is
 // Ctrl-C. With nothing running in front, the foreground is the shell itself. `to: 'session'`
 // is every process group of the shell's session, the jobs it left in the background too, and
-// reaches them when the shell itself is gone.
+// reaches them when the shell itself is gone. In a fence each is what runs in it, never what
+// makes it.
 async function agent_term_signal(params)
 {
     if (term_name_valid(params.name) === false) {
@@ -29,9 +32,14 @@ async function agent_term_signal(params)
     if (found === null) {
         throw new Error(`no terminal named ${params.name} runs on this machine`);
     }
+    agent_term_own(found, params.fence);
     if (to === 'shell') {
-        process.kill(found.shell_pid, params.signal);
-        return {name: params.name, signal: params.signal, to, pid: found.shell_pid};
+        const pid = agent_term_shell_pid(found);
+        if (pid === null) {
+            throw new Error(`the shell of ${params.name} is not up yet, or has just ended`);
+        }
+        process.kill(pid, params.signal);
+        return {name: params.name, signal: params.signal, to, pid};
     }
     if (to === 'session') {
         const groups = session_groups(found);
@@ -62,13 +70,16 @@ function session_groups(found)
     if ((shell !== null) && (shell[1] !== found.pid)) {
         return [];
     }
+
+    // Of a fence the holder's child is what makes it: its group ended would end all in it at once
+    const outside = found.fence ? found.shell_pid : null;
     const groups = new Set();
     for (const entry of fs.readdirSync('/proc')) {
         if ((/^\d+$/.test(entry) === false) || ([process.pid, found.pid].includes(Number(entry)))) {
             continue;
         }
         const fields = stat_read(entry);
-        if ((fields !== null) && (fields[3] === found.shell_pid)) {
+        if ((fields !== null) && (fields[3] === found.shell_pid) && (fields[2] !== outside)) {
             groups.add(fields[2]);
         }
     }

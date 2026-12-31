@@ -13,6 +13,7 @@ const RIGHTS_SAID = {
     vulnerabilities: 'the critical CVEs that hit a machine',
     files_read: 'list, read, download and watch the files within the folders named',
     files: 'the file manager within the folders named, read and write, and nothing above them',
+    terminals_fenced: 'its own kept terminals, each a shell that sees the folders named and the programs of the machine, and nothing else of it',
     terminals: 'list, make, join and end the kept terminals: a shell on the machine',
     apps_read: 'list the apps: each one\'s name, kind and address',
     apps: 'send an app of files, new or a new version, as a zip, or give an app on a socket its address: nothing it sends runs on a machine',
@@ -65,7 +66,7 @@ const token_rights = {
         },
     },
     methods: {
-        // A read alone ticked by the right it is under, which holds it too: files_read by files
+        // A right ticked by the one it is under, which holds it too: files_read by files
         is_under: token_level_of.is_under,
         is_held: function (section, right) {
             return this.rights.includes(right) || this.is_under(section, right, this.rights);

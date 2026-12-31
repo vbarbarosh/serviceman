@@ -14,7 +14,7 @@ function token_use_shell(app, token, req, socket, about)
     if (about.refused !== null) {
         Object.assign(more, {refused: true, error: about.refused});
     }
-    const out = token_use_begin(app, token, req, {right: {right: 'terminals', remote: about.remote}, more, how});
+    const out = token_use_begin(app, token, req, {right: {right: 'terminals', fenced: 'terminals_fenced', remote: about.remote}, more, how});
     socket.once('close', out.finish);
     return out;
 

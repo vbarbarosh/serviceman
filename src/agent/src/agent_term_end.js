@@ -1,3 +1,4 @@
+const agent_term_own = require('./agent_term_own');
 const agent_term_read = require('./agent_term_read');
 const fs = require('fs');
 const term_name_valid = require('../../helpers/term_name_valid');
@@ -13,6 +14,7 @@ async function agent_term_end(params)
     if (found === null) {
         return {ended: false};
     }
+    agent_term_own(found, params.fence);
     if (process_gone(found.shell_pid)) {
         // A holder from before agent 1.27.3 outlives its shell for as long as anything the shell
         // left in the background holds the terminal, and a hang-up reaches no one: it is ended

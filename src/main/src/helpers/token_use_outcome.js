@@ -1,6 +1,7 @@
-// What a machine's agent says of a path outside the token's folders (agent_fs_path): serviceman
-// passes it on as a 502, as it does anything a machine could not do, and it is a refusal still
-const RE_OUTSIDE = / is outside the folders this token may use$/;
+// What a machine's agent says of a path outside the token's folders (agent_fs_path), and of a
+// terminal outside its fence (agent_term_own): serviceman passes it on as a 502 or a 400, as it
+// does anything a machine could not do, and it is a refusal still
+const RE_OUTSIDE = / is outside the folders this token may use$| is not one of this token's$/;
 
 // How a use of a token went:
 //

@@ -9,6 +9,7 @@ const agent_disk_usage = require('./agent_disk_usage');
 const agent_doors_set = require('./agent_doors_set');
 const agent_doors_state = require('./agent_doors_state');
 const agent_engine_read = require('./agent_engine_read');
+const agent_fence_check = require('./agent_fence_check');
 const agent_file_part_finish = require('./agent_file_part_finish');
 const agent_file_part_remove = require('./agent_file_part_remove');
 const agent_file_part_stat = require('./agent_file_part_stat');
@@ -118,7 +119,7 @@ const UPTIME_DAYS_MOST = 90;
 
 // What the host asks for every half minute, and every time it measures the link. These would
 // bury everything worth reading, so they are done quietly.
-const QUIET = ['ping', 'dir_modes', 'net_counters', 'stats', 'metrics', 'uptime', 'resources', 'shell_resize', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'proc_list', 'port_list', 'disk_list', 'disk_usage', 'disk_usage_progress', 'package_list', 'term_list', 'sqlite_read'];
+const QUIET = ['ping', 'dir_modes', 'net_counters', 'stats', 'metrics', 'uptime', 'resources', 'shell_resize', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'fence_check', 'proc_list', 'port_list', 'disk_list', 'disk_usage', 'disk_usage_progress', 'package_list', 'term_list', 'sqlite_read'];
 
 // The work worth bracketing: a line that fetches a repo, an image that has to come down, a
 // shell line somebody wrote. It takes seconds, so a reader wants to see it start and wait.
@@ -447,6 +448,9 @@ function asked_words(message)
         if ((params.env !== undefined) && (params.env !== null)) {
             out.env = Object.keys(params.env).join(' ');
         }
+        if (params.fence) {
+            out.fence = params.fence.folders.join(' ');
+        }
         return out;
     }
     if (message.method === 'volume') {
@@ -608,10 +612,13 @@ async function method_run(options, state, method, params, say, group)
         return await agent_term_end_idle(params);
     }
     if (method === 'term_create') {
-        return await agent_term_start(params.name, params.cols || 80, params.rows || 24, params.env, params.cwd);
+        return await agent_term_start(params.name, params.cols || 80, params.rows || 24, params.env, params.cwd, params.fence);
     }
     if (method === 'term_signal') {
         return await agent_term_signal(params);
+    }
+    if (method === 'fence_check') {
+        return await agent_fence_check(params);
     }
     if (method === 'package_versions') {
         // What the machine runs, for the CVEs that hit it: dpkg's file and the kernel running

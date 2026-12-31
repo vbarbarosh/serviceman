@@ -239,7 +239,9 @@ Even on this machine, and through the control socket, nothing gets in without a 
   it. A folder not there yet lists empty and is made by the first write into it. Copies
   between machines stay the owner's. `terminals` lists, makes, joins, signals and ends the kept terminals of its
   machines, a shell on each of them that goes anywhere, so treat such a token like an ssh key
-  to them. `versions` sends a new version of an app folder on its machines, as a zip
+  to them. `terminals_fenced` does the same with terminals of its own, each in a fence: it sees the
+  token's folders and the machine's programs, and nothing else of it
+  ([A fenced terminal](#a-fenced-terminal)). `versions` sends a new version of an app folder on its machines, as a zip
   (`PUT /api/v1/services/<name>/zip`,
   [A new version of an app folder](config.md#a-new-version-of-an-app-folder)): what it sends
   runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
@@ -290,13 +292,13 @@ The sections of the **Tokens** tab and the rights each level gives, as `POST /ap
 `PUT /api/v1/tokens/<id>` take them in `rights`; a script names the rights it wants, any of
 them:
 
-| Section   | Read                                                                                            | Create                                             | Write                                                              |
-|-----------|-------------------------------------------------------------------------------------------------|----------------------------------------------------|--------------------------------------------------------------------|
-| Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` |                                                    | none: what changes a machine stays the owner's                     |
-| Files     | `files_read`, within its folders                                                                |                                                    | `files`, within its folders                                        |
-| Terminals | none: a shell writes                                                                            |                                                    | `terminals`                                                        |
-| Apps      | `apps_read`                                                                                     | `apps` and `app_folders`, with `"apps_own": true`  | `apps`, `app_folders` and `versions`, with `"apps_own": false`     |
-| Forwards  | `forwards_read`                                                                                 |                                                    | `forwards`                                                         |
+| Section   | Read                                                                                            | In between                                                                         | Write                                                              |
+|-----------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------|
+| Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` |                                                                                    | none: what changes a machine stays the owner's                     |
+| Files     | `files_read`, within its folders                                                                |                                                                                    | `files`, within its folders                                        |
+| Terminals | none: a shell writes                                                                            | **Fenced:** `terminals_fenced`, in its folders, `"fence_with": ["internet"]` or not | `terminals`                                                        |
+| Apps      | `apps_read`                                                                                     | **Create:** `apps` and `app_folders`, with `"apps_own": true`                      | `apps`, `app_folders` and `versions`, with `"apps_own": false`     |
+| Forwards  | `forwards_read`                                                                                 |                                                                                    | `forwards`                                                         |
 
 A read alone is under the right that writes the same things, and that right holds it too: a
 token with `files`, `apps` or `forwards`, as every token made before the reads alone were,
@@ -382,9 +384,52 @@ as it opens too, `"open": true`, with the same `id`:
 
 A history is the owner's to read: no token reads one, its own among them.
 
+### A fenced terminal
+
+A token with `terminals` has a whole shell: whatever the machine's user can read and do, it can. One
+with `terminals_fenced`, **Fenced** in the section Terminals, has a shell in a world of its own:
+
+| It has                                                                          | It does not see                                                          |
+|---------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| Its folders, to read and write, at the same path as on the machine              | Any other file: the rest of the home, the other disks, `/opt`, `/srv`, `/var` |
+| The programs of `/usr`, to run, and what they need of `/etc`                    | What is installed in the home, `nvm`'s node or `~/.local/bin`            |
+| The processes it started                                                        | Any other process of the machine                                         |
+| A home and a `/tmp` of its own, in memory, empty at each start                  | Your keys and your ssh agent, `sudo`, docker, systemd                    |
+| The internet, when **the internet** is ticked, `"fence_with": ["internet"]`     | This machine's ports, those of the machines near it and of the tailnet   |
+
+So an agent that needs `sudo` or docker cannot work in one: it gets the whole of the terminals, or none.
+
+**What it writes in its folders stays there, and you may run it later, outside the fence:** a script, a
+hook in `.git`, a `package.json`. Look at what it changed before you do.
+
+Its folders are there already: one that is not is refused, with the `mkdir` that makes it. So is a
+whole home, since a fence around it would keep nothing apart. The token lists, joins, signals and ends
+the terminals of its own fence and no others, and what it does in them is recorded as below. On the
+machine's page they are among the rest, marked **fenced**, and say whose they are. Once the token's
+folders or its internet are changed, what it holds open is cut, and a terminal opened before that is
+refused to it until it is ended and opened again.
+
+**The machine makes the fence itself,** with bubblewrap, and pasta brings the internet into it. The
+token's form asks each machine ticked whether it can, and where one cannot, it gives the command to run
+there once:
+
+    sudo apt-get update && sudo apt-get install -y bubblewrap passt
+
+From Ubuntu 24.04 on, a program may make no fence until a file of AppArmor's says so. Where there is
+none, the command writes it too: `/etc/apparmor.d/bwrap`, and in 24.04 `/etc/apparmor.d/pasta`, which
+newer versions bring with pasta. The machine's agent is one that knows of fences; an older one is
+asked for no such terminal, and its page says how it updates.
+
+Nothing in the fence asks serviceman for anything. It is one file in the agent's folder, written there
+the first time a machine is asked, and it runs by hand as well, and shows what whoever holds the token
+sees:
+
+    python3 ~/serviceman-agent/fence.py ~/notes
+    python3 ~/serviceman-agent/fence.py --internet ~/notes -- npm test
+
 ### The terminals a token joined
 
-A token with `terminals` has a whole shell on its machine, so what it did there is recorded whole,
+A token's shell does whatever is typed in it, so what it did there is recorded whole,
 by serviceman, as it passes through it: neither the machine nor whoever is in the terminal has a
 hand in it. The page of the use that joined the terminal plays it: Play, the speed, a line to move
 along with a mark for each line entered, and those lines beside it, each a way to its moment. Waits
@@ -394,7 +439,7 @@ recorded.
 
 **On the machine serviceman itself runs on,** a shell whose user can open `data/`, or run docker,
 reaches these files too: it could change them, and read the owner's token beside them. Give a token
-terminals there only when you would give it that.
+terminals there only when you would give it that, or fenced ones, in folders that do not hold `data/`.
 
 **Whatever the terminal showed is in the recording:** a file printed in it, a key shown by `env`,
 what a program drew. What is typed is not kept as typed, only as the terminal shows it, so a
@@ -477,6 +522,7 @@ the control hostname over the service port.
 | `DELETE /api/v1/remotes/<name>`          | Take one away, unless a service names it.       |
 | `POST /api/v1/remotes/<name>/devices/open` | Open [a device it keeps closed](remotes.md#devkvm-for-its-apps) to the apps on it: `{"device": "/dev/kvm"}`. |
 | `GET /api/v1/tokens`                     | The agents' tokens, what each may do and when it was last used; those revoked whose history is kept. |
+| `GET /api/v1/fence_check?remote=&folder=&with=` | Whether machines can make [a fence](#a-fenced-terminal) around these folders, `with=internet` or without it; `remote` and `folder` as many times as there are. It answers each by its name, `{"laptop": {"said": null, "command": null}}`, or why not and the command that mends it. |
 | `GET /api/v1/tokens/<id>/uses`           | [What a token did](#what-each-token-did), the newest first, and its uses by hour. `show` is `all`, `changes`, `refused` or `failed`, `find` some words, `from` and `to` times in ms, `limit` how many, `hours_from` a time in ms to count the hours from; `before`, as the last answer gave it, is the next page. `kept` and `terminals` say where its history and the recordings of its terminals are, how much they take and since when. |
 | `GET /api/v1/tokens/<id>/uses/<use>`     | One use of it, by its `id`.                     |
 | `GET /api/v1/tokens/<id>/uses/<use>/recording` | What there is of the [recording](#the-terminals-a-token-joined) of the terminal this use joined: its `parts`, from when to when each goes, the `lines` entered, and whether it goes on, `open`. |

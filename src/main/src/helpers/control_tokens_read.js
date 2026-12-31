@@ -3,15 +3,17 @@ const fs = require('fs');
 
 // Every token made for a caller of the control door, the owner's aside:
 //
-//     {id, label, sha256, remotes, rights, folders, services, apps_own, apps, made_at}
+//     {id, label, sha256, remotes, rights, folders, fence_with, services, apps_own, apps, made_at}
 //
 // remotes   the machines it sees, by name; ['*'] for every machine, those added later too
 // rights    what it may do with them: the reads, status and metrics among them, terminals,
 //           versions and forwards (control_route_right); a read alone, files_read,
 //           forwards_read or apps_read, is held by the right it is under too, so a token made
-//           before it was reads with files, forwards or apps as it did
-// folders   the folders its files or files_read right is kept within, the first its start;
-//           none without one
+//           before it was reads with files, forwards or apps as it did; terminals_fenced is of
+//           its own terminals alone, each in a fence (token_fence)
+// folders   the folders its files or files_read right and its fence are kept within, the first
+//           its start; none without one of them
+// fence_with  what is in its fence besides them: internet or nothing; missing in one from before
 // services  the app folders its versions right is kept to, by name; none for every app folder
 //           on its machines
 // apps_own  true when its apps right is kept to the apps it makes: a new name, and those on

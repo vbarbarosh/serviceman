@@ -11,7 +11,8 @@ const term_size_valid = require('../../helpers/term_size_valid');
 // names no size leaves a running terminal at its own: it changes only on a joiner's own
 // resize, so a short join (a read, a line typed) does not draw it again at 80×24 and back.
 //
-//     target = {name, cols, rows}   cols and rows may be left out
+//     target = {name, cols, rows, fence}   cols and rows may be left out, and so may the fence, the
+//                                          one its shell is in (agent_term_start)
 function agent_term_join(target)
 {
     const out = new EventEmitter();
@@ -87,7 +88,7 @@ function agent_term_join(target)
     return out;
 
     async function open() {
-        await agent_term_start(target.name, size.cols, size.rows);
+        await agent_term_start(target.name, size.cols, size.rows, undefined, undefined, target.fence);
         return await connected(net.connect({path: `${agent_term_read(target.name).base}.sock`}));
     }
 }

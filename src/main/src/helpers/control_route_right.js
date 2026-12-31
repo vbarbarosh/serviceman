@@ -36,7 +36,8 @@ const RIGHTS = [
 
 // The right a request needs, {right, said, under, remote}: under null for a right no other
 // holds, a list where several do, remote null for one of no machine; null when it needs one no
-// token but the owner's has
+// token but the owner's has. Of a module's door, `fenced` is the right that is let in there too, to
+// what is in the token's own fence (token_fence).
 function control_route_right(method, pathname)
 {
     for (const item of RIGHTS) {
@@ -55,7 +56,8 @@ function control_route_right(method, pathname)
     if ((given === null) || (given.right === null)) {
         return null;
     }
-    return {right: given.right.right, said: given.right.said, under: (given.right.under === undefined) ? null : given.right.under, remote: mounted.remote};
+    const {right, said, under, fenced} = given.right;
+    return Object.assign({right, said, under: (under === undefined) ? null : under, remote: mounted.remote}, (fenced === undefined) ? {} : {fenced});
 }
 
 control_route_right.RIGHTS = Array.from(new Set(RIGHTS.map(v => v.right).concat(module_mount_of.MODULE_MOUNTS.flatMap(v => manifest_rights(v.manifest)))));
@@ -65,7 +67,7 @@ function manifest_rights(manifest)
 {
     const kinds = manifest.kinds.flatMap(v => [(v.read === undefined) ? undefined : v.read.right].concat(v.commands.map(vv => vv.right)));
     const doors = manifest.doors.map(v => v.right);
-    return [manifest.right].concat(kinds, doors).filter(v => v !== undefined).map(v => v.right);
+    return [manifest.right].concat(kinds, doors).filter(v => v !== undefined).flatMap(v => [v.right].concat(v.fenced || []));
 }
 
 module.exports = control_route_right;

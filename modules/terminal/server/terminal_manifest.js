@@ -1,7 +1,9 @@
 // What the Terminal module holds and does, for its host to route, check and show: one kind, the
 // kept terminals of the machine, made, signalled, ended and joined. Joining one answers a
-// stream that goes both ways, opened as a WebSocket where the answer says.
-const RIGHT = {right: 'terminals', said: 'use the terminals'};
+// stream that goes both ways, opened as a WebSocket where the answer says. `fenced` is the right
+// that opens the same doors to the terminals of the caller's own fence alone: which those are is
+// the host's to say.
+const RIGHT = {right: 'terminals', said: 'use the terminals', fenced: 'terminals_fenced'};
 
 const terminal_manifest = {
     module: 'terminal',

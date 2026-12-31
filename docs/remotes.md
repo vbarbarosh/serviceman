@@ -196,6 +196,7 @@ root, `~/serviceman-agent` otherwise:
     logs/servermon/  servermon's, a JSON line a second, one file a day: logs/servermon/20260823.jsonl
     services/      everything the host asked this machine to install, a folder each
     bin.podman/    where its podman finds what carries a container's network, with a limit
+    fence.py       makes the fence of a token's terminal; there once one was asked for
     bin/install    puts it under systemd, or says how to run it. Safe to run again.
     bin/status     asks the agent what it is doing now: its link, its programs, its last error
     bin/restart    starts it again — what a line added to env needs to take

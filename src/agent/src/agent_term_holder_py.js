@@ -30,6 +30,8 @@ KEEPER = os.environ.pop('SERVICEMAN_TERM_KEEPER', '')
 KEEPER_WAIT = 2
 # How long a reader that was behind when the shell ended may take nothing before it is left
 PARTING = 5
+# The fence the shell is in, for the note, as the agent said it; most are in none
+FENCE = json.loads(os.environ.pop('SERVICEMAN_TERM_FENCE', 'null'))
 # What a program asks the terminal and the terminal answers: its kind (DA), a report of its
 # state (DSR, DECRQM, DECRQSS, XTGETTCAP, XTVERSION, window size), its colours (OSC 4/10/11/12
 # with ?). Asked again on a replay, a joined terminal would answer each of them into the
@@ -67,7 +69,7 @@ def size_read():
 
 def meta_write():
     with open(base + '.json.part', 'w') as f:
-        json.dump({'pid': os.getpid(), 'shell_pid': pid, 'created_at': created_at, 'clients': len([v for v in clients.values() if v is not None])}, f)
+        json.dump({'pid': os.getpid(), 'shell_pid': pid, 'created_at': created_at, 'clients': len([v for v in clients.values() if v is not None]), 'fence': FENCE}, f)
     os.replace(base + '.json.part', base + '.json')
 
 def pass_on(data):

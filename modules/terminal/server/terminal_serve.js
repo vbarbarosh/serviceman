@@ -6,7 +6,9 @@ const RE_DOOR = /^\/([^/]+)\/(end|signal|join)$/;
 // signalled, ended and joined. The host gives `call(method, params)`, which asks the machine
 // (term_list, term_create, term_signal, term_end, term_end_idle) and answers its value, or
 // throws an error with the status to answer: whether the machine can, and whether it takes a
-// name, an env or a folder, is the host's to say. Joining one is a stream that goes both ways:
+// name, an env or a folder, is the host's to say, and which terminals the caller sees: the host
+// leaves the others out of term_list, but not when it is asked with {all: true}, for a name no
+// terminal has. Joining one is a stream that goes both ways:
 // `join(name)` makes it and answers {stream, url}, the WebSocket to open there, which
 // terminal_attach then joins to the terminal. A host that gives none has terminals that are not
 // joined here.
@@ -68,7 +70,7 @@ async function terminal_serve(req, res, options)
 
 async function name_free(options)
 {
-    const listed = await options.call('term_list', {});
+    const listed = await options.call('term_list', {all: true});
     let n = 1;
     while (listed.items.some(v => v.name === String(n))) {
         n++;

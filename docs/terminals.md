@@ -38,6 +38,9 @@ hand, over ssh: the holder's socket carries the terminal as it is.
 `cwd` is the folder the terminal's shell is in now; it follows every `cd`. `cols` and `rows` are the
 size it has now; one started by an agent from before them has neither.
 
+`fence` is null, or for [a fenced terminal](deploy.md#a-fenced-terminal) what it sees, `{token, folders,
+internet}`, the token by its id. The owner is told the token's label too, `opened_with`.
+
 **Create:** `POST /api/v1/remotes/<remote>/terminals` with `{name, cols, rows, env, cwd}` (all
 optional) makes a terminal without joining it, the lowest free number when no name is given, and
 answers `{name, created}`; `created` is false when it was running already, and it keeps the
@@ -110,7 +113,9 @@ The control page answers only the machine it runs on: a program there connects; 
 machine is refused (`control.exposed` opens it, behind a wall of your own). It wants the
 owner's token, as `Authorization: Bearer <token>` (`bin/owner-token` prints it), or an agent's
 token with the `terminals` right on that machine, made on the **Tokens** tab with **Terminals** set to write: such a token joins
-and makes kept terminals of its machines and opens no other shell. What it is shown and every line
+and makes kept terminals of its machines and opens no other shell. One set to **Fenced**, the right
+`terminals_fenced`, does so with terminals that see its folders alone, and with no other
+([A fenced terminal](deploy.md#a-fenced-terminal)). What it is shown and every line
 it enters is recorded, in serviceman's `data/`, out of its reach on every machine but serviceman's
 own ([The terminals a token joined](deploy.md#the-terminals-a-token-joined)); a terminal joined with
 the owner's token is not. It also refuses a websocket a browser page opens from another

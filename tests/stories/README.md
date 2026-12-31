@@ -96,6 +96,11 @@ of its own, and a change to how serviceman works is weighed against them.
   there already and that the plan, mended there since, is newer; **Copy the other 10** brings the
   new photos and leaves the plan as he mended it →
   `folder_copied_again_leaves_what_was_mended_there.md`, `folder_copied_again_leaves_what_was_mended_there.test.js`
+- Otto lets his coding agent work on his home server without showing it his taxes: its token's
+  **Terminals** are **Fenced** in `~/notes`, the form says at once that the server is ready for it, the
+  agent's terminal has its notes and the programs of the server and no other file or process of it, and
+  in the morning it is in the server's list, marked, and every line of it in the token's history →
+  `agent_has_a_terminal_that_sees_its_own_folder_alone.md`, `agent_has_a_terminal_that_sees_its_own_folder_alone.test.js`
 - Paul's coding agent sends him a new app and says in its line that it goes beside his diary: by the
   time the line is answered the app is on the board his laptop has the diary on, and opens there; he
   takes it off by hand, and its next version leaves it off →

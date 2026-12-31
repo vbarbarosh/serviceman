@@ -634,8 +634,8 @@ list, in a red bar in its header and first on its Health page.
 | `control_error`              | An action asked from the page failed.                                     |
 | `control_token_refused`      | A request with no token, one nobody holds, or one asking past its rights, an app it did not make among them. |
 | `control_token_used`         | An agent's token was used, by its label, and for what. How it went is in [its history](deploy.md#what-each-token-did). |
-| `control_token_made`         | An agent's token was made: its label, machines, rights, folders and apps, and whether it is kept to the apps it makes (`apps_own`). |
-| `control_token_changed`      | Its label, machines, rights, folders, apps or `apps_own` were changed; the token stayed. |
+| `control_token_made`         | An agent's token was made: its label, machines, rights, folders, what its fence has besides them (`fence_with`) and apps, and whether it is kept to the apps it makes (`apps_own`). |
+| `control_token_changed`      | Its label, machines, rights, folders, `fence_with`, apps or `apps_own` were changed; the token stayed. |
 | `control_token_rotated`      | It was given a new value; the old one is refused from then on.            |
 | `control_token_revoked`      | One was revoked.                                                          |
 | `control_token_cut`          | A connection a token held open was cut, as it was revoked, rotated or changed: the right it was let in with, the machine, and why. |

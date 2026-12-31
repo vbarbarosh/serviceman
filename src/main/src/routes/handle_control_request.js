@@ -162,6 +162,8 @@ const tailscale_view = require('../helpers/tailscale_view');
 const term_create_refusal = require('../../../helpers/term_create_refusal');
 const term_name_valid = require('../../../helpers/term_name_valid');
 const terminal_serve = require('../../../../modules/terminal/server/terminal_serve');
+const terminals_seen = require('../helpers/terminals_seen');
+const token_fence = require('../helpers/token_fence');
 const token_sees_service = require('../helpers/token_sees_service');
 const token_use_request = require('../helpers/token_use_request');
 const transfer_queue = require('../../../../modules/file_manager/server/transfer_queue');
@@ -2104,21 +2106,27 @@ async function handle_terminals(app, req, res, name, tail)
         return;
     }
     await terminal_serve(req, res, {
-        call: (method, params) => terminal_call(app, remote, method, params),
+        call: (method, params) => terminal_call(app, remote, req.control_token, method, params),
         join: v => terminal_join(app, req, remote, v),
         tail,
     });
 }
 
 // What the Terminal module asks of the machine, with this host's refusals: an agent from before
-// what is asked, a name or an env it would not take
-async function terminal_call(app, remote, method, params)
+// what is asked, a name or an env it would not take. A token whose terminals are fenced has those
+// of its own fence alone, and the machine keeps it to them (token_fence).
+async function terminal_call(app, remote, token, method, params)
 {
     if (method === 'term_list') {
         if (remote_can(remote, 'term_list') === false) {
             throw status_error(400, `the agent on ${remote.name} is from before kept terminals — its page says how it updates`);
         }
-        return await remote_call(app, remote, method, params, MACHINE_READ_TIMEOUT_MS);
+        const listed = await remote_call(app, remote, method, {}, MACHINE_READ_TIMEOUT_MS);
+        return params.all ? listed : Object.assign({}, listed, {items: await terminals_seen(app, token, listed.items)});
+    }
+    const fence = token_fence(token);
+    if ((fence !== null) && (remote_can(remote, 'term_fence') === false)) {
+        throw status_error(400, `the agent on ${remote.name} is from before fenced terminals — its page says how it updates`);
     }
     if ((remote_can(remote, 'term_list') === false) || ((method !== 'term_end') && (remote_can(remote, 'term_signal') === false))) {
         throw status_error(400, `the agent on ${remote.name} is from before ${(method === 'term_end') ? 'kept terminals' : 'creating and signalling terminals'} — its page says how it updates`);
@@ -2138,7 +2146,7 @@ async function terminal_call(app, remote, method, params)
     }
     let answer;
     try {
-        answer = await remote_call(app, remote, method, asked, MACHINE_READ_TIMEOUT_MS);
+        answer = await remote_call(app, remote, method, (fence === null) ? asked : Object.assign({}, asked, {fence}), MACHINE_READ_TIMEOUT_MS);
     }
     catch (error) {
         throw status_error(400, error.message);

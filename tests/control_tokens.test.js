@@ -100,7 +100,7 @@ test('an agent\'s token sees its machines alone, does only what it was given, an
     const status = JSON.parse((await call(running, 'GET', '/api/v1/status', null, made.token)).body);
     assert.deepStrictEqual(Object.keys(status).sort(), ['now', 'remotes', 'services', 'started_at', 'token']);
     assert.deepStrictEqual(status.remotes.map(v => v.name), ['vps1']);
-    assert.deepStrictEqual(status.token, {label: 'the notes agent', remotes: ['vps1'], rights: ['status', 'metrics'], folders: [], services: [], apps_own: false, apps: []});
+    assert.deepStrictEqual(status.token, {label: 'the notes agent', remotes: ['vps1'], rights: ['status', 'metrics'], folders: [], fence_with: [], services: [], apps_own: false, apps: []});
     assert.strictEqual(JSON.stringify(status).includes(TOKEN), false);
 
     // A read of its machine goes on to the route; another machine, another read, any write is refused
@@ -134,7 +134,7 @@ test('an agent\'s token sees its machines alone, does only what it was given, an
 
     // The list says when it was used; revoked, it stops at once
     const listed = JSON.parse((await call(running, 'GET', '/api/v1/tokens', null, running.owner)).body);
-    assert.deepStrictEqual(listed.rights, ['status', 'metrics', 'ports', 'versions', 'apps', 'apps_read', 'app_folders', 'forwards_read', 'forwards', 'processes', 'disks', 'packages', 'containers', 'vulnerabilities', 'files_read', 'files', 'terminals']);
+    assert.deepStrictEqual(listed.rights, ['status', 'metrics', 'ports', 'versions', 'apps', 'apps_read', 'app_folders', 'forwards_read', 'forwards', 'processes', 'disks', 'packages', 'containers', 'vulnerabilities', 'files_read', 'files', 'terminals', 'terminals_fenced']);
     assert.deepStrictEqual(listed.services, [], 'no app folder in this config');
     assert.strictEqual(listed.tokens[0].sha256, undefined);
     assert.notStrictEqual(listed.tokens[0].used_at, null);

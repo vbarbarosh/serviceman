@@ -78,12 +78,12 @@ os.close(fd)
 
 // A terminal on this machine, as the user the agent runs as. It answers like the socket a
 // tunnelled stream usually is, so the tunnel carries it without knowing the difference.
-// `term` names a terminal kept running here (agent_term_join): closing this one leaves it
-// running. Without it, the shell ends when the terminal closes.
+// `term` names a terminal kept running here (agent_term_join), in `fence` when it is given:
+// closing this one leaves it running. Without it, the shell ends when the terminal closes.
 function agent_machine_shell(target)
 {
     if (typeof target.term === 'string') {
-        return agent_term_join({name: target.term, cols: target.cols, rows: target.rows});
+        return agent_term_join({name: target.term, cols: target.cols, rows: target.rows, fence: target.fence});
     }
     const shell = process.env.SHELL || '/bin/bash';
     const argv = [shell, '-l'];

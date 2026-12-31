@@ -16,6 +16,9 @@ function token_section_brief(section, token)
     if ((section.value === 'files') && (token.folders.length > 0)) {
         return [`${name} ${level} in `, ...names_joined(token.folders)];
     }
+    if (level === 'fenced') {
+        return [`${name} fenced in `, ...((token.folders.length === 0) ? ['the folders you name'] : names_joined(token.folders)), ...(token.fence_with.includes('internet') ? [', with the internet'] : [])];
+    }
     return [`${name} ${level}`];
 }
 

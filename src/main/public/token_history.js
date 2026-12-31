@@ -235,7 +235,7 @@ const token_history = {
             return {text: said.filter(v => (v !== '')).join(' · '), tone};
         },
         icon_of: function (use) {
-            if (use.right === 'terminals') {
+            if (['terminals', 'terminals_fenced'].includes(use.right)) {
                 return TERMINAL_ICON;
             }
             return use.change ? CHANGE_ICON : READ_ICON;

@@ -26,7 +26,18 @@ function token_section_said(section, token)
     if ((section.value === 'files') && (level.rights.length > 0)) {
         return [`${level.said} `, ...((token.folders.length === 0) ? ['the folders you name'] : names_listed(token.folders)), '.'];
     }
+    if (value === 'fenced') {
+        return [`${level.said} `, ...fence_listed(token), (token.fence_with.includes('internet') ? ', nothing else.' : ', nothing else, and has no network.')];
+    }
     return [level.said];
+}
+
+// What a fenced terminal sees: the folders, and what is there with them
+function fence_listed(token)
+{
+    const more = ["the machine's programs"].concat(token.fence_with.includes('internet') ? ['the internet'] : []);
+    const all = (token.folders.length === 0) ? ['the folders you name'].concat(more) : token.folders.concat(more);
+    return WORDS.formatToParts(all).map(v => token.folders.includes(v.value) ? {name: v.value} : v.value);
 }
 
 // The apps: what it may do with them, the ones it made where it is kept to those, and new versions of some

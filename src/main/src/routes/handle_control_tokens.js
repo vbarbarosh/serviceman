@@ -7,6 +7,7 @@ const control_token_sweep = require('../helpers/control_token_sweep');
 const control_tokens_read = require('../helpers/control_tokens_read');
 const control_tokens_write = require('../helpers/control_tokens_write');
 const crypto = require('crypto');
+const fence_check = require('../helpers/fence_check');
 const log_event = require('../helpers/log_event');
 const path = require('path');
 const remote_from_instance = require('../helpers/remote_from_instance');
@@ -20,6 +21,8 @@ const BODY_LIMIT_BYTES = 16*1024;
 const LABEL_MAX = 100;
 const FOLDER_MAX = 500;
 const FOLDERS_MAX = 20;
+// What a token's fence may have besides its folders
+const FENCE_WITH = ['internet'];
 const SERVICES_MAX = 50;
 // A year: the page stays signed in until its owner signs out or the token changes
 const COOKIE_MAX_AGE_S = 365*24*60*60;
@@ -30,14 +33,17 @@ const RE_TOKEN_ROTATE = /^\/api\/v1\/tokens\/([0-9a-f]+)\/rotate$/;
 // DELETE /api/v1/session             and out
 // GET /api/v1/tokens                 the tokens made, and those revoked whose history is kept; the
 //                                    rights there are, the machines and the app folders
-// POST /api/v1/tokens (body)         one more: {label, remotes, rights, folders, services, apps_own}, said once
+// POST /api/v1/tokens (body)         one more, said once:
+//                                    {label, remotes, rights, folders, fence_with, services, apps_own}
 // PUT /api/v1/tokens/<id> (body)     the same fields, changed; the token itself stays
 // POST /api/v1/tokens/<id>/rotate    a new value, said once; the old one is refused at once
 // DELETE /api/v1/tokens/<id>         revoked, at once
+// GET /api/v1/fence_check (query)    whether each `remote` can make a fence of these folders
+//                                    (`folder`, `with=internet`): {<remote>: {said, command}}
 //
-// The last three cut what the token may no longer do at once, its open connections and the
-// forwards it asked for, and answer forwards_set_aside: the labels of those set aside
-// (control_token_sweep).
+// A change, a rotation and a revocation cut what the token may no longer do at once, its open
+// connections and the forwards it asked for, and answer forwards_set_aside: the labels of those
+// set aside (control_token_sweep).
 //
 // True when the request was one of these. Signing in is open to any caller of the control
 // door, since it is how a token is brought; the rest is the owner's, checked before this.
@@ -60,6 +66,10 @@ async function handle_control_tokens(app, req, res, url)
     }
     if ((url.pathname === '/api/v1/tokens') && (req.method === 'POST')) {
         await token_make(app, req, res);
+        return true;
+    }
+    if ((url.pathname === '/api/v1/fence_check') && (req.method === 'GET')) {
+        await fences_check(app, res, url.searchParams);
         return true;
     }
     const one = RE_TOKEN.exec(url.pathname);
@@ -192,14 +202,16 @@ async function fields_read(app, req, res)
         send_json(res, 400, {error: `a token has some of the rights ${control_route_right.RIGHTS.join(', ')}`});
         return null;
     }
-    // The files right, or files_read, is of some folders, the same paths on each of its
-    // machines, ~ their homes
-    const files = rights.includes('files') || rights.includes('files_read');
-    const folders = (Array.isArray(asked.folders) && files) ? Array.from(new Set(asked.folders.map(v => String(v).trim()).filter(v => (v !== '')))) : [];
-    if (files && ((folders.length === 0) || (folders.length > FOLDERS_MAX) || folders.some(v => (v.length > FOLDER_MAX) || /[\r\n\0]/.test(v)))) {
-        send_json(res, 400, {error: `the files right, or files_read, is of 1 to ${FOLDERS_MAX} folders, such as ~/notes or /srv/data, each one line of up to ${FOLDER_MAX} characters`});
+
+    // The files right, or files_read, and terminals_fenced are of some folders, the same paths on
+    // each of its machines, ~ their homes
+    const within = ['files', 'files_read', 'terminals_fenced'].some(v => rights.includes(v));
+    const folders = within ? folders_named(asked.folders) : [];
+    if (within && (folders === null)) {
+        send_json(res, 400, {error: `the files right, files_read and terminals_fenced are of 1 to ${FOLDERS_MAX} folders, such as ~/notes or /srv/data, each one line of up to ${FOLDER_MAX} characters`});
         return null;
     }
+    const fence_with = rights.includes('terminals_fenced') ? FENCE_WITH.filter(v => Array.isArray(asked.fence_with) && asked.fence_with.includes(v)) : [];
     // The versions right is of every app folder on its machines, or kept to the apps named
     const services = (Array.isArray(asked.services) && rights.includes('versions')) ? Array.from(new Set(asked.services.map(v => String(v).trim()).filter(v => (v !== '')))) : [];
     const not_app = services.filter(v => (app_folders(app).includes(v) === false));
@@ -215,12 +227,34 @@ async function fields_read(app, req, res)
     // The apps and app_folders rights are of every app of their kind, or kept to the apps the
     // token makes; without the field, as a token made before it was, of every one
     const apps_own = (rights.includes('apps') || rights.includes('app_folders')) && (asked.apps_own === true);
-    return {label, remotes, rights, folders, services, apps_own};
+    return {label, remotes, rights, folders, fence_with, services, apps_own};
+}
+
+// The folders a request names, each once, or null for none, too many or one that is no path
+function folders_named(asked)
+{
+    const folders = Array.isArray(asked) ? Array.from(new Set(asked.map(v => String(v).trim()).filter(v => (v !== '')))) : [];
+    const wrong = folders.some(v => (v.length > FOLDER_MAX) || /[\r\n\0]/.test(v));
+    return (wrong || (folders.length === 0) || (folders.length > FOLDERS_MAX)) ? null : folders;
+}
+
+// Whether each machine named can make a fence of these folders, before a token has one: the
+// machines are asked at once, and one that cannot says why, by its name (fence_check)
+async function fences_check(app, res, asked)
+{
+    const folders = folders_named(asked.getAll('folder'));
+    if (folders === null) {
+        send_json(res, 400, {error: `a fence is of 1 to ${FOLDERS_MAX} folders`});
+        return;
+    }
+    const names = asked.getAll('remote');
+    const answers = await Promise.all(names.map(v => fence_check(app, v, {folders, internet: asked.getAll('with').includes('internet')})));
+    send_json(res, 200, Object.fromEntries(names.map((v, i) => [v, answers[i]])));
 }
 
 function fields_logged(item)
 {
-    return {id: item.id, label: item.label, remotes: item.remotes.join(','), rights: item.rights.join(','), folders: item.folders.join(','), services: item.services.join(','), apps_own: item.apps_own};
+    return {id: item.id, label: item.label, remotes: item.remotes.join(','), rights: item.rights.join(','), folders: item.folders.join(','), fence_with: item.fence_with.join(','), services: item.services.join(','), apps_own: item.apps_own};
 }
 
 // The services a versions right can be kept to: those that take a new version, by name
@@ -270,7 +304,7 @@ function control_port(app)
 // A token as the page sees it: everything but its hash
 function token_view(app, token)
 {
-    return {id: token.id, label: token.label, remotes: token.remotes, rights: token.rights, folders: Array.isArray(token.folders) ? token.folders : [], services: Array.isArray(token.services) ? token.services : [], apps_own: (token.apps_own === true), apps: Array.isArray(token.apps) ? token.apps : [], made_at: token.made_at, rotated_at: (token.rotated_at === undefined) ? null : token.rotated_at, revoked_at: (token.revoked_at === undefined) ? null : token.revoked_at, used_at: used_at_of(app, token)};
+    return {id: token.id, label: token.label, remotes: token.remotes, rights: token.rights, folders: Array.isArray(token.folders) ? token.folders : [], fence_with: Array.isArray(token.fence_with) ? token.fence_with : [], services: Array.isArray(token.services) ? token.services : [], apps_own: (token.apps_own === true), apps: Array.isArray(token.apps) ? token.apps : [], made_at: token.made_at, rotated_at: (token.rotated_at === undefined) ? null : token.rotated_at, revoked_at: (token.revoked_at === undefined) ? null : token.revoked_at, used_at: used_at_of(app, token)};
 }
 
 // When the value it has now was last used, null when never: as its history counted it, or, from

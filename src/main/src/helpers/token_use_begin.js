@@ -37,7 +37,7 @@ function token_use_begin(app, token, req, about)
         method: req.method,
         upgrade: null,
         path: token_use_path(req.url, (right !== null)),
-        right: (right === null) ? null : right.right,
+        right: (right === null) ? null : right_held(token, right),
         remote: (right === null) ? null : right.remote,
         asked: null,
         refused: null,
@@ -79,6 +79,14 @@ function token_use_begin(app, token, req, about)
         token_uses_count(app, token.id, use, {refused: (outcome === 'refused') ? 1 : 0, failed: (outcome === 'failed') ? 1 : 0, in: use.in, out: use.out});
         token_use_add(app, token.id, use);
     }
+}
+
+// What it is let in with: the right its door is named for, or the one of a fence where the token
+// has no other
+function right_held(token, right)
+{
+    const fenced = token.rights.includes(right.fenced) && (token.rights.includes(right.right) === false);
+    return fenced ? right.fenced : right.right;
 }
 
 module.exports = token_use_begin;

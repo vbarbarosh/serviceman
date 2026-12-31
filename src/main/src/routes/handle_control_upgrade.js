@@ -24,6 +24,7 @@ const terminal_attach = require('../../../../modules/terminal/server/terminal_at
 const terminal_guard = require('../../../../modules/terminal/server/terminal_guard');
 const terminal_record_begin = require('../helpers/terminal_record_begin');
 const terminal_refuse = require('../../../../modules/terminal/server/terminal_refuse');
+const token_fence = require('../helpers/token_fence');
 const token_terminals_sized = require('../helpers/token_terminals_sized');
 const token_use_shell = require('../helpers/token_use_shell');
 const tunnel_open = require('../helpers/tunnel_open');
@@ -99,7 +100,7 @@ function handle_control_upgrade(app, req, socket, head)
         const live = token_use_shell(app, token, req, socket, Object.assign({refused: null}, asked));
 
         // Revoked or changed while it is open, the shell is cut (control_token_sweep)
-        control_token_live(app, token, {right: 'terminals', said: 'use the terminals', remote: asked.remote}, socket, socket, live);
+        control_token_live(app, token, Object.assign(terminals_right(asked.remote), {fence: token_fence(token)}), socket, socket, live);
         return live.use;
     });
     if (app.config.control.shell === false) {
@@ -164,7 +165,13 @@ function shell_refusal(caller, url)
     }
     const remote = url.searchParams.get('remote');
     const kept = (remote !== null) && (url.searchParams.get('term') !== null) && (url.searchParams.get('container') === null) && (url.searchParams.get('service') === null);
-    return control_token_refusal(kept ? {right: 'terminals', said: 'use the terminals', remote} : null, caller.token);
+    return control_token_refusal(kept ? terminals_right(remote) : null, caller.token);
+}
+
+// What joining a kept terminal of a machine needs, as the Terminal module's manifest has it
+function terminals_right(remote)
+{
+    return {right: 'terminals', said: 'use the terminals', fenced: 'terminals_fenced', remote};
 }
 
 // The terminal a stream joins, taken from it once, or why this caller may not: no token, a
@@ -183,7 +190,7 @@ function stream_join(app, caller, id)
         return {refused: 'not_its_stream', join: null};
     }
     const join = stream.take();
-    const refused = caller.owner ? null : control_token_refusal({right: 'terminals', said: 'use the terminals', remote: join.remote}, caller.token);
+    const refused = caller.owner ? null : control_token_refusal(terminals_right(join.remote), caller.token);
     return {refused, join};
 }
 
@@ -256,7 +263,7 @@ async function container_join(app, client, name, container)
 // `cols` and `rows` on the URL give the size it opens at; a kept terminal joined without them
 // keeps its own until the joiner sends a resize, and a new one starts at 80×24. One joined with
 // a token is recorded, whole, as it passes through here (terminal_record_begin); the owner's own
-// is not.
+// is not. A token whose terminals are fenced (token_fence) joins those of its own fence alone.
 //
 //     size     {cols, rows}, or null for none named
 //     joiner   {token, use}, the token it is joined with and its use, or null for the owner
@@ -281,12 +288,21 @@ async function machine_join(app, client, name, term, size, joiner)
     if ((term !== null) && (term_name_valid(term) === false)) {
         throw new Error(`a terminal name is letters, digits, - and _, at most 64 of them: ${JSON.stringify(term)}`);
     }
+    const fence = (joiner === null) ? null : token_fence(joiner.token);
+    if ((fence !== null) && (remote_can(remote, 'term_fence') === false)) {
+        throw new Error(`the agent on ${name} is from before fenced terminals — its page says how it updates`);
+    }
+    if (fence !== null) {
+        // Made or refused by a call of its own, whose answer says why: a stream that ends does not
+        await remote_call(app, remote, 'term_create', Object.assign({name: term, fence}, size));
+    }
     const shell = (size === null) ? {} : {cols: size.cols, rows: size.rows};
     if (term === null) {
         Object.assign(shell, {cols: 80, rows: 24}, size);
     }
     else {
         shell.term = term;
+        shell.fence = fence;
     }
     const stream = tunnel_open(remote, {shell});
     if (term === null) {
