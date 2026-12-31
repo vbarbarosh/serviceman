@@ -240,6 +240,12 @@ test('the row typed into goes above the bar that comes over it, and stays where 
     let bottom = 860;
     let height = 60;
     let is_pair = false;
+
+    // What it says of a move, and how many moves there were by then
+    const told = [];
+    function dispatchEvent(event) {
+        told.push([event.type, shown.length]);
+    }
     vm.$nextTick = async function (then) {
         if (then !== undefined) {
             then();
@@ -248,8 +254,8 @@ test('the row typed into goes above the bar that comes over it, and stays where 
     vm.$el = {
         querySelector: function (selector) {
             const box = (selector === '.svc-set-bar') ? {top: 900 - height, height} : {bottom};
-            const row = {getBoundingClientRect: () => ({bottom: box.bottom + 40}), scrollIntoView: () => shown.push(['row', bottom, vm.bar_height])};
-            return {getBoundingClientRect: () => box, scrollIntoView: () => shown.push([bottom, vm.bar_height]), closest: v => ((is_pair && (v === '[data-row]')) ? row : null)};
+            const row = {getBoundingClientRect: () => ({bottom: box.bottom + 40}), dispatchEvent, scrollIntoView: () => shown.push(['row', bottom, vm.bar_height])};
+            return {getBoundingClientRect: () => box, dispatchEvent, scrollIntoView: () => shown.push([bottom, vm.bar_height]), closest: v => ((is_pair && (v === '[data-row]')) ? row : null)};
         },
     };
     vm.saved_says = 'Saved';
@@ -271,6 +277,7 @@ test('the row typed into goes above the bar that comes over it, and stays where 
     watch['foot_changes.length'].call(vm, 2);
     await settled();
     assert.deepStrictEqual(shown.slice(2), [['row', 830, 136]], 'a name with its value under it');
+    assert.deepStrictEqual(told, [['place_moved', 0], ['place_moved', 1], ['place_moved', 2]], 'each said before it, or press_keep puts it back');
 });
 
 test('what starts with serviceman never sleeps, and its Settings say so where the others say when', async function (t) {

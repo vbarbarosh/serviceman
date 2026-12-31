@@ -34,7 +34,7 @@ describe('Fenced agent opens a coding box on its project | stories', function ()
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].phase === 'online', 'the server dials in');
         const {item, token} = (await rig.call('POST', '/api/v1/tokens', {label: 'the shop\'s agent', remotes: ['server'], rights: ['terminals_fenced'], folders: ['~/shop']})).body;
 
-        // Change… on the token's page, and the tick
+        // The tick on the token's page, and Save
         t.after(page_fetch_begin(rig.control_port));
         globalThis.document = {visibilityState: 'visible'};
         const [token_form, token_history] = await Promise.all(['token_form', 'token_history'].map(page_of));
@@ -47,7 +47,8 @@ describe('Fenced agent opens a coding box on its project | stories', function ()
             t.skip(said);
             return;
         }
-        await form.vm.create_click();
+        assert.deepStrictEqual(form.vm.changes, ['ai-box added']);
+        await form.vm.click_save();
         assert.deepStrictEqual(form.emitted.find(v => (v[0] === 'saved'))[1].item.fence_with, ['ai-box']);
 
         // The box, on the shop, and a second one, which finds what Claude kept in the first

@@ -1,3 +1,6 @@
+import pair_changed from './pair_changed.js';
+import texts_changed from './texts_changed.js';
+
 // The fields of a service that are said was → now as they are written, in the order of its Settings
 const FIELDS = [
     ['image', 'image'], ['cwd', 'folder'], ['port', 'port'], ['folder', 'folder'], ['network', 'network'], ['user', 'user'],
@@ -58,30 +61,9 @@ function service_changes_said(was, now, said)
     return out;
 }
 
-function pair_changed(label, was, now)
-{
-    return (was === now) ? [] : [`${label} ${none_said(was)} → ${none_said(now)}`];
-}
-
-function none_said(value)
-{
-    return (value === '') ? 'none' : value;
-}
-
 function change_word(was, now)
 {
     return (was === '') ? 'added' : ((now === '') ? 'removed' : 'changed');
-}
-
-// One text gone and one come are the same one changed; more of them are said each by itself
-function texts_changed(label, was, now)
-{
-    const gone = was.filter(v => (v !== '') && (now.includes(v) === false));
-    const come = now.filter(v => (v !== '') && (was.includes(v) === false));
-    if ((gone.length === 1) && (come.length === 1)) {
-        return pair_changed(label, gone[0], come[0]);
-    }
-    return gone.map(v => `${label} ${v} removed`).concat(come.map(v => `${label} ${v} added`));
 }
 
 // Rows of a name and a value. A row is the one it was by its key; taken away and written again under

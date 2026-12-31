@@ -329,17 +329,27 @@ test('a revoked token has a chip of its own once there is one, and what it was u
     assert.strictEqual(rotated.used_at, '2026-12-23T16:00:00.000Z');
 });
 
-test('Change leads to the form that changes a token, and Save back to its page, where it is said what became of its forwards', async function (t) {
+test('a token is changed on its own page: Save stays there with the list read anew, and the address the form had leads to it', async function (t) {
     const page_under = await page_of('page_under');
-    const page = component_drive(await page_of('tokens_form'), {});
+    const tokens_form = await page_of('tokens_form');
+    const page = component_drive(tokens_form, {});
     page_under.open(['a1'], TOKEN.label);
-    page.click_change(TOKEN);
-    assert.deepStrictEqual([page_under.at, page_under.names['a1/change']], [['a1', 'change'], 'Change']);
-    const {asks} = serviceman_of(t, [{tokens: [Object.assign({}, TOKEN, {label: 'the box'})], revoked: [], remotes: ['vps1'], services: [], socket: null, port: 3001, owner_token_file: null}]);
-    Object.assign(page, {bad: true, note: 'said before'});
-    await page.saved({item: {id: 'a1', label: 'the box'}, forwards_set_aside: ['db']});
-    assert.deepStrictEqual([page_under.at, page.bad, asks, page.tokens.map(v => v.label)], [['a1'], false, ['/api/v1/tokens'], ['the box']]);
-    assert.match(page.note, /^the box is saved.*db/);
+    const listed = {tokens: [Object.assign({}, TOKEN, {label: 'the box'})], revoked: [], remotes: ['vps1'], services: [], socket: null, port: 3001, owner_token_file: null};
+    const {asks} = serviceman_of(t, [listed, listed]);
+    page.note = 'said before';
+    await page.saved();
+    assert.deepStrictEqual([page_under.at, page.note, asks, page.tokens.map(v => v.label)], [['a1'], '', ['/api/v1/tokens'], ['the box']]);
+
+    page_under.back_to(['a1', 'change']);
+    const {close} = component_live(tokens_form, {});
+    t.after(close);
+    assert.deepStrictEqual(page_under.at, ['a1'], 'opened by it');
+    page_under.open(['a1', 'change'], 'Change');
+    await until(() => (page_under.at.length === 1), 'gone to, with the list open');
+    assert.deepStrictEqual(page_under.at, ['a1']);
+    page_under.open(['a1', '20261223T154107123Z-1'], 'A use');
+    await new Promise(setImmediate);
+    assert.strictEqual(page_under.at.length, 2, 'a use of its history has its own');
 });
 
 // serviceman in the place of fetch till the test ends: each thing asked takes the next of

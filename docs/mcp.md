@@ -117,8 +117,8 @@ and the same name made again later is its new maker's. The token's row says it:
 
 Without the tick, or with **Write**, an `apps` token sends under any name: a
 name serviceman has for an app of files is that app, and the send replaces it, whoever made it.
-What it makes goes on its list all the same, so **Create** pressed later on **Change…** keeps it to
-the apps it made.
+What it makes goes on its list all the same, so **Create** pressed later on its page, and saved, keeps
+it to the apps it made.
 
 ## In a box
 

@@ -279,8 +279,8 @@ Even on this machine, and through the control socket, nothing gets in without a 
   `data/control_tokens.json`. It never touches a secret, another machine, the config but the
   forwards between its machines and the apps it makes, or a service but those it may send to, and
   opens no other shell. A click on its row opens its page, with [what it did](#what-each-token-did).
-  **Change…** there changes its label, machines (**every machine**, those added later
-  too, is one tick), rights, folders and apps in place, the token staying the same;
+  Its label, machines (**every machine**, those added later too, is one tick), rights, folders
+  and apps are changed there in place, one **Save** for all of them, the token staying the same;
   **Rotate…** gives it a new value, copied once, the old one refused at once; **Revoke…** ends
   it. What a revoked or rotated token holds open is cut at once (an open shell, a folder watch,
   an upload half sent), and so is what an edit takes from it, an upload when `files` becomes

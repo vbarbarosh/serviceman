@@ -7,6 +7,7 @@ import app_setup_text from './app_setup_text.js';
 import app_zip_read from './app_zip_read.js';
 import brought_from_forwards from './brought_from_forwards.js';
 import brought_said from './brought_said.js';
+import changes_bar from './changes_bar.js';
 import clamp from './clamp.js';
 import code_lines from './code_lines.js';
 import compose_from_image from './compose_from_image.js';
@@ -22,7 +23,6 @@ import github_address_parse from './github_address_parse.js';
 import kvm_said from './kvm_said.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
-import plural from './plural.js';
 import remote_fs_base from './remote_fs_base.js';
 import secret_name_said from './secret_name_said.js';
 import secret_rows_write from './secret_rows_write.js';
@@ -667,28 +667,12 @@ const SETTINGS = `
         </section>
     </div>
     </div>
-    <!-- The bar comes with the first change, over what is under it, and stays at the foot of the window;
-         its room at the end of the page is there all along, so that nothing moves as it comes and
-         goes. A press on its buttons leaves the cursor in its field: what is said there once the
-         field is left would move them from under the press -->
-    <div class="svc-set-foot">
-    <transition name="svc-bar">
-    <div v-if="((foot_changes.length > 0) || (saving !== '') || (note !== '') || (saved_says !== ''))" class="svc-set-bar">
-        <div class="svc-foot-says" role="status">
-            <p v-if="(foot_changes.length > 0)" class="svc-foot-change"><b>{{ plural(foot_changes.length, '# change', '# changes') }}:</b> <code v-for="item of foot_changes.slice(0, 3)" :key="item">{{ item }}</code><span v-if="(foot_changes.length > 3)">and {{ foot_changes.length - 3 }} more</span></p>
-            <p v-if="(saved_says !== '')" class="svc-set-saved"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{ saved_says }}</p>
-            <p v-if="(foot_says !== '')" :class="(bad ? 'bad' : 'muted')">{{ foot_says }}</p>
-            <p v-if="((foot_changes.length > 0) && (save_way.warns !== ''))" class="svc-foot-warn">{{ save_way.warns }}</p>
-        </div>
-        <div v-if="(foot_changes.length > 0)" class="svc-foot-acts" @mousedown.prevent>
-            <button type="button" :disabled="(saving !== '')" @click="cancel">Cancel</button>
-            <button v-if="save_way.restart" type="button" :title="save_way.says" :disabled="(saving !== '')" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save, restart later' }}</button>
-            <button v-if="save_way.restart" type="button" class="primary" :disabled="(saving !== '')" @click="save(true)"><span v-if="(saving === 'restart')" class="spin"/>{{ (saving === 'restart') ? 'saving…' : 'Save and restart' }}</button>
-            <button v-else type="button" class="primary" :title="save_way.says" :disabled="(saving !== '')" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save' }}</button>
-        </div>
-    </div>
-    </transition>
-    </div>
+    <changes-bar :changes="foot_changes" :saving="(saving !== '')" :saved="saved_says" :note="foot_says" :bad="bad" :warns="save_way.warns">
+        <button type="button" :disabled="(saving !== '')" @click="cancel">Cancel</button>
+        <button v-if="save_way.restart" type="button" :title="save_way.says" :disabled="(saving !== '')" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save, restart later' }}</button>
+        <button v-if="save_way.restart" type="button" class="primary" :disabled="(saving !== '')" @click="save(true)"><span v-if="(saving === 'restart')" class="spin"/>{{ (saving === 'restart') ? 'saving…' : 'Save and restart' }}</button>
+        <button v-else type="button" class="primary" :title="save_way.says" :disabled="(saving !== '')" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save' }}</button>
+    </changes-bar>
 </div>
 <p v-else-if="(creating === false)" class="muted under-reading"><span class="spin"/>reading…</p>
 `;
@@ -1245,7 +1229,7 @@ const service_form = {
     </div>
 </article>
 `,
-    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'machine-tile': machine_tile, 'seg-choice': seg_choice, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
+    components: {'changes-bar': changes_bar, 'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'machine-tile': machine_tile, 'seg-choice': seg_choice, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
     // folder: the one serviceman keeps its own things in, as its owner sees it (data); walls:
     // walls_of(state), for the Sign-in list; wall_every: the one in front of every app, '' for none
     // tied: the config file's forwards that are part of the service, as the file has them;
@@ -2148,8 +2132,6 @@ const service_form = {
         clearTimeout(this.saved_timer);
     },
     methods: {
-        plural,
-
         // Led here by the head's ⋯: to its name for Rename, to its repository, or to be asked before
         // it is removed, in view
         start_take: function () {
@@ -2895,6 +2877,7 @@ const service_form = {
             const field = this.$el.querySelector('.svc-set-cards :focus');
             const kept = (field === null) ? null : (field.closest('[data-row]') || field);
             if ((kept !== null) && (kept.getBoundingClientRect().bottom > top)) {
+                kept.dispatchEvent(new CustomEvent('place_moved'));
                 kept.scrollIntoView({block: 'nearest'});
             }
         },

@@ -169,3 +169,20 @@ test('the reader\'s own scroll or press ends the keeping', async function (t) {
         assert.deepStrictEqual([name, page.seen()], [name, 156]);
     }
 });
+
+// A letter typed brings the bar of Save over its field, and the page scrolls the field out from under it
+test('a control its page moves on purpose stays where the page put it, once the page says so', async function (t) {
+    const press_keep = await press_keep_of();
+    const seen = [true, false].map(function (is_said) {
+        const page = page_of(t, {content: 1000, height: 500, offset: 400, top: 200, in_place: true});
+        press_keep(page.root);
+        page.fire('input');
+        if (is_said) {
+            page.fire('place_moved');
+        }
+        page.box.scrollTop += 31;
+        page.run();
+        return page.seen();
+    });
+    assert.deepStrictEqual(seen, [169, 200]);
+});

@@ -22,7 +22,9 @@ const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'
 // way the control jumps under the pointer. So its place is noted as it is pressed, and for a
 // moment after, frame by frame, the box that scrolls it is scrolled by however far it moved;
 // an end too near for that gets room under its last line, and the room goes again as the
-// reader scrolls back up. The reader's own scrolling, or a press anywhere, ends the hold.
+// reader scrolls back up. The reader's own scrolling, or a press anywhere, ends the hold; so does
+// a page that moves the control on purpose, out from under what the press brought over it, and
+// says so with a `place_moved` event on the control.
 //
 //     root    where the presses are heard: the document
 function press_keep(root)
@@ -70,6 +72,7 @@ function press_keep(root)
     root.addEventListener('pointerdown', let_go, true);
     root.addEventListener('wheel', let_go, {capture: true, passive: true});
     root.addEventListener('touchmove', let_go, {capture: true, passive: true});
+    root.addEventListener('place_moved', let_go, true);
     root.addEventListener('keydown', key, true);
 }
 

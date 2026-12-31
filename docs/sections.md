@@ -555,7 +555,8 @@ name, the rights you give, and nothing else.
   `~/ai-box/bin/run`, for coding agents in boxes on those folders, are ticks of their own.
 - A click on its row opens its page: what it may do, and its **History**, a bar a day and a row a
   use. A click on a use says all there is of it.
-- **Change…** there changes what it may do. The token itself stays the same.
+- What it may do and where is changed on its page, in place: a bar at the foot says what is changed,
+  and **Save** saves all of it. The token itself stays the same.
 - **Rotate…** gives it a new value, and the old one is refused at once. **Revoke…** ends it, and its
   history stays under **Revoked** for 90 days.
 - Your own token, the owner's, may do everything. `bin/owner-token` prints it. If it leaks, delete

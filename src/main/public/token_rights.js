@@ -30,6 +30,7 @@ const RIGHTS_SAID = {
 // v-model: rights; apps_own; services_every and services_chosen, every app folder or those ticked; open
 //
 //     services    the names of the app folders there are
+//     wanting     what is to be put right in which app folders they are, or ''
 const token_rights = {
     template: `
 <details class="card tk-rights" :open="open">
@@ -40,9 +41,10 @@ const token_rights = {
             <label class="check"><input type="checkbox" :checked="is_held(section, right)" :disabled="is_under(section, right, rights)" @change="change_right(right)"> <span><b>{{ right }}</b> {{ said_of(right) }}<template v-if="is_under(section, right, rights)">; {{ holder_of(section, right) }} holds it</template></span></label>
             <label v-if="((right === 'app_folders') && makes_apps)" class="check tk-under"><input type="checkbox" :checked="apps_own" @change="$emit('update:apps_own', (apps_own === false))"> <span><b>only the apps it makes</b> an app someone else has, yours or another token's, is refused</span></label>
             <template v-if="((right === 'versions') && rights.includes('versions'))">
-                <label class="check tk-under"><input type="checkbox" :checked="services_every" @change="$emit('update:services_every', (services_every === false))"> <span><b>every app folder</b> on the machines, new ones too</span></label>
+                <label class="check tk-under"><input type="checkbox" :class="{wrong: (wanting !== '')}" :checked="services_every" @change="$emit('update:services_every', (services_every === false))"> <span><b>every app folder</b> on the machines, new ones too</span></label>
                 <label v-for="name of services" :key="name" class="check tk-under" :class="{off: services_every}"><input type="checkbox" :checked="services_chosen.includes(name)" :disabled="services_every" @change="change_service(name)"> {{ name }}</label>
                 <span v-if="(services.length === 0)" class="muted tk-under">no app folder yet</span>
+                <p v-if="(wanting !== '')" class="bad tk-under">{{ wanting }}</p>
             </template>
         </template>
     </div>
@@ -55,6 +57,7 @@ const token_rights = {
         services_every: {type: Boolean, required: true},
         services_chosen: {type: Array, required: true},
         open: {type: Boolean, required: true},
+        wanting: {type: String, default: ''},
     },
     emits: ['update:rights', 'update:apps_own', 'update:services_every', 'update:services_chosen', 'update:open'],
     data: function () {

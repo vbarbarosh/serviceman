@@ -8,7 +8,6 @@ import page_under from './page_under.js';
 import state_pill from './state_pill.js';
 import token_form from './token_form.js';
 import token_history from './token_history.js';
-import token_lines from './token_lines.js';
 import token_machines_said from './token_machines_said.js';
 import token_made from './token_made.js';
 import token_sections_said from './token_sections_said.js';
@@ -18,8 +17,8 @@ import under_page from './under_page.js';
 
 // The tokens of the control door: each one for an agent or a program, with the machines it
 // sees and what it may do with them. A token can be copied once, when it is made or given a new
-// value by a rotation; only its hash is kept. Its own page is what it was used for, and Change
-// what it may do. One revoked leaves its page and its history, for as long as that is kept.
+// value by a rotation; only its hash is kept. On its own page is what it may do, changed there, and
+// what it was used for. One revoked leaves its page and its history, for as long as that is kept.
 const tokens_form = {
     template: `
 <article id="detail" class="list form">
@@ -35,7 +34,7 @@ const tokens_form = {
 
     <token-made v-if="(made !== null)" v-bind="made" :socket="socket" :port="port"/>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name." @again="load">
+    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :page_facts="false" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a token" aria-label="Find a token by its label or its machines" spellcheck="false">
             <span class="dt-chips">
@@ -47,34 +46,20 @@ const tokens_form = {
         </template>
         <template #empty_act><button type="button" class="primary" @click="click_new_token"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New token</button></template>
         <template #cell="{row, column, more}">
-            <name-cell v-if="(column.key === 'label')" :icon="TOKENS_ICON" :name="row.label" :line="used_text(row)"/>
+            <name-cell v-if="(column.key === 'label')" :icon="TOKENS_ICON" :name="row.label" :line="(more ? head_text(row) : used_text(row))"/>
             <state-pill v-else-if="(column.key === 'state')" tone="idle" :text="('revoked ' + ago_said(row.revoked_at))"/>
             <span v-else-if="(column.key === 'machines')">{{ token_machines_said(row) }}</span>
-            <token-lines v-else-if="((column.key === 'rights') && more)" :token="row"/>
             <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(section, index) of token_sections_said(row)" :key="section.value">{{ (index > 0) ? ' · ' : '' }}<token-words :parts="section.brief"/></template></span>
         </template>
-        <template #details="{row}">
-            <div>
-                <dt>Made</dt>
-                <dd>{{ date_said(row.made_at) }}<span class="muted"> · {{ ago_said(row.made_at) }}</span></dd>
-            </div>
-            <div v-if="(row.rotated_at !== null)">
-                <dt>Rotated</dt>
-                <dd>{{ date_said(row.rotated_at) }}<span class="muted"> · {{ ago_said(row.rotated_at) }}</span></dd>
-            </div>
-        </template>
         <template #actions="{row, ask}">
-            <button type="button" @click="click_change(row)">Change…</button>
             <button type="button" :disabled="busy" @click="ask('Rotate ' + row.label + '? It gets a new value with the same rights, and the one it has now stops working at once.', 'Rotate', () => rotate(row))">Rotate…</button>
             <button type="button" class="danger" :disabled="busy" @click="ask('Revoke ' + row.label + '? It stops working at once: whoever uses it is refused, what it holds open is cut, and the forwards it asked for are set aside.', 'Revoke', () => revoke(row))">Revoke…</button>
         </template>
         <template #page="{row}">
             <token-made v-if="((made !== null) && (made_id === row.id))" v-bind="made" :socket="socket" :port="port"/>
-            <token-history :key="row.id" :token="row" @used="used(row, $event)"/>
-            <under-page v-if="(row.revoked_at === null)" :at="[row.id, 'change']" name="Change">
-                <token-form :key="row.id" :token="row" :remotes="remotes" :services="services" :services_on="services_on" @cancel="leave" @saved="saved"/>
-            </under-page>
-            <under-page v-else :at="[row.id, 'change']" name="Change" lost :trouble="(row.label + ' is revoked: there is nothing to change in it any more.')"/>
+            <token-form :key="row.id" :token="row" :remotes="remotes" :services="services" :services_on="services_on" @saved="saved">
+                <token-history :token="row" @used="used(row, $event)"/>
+            </token-form>
         </template>
     </data-table>
     <!-- The machines and the apps it offers come with the list -->
@@ -83,7 +68,7 @@ const tokens_form = {
     </under-page>
 </article>
 `,
-    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'token-form': token_form, 'token-history': token_history, 'token-lines': token_lines, 'token-made': token_made, 'token-words': token_words, 'under-page': under_page},
+    components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill, 'token-form': token_form, 'token-history': token_history, 'token-made': token_made, 'token-words': token_words, 'under-page': under_page},
     data: function () {
         return {
             TOKENS_ICON: CATEGORIES.find(v => v.key === 'tokens').icon,
@@ -113,7 +98,7 @@ const tokens_form = {
     },
     computed: {
         // Its label over when it was last used, its machines, its rights: a few words of each section,
-        // and on its own page a sentence of each; on a phone the rights a line of their own
+        // on a phone a line of their own
         columns: function () {
             return [
                 {key: 'label', label: 'Label'},
@@ -149,6 +134,21 @@ const tokens_form = {
             const used = this.tokens.filter(v => v.used_at !== null).length;
             return [{text: `${this.tokens.length} ${(this.tokens.length === 1) ? 'token' : 'tokens'}`, tone: ''}, {text: `${used} used`, tone: ''}];
         },
+        // Whether the address is /tokens/<id>/change
+        is_change_asked: function () {
+            return (page_under.at.length === 2) && (page_under.at[1] === 'change');
+        },
+    },
+    watch: {
+        // A token is changed on its page: an address kept from elsewhere leads there
+        is_change_asked: {
+            immediate: true,
+            handler: function (is_asked) {
+                if (is_asked) {
+                    page_under.replace([page_under.at[0]]);
+                }
+            },
+        },
     },
     methods: {
         token_machines_said,
@@ -174,6 +174,11 @@ const tokens_form = {
         used_text: function (item) {
             return (item.used_at === null) ? 'not used yet' : `used ${this.ago_said(item.used_at)}`;
         },
+        // ...and in the head of its page since when there is one
+        head_text: function (item) {
+            const facts = [this.used_text(item), `made ${this.date_said(item.made_at)}`];
+            return facts.concat((item.rotated_at === null) ? [] : [`rotated ${this.date_said(item.rotated_at)}`]).join(' · ');
+        },
         ago_said: function (at) {
             return format_ms_ago(Date.now() - Date.parse(at));
         },
@@ -190,17 +195,12 @@ const tokens_form = {
                 item.used_at = at;
             }
         },
-        click_change: function (item) {
-            page_under.open([item.id, 'change'], 'Change');
-        },
         leave: function () {
             page_under.leave();
         },
-        // Changed: back on its page, where what became of its forwards is said
-        saved: async function (loaded) {
-            page_under.leave();
-            this.bad = false;
-            this.note = `${loaded.item.label} is saved${tokens_aside_said(loaded)}`;
+        // Changed on its page, which says so and stays: the list and the page's head have it anew
+        saved: async function () {
+            this.note = '';
             await this.load();
         },
         // A new value, shown to copy: over the list for a token just made, whose form is done with

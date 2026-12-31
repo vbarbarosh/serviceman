@@ -221,9 +221,22 @@ test('the form of a token fences its terminals in the folders it names, and says
     await vm.$nextTick();
     assert.deepStrictEqual([vm.fenced, vm.fence_query, vm.fence_rows, vm.fence_asking], [false, '', [], false]);
 
-    // Drawn, a token that is fenced has its folders, the internet and ai-box under its level, once each
+    // Drawn, a token that is fenced has its folders, the internet and ai-box once each. On its page its files
+    // and its terminals have the same folders, under both
     const kept = {id: 't1', label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box'], services: [], apps_own: false, apps: []};
-    const html = await renderToString(createSSRApp(token_form, {token: kept, remotes: ['vps1'], services: [], services_on: {}}));
+    const props = {remotes: ['vps1'], services: [], services_on: {}};
+    for (const [rights, under] of [[['terminals_fenced'], ['internet', 'ai-box', '~/notes']], [['files', 'terminals_fenced'], ['internet', 'ai-box', '~/notes']], [['files'], ['~/notes']]]) {
+        const page = await renderToString(createSSRApp(token_form, Object.assign({token: Object.assign({}, kept, {rights})}, props)));
+        assert.deepStrictEqual(Array.from(page.matchAll(/aria-label="What it may do with (\w+)"|value="(~\/notes|internet|ai-box)"/g), v => v[1] || v[2]), ['Machines', 'Files', 'Terminals', ...under, 'Apps', 'Forwards']);
+        assert.deepStrictEqual(Array.from(page.matchAll(/<input[^>]*>/g), v => v[0]).filter(v => / checked/.test(v)).map(v => v.match(/ value="([^"]*)"/)[1]), under.includes('ai-box') ? ['ai-box', 'vps1'] : ['vps1']);
+    }
+
+    // In the form of a new one they stand under the level
+    const begun = {mode: 'page', label: kept.label, remotes_chosen: ['vps1'], rights_chosen: kept.rights, folders: '~/notes', fence_with: ['ai-box']};
+    function data() {
+        return Object.assign(token_form.data.call(this), begun);
+    }
+    const html = await renderToString(createSSRApp(Object.assign({}, token_form, {data}), props));
     const drawn = Array.from(html.matchAll(/aria-label="What it may do with (\w+)"|id="(tk-folders|tk-internet|tk-ai-box)"/g), v => v[1] || v[2]);
     assert.deepStrictEqual(drawn, ['Machines', 'Files', 'Terminals', 'tk-folders', 'tk-internet', 'tk-ai-box', 'Apps', 'Forwards']);
     assert.deepStrictEqual(Array.from(html.matchAll(/<input id="(tk-internet|tk-ai-box)"[^>]* checked/g), v => v[1]), ['tk-ai-box']);
