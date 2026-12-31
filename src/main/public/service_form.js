@@ -952,13 +952,14 @@ const service_form = {
     // mode, app_files}, taken up again with the machine made
     // counts: how many services each machine runs, by its name
     // start: what a service's cards open at, when its head or its Overview led there: a card's
-    // id ('name' for Rename, 'runs' for Edit of what runs, 'address' for Add), or 'remove'
+    // id ('name' for Rename, 'runs' for Edit of what runs, 'address' for Add), or 'remove';
+    // start_taken says that they did, so that it opens them once
     // stands: how a service that exists stands now, for what its card's Save does to it: up,
     // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
     // nobody says
     // runs_in: the folder a program that exists runs in, as the status names it, null for none
     props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'defaults', 'restore', 'counts', 'start', 'stands', 'runs_in'],
-    emits: ['close', 'databases', 'machine', 'move', 'restart', 'saved', 'walls'],
+    emits: ['close', 'databases', 'machine', 'move', 'restart', 'saved', 'start_taken', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
         const model = form_from_service((this.original === null) ? source : this.original, this.defaults);
@@ -1760,6 +1761,11 @@ const service_form = {
         },
     },
     watch: {
+        // Picked in the head's ⋯ while the cards are there already
+        start: function () {
+            this.start_take();
+        },
+
         // A program's What runs opened: its command read into the lines its card edits; closed,
         // they are let go, and read again from what is saved at its next Edit
         cmd_open: {
@@ -1797,25 +1803,34 @@ const service_form = {
             }
         },
     },
-    // Led here by the head's ⋯: Rename opens the Name card, Remove… asks to remove, in view
     mounted: function () {
-        if ((typeof this.start !== 'string') || (this.start === '')) {
-            return;
-        }
-        if (this.start === 'remove') {
-            this.removing = true;
-        }
-        else if (this.sections.some(v => v.id === this.start)) {
-            this.section_open(this.start);
-        }
-        this.$nextTick(function () {
-            const found = this.$el.querySelector((this.start === 'remove') ? '.svc-remove' : `#svc-${this.start}`);
-            if (found !== null) {
-                found.scrollIntoView({block: 'center'});
-            }
-        });
+        this.start_take();
     },
     methods: {
+        // Led here by the head's ⋯: Rename opens the Name card, Remove… asks to remove, in view. A
+        // card with something typed is shown in their place: it waits for its Save or its Cancel.
+        start_take: function () {
+            const {start} = this;
+            if ((typeof start !== 'string') || (start === '')) {
+                return;
+            }
+            this.$emit('start_taken');
+            const is_typed = (this.changed_ids.length > 0);
+            if (is_typed === false) {
+                this.section_cancel();
+                this.removing = (start === 'remove');
+                if (this.sections.some(v => v.id === start)) {
+                    this.section_open(start);
+                }
+            }
+            const card = is_typed ? this.editing : start;
+            this.$nextTick(function () {
+                const found = this.$el.querySelector((card === 'remove') ? '.svc-remove' : `#svc-${card}`);
+                if (found !== null) {
+                    found.scrollIntoView({block: 'center'});
+                }
+            });
+        },
         host_from_name: function (name) {
             const host = ((this.control === undefined) || (this.control === null) || (typeof this.control.host !== 'string')) ? 'localhost' : this.control.host;
             const at = host.indexOf('.');

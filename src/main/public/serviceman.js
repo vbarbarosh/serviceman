@@ -2239,7 +2239,7 @@ const service_page = {
     <service-overview v-if="(tab_now === 'overview')" :view="view" @logs="$emit('tab', 'logs')" @settings="$emit('tab', 'settings')"/>
     <!-- Its settings, a card each, edited and saved in place; Remove last; then the names a
          machine's door answers for it, and a new version from a script -->
-    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key + '-' + settings_start)" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @walls="$emit('walls')">
+    <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="('cards-' + view.name + '-' + edit_key)" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">
         <template #after>
             <service-doors :view="view" :state="state" @door="$emit('door', $event)"/>
             <service-script v-if="(view.app_folder !== null)" :view="view"/>
@@ -2269,8 +2269,8 @@ const service_page = {
         // files on their way, as every copy is shown
         // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name' or 'remove'), ''
-        // for nothing; renewed: how the files taken anew here last went, and of which service;
-        // move_to: the machine its Move page opens with, '' for none
+        // for nothing, as once they opened there; renewed: how the files taken anew here last went,
+        // and of which service; move_to: the machine its Move page opens with, '' for none
         return {original: null, original_trouble: '', tied: [], forward_labels: [], edit_key: 0, version_new: null, version_busy: false, version_note: '', version_copy: null, menu_open: false, fetch_asking: false, settings_start: '', renewed: RENEWED_NONE, move_to: ''};
     },
     computed: {
@@ -2457,6 +2457,7 @@ const service_page = {
             handler: function (name) {
                 this.original = null;
                 this.fetch_asking = false;
+                this.settings_start = '';
                 this.original_load(name);
             },
         },
