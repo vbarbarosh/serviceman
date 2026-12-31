@@ -760,7 +760,9 @@ test('a whole tree is objects of one shape, as one JSON array or as events, endi
     // A delay spaces events out, and holds the walk meanwhile; it is for events alone
     const time0 = Date.now();
     const slow = await call(running, 'GET', '/fs?path=/home/user&tree=1&delay=60', null, {accept: 'text/event-stream'});
-    assert.ok(Date.now() - time0 >= 420, 'seven names, a delay after each');
+
+    // A timer counts whole milliseconds: by this clock each may end one early
+    assert.ok(Date.now() - time0 >= 7*59, 'seven names, a delay after each');
     assert.strictEqual((slow.body.match(/^data: /gm) || []).length, 8);
     for (const bad of ['delay=-1', 'delay=1001', 'delay=soon', 'delay=1.5']) {
         assert.strictEqual((await call(running, 'GET', `/fs?path=/home/user&tree=1&${bad}`, null, {accept: 'text/event-stream'})).status, 400, bad);
