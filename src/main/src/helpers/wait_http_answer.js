@@ -143,10 +143,13 @@ async function listens_read(app, service, instance)
     }
 }
 
-// The service's own words while it comes up, said once each: the container's log, or the
-// output of a program serviceman runs itself
+// The service's own words while it comes up, said once each: its container's log. A program with
+// no container has each of its lines sent as it prints it (agent_program_follow)
 async function tail_say(app, service, instance)
 {
+    if ((service.type === 'shell') && (service.image === null)) {
+        return;
+    }
     try {
         const lines = await service_tail(app, service, instance, TAIL_LINES);
         for (const line of tail_new(lines, instance.tail_said)) {

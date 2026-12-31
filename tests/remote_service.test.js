@@ -484,6 +484,26 @@ test('a program that ends at once leaves its last lines on its page', async func
     }
 });
 
+// Its agent sends each line as it is printed: the wait for its answer, which asks for the last
+// lines of a container every three seconds, has none of a program's to ask for
+test('a program that takes its time to answer has each of its lines once', async function () {
+    const port = await free_port();
+    const code = `let n = 0; const timer = setInterval(function () { n++; console.log('tensor ' + n); if (n === 5) { clearInterval(timer); require('http').createServer((req, res) => res.end('up')).listen(${port}, '127.0.0.1'); } }, 800)`;
+    const running = await serviceman_start([{name: 'slow', type: 'shell', remote: 'vps1', publish: {host: 'slow.test', port}, command: `node -e "${code}"`}]);
+    const slow = running.app.service_by_name.slow;
+    try {
+        await running.agent_start();
+        await service_ensure_running(running.app, slow);
+        assert.strictEqual(slow.state.said.some(v => v.startsWith('waiting for an answer on ')), true, 'the wait was long enough to say so');
+        await wait_until(() => slow.state.said.includes('tensor 5'), 3000);
+        assert.deepStrictEqual(slow.state.said.filter(v => v.startsWith('tensor')), ['tensor 1', 'tensor 2', 'tensor 3', 'tensor 4', 'tensor 5']);
+    }
+    finally {
+        await service_stop(running.app, slow, 'the test is over').catch(() => null);
+        await running.close();
+    }
+});
+
 test('a machine whose definition changed carries its services again once its agent is back', async function () {
     const service_json = {name: 'whoami', type: 'docker', remote: 'vps1', publish: {host: 'whoami.test', port: 8080}, image: 'demo/whoami'};
     const running = await serviceman_start([service_json]);
