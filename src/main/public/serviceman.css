@@ -7479,6 +7479,11 @@ main > section:has(.sf-side) {
     grid-column: 1 / -1;
 }
 
+/* Its head is scrolled to when it opened out of sight, and stops under the slim row */
+.svc-cards.grid .svc-sec.open .svc-head {
+    scroll-margin-top: calc(var(--slim-h, 0px) + 18px);
+}
+
 /* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
    Boards in a row of its own, one line as Remove's under it, so no place is left empty beside
    them; the card opened stays where it stands, across the row, its field under its head */

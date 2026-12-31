@@ -1776,6 +1776,19 @@ const service_form = {
                 this.fold_open = false;
             },
         },
+
+        // The card that opens stands first, however far down its Edit is: on a phone it opened out of
+        // sight, above
+        editing: {
+            flush: 'post',
+            handler: function (id) {
+                const head = (id === '') ? null : this.$el.querySelector(`#svc-${id} .svc-head`);
+                if (head !== null) {
+                    head.scrollIntoView({block: 'nearest'});
+                }
+            },
+        },
+
         // While a new one is made, the machine given by default follows the kind: something
         // already running starts on this host, a proxy (the short form's) in serviceman's own
         // data/ folder unless the form was opened from a machine's page, a container or a

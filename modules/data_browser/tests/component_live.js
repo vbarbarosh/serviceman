@@ -26,7 +26,7 @@ function component_live(component, props)
         };
     }
     function nothing() {
-        return {};
+        return {querySelector: () => null};
     }
     const {createApp} = createRenderer({
         createComment: nothing,
