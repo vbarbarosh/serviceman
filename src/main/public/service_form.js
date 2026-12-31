@@ -18,11 +18,9 @@ import folder_found_said from './folder_found_said.js';
 import format_bytes from './format_bytes.js';
 import forwards_from_brought from './forwards_from_brought.js';
 import github_address_parse from './github_address_parse.js';
-import head_fill from './head_fill.js';
 import kvm_said from './kvm_said.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
-import plural from './plural.js';
 import remote_fs_base from './remote_fs_base.js';
 import secret_name_said from './secret_name_said.js';
 import secret_rows_write from './secret_rows_write.js';
@@ -33,7 +31,6 @@ import service_command_parts from './service_command_parts.js';
 import service_from_form from './service_from_form.js';
 import service_keeps_said from './service_keeps_said.js';
 import service_kind from './service_kind.js';
-import service_row_said from './service_row_said.js';
 import settled from './settled.js';
 import snippet from './snippet.js';
 import state_read from './state_read.js';
@@ -131,40 +128,36 @@ const IDLE_STEPS = ['2m', '10m', '1h'];
 // either
 const POLICY_DEFAULTS = {start: 'on_demand', restart: 'on_failure', stop_after_idle: '10m', start_tries: 2, start_timeout: '120s', request_timeout: '60s'};
 
-// A new service is read top to bottom in these cards; `must` is what it cannot do without, the rest
-// open closed, on serviceman's defaults. On the page of one that exists each is a row of one card.
+// A service is read top to bottom in these cards, on its page and while it is made. `must` is
+// what a new one cannot do without; the rest open closed, on serviceman's defaults.
 const SECTIONS = [
-    {id: 'name', title: 'Name', kinds: ['docker', 'shell', 'external', 'files'], must: true},
-    {id: 'runs', title: 'What runs', kinds: ['docker', 'shell', 'external', 'files'], must: true},
-    {id: 'where', title: 'Where it runs', kinds: ['docker', 'shell', 'external'], must: true},
-    {id: 'address', title: 'Addresses', kinds: ['docker', 'shell', 'external', 'files'], must: true},
-    {id: 'ports', title: 'Its port on another machine', kinds: ['shell'], must: false},
-    {id: 'keep', title: 'Storage and secrets', kinds: ['docker', 'shell'], must: false},
-    {id: 'policy', title: 'When it runs', kinds: ['docker', 'shell'], must: false},
-    {id: 'scale', title: 'Copies', kinds: ['docker'], must: false},
+    {id: 'name', title: 'Name', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'},
+    {id: 'runs', title: 'What runs', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'},
+    {id: 'where', title: 'Where it runs', kinds: ['docker', 'shell', 'external'], must: true, icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/>'},
+    {id: 'address', title: 'Addresses', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'},
+    {id: 'ports', title: 'Its port on another machine', kinds: ['shell'], must: false, icon: '<path d="M4 12h16M14 6l6 6-6 6"/>'},
+    {id: 'keep', title: 'Storage and secrets', kinds: ['docker', 'shell'], must: false, icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/>'},
+    {id: 'policy', title: 'When it runs', kinds: ['docker', 'shell'], must: false, icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
+    {id: 'scale', title: 'Copies', kinds: ['docker'], must: false, icon: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/>'},
 ];
 
 // The cards of a docker service kept as a folder that its compose file holds instead: what it
 // keeps and its copies
 const COMPOSE_OWNS = ['keep', 'scale'];
 
-// The rows of a service that exists, as its page has them, each by the word before it: its name is
-// the card's head, and its form opens under that
-const ROWS_ORDER = ['name', 'runs', 'where', 'keep', 'address', 'policy', 'ports', 'scale'];
-const ROW_LABELS = {runs: 'Runs', where: 'Machine', keep: 'Folder', address: 'Address', policy: 'Starts', ports: 'Brought to', scale: 'Copies'};
-
-// The rows a service seldom has: offered under the others until it does
-const ROWS_OFFERED = {ports: 'Port on another machine', scale: 'Copies'};
+// A service's cards in its Settings tab, as drawn: what runs first, over two columns, then where
+// and when, its name, its addresses, its port elsewhere, its storage, its copies
+const SETTINGS_ORDER = ['runs', 'where', 'policy', 'name', 'address', 'ports', 'keep', 'scale'];
 
 // What each card changes in the model: an open card is marked changed while any of them differs
 // from what is saved, and Cancel puts it back
 const SECTION_FIELDS = {
     name: ['name', 'title', 'type'],
-    runs: ['image', 'port', 'network', 'init', 'prepull', 'command', 'user', 'devices', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
+    runs: ['image', 'port', 'network', 'init', 'prepull', 'env', 'env_kept', 'command', 'user', 'devices', 'cwd', 'install', 'update', 'stop', 'uninstall', 'upstream', 'socket', 'folder', 'github'],
     where: ['places'],
     address: ['hosts', 'strip_prefix', 'redirect', 'auth'],
     ports: ['brought'],
-    keep: ['volumes'],
+    keep: ['volumes', 'secrets'],
     policy: ['start', 'restart', 'stop_after_idle', 'never_stop', 'start_timeout', 'stop_timeout', 'request_timeout', 'never_request_timeout', 'start_tries'],
     scale: ['min', 'max', 'concurrency', 'warmup_queue', 'warmup_wait', 'scale_down_after', 'prepull', 'autoscale', 'busy_up', 'up_for', 'busy_down', 'down_for', 'cool_down'],
 };
@@ -172,7 +165,7 @@ const SECTION_FIELDS = {
 // Which card each thing that can be wrong is in
 const SECTION_PROBLEMS = {
     name: ['name'],
-    runs: ['port', 'command', 'upstream', 'socket', 'github'],
+    runs: ['port', 'command', 'env', 'upstream', 'socket', 'github'],
     where: ['places'],
     address: ['hosts'],
     ports: ['brought'],
@@ -259,18 +252,18 @@ const duration = {
     },
 };
 
-// One service, part by part. A new one is a column of cards, the ones it cannot do without open,
-// the rest closed on serviceman's defaults. One that exists is one card on its page: what it is in
-// the head, a row for each part, a sentence of how it stands, and the part's own form under the row
-// once its pencil is pressed, saved by itself; Cancel leaves everything as it was.
+// One service as a column of cards, each a part of it: a line that says how it stands, and a
+// form in place of the line when it is opened. The same cards make a new service — the ones
+// it cannot do without open, the rest closed on serviceman's defaults — and look after one
+// that exists, where a card is opened, changed and saved by itself.
 const service_form = {
     template: `
-<component :is="(creating ? 'article' : 'section')" :id="(creating ? 'detail' : null)" class="form svc" :class="(creating ? 'list' : 'card one-card')">
+<article id="detail" class="list form svc">
     <!-- What the page holding this puts above the cards -->
     <slot/>
     <!-- A new service in the step frame: one question a screen, or all of them on one page; All
          settings, from Check, is the whole form -->
-    <step-frame v-if="(creating && simple)" :says="line" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
+    <step-frame v-if="(creating && simple)" :title="heading" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
         <template #what>
             <div class="kind-tiles" role="radiogroup" aria-label="What it runs">
                 <button v-for="item of what_items" :key="item.key" type="button" role="radio" class="kind-tile" :class="{on: (item.key === what)}" :title="item.says" :aria-checked="(item.key === what)" @click="what_pick(item.key)">
@@ -423,7 +416,9 @@ const service_form = {
         </template>
     </step-frame>
     <template v-if="(creating && simple === false)">
-        <head-fill :says="line"/>
+        <div class="list-head">
+            <h1>{{ heading }}</h1>
+        </div>
         <p v-if="(source_secret_count > 0)" class="muted">The {{ source_secret_count === 1 ? 'secret' : 'secrets' }} of {{ source.name }} {{ source_secret_count === 1 ? 'stays its own and is not copied' : 'stay its own and are not copied' }} — this copy gets secrets of its own.</p>
         <p v-if="(source_env_names.length > 0)" class="muted">{{ source_env_names.join(', ') }}: kept for {{ source.name }} out of its config, so not copied. Give this copy its own under Environment.</p>
         <div class="kinds">
@@ -433,43 +428,22 @@ const service_form = {
             </button>
         </div>
     </template>
-    <!-- One that exists: what it is, by its title, and what the page can do with its files -->
-    <div v-if="(creating === false)" class="card-head facts-head">
-        <h2 :title="kind_said.title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="kind_said.icon"/><span>{{ kind_said.title }}</span></h2>
-        <span v-if="(kind_said.more !== '')" class="muted">{{ kind_said.more }}</span>
-        <button type="button" class="fact-edit" :class="{on: (editing === 'name')}" :disabled="pencils_off" :title="pencil_title('Its name, its title and its kind')" aria-label="Edit its name, its title and its kind" :aria-expanded="(editing === 'name')" @click="row_click('name')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg></button>
-        <span class="facts-acts"><slot name="head"/></span>
-    </div>
-    <!-- What the head's words open, a new version of its files, and what Remove… in the ⋯ asks -->
-    <slot name="under_head"/>
-    <div v-if="(removing && (creating === false))" class="fact-ask svc-remove" role="alert">
-        <p>{{ remove_says.asked }}</p>
-        <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-        <div class="svc-foot-acts">
-            <button type="button" :disabled="busy" @click="removing = false">Keep it</button>
-            <button type="button" class="danger" :disabled="busy" @click="remove">{{ remove_says.yes }}</button>
-        </div>
-    </div>
-    <!-- The parts: a card each while it is made, a row each once it exists -->
-    <div class="svc-cards" :class="{'fact-rows': (creating === false)}">
-    <div v-for="section of (simple ? [] : sections_shown)" :key="section.id" class="svc-sec" :class="{card: creating, fact: (creating === false), open: section.open, wrong: section.wrong}" :id="('svc-' + section.id)">
-        <div v-if="creating" class="svc-head">
-            <b>{{ section.title }}</b>
+    <!-- A service's cards stand in a grid at rest, the one open across it on top; while one is
+         made they are a column -->
+    <div class="svc-cards" :class="{grid: (creating === false)}">
+    <div v-for="section of (simple ? [] : sections)" :key="section.id" class="card svc-sec" :class="{open: section.open, words: section.words, wrong: section.wrong, changed: section.changed, dim: ((creating === false) && (editing !== '') && (section.open === false))}" :id="('svc-' + section.id)">
+        <div class="svc-head">
+            <b><svg v-if="(creating === false)" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="section.icon"/>{{ section.title }}</b>
+            <span v-if="section.changed" class="tag svc-changed">{{ (section.open && (creating === false)) ? ((foot_changes.length === 1) ? '1 change' : (foot_changes.length + ' changes')) : 'changed' }}</span>
             <span v-if="(section.open === false)" class="svc-sum">
                 <span v-for="line of section.summary.lines" :key="line">{{ line }}</span>
+                <span v-if="section.changed" class="muted">was {{ section.was }}</span>
                 <span v-if="(section.summary.warn !== '')" class="svc-warn">{{ section.summary.warn }}</span>
             </span>
             <span class="list-right">
-                <button v-if="(section.open === false)" type="button" @click="section_open(section.id)">Change</button>
-                <button v-else-if="(section.must === false)" type="button" @click="section_close(section.id)">Use the defaults</button>
-            </span>
-        </div>
-        <div v-else-if="(section.id !== 'name')" class="fact-row" :title="section.whole">
-            <span class="fact-label">{{ section.label }}</span>
-            <button v-if="section.edits" type="button" class="fact-edit" :class="{on: section.open}" :disabled="pencils_off" :title="pencil_title('Change it')" :aria-label="('Edit: ' + section.label)" :aria-expanded="section.open" @click="row_click(section.id)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg></button>
-            <span class="fact-says">
-                <slot :name="section.id"><template v-for="(part, index) of section.says" :key="index"><code v-if="part.code">{{ part.text }}</code><a v-else-if="(part.href !== undefined)" :href="part.href" target="_blank" rel="noopener">{{ part.text }} ↗</a><span v-else :class="{muted: part.muted}">{{ part.text }}</span></template></slot>
-                <span v-if="(section.summary.warn !== '')" class="svc-warn"> · {{ section.summary.warn }} <button v-if="((section.summary.fix !== null) && (editing === ''))" type="button" class="link" @click="fix(section.summary.fix)">{{ section.summary.fix.label }}</button></span>
+                <button v-if="(section.open === false && section.summary.fix !== null && creating === false)" type="button" :disabled="(editing !== '')" @click="fix(section.summary.fix)">{{ section.summary.fix.label }}</button>
+                <button v-if="(section.open === false)" type="button" :disabled="(creating === false && editing !== '')" @click="section_open(section.id)">{{ creating ? 'Change' : 'Edit' }}</button>
+                <button v-else-if="(creating && section.must === false)" type="button" @click="section_close(section.id)">Use the defaults</button>
             </span>
         </div>
         <div v-if="section.open" class="grid svc-body">
@@ -523,8 +497,8 @@ const service_form = {
                     <p v-else-if="(creating && m.port === '')" class="muted">Left empty, it is {{ detected_port === null ? '80' : detected_port + ', the one the image names' }}.</p>
                     <p v-else class="muted">The port the program listens on inside the container.</p>
                 </div>
-                <label v-if="creating">Environment</label>
-                <div v-if="creating">
+                <label>Environment</label>
+                <div>
                     <div v-for="row of m.env" :key="row.key" class="line pair">
                         <input v-model.trim="row.name" placeholder="NAME" class="name-field" spellcheck="false">
                         <input v-model.trim="row.value" placeholder="value" spellcheck="false">
@@ -540,9 +514,9 @@ const service_form = {
                     <p class="muted">Off for an image that must be pid 1 itself — one built on s6-overlay.</p>
                 </div>
             </template>
-            <!-- A program that exists, in the order its row says it: its command, one shell
-                 expression as it is written, what it runs in and its port, its folder; the lines
-                 run around it folded in a row that says which there are -->
+            <!-- A program's What runs, as drawn: its command, one shell expression as it is
+                 written, its working directory and the user it runs as beside each other, the
+                 rest folded in a row that says what it holds -->
             <div v-if="((section.id === 'runs') && (m.type === 'shell') && (creating === false) && (cmd !== null))" class="svc-run-edit">
                 <b class="svc-run-label">The command</b>
                 <code-lines :text="cmd.text" :marks="cmd_diff.marks" label="The command" placeholder="node server.js" :class="{wrong: problems.command}" @update:text="cmd_text"/>
@@ -551,39 +525,39 @@ const service_form = {
                 <p v-else class="muted">Run by <code>/bin/sh -c</code> as written: a whole shell expression, on one line or many.</p>
                 <div class="svc-run-pair">
                     <div>
-                        <label for="svc-image">In a docker container of</label>
-                        <input id="svc-image" v-model.trim="m.image" placeholder="empty: on the machine itself" spellcheck="false">
-                        <p class="muted">{{ (m.image === '') ? 'An image, node:26-alpine, runs it in a container.' : 'Its folder is at /app there. Empty runs it on the machine itself.' }}</p>
-                    </div>
-                    <div>
-                        <label for="svc-port">On port</label>
-                        <input id="svc-port" v-model.trim="m.port" placeholder="none" :class="{wrong: problems.port}" spellcheck="false">
-                        <p v-if="problems.port" class="bad">{{ problems.port }}</p>
-                        <p v-else class="muted">Empty for one that serves no HTTP: it starts with serviceman and stays up.</p>
-                    </div>
-                    <div>
                         <label for="svc-cwd">Working directory</label>
                         <folder-field id="svc-cwd" v-model="m.cwd" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full placeholder="a folder of serviceman's own" @found="cwd_found = $event"/>
                         <p v-if="(cwd_says !== null)" :class="cwd_says.tone">{{ cwd_says.text }}</p>
                     </div>
-                    <div v-if="(m.image !== '')">
-                        <label for="svc-user">As the user there</label>
-                        <input id="svc-user" v-model.trim="m.user" placeholder="the image's own" spellcheck="false">
-                    </div>
-                    <div v-else>
-                        <label for="svc-run-user">As the user</label>
-                        <input id="svc-run-user" :value="run_user" readonly placeholder="the agent's own, once it has dialled in" title="The user the machine's agent runs as: a program runs as it">
-                    </div>
+                    <label>Runs as the user<input :value="run_user" readonly placeholder="the agent's own, once it has dialled in" title="The user the machine's agent runs as: a program runs as it"></label>
                 </div>
-                <label v-if="(m.image !== '')" class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> given <code>/dev/kvm</code>, virtualization: for an emulator in it</label>
-                <p v-if="(kvm_trouble !== '' && kvm_trouble !== kvm_trouble_of(model))" class="bad">{{ kvm_trouble }}</p>
-                <div class="svc-fold" :class="{open: fold_open}">
-                    <button type="button" class="svc-fold-head" :aria-expanded="fold_open" @click="fold_open = (fold_open === false)">
+                <div class="svc-fold" :class="{open: fold_shown}">
+                    <button type="button" class="svc-fold-head" :aria-expanded="fold_shown" @click="fold_open = (fold_open === false)">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                        <b>Lines run around it</b>
+                        <b>Image, lines and variables</b>
                         <span class="muted">{{ fold_says }}</span>
                     </button>
-                    <div v-if="fold_open" class="grid svc-body">
+                    <div v-if="fold_shown" class="grid svc-body">
+                        <label>Port</label>
+                        <div>
+                            <input v-model.trim="m.port" placeholder="none" class="short" :class="{wrong: problems.port}" spellcheck="false">
+                            <p v-if="problems.port" class="bad">{{ problems.port }}</p>
+                            <p v-else class="muted">Only when it serves HTTP. Empty for a program that serves a socket, a tunnel or nothing; it then starts with serviceman and stays up.</p>
+                        </div>
+                        <label>Image</label>
+                        <div>
+                            <input v-model.trim="m.image" placeholder="node:26-alpine — optional" spellcheck="false">
+                            <p class="muted">Where its lines run, with the folder at <code>/app</code>. Empty runs them on the machine itself.</p>
+                        </div>
+                        <template v-if="(m.image !== '')">
+                            <label>User</label>
+                            <div><input v-model.trim="m.user" placeholder="node:node — optional" spellcheck="false"></div>
+                            <label>Device</label>
+                            <div>
+                                <label class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> given <code>/dev/kvm</code>, virtualization: for an emulator in it</label>
+                                <p v-if="(kvm_trouble !== '')" class="bad">{{ kvm_trouble }}</p>
+                            </div>
+                        </template>
                         <label>Install</label>
                         <div>
                             <input v-model.trim="m.install" placeholder="git clone https://github.com/you/app . && npm install — optional" spellcheck="false">
@@ -595,6 +569,24 @@ const service_form = {
                         <div><input v-model.trim="m.stop" placeholder="bin/flush — optional" spellcheck="false"></div>
                         <label>Uninstall</label>
                         <div><input v-model.trim="m.uninstall" placeholder="dropdb my_app — optional" spellcheck="false"></div>
+                        <label>Environment</label>
+                        <div>
+                            <!-- Those a call gave it: kept as its secrets are, so by name alone -->
+                            <div v-for="row of m.env_kept" :key="row.key" class="line pair">
+                                <input :value="row.name" class="name-field" readonly :aria-label="(row.name + ', its name')" :title="(row.name + ': kept beside its secrets, not in the config, so its name stays')">
+                                <input v-model="row.value" :placeholder="env_kept_says(row)" :aria-label="(row.name + ', a new value')" spellcheck="false">
+                                <button type="button" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env_kept, row)">×</button>
+                            </div>
+                            <div v-for="row of m.env" :key="row.key" class="line pair">
+                                <input v-model.trim="row.name" placeholder="NAME" class="name-field" spellcheck="false">
+                                <input v-model.trim="row.value" placeholder="value" spellcheck="false">
+                                <button type="button" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env, row)">×</button>
+                            </div>
+                            <button type="button" class="add" @click="row_add(m.env, {name: '', value: ''})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>variable</button>
+                            <p v-if="problems.env" class="bad">{{ problems.env }}</p>
+                            <p v-else-if="(secrets_trouble !== '')"><span class="bad">{{ secrets_trouble }}</span> <button type="button" class="link" @click="secrets_read">Try again</button></p>
+                            <p v-else-if="(m.env_kept.length > 0)" class="muted">The ones kept were given to it by a call: they stand beside its secrets, not in the config, and no page shows their values.</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -794,12 +786,12 @@ const service_form = {
                     <p v-if="(in_container === false)" class="bad">Not kept: kept paths work only in an image, and this program runs on the machine itself. Take them away here, or name an image under What runs.</p>
                     <p v-else class="muted">A kept path stays{{ (m.type === 'shell') ? ', as its folder does,' : '' }} when its container is made again: when what it runs or keeps changes, and for a newer image. All else it writes goes then; a restart takes nothing away. What is kept stays on its machine, so a service that keeps something runs on one machine.</p>
                 </div>
-                <template v-if="((m.type === 'shell') && creating)">
+                <template v-if="(m.type === 'shell')">
                     <label>Secrets</label>
                     <div>
                         <div v-for="row of m.secrets" :key="row.key" class="line pair">
                             <input v-model.trim="row.name" placeholder="credentials" class="name-field" :class="{wrong: (secret_said(row).name !== '')}" spellcheck="false">
-                            <input v-model="row.value" :placeholder="(row.kept ? plural(row.length, '# character kept — type to replace', '# characters kept — type to replace') : 'the value the program reads')" :class="{wrong: (secret_said(row).value !== '')}" spellcheck="false">
+                            <input v-model="row.value" :placeholder="(row.kept ? row.length + ' characters kept — type to replace' : 'the value the program reads')" :class="{wrong: (secret_said(row).value !== '')}" spellcheck="false">
                             <select v-if="(library.length > 0)" v-model="row.copy_from">
                                 <option value="">or copy from…</option>
                                 <option v-for="item of library_options" :key="item.value" :value="item.value">{{ item.label }}</option>
@@ -831,7 +823,7 @@ const service_form = {
                 <label>Restart</label>
                 <div>
                     <select v-model="m.restart">
-                        <option value="on_failure">when it crashes</option>
+                        <option value="on_failure">when it stops badly</option>
                         <option value="always">whenever it stops</option>
                         <option value="never">never — leave it stopped</option>
                     </select>
@@ -896,8 +888,7 @@ const service_form = {
                 </template>
             </template>
         </div>
-        <pre v-if="(section.open && section.last && (creating === false) && json_open)" class="tail svc-card-json">{{ config_text }}</pre>
-        <!-- The open form's foot: the change alone, what Save does to it as it stands now, and the
+        <!-- The open card's foot: the change alone, what Save does to it as it stands now, and the
              Saves that fit: a running one is saved and restarted, or saved for later -->
         <div v-if="(section.open && section.last && creating === false)" class="svc-foot">
             <div class="svc-foot-says">
@@ -916,12 +907,26 @@ const service_form = {
                 <button v-else type="button" class="primary" :disabled="(busy || (foot_changes.length === 0))" @click="section_save_one(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save' }}</button>
             </div>
         </div>
+        <pre v-if="(section.open && section.last && (creating === false) && json_open)" class="tail svc-card-json">{{ config_text }}</pre>
     </div>
     </div>
-    <!-- What it can have and has not: a form each, or a page -->
-    <div v-if="(creating === false)" class="fact fact-row fact-adds">
-        <span class="fact-label">Also</span>
-        <span class="fact-says"><slot name="also"/><button v-for="item of rows_offered" :key="item.id" type="button" class="link" :disabled="pencils_off" @click="row_click(item.id)">+ {{ item.label }}</button></span>
+    <!-- What the page holding this puts under the cards, before Remove: the names a machine's
+         door answers for it, a new version from a script -->
+    <slot name="after"/>
+    <div v-if="(creating === false)" class="card svc-sec svc-remove" :class="{dim: (editing !== '')}">
+        <div class="svc-head">
+            <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Remove {{ model.name }}</b>
+            <span v-if="(removing === false)" class="svc-sum"><span>{{ remove_says.idle }}</span></span>
+            <span v-else class="svc-sum"><span class="svc-warn">{{ remove_says.asked }}</span></span>
+            <span class="list-right">
+                <button v-if="(removing === false)" type="button" class="danger" :disabled="(editing !== '')" @click="removing = true">Remove…</button>
+                <template v-else>
+                    <button type="button" class="danger" :disabled="busy" @click="remove">{{ remove_says.yes }}</button>
+                    <button type="button" @click="removing = false">Keep it</button>
+                </template>
+            </span>
+        </div>
+        <p v-if="((editing === '') && (note !== ''))" class="rf-remove-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
     </div>
     <copy-progress v-if="(creating && (files_copy !== null))" :copy="files_copy"/>
     <div v-if="(creating && (simple === false))" class="svc-create">
@@ -935,9 +940,9 @@ const service_form = {
         <button v-if="((creating && simple) === false)" type="button" class="link" @click="json_toggle">{{ json_open ? 'Hide' : 'Show' }} what {{ creating ? 'Create' : 'Save' }} writes to serviceman.json</button>
         <pre v-if="json_open" class="tail">{{ config_text }}</pre>
     </div>
-</component>
+</article>
 `,
-    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'head-fill': head_fill, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
+    components: {'code-lines': code_lines, 'copy-progress': copy_progress, duration, 'folder-field': folder_field, 'machine-tile': machine_tile, snip: snippet, 'step-frame': step_frame, 'wall-select': wall_select},
     // folder: the one serviceman keeps its own things in, as its owner sees it (data); walls:
     // walls_of(state), for the Sign-in list; wall_every: the one in front of every app, '' for none
     // tied: the config file's forwards that are part of the service, as the file has them;
@@ -946,16 +951,14 @@ const service_form = {
     // restore: what a new service's form held when Add a machine left it, {model, what, step,
     // mode, app_files}, taken up again with the machine made
     // counts: how many services each machine runs, by its name
-    // start: what the page asked for, {id}: a row whose form opens ('name' for Rename), or
-    // 'remove', which is asked in place; a new object each time, so the same one works twice
-    // stands: how a service that exists stands now, for what a row's Save does to it: up,
+    // start: what a service's cards open at, when its head or its Overview led there: a card's
+    // id ('name' for Rename, 'runs' for Edit of what runs, 'address' for Add), or 'remove'
+    // stands: how a service that exists stands now, for what its card's Save does to it: up,
     // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
     // nobody says
     // runs_in: the folder a program that exists runs in, as the status names it, null for none
-    // locked: something typed beside its card waits for its own button
-    // changed says whether something typed here waits for its Save; asked, that start was taken up
-    props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'defaults', 'restore', 'counts', 'start', 'stands', 'runs_in', 'locked'],
-    emits: ['asked', 'changed', 'close', 'databases', 'machine', 'move', 'restart', 'saved', 'walls'],
+    props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'defaults', 'restore', 'counts', 'start', 'stands', 'runs_in'],
+    emits: ['close', 'databases', 'machine', 'move', 'restart', 'saved', 'walls'],
     data: function () {
         const source = (this.source === undefined) ? null : this.source;
         const model = form_from_service((this.original === null) ? source : this.original, this.defaults);
@@ -998,12 +1001,12 @@ const service_form = {
             draft: null,
             // What is at a program's folder, once its field has looked
             cwd_found: null,
-            // The row whose form is open on a service that exists, one at a time
+            // The card open on a service that exists, one at a time
             editing: '',
-            // A program's command as its open form edits it, {text}
-            // (service_command_lines, its lines joined by \n); null while that form is closed
+            // A program's command as its open What runs card edits it, {text}
+            // (service_command_lines, its lines joined by \n); null while that card is closed
             cmd: null,
-            // Whether the lines run around that command are unfolded
+            // Whether that card's row of image, lines and variables is unfolded
             fold_open: false,
             // Which Save of the open card is under way: 'later' or 'restart'
             saving: '',
@@ -1019,6 +1022,11 @@ const service_form = {
             library: [],
             // Why the secrets it has, and the library, could not be read, or ''
             secrets_trouble: '',
+            // Rows taken away here are removed on the machine when the card is saved
+            secrets_gone: [],
+            // A save that landed while a secret of it did not: the cards are then older than
+            // what serviceman has
+            half: false,
             detected_port: null,
             // What serviceman said when it refused Create; nothing was written
             refused: '',
@@ -1118,26 +1126,30 @@ const service_form = {
             const found = (places.length === 1) ? this.remotes.find(v => v.name === places[0].text) : undefined;
             return ((found === undefined) || (found.phase === 'online')) ? null : (found.title || found.name);
         },
-        // What Remove… asks, and its button's words: a program stops, what else runs is left
-        // running
+        // Remove's words before it is pressed and as it asks, and its button's: a program stops,
+        // what else runs is left running
         remove_says: function () {
             const name = this.model.name;
             const gone = this.forwards_gone;
             if (this.model.type !== 'shell') {
-                return {asked: `Forget ${name}${gone}? Anything running keeps running; nothing will start it again.`, yes: 'Forget it'};
+                return {idle: `Takes it out of serviceman${gone}; anything running keeps running.`, asked: `Forget ${name}${gone}? Anything running keeps running; nothing will start it again.`, yes: 'Forget it'};
             }
             if (this.place_away !== null) {
                 const left = `${this.place_away} is offline: nothing is stopped or deleted there.`;
                 const more = this.folder_made ? 'stop it and delete its folder' : 'stop it';
-                return {asked: `Forget ${name}${gone}? ${left} To ${more} too, wait until ${this.place_away} is back.`, yes: 'Forget it'};
+                return {idle: `Takes it out of serviceman${gone}. ${left}`, asked: `Forget ${name}${gone}? ${left} To ${more} too, wait until ${this.place_away} is back.`, yes: 'Forget it'};
             }
             const line = (this.model.uninstall === '') ? '' : ', its uninstall line runs';
             if (this.folder_made === false) {
                 const stays = (this.model.cwd === '') ? '' : ` Its folder, ${this.model.cwd}, stays.`;
-                return {asked: `Forget ${name}${gone}? It stops${line}, and nothing will start it again.${stays}`, yes: 'Forget it'};
+                return {idle: `Takes it out of serviceman${gone} and stops it.${stays}`, asked: `Forget ${name}${gone}? It stops${line}, and nothing will start it again.${stays}`, yes: 'Forget it'};
             }
             const stores = this.model.volumes.some(v => (v.source === '') && (v.target !== '')) ? ` What it stores, data/${name}, stays.` : '';
-            return {asked: `Delete ${name}${gone}? It stops${line}, and its folder on ${this.folder_place} is deleted with everything in it.${stores}`, yes: 'Delete it'};
+            return {
+                idle: `Takes it out of serviceman${gone}, stops it and deletes its folder on ${this.folder_place}.`,
+                asked: `Delete ${name}${gone}? It stops${line}, and its folder on ${this.folder_place} is deleted with everything in it.${stores}`,
+                yes: 'Delete it',
+            };
         },
         // What Install's hint says: a folder somebody named is never emptied
         install_hint: function () {
@@ -1241,12 +1253,11 @@ const service_form = {
         create_label: function () {
             return (this.refused === '') ? 'Create service' : 'Create again';
         },
-        // The line under the page's name
-        line: function () {
+        heading: function () {
             if ((this.source !== undefined) && (this.source !== null)) {
-                return `It starts from the settings of ${this.source.title || this.source.name}.`;
+                return `Clone of ${this.source.title || this.source.name}`;
             }
-            return 'A docker image, an app folder, a program or a folder of files, and the address it answers at.';
+            return 'New service';
         },
         sections: function () {
             const out = [];
@@ -1258,11 +1269,16 @@ const service_form = {
                 const wrong = (SECTION_PROBLEMS[item.id] || []).some(v => this.problems[v] !== undefined);
                 // A folder of files has nothing that runs: its card says what it serves
                 const title = ((item.id === 'runs') && (this.m.type === 'files')) ? 'What it serves' : item.title;
-                const section = {id: item.id, title, must: item.must, open, wrong, last: false, summary: this.summary_of(item.id, this.creating ? this.m : this.model)};
-                out.push(this.creating ? section : Object.assign(section, this.row_of(section)));
+                const changed = (this.creating === false) && this.changed_ids.includes(item.id);
+                const was = changed ? this.summary_of(item.id, this.model).lines[0] : '';
+
+                // The image or the command that runs is code; a folder of files and what already
+                // runs somewhere say theirs in words
+                const words = (item.id === 'runs') && ['external', 'files'].includes(this.m.type);
+                out.push({id: item.id, title, icon: item.icon, must: item.must, open, words, wrong, last: false, changed, was, summary: this.summary_of(item.id, this.m)});
             }
             if (this.creating === false) {
-                out.sort((a, b) => ROWS_ORDER.indexOf(a.id) - ROWS_ORDER.indexOf(b.id));
+                out.sort((a, b) => SETTINGS_ORDER.indexOf(a.id) - SETTINGS_ORDER.indexOf(b.id));
             }
             // Save and Cancel go under the last card open: a new kind opens several at once
             const opened = out.filter(v => v.open);
@@ -1271,36 +1287,6 @@ const service_form = {
             }
             return out;
         },
-        // The rows of one that exists: its name is in the card's head, and what it seldom has is a
-        // row once it has it; a form opened is there in either case
-        sections_shown: function () {
-            return this.sections.filter(v => this.creating || v.open || ((v.id !== 'name') && ((ROWS_OFFERED[v.id] === undefined) || this.row_has(v.id))));
-        },
-        rows_offered: function () {
-            return this.sections.filter(v => (ROWS_OFFERED[v.id] !== undefined) && (this.sections_shown.includes(v) === false)).map(v => ({id: v.id, label: ROWS_OFFERED[v.id]}));
-        },
-        // What it is, for its card's head: its title, or its kind when it has none (the page's bar
-        // has its name)
-        kind_said: function () {
-            const {type, compose, image, command, cwd, socket, title} = this.model;
-            const is_folder = (command === 'bin/run') && cwd.startsWith('/');
-            const kind = service_kind({type, image: compose ? null : image, app_folder: is_folder ? {} : null, socket: (socket === '') ? null : socket});
-            const inside = ((type === 'shell') && (image !== '')) ? 'run in docker' : '';
-            if (title === '') {
-                return {icon: kind.icon, title: kind.word, more: inside};
-            }
-            const word = kind.word.charAt(0).toLowerCase() + kind.word.slice(1);
-            const article = (kind.word === 'Already running') ? '' : (/^[aeiou]/.test(word) ? 'an ' : 'a ');
-            return {icon: kind.icon, title, more: `${article}${word}${(inside === '') ? '' : `, ${inside}`}`};
-        },
-        // A form with something changed in it, here or beside, keeps the others closed: nothing
-        // typed is lost to a press on another
-        pencils_off: function () {
-            return this.busy || (this.locked === true) || this.is_changed;
-        },
-        is_changed: function () {
-            return (this.changed_ids.length > 0);
-        },
         // The cards whose fields differ from what is saved, while changes wait for Save
         changed_ids: function () {
             if ((this.creating === true) || (this.draft === null)) {
@@ -1308,7 +1294,11 @@ const service_form = {
             }
             const draft = this.draft;
             const model = this.model;
-            return Object.keys(SECTION_FIELDS).filter(v => SECTION_FIELDS[v].some(vv => JSON.stringify(draft[vv]) !== JSON.stringify(model[vv])));
+            const out = Object.keys(SECTION_FIELDS).filter(v => SECTION_FIELDS[v].some(vv => JSON.stringify(draft[vv]) !== JSON.stringify(model[vv])));
+            if ((this.secrets_gone.length > 0) && (out.includes('keep') === false)) {
+                out.push('keep');
+            }
+            return out;
         },
         // What Save does to it, by how it stands, for the open card's foot: a line, what it takes
         // away ('' for nothing), its icon, and whether a restart is offered with the save. Save starts nothing stopped and restarts
@@ -1433,6 +1423,10 @@ const service_form = {
                     out.push(`${label} line ${(was[field] === '') ? 'added' : ((now[field] === '') ? 'taken out' : 'changed')}`);
                 }
             }
+            const kept_changed = (JSON.stringify(was.env_kept) !== JSON.stringify(now.env_kept));
+            if (kept_changed || (JSON.stringify(was.env.map(v => [v.name, v.value])) !== JSON.stringify(now.env.map(v => [v.name, v.value])))) {
+                out.push('variables changed');
+            }
             // A command written again the same way changed nothing that shows: say it all the same
             if ((out.length === 0) && (was.command !== now.command)) {
                 out.push('the command, written anew');
@@ -1455,10 +1449,26 @@ const service_form = {
         cmd_open: function () {
             return (this.creating === false) && (this.m.type === 'shell') && ((this.editing === 'runs') || this.kind_changing);
         },
-        // The folded lines of a program, by name: those it has
+        // Whether that row is open: something wrong in it is never folded away
+        fold_shown: function () {
+            return this.fold_open || (this.problems.port !== undefined) || (this.problems.env !== undefined);
+        },
+        // The folded row of a program's What runs, in a line: what it holds, or none of it
         fold_says: function () {
-            const lines = [['install', this.m.install], ['update', this.m.update], ['before stop', this.m.stop], ['uninstall', this.m.uninstall]].filter(v => (v[1] !== '')).map(v => v[0]);
-            return (lines.length === 0) ? 'none: to install, to update, before a stop, to uninstall' : lines.join(', ');
+            const m = this.m;
+            const lines = [['install', m.install], ['update', m.update], ['before stop', m.stop], ['uninstall', m.uninstall]].filter(v => v[1] !== '').map(v => v[0]);
+            const env = m.env.filter(v => v.name !== '').length + m.env_kept.length;
+            if ((m.port === '') && (m.image === '') && (lines.length === 0) && (env === 0)) {
+                return 'none: on the machine itself, no install or update lines, no variables';
+            }
+            const parts = [];
+            if (m.port !== '') {
+                parts.push(`port ${m.port}`);
+            }
+            parts.push((m.image === '') ? 'on the machine itself' : [`in ${m.image}`, ...m.devices.map(v => `given ${v}`)].join(', '));
+            parts.push((lines.length === 0) ? 'no install or update lines' : `${lines.join(', ')} ${(lines.length === 1) ? 'line' : 'lines'}`);
+            parts.push((env === 0) ? 'no variables' : `${env} ${(env === 1) ? 'variable' : 'variables'}`);
+            return parts.join(', ');
         },
         // The kind is being changed in the Name card: what the new kind needs is asked in the
         // same save, since a kind with nothing said about what runs is not a service at all
@@ -1732,6 +1742,10 @@ const service_form = {
             else if ((model.name !== '') && (/^[a-z0-9][a-z0-9_-]*$/.test(model.name) === false)) {
                 out.name = 'Lowercase letters, digits, - and _ only, starting with a letter or a digit.';
             }
+            const twice = (model.type === 'shell') ? model.env.find(v => model.env_kept.some(vv => (vv.name === v.name))) : undefined;
+            if (twice !== undefined) {
+                out.env = `${twice.name} is there twice, and the one kept for it wins: type its new value there, or take one of the two away.`;
+            }
             const secret = (model.type === 'shell') ? model.secrets.map(v => this.secret_said(v)).find(v => (v.name !== '') || (v.value !== '')) : undefined;
             if (secret !== undefined) {
                 out.secrets = secret.name || secret.value;
@@ -1776,12 +1790,6 @@ const service_form = {
                 this.place_given = place.text;
             }
         },
-        start: function () {
-            this.start_go();
-        },
-        is_changed: function (on) {
-            this.$emit('changed', on);
-        },
         // A path typed into a new address takes the path off, unless somebody has said otherwise
         prefix_on: function (on) {
             if (on && (this.strip_touched === false) && (this.creating || (this.saved_has_path === false))) {
@@ -1789,11 +1797,25 @@ const service_form = {
             }
         },
     },
+    // Led here by the head's ⋯: Rename opens the Name card, Remove… asks to remove, in view
     mounted: function () {
-        this.start_go();
+        if ((typeof this.start !== 'string') || (this.start === '')) {
+            return;
+        }
+        if (this.start === 'remove') {
+            this.removing = true;
+        }
+        else if (this.sections.some(v => v.id === this.start)) {
+            this.section_open(this.start);
+        }
+        this.$nextTick(function () {
+            const found = this.$el.querySelector((this.start === 'remove') ? '.svc-remove' : `#svc-${this.start}`);
+            if (found !== null) {
+                found.scrollIntoView({block: 'center'});
+            }
+        });
     },
     methods: {
-        plural,
         host_from_name: function (name) {
             const host = ((this.control === undefined) || (this.control === null) || (typeof this.control.host !== 'string')) ? 'localhost' : this.control.host;
             const at = host.indexOf('.');
@@ -1997,7 +2019,7 @@ const service_form = {
                 else {
                     lines.push(`starts at the first request, sleeps after ${(model.stop_after_idle === '') ? `the default ${this.given.stop_after_idle}` : model.stop_after_idle} idle`);
                 }
-                lines.push({on_failure: 'restarts when it crashes', always: 'restarts whenever it stops', never: 'never restarted'}[model.restart]);
+                lines.push({on_failure: 'restarts when it stops badly', always: 'restarts whenever it stops', never: 'never restarted'}[model.restart]);
                 if (model.never_request_timeout) {
                     lines.push('requests wait forever');
                 }
@@ -2040,69 +2062,9 @@ const service_form = {
         remote_text: function (view) {
             return `${view.title || view.name}${(view.phase === 'online') ? '' : ' (offline)'}`;
         },
-        // Led here by the bar's ⋯: Rename opens the form of its name, Remove… asks, in view. A form
-        // with something changed in it stays as it is.
-        start_go: function () {
-            const id = this.start ? this.start.id : '';
-            if ((id === '') || this.creating) {
-                return;
-            }
-            this.$emit('asked');
-            if (id === 'remove') {
-                this.removing = true;
-            }
-            else if ((this.pencils_off === false) && (this.editing !== id) && this.sections.some(v => (v.id === id))) {
-                this.row_click(id);
-            }
-            this.$nextTick(function () {
-                const found = this.$el.querySelector((id === 'remove') ? '.svc-remove' : `#svc-${this.editing}`);
-                if (found !== null) {
-                    found.scrollIntoView({block: 'nearest'});
-                }
-            });
-        },
         kvm_trouble_of: function (model) {
             const found = this.remotes.find(v => (v.name === model.places[0].text));
             return ((model.image === '') || (model.devices.length === 0) || (found === undefined)) ? '' : kvm_said(found);
-        },
-        // A row's words: the label before them, the pieces of its sentence, whether it has a form,
-        // and the whole of what a long one cuts
-        row_of: function (section) {
-            const model = this.model;
-            const here = this.remotes.find(v => (v.serviceman_here === true));
-            const said = service_row_said(section.id, model, {given: this.given, keeps: this.keeps_of(model), here: (here === undefined) ? '' : here.name, folders: (this.original.folders || []).length});
-            const is_kept = (model.type === 'docker') || (model.image !== '') || (model.volumes.length > 0);
-            const label = ((section.id === 'keep') && (model.type === 'docker')) ? 'Keeps' : ROW_LABELS[section.id];
-            const whole = ((section.id === 'runs') && (model.type === 'shell')) ? (model.command || model.argv) : null;
-            return {label, says: said || [{text: section.summary.lines.join(' · ')}], edits: (section.id !== 'keep') || is_kept, whole};
-        },
-        row_has: function (id) {
-            const m = this.model;
-            if (id === 'ports') {
-                return (m.brought.targets.length > 0) || (m.brought.kept.length > 0);
-            }
-            return m.autoscale || [m.min, m.max, m.concurrency, m.warmup_queue, m.warmup_wait, m.scale_down_after].some(v => (v !== ''));
-        },
-        pencil_title: function (title) {
-            return ((this.locked === true) || this.is_changed) ? 'Save or cancel the change that is open first' : title;
-        },
-        // A pencil opens its row's form in place of the one open, and closes its own
-        row_click: function (id) {
-            const was = this.editing;
-            this.removing = false;
-            if (was !== '') {
-                this.section_cancel();
-            }
-            if (was === id) {
-                return;
-            }
-            this.section_open(id);
-            this.$nextTick(function () {
-                const field = this.$el.querySelector(`#svc-${id} :is(textarea, input:not([type="checkbox"]), select)`);
-                if (field !== null) {
-                    field.focus({preventScroll: true});
-                }
-            });
         },
         section_open: function (id) {
             this.note = '';
@@ -2114,8 +2076,9 @@ const service_form = {
                 this.tried = false;
                 if (this.draft === null) {
                     this.draft = model_copy(this.model);
+                    this.secrets_gone = [];
                 }
-                this.snapshot = {draft: model_copy(this.draft)};
+                this.snapshot = {draft: model_copy(this.draft), secrets_gone: this.secrets_gone.slice()};
                 this.editing = id;
                 this.strip_touched = false;
                 this.image_change();
@@ -2143,6 +2106,7 @@ const service_form = {
         section_cancel: function () {
             if (this.snapshot !== null) {
                 this.draft = this.snapshot.draft;
+                this.secrets_gone = this.snapshot.secrets_gone;
             }
             this.snapshot = null;
             this.draft_settle();
@@ -2150,6 +2114,10 @@ const service_form = {
             this.tried = false;
             this.note = '';
             this.bad = false;
+            // What a save left half-way did change is read again, so the cards say what is so
+            if (this.half) {
+                this.$emit('saved', this.original.name);
+            }
         },
         // The one-press answer a card offers for what it warns about: its card opened with the
         // change made, for Save to confirm
@@ -2399,6 +2367,9 @@ const service_form = {
             rows.push(Object.assign({key: Math.random()}, row));
         },
         row_drop: function (rows, row) {
+            if ((rows === this.m.secrets) && row.kept) {
+                this.secrets_gone.push(row);
+            }
             rows.splice(rows.indexOf(row), 1);
         },
         // One more machine its port is brought to, as a socket file named after it: the first
@@ -2434,6 +2405,10 @@ const service_form = {
                 return null;
             }
             return forwards_from_brought(model.brought, this.program_of(model));
+        },
+        // What stands in the box of a variable kept for it: how long its value is, never the value
+        env_kept_says: function (row) {
+            return `${plural_words(row.length, 'character', 'characters')} kept — type to replace`;
         },
         // What is wrong in one row of secrets, by the box it is wrong in. A name the door would
         // refuse is said at once; a row half filled in waits for Save, which then sends nothing:
@@ -2578,13 +2553,15 @@ const service_form = {
                     return false;
                 }
                 this.refused = '';
-
-                // The secrets of a new one are not part of the config, so they are written after
-                // it. One the door does not take is said in the door's words and nothing closes:
-                // its row stays as it was typed, while the service itself is made.
-                const refused = await secret_rows_write(model.name, model.secrets, []);
+                // The secrets are not part of the config, so they are written after it — and
+                // under the name the service has now, which may be the name it just got. One the
+                // door does not take is said in the door's words and nothing closes: its row
+                // stays as it was typed, while the service itself is saved.
+                const env_gone = this.model.env_kept.filter(v => model.env_kept.every(vv => (vv.name !== v.name)));
+                const refused = await secret_rows_write(model.name, model.secrets, this.secrets_gone) || await secret_rows_write(model.name, model.env_kept, env_gone, true);
                 if (refused !== null) {
-                    this.report(`${refused} — ${model.name} itself is made`, true);
+                    this.half = true;
+                    this.report(`${refused} — ${(method === 'POST') ? `${model.name} itself is made` : 'the rest is saved'}`, true);
                     return false;
                 }
                 return true;
@@ -2608,6 +2585,7 @@ const service_form = {
                 const answer = await fetch(`/api/v1/services/${encodeURIComponent(this.original.name)}`, {method: 'DELETE'});
                 const outcome = await answer.json();
                 if (answer.ok === false) {
+                    this.removing = false;
                     this.report(outcome.error, true);
                     return;
                 }
@@ -2643,8 +2621,8 @@ const service_form = {
             this.note = note;
             this.bad = bad;
         },
-        // The library to copy a value from; and for a clone, what the one copied keeps that no
-        // copy brings over
+        // The library to copy a value from, the secrets it has and the variables kept for it: a
+        // row each, in what the cards say and in the copy an open one edits
         secrets_read: async function () {
             let loaded;
 
@@ -2657,7 +2635,15 @@ const service_form = {
                 return;
             }
             this.library = loaded.global.map(v => v.name);
-            if ((this.source !== undefined) && (this.source !== null)) {
+            const name = (this.original === null) ? '' : this.original.name;
+            const rows = loaded.services.filter(v => v.service === name).map(v => ({key: Math.random(), name: v.name, value: '', copy_from: '', kept: true, length: v.length}));
+            const env = loaded.env.filter(v => v.service === name).map(v => ({key: Math.random(), name: v.name, value: '', copy_from: '', kept: true, length: v.length}));
+            const models = [this.model, this.draft, (this.snapshot === null) ? null : this.snapshot.draft].filter(v => (v !== null));
+            for (const model of models) {
+                model.secrets.push(...rows.map(v => Object.assign({}, v)));
+                model.env_kept.push(...env.map(v => Object.assign({}, v)));
+            }
+            if ((this.original === null) && (this.source !== undefined) && (this.source !== null)) {
                 this.source_secret_count = loaded.services.filter(v => v.service === this.source.name).length;
                 this.source_env_names = loaded.env.filter(v => v.service === this.source.name).map(v => v.name);
             }
@@ -2672,9 +2658,7 @@ const service_form = {
             this.model.places[0].text = this.place_default;
             this.place_given = this.place_default;
         }
-        if (this.creating) {
-            await this.secrets_read();
-        }
+        await this.secrets_read();
     },
 };
 
@@ -2772,6 +2756,8 @@ function form_from_service(service, defaults)
         image_folder: false,
         cwd: '',
         env: [],
+        // The variables kept for it out of the config, by name (secrets_read)
+        env_kept: [],
         volumes: [],
         upstream: '',
         socket: '',

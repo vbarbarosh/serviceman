@@ -35,7 +35,7 @@ const service_cells = {
             <button v-if="(row.service.socket !== null)" type="button" :title="('Copy ' + row.service.socket_said + ', the file its app listens on')" @click="copy(row.service.socket_said)">{{ (copied === row.service.socket_said ? 'Copied' : 'Copy socket') }}</button>
             <button v-else-if="(row.service.github !== null)" type="button" :disabled="update_of(row.name).busy" :title="('What is at ' + row.service.github + ' now, in place of what ' + row.name + ' has')" @click="$emit('update', row.service)">Update</button>
             <button v-else-if="takes_version(row.service)" type="button" :disabled="sending" :title="version_title(row.service)" @click="$emit('version', row.name)">New version…</button>
-            <button type="button" :title="('How ' + row.name + ' stands, what it runs and is given, its logs and its files')" @click="$emit('select', row.name)">Details</button>
+            <button type="button" :title="('How ' + row.name + ' stands, its logs, its settings, its files and its data')" @click="$emit('select', row.name)">Details</button>
         </div>
         <p v-if="(update_of(row.name).error !== '')" class="bad app-update-error">{{ update_of(row.name).error }}</p>
     </li>

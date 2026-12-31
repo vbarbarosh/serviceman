@@ -1,6 +1,6 @@
 const assert = require('assert');
 const component_drive = require('./component_drive');
-const component_from_file = require('./component_from_file');
+const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 
@@ -61,7 +61,7 @@ test('what leads to a tab opens it: a machine\'s disk, its lines, what mends a p
         ['remote_logs_show', 'server', '/remotes/server/logs'],
         ['remote_configure_show', 'server', '/remotes/server/configure'],
         ['remote_tab_show', {tab: 'packages', remote: 'server'}, '/remotes/server/packages'],
-        ['select_named', 'shop', '/services/shop'],
+        ['service_settings', 'shop', '/services/shop/settings'],
     ]) {
         page.remotes_show();
         page[method](given);
@@ -88,8 +88,9 @@ test('a form put away leaves the page under it as it was, and what a form made o
     await page.remote_saved('server');
     assert.strictEqual(page.route_page, '/remotes/server/settings');
     page.select_named('notes');
+    page.tab_pick('settings');
     await page.form_saved('notes');
-    assert.strictEqual(page.route_page, '/services/notes');
+    assert.strictEqual(page.route_page, '/services/notes/settings');
     page.create();
     page.form_open = false;
     page.services_show();
@@ -99,32 +100,10 @@ test('a form put away leaves the page under it as it was, and what a form made o
     assert.strictEqual(page.route_page, '/services/shop');
 });
 
-// Back from a machine to Remotes changed the address, and the machine's page stayed on the screen
-test('Back from the page of one thing opens the list it is in', async function (t) {
-    const page = await page_drive(t);
-    t.after(function () {
-        delete globalThis.window;
-    });
-    const seen = [];
-    for (const pathname of ['/remotes/laptop', '/remotes', '/services/notes', '/services', '/remotes/server', '/']) {
-        globalThis.window = {location: {pathname, search: ''}};
-        page.route_back();
-        seen.push([page.route_page, page.head_title]);
-    }
-    assert.deepStrictEqual(seen, [
-        ['/remotes/laptop', 'laptop'],
-        ['/remotes', 'Remotes'],
-        ['/services/notes', 'notes'],
-        ['/services', 'Services'],
-        ['/remotes/server', 'server'],
-        ['/', 'Home'],
-    ]);
-});
-
 // The page's own component, driven with no browser: two machines and two services of theirs
 async function page_drive(t)
 {
-    const app = await component_from_file('serviceman.js', 'app');
+    const app = await component_from_page('app');
     t.mock.method(globalThis, 'fetch', async () => new Response('{}', {status: 200}));
 
     // Only now: with a document there vue would draw in it as it is imported
@@ -139,4 +118,19 @@ async function page_drive(t)
     const services = ['notes', 'shop'].map(v => ({name: v, title: '', type: 'shell', phase: 'up', remotes: ['laptop'], publish: {}}));
     page.state = {remotes, services, forwards: [], mounts: []};
     return page;
+}
+
+// A component of serviceman.js, which only a browser can import whole: the file's code up to where
+// it draws the page, given what it imports, but for what only the page's import map finds
+async function component_from_page(name)
+{
+    const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
+    const names = [];
+    const values = [];
+    for (const [, imported, file] of text.matchAll(/^import (\w+) from '([^']+)';$/gm)) {
+        names.push(imported);
+        values.push(await import(path.join(PUBLIC, file)).then(v => v.default, () => undefined));
+    }
+    const code = text.replace(/^import .*$/gm, '').replace(/^const page = createApp/m, `return ${name};\nconst page = createApp`);
+    return new Function(...names, `'use strict';\n${code}`)(...values);
 }

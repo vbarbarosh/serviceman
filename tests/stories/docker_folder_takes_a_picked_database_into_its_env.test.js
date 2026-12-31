@@ -106,7 +106,7 @@ async function shop_open(t)
     return {rig, folder};
 }
 
-// The shop's databases as its page writes them: its entry as the config has it, the rows replaced
+// The shop's databases as its Data tab writes them: its entry as the config has it, the rows replaced
 async function databases_pick(rig, rows)
 {
     const entry = entry_of(await rig.call('GET', '/api/v1/config'), 'shop');

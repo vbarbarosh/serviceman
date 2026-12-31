@@ -3,10 +3,10 @@
 // category's page, whose list has no crumb but the category itself, that one is the way back.
 //
 //     trail    the page's crumbs, as page_crumbs makes them
-//     under    page_under: {at, lost, name_of, title_of}
+//     under    page_under: {at, lost, name_of}
 //
 //     [{label, to}]    to is what a click opens, {page: 'under', at: […]} for a step of these;
-//                      null for the last, whose title is what the head calls it
+//                      null for the last
 function under_crumbs(trail, under)
 {
     if (under.at.length === 0) {
@@ -21,8 +21,7 @@ function under_crumbs(trail, under)
         }
     }
     // One that is not on its list has only its address to be called by
-    const label = under.name_of(under.at) || (under.lost ? under.at[under.at.length - 1] : '…');
-    out.push({label, to: null, title: under.title_of(under.at) || label});
+    out.push({label: under.name_of(under.at) || (under.lost ? under.at[under.at.length - 1] : '…'), to: null});
     return out;
 }
 

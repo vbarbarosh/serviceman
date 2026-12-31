@@ -1,24 +1,14 @@
 /* The Data browser module's own rules. The host page gives the colours and the classes the
-   module shares with it: card, card-head, primary, link, muted, bad, spin, tag, and the form of a
-   new one (step-frame). */
+   module shares with it: card, card-head, item-card, primary, link, muted, bad, spin, tag, a
+   thing's page (dt-page) and the form of a new one (step-frame). */
 
 /* Its collections down the left, the open one's documents on the right; one above the other
    on a narrow screen */
 .dbr {
     display: grid;
     grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
-    gap: var(--page-gap);
+    gap: 16px;
     align-items: start;
-}
-
-/* Each is as tall as the page at most, whatever stands on top of it, and what is long in it
-   scrolls: the list, the documents. The host says what the page is (container-type: size), the
-   window where it says nothing */
-.dbr-side,
-.dbr-main {
-    display: flex;
-    flex-direction: column;
-    max-height: max(26rem, 100cqh - 28px);
 }
 
 .dbr-chip {
@@ -32,20 +22,18 @@
 
 .dbr-say {
     margin: 0;
-    padding: 12px var(--card-x);
-    overflow-wrap: anywhere;
+    padding: 14px 18px;
 }
 
 .dbr-search {
     display: block;
-    flex: none;
-    width: calc(100% - 2*var(--card-x));
-    margin: 10px var(--card-x) 0;
+    width: calc(100% - 24px);
+    margin: 12px 12px 0;
 }
 
 /* A collection a row: its name cut with … where it is long, its count on the right */
 .dbr-list {
-    min-height: 0;
+    max-height: calc(100vh - 16rem);
     overflow: auto;
     margin: 0;
     padding: 6px 0;
@@ -57,7 +45,7 @@
     gap: 8px;
     align-items: baseline;
     width: 100%;
-    padding: 7px var(--card-x) 7px calc(var(--card-x) - 3px);
+    padding: 7px 18px 7px 15px;
     border: 0;
     border-left: 3px solid transparent;
     border-radius: 0;
@@ -80,7 +68,7 @@
     min-width: 0;
     overflow: hidden;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: var(--text-small);
+    font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -90,19 +78,17 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* In the middle of what a page shows, not of a very wide window */
 .dbr-pick {
-    max-width: var(--room-most);
-    padding: 40px var(--card-x);
+    padding: 48px 18px;
     text-align: center;
 }
 
+/* The open collection's card. A host may lay a section out as a grid (serviceman does), whose
+   one column would widen to the longest word in it, a long table name in the head, and push the
+   card past a phone's screen: its column takes the card's width alone */
 .dbr-main {
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
-}
-
-.dbr-main > * {
-    flex: none;
 }
 
 /* Its head: the name, its numbers, then + Document or why its rows are read alone. A name too
@@ -120,23 +106,25 @@
 }
 
 .card-head > .dbr-facts {
-    font-size: var(--text-small);
+    margin-left: auto;
+    font-size: 13px;
+    text-align: right;
 }
 
 /* The filter on a line of its own, its buttons after it; sort and fields under it when asked */
 .dbr-find {
     display: grid;
-    grid-template-columns: minmax(0, 60rem) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 12px;
     align-items: end;
-    padding: 10px var(--card-x) 0;
+    padding: 14px 18px 0;
 }
 
 .dbr-field {
     display: grid;
     gap: 4px;
     grid-column: 1;
-    font-size: var(--text-small);
+    font-size: 13px;
 }
 
 .dbr-field > span {
@@ -146,7 +134,7 @@
 .dbr-code {
     width: 100%;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: var(--text-small);
+    font-size: 13px;
 }
 
 /* The filter's box on its line; a SQL condition after its WHERE, plain words after HAS */
@@ -184,7 +172,7 @@
     border-radius: 0;
     background: none;
     color: var(--muted);
-    font-size: var(--text-small);
+    font-size: 13px;
 }
 
 .dbr-modes button:hover {
@@ -265,14 +253,10 @@
 }
 
 .dbr-error {
-    margin: 10px var(--card-x) 0;
+    margin: 10px 18px 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: var(--text-small);
+    font-size: 13px;
     overflow-wrap: anywhere;
-}
-
-.dbr-main > .dbr-error:last-child {
-    margin-bottom: 12px;
 }
 
 /* Where the page is among all found, how long they took, and the pages */
@@ -281,8 +265,8 @@
     flex-wrap: wrap;
     gap: 6px 14px;
     align-items: center;
-    padding: 10px var(--card-x);
-    font-size: var(--text-small);
+    padding: 12px 18px;
+    font-size: 13px;
 }
 
 .dbr-range {
@@ -299,9 +283,13 @@
     color: var(--busy-text);
 }
 
+.dbr-view {
+    margin-left: auto;
+}
+
 .dbr-limit {
     width: auto;
-    font-size: var(--text-small);
+    font-size: 13px;
 }
 
 .dbr-pager {
@@ -310,9 +298,8 @@
 }
 
 /* A page as JSON, under the bar, its own room scrolling */
-.dbr-main > .dbr-page-json {
-    flex: 0 1 auto;
-    min-height: 0;
+.dbr-page-json {
+    max-height: calc(100vh - 20rem);
     margin: 0;
     border-width: 1px 0 0;
     border-radius: 0 0 6px 6px;
@@ -328,18 +315,16 @@
 }
 
 .dbr-empty {
-    max-width: var(--room-most);
     margin: 0;
-    padding: 28px var(--card-x) 36px;
+    padding: 28px 18px 36px;
     text-align: center;
 }
 
 /* The documents: a column a key, a row a document, the head kept on top as it scrolls; a cell
-   one line, cut with … at its width, coloured by what it holds. Each column is as wide as what is
-   in it, and the last takes the room that is left */
-.dbr-main > .dbr-room {
-    flex: 0 1 auto;
-    min-height: 0;
+   one line, cut with … at its width, coloured by what it holds */
+.dbr-room {
+    max-height: calc(100vh - 20rem);
+    min-height: 8rem;
     overflow: auto;
     border-top: 1px solid var(--line);
     border-radius: 0 0 6px 6px;
@@ -353,7 +338,7 @@
     min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--text-small);
+    font-size: 13px;
 }
 
 .dbr-table th {
@@ -365,10 +350,6 @@
     background: var(--panel-2);
     text-align: left;
     white-space: nowrap;
-}
-
-.dbr-table th:last-child {
-    width: 100%;
 }
 
 .dbr-table th button {
@@ -451,11 +432,20 @@
     background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
+/* A row's own page: its key at a head's size, a long one three lines of it, whole in its title
+   and in the text under it */
+.dbr-row .dt-name-main {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
 /* What its last change did, and why it has no Edit, between its head and its text */
 .dbr-row-note {
     margin: 0;
-    padding: 8px var(--card-x);
-    font-size: var(--text-line);
+    padding: 0 24px 16px;
+    font-size: 13.5px;
 }
 
 .dbr-json {
@@ -466,7 +456,7 @@
     border-radius: 6px;
     background: var(--code);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: var(--text-small);
+    font-size: 13px;
     line-height: 1.5;
     white-space: pre-wrap;
     word-break: break-all;
@@ -475,7 +465,7 @@
 /* On its page the text is the card's, under its head */
 .dbr-row > .dbr-json {
     margin: 0;
-    padding: 12px var(--card-x);
+    padding: 18px 24px 22px;
     border: 0;
     border-top: 1px solid var(--line);
     border-radius: 0 0 6px 6px;
@@ -535,12 +525,8 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .dbr-main {
-        max-height: none;
-    }
-
-    .dbr-side {
-        max-height: 15rem;
+    .dbr-list {
+        max-height: 12rem;
     }
 
     .dbr-find {
@@ -552,8 +538,18 @@
         grid-column: 1;
     }
 
+    .dbr-room {
+        max-height: none;
+    }
+
     .card-head > .dbr-facts {
         display: none;
+    }
+
+    /* Its numbers hidden, + Document or the tag keeps the head's right end, under a long name too */
+    .card-head > .dbr-add,
+    .card-head > .dbr-readonly {
+        margin-left: auto;
     }
 
     /* A narrow window keeps each line whole and scrolls sideways, as code is read: wrapped, a
@@ -562,5 +558,16 @@
         font-size: 12px;
         white-space: pre;
         word-break: normal;
+    }
+}
+
+/* On a phone a row's page keeps the edge of its head */
+@media (max-width: 600px) {
+    .dbr-row-note {
+        padding: 0 16px 14px;
+    }
+
+    .dbr-row > .dbr-json {
+        padding: 14px 16px 16px;
     }
 }

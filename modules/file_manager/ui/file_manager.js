@@ -129,20 +129,13 @@ addEventListener('drop', function (event) {
 const file_manager = {
     template: `
 <article class="fm" @dragover="drag_over" @dragleave="drag_leave" @drop="dropped">
-    <!-- Where this is: every folder on the way is a step back to it. The buttons are before it, so
-         none of them moves with the path -->
+    <!-- Where this is: every folder on the way is a step back to it -->
     <div class="fm-path">
         <button type="button" class="fm-icon" title="Up one folder" aria-label="Up one folder" :disabled="(busy || offline || parent === null)" @click="go(parent)">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
         <button type="button" class="fm-icon" :title="(home_title || 'The folder it starts in')" aria-label="Home folder" :disabled="(busy || offline)" @click="go('')">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>
-        </button>
-        <button type="button" class="fm-icon" title="Type a path" aria-label="Type a path" :disabled="offline" @click="edit_start">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>
-        </button>
-        <button type="button" class="fm-icon" :title="(open_file === null ? 'Refresh this folder' : 'Refresh this file')" aria-label="Refresh" :disabled="(busy || offline || path === null)" @click="refresh">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>
         </button>
         <input v-if="editing" ref="path_field" v-model.trim="typed" class="fm-typed" spellcheck="false" @keyup.enter="typed_open" @keyup.esc="editing = false" @blur="edit_end">
         <nav v-else ref="crumbs" class="fm-crumbs" title="Click a folder to go back to it, or the empty space to type a path" @click.self="edit_start">
@@ -155,6 +148,12 @@ const file_manager = {
                 <span class="fm-crumb on">{{ open_file.name }}</span>
             </template>
         </nav>
+        <button type="button" class="fm-icon" title="Type a path" aria-label="Type a path" :disabled="offline" @click="edit_start">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>
+        </button>
+        <button type="button" class="fm-icon" :title="(open_file === null ? 'Refresh this folder' : 'Refresh this file')" aria-label="Refresh" :disabled="(busy || offline || path === null)" @click="refresh">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>
+        </button>
     </div>
     <template v-if="(open_file === null)">
     <!-- The bar and the note under it are one head, kept in view over the list while something

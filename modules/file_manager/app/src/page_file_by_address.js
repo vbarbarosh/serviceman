@@ -21,7 +21,6 @@ const page_file_by_address = Object.assign({
     '/dot_files.js': path.join(MAIN, 'dot_files.js'),
     '/fold_table.js': path.join(MAIN, 'fold_table.js'),
     '/folder_field.js': path.join(MAIN, 'folder_field.js'),
-    '/head_fill.js': path.join(MAIN, 'head_fill.js'),
     '/menu_pop.js': path.join(MAIN, 'menu_pop.js'),
     '/page_under.js': path.join(MAIN, 'page_under.js'),
     '/scroller_of.js': path.join(MAIN, 'scroller_of.js'),

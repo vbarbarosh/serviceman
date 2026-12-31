@@ -79,7 +79,7 @@ const tailscale_pane = {
                 </div>
             </div>
         </div>
-        <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :total="calls_total" :row_key="key_of" :under="[]" :name_of="(row => row.command)" :says_of="says_of" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (calls_total + ' ' + ((calls_total === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
+        <data-table framed title="Calls to tailscale" :columns="COLUMNS" :rows="view.calls" :total="calls_total" :row_key="key_of" :under="[]" :name_of="(row => row.command)" :row_class="(row => ((row.error === null) ? '' : 'dt-bad'))" :foot="((view.calls.length === 0) ? null : [{text: (calls_total + ' ' + ((calls_total === 1) ? 'call' : 'calls') + ', the newest first'), tone: ''}])" empty="None yet: serviceman has not asked tailscale anything.">
             <template #cell="{row, column, more}">
                 <template v-if="(column.key === 'at')">{{ time_of(row.at) }}</template>
                 <span v-else-if="(column.key === 'command')"><code>{{ row.command }}</code><small v-if="(row.times > 1)" class="muted"> · {{ row.times }} times<span :class="{'ts-call-since': (more === false)}"> since {{ time_of(row.first_at) }}</span></small></span>
@@ -217,10 +217,6 @@ const tailscale_pane = {
         // A call's step in its page's address: when it was first made, and what it was
         key_of: function (row) {
             return `${row.first_at}-${row.command.replace(/[^a-zA-Z0-9]+/g, '-')}`;
-        },
-        // The line under a call's name on its page
-        says_of: function (row) {
-            return (row.error === null) ? {text: `answered in ${format_ms(row.ms)} at ${this.time_of(row.at)}`, tone: ''} : {text: row.error, tone: 'bad'};
         },
         // To the second today, for the calls of one minute to be told apart
         time_of: function (ms) {

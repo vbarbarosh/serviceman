@@ -18,7 +18,7 @@ const WAY_ICONS = {ok: '<path d="M5 12l5 5 9-10"/>', bad: '<path d="M6 6l12 12M1
 const WAY_TONES = {ok: 'run', bad: 'bad', unsure: 'warn', none: '', checking: ''};
 
 // Where a name is set, as the link says it
-const SET_IN_WORDS = {settings: 'Its page', every: 'Services', config: 'Config', doors: 'Doors'};
+const SET_IN_WORDS = {settings: 'Settings', every: 'Services', config: 'Config', doors: 'Doors'};
 
 // Every name a request can arrive on, one row each, and the service that answers it — through
 // serviceman's own door, an app's own port, or the door of a machine — with its whole way: who
@@ -35,7 +35,7 @@ const addresses_pane = {
     <https-off-note v-if="https_off_shown" :https_off="state.tailnet.https_off"/>
     <p v-if="(ways_error !== '')" class="bad">Not checked whether each opens: {{ ways_error }}</p>
     <p v-if="(note !== '')" class="bad">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :says_of="says_of" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
+    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find an address or a service" aria-label="Find an address by its name or its service" spellcheck="false">
             <span class="dt-chips">
@@ -50,7 +50,7 @@ const addresses_pane = {
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New service</button></template>
         <template #cell="{row, column, more}">
             <span v-if="(column.key === 'address')" :title="way_mark_title(row)">
-                <name-cell :icon="WAY_ICONS[way_class(row)]" :tile="WAY_TONES[way_class(row)]" :name="row.address" :line="line_of(row)" :tone="WAY_TONES[way_class(row)]" mono/>
+                <name-cell :icon="WAY_ICONS[way_class(row)]" :tile="WAY_TONES[way_class(row)]" :name="row.address" :line="line_of(row, more)" :tone="WAY_TONES[way_class(row)]" mono/>
             </span>
             <button v-else-if="(column.key === 'service')" type="button" class="link dt-state" title="The service's page" @click="$emit('select', row.service)"><span class="dot" :class="row.phase"/>{{ row.service_title }}</button>
             <span v-else-if="(column.key === 'who')" :title="way_title(row)">{{ way_who(row) }}</span>
@@ -63,7 +63,7 @@ const addresses_pane = {
                     <option value="">nothing: anyone may reach it</option>
                     <option v-for="item of walls" :key="item.name" :value="item.name">{{ item.name }}</option>
                 </select>
-                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address, as its page says') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
+                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address, as its Settings say') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
                 <span v-else class="muted">{{ (more ? 'nothing — anyone may reach it' : '—') }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'on')" :tone="on_of(row).tone" :text="on_of(row).text"/>
@@ -305,15 +305,9 @@ const addresses_pane = {
             return [{bad: 'dt-bad', unsure: 'dt-warn'}[check] || []].concat(row.off ? ['off'] : []).flat();
         },
         // The line under the address: what was measured where it does not open, else its note
-        line_of: function (row) {
-            const why = this.way_why(row, false);
+        line_of: function (row, more) {
+            const why = this.way_why(row, more);
             return (why === '') ? row.note : why;
-        },
-        // The line under its name on its page: what answers it, and why it does not open, or who
-        // found that it does
-        says_of: function (row) {
-            const parts = [`answered by ${row.service_title}`, this.way_why(row, true) || row.note].filter(v => (v !== ''));
-            return {text: parts.join(' · '), tone: (this.check_of(row) === 'bad') ? 'bad' : ''};
         },
         // Whether it is answered: on; off where a door's name is set aside; not opening, or not
         // sure, as its check says
@@ -389,7 +383,7 @@ const addresses_pane = {
         set_in_title: function (row) {
             const set_in = this.set_in_of(row);
             if (set_in === 'settings') {
-                return `The page of ${row.service_title}, where its addresses are`;
+                return `The settings of ${row.service_title}, where its addresses are`;
             }
             if (set_in === 'every') {
                 return 'Services, at the settings of every app: serviceman gives each its own port, from the config\'s apps.ports up';

@@ -29,7 +29,7 @@ const shared_folder_page = {
         <button type="button" :disabled="busy" @click="$emit('delete_end')">Cancel</button>
     </div>
 </form>
-<data-table title="Mounted on" :columns="COLUMNS" :rows="folder.mounts" row_key="remote" :name_of="(v => v.title)" :row_class="row_class" :under="[step]" :page_facts="false" :says_of="mount_says" :note="note" note_bad framed empty_title="On no machine yet" :empty_icon="machine_icons.server" empty="Each machine that mounts it has the same files, at a path of its own.">
+<data-table title="Mounted on" :columns="COLUMNS" :rows="folder.mounts" row_key="remote" :name_of="(v => v.title)" :row_class="row_class" :under="[step]" :page_facts="false" :note="note" note_bad framed empty_title="On no machine yet" :empty_icon="machine_icons.server" empty="Each machine that mounts it has the same files, at a path of its own.">
     <template #empty_act><button type="button" class="primary" @click="click_mount">Mount on a machine…</button></template>
     <template #cell="{row: mount, column}">
         <name-cell v-if="(column.key === 'title')" :icon="icon_of(mount.remote)" :name="mount.title" :line="shared_mount_said(mount).why" :tone="((shared_mount_said(mount).tone === 'bad') ? 'bad' : '')"/>
@@ -45,7 +45,7 @@ const shared_folder_page = {
         <shared-mount-form :key="mount.remote" :folder="folder.name" :mount="mount" :tiles="[]" @cancel="leave" @saved="saved"/>
     </template>
 </data-table>
-<under-page :at="[step, 'new']" name="Mount on a machine" :title="('Mount ' + folder.name + ' on a machine')">
+<under-page :at="[step, 'new']" name="Mount on a machine">
     <shared-mount-form :folder="folder.name" :tiles="tiles_free" @cancel="leave" @saved="saved"/>
 </under-page>
 `,
@@ -84,11 +84,6 @@ const shared_folder_page = {
     },
     methods: {
         shared_mount_said,
-        // The line under a machine's name on its page: what is wrong, or what it has of the folder
-        mount_says: function (mount) {
-            const said = shared_mount_said(mount);
-            return {text: said.why || `${this.folder.name} at ${mount.path}, ${(mount.mode === 'rw') ? 'read and write' : 'read only'}`, tone: (said.tone === 'bad') ? 'bad' : ''};
-        },
         icon_of: function (remote) {
             const tile = this.tiles.find(v => v.value === remote);
             return (tile === undefined) ? machine_icons.server : tile.icon;

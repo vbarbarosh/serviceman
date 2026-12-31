@@ -8,9 +8,9 @@ const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8
 const STEPS = [{key: 'apps', name: 'Apps', question: 'Which apps get it?', says: '', answer: ''}];
 
 // Give it to an app, a level under a database's page: every app, those that reach the database to
-// tick (on its machine, or a program on a machine its port is brought to, as an app's page
-// offers them), then those that have it already, ticked and fixed, then the others, each saying why not.
-// One ticked is given it as its page gives one, and finds it from its next start.
+// tick (on its machine, or a program on a machine its port is brought to, as the Data tab offers
+// them), then those that have it already, ticked and fixed, then the others, each saying why not.
+// One ticked is given it as its Data tab gives one, and finds it from its next start.
 //
 // Props
 //     server     the database's server, as GET /api/v1/databases has it
@@ -23,9 +23,9 @@ const STEPS = [{key: 'apps', name: 'Apps', question: 'Which apps get it?', says:
 // cancel
 const database_give = {
     template: `
-<step-frame :says="('An app given ' + database.name + ' finds its URL in ' + env + ' at its next start.')" :steps="STEPS" :step="0" mode="page" :switchable="false" :can_create="can_give" :busy="busy" busy_label="Giving…" :create_label="give_label" summary_title="What it does" @cancel="$emit('cancel')" @create="click_give">
+<step-frame :title="('Give ' + database.name + ' to an app')" :steps="STEPS" :step="0" mode="page" :switchable="false" :can_create="can_give" :busy="busy" busy_label="Giving…" :create_label="give_label" summary_title="What it does" @cancel="$emit('cancel')" @create="click_give">
     <template #apps>
-        <p v-if="(cards.length === 0)" class="sf-hint">No app yet. One made later picks this database on its page.</p>
+        <p v-if="(cards.length === 0)" class="sf-hint">No app yet. One made later picks this database in its Data tab.</p>
         <div v-else class="db-give-list" role="group" aria-label="The apps">
             <label v-for="card of cards" :key="card.name" class="db-give" :class="{on: (card.ticked && (card.has === false)), off: card.disabled}" :title="card.why">
                 <input type="checkbox" :checked="card.ticked" :disabled="(card.disabled || busy)" @change="change_app(card.name)">
@@ -148,7 +148,7 @@ const database_give = {
             this.ticked = this.ticked.includes(name) ? this.ticked.filter(v => (v !== name)) : this.ticked.concat([name]);
             this.error = '';
         },
-        // Each one ticked given it, one after the other, as its page gives one. One given it is
+        // Each one ticked given it, one after the other, as its Data tab gives one. One given it is
         // ticked no more, so a try again after a refusal gives it to nobody twice
         click_give: async function () {
             if (this.busy || (this.can_give === false)) {

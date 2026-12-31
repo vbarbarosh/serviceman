@@ -213,13 +213,13 @@ its settings; what it wrote into a kept folder stays.
 - A service names the folder it keeps by its path inside, `/app/data` say. serviceman keeps it on the
   machine, in the agent's own folder, under `data/` and the service's name.
 - What it writes anywhere else goes when the container is made again. A program that names no image
-  runs in no container: its files stay in its folder, which its page names.
+  runs in no container: its files stay in its folder, which its Settings names.
 - A service that keeps something runs on one machine, named: its folder does not travel.
 
 ### Keep a folder
 
-1. Open the service.
-2. Press the pencil at **Keeps** and add the path inside it.
+1. Open the service, then its **Settings**.
+2. On the card **Storage and secrets** press **Edit** and add the path inside it.
 3. Press **Save and restart**.
 
 ### Encrypted volumes
@@ -465,7 +465,8 @@ changed.
 
 1. Press **New wall**: the team it is for, then its first user, or none yet. **Create wall** makes it,
    as a copy of the service `authwall`.
-2. On the app's page press the pencil at **Address** and pick the wall under **Sign-in**.
+2. In the app's **Settings**, on its page, press **Edit** on **Addresses** and pick the wall under
+   **Sign-in**.
 3. For a name of a machine's door alone, pick it on the name's page, under **Behind**.
 
 ### Good to know

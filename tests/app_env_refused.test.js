@@ -70,7 +70,7 @@ test('an app that cannot take its variables now says why: busy, its machine away
     }
     assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/db/env', asked), refused(409, 'db is no program: only one keeps variables'));
     assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/away/env', asked), refused(409, 'vps2 is offline'));
-    assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/keeper/env', {FILES: '/etc'}), refused(400, 'FILES is filled by a database or a folder of keeper, on its page'));
+    assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/keeper/env', {FILES: '/etc'}), refused(400, 'FILES is filled by a database or a folder of keeper, on its Data tab'));
     const state = rig.app.service_by_name.notes.state;
     state.work = 'taking its new version';
     assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/notes/env', asked), refused(409, 'notes is busy taking its new version: try again when it is done'));

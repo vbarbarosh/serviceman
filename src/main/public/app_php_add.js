@@ -18,7 +18,7 @@ const RE_PHP = /\.php$/i;
 // A new app from a PHP file, step by step: the file, the machine it runs on, its name.
 // serviceman makes it an app folder of its own there, run in its PHP image by PHP's own server,
 // every request going to the file; the first start on a machine makes that image, a minute or
-// two. An Adminer is said so: its page gives it the database it opens on.
+// two. An Adminer is said so: its Data tab gives it the database it opens on.
 //
 //     given      the file dropped or picked on Services, null when the form was opened by its address:
 //                it asks for one then
@@ -30,7 +30,7 @@ const RE_PHP = /\.php$/i;
 // Emits: made(said), what was answered; cancel
 const app_php_add = {
     template: `
-<step-frame says="One PHP file as an app of its own, run by PHP 8.4 on one of your machines." :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Sending…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="A PHP app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Sending…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #file>
         <div class="sf-drop" :class="{dropping: is_over}" @dragover.prevent="is_over = true" @dragleave="is_over = false" @drop.prevent="file_dropped">
             <button type="button" @click="$refs.file.click()">{{ (file === null) ? 'Pick a .php file…' : 'Another file…' }}</button>
@@ -236,7 +236,7 @@ const app_php_add = {
     },
 };
 
-const ADMINER_SAID = 'It is Adminer: give it a database on its page, and it opens on it, logged in, for whoever its wall lets in.';
+const ADMINER_SAID = 'It is Adminer: give it a database in its Data tab, and it opens on it, logged in, for whoever its wall lets in.';
 
 // The insides of 24x24 stroked svgs
 const ICONS = {

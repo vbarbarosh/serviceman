@@ -20,7 +20,7 @@ const RE_SERVICE = /^[a-z0-9][a-z0-9_.-]*$/i;
 // Emits: saved(path), once it is written; cancel
 const log_folder_form = {
     template: `
-<step-frame :says="((folder === null) ? 'A folder whose files are read besides the containers, a line at a time.' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(folder === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((folder === null) ? 'Add the folder' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((folder === null) ? 'Add a folder' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(folder === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((folder === null) ? 'Add the folder' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
     <template #folder>
         <div class="sf-field">
             <label for="log-folder-path">Folder</label>

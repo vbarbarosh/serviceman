@@ -20,17 +20,21 @@ const docker = {
 <article class="dk">
     <!-- A container or a volume, opened: its files through the File Manager, a shell through the
          Terminal, each a page under its own -->
-    <under-page v-if="(open !== null)" :key="open.at.join('/')" :at="open.at" :name="VIEWS[open.what]" :title="(VIEWS[open.what] + ' of ' + open.title)" :says="open.subtitle">
-        <template #acts>
-            <span v-if="(open.views.length > 1)" class="seg"><button v-for="what of open.views" :key="what" type="button" :class="{on: (what === open.what)}" @click="view_open(what)">{{ VIEWS[what] }}</button></span>
-        </template>
+    <under-page v-if="(open !== null)" :key="open.at.join('/')" :at="open.at" :name="VIEWS[open.what]">
+        <div class="list-head dk-open-head">
+            <b :title="open.title">{{ open.title }}</b>
+            <span class="muted" :title="open.subtitle">{{ open.subtitle }}</span>
+            <div class="list-acts">
+                <button v-for="what of open.views" :key="what" type="button" class="chip" :class="{on: (what === open.what)}" @click="view_open(what)">{{ VIEWS[what] }}</button>
+            </div>
+        </div>
         <file-manager v-if="(open.what === 'files')" :key="('files-' + open.key)" class="dk-view" :base="open.files" :start="open.start" :theme="theme" :offline="offline" :title="open.title" :home_title="open.home_title"/>
         <terminal v-else :key="('shell-' + open.key)" class="dk-view dk-terminal" :url="open.shell" :theme="theme" :restart="true">
             <template #head><span/></template>
         </terminal>
     </under-page>
     <!-- Containers, images, volumes and networks, one at a time, each with its count, joined
-         as one switch; what is going on or how many run; Prune and Refresh.
+         as one switch; what is going on or how many run; Prune and Refresh at the right end.
          Under them on Containers, what docker holds on the disk in all, its parts in the
          colours of every bar in the table -->
     <div class="card dk-top">
@@ -75,7 +79,7 @@ const docker = {
          disk it takes (a click says of what) and Update or Down and up for the whole
          project; a container of none a root. A row's buttons show where the pointer or the
          focus is, and always on a touch screen. A status is the kit's pill -->
-    <items-view v-if="(tab === 'containers')" v-show="(containers !== null)" class="dk-table dk-quiet" :items="container_rows" :known="(containers !== null)" module="docker" kind="containers" :under="['containers']" :name_of="(item => item.name)" :says_of="(item => ({text: (item.image + ((item.project === null) ? '' : (' · in the project ' + item.project))), tone: ''}))" :step="(item => item.name)" state="status" :said="note" :said_bad="bad" :columns_added="DISK_COLUMNS" :group_cells="['disk', 'actions']" actions_label="Change" empty="No containers on this machine, running or not.">
+    <items-view v-if="(tab === 'containers')" v-show="(containers !== null)" class="dk-table dk-quiet" :items="container_rows" :known="(containers !== null)" module="docker" kind="containers" :under="['containers']" :name_of="(item => item.name)" :step="(item => item.name)" state="status" :said="note" :said_bad="bad" :columns_added="DISK_COLUMNS" :group_cells="['disk', 'actions']" actions_label="Change" empty="No containers on this machine, running or not.">
         <template #group_head="{group}">
             <div class="dk-group-head">
                 <b :title="(group_of(group).dir || '')">{{ group_of(group).title }}</b>
@@ -147,7 +151,7 @@ const docker = {
         </template>
     </items-view>
     <!-- Images: what each is called, how big, how old, which containers were made from it -->
-    <items-view v-else-if="(tab === 'images')" v-show="(images !== null)" class="dk-table dk-quiet" :items="images_sorted" :known="(images !== null)" module="docker" kind="images" :under="['images']" :name_of="image_name" :says_of="(item => ({text: (format_bytes(item.size) + ' · ' + users_said(item.used_by, 'used by', 'no container was made from it')), tone: ''}))" :step="(item => short_id(item.id))" :said="note" :said_bad="bad" actions_label="Change" empty="No images on this machine.">
+    <items-view v-else-if="(tab === 'images')" v-show="(images !== null)" class="dk-table dk-quiet" :items="images_sorted" :known="(images !== null)" module="docker" kind="images" :under="['images']" :name_of="image_name" :step="(item => short_id(item.id))" :said="note" :said_bad="bad" actions_label="Change" empty="No images on this machine.">
         <template #cell-tags="{item, more}">
             <template v-if="more">{{ image_name(item) }}</template>
             <b v-else class="dk-cut" :title="item.tags.join(', ')">{{ (item.tags.length === 0 ? image_name(item) : item.tags.join(', ')) }}</b>
@@ -166,7 +170,7 @@ const docker = {
         </template>
     </items-view>
     <!-- Volumes: whose they are, how big, and which containers mount them -->
-    <items-view v-else-if="(tab === 'volumes')" v-show="(volumes !== null)" class="dk-table dk-quiet" :items="volumes_sorted" :known="(volumes !== null)" module="docker" kind="volumes" :under="['volumes']" :name_of="(item => volume_label(item.name))" :says_of="(item => ({text: users_said(item.used_by, 'mounted by', 'no container mounts it'), tone: ''}))" :said="note" :said_bad="bad" :columns_added="SIZE_COLUMNS" actions_label="Change" empty="No volumes on this machine.">
+    <items-view v-else-if="(tab === 'volumes')" v-show="(volumes !== null)" class="dk-table dk-quiet" :items="volumes_sorted" :known="(volumes !== null)" module="docker" kind="volumes" :under="['volumes']" :name_of="(item => volume_label(item.name))" :said="note" :said_bad="bad" :columns_added="SIZE_COLUMNS" actions_label="Change" empty="No volumes on this machine.">
         <template #cell-name="{item, more}">
             <template v-if="more">{{ item.name }}</template>
             <b v-else class="dk-cut" :title="item.name">{{ volume_label(item.name) }}</b>
@@ -188,7 +192,7 @@ const docker = {
         </template>
     </items-view>
     <!-- Networks: whose they are, their addresses, and which containers are on them -->
-    <items-view v-else v-show="(networks !== null)" class="dk-table dk-quiet" :items="networks_sorted" :known="(networks !== null)" module="docker" kind="networks" :under="['networks']" :name_of="(item => item.name)" :says_of="(item => ({text: ((item.subnet || 'no addresses of its own') + ' · ' + users_said(item.used_by, 'joined by', 'no container is on it')), tone: ''}))" :step="(item => item.name)" :said="note" :said_bad="bad" actions_label="Change" empty="No networks on this machine.">
+    <items-view v-else v-show="(networks !== null)" class="dk-table dk-quiet" :items="networks_sorted" :known="(networks !== null)" module="docker" kind="networks" :under="['networks']" :name_of="(item => item.name)" :step="(item => item.name)" :said="note" :said_bad="bad" actions_label="Change" empty="No networks on this machine.">
         <template #cell-name="{item, more}">
             <template v-if="more">{{ item.name }}</template>
             <b v-else class="dk-cut" :title="item.name">{{ item.name }}</b>
@@ -205,10 +209,16 @@ const docker = {
     <!-- A long action, on a page of its own: that it runs and for how long, which step, how far,
          and every line it printed as it printed it, as a terminal shows them. It goes on when the
          page is left, the tab's head saying so and leading back -->
-    <under-page v-if="((run !== null) || run_looked)" :at="RUN_AT" :name="run_title" :says="(run_said + (running_now ? ' · it goes on when this page is left' : ''))" :tone="(((run !== null) && (run.phase === 'failed')) ? 'bad' : '')" :lost="(run === null)" :trouble="run_none_said" @open="output_end">
-        <template #state><span class="st-pill" :class="{running: 'busy', failed: 'bad'}[run.phase] || 'run'"><i aria-hidden="true"/><span>{{ run.phase }}</span></span></template>
-        <template #acts><button type="button" @click="click_back_to_docker">Back to Docker</button></template>
-        <div v-if="(running_now || (run.lines.length > 0) || (run.progress !== null))" class="card dk-run">
+    <under-page v-if="((run !== null) || run_looked)" :at="RUN_AT" :name="run_title" :lost="(run === null)" :trouble="run_none_said" @open="output_end">
+        <div class="item-card dt-page dk-run">
+            <div class="item-top">
+                <div class="item-what">
+                    <h1 class="dt-page-name"><span v-if="running_now" class="spin" aria-label="running"/>{{ run.title }}</h1>
+                    <div class="item-line"><span :class="{bad: (run.phase === 'failed')}">{{ run_said }}</span><span v-if="running_now">it goes on when this page is left</span></div>
+                </div>
+                <span v-if="(running_now === false)" class="st-pill" :class="((run.phase === 'failed') ? 'bad' : 'run')"><i aria-hidden="true"/><span>{{ run.phase }}</span></span>
+                <span class="item-acts"><button type="button" @click="click_back_to_docker">Back to Docker</button></span>
+            </div>
             <div v-if="((run.progress !== null) && (run.progress.total > 0))" class="dk-progress">
                 <span class="meter"><i :style="{width: (Math.max(1, Math.round(run_ratio * 100)) + '%')}"/></span>
                 <span class="muted">{{ run_progress_text }}</span>
@@ -218,12 +228,15 @@ const docker = {
     </under-page>
     <!-- What Free space would take away, by the last count, before it runs; its run then takes
          this page's place -->
-    <under-page v-if="((free_step !== '') && ((containers !== null) || bad))" :key="free_step" :at="['free', free_step]" :name="free_title" says="What it takes away, step by step, by the last count: nothing is touched yet." :lost="(freeing === null)" :trouble="((containers === null) ? note : '')">
-        <template #acts>
-            <button type="button" class="primary" :disabled="(free_waits !== '')" @click="click_free_space_yes">Free space</button>
-            <button type="button" @click="click_free_space_no">Cancel</button>
-        </template>
-        <div class="card dk-free">
+    <under-page v-if="((free_step !== '') && ((containers !== null) || bad))" :key="free_step" :at="['free', free_step]" :name="free_title" :lost="(freeing === null)" :trouble="((containers === null) ? note : '')">
+        <div class="item-card dt-page">
+            <div class="item-top">
+                <h1 class="item-what dt-page-name">{{ free_title }}</h1>
+                <span class="item-acts">
+                    <button type="button" class="primary" :disabled="(free_waits !== '')" @click="click_free_space_yes">Free space</button>
+                    <button type="button" @click="click_free_space_no">Cancel</button>
+                </span>
+            </div>
             <p v-if="(free_waits !== '')" class="ask-note muted">{{ free_waits }}</p>
             <ol class="dk-free-steps">
                 <li>
@@ -342,9 +355,6 @@ const docker = {
         // then how it ended
         run_said: function () {
             const run = this.run;
-            if (run === null) {
-                return '';
-            }
             if (run.phase !== 'running') {
                 return `${run.said}${(run.ms === undefined) ? '' : ` · ${this.clock_text(run.ms)}`}`;
             }
@@ -870,13 +880,6 @@ const docker = {
         // The volumes or the networks a container uses, as their own lists say it
         used_from: function (kind, item) {
             return (this[kind] === null) ? [] : this[kind].filter(v => v.used_by.includes(item.name));
-        },
-        // "used by web, db and 3 more", or `none` where nobody is
-        users_said: function (names, word, none) {
-            if (names.length === 0) {
-                return none;
-            }
-            return `${word} ${names.slice(0, 3).join(', ')}${(names.length > 3) ? ` and ${names.length - 3} more` : ''}`;
         },
         // An image by its first name; one a newer pull took the names of has none
         image_name: function (item) {

@@ -1,4 +1,3 @@
-import bar_item from './bar_item.js';
 import browsed_engines from './browsed_engines.js';
 import clock_of from './clock_of.js';
 import control_call from './control_call.js';
@@ -9,6 +8,7 @@ import database_rows from './database_rows.js';
 import database_state from './database_state.js';
 import databases_table from './databases_table.js';
 import forward_now_said from './forward_now_said.js';
+import item_facts from './item_facts.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
 import service_dot from './service_dot.js';
@@ -29,6 +29,9 @@ const TABLES_WORDS = {couchdb: 'Users', mongodb: 'Collections'};
 const DATA_PATHS = {mongodb: '/data/db', postgresql: '/var/lib/postgresql/data', mysql: '/var/lib/mysql', couchdb: '/opt/couchdb/data'};
 // The icons of a database's page, as the design draws them: the inside of a 24x24 stroked svg
 const ICONS = {
+    size: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    tables: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    users: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
     reached: '<circle cx="5.5" cy="12" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M7.7 10.9l8.6-4.3M7.7 13.1l8.6 4.3"/>',
     given: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
     reach: '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15" cy="12" r="1"/>',
@@ -55,12 +58,28 @@ const databases_pane = {
     <unread-note v-if="((place !== null) && ((view === null) || (load_error !== '')))" :trouble="load_error" card @again="read"/>
     <database-new v-if="(place_now.page === 'new')" :view="view" :restore="(place_now.restore || null)" :given="(place_now.given || [])" :remote="(place_now.remote || '')" @close="$emit('place', null)" @made="made" @machine="$emit('machine', $event)"/>
     <template v-else-if="(place_now.page === 'database')">
-        <!-- Its name, how it stands and its numbers are in the head on top; what is done to the whole
-             of it is at the foot -->
-        <bar-item :name="open_title" :state="head_pill" :says="open_line" :facts="open_facts">
-            <template #says>{{ open_what }} on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button></template>
-            <button v-if="browse_shown" type="button" :disabled="(browse_why !== '')" :title="((browse_why === '') ? browse_title : browse_why)" aria-label="Browse" @click="browse_open"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9 9.5V20"/></svg><span>Browse</span></button>
-        </bar-item>
+        <!-- The kit's item head: what it is, how it stands, its engine and where it runs, its
+             numbers; what is done to the whole of it is at the foot -->
+        <div class="item-card db-head">
+            <div class="item-top">
+                <span class="item-tile"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span>
+                <div class="item-what">
+                    <div class="item-name">
+                        <h1>{{ open_title }}</h1>
+                        <state-pill :tone="head_pill.tone" :text="head_pill.text"/>
+                    </div>
+                    <div class="item-line">
+                        <span class="tag">{{ engine_text(open_server) }}</span>
+                        <span v-if="server_only">a server on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button></span>
+                        <span v-else>in {{ open_server.name }} on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button></span>
+                    </div>
+                </div>
+                <item-facts :facts="open_facts"/>
+                <div v-if="browse_shown" class="item-acts">
+                    <button type="button" :disabled="(browse_why !== '')" :title="((browse_why === '') ? browse_title : browse_why)" @click="browse_open"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9 9.5V20"/></svg>Browse</button>
+                </div>
+            </div>
+        </div>
         <!-- How it stands when it is not simply up: coming up step by step, failed, its machine away -->
         <div v-if="(open_server.phase === 'starting')" class="card db-steps" role="status">
             <div class="card-head"><h2><span class="spin"/>{{ open_server.name }} is coming up on {{ open_server.title }}</h2></div>
@@ -79,11 +98,12 @@ const databases_pane = {
             <button type="button" @click="$emit('remote', open_server.remote)">See {{ open_server.title }}</button>
         </div>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-        <!-- A server's own page: what it is, and what a database made in it gets -->
+        <!-- A server with no database in it: one card, what a database made in it gets -->
         <section v-if="server_only" class="card db-server-empty">
             <div class="db-empty">
-                <b>{{ (others.length === 0) ? 'No database in it yet' : 'Another database in it' }}</b>
-                <p class="muted">{{ engine_text(open_server) }}, up on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button>. A database made in it gets a user of its own, and an app given it finds it in <code>{{ open_env }}</code>.</p>
+                <span class="db-empty-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span>
+                <b>No database in it yet</b>
+                <p class="muted">A server of {{ engine_text(open_server) }}, up on {{ open_server.title }}. A database made in it gets a user of its own, and an app given it finds it in <code>{{ open_env }}</code>.</p>
                 <button type="button" class="primary" @click="new_in_it"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database in it</button>
             </div>
         </section>
@@ -95,18 +115,19 @@ const databases_pane = {
                 </div>
                 <template v-if="(given_rows.length > 0)">
                     <table class="db-table">
-                        <thead><tr><th>App</th><th>Status</th><th>Finds it in</th></tr></thead>
+                        <thead><tr><th>App</th><th>Finds it in</th><th>Status</th></tr></thead>
                         <tbody>
                             <tr v-for="row of given_rows" :key="row.name">
                                 <td class="db-c-name"><button type="button" class="db-app" @click="$emit('select', row.name)"><span class="db-app-tile"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/></span><span><b>{{ row.name }}</b><small>{{ row.line }}</small></span></button></td>
-                                <td class="db-c-status"><state-pill :tone="row.tone" :text="row.word"/></td>
                                 <td class="db-c-env"><span class="db-narrow muted">finds it in </span><template v-for="(code, index) of row.codes" :key="code"><span v-if="(index > 0)"> and </span><code>{{ code }}</code></template>{{ row.after }}</td>
+                                <td class="db-c-status"><state-pill :tone="row.tone" :text="row.word"/></td>
                             </tr>
                         </tbody>
                     </table>
                     <p class="db-foot muted">{{ given_foot }}</p>
                 </template>
                 <div v-else class="db-empty">
+                    <span class="db-empty-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.given"/></span>
                     <b>{{ given_empty.title }}</b>
                     <p v-if="(given_empty.text !== '')" class="muted" v-html="given_empty.text"/>
                     <button v-if="give_able" type="button" class="primary" @click="click_give"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Give it to an app</button>
@@ -114,9 +135,7 @@ const databases_pane = {
             </section>
             <section class="card db-reach">
                 <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.reach"/>How an app reaches it</h2></div>
-                <dl class="db-reach-rows">
-                    <dt>Its server</dt>
-                    <dd>{{ engine_text(open_server) }}, {{ open_server.name }} on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button></dd>
+                <dl class="db-reach-rows card-body">
                     <template v-for="row of reach_rows" :key="row.label">
                         <dt>{{ row.label }}</dt>
                         <dd :class="{dim: row.dim}" v-html="row.html"/>
@@ -130,6 +149,7 @@ const databases_pane = {
              (on a phone, a row of their own at its foot) -->
         <section v-if="(open_server.phase === 'up')" class="card db-reached">
             <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS.reached"/>Reached from</h2></div>
+            <div class="card-body">
             <div class="db-fwds">
                 <div v-if="(open_server.port !== null)" class="db-fwd">
                     <b>{{ open_server.title }}</b>
@@ -187,23 +207,24 @@ const databases_pane = {
                     </span>
                 </div>
                 <p v-if="(forward_note !== '')" class="bad">{{ forward_note }}</p>
-                <p v-if="((open_server.forwards.length === 0) && (adding === null) && (opening === null))" class="muted">Reached on {{ open_server.title }} alone. On a machine picked here its port shows up at that machine's 127.0.0.1 too, as <code>ssh -L</code> brings one, with no ssh: the agents carry it, and a program there picks it on its page. Nothing opens to the internet.</p>
+                <p v-if="((open_server.forwards.length === 0) && (adding === null) && (opening === null))" class="muted">Reached on {{ open_server.title }} alone. On a machine picked here its port shows up at that machine's 127.0.0.1 too, as <code>ssh -L</code> brings one, with no ssh: the agents carry it, and a program there picks it in its Data tab. Nothing opens to the internet.</p>
                 <span v-if="((adding === null) && (opening === null))" class="db-fwd-adds">
                     <button type="button" class="add" :disabled="(busy || (open_server.phase !== 'up') || (forward_machines.length === 0))" :title="forward_add_title" @click="forward_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ (machine_forwards.length === 0) ? 'a machine' : 'another machine' }}</button>
                     <button v-if="((open_server.engine === 'mongodb') && (public_port === null))" type="button" class="add" :disabled="(busy || (open_server.phase !== 'up'))" :title="public_add_title" @click="public_open"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>the internet</button>
                 </span>
             </div>
+            </div>
         </section>
         <section v-if="(others.length > 0)" class="card db-beside">
-            <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.server"/>{{ (open_database === null) ? 'Databases' : 'Beside it' }} in {{ open_server.name }}</h2></div>
+            <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.server"/>Beside it in {{ open_server.name }}</h2></div>
             <table class="db-table">
-                <thead><tr><th>Database</th><th>Status</th><th class="db-num">Size</th><th>Given to</th></tr></thead>
+                <thead><tr><th>Database</th><th class="db-num">Size</th><th>Given to</th><th>Status</th></tr></thead>
                 <tbody>
                     <tr v-for="item of others" :key="item.name" class="db-row-go" @click="row_open({server: open_server.name, database: item.name})">
                         <td class="db-c-name"><button type="button" class="db-app" @click.stop="row_open({server: open_server.name, database: item.name})"><span class="db-app-tile"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span><span><b>{{ item.name }}</b></span></button></td>
-                        <td class="db-c-status"><state-pill :tone="head_pill.tone" :text="head_pill.text"/></td>
                         <td class="db-num db-c-size">{{ size_text(item.bytes) }}</td>
                         <td class="db-c-given" :class="{muted: (item.apps.length === 0)}"><span class="db-narrow muted">· </span>{{ (item.apps.length === 0) ? 'no app yet' : item.apps.join(', ') }}</td>
+                        <td class="db-c-status"><state-pill :tone="head_pill.tone" :text="head_pill.text"/></td>
                     </tr>
                 </tbody>
             </table>
@@ -238,16 +259,16 @@ const databases_pane = {
             <template #empty_act><button type="button" class="primary" @click="$emit('place', {page: 'new'})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New database</button></template>
         </databases-table>
     </template>
-    <under-page v-if="give_known" :at="['give']" name="Give it to an app" :title="give_title" :lost="give_lost" :trouble="give_trouble">
+    <under-page v-if="give_known" :at="['give']" name="Give it to an app" :lost="give_lost" :trouble="give_trouble">
         <database-give :server="open_server" :database="open_database" :engine="engine_text(open_server)" :env="open_env" :services="((state === null) ? [] : state.services)" @cancel="give_leave" @changed="give_changed" @given="given"/>
     </under-page>
 </article>
 `,
     components: {
-        'bar-item': bar_item,
         'database-give': database_give,
         'database-new': database_new,
         'databases-table': databases_table,
+        'item-facts': item_facts,
         'page-head': page_head,
         'state-pill': state_pill,
         'under-page': under_page,
@@ -315,7 +336,10 @@ const databases_pane = {
         others: function () {
             return this.open_server.databases.filter(v => v !== this.open_database);
         },
-        // A server up, opened with none of its databases: its page is the server's
+        // What its tiles said, in its head: its size, its tables (a CouchDB's users, a MongoDB's
+        // collections), and where it is reached from; its server is named in the line beside its
+        // engine
+        // A server up with no database in it yet: its page is the server's
         server_only: function () {
             return (this.open_database === null) && (this.open_server.phase === 'up') && (this.open_server.online !== false);
         },
@@ -334,31 +358,34 @@ const databases_pane = {
             }
             return (this.open_server.phase === 'up') ? '' : `${this.open_server.name} is not up: its data is read once it is`;
         },
-        // The line under its name: its engine, the server it is in and its machine
-        open_what: function () {
-            const engine = this.engine_text(this.open_server);
-            return this.server_only ? `${engine}, a server` : `${engine} in ${this.open_server.name}`;
-        },
-        open_line: function () {
-            return `${this.open_what} on ${this.open_server.title}`;
-        },
-        // Its numbers: how big it is and its tables, a CouchDB's users, a MongoDB's collections;
-        // its machine away, as last read, dim, with when. A server's: how many databases it has
         open_facts: function () {
             const server = this.open_server;
             const database = this.open_database;
+            const couch = (server.engine === 'couchdb');
+            const out = [];
             if (this.server_only) {
-                return [{label: 'Databases', value: String(server.databases.length), dim: false, title: `The databases in ${server.name}`}];
+                out.push({label: 'Databases', icon: ICONS.size, value: String(server.databases.length), small: '', share: null, title: `the databases in ${server.name}`});
+                out.push(this.reached_fact);
+                return out;
             }
-            if (database === null) {
-                return [];
-            }
+            // Its machine away: the numbers as last read, dimmed, with when
+            const read = ((server.online === false) && (server.read_at !== null) && (server.read_at !== undefined)) ? `at ${clock_of(server.read_at)}` : '';
             const dim = (server.online === false);
-            const read = (dim && (server.read_at !== null) && (server.read_at !== undefined)) ? `, as read at ${clock_of(server.read_at)}` : '';
-            return [
-                {label: 'Size', value: database_rows.size(database.bytes), dim, title: `Its data, on ${server.title}${read}`},
-                {label: TABLES_WORDS[server.engine] || 'Tables', value: String(database.tables), dim, title: `${(server.engine === 'couchdb') ? 'A database each, made by the app' : 'As its server says them'}${read}`},
-            ];
+            out.push({label: 'Size', icon: ICONS.size, value: (database === null) ? '—' : database_rows.size(database.bytes), small: read, share: null, dim, title: (database === null) ? 'no database in it' : `its data, on ${server.title}`});
+            out.push({label: TABLES_WORDS[server.engine] || 'Tables', icon: couch ? ICONS.users : ICONS.tables, value: (database === null) ? '—' : String(database.tables), small: read, share: null, dim, title: (database === null) ? '' : (couch ? 'a database each, made by the app' : 'as its server says them')});
+            out.push(this.reached_fact);
+            return out;
+        },
+        // Where it is reached from, short, as a phone has room for: the machines by name in its
+        // title and its card
+        reached_fact: function () {
+            const server = this.open_server;
+            const others = [...new Set(server.forwards.filter(v => v.to.host === null).map(v => this.machine_title(v.to.remote)))];
+            const opened = server.forwards.find(v => v.to.host !== null);
+            const machines = (others.length === 0) ? 'nothing outside it' : `and on ${others.join(', ')} through its forwards`;
+            const reached = (opened === undefined) ? `${machines}${(others.length === 0) ? '' : '; nothing outside them'}` : `${machines}, and from the internet at its port ${opened.to.port}`;
+            const value = (others.length === 0) ? 'its machine' : `${others.length + 1} machines`;
+            return {label: 'Reached from', icon: ICONS.reached, value: (opened === undefined) ? value : 'the internet', small: (server.port === null) ? '' : `127.0.0.1:${server.port}`, share: null, mono: true, title: (server.port === null) ? reached : `127.0.0.1:${server.port} on ${server.title}, ${reached}`};
         },
         // The machines by name and title, as a forward's state names them
         remotes_named: function () {
@@ -464,10 +491,6 @@ const databases_pane = {
         give_known: function () {
             return (this.place !== null) && (this.place.page === 'database') && ((this.view !== null) || (this.load_error !== ''));
         },
-        // What the head calls its form; '' while there is no database to give
-        give_title: function () {
-            return ((this.open_server === null) || this.server_only) ? '' : `Give ${this.open_title} to an app`;
-        },
         // The databases are read, and there is none of that name to give
         give_gone: function () {
             return (this.view !== null) && ((this.open_server === null) || this.server_only);
@@ -532,7 +555,7 @@ const databases_pane = {
                 out.push({label: 'From a container', html: `<code>${url(`serviceman-db-${esc(server.name)}:${engine.port}`)}</code>`, dim: false});
             }
             out.push({label: `From ${server.title} itself`, html: (server.port === null) ? 'its port, once it is up' : `<code>${url(`127.0.0.1:${server.port}`)}</code>`, dim: (server.port === null)});
-            out.push({label: 'Its data', html: `<code>serviceman-db-${esc(server.name)}</code> volume, at <code>${(DATA_PATHS[server.engine] || 'its data folder').replaceAll('/', '<wbr>/')}</code>`, dim: false});
+            out.push({label: 'Its data', html: `<code>serviceman-db-${esc(server.name)}</code> volume, at <code>${DATA_PATHS[server.engine] || 'its data folder'}</code>`, dim: false});
             return out;
         },
         // What can be removed here, a strip each at the page's foot: the database open, with its
@@ -574,7 +597,7 @@ const databases_pane = {
             const server = this.open_server;
             const names = server.databases.map(v => v.name);
             const apps = [...new Set(server.databases.flatMap(v => v.apps))];
-            if (this.server_only && (names.length === 0)) {
+            if (this.server_only) {
                 return `Removes its container and its volume on ${server.title}.`;
             }
             const stops = (server.online === false) ? `Once ${server.title} is back, its container stops` : `Its container on ${server.title} stops,`;
@@ -650,10 +673,6 @@ const databases_pane = {
         // One box holds the table, a server's page and a database's: each begins at its top, and
         // the table is come back to where it was left
         place: function (place, before) {
-            // The same one named again, as what was open under it is left: it stays as it is
-            if (JSON.stringify(place) === JSON.stringify(before)) {
-                return;
-            }
             if (before === null) {
                 this.list_top = this.$el.scrollTop;
             }

@@ -21,7 +21,7 @@ const EVERY_MS = 2000;
 const token_use_page = {
     template: `
 <token-recording v-if="is_terminal" :token_id="token_id" :use="use"/>
-<div class="card tu-use">
+<div class="card dt-page tu-use">
     <dl class="ask-rows">
         <template v-for="row of rows" :key="row.name">
             <dt>{{ row.name }}</dt>

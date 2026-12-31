@@ -1,4 +1,4 @@
-// A variable name no other row of an app's page fills: the one wanted, or else the same with the
+// A variable name no other row of the Data tab fills: the one wanted, or else the same with the
 // first free number after it, DATABASE_URL_2, DATABASE_URL_3
 function app_data_env_free(taken, wanted)
 {

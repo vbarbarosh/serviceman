@@ -14,7 +14,7 @@ function app_env_check(app, remote, service, changes)
     }
     const picked = service_env_names.picked(service).find(v => Object.hasOwn(changes, v));
     if (picked !== undefined) {
-        throw failure(400, `${picked} is filled by a database or a folder of ${service.name}, on its page`);
+        throw failure(400, `${picked} is filled by a database or a folder of ${service.name}, on its Data tab`);
     }
     const env = service_env_kept.merge(app, service, changes);
     if (Buffer.byteLength(JSON.stringify(env)) > BYTES_MAX) {

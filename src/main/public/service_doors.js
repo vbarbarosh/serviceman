@@ -1,51 +1,66 @@
+import CATEGORIES from './categories.js';
+import data_table from './data_table.js';
 import door_form from './door_form.js';
 import door_rule_state from './door_rule_state.js';
+import door_rule_value from './door_rule_value.js';
 import door_rule_written from './door_rule_written.js';
+import door_rules_write from './door_rules_write.js';
+import name_cell from './name_cell.js';
 import page_under from './page_under.js';
-import service_address from './service_address.js';
-import tailnet_link from './tailnet_link.js';
+import state_pill from './state_pill.js';
 import under_page from './under_page.js';
 
-// Every address of a service in one line, the row of them on its page: the names it answers at on
-// serviceman, its port on the tailnet, and the names machines' doors answer for it, each with its
-// door and what is wrong with it; then the wall in front and the requests it has served. A door's
-// machine leads to the name's own page on Doors, where it is changed, set aside or taken away. The
-// form of a new one is a page under the service's, /services/<name>/addresses/new.
+const COLUMNS = [
+    {key: 'host', label: 'Address'},
+    {key: 'title', label: 'At the door of', fold: 1},
+    {key: 'auth', label: 'In front', fold: 2},
+    {key: 'state', label: 'Status', phone: 'state'},
+];
+
+// A service's public addresses, where the service is rather than among every machine's: the names
+// machines' doors answer for it, a row each, with the door, the wall in front and how it stands.
+// A click on a row goes to the name's own page, on Doors, where it is changed; New address is a
+// page under the service's Settings, /services/<name>/settings/addresses/new.
 //
 // Emits: door(key), a name's own page asked for, by its key on Doors
 const service_doors = {
     template: `
-<span class="svc-doors">
-    <span v-if="is_none" class="muted">none: it only runs</span>
-    <a v-for="item of own" :key="item.host" :href="item.url" target="_blank" rel="noopener">{{ item.host }} ↗</a>
-    <tailnet-link :state="state" :name="view.name"/>
-    <span v-for="row of rows" :key="door_key(row) + row.host" class="svc-door" :class="{off: row.off}">
-        <a v-if="(row.url !== null)" :href="row.url" target="_blank" rel="noopener">{{ row.host }} ↗</a><span v-else>{{ row.host }}</span>
-        <span class="muted">at <button type="button" class="link" :title="(row.pattern === null) ? row.state.hint : (row.state.hint + '. By the one rule for every app under ' + row.pattern)" @click="$emit('door', door_key(row))">{{ row.title }}</button></span>
-        <span v-if="(row.state.tone !== 'run')" :class="({bad: 'bad', busy: 'warn'}[row.state.tone] || 'muted')" :title="row.state.hint">{{ row.state.text }}</span>
-        <span v-if="((row.auth !== null) && (view.auth === null))" class="muted">behind {{ row.auth }}</span>
-    </span>
-    <span v-if="(view.auth !== null)" class="muted" title="Every visitor signs in there first, at every address it has">behind {{ view.auth }}</span>
-    <span v-if="(view.publish.hosts.length > 0)" class="muted" title="Served since serviceman began counting">{{ requests_said }}</span>
+<div class="svc-doors">
+    <p v-if="(note !== '')" class="bad">{{ note }}</p>
+    <data-table :columns="COLUMNS" :rows="rows" :total="rows.length" :row_key="row_key" :row_class="row_class" :on_row="(row => $emit('door', door_key(row)))" framed title="Public addresses" :foot="foot">
+        <template #head_acts><button type="button" class="link dt-head-act" @click="click_new_address"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New address</button></template>
+        <template #empty>None. A public address is a name a machine's door answers for this service, <code>echo.example.com</code>, beside its own address on serviceman, and behind a wall if you like.</template>
+        <template #cell="{row, column}">
+            <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="line_of(row)" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
+            <template v-else-if="(column.key === 'title')">{{ row.title }}</template>
+            <template v-else-if="(column.key === 'auth')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else class="muted">nothing<span class="dt-ph-words"> in front</span></span></template>
+            <state-pill v-else :tone="row.state.tone" :text="row.state.text" :title="row.state.hint"/>
+        </template>
+        <template #actions="{row, ask}">
+            <a v-if="(row.url !== null)" role="menuitem" :href="row.url" target="_blank" rel="noopener">Visit it ↗</a>
+            <template v-if="(row.pattern === null)">
+                <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Answer again</button>
+                <button v-else type="button" title="Not answered for now, and kept for later" :disabled="busy" @click="turn(row, false)">Set aside</button>
+                <button type="button" class="danger" :disabled="busy" @click="ask('Forget ' + row.host + '? The door of ' + row.title + ' answers it no more.', 'Forget it', () => drop(row))">Forget it…</button>
+            </template>
+        </template>
+    </data-table>
     <under-page :at="['addresses', 'new']" name="New address">
-        <door-form create_label="Add the address" :state="state" :to="view.name" @cancel="leave" @saved="leave"/>
+        <door-form title="New address" create_label="Add the address" :state="state" :to="view.name" @cancel="leave" @saved="leave"/>
     </under-page>
-</span>
+</div>
 `,
-    components: {'door-form': door_form, 'tailnet-link': tailnet_link, 'under-page': under_page},
+    components: {'data-table': data_table, 'door-form': door_form, 'name-cell': name_cell, 'state-pill': state_pill, 'under-page': under_page},
     props: {
         // The service, and the status it is in, for the machines and the walls there are
         view: {type: Object, required: true},
         state: {type: Object, required: true},
     },
     emits: ['door'],
+    data: function () {
+        return {busy: false, note: '', COLUMNS, DOOR_ICON: CATEGORIES.find(v => v.key === 'doors').icon};
+    },
     computed: {
-        // Its names on serviceman, the one its cards open first
-        own: function () {
-            const first = service_address(this.view, this.state).host;
-            const hosts = this.view.publish.hosts.filter(v => (v !== first));
-            return ((first === '') ? [] : [first, ...hosts]).map(v => service_address(Object.assign({}, this.view, {publish: {hosts: [v]}}), this.state));
-        },
         // Every name on every machine that this service answers: its own rules, and its addresses
         // under a rule of "*", which is every app's under its pattern and changed on Doors
         rows: function () {
@@ -65,6 +80,7 @@ const service_doors = {
                             pattern: (rule.service === '*') ? written : null,
                             off: (rule.off === true),
                             auth: this.view.auth || rule.auth || null,
+                            said: rule.auth || null,
                             url: (host.startsWith('*') || (rule.off === true)) ? null : `https://${host}`,
                             state: door_rule_state(rule, remote, names),
                         });
@@ -73,24 +89,64 @@ const service_doors = {
             }
             return out;
         },
-        is_none: function () {
-            const ports = this.state.app_ports;
-            const has_port = (ports !== undefined) && (ports !== null) && (ports[this.view.name] !== undefined);
-            return (this.own.length === 0) && (this.rows.length === 0) && (has_port === false);
-        },
-        requests_said: function () {
-            const {requests, inflight} = this.view;
-            const count = `${requests.toLocaleString('en-US')} ${(requests === 1) ? 'request' : 'requests'}`;
-            return (inflight > 0) ? `${count}, ${inflight} now` : count;
+        // How many, and how many of them do not answer
+        foot: function () {
+            if (this.rows.length === 0) {
+                return null;
+            }
+            const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'address' : 'addresses'}`, tone: ''}];
+            const need = this.rows.filter(v => ['bad', 'busy'].includes(v.state.tone)).length;
+            if (need > 0) {
+                out.push({text: `${need} ${(need === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
+            }
+            return out;
         },
     },
     methods: {
+        row_key: function (row) {
+            return `${row.host}@${row.machine}`;
+        },
         // The key on Doors of the rule that gives the name
         door_key: function (row) {
             return `${(row.pattern === null) ? row.host : row.pattern}@${row.machine}`;
         },
+        row_class: function (row) {
+            if (row.off) {
+                return 'off';
+            }
+            return {bad: 'dt-bad', busy: 'dt-warn'}[row.state.tone] || '';
+        },
+        line_of: function (row) {
+            if (['bad', 'busy'].includes(row.state.tone)) {
+                return row.state.hint;
+            }
+            return (row.pattern === null) ? '' : `by the one rule for every app under ${row.pattern}`;
+        },
+        click_new_address: function () {
+            page_under.open(['addresses', 'new'], 'New address');
+        },
         leave: function () {
             page_under.leave();
+        },
+        // Set aside and put back. The name stays written — retyping one is how a name comes back
+        // subtly different.
+        turn: async function (row, on) {
+            const service = this.view.name;
+            await this.write(row.machine, function (inbound) {
+                inbound[row.host] = door_rule_value(service, on === false, row.said);
+            });
+        },
+        drop: async function (row) {
+            await this.write(row.machine, function (inbound) {
+                delete inbound[row.host];
+            });
+        },
+        write: async function (machine, change) {
+            this.busy = true;
+            this.note = '';
+            const problem = await door_rules_write(machine, change);
+            this.busy = false;
+            this.note = problem || '';
         },
     },
 };

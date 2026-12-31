@@ -24,7 +24,7 @@ const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1
 const log_folders = {
     template: `
 <div class="log-folders">
-    <data-table :columns="COLUMNS" :rows="rows" :total="rows.length" row_key="path" :under="['folders']" :says_of="(row => ({text: (row.why || ('read a line at a time, as ' + row.service_now)), tone: ((row.why === '') ? '' : 'bad')}))" :note="note" :note_bad="(note !== '')" :row_class="(row => ((row.state.tone === 'bad') ? 'dt-bad' : ''))" framed title="Folders" :foot="foot" empty="None. Every file in a folder here is read besides its containers, a line at a time, from the moment it is added.">
+    <data-table :columns="COLUMNS" :rows="rows" :total="rows.length" row_key="path" :under="['folders']" :note="note" :note_bad="(note !== '')" :row_class="(row => ((row.state.tone === 'bad') ? 'dt-bad' : ''))" framed title="Folders" :foot="foot" empty="None. Every file in a folder here is read besides its containers, a line at a time, from the moment it is added.">
         <template #head_acts><button type="button" class="link dt-head-act" @click="click_add_a_folder"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a folder</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'path')" :icon="FOLDER_ICON" :name="row.path" :line="row.why" tone="bad" mono/>

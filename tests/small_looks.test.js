@@ -13,9 +13,12 @@ function text_of(...parts)
 }
 
 // "Uptime Kuma a docker image on server uptime.localhost" read as one sentence
-test('what a head says of a thing is told apart by dots, and a title from the kind after it', function () {
-    assert.match(text_of('src/main/public/serviceman.js'), /<template v-if="\(address\.host !== ''\)"> · <a :href="address\.url"/);
-    assert.match(text_of('src/main/public/service_form.js'), /<span>\{\{ kind_said\.title \}\}<\/span><\/h2>\n {8}<span v-if="\(kind_said\.more !== ''\)" class="muted">\{\{ kind_said\.more \}\}<\/span>/);
+test('what a head says of a thing is told apart by dots, its title first', function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n\.item-line > :not\(\.tag, :last-child\)::after \{\n[^}]*content: '·';/);
+    const page = text_of('src/main/public/serviceman.js');
+    const from = page.indexOf('<div class="item-line"', page.indexOf('const service_page = {'));
+    const line = page.slice(from, page.indexOf('</div>', from));
+    assert.ok(line.indexOf('view.title') < line.indexOf('kind_said'), line);
 });
 
 // A machine named with one long word took the whole row of chips, and a path pushed the page past
@@ -44,9 +47,14 @@ test('Config: Save stands out once something is changed, and can be pressed all 
     assert.doesNotMatch(editor, />Close</);
 });
 
+// The hidden inputs a page of files picks its new version with stand beside the ⋯
+test('on a phone a ⋯ that is all a head can do stands beside the name', function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n    \.item-acts:has\(> \.item-menu-wrap:first-child\) \{\n        width: auto;\n    \}/);
+});
+
 // The name that leads home and a link in a card's head are one line of text tall
 test('where a finger points, the top of the page takes what is over and under it too', function () {
-    const coarse = text_of('src/main/public/serviceman.css').match(/\n@media \(pointer: coarse\) \{\n[^]*?\n\}\n/g).join('');
+    const coarse = text_of('src/main/public/serviceman.css').match(/\n@media \(pointer: coarse\) \{\n[^]*?\n\}\n/)[0];
     assert.match(coarse, /    header \.brand::after,\n    #find::after,\n    \.card-head \.link::after \{\n        position: absolute;\n        inset: -12px 0;\n/);
     assert.match(coarse, /    \.crumb-link \{\n        margin-block: -12px;\n        padding-block: 12px;\n/);
 });
@@ -58,6 +66,12 @@ test('a machine\'s services are listed under its title', async function () {
     const pane = component_drive(services_pane, Object.assign({remote: 'server'}, props));
     assert.strictEqual(pane.place.title, 'Home server');
     assert.match(services_pane.template, /'Services on ' \+ \(\(place === null\) \? remote : place\.title\)/);
+});
+
+// "already answers at 127.0.0.1:9100" and "kept by serviceman" are words, not a command
+test('a Settings card draws as code only what runs', async function () {
+    assert.match(text_of('src/main/public/serviceman.css'), /\n\.svc-cards\.grid #svc-runs:not\(\.open, \.words\) \.svc-sum > span:first-child \{/);
+    assert.match(text_of('src/main/public/service_form.js'), /const words = \(item\.id === 'runs'\) && \['external', 'files'\]\.includes\(this\.m\.type\);/);
 });
 
 // The rows of a clone's form showed in the strip under its buttons

@@ -14,11 +14,11 @@
 
 .du-notes {
     margin: 0;
-    padding: 10px var(--card-x);
+    padding: 12px 18px;
 }
 
 ul.du-notes {
-    padding-left: calc(var(--card-x) + 18px);
+    padding-left: 36px;
 }
 .du-notes li {
     margin: .2rem 0;
@@ -34,16 +34,14 @@ ul.du-notes {
     border-bottom: 0;
 }
 
-/* A row, and beside it the way to where it is in Files, where the host has them. Its size and its
-   bar stand by its name, however wide the window */
+/* A row, and beside it the way to where it is in Files, where the host has them */
 .du-line {
-    display: grid;
-    grid-template-columns: minmax(0, 46rem);
     border-bottom: 1px solid var(--line);
 }
 
 .du-tree.led > .du-line {
-    grid-template-columns: minmax(0, 46rem) 46px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px;
 }
 
 .du-tree.led .du-row {
@@ -76,7 +74,7 @@ ul.du-notes {
     gap: .75rem;
     align-items: center;
     width: 100%;
-    padding: .4rem var(--card-x) .4rem calc(var(--card-x) + var(--depth)*1.25rem);
+    padding: .4rem 18px .4rem calc(18px + var(--depth)*1.25rem);
     border: 0;
     border-radius: 0;
     background: none;
@@ -157,8 +155,7 @@ ul.du-notes {
 }
 /* A count still going: its clock, and a bar that moves while nothing else does */
 .du-live {
-    max-width: 46rem;
-    padding: 8px var(--card-x) 12px;
+    padding: 8px 18px 12px;
 }
 .du-live-line {
     display: flex;

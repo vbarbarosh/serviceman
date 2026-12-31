@@ -14,7 +14,6 @@ function head_spark(data, of)
     if ((data === null) || (data === undefined) || (Array.isArray(data.points) === false) || (data.until <= data.since)) {
         return null;
     }
-
     // The points drawn, in runs the gaps cut apart
     const runs = [];
     let prev_at = null;

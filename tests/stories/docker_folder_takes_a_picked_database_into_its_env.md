@@ -3,7 +3,7 @@
 Kira keeps her shop on her VPS, `vps1`, as a docker service in a folder of its own:
 `compose.yaml` runs its `web` service with `env_file: env`, and `env` holds her own `TZ=UTC`.
 She brought up MySQL on `vps1` from **Databases**, with a database `shop` in it. While the
-shop runs, she opens its page and picks `shop` with **+ Database**, at **Variables**.
+shop runs, she opens its **Settings**, its **Data** tab, and picks `shop` with **+ Database**.
 
 ## Expected
 

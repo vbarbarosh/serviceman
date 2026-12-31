@@ -53,23 +53,6 @@ test('a tile says what is wrong in its table\'s words, and leads to it', async f
     assert.deepStrictEqual(tiles([row('vps1', 'bad'), row('vps2', 'none')], [], [])[0], ['Remotes', '', '2 offline', {table: 'machines'}], 'as many as Home says');
 });
 
-// "What its checks say, one by one." in red under the name of a machine with a check that failed: a
-// line that says nothing is wrong was read as what is wrong
-test('the line under the name of a thing is red for what it says alone', async function () {
-    const [health_pane] = await imported('health_pane');
-    const pane = component_drive(health_pane, {state: health_state([], {})});
-    const failed = {label: 'Disk', state: 'bad', text: '3% free', detail: null};
-    assert.deepStrictEqual([
-        pane.says_of('services', {...row('git', 'ok'), checks: []}),
-        pane.says_of('services', {...row('git', 'bad'), checks: [failed]}),
-        pane.says_of('services', {...row('git', 'bad'), checks: [{...failed, label: 'Status', detail: 'exited with 1'}]}),
-    ], [
-        {text: 'Every check of it is well.', tone: ''},
-        {text: 'What its checks say, one by one.', tone: ''},
-        {text: 'exited with 1', tone: 'bad'},
-    ]);
-});
-
 // A fix that is out sent the reader to its machine's Overview, where nothing says a word of updates
 test('a card\'s link opens the page that mends the problem, and is called by it', async function () {
     const [health_pane] = await imported('health_pane');

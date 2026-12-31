@@ -18,21 +18,22 @@ const WHY_SAID = {
     silent: 'no line since',
 };
 
-// A machine's uptime, a fact of its Machine card: `Uptime, 30 days`, the share up and how long it
-// was down, and beside them a dot a day for the last 30, counted by its agent from servermon's
+// A machine's uptime in its head, after its Disk: `Uptime, 30 days`, the share up and how long
+// it was down, and under them a dot a day for the last 30, counted by its agent from servermon's
 // lines: green when every second has one, orange from 99%, red below, grey before servermon came.
 // A dot pointed at, focused or tapped says its day, its share and each stretch it was down, in
-// the machine's own time zone, in a box over what is below, so the card keeps its height. Read
+// the machine's own time zone, in a box over what is below, so the head keeps its height. Read
 // when the page opens and every minute after; what was read stays on screen while the next is
 // read. While the machine is away its last answer is shown, and the day it went is red: nothing
 // has been heard from it since, and the box says since when; the share stays what its agent
-// counted.
+// counted. A head too narrow for it beside the charts gives it a row of its own, the dots spread
+// across it.
 const remote_uptime = {
     template: `
 <div class="item-uptime" :class="{loading}" :title="title">
-    <dt>{{ label }}</dt>
-    <dd class="item-uptime-value">{{ value }}<small v-if="(small !== '')">{{ small }}</small></dd>
-    <dd class="item-uptime-track" @mouseleave="hovered = null" @keydown.esc="unpick">
+    <p class="item-uptime-label">{{ label }}</p>
+    <p class="item-uptime-value">{{ value }}<small v-if="(small !== '')">{{ small }}</small></p>
+    <div class="item-uptime-track" @mouseleave="hovered = null" @keydown.esc="unpick">
         <div v-if="(data !== null)" class="item-uptime-dots">
             <button v-for="(day, i) in days" :key="day.day" type="button" class="item-uptime-day" :class="[day.kind, {on: (i === shown_index)}]" :aria-label="day.title" :aria-pressed="(i === picked)" @mouseenter="hovered = i" @focus="hovered = i" @blur="hovered = null" @click="pick(i)"></button>
         </div>
@@ -46,7 +47,7 @@ const remote_uptime = {
                 <p class="muted">Each stretch longer than 10 s, in {{ data.tz }} time</p>
             </template>
         </div>
-    </dd>
+    </div>
 </div>
 `,
     props: ['view'],

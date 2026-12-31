@@ -463,7 +463,7 @@ async function view_of(app, live)
 }
 
 // As the server said them last, read again when that is older than a few seconds, and once
-// when it never was, even for a count; a server that does not answer shows the last it said. Each with the apps that picked it on their page,
+// when it never was, even for a count; a server that does not answer shows the last it said. Each with the apps that picked it in their Data tab,
 // the variable each finds it in, by the app's name, and the name of the user serviceman made for
 // it, which an app's pick needs; null for none.
 async function databases_of(app, remote, server, live)

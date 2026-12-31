@@ -1,8 +1,4 @@
-import GROUP_HUES from '/group_hues.js';
-import REMOTE_TABS from '/remote_tabs.js';
 import chips_follow from '/chips_follow.js';
-import head_fill from '/head_fill.js';
-import page_top from '/page_top.js';
 import page_under from '/page_under.js';
 import press_keep from '/press_keep.js';
 import sqlite_file_act from 'data_browser/sqlite_file_act.js';
@@ -39,20 +35,6 @@ const MODULE_PROPS = {
     volumes: v => ({machines: [{name: v.machine.hostname, title: v.machine.hostname, base: '/api/volumes', offline: false, user: v.machine.user}]}),
 };
 
-// What the head on top says of each module: a line of what it is, and its picture, the one the tab
-// of a machine's page has
-const MODULE_HEADS = {
-    processes: {tab: 'processes', says: 'What runs on this computer, each under what started it'},
-    disks: {tab: 'disks', says: 'What is mounted here, and the room left on each'},
-    packages: {tab: 'packages', says: 'What is installed here, and what waits for an upgrade'},
-    vulnerabilities: {tab: 'vulnerabilities', says: 'The critical CVEs that hit this computer, and what mends each'},
-    docker: {tab: 'docker', says: 'The containers of this computer, its images, volumes and networks'},
-    file_manager: {tab: 'files', says: 'The files of this computer, from your home folder'},
-    terminal: {tab: 'shell', says: 'Shells of this computer, which go on when the page is closed'},
-    firewall: {tab: 'firewall', says: 'What this computer listens on, and what ufw lets through'},
-    volumes: {tab: 'disks', says: 'Encrypted folders of this computer, closed after a reboot'},
-};
-
 // The modules whose page half is a part of a page on serviceman's (Volumes is a section of
 // Storage), and is given that page's article here, so it stands where the others do
 const WITHIN_PAGE = ['volumes'];
@@ -61,7 +43,6 @@ const WITHIN_PAGE = ['volumes'];
 // from its own page half the first time it is opened; every module's styles from the start,
 // since one module opens another inside it (Docker a container's files and its shell). What a
 // module opens under its list has the list's place, with its own address and the way back over it.
-// The head on top is the one every page of serviceman's has (page_top).
 const module_host = {
     template: `
 <div class="mh-head">
@@ -76,30 +57,31 @@ const module_host = {
     <div class="mh-nav">
         <button v-for="item in listed" :key="item.key" type="button" :class="{on: (item.key === key)}" @click="open(item.key, [])">{{ item.title }}</button>
     </div>
-    <div class="mh-main">
-        <template v-if="(key !== null)">
-            <page-top category="" :trail="crumbs" :title="(crumbs.at(-1).title || crumbs.at(-1).label)" :tile="tile" :lost="(under_shown && (under_lost || (under_trouble !== '')))" @go="crumb_go"/>
-            <head-fill v-if="(browse === null)" :says="MODULE_HEADS[key].says"/>
-        </template>
-        <div ref="room" class="mh-room" :class="{'has-under': under_shown}">
-            <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
-            <p v-if="(error !== '')" class="bad">{{ error }}</p>
-            <p v-else-if="((loaded === null) || (machine === null))" class="muted">Loading…</p>
-            <component v-else-if="(browse !== null)" :is="loaded" :key="browse.path" :place="browse" :view="machine_view" api="/api/data_browser" @place="browse_keep"/>
-            <article v-else-if="WITHIN_PAGE.includes(key)" class="list">
-                <component :is="loaded" :key="key" v-bind="props"/>
-            </article>
-            <component v-else :is="loaded" :key="key" v-bind="props" @act="act_take"/>
+    <div ref="room" class="mh-main" :class="{'has-under': under_shown}">
+        <div v-if="under_shown" class="crumbs-bar" role="navigation" aria-label="Where you are">
+            <span v-for="(crumb, index) of crumbs" :key="index" class="crumb-step">
+                <span v-if="(index > 0)" class="crumb-sep" aria-hidden="true">›</span>
+                <button v-if="(crumb.to !== null)" type="button" class="crumb-link" @click="click_crumb(crumb)">{{ crumb.label }}</button>
+                <b v-else class="crumb-here" aria-current="page">{{ crumb.label }}</b>
+            </span>
         </div>
+        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
+        <p v-if="(error !== '')" class="bad">{{ error }}</p>
+        <p v-else-if="((loaded === null) || (machine === null))" class="muted">Loading…</p>
+        <component v-else-if="(browse !== null)" :is="loaded" :key="browse.path" :place="browse" :view="machine_view" api="/api/data_browser" @place="browse_keep" @folder="folder_open" @remote="folder_open('')"/>
+        <article v-else-if="WITHIN_PAGE.includes(key)" class="list">
+            <component :is="loaded" :key="key" v-bind="props"/>
+        </article>
+        <component v-else :is="loaded" :key="key" v-bind="props" @act="act_take"/>
     </div>
 </div>
 `,
-    components: {'head-fill': head_fill, 'page-top': page_top, 'under-room': under_room},
+    components: {'under-room': under_room},
     data: function () {
         // browse: a SQLite file of this computer open, {page: 'file', remote, path, collection},
         // in place of Files, which stays lit; null for none. folder: the one Files opens first.
         // list_top: where the list was scrolled while something is open in its place.
-        return {MODULE_HEADS, WITHIN_PAGE, modules: [], machine: null, key: null, loaded: null, error: '', browse: null, folder: '', list_top: 0, theme: document.documentElement.dataset.theme};
+        return {WITHIN_PAGE, modules: [], machine: null, key: null, loaded: null, error: '', browse: null, folder: '', list_top: 0, theme: document.documentElement.dataset.theme};
     },
     computed: {
         props: function () {
@@ -139,11 +121,6 @@ const module_host = {
             }
             const file = this.browse.path.slice(this.browse.path.lastIndexOf('/') + 1);
             return under_crumbs([{label: this.title_now, to: {page: 'folder'}}, {label: file, to: null}], page_under);
-        },
-        // The picture of the head: the module's, and of what is open in it
-        tile: function () {
-            const {icon} = REMOTE_TABS.find(v => v.key === MODULE_HEADS[this.key].tab);
-            return {icon, letter: '', hue: GROUP_HUES.Remotes, machine: null};
         },
         // The address: the module and what is open under its list, #docker/containers/web, or a
         // SQLite file's data, #browse=<path>&collection=<table>, and a row of it,
@@ -226,12 +203,12 @@ const module_host = {
             history.replaceState(null, '', `#${this.listed[0].key}`);
             this.open(this.listed[0].key, []);
         },
-        crumb_go: function (to) {
-            if (to.page === 'folder') {
+        click_crumb: function (crumb) {
+            if (crumb.to.page === 'folder') {
                 this.folder_open(this.browse.path.slice(0, this.browse.path.lastIndexOf('/')) || '/');
                 return;
             }
-            page_under.back_to(to.at);
+            page_under.back_to(crumb.to.at);
         },
         under_leave: function () {
             page_under.leave();

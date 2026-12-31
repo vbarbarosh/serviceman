@@ -48,7 +48,6 @@ import unread_note from './unread_note.js';
 //     under          where its items' pages are in the address, after the page's own: [] where
 //                    the list is the page's one, ['images'] for one of several
 //     name_of        (item) => what the crumbs call it; its first column's words when not said
-//     says_of        (item) => the line under its name on its page, {text, tone} as data-table's
 //     step           (item) => what the address calls it, where its key reads badly there; two
 //                    items it calls the same keep their keys
 //     opens          (item) => whether it has a page, where some have none (one being made)
@@ -82,7 +81,7 @@ import unread_note from './unread_note.js';
 //     foot           {items, matches, answer}: the card's footer, its counts in a line
 //     cell-<key>     {item, row, more}: a cell the module draws itself, in place of its `as`;
 //                    more is true on the item's page, where there is room for the whole of it
-//     head_acts      what the band of the card's title holds after it: New volume
+//     head_acts      what the band of the card's title holds at its end: New volume
 //     empty_act      the primary action of the card's empty state
 //     group_head     {group}: a group's own row, across the table, its items under it
 //     group-<key>    {group}: a cell of a group's own row, for a column of group_cells
@@ -129,7 +128,7 @@ const items_view = {
         <slot name="empty_act"/>
     </div>
     <p v-else-if="none_at_all" class="muted list-empty"><span v-if="empty_busy" class="spin"/>{{ empty }}</p>
-    <data-table v-if="(kind_now !== null)" v-show="(all.length > 0)" :key="list_key" class="dt-banded" :columns="table_columns" :rows="rows" :rows_all="rows_all" :known="known_now" :row_key="row_key" :under="under" :name_of="row_name" :says_of="row_says" :opens="row_opens" :note="note_said" :note_bad="(bad || said_bad)" :row_class="row_classes" :depth="(is_tree ? (v => v.depth) : null)" :branch="(branched ? branch_of : null)" :acts="v => ((v.group === null) || group_cells.includes('actions'))" :limit="AT_ONCE" :sort="sort" :head="head" :actions_label="actions_label" :empty="matches_none" @sort="sort_by" @branch="branch_toggle">
+    <data-table v-if="(kind_now !== null)" v-show="(all.length > 0)" :key="list_key" class="dt-banded" :columns="table_columns" :rows="rows" :rows_all="rows_all" :known="known_now" :row_key="row_key" :under="under" :name_of="row_name" :opens="row_opens" :note="note_said" :note_bad="(bad || said_bad)" :row_class="row_classes" :depth="(is_tree ? (v => v.depth) : null)" :branch="(branched ? branch_of : null)" :acts="v => ((v.group === null) || group_cells.includes('actions'))" :limit="AT_ONCE" :sort="sort" :head="head" :actions_label="actions_label" :empty="matches_none" @sort="sort_by" @branch="branch_toggle">
         <template #cell="{row, column, more}">
             <template v-if="(row.group !== null)">
                 <div v-if="(column === table_columns[0])" class="iv-group-head"><slot name="group_head" :group="row.group">{{ row.group }}</slot></div>
@@ -183,7 +182,6 @@ const items_view = {
         row_class: {type: Function, default: null},
         under: {type: Array, default: () => []},
         name_of: {type: Function, default: null},
-        says_of: {type: Function, default: null},
         step: {type: Function, default: null},
         opens: {type: Function, default: null},
         state: {type: String, default: ''},
@@ -470,9 +468,6 @@ const items_view = {
                 return String(row.group);
             }
             return (this.name_of === null) ? String(row.item[this.table_columns[0].key]) : this.name_of(row.item);
-        },
-        row_says: function (row) {
-            return ((row.group !== null) || (this.says_of === null)) ? {text: '', tone: ''} : this.says_of(row.item);
         },
         item_open: function (item) {
             const row = {item, key: [].concat(this.kind_here.key).map(v => String(item[v])).join(' '), group: null};

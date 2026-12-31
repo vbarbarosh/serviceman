@@ -1,5 +1,5 @@
 const assert = require('assert');
-const component_from_file = require('./component_from_file');
+const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 const {createSSRApp} = require('vue');
@@ -23,7 +23,7 @@ test('every machine that can be restarted has Restart… on its Configure tab, a
 
 test('its page asks first with nothing there that waits for it, and says so', async function () {
     const asked = await configure_drawn({}, ['restart']);
-    assert.strictEqual(asked.title, 'Restart vps1');
+    assert.match(asked.under, /Restart vps1\?/);
     assert.match(asked.under, /you ask for it: no update there waits for one/);
     assert.ok(asked.under.includes('wants no restart now') === false);
     const wanted = await configure_drawn({machine: {updates: {pending: 0, security: 0, held: 0, reboot: true}}}, ['restart']);
@@ -67,11 +67,11 @@ test('once asked, the card follows it: greyed while it goes, then how it ended',
 // The Configure tab of vps1, up for twelve days, with what is told of it otherwise; the page
 // under it open at these steps
 //
-//     out    {card, title, under}    its Restart card, what the head calls the page under, and it
+//     out    {card, under}    its Restart card, and the page under
 async function configure_drawn({machine = {}, phase = 'online', restart = null}, at = [])
 {
     const page_under = (await import(path.join(PUBLIC, 'page_under.js'))).default;
-    const remote_configure = await component_from_file('serviceman.js', 'remote_configure');
+    const remote_configure = await component_from_page('remote_configure');
     const told = Object.assign({can: ['root', 'machine_restart', 'apt'], uptime_ms: (12*24 + 4)*HOUR, updates: {pending: 0, security: 0, held: 0, reboot: false}}, machine);
     const view = {name: 'vps1', phase, restart, machine: (machine === null) ? null : told, agent_version: '1.40.0', agent_built: null, latency_ms: null, throughput_bps: null, update_refused: null};
     page_under.back_to(at);
@@ -80,11 +80,26 @@ async function configure_drawn({machine = {}, phase = 'online', restart = null},
         const html = await renderToString(createSSRApp(remote_configure, {view, served: null, answering: true}), drawn);
         const from = html.indexOf('</span>Restart</h2>');
         assert.ok(from > 0, 'the tab has a Restart card');
-        return {card: html.slice(from, html.indexOf('</section>', from)), title: page_under.title_of(at), under: ((drawn.teleports === undefined) ? '' : drawn.teleports['#page-under']) || ''};
+        return {card: html.slice(from, html.indexOf('</section>', from)), under: ((drawn.teleports === undefined) ? '' : drawn.teleports['#page-under']) || ''};
     }
     finally {
         page_under.back_to([]);
     }
+}
+
+// A component of serviceman.js, which only a browser can import whole: the file's code up to where
+// it draws the page, given what it imports, but for what only the page's import map finds
+async function component_from_page(name)
+{
+    const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
+    const names = [];
+    const values = [];
+    for (const [, imported, file] of text.matchAll(/^import (\w+) from '([^']+)';$/gm)) {
+        names.push(imported);
+        values.push(await import(path.join(PUBLIC, file)).then(v => v.default, () => undefined));
+    }
+    const code = text.replace(/^import .*$/gm, '').replace(/^const page = createApp/m, `return ${name};\nconst page = createApp`);
+    return new Function(...names, `'use strict';\n${code}`)(...values);
 }
 
 // Restart… in the card's head: {text, primary, disabled}, or null where there is none

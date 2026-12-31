@@ -17,7 +17,7 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered; cancel
 const app_github_add = {
     template: `
-<step-frame says="The pages of a public repository, served as they are: nothing is built." :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Taking it from GitHub…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="An app from GitHub" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Taking it from GitHub…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #repository>
         <div class="sf-field">
             <label for="app-new-github">Its address</label>

@@ -83,7 +83,7 @@ test('no component of the page declares a name twice', async function (t) {
     const kept = {};
     const page_globals = {
         window: globalThis,
-        document: {addEventListener: function () {}, body: {append: function () {}}, documentElement: {dataset: {}, style: {setProperty: function () {}}}, querySelector: () => null, createElement: () => ({style: {}, remove: function () {}})},
+        document: {addEventListener: function () {}, documentElement: {dataset: {}}, querySelector: () => null, createElement: () => ({style: {}})},
         localStorage: {getItem: () => null, setItem: function () {}},
         matchMedia: () => ({matches: false, addEventListener: function () {}}),
         addEventListener: function () {},

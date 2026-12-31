@@ -13,7 +13,7 @@ import items_view from '../../items_view.js';
 const disks = {
     template: `
 <article class="disks">
-    <items-view ref="list" :base="base" module="disks" :offline="offline" :connected_at="connected_at" :filter="(show_all ? null : (v => v.disk))" :filter_name="(show_all ? 'all' : 'disks')" :row_class="v => ((v.disk === false) ? 'dim' : [])" :name_of="name_said" :says_of="(v => ({text: ('mounted at ' + v.mounts[0] + ' · ' + v.type + (v.encrypted ? ', encrypted' : '')), tone: ''}))" :step="step_of" empty="Nothing is mounted on this machine." none_shown="No disks of its own — everything mounted here is tmpfs, overlay or a loop image. The chip above shows them.">
+    <items-view ref="list" :base="base" module="disks" :offline="offline" :connected_at="connected_at" :filter="(show_all ? null : (v => v.disk))" :filter_name="(show_all ? 'all' : 'disks')" :row_class="v => ((v.disk === false) ? 'dim' : [])" :name_of="name_said" :step="step_of" empty="Nothing is mounted on this machine." none_shown="No disks of its own — everything mounted here is tmpfs, overlay or a loop image. The chip above shows them.">
         <template #tools="{items, known}">
             <b v-if="(summary_of(items) !== '')">{{ summary_of(items) }}</b>
             <span class="dt-chips"><button type="button" class="chip" :class="{on: show_all}" :aria-pressed="(show_all ? 'true' : 'false')" :title="(show_all ? 'Show the disks alone' : 'Show tmpfs, overlay and loop mounts too')" @click="show_all = (show_all === false)"><span class="chip-check" aria-hidden="true"></span>Everything mounted <span class="muted">{{ (known ? items.length : '') }}</span></button></span>

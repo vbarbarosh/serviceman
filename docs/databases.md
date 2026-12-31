@@ -16,7 +16,7 @@ database's page, at `/databases/<server>/<database>`.
 **New database** opens a form of four steps, step by step or on one page, as New service
 does; it opens at `/databases/new`, from **Database** in New service's first step, from **+ New
 database here** on a machine's Databases tab (that machine picked), and from **New database…**
-on an app's page (that app ticked).
+in an app's Data tab (that app ticked).
 
 1. **Engine:** a tile each, PostgreSQL 17 or 16, MySQL 8.4 or 8.0, MongoDB 8.0 or 7.0, CouchDB 3,
    the official image (`docker.io/library/postgres:<version>`, `mysql:<version>`,
@@ -42,7 +42,7 @@ waiting for the server to answer, fetching the sample, loading it. Then it makes
 with a user of its own named after it, whose rights are on that database alone (in PostgreSQL the
 user owns it, and nobody else may connect to it: PostgreSQL lets every user connect to every
 database unless told otherwise; in MongoDB the user is made in that database, which signs it in,
-as its `dbOwner`), and gives it to each app ticked, as its page does. A sample
+as its `dbOwner`), and gives it to each app ticked, as its Data tab does. A sample
 comes in a server of its own, under its own name. What fails is said in the form, and what was
 made stays made.
 
@@ -64,9 +64,9 @@ that gives its network a limit, which the apps on it share ([Docker or podman](r
 
 ## A database's page
 
-The head on top has its name, how it stands and **Browse**, its engine and its machine under the
-name, then its size and its tables (a MongoDB's collections, a CouchDB's users). Under it, two cards
-side by side, one above the other on a narrow page:
+Its head: its name, how it stands, its engine, its server and its machine (a link to the
+machine's page), then its size, its tables (a MongoDB's collections, a CouchDB's users) and
+where it is reached from. Under it, two cards side by side, one above the other on a narrow page:
 
 - **Given to**: the apps given it, each with its kind and machine, the variable it finds it in
   and how it stands; a CouchDB's lists the apps whose store for each user it is too, finding it
@@ -74,12 +74,11 @@ side by side, one above the other on a narrow page:
   `/databases/<server>/<database>/give`, with every app: those that reach it to tick, on its own
   machine or, for a program, on a machine its port is [brought to](#its-port-on-another-machine),
   then those given it already, ticked and greyed, with their variable, then the others greyed,
-  saying why; each one ticked is given it as its page gives one
+  saying why; each one ticked is given it as its Data tab gives one
   ([below](#an-app-picks-one)), from its next start.
-- **How an app reaches it**: its engine, its server and its machine (a link to the machine's page),
-  the variable it is found in, its user, its URL from a container and from its machine (the
-  password as dots), its volume and where in the container it is, and that the password stays with
-  serviceman.
+- **How an app reaches it**: the variable it is found in, its user, its URL from a container and
+  from its machine (the password as dots), its volume and where in the container it is, and that
+  the password stays with serviceman.
 
 Then **Reached from**, its own machine, each other one its port is brought to and its public
 port, a line each with how it stands, in a pill (active, starting, set aside, or its machine
@@ -87,12 +86,12 @@ offline), and **Copy URL**; on a phone a line's buttons take a row of their own 
 the databases beside it in its server, and two **Remove…** strips at the foot ([Remove](#remove)).
 Coming up, its steps are listed, the one now turning; failed, a red note says why, with **Bring
 it up again**; its machine away, a red note says so, and its numbers are the last read, with
-when. A server has a page of its own too: **New database in it**, which is New database opened on
-its engine and machine, where it is reached from, and the databases in it.
+when. A server with no database in it yet is a page of its own, with
+**New database in it**, New database opened on its engine and machine.
 
 ## Its data, browsed
 
-A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** beside its name, which opens its data
+A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** in its head, which opens its data
 at `/databases/<server>/<database>/browse`: the [Data](../modules/data_browser/README.md) module
 on it. Its collections down the left, each with how many documents it holds; a click opens one,
 its documents as a table, 50 a page, a column for each key found in them, and ‹ › for the pages,
@@ -125,7 +124,7 @@ server not up, Browse is greyed and says why.
 A PostgreSQL's or a MySQL's is the same page in their words: **Tables** down the left (a
 PostgreSQL's of every schema, `archive.orders` where the schema is not `public`), each with its
 rows, `~` before a number its engine estimates for a table too big to count at once, until its
-page, opened with no condition, counts them; the database's page counts the same tables.
+page, opened with no condition, counts them; the database's head counts the same tables.
 **Find** takes plain words, looked for in every column, or a condition as it goes after `WHERE`,
 `status = 'active' AND joined > '2025-06-01'`, and
 **Order by and columns** opens `joined DESC` and `name, email`; a click on a header orders by
@@ -184,15 +183,16 @@ SQLite's own, `SQLite format 3` (read when it is ticked; a file that is no text,
 name, has Browse on its card too). A service's Files tab, its folder on its machine, has it as
 well.
 
-Browse opens the same page as a database's data, at `/remotes/<machine>/files/browse?path=<file>`,
-under Files in the crumbs: Remotes › vps1 › Files › app.db, where Files goes back to the folder it
-is in. The line under its name says its path, its size, when it last changed, and that it is read
-only. Under the head, its tables and views down the left, each with its rows (a table too big to
-count with the list counted once its page is opened with no condition); **Find** with a condition,
-**Order by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a
-row opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JSON, as a
-PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit (`9007199254740993`), a
-blob is its hex (`0x00ff`).
+Browse opens the same page as a database's data, at
+`/remotes/<machine>/files/browse?path=<file>`, under Files in the crumbs: Remotes › vps1 ›
+Files › app.db. Its head is the file's: its name, **SQLite**, its machine, its path, its size and
+when it last changed, and **Its folder**, which goes back to Files, at the folder it is in. Under
+it, its tables and views down the left, each with its rows (a table too big to count with the
+list counted once its page is opened with no condition); **Find** with a condition, **Order
+by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a row
+opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JSON, as a
+PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit
+(`9007199254740993`), a blob is its hex (`0x00ff`).
 
 The machine's agent reads it, with its own Node's `node:sqlite`: nothing is installed for it,
 and nothing of the file leaves the machine but the page asked for. A machine whose Node is older
@@ -249,10 +249,10 @@ in New database does.
 
 ## An app picks one
 
-On an app's page, at **Variables**, **+ Database** lists the databases of every
+On an app's page, its **Data** tab: **+ Database** lists the databases of every
 server, those with a user serviceman made to pick, on the app's own machine or, for a program,
 on another whose port is [brought to its machine](#its-port-on-another-machine); the others
-greyed, saying why; **Make a new one…** opens New database with the app ticked. A database's own
+greyed, saying why; **New database…** opens New database with the app ticked. A database's own
 page gives it to apps the same way, from **Give it to an app**. The pick is written into the app's config as `databases`, each one variable of its
 env:
 
@@ -276,7 +276,7 @@ reaches it:
     mongodb://orders:<password>@serviceman-db-mongodb-1:27017/orders
     mongodb://orders:<password>@127.0.0.1:27017/orders                a program on vps2, through the forward
 
-A MongoDB is given in `MONGODB_URL` unless the form names another variable; its user signs in to
+A MongoDB is given in `MONGODB_URL` unless the row names another variable; its user signs in to
 the database in the URL's path, so a driver needs no `authSource`.
 
 An app in a container, a docker image or a program in an image, is put on the
@@ -287,17 +287,17 @@ program on another machine reaches it at the port its forward listens on there; 
 there has a `127.0.0.1` of its own, which the forward does not listen on. A pick of another
 machine's database not brought there, of one a container there picked, or of one that is not
 there or not up, stops the start with the reason, rather than start an app that finds no
-database. The form shows the URL with its password as dots: the page never has it.
+database. The tab shows the URL with its password as dots: the page never has it.
 
 ### Adminer
 
 An app of Adminer's own image (`adminer`, any tag) given a database opens on its `DATABASE_URL`,
-logged in as its user (a MySQL or a PostgreSQL: Adminer does not speak MongoDB, and its page
+logged in as its user (a MySQL or a PostgreSQL: Adminer does not speak MongoDB, and its Data tab
 says so), for a visitor signed in through its wall: serviceman puts a plugin into
 the container as it starts (`src/main/adminer/serviceman_database.php`). serviceman says who the
 visitor is in `X-Auth-User` and drops any a visitor sends, so the plugin lets in only whom the
 wall let in. Without a wall it lets nobody in and says so; a server typed in its form is
-never reached. Its page says so where it has none.
+never reached. Its Data tab says which of the two it is.
 
 The single `adminer.php` does the same: dropped on **Services**, it runs on the machine picked, in
 serviceman's PHP image ([a PHP file](config.md#a-php-file)), and its folder holds the plugin and
@@ -351,7 +351,7 @@ single_node = true
 ```
 
 It is one row, **admin**: every database in it, counted with their size, made by the app given
-it, one for each user; New database makes none in it. An app picks it on its page as
+it, one for each user; New database makes none in it. An app picks it in its Data tab as
 **admin · couchdb-1** and finds, at every start:
 
 | Variable         | What it holds                                                                    |
@@ -373,8 +373,7 @@ whatever signs the name takes `X-Forwarded-User` out of what a visitor sends bef
 
 ### A store for each user
 
-An app behind a wall picks a CouchDB on its page, at **+ Database**, under **A store for each user**;
-a folder of files, which takes nothing else, has **+ Store for each user** there. It is kept in its
+An app behind a wall picks a CouchDB in its Data tab with **+ Store for each user**, kept in its
 config as `"store": {"server": "couchdb-1"}`. It needs no variable and no code of its own on a
 server: a page, one HTML file, uses it as it is. At `/_couch` on the app's own name, each user its
 wall signs in has a database of their own:
@@ -439,9 +438,9 @@ async function todos_read()
 }
 ```
 
-To run it: drop `index.html` on **Services**, give the page a wall at **Address** on its page
-(Sign-in), and pick a CouchDB beside it with **+ Store for each user**. Then give it a public address
-on the machine that CouchDB runs on (**+ Public address**, there too): the store is answered at that
+To run it: drop `index.html` on **Services**, give the page a wall in its **Settings** (Sign-in), and
+pick a CouchDB in its **Data** tab with **+ Store for each user**. Then give it a public address on
+the machine that CouchDB runs on (its page, **Public addresses**): the store is answered at that
 machine's door, and only there. Each user who signs in gets a list of their own; two users never
 see each other's.
 
@@ -467,7 +466,7 @@ brought to, with the programs there that picked it, which find it there (a conta
 does not), then its public port ([below](#its-port-on-the-internet)); **+ a machine** brings it to another, at the
 port its engine listens on unless another is typed, and **×** takes it away from one, saying
 which apps there find it no more. A program or an app folder on that machine
-[picks it](#an-app-picks-one) on its page, and finds it at the forward's port. **Copy URL**
+[picks it](#an-app-picks-one) in its Data tab, and finds it at the forward's port. **Copy URL**
 puts the database's URL, as a program on that machine reaches it, its user's password in it,
 on the clipboard, to connect by hand (a shell there, or Compass on the laptop):
 

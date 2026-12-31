@@ -204,8 +204,16 @@ test('the card: its rows, why it could not be read, and no more than words where
     assert.match(failed, /Could not read when it ran: fetch failed<\/span><button type="button">Try again/);
     const words = 'serviceman writes no log file (SERVICEMAN_LOG_DIR=none), and that is where this comes from: nothing is known';
     const unwritten = await drawn_of({trouble: words, is_unwritten: true});
-    assert.ok(unwritten.includes(`<p class="fact-none muted">${words}</p>`));
+    assert.ok(unwritten.includes(`<p class="muted svc-none">${words}</p>`));
     assert.strictEqual(/Try again|slider|did not run/.test(unwritten), false);
+});
+
+// Only what serviceman starts has an Overview (service_tab_allowed), so the chart is always of one it knows
+test('on the Overview it stands under the newest lines', async function () {
+    const {default: service_overview} = await import(path.join(PUBLIC, 'service_overview.js'));
+    const html = await renderToString(createSSRApp(service_overview, {view: {name: 'crm', phase: 'running', said: ['listening on 8080']}}));
+    const words = html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    assert.match(words, /^Its newest lines All logs → listening on 8080 When it ran .*What runs and its addresses: on Settings \.$/);
 });
 
 function at(day, time)

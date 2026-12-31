@@ -9,7 +9,7 @@ over. She opens `trial`, presses **Remove…** at the foot of its page and types
 `trial` goes, its data and its user with its password. The MySQL stays up as it was, and `shop`
 in it: the shop answers, and starts again with its database. `demo`, which still picks `trial`,
 does not start without it: its page says that `trial` is gone from `mysql-1`, and that another is
-picked there, at **Variables**.
+picked in its **Data** tab.
 
 The MySQL whole, with every database in it, is the other button at the foot of the same page: it
 asks for the name of the server, `mysql-1`.

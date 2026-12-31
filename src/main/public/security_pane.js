@@ -41,7 +41,7 @@ const security_pane = {
         </template>
     </page-head>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
-    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" :says_of="says_of" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines yet" empty="A machine is looked at once its agent dials in.">
+    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines yet" empty="A machine is looked at once its agent dials in.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name" spellcheck="false">
             <span class="dt-chips">
@@ -53,7 +53,7 @@ const security_pane = {
             </span>
         </template>
         <template #cell="{row, column, more}">
-            <name-cell v-if="(column.key === 'name')" :icon="machine_icon_of(state, row.remote)" :name="row.name" :line="line_of(row)" :tone="((row.phase === 'online') ? '' : 'bad')"/>
+            <name-cell v-if="(column.key === 'name')" :icon="machine_icon_of(state, row.remote)" :name="row.name" :line="line_of(row, more)" :tone="((row.phase === 'online') ? '' : 'bad')"/>
             <span v-else-if="(row.checks.length === 0)" class="muted"><span v-if="((row.error === null) && row.checking)" class="spin"/>{{ note_of(row) }}</span>
             <template v-else>
                 <small v-if="(more === false)" class="security-label">{{ column.label }}</small>
@@ -181,17 +181,14 @@ const security_pane = {
             }
             return ((found.left_at === null) || (found.left_at === undefined)) ? remote_state_text(found) : `offline since ${clock_of(found.left_at)}`;
         },
-        // The line under a machine's name: that it is away, or being looked at
-        line_of: function (row) {
-            return [(row.phase === 'online') ? '' : this.away_of(row), row.checking ? 'looking now' : ''].filter(v => v !== '').join(' · ');
-        },
-        // The line under its name on its page: the same, and when it was looked at
-        says_of: function (row) {
-            const parts = [this.line_of(row)];
-            if ((row.checking === false) && (row.at !== null)) {
+        // The line under a machine's name: that it is away, or being looked at; on its page, when
+        // it was looked at as well
+        line_of: function (row, more) {
+            const parts = [(row.phase === 'online') ? '' : this.away_of(row), row.checking ? 'looking now' : ''];
+            if (more && (row.checking === false) && (row.at !== null)) {
                 parts.push(`looked at ${format_ms(Math.max(0, this.state.now - row.at))} ago`);
             }
-            return {text: parts.filter(v => v !== '').join(' · ') || 'not looked at yet', tone: (row.phase === 'online') ? '' : 'bad'};
+            return parts.filter(v => v !== '').join(' · ');
         },
         checks_in: function (row, key) {
             return row.checks.filter(v => v.key === key);

@@ -33,7 +33,7 @@ import {markRaw} from 'vue';
 // own in Query; a row on its page is its JSON. A PostgreSQL's or a MySQL's row is added, edited
 // and deleted as a document is, named by its table's key: a table with none, a view and a SQLite
 // file are read alone, and the head says why. The host gives the API under one base
-// (data_browser_serve), the colours and its usual classes: card, card-head, primary,
+// (data_browser_serve), the colours and its usual classes: card, card-head, item-card, primary,
 // link, muted, bad, spin; and it keeps what is open under the list, a row or a form, in its
 // address and its crumbs (page_under).
 //
@@ -242,7 +242,7 @@ const data_browser = {
         </template>
     </section>
     <data-row v-if="(row !== null)" :base="base" :offline="offline" :collection="collection" :words="words" :row="row" :line="row_line" :note="row_note" :said="said" :changeable="row_changeable" :beside="row_beside" @go="row_go" @edit="click_edit" @deleted="row_deleted"/>
-    <under-page v-if="row_changeable" :at="[row.step, EDIT]" name="Edit" :title="('Edit ' + row.name)">
+    <under-page v-if="row_changeable" :at="[row.step, EDIT]" name="Edit">
         <data-row-form :key="row.step" :base="base" :collection="collection" :words="words" :title="('Edit ' + row.name)" :id="row.id" @cancel="under_leave" @done="row_saved"/>
     </under-page>
     <under-page v-if="changeable" :at="[NEW]" :name="('New ' + words.item)">

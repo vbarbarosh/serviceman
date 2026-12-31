@@ -300,7 +300,7 @@ function databases_put(app, service, out, inside, taken)
             continue;
         }
         if (inside) {
-            out.stops.push(`it reads the database ${databases} of ${name}, which stays on ${server.remote}, and a container on ${out.to} cannot reach it there: make the database on ${out.to}, and pick that one on its page first`);
+            out.stops.push(`it reads the database ${databases} of ${name}, which stays on ${server.remote}, and a container on ${out.to} cannot reach it there: make the database on ${out.to}, and pick that one in its Data tab first`);
             continue;
         }
         const brought = app.config.forwards.some(v => (v.database === name) && (v.to.here === false) && (v.to.remote === out.to) && (v.to.port !== null) && (v.off === false));

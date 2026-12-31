@@ -2,7 +2,7 @@ import app_data_env_free from './app_data_env_free.js';
 import config_entry from './config_entry.js';
 import control_call from './control_call.js';
 
-// A database given to an app the way its page gives one: the app's entry read from the
+// A database given to an app the way its Data tab gives one: the app's entry read from the
 // config, {server, database, env} added to its databases, the service written back; it finds it
 // from its next start. `env` is the name wanted; the first free one of it is taken, so a second
 // database beside a DATABASE_URL is DATABASE_URL_2. Answers the variable it finds it in; throws

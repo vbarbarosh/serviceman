@@ -91,31 +91,23 @@ test('the tab asks for the visits where it shows them, and for no more than it d
     assert.deepStrictEqual(edges, ['', 'line-error'], 'a word of an address is no error, one of what a program prints is');
 });
 
-test('every kind of service opens on its Overview, and has the tabs it has something for', async function (t) {
+test('its page opens on Settings, the whole head there on a phone, and leads to no Logline that has none of its lines', async function (t) {
     window_mocked(t);
     const service_page = await component_from_file('serviceman.js', 'service_page');
-    function page_of(view, tab) {
-        const page = component_drive(service_page, {view, tab, logline: LOGLINE, remotes: []});
-        return [page.tabs.map(v => v.key).join(' '), page.tab_now];
+    function page_of(view) {
+        const page = component_drive(service_page, {view, tab: 'overview', logline: LOGLINE, remotes: []});
+        return [page.tabs.map(v => v.key).join(' '), page.tab_now, page.tab_first, page.logline_url !== null];
     }
-    assert.deepStrictEqual(page_of(MAP, 'overview'), ['overview logs', 'overview']);
-    assert.deepStrictEqual(page_of(MAP, 'shell'), ['overview logs', 'overview'], 'a page has no machine to open a terminal on');
-    assert.deepStrictEqual(page_of(CRM, 'overview'), ['overview logs files shell', 'overview']);
-    assert.deepStrictEqual(page_of(CRM, 'logs'), ['overview logs files shell', 'logs']);
+    assert.deepStrictEqual(page_of(MAP), ['logs settings data', 'settings', 'settings', false]);
+    assert.deepStrictEqual(page_of(CRM), ['overview logs settings files data shell', 'overview', 'overview', true]);
 });
 
-// An empty tab with "Logline is not set" on it was all there was, with the lines serviceman itself
-// keeps on another tab
-test('with no Logline set the Logs tab shows its newest lines, and where to say where Logline is', async function (t) {
+// "The Logline page has the form for it" was all it said, with nothing to press
+test('with no Logline set the Logs tab leads to the form that says where it is', async function (t) {
     window_mocked(t);
     const service_logs = await component_from_file('serviceman.js', 'service_logs');
-    function drawn(view) {
-        return renderToString(createSSRApp(service_logs, {view, logline: null, remotes: [], theme: 'dark'}));
-    }
-    const html = await drawn(CRM);
-    assert.match(html, /Its newest lines[^]*<pre[^>]*>crm: ready<\/pre>/);
-    assert.match(html, /Logline is not set[^]*<a[^>]* href="\/logline\/where"[^>]*>Say where it is<\/a>/);
-    assert.match(await drawn(Object.assign({}, CRM, {said: []})), /No lines yet: what it prints shows here\./);
+    const html = await renderToString(createSSRApp(service_logs, {view: CRM, logline: null, remotes: [], theme: 'dark'}));
+    assert.match(html, /<h3>Logline is not set<\/h3>[^]*<a class="button" href="\/logline\/where">Say where it is<\/a>/);
 });
 
 // The Logs tab of a service as the page draws it, `given` its data once it read: {text, edges}

@@ -22,7 +22,7 @@ const WALL_NAME = 'authwall';
 // Emits: saved({machine, host}), once it is written; cancel
 const door_form = {
     template: `
-<step-frame :says="line" :steps="steps" :step="step" :mode="mode_now" :switchable="(rule === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((rule === null) ? 'Add the name' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((rule === null) ? 'New door name' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(rule === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((rule === null) ? 'Add the name' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
     <template #name>
         <div class="sf-field">
             <label for="door-host">Name</label>
@@ -84,13 +84,6 @@ const door_form = {
         return {host: rule.host, machine: rule.machine, service: rule.service, auth: rule.said || '', editing: (this.rule === null) ? null : {machine: rule.machine, host: rule.host}, step: 0, mode: 'steps', note: '', bad: false, busy: false};
     },
     computed: {
-        // The line under the page's name; none on a name's own page
-        line: function () {
-            if (this.rule !== null) {
-                return '';
-            }
-            return (this.to === '') ? 'A public name, the machine that answers it and the service it reaches.' : `A public name ${this.to} answers at, beside its own address on serviceman.`;
-        },
         mode_now: function () {
             return (this.rule === null) ? this.mode : 'page';
         },

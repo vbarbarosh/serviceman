@@ -1,47 +1,50 @@
-import CATEGORIES, {HOME} from './categories.js';
+import CATEGORIES from './categories.js';
 import doc_link from './doc_link.js';
-import head_fill from './head_fill.js';
 
-// What a category's page fills in of the head on top (page_top), after its name there: how many it
-// lists, the book that opens its topic in Documentation, its actions, the primary first, and under
-// them one line of what the page is, cut where the room ends. Nothing of the page under it is taken
-// by a head. What more there is to say, how it works and how to use it, is said in Documentation,
-// never on the page itself.
+// The head of a category's page, as the kit draws it: the category's icon in a tile, its name
+// and a chip with its count, the book that opens its topic in Documentation, one line of what
+// the page is, and its actions on the right, the primary last. What more there is to say, how it
+// works and how to use it, is said there, never on the page itself.
 //
-//     slots   acts: the page's buttons; state: a chip in place of the count
+//     slots   acts: the page's buttons; state: a chip in place of the count; says: the line, for
+//             a page whose line has more than words (Updates: its commands in mono)
 const page_head = {
     template: `
-<head-fill :says="line">
-    <template #state>
-        <span v-if="(count !== null)" class="page-head-count">{{ count }}</span>
-        <slot name="state"/>
-    </template>
-    <template #acts>
-        <slot name="acts"/>
-        <doc-link v-if="(['docs', 'home'].includes(category) === false)" :topic="category" :apart="doc_apart"/>
-    </template>
-</head-fill>
+<div class="page-head">
+    <span class="page-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="((icon === '') ? item.icon : icon)"/></span>
+    <div class="page-head-text">
+        <div class="page-head-name">
+            <h1>{{ ((title === '') ? item.name : title) }}<span v-if="(count !== null)" class="page-head-count">{{ count }}</span><slot name="state"/></h1>
+            <doc-link v-if="(category !== 'docs')" :topic="category" :apart="doc_apart"/>
+        </div>
+        <p class="page-head-says"><slot name="says">{{ says }}</slot></p>
+    </div>
+    <div v-if="$slots.acts" class="page-head-acts"><slot name="acts"/></div>
+</div>
 `,
-    components: {'doc-link': doc_link, 'head-fill': head_fill},
+    components: {'doc-link': doc_link},
     props: {
-        // A key of CATEGORIES, or 'home': its line, and the topic its book opens
+        // A key of CATEGORIES: its name, icon and line, and the topic its book opens
         category: {type: String, required: true},
         // The chip beside the name; null for none
         count: {type: [Number, String], default: null},
-        // The line of a page under the category, not of the category itself (Updates under
-        // Remotes); '' for the category's
-        says: {type: String, default: ''},
         // A sentence after the line, for this page alone: what to do on it, as the menus' line
         // never says (Map: Point at anything…); '' for none
         more: {type: String, default: ''},
+        // A page under the category, not the category itself (Updates under Remotes): its own
+        // name and icon (the inside of a 24x24 stroked svg); '' for the category's
+        title: {type: String, default: ''},
+        icon: {type: String, default: ''},
         // The page holds something typed and not saved yet: its book opens a tab of its own
         doc_apart: {type: Boolean, default: false},
     },
     computed: {
-        line: function () {
-            const page = CATEGORIES.find(v => v.key === this.category) || HOME;
-            const says = (this.says === '') ? `${page.says}.` : this.says;
-            return (this.more === '') ? says : `${says} ${this.more}`;
+        item: function () {
+            return CATEGORIES.find(v => v.key === this.category);
+        },
+        // The line under the name, and this page's sentence after it
+        says: function () {
+            return (this.more === '') ? `${this.item.says}.` : `${this.item.says}. ${this.more}`;
         },
     },
 };

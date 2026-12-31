@@ -23,7 +23,7 @@ const STATE = {
     tailnet: {name: 'serviceman.tail1234.ts.net'},
 };
 const REMOTE_TABS = [{key: 'logs', label: 'Logs'}, {key: 'firewall', label: 'Firewall', online: true}, {key: 'install', label: 'Install', online: false}, {key: 'shell', label: 'Shell', online: true}];
-const SERVICE_TABS = [{key: 'overview', label: 'Overview'}, {key: 'logs', label: 'Logs'}, {key: 'files', label: 'Files'}, {key: 'shell', label: 'Shell'}];
+const SERVICE_TABS = [{key: 'overview', label: 'Overview'}, {key: 'logs', label: 'Logs'}, {key: 'settings', label: 'Settings'}, {key: 'data', label: 'Data'}, {key: 'shell', label: 'Shell'}];
 const SERVERS = [{name: 'main', engine: 'postgresql', remote: 'vps1', databases: [{name: 'orders'}, {name: 'chinook'}]}];
 const ENGINES = [{value: 'postgresql', label: 'PostgreSQL'}];
 
@@ -87,9 +87,7 @@ test('the search: every page, by its name, its machine or what is done on it', a
     assert.deepStrictEqual(await paths('restart'), ['/remotes/updates']);
     assert.ok((await paths('doors')).includes('/networking'));
     assert.ok((await paths('apps')).includes('/services'), 'as the cards there are called too');
-    for (const word of ['variables', 'settings', 'databases', 'rename']) {
-        assert.deepStrictEqual(await paths(`${word} notes`), ['/services/notes'], `${word}: on its Overview`);
-    }
+    assert.deepStrictEqual(await paths('variables notes'), ['/services/notes/data']);
 });
 
 test('the search: the kinds found, six of each at first, and every word marked', async function () {

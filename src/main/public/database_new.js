@@ -38,10 +38,10 @@ const ENGINE_SAYS = {
 // data stays on; the apps given it; Check, with the database's name. A database lives in a server of its engine: one already up on that machine, or one
 // Create brings up there first, said step by step as it comes up. A CouchDB is its server, given
 // as its admin; a sample comes in a new server, under its own name. Each app ticked gets it at
-// its next start, as its page would give it.
+// its next start, as its Data tab would give it.
 const database_new = {
     template: `
-<step-frame says="A database on one of your machines, given to the apps that need it." :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create database" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('close')" @create="create">
+<step-frame title="New database" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create database" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('close')" @create="create">
     <template #engine>
         <div class="kind-tiles" role="radiogroup" aria-label="Which database">
             <button v-for="item of engines" :key="item.value" type="button" role="radio" class="kind-tile" :class="{on: (item.value === m.engine)}" :aria-checked="(item.value === m.engine)" @click="engine_pick(item.value)">
@@ -96,12 +96,12 @@ const database_new = {
                 <span class="sf-li-end"><code v-if="m.given.includes(item.name)">{{ env_name }}</code><span v-else-if="item.disabled" class="muted">{{ item.why }}</span></span>
             </label>
         </div>
-        <p v-if="(app_cards.length === 0)" class="sf-hint">No app yet: an app picks it later, on its page.</p>
+        <p v-if="(app_cards.length === 0)" class="sf-hint">No app yet: an app picks it later, in its Data tab.</p>
         <template v-else-if="(m.given.length > 0)">
             <p class="sf-hint">{{ m.given[0] }} gets, at every start</p>
             <code class="db-url">{{ url_shown }}</code>
         </template>
-        <p v-else class="sf-hint">None is fine too: an app picks it later, on its page; its password stays with serviceman.</p>
+        <p v-else class="sf-hint">None is fine too: an app picks it later, in its Data tab; its password stays with serviceman.</p>
     </template>
     <template #check>
         <div v-if="((m.engine !== 'couchdb') && (m.sample === ''))" class="sf-field">
@@ -145,7 +145,7 @@ const database_new = {
         view: {type: Object, required: true},
         // What the form held when Add a machine left it, the machine made since picked; or null
         restore: {type: Object, default: null},
-        // The apps ticked when it opens, and their machine: New database from an app's page
+        // The apps ticked when it opens, and their machine: New database from an app's Data tab
         given: {type: Array, default: () => []},
         remote: {type: String, default: ''},
     },
@@ -304,7 +304,7 @@ const database_new = {
                     why = 'serviceman does not start it: it reads no variables';
                 }
                 else if (machine !== this.m.remote) {
-                    why = `on ${title}: given one of its own machine here, or one brought to it on its page`;
+                    why = `on ${title}: given one of its own machine here, or one brought to it in its Data tab`;
                 }
                 cards.push({name: service.name, title: service.name, icon: kind.icon, line: `${kind.word} · ${machine || 'serviceman'}`, disabled: (why !== ''), why});
             }
@@ -429,7 +429,7 @@ const database_new = {
             }
         },
         // The app's entry with one more database in it, in the variable named for its engine
-        // that no row of its fills yet, written the way its page writes it
+        // that no row of its fills yet, written the way its Data tab writes it
         send: async function (method, url, body) {
             const answer = await fetch(url, {method, body: JSON.stringify(body)});
             if (answer.ok === false) {

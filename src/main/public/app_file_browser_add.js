@@ -20,7 +20,7 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered; cancel
 const app_file_browser_add = {
     template: `
-<step-frame says="A folder of a machine, opened in the browser by an app of its own." :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the file browser" busy_label="Making…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="A file browser" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the file browser" busy_label="Making…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #machine>
         <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine its files are on">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="(item.away ? 'offline' : '')" @click="remote = item.value"/>
@@ -45,7 +45,7 @@ const app_file_browser_add = {
             <folder-field id="app-new-path" v-model="path" :base="files_base" :where="remote" none_says="it will be made" use_row full class="sf-mono" :class="{wrong: is_path_wrong}" placeholder="/srv/photos" aria-describedby="app-new-path-hint" :aria-invalid="is_path_wrong" @found="found = $event" @enter="go_on"/>
             <p id="app-new-path-hint" class="sf-hint" :class="path_says.tone">{{ path_says.text }}</p>
         </div>
-        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Whoever opens it can read, change and delete everything in that folder: put it behind a wall on its page, at Address.</span></p>
+        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Whoever opens it can read, change and delete everything in that folder: put it behind a wall in its Settings.</span></p>
     </template>
     <template #name>
         <app-name-field v-model="name" :wrong="name_wrong" :suffix="suffix" placeholder="files" @enter="go_on"/>

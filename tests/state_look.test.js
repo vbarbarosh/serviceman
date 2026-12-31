@@ -15,13 +15,14 @@ function page_files()
 }
 
 // A bare pill has no dot, so "running" was a green frame on one page and a green dot with a word on
-// the next. The one left says no state: how far an address reaches
+// the next. What is left of them says no state: how far an address reaches, and a sketch
 test('a state is a dot and its word on every page', async function () {
     const bare = page_files().flatMap(function (file) {
         const lines = fs.readFileSync(file, 'utf8').split('\n');
         return lines.filter(v => /class="pill[ "]/.test(v)).map(v => `${path.basename(file)}: ${/class="pill.*?<\/span>/.exec(v)[0]}`);
     });
     assert.deepStrictEqual(bare, [
+        'app_data_tab.js: class="pill" title="Kept in this browser; nothing is made behind it yet">sketch</span>',
         'firewall.js: class="pill" :class="row.reach.tone">{{ row.reach.text }}</span>',
     ]);
     const state_tone_of = (await import(path.join(PUBLIC, 'state_tone_of.js'))).default;

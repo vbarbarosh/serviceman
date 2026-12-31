@@ -11,7 +11,7 @@ const remote_file_read = require('./remote_file_read');
 const service_said = require('./service_said');
 const stream = require('stream');
 
-// The databases a docker service kept as a folder picked on its page, written into the
+// The databases a docker service kept as a folder picked in its Data tab, written into the
 // folder before its `docker compose up -d`, as a person would write them there: their variables
 // in serviceman's block of `env` (docker_folder_env_from_picked), and a compose.override.yaml,
 // which compose reads beside compose.yaml by itself, giving the service that publishes its port

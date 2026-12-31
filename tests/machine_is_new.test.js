@@ -1,6 +1,6 @@
 const assert = require('assert');
 const component_drive = require('./component_drive');
-const component_from_file = require('./component_from_file');
+const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 const {createSSRApp} = require('vue');
@@ -24,6 +24,7 @@ test('a machine only named so far opens on the line to run there, and on its Ove
     const fresh = head_of(remote_page, page);
     assert.deepStrictEqual(fresh.state_pill, {tone: 'idle', text: 'not connected yet'});
     assert.strictEqual(fresh.down, null, 'nothing is wrong with it');
+    assert.deepStrictEqual([fresh.line_title, fresh.seen_said], ['VPS in Helsinki', 'its agent has not dialled in yet']);
     assert.deepStrictEqual(fresh.tabs_shown.map(v => v.key), ['install', 'services', 'databases', 'logs', 'settings']);
     assert.deepStrictEqual(fresh.tabs_more.map(v => v.key), ['configure']);
 
@@ -73,7 +74,7 @@ test('every list says it is not connected yet, and nothing of it is red', async 
 });
 
 test('Configure says nothing of it that it never said', async function () {
-    const remote_configure = await component_from_file('serviceman.js', 'remote_configure');
+    const remote_configure = await component_from_page('remote_configure');
     const text = await text_of(remote_configure, {view: REMOTES[2], served: 1, answering: true});
     assert.match(text, /Its agent has not dialled in yet: nothing can be asked of it until it does\./);
     for (const wrong of [/last said/, /update available/, /before builds were dated/, /Fetch it again|Update the agent/, /is not connected\./]) {
@@ -118,8 +119,8 @@ function link_row(view)
 // The whole page with that one machine's page beside it, neither in a browser
 async function page_drive(t)
 {
-    const app = await component_from_file('serviceman.js', 'app');
-    const remote_page = await component_from_file('serviceman.js', 'remote_page');
+    const app = await component_from_page('app');
+    const remote_page = await component_from_page('remote_page');
     t.mock.method(globalThis, 'fetch', async () => new Response('{}', {status: 200}));
 
     // Only now: with a document there vue would draw in it as it is imported
@@ -146,4 +147,19 @@ async function text_of(component, props)
 async function imported(...names)
 {
     return Promise.all(names.map(v => import(path.join(PUBLIC, `${v}.js`)).then(vv => vv.default)));
+}
+
+// A component of serviceman.js, which only a browser can import whole: the file's code up to where
+// it draws the page, given what it imports, but for what only the page's import map finds
+async function component_from_page(name)
+{
+    const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
+    const names = [];
+    const values = [];
+    for (const [, imported_name, file] of text.matchAll(/^import (\w+) from '([^']+)';$/gm)) {
+        names.push(imported_name);
+        values.push(await import(path.join(PUBLIC, file)).then(v => v.default, () => undefined));
+    }
+    const code = text.replace(/^import .*$/gm, '').replace(/^const page = createApp/m, `return ${name};\nconst page = createApp`);
+    return new Function(...names, `'use strict';\n${code}`)(...values);
 }

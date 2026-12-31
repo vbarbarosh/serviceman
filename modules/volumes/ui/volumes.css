@@ -12,11 +12,12 @@
     margin: 0;
 }
 
-/* Refresh and New volume, in the card's title band after the title */
+/* Refresh and New volume at the right end of the card's title band */
 .vol-acts {
     display: flex;
     gap: 8px;
     align-items: center;
+    margin-left: auto;
 }
 
 .vol-acts button {
@@ -99,7 +100,7 @@
 
 .vol-said .bad,
 .vol-said .muted {
-    min-width: 0;
+    flex: 1;
     overflow-wrap: anywhere;
 }
 
@@ -126,6 +127,7 @@
 }
 
 .vol-undo-text {
+    flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
 }

@@ -24,10 +24,10 @@ const load_tests_pane = {
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="test_columns" :rows="tests" row_key="name" :row_class="test_class" :under="[]" :says_of="says_of" :note="note" :note_bad="bad" framed :foot="test_foot" :empty_icon="TESTS_ICON" empty_title="No load tests yet" empty="Send many users at a service for a while, and see how fast it answers and how often it fails.">
+    <data-table :columns="test_columns" :rows="tests" row_key="name" :row_class="test_class" :under="[]" :note="note" :note_bad="bad" framed :foot="test_foot" :empty_icon="TESTS_ICON" empty_title="No load tests yet" empty="Send many users at a service for a while, and see how fast it answers and how often it fails.">
         <template #empty_act><button type="button" class="primary" @click="click_new_test"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New test</button></template>
         <template #cell="{row, column}">
-            <name-cell v-if="(column.key === 'name')" :icon="TESTS_ICON" :name="row.name" :line="((last_of(row.name) === null) ? '' : last_said(last_of(row.name)))" :tone="(test_bad(row) ? 'bad' : '')"/>
+            <name-cell v-if="(column.key === 'name')" :icon="TESTS_ICON" :name="row.name" :line="((last_of(row.name) === null) ? 'never run' : last_said(last_of(row.name)))" :tone="(test_bad(row) ? 'bad' : '')"/>
             <button v-else-if="(column.key === 'service')" type="button" class="link" @click="$emit('select', row.service)">{{ row.service }}</button>
             <button v-else-if="(column.key === 'remote')" type="button" class="link" @click="$emit('remote', row.remote)">{{ remote_title_of(state.remotes, row.remote) }}</button>
             <template v-else-if="(column.key === 'load')">{{ load_text(row) }}</template>
@@ -136,11 +136,6 @@ const load_tests_pane = {
         },
         test_class: function (test) {
             return this.test_bad(test) ? 'dt-bad' : [];
-        },
-        // The line under its name on its page: what it sends, and what the last run measured
-        says_of: function (test) {
-            const last = this.last_of(test.name);
-            return {text: [`${this.load_text(test)} at ${test.service}`, (last === null) ? 'never run' : this.last_said(last)].join(' · '), tone: this.test_bad(test) ? 'bad' : ''};
         },
         // The line under a test's name: how far its run is, or what the last one measured
         last_said: function (run) {

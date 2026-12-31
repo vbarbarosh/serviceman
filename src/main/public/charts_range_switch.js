@@ -1,10 +1,10 @@
 import CHARTS_RANGES from './charts_ranges.js';
 import charts_range_of from './charts_range_of.js';
 
-// The span History shows, in History's own head: 10m, 1h, 24h, 7d, 30d. The ten minutes are read
-// with the numbers in the bar, at the rate picked beside it; the longer spans every half minute,
-// as their agent writes them. An agent from before the ten minutes has them disabled, its version
-// said on them.
+// The span History shows, in History's own head: 10m, 1h, 24h, 7d, 30d. It is History's alone:
+// the machine's head always charts its last ten minutes. The ten minutes are read with the head's
+// numbers, at the rate picked there; the longer spans every half minute, as their agent writes
+// them. An agent from before the ten minutes has them disabled, its version said on them.
 //
 //     view     a remote of the status: {agent_version, machine: {can}}
 //     range    the span read: '10m', '1h', '24h', '7d', '30d'
@@ -39,7 +39,7 @@ function title_of(range, disabled, view)
         return `The ten minutes need agent 1.32 or newer; this machine runs ${view.agent_version || 'an older one'}`;
     }
     if (range.value === '10m') {
-        return 'The last ten minutes, read with the numbers in the bar on top';
+        return 'The last ten minutes, read with the numbers at the head';
     }
     return `The last ${range.said}, read again every half minute`;
 }

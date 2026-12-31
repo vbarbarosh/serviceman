@@ -42,7 +42,7 @@ const FIND_WAIT_MS = 300;
 const token_history = {
     template: `
 <p v-if="(known === false)" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ bad ? note : 'reading its history…' }}</p>
-<data-table v-else class="tu-history" title="History" :columns="columns" :rows="rows" :rows_all="rows_all" :known="address_known" row_key="id" :name_of="token_use_name" :says_of="says_of" :row_class="row_class" :group="day_of" :under="[step]" :page_facts="false" :limit="rows.length" framed :total="total" :foot="foot" :empty_icon="CLOCK_ICON" :empty_title="((token.used_at === null) ? 'Not used yet' : 'Nothing kept yet')" :empty="empty_said">
+<data-table v-else class="tu-history" title="History" :columns="columns" :rows="rows" :rows_all="rows_all" :known="address_known" row_key="id" :name_of="token_use_name" :row_class="row_class" :group="day_of" :under="[step]" :page_facts="false" :limit="rows.length" framed :total="total" :foot="foot" :empty_icon="CLOCK_ICON" :empty_title="((token.used_at === null) ? 'Not used yet' : 'Nothing kept yet')" :empty="empty_said">
     <template #head_acts><button v-if="(fresh > 0)" type="button" class="link" @click="read(false)">Show {{ fresh.toLocaleString('en-US') }} new</button></template>
     <template #tools>
         <token-uses-chart :hours="counts.hours" :now="now" :day="day" :hour="hour" @pick="picked"/>
@@ -56,8 +56,8 @@ const token_history = {
         <label class="check" title="The same command again within ten minutes is added to the row it has"><input v-model="each" type="checkbox" @change="read(false)"> each repeat on its own row</label>
     </template>
     <template #group_head="{group}">{{ group }}</template>
-    <template #cell="{row, column}">
-        <name-cell v-if="(column.key === 'command')" :icon="icon_of(row)" v-bind="command_of(row)" :line="line_of(row)" :tone="tone_of(row)"/>
+    <template #cell="{row, column, more}">
+        <name-cell v-if="((column.key === 'command') || (more && (column.key === 'when')))" :icon="icon_of(row)" v-bind="command_of(row)" :line="(more ? '' : line_of(row))" :tone="tone_of(row)"/>
         <span v-else-if="(column.key === 'when')" class="tu-when">{{ clock_said(row.at) }}<span v-if="(row.times > 1)" class="tu-times">×{{ row.times.toLocaleString('en-US') }} from {{ clock_said(row.since) }}</span></span>
         <span v-else-if="((column.key === 'remote') && (row.remote !== null))" class="tu-short" :title="row.remote">{{ row.remote }}</span>
         <state-pill v-else-if="(column.key === 'answer')" v-bind="token_use_answer(row)"/>
@@ -224,16 +224,6 @@ const token_history = {
         format_ms,
         token_use_answer,
         token_use_name,
-        // The line under a use's name on its page: where and when it was, or what went wrong
-        says_of: function (use) {
-            const tone = this.tone_of(use);
-            if (tone !== '') {
-                return {text: this.line_of(use), tone};
-            }
-            const where = (use.remote === null) ? '' : `on ${use.remote}`;
-            const said = [(typeof use.terminal === 'string') ? this.line_of(use) : where, `${format_day(use.at, this.now)}, ${this.clock_said(use.at)}`, `from ${use.from}`];
-            return {text: said.filter(v => (v !== '')).join(' · '), tone};
-        },
         icon_of: function (use) {
             if (['terminals', 'terminals_fenced'].includes(use.right)) {
                 return TERMINAL_ICON;

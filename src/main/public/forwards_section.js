@@ -31,7 +31,7 @@ const forwards_section = {
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="forwards_shown" :rows_all="forwards" :total="forwards.length" row_key="label" :under="[]" :says_of="says_of" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="FORWARDS_ICON" empty_title="No forwards yet" empty="Bring a port or a socket of one machine to another: a database on a server, say, answered on the laptop.">
+    <data-table :columns="columns" :rows="forwards_shown" :rows_all="forwards" :total="forwards.length" row_key="label" :under="[]" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="FORWARDS_ICON" empty_title="No forwards yet" empty="Bring a port or a socket of one machine to another: a database on a server, say, answered on the laptop.">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a forward, a machine or a port" aria-label="Find a forward by its name, its machines or its ports" spellcheck="false">
             <span class="dt-chips">
@@ -80,8 +80,8 @@ const forwards_section = {
         columns: function () {
             return [
                 {key: 'label', label: 'Name'},
-                {key: 'from', label: 'From', fold: 6, clip: true, wide: false},
-                {key: 'to', label: 'To', fold: 5, clip: true, wide: false},
+                {key: 'from', label: 'From', fold: 6},
+                {key: 'to', label: 'To', fold: 5},
                 {key: 'through', label: 'Through', fold: 3, phone: 'hide'},
                 {key: 'speed', label: 'Speed', fold: 4, phone: 'hide'},
                 {key: 'now', label: 'Status', phone: 'state'},
@@ -195,15 +195,6 @@ const forwards_section = {
         },
         title_of: function (name) {
             return remote_title_of(this.machines, name);
-        },
-        // The line under its name on its page: what is wrong with it, or what it does
-        says_of: function (row) {
-            const wrong = this.wrong_text(row);
-            if (wrong !== '') {
-                return {text: wrong, tone: this.said_of(row).bad ? 'bad' : 'warn'};
-            }
-            const what = (typeof row.from.socket === 'string') ? 'A socket' : 'A port';
-            return {text: [`${what} of ${this.title_of(row.from.remote)}, brought to ${this.place_of(row.to)}`, this.line_of(row)].filter(v => (v !== '')).join(' · '), tone: ''};
         },
         place_of: function (forward_end) {
             return forward_end.here ? 'this host' : this.title_of(forward_end.remote);

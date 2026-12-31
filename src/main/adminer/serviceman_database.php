@@ -1,6 +1,6 @@
 <?php
 
-// Put into an Adminer that was given a database on its page (adminer_login_put): it opens on
+// Put into an Adminer that an app's Data tab gave a database (adminer_login_put): it opens on
 // the database DATABASE_URL names, logged in as its own user, for a visitor signed in through
 // the app's wall. serviceman says who that is in X-Auth-User, and drops any a visitor sends,
 // so its being there means the wall let the visitor in. Without a wall nobody is

@@ -14,7 +14,7 @@ import step_frame from './step_frame.js';
 // Emits: saved(label), once it is written; cancel
 const mount_form = {
     template: `
-<step-frame :says="((mount === null) ? 'A folder of one machine, mounted on another.' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(mount === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((mount === null) ? 'Mount' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="write">
+<step-frame :title="((mount === null) ? 'New mount' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(mount === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((mount === null) ? 'Mount' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="write">
     <template #from>
         <div class="sf-end" :class="{on: (mode_now === 'steps')}">
             <div class="sf-field">

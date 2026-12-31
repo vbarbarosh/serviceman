@@ -1,6 +1,7 @@
 /* The Docker module's own rules. The host page gives the colours (--panel, --line, --muted)
    and the classes the module shares with it: card, list-head, list-acts, list-table, dt-chips,
-   icon-button, st-pill, dot, muted, bad, primary, danger, ask-note, ask-rows. */
+   icon-button, st-pill, dot, muted, bad, primary, danger, and a thing's own page: item-card,
+   dt-page, item-top, item-what, item-line, item-acts, ask-note. */
 
 /* The parts one under another, each keeping its own height */
 .dk {
@@ -30,9 +31,20 @@
     margin-left: .45rem;
 }
 
+/* A long action's page: its head, how far it is, and its lines as a terminal shows them, the
+   newest in view */
+.dk-run .dt-page-name .spin {
+    margin-right: .45rem;
+}
+
+/* How a run ended may be as long as an engine's error */
+.dk-run .item-line > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .dk-run > .dk-progress {
-    max-width: var(--room-most);
-    padding: 10px var(--card-x);
+    padding: 0 24px 16px;
 }
 
 /* The lines as a terminal shows them, whatever the page's theme: the commands bright, what they
@@ -40,7 +52,7 @@
 .dk-output {
     min-height: 12rem;
     max-height: max(16rem, calc(100vh - 19rem));
-    padding: .7rem var(--card-x);
+    padding: .7rem 24px;
     border-top: 1px solid var(--line);
     border-radius: 0 0 6px 6px;
     background: #16150f;
@@ -49,11 +61,6 @@
     font: .82rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-}
-
-.dk-output:first-child {
-    border-top: 0;
-    border-radius: 6px;
 }
 
 .dk-output .dk-command {
@@ -94,7 +101,8 @@
     flex-direction: column;
     gap: .7rem;
     margin: 0;
-    padding: 12px var(--card-x) 0 calc(var(--card-x) + 20px);
+    padding: 18px 24px 0 44px;
+    border-top: 1px solid var(--line);
 }
 
 .dk-free-steps > li > code {
@@ -119,7 +127,25 @@
 
 .dk-free-sum {
     margin: 0;
-    padding: 12px var(--card-x);
+    padding: 14px 24px 18px;
+}
+
+/* A container's files or its shell: its name, where it is seen, and the switch between the two,
+   on one line whatever the names: a long one is cut, whole in its tooltip */
+.dk-open-head {
+    flex-wrap: nowrap;
+}
+
+.dk-open-head > b,
+.dk-open-head > .muted {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dk-open-head > .list-acts {
+    flex: none;
 }
 
 /* The File Manager and the Terminal sit flush under it, as wide as it is: they are pages of their
@@ -160,10 +186,11 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    margin-left: auto;
 }
 
 .dk-tabs button {
-    height: var(--control-h);
+    height: 36px;
 }
 
 /* How far a long action is: the bar, and the numbers beside it */
@@ -277,7 +304,6 @@
 
 .dk-bar-wide {
     width: 100%;
-    max-width: var(--room-most);
     height: .6rem;
 }
 
@@ -427,6 +453,26 @@
 
     .dk-size b {
         min-width: 0;
+    }
+}
+
+/* A page's edges, from the width its head's change at (serviceman.css) */
+@media (max-width: 600px) {
+    .dk-run > .dk-progress {
+        padding: 0 16px 14px;
+    }
+
+    .dk-output {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .dk-free-steps {
+        padding: 16px 16px 0 36px;
+    }
+
+    .dk-free-sum {
+        padding: 14px 16px 16px;
     }
 }
 

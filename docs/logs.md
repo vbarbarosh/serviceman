@@ -598,7 +598,7 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 ### Problems
 
 What is wrong, looked at every minute and after every upgrade; the control page shows the same
-list, in a red bar in its header and first on its Health page.
+list, in a bar under its header and first on its Health page.
 
 | Sender                   | What it says                                                            |
 |--------------------------|-------------------------------------------------------------------------|

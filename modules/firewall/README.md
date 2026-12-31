@@ -23,7 +23,6 @@ ports are the list its agent reads with `ss`.
     ui/firewall.js                the component
     ui/firewall_ports.js          the ports as rows: how far each reaches, what the firewall does
     ui/firewall_rule_form.js      the form of a new rule, with the ufw command it comes to
-    ui/firewall_actions.js        what a rule may do, in words, for the form and for a rule's page
     ui/firewall_undo.js           the bar that puts a rule taken out back
     ui/firewall.css               the component's rules
     tests/firewall_serve.test.js  the API over a fake ufw, or a real one (below)

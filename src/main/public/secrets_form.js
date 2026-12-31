@@ -4,7 +4,6 @@ import data_table from './data_table.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
-import plural from './plural.js';
 import secret_form from './secret_form.js';
 import secret_write from './secret_write.js';
 import under_page from './under_page.js';
@@ -25,7 +24,7 @@ const secrets_form = {
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows_shown" :rows_all="rows" :known="known" :trouble="trouble" :row_key="row_key" :under="[]" :says_of="says_of" :note="note" :note_bad="bad" framed :total="rows.length" :foot="foot" :empty_icon="SECRETS_ICON" empty_title="No secrets yet" empty="A secret is written down once into the library and copied into the services given it; a service's own is made on its page." @again="load">
+    <data-table :columns="columns" :rows="rows_shown" :rows_all="rows" :known="known" :trouble="trouble" :row_key="row_key" :under="[]" :note="note" :note_bad="bad" framed :total="rows.length" :foot="foot" :empty_icon="SECRETS_ICON" empty_title="No secrets yet" empty="A secret is written down once into the library and copied into the services given it; a service's own is made on its page." @again="load">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Find a secret" aria-label="Find a secret by its name or its service" spellcheck="false">
             <span class="dt-chips">
@@ -38,7 +37,7 @@ const secrets_form = {
         <template #empty_act><button type="button" class="primary" @click="click_new_secret"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New secret</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="SECRETS_ICON" :name="row.name" :line="((row.service === null) ? 'the library' : (row.env ? 'a variable of one service' : 'for one service'))" mono/>
-            <span v-else-if="(column.key === 'length')">{{ plural(row.length, '# character', '# characters') }}</span>
+            <span v-else-if="(column.key === 'length')">{{ row.length }} characters</span>
             <span v-else-if="(column.key === 'users')" class="muted"><span class="dt-ph-words">given to </span>{{ row.users }}</span>
         </template>
         <template #actions="{row, ask}">
@@ -107,14 +106,6 @@ const secrets_form = {
         },
     },
     methods: {
-        plural,
-        // The line under its name on its page: where it is kept, and who has it
-        says_of: function (row) {
-            if (row.service === null) {
-                return {text: 'In the library, to give to any app: each gets a copy of its own.', tone: ''};
-            }
-            return {text: row.env ? `A variable of ${row.service}, kept out of the config.` : `Kept for ${row.service} alone.`, tone: ''};
-        },
         // The library's by its name; a service's own by its name and the service, a variable apart
         // from a secret of the same name
         row_key: function (row) {

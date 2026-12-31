@@ -1,7 +1,6 @@
 import clock_of from '../../clock_of.js';
 import command_copy from '../../command_copy.js';
 import data_table from '../../data_table.js';
-import firewall_actions from './firewall_actions.js';
 import firewall_ports from './firewall_ports.js';
 import firewall_rule_form from './firewall_rule_form.js';
 import firewall_undo from './firewall_undo.js';
@@ -26,7 +25,7 @@ import under_trouble from '../../under_trouble.js';
 const PORT_COLUMNS = [
     {key: 'port', label: 'Port'},
     {key: 'reach', label: 'Reachable from · address', fold: 2},
-    {key: 'firewall', label: 'Firewall', wraps: true, wide: false},
+    {key: 'firewall', label: 'Firewall', wraps: true},
     {key: 'held', label: 'Held by', fold: 1, hide: v => (v.held === '')},
 ];
 
@@ -56,7 +55,7 @@ const firewall = {
     </div>
     <template v-else>
         <!-- How it stands, in one band: on or off, its defaults, what goes on; Turn off and
-             Refresh -->
+             Refresh at its right end -->
         <div class="card fw-state">
             <span class="st-pill" :class="(state.active ? 'run' : 'idle')"><i aria-hidden="true"/>{{ (state.active ? 'on' : 'off') }}</span>
             <span class="fw-cut" :title="defaults_text">{{ defaults_text }}</span>
@@ -108,7 +107,7 @@ const firewall = {
                     </span>
                     <span class="list-right"><command-copy :commands="ports.commands"/></span>
                 </div>
-                <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" :rows_all="port_rows" :row_key="port_step" :under="['ports']" :name_of="port_name" :says_of="(row => ({text: ((row.held || 'what holds it is not known') + ' · ' + row.reach.text), tone: ''}))" :note="note" :note_bad="bad" :row_class="port_class" :empty="(port_rows.length === 0 ? 'This machine listens on no port.' : 'No port matches.')" actions_label="Change">
+                <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" :rows_all="port_rows" :row_key="port_step" :under="['ports']" :name_of="port_name" :note="note" :note_bad="bad" :row_class="port_class" :empty="(port_rows.length === 0 ? 'This machine listens on no port.' : 'No port matches.')" actions_label="Change">
                     <template #cell="{row, column}">
                         <template v-if="(column.key === 'port')"><span class="fw-port">{{ (row.port === 0 ? '*' : row.port) }}</span><span class="muted">/{{ row.proto }}</span></template>
                         <template v-else-if="(column.key === 'reach')"><span class="pill" :class="row.reach.tone">{{ row.reach.text }}</span> <code class="muted">{{ row.addresses.join(' ') }}</code></template>
@@ -137,7 +136,7 @@ const firewall = {
                 <div v-if="(addresses !== null && addresses.length > 0)" class="dt-foot list-foot fw-at">This machine is at <code v-for="address of addresses" :key="address">{{ address }}</code></div>
             </template>
         </div>
-        <items-view title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :says_of="rule_says" :step="rule_step" :said="note" :said_bad="bad" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one, then turn the firewall on.'))" actions_label="Change">
+        <items-view title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :step="rule_step" :said="note" :said_bad="bad" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one, then turn the firewall on.'))" actions_label="Change">
             <template #head_acts><button type="button" class="link dt-head-act" :disabled="offline" @click="click_new_rule"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New rule</button></template>
             <template #cell-action="{item, more}">
                 <code v-if="more">ufw {{ rule_name(item) }}</code>
@@ -303,11 +302,6 @@ const firewall = {
         },
         rule_step: function (rule) {
             return words_joined(this.rule_name(rule));
-        },
-        // The line under its name on its page: what it does, and for which way
-        rule_says: function (rule) {
-            const action = firewall_actions.find(v => v.value === rule.action);
-            return {text: `${(rule.direction === 'out') ? 'What goes out' : 'What comes in'}: ${(action === undefined) ? rule.action : action.says}.`, tone: ''};
         },
         rule_open: function (rule) {
             page_under.open(['rules', this.rule_step(rule)], this.rule_name(rule));

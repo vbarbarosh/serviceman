@@ -106,22 +106,19 @@ test('a table measured for its columns leaves the page where it was scrolled to'
     browser_stand_in(t);
     const fold_table = (await import(path.join(PUBLIC, 'fold_table.js'))).default;
     const scroller = {scrollTop: 60000, overflow_y: 'auto', parentElement: null};
-    const cells = [200, 300].map(v => ({hidden: false, style: {}, getBoundingClientRect: () => ({width: v})}));
-    const room = {parentElement: scroller, clientWidth: 600, querySelector: () => table};
     const table = {
-        parentElement: room,
         display: 'table',
         offsetWidth: 500,
-        style: {setProperty: function () {}},
         classList: {
             add: function () {
                 scroller.scrollTop = 30725;
             },
             remove: function () {},
         },
-        querySelector: () => ({children: cells, querySelectorAll: () => []}),
+        querySelector: () => ({children: [1, 2], querySelectorAll: () => []}),
         querySelectorAll: () => [],
     };
+    const room = {parentElement: scroller, clientWidth: 600, querySelector: () => table};
     const vm = Object.assign(fold_table.data(), {$refs: {room}, order: []}, fold_table.methods);
     vm.measure();
     assert.deepStrictEqual([scroller.scrollTop, vm.span], [60000, 2]);

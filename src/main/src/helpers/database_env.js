@@ -4,7 +4,7 @@ const databases_read = require('./databases_read');
 // A variable's _URL, with the number a second one of its name has
 const RE_URL_ENV = /_URL(_\d+)?$/;
 
-// The variables an app finds the databases it picked on its page in, at every start:
+// The variables an app finds the databases it picked in its Data tab in, at every start:
 // {<env>: <url>}, each the database's own user and password. A CouchDB is given as its admin,
 // with no database in its URL, and the secret it trusts a signed user name by in a variable of
 // its own: COUCHDB_SECRET beside COUCHDB_URL, COUCHDB_SECRET_2 beside COUCHDB_URL_2, and
@@ -28,7 +28,7 @@ function database_env(app, remote, service, inside)
             throw new Error(`${service.name} picked ${row.database} on ${row.server}, and no database server is called ${row.server} now: see Databases`);
         }
         if ((server.phase === 'up') && (server.users[row.database] === undefined)) {
-            throw new Error(`${service.name} picked ${row.database} on ${row.server}, and ${row.server} has no database ${row.database} made by serviceman now: pick another on its page`);
+            throw new Error(`${service.name} picked ${row.database} on ${row.server}, and ${row.server} has no database ${row.database} made by serviceman now: pick another in its Data tab`);
         }
         out[row.env] = database_url(app, server, row.database, remote.name, inside);
         if (server.engine === 'couchdb') {

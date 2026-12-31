@@ -42,6 +42,24 @@ test('what a Save would change says the device', async function () {
     }
 });
 
+// It is folded away with the image it is for, so the folded row names it, and neither form asks it of a
+// program on the machine itself
+test('a new app\'s form and the one that changes it have the tick beside the image', async function () {
+    const component = await component_from_file('service_form.js', 'service_form');
+    const forms = component.template.split('v-if="((section.id === \'runs\') && (m.type === \'shell\')').slice(1);
+    assert.strictEqual(forms.length, 2);
+    for (const form of forms) {
+        const [asked] = form.match(/<template v-if="\(m\.image !== ''\)">\s*<label>User<\/label>[^]*?<\/template>/);
+        assert.match(asked, /<input type="checkbox" v-model="m\.devices" value="\/dev\/kvm">/);
+        assert.match(asked, /<p v-if="\(kvm_trouble !== ''\)" class="bad">\{\{ kvm_trouble \}\}<\/p>/);
+    }
+    const given = await form_of(GIVEN, {});
+    given.draft = JSON.parse(JSON.stringify(given.model));
+    given.editing = 'runs';
+    given.cmd = {text: 'bin/run'};
+    assert.strictEqual(given.fold_says, 'port 8080, in node:26-alpine, given /dev/kvm, no install or update lines, no variables');
+});
+
 // Said where the app is, and before its next start says it
 test('an app\'s row warns where its machine does not give it the device', async function () {
     const cases = [

@@ -37,8 +37,8 @@ const ICONS = {
 // Emits: begun, the move is under way; machine, there is no other machine yet: to add one
 const service_move_page = {
     template: `
-<under-page :at="AT" name="Move to another machine" :title="('Move ' + view.name + ' to another machine')" :lost="(none_said !== '')" :trouble="none_said" @open="open">
-    <step-frame :says="(view.name + ' goes with its files, its settings and its address.')" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_move" :busy="busy" busy_label="Beginning…" :create_label="((to === '') ? 'Move it' : ('Move it to ' + to))" summary_title="What it does" @cancel="click_cancel" @create="click_move">
+<under-page :at="AT" name="Move to another machine" :lost="(none_said !== '')" :trouble="none_said" @open="open">
+    <step-frame :title="('Move ' + view.name + ' to another machine')" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_move" :busy="busy" busy_label="Beginning…" :create_label="((to === '') ? 'Move it' : ('Move it to ' + to))" summary_title="What it does" @cancel="click_cancel" @create="click_move">
         <template #machine>
             <div class="machine-cards mv-machines" role="radiogroup" aria-label="The machine it moves to">
                 <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === to)" :disabled="((item.why !== '') || busy)" :title="item.why" @click="machine_pick(item.value)"/>
@@ -107,7 +107,7 @@ const service_move_page = {
                 return `${name} is on no machine of serviceman's: there is nothing to move.`;
             }
             if ((remotes.length !== 1) || remotes[0].startsWith('#')) {
-                return `${name} runs on whichever of ${remotes.join(', ')} is there: that list is on its page, at Machine.`;
+                return `${name} runs on whichever of ${remotes.join(', ')} is there: that list is in its Settings, Where it runs.`;
             }
             return (move.going === null) ? '' : `${name} is on its way to ${move.going.to}: its page says how far it is.`;
         },

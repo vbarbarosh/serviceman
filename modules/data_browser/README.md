@@ -166,7 +166,7 @@ user's rights alone, and nothing here reads it: the engine does.
   `estimated` (the page puts `~` before them, and "about" in the table's head). Once a page of
   the open table is read with no condition, the rows that page counted are said in the list and
   the head in their place; a condition's count never is. A view has no numbers, but a
-  materialized one's. The database's page counts the same tables.
+  materialized one's. The database's head counts the same tables.
 - **Rows.** `filter` is a condition, as typed after `WHERE` (`status = 'active' AND joined >
   '2025-06-01'`), `sort` an `ORDER BY` (`joined DESC`), `fields` the columns (`name, email`);
   a `WHERE` or an `ORDER BY` typed before them by habit, and a `;` after, are dropped. The

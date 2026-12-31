@@ -70,7 +70,7 @@ function view_from_service(service, now, seen)
         folder: (service.type === 'shell') ? service.cwd : null,
         // Whether there is an image behind it, and so something a pull could bring
         image: (service.type === 'docker') ? service.image : null,
-        // The databases it picked on its page, [{server, database, env}]: names alone, never
+        // The databases it picked in its Data tab, [{server, database, env}]: names alone, never
         // a password
         databases: (service.databases === undefined) ? [] : service.databases,
         // The folders it picked there, [{path, env}], path null for the one kept for it

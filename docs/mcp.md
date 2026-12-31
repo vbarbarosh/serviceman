@@ -111,7 +111,7 @@ serviceman has not seen makes the app and goes on the token's list; a name on th
 new version. Every other name is an app someone else has, the owner's or another token's,
 or a service of another kind, and is refused with a `403` before its zip is read, the app left
 as it was. The list is kept with the token in `data/control_tokens.json`, so a restart keeps it.
-A rename of the app on its page carries the name on the list; an app removed leaves it,
+A rename of the app on its **Settings** carries the name on the list; an app removed leaves it,
 and the same name made again later is its new maker's. The token's row says it:
 `apps create: notes, board`, or `none made yet`.
 
