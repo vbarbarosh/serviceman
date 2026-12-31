@@ -26,6 +26,13 @@ function prompt_stands(name)
     return (text.slice(text.lastIndexOf(')') + 2).split(' ')[5] === String(pid));
 }
 
+// Whether these, and nothing more, run in a terminal. A program that is typed is a copy of the shell at
+// first, and becomes itself a moment later
+function programs_run(name, lines)
+{
+    return agent_term_running(name).join() === lines.join();
+}
+
 function process_runs(pid)
 {
     try {
@@ -77,7 +84,7 @@ async function terminal_open(t, name)
 test('a terminal with a program in front is left as it is, and the program is named as it was typed', async function (t) {
     const terminal = await terminal_open(t, 'work');
     terminal.type('echo $((40 + 2)) up; sleep 600 | cat\n');
-    await until(() => terminal.heard.includes('42 up') && (prompt_stands('work') === false), 'the program in front');
+    await until(() => terminal.heard.includes('42 up') && programs_run('work', ['sleep 600']), 'the program in front');
     assert.deepStrictEqual(await agent_term_end_idle({name: 'work'}), {ended: false, running: ['sleep 600']});
     assert.notStrictEqual(agent_term_read('work'), null, 'it runs on');
 
@@ -103,11 +110,11 @@ test('jobs left in the background are named after the program in front, when the
             process.kill(pid, 'SIGKILL');
         }
     });
-    await until(() => (agent_term_running('work').length === 2), 'the loop\'s first sleep');
+    await until(() => programs_run('work', ['sleep 601', 'sleep 602']), 'the loop\'s first sleep');
     assert.deepStrictEqual(await agent_term_end_idle({name: 'work'}), {ended: false, running: ['sleep 601', 'sleep 602']});
 
     terminal.type('sleep 605\n');
-    await until(() => (prompt_stands('work') === false), 'the program in front');
+    await until(() => programs_run('work', ['sleep 605', 'sleep 601', 'sleep 602']), 'the program in front');
     assert.deepStrictEqual(await agent_term_end_idle({name: 'work'}), {ended: false, running: ['sleep 605', 'sleep 601', 'sleep 602']});
 
     await agent_term_end({name: 'work'});
