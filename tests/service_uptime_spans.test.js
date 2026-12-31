@@ -242,6 +242,21 @@ test('where the log and the memory of serviceman differ, the memory is right', f
     `, {phase: 'running', started_at: at('10:00:01')}).slice(2), ['10:00:01 – 18:00:00 running']);
 });
 
+// Its program is seen to have ended before its stop is over, and only that one's line is still to come
+test('a service on its way to sleep has why it sleeps, before its stop is over as well', function () {
+    for (const [reason, rest, said] of [
+        ['idle for 10m', ASLEEP, 'asleep: idle for 10m'],
+        ['asked from the control page', ASLEEP, 'stopped: by hand'],
+        ['a newer image came down', {state: 'stopped', why: ''}, 'stopped: a newer image came down'],
+    ]) {
+        assert.deepStrictEqual(spans_said(`
+            10:00:00 service_start_begin service=crm instance=1 type=shell of=["laptop"]
+            10:00:01 service_start_end_ok 1.000s service=crm instance=1 remote=laptop
+            10:24:00 service_stop_begin service=crm instance=1 reason="${reason}"
+        `, {phase: 'stopped', stopped_at: at('10:24:01')}, {rest}).slice(2), ['10:00:01 – 10:24:01 running', `10:24:01 – 18:00:00 ${said}`]);
+    }
+});
+
 // A line of another sender that holds the words of one of these says nothing; nor does half a line
 test('only a whole line of its own sender is read', function () {
     const {SENDERS} = uptime_event_from_line;

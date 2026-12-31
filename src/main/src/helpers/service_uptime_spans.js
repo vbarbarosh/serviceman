@@ -241,7 +241,10 @@ function memory_take(slots, copies, until, rest, held)
     for (const item of copies.concat(stopped)) {
         const copy = copy_of(slots, String(item.slot));
         const state = STATE_BY_PHASE[item.phase];
-        const at_rest = held ? BY_HAND : rest;
+
+        // Its program may have ended before its stop is over: why it stops is said already
+        const rest_now = (copy.stopping === null) ? rest : rest_from_reason(copy.stopping);
+        const at_rest = held ? BY_HAND : rest_now;
         const now = (state === undefined) ? at_rest : {state, why: ((state === 'away') && (item.remote !== null)) ? item.remote : ''};
         copy_settle(copy, ['running', 'away'].includes(state) ? now : at_rest);
         if ((state === undefined) ? AT_REST.includes(copy_state(copy)) : (copy_state(copy) === state)) {
