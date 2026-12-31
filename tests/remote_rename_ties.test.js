@@ -64,6 +64,32 @@ test('a token that has the new name already has it once', async function (t) {
     assert.deepStrictEqual(state_read(app, ['control_tokens.json'])['control_tokens.json'][0].remotes, ['desktop', 'vps2']);
 });
 
+// The machines of a token are those the owner ticked: a removed one is none of them any more, and
+// another machine that takes its name was never ticked
+test('a machine removed leaves every token, and a machine that takes its name is on none of them', async function (t) {
+    const app = app_made(t, STATE);
+    const port = await control_port(t, app);
+    assert.strictEqual((await call(port, 'DELETE', '/api/v1/remotes/vps1')).status, 200);
+    const [reader, both, every] = (await call(port, 'GET', '/api/v1/tokens')).body.tokens;
+    assert.deepStrictEqual([reader, both, every].map(v => [v.label, v.remotes]), [['reader', []], ['both', ['vps2']], ['every', ['*']]]);
+
+    // What the page has read of a token goes back whole with one field changed, and is taken
+    const saved = await call(port, 'PUT', '/api/v1/tokens/a2', {body: {label: 'vps2 alone', remotes: both.remotes, rights: both.rights}});
+    assert.deepStrictEqual([saved.status, saved.body.error], [200, undefined]);
+
+    assert.strictEqual((await call(port, 'POST', '/api/v1/remotes', {body: {remote: {name: 'vps1', token: TOKEN.replace('0', '2')}}})).status, 200);
+    assert.deepStrictEqual((await call(port, 'GET', '/api/v1/status', {token: READER})).body.remotes, []);
+    assert.deepStrictEqual((await call(port, 'GET', '/api/v1/status', {token: 'every'})).body.remotes.map(v => v.name), ['vps2', 'vps1']);
+});
+
+// Its machine was taken out of the config with serviceman stopped, so nothing took it off the token
+test('a new machine is on no token, one with its name on it already among them', async function (t) {
+    const app = app_made(t, {'control_tokens.json': [Object.assign({}, STATE['control_tokens.json'][0], {remotes: ['desktop', 'vps1']})]});
+    const port = await control_port(t, app);
+    assert.strictEqual((await call(port, 'POST', '/api/v1/remotes', {body: {remote: {name: 'desktop', token: TOKEN.replace('0', '2')}}})).status, 200);
+    assert.deepStrictEqual(state_read(app, ['control_tokens.json'])['control_tokens.json'][0].remotes, ['vps1']);
+});
+
 // The last folder went from it while it was away: it is told so once it is back, by its new name
 test('a machine renamed before it was told that its last shared folder went is still told', async function (t) {
     const app = app_made(t, {'shared_folders.json': {home: null, folders: [], mounts: [], told: ['vps1']}});

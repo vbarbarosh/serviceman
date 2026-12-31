@@ -435,8 +435,9 @@ how its link stood last, its CVEs already seen, the tokens that see it, the data
 shared folders on it.
 **Another one** opens Access with a new token and says that its agent keeps the old one until it
 is given the new one. **Remove**, apart at the end, forgets the machine; what still names it is
-said there, and keeps it until it moves. What a machine is drawn as, a server until set, is not in
-the config but in `remote_kinds.json`, in the state folder.
+said there, and keeps it until it moves. It leaves the tokens that name it as well: a new machine
+under its name is on none of them until you tick it there. What a machine is drawn as, a server
+until set, is not in the config but in `remote_kinds.json`, in the state folder.
 
 The page scrolls as one under serviceman's bar, the crumbs and the head with it. Once the head
 is gone, it folds into a slim row docked at the top: the machine's icon and name (cut at 11rem,

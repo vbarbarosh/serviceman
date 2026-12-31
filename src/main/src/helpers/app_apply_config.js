@@ -2,6 +2,7 @@ const agent_reset = require('./agent_reset');
 const app_ports_here = require('./app_ports_here');
 const app_routes_rebuild = require('./app_routes_rebuild');
 const control_tokens_apps_sweep = require('./control_tokens_apps_sweep');
+const control_tokens_remotes_sweep = require('./control_tokens_remotes_sweep');
 const counters_apply = require('./counters_apply');
 const counters_from_service = require('./counters_from_service');
 const doors_tell = require('./doors_tell');
@@ -145,6 +146,9 @@ async function app_apply_config(app, config, given)
             instance.restart_timer = null;
         }
     }
+
+    // The names that are new machines; one renamed has had an agent (remote_rename_ties)
+    const remotes_made = config.remotes.map(v => v.name).filter(v => (app.remote_by_name[v] === undefined) && (remote_linked_known(app, v) === undefined));
     const replaced = remotes_apply(app, config, note);
     app.config = Object.assign({}, config, {
         listen: running.listen,
@@ -153,6 +157,7 @@ async function app_apply_config(app, config, given)
     });
     app.services = next_services;
     control_tokens_apps_sweep(app, made);
+    control_tokens_remotes_sweep(app, remotes_made);
     service_env_kept.sweep(app, made);
     // A machine whose definition changed is a new object with a new link; an instance on it
     // held a pool dialling the old one, which is offline for good
