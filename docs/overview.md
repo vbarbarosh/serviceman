@@ -1,5 +1,7 @@
 # What serviceman is
 
+A UI for all your servers: watch them, browse their files, run docker images and programs on them.
+
 serviceman sets up the machines you give it, and their agents serve. Each machine, the box
 beside serviceman or a VPS across the world, runs an agent that dials serviceman and is told
 what to run there and which names its door answers. The agent answers those names itself: it

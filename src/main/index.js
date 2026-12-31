@@ -74,7 +74,7 @@ const TOKEN_USES_INTERVAL_MS = 24*3600*1000;
 
 const USAGE = `serviceman [serviceman.json] [--check]
 
-Serves services by hostname, starts them on the first request, stops them when idle.
+A UI for all your servers: watch them, browse their files, run docker images and programs on them.
 
   serviceman.json    the config to run (default: $SERVICEMAN_CONFIG or ./serviceman.json)
   --check         read the config, report what is wrong, exit

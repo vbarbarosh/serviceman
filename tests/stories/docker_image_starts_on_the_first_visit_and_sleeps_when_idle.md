@@ -13,5 +13,4 @@ the container is stopped; the next visit starts it again and is answered as the 
 
 ## Why
 
-An app nobody visits costs nothing: serviceman keeps its address and starts it on demand,
-which is what serviceman is for.
+An app nobody visits costs nothing: serviceman keeps its address and starts it on demand.

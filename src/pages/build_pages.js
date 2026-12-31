@@ -38,8 +38,8 @@ function build_pages()
     });
     const front = fs.readFileSync(path.join(__dirname, 'front.html'), 'utf8');
     out.unshift({path: 'index.html', text: template_fill(template, {
-        title: 'serviceman: start a service on the first request, stop it when nobody visits',
-        description: 'serviceman answers on the hostnames you give it, starts a docker image or a program at the first request, and stops it again when nobody visits.',
+        title: 'serviceman: a UI for all your servers',
+        description: 'A UI for all your servers: watch them, browse their files, run docker images and programs on them.',
         root: '',
         nav: nav_html(groups, pages, null, []),
         content: template_fill(front, {docs: cards_html(groups[0], pages), tutorials: cards_html(groups[1], pages), modules: cards_html(groups[2], pages)}),

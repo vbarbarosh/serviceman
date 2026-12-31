@@ -1,6 +1,6 @@
 <section class="hero">
-    <h1>Starts a service on its first request. Stops it when nobody visits.</h1>
-    <p class="lede">serviceman answers on the hostnames you give it. When a request arrives for a service that is asleep, it starts it (a docker image or a program, here or on a machine of yours), waits until it answers, and passes the request on. You write one config file; the hostnames do the rest.</p>
+    <h1>A UI for all your servers</h1>
+    <p class="lede">Watch them, browse their files, run docker images and programs on them.</p>
     <div class="actions">
         <a class="button main-action" href="overview.html">Read the overview</a>
         <a class="button" href="usecases.html">Use cases</a>
@@ -8,6 +8,14 @@
     </div>
 </section>
 
+<figure class="shot">
+    <img class="light" src="img/control-page.png" width="1280" height="800" alt="The control page: every service with its address and state, every machine with how much of its CPU, memory and disk is taken">
+    <img class="dark" src="img/control-page-dark.png" width="1280" height="800" alt="The control page: every service with its address and state, every machine with how much of its CPU, memory and disk is taken">
+    <figcaption>Every service with its address and state, every machine with its CPU, memory and disk. A machine opens to its files, a terminal, its containers and processes.</figcaption>
+</figure>
+
+<h2 id="on-the-first-request">Started on the first request, stopped when nobody visits</h2>
+<p>serviceman answers on the hostnames you give it. When a request arrives for a service that is asleep, it starts it (a docker image or a program, here or on a machine of yours), waits until it answers, and passes the request on. You write one config file; the hostnames do the rest.</p>
 <figure class="flow">
     <svg viewBox="0 0 880 250" role="img" aria-label="A request for grafana.example.com comes to serviceman; serviceman asks the agent on vps1 to start the grafana container, waits until it answers, and passes the request on. After ten quiet minutes the container is stopped.">
         <defs>
@@ -80,13 +88,6 @@ cd serviceman
 bin/configure
 bin/run</code></pre>
 <p><code>bin/configure</code> installs the packages, builds the image and writes a starting <code>data/serviceman.json</code>; <code>bin/run</code> runs the image with it. Open <code>http://serviceman.localhost:3001</code> for the control page, add a machine and a service there or in the file, then visit the service's hostname. Going live (DNS, port 80, TLS, systemd) is in <a href="deploy.html">Deploy</a>.</p>
-
-<h2 id="the-control-page">The control page</h2>
-<figure class="shot">
-    <img class="light" src="img/control-page.png" width="1280" height="800" alt="The control page: services grouped under the machine they run on, each with its address, kind and state">
-    <img class="dark" src="img/control-page-dark.png" width="1280" height="800" alt="The control page: services grouped under the machine they run on, each with its address, kind and state">
-    <figcaption>Every service under the machine it runs on, with its address, kind and state. Start, stop, edit a card, open a shell in a container, or the config file itself.</figcaption>
-</figure>
 
 <h2 id="what-it-is-not">What it is not</h2>
 <ul>

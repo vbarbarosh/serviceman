@@ -1,6 +1,7 @@
 # serviceman
 
-serviceman answers on the hostnames it is given, starts a service (a docker image or a
+serviceman is a UI for all your servers: watch them, browse their files, run docker images and
+programs on them. It answers on the hostnames it is given, starts a service (a docker image or a
 program, here or on a machine whose agent dialled in) on the first request, and stops it when
 nobody visits. What it is and how it works: [README.md](README.md) and [docs/](docs/).
 
