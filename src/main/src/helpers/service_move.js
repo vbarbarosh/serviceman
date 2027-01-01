@@ -34,6 +34,8 @@ const WAIT_MS = 500;
 const LINES_KEPT = 6;
 // What a move says when a person ended it
 const STOPPED = 'it was stopped by hand';
+// What ends the wait for an image of a move under way, by service
+const image_stops = new Map();
 
 // Moves a service to another machine: its files, its config, and then itself. What it is about to do
 // is worked out anew (service_move_plan), and nothing is touched while anything stands in the way.
@@ -78,7 +80,7 @@ async function service_move(app, service, asked)
         throw error;
     }
     const {folder, things, paths, forwards, images, project} = plan;
-    const move = {service: service.name, from: plan.from, to: plan.to, began_ms: Date.now(), step: 'images', said: '', stopped: false, up: is_service_up(service), folder, things, paths, forwards, images, project, bytes: plan.bytes, aside: [], before: null};
+    const move = {service: service.name, from: plan.from, to: plan.to, began_ms: Date.now(), step: 'images', step_at: Date.now(), said: '', stopped: false, up: is_service_up(service), folder, things, paths, forwards, images, project, bytes: plan.bytes, aside: [], before: null};
     moves.going[service.name] = move;
     delete moves.ended[service.name];
     service_moves.write(app);
@@ -96,6 +98,12 @@ service_move.stop = function (app, name) {
     }
     move.stopped = true;
     service_move_copy.stop(app, name);
+    if (image_stops.has(name)) {
+        image_stops.get(name)();
+
+        // It comes down there to its end all the same, and no page says so
+        app.service_by_name[name].state.copy = null;
+    }
     if (move.step === 'starting') {
         // Its start ends as stopped, and the move takes that for its reason
         service_stop(app, app.service_by_name[name], STOPPED).catch(() => null);
@@ -190,18 +198,28 @@ async function images_fetch(app, move, service)
 {
     const remote = app.remote_by_name[move.to];
     for (const image of move.images) {
-        if (service.image === image) {
-            await image_pull(app, remote, service, false);
-        }
-        else if ((await docker_shell(app, remote, ['image', 'inspect', image])).ok === false) {
-            await docker_shell(app, remote, ['pull', image]);
-        }
+        await image_or_stop(move, image_pull(app, remote, service, true, image));
+        stopped_check(move);
         const found = await docker_shell(app, remote, ['image', 'inspect', image]);
         if (found.ok === false) {
             const pulled = await docker_shell(app, remote, ['pull', image]);
             throw new Error(`${move.to} cannot fetch the image ${image}: ${reason_from_answer(pulled)}`);
         }
         stopped_check(move);
+    }
+}
+
+// Until the image is there, or until a person ends the move: a download of minutes is not waited for
+async function image_or_stop(move, pulled)
+{
+    const stopped = new Promise(function (resolve) {
+        image_stops.set(move.service, resolve);
+    });
+    try {
+        await Promise.race([pulled, stopped]);
+    }
+    finally {
+        image_stops.delete(move.service);
     }
 }
 
@@ -278,7 +296,7 @@ function config_change(app, change)
 async function folder_setup(app, move)
 {
     const service = app.service_by_name[move.service];
-    Object.assign(service.state, {work: `moving to ${move.to}`, doing: `moving to ${move.to}`});
+    Object.assign(service.state, {work: `moving to ${move.to}`, doing: `moving to ${move.to}`, said: []});
     const folder = service_app_folder(service);
     if (folder !== null) {
         await app_folder_setup(app, app.remote_by_name[move.to], service, folder);
@@ -344,6 +362,7 @@ function end(app, move, ok, reason)
 function step_put(app, move, step)
 {
     move.step = step;
+    move.step_at = Date.now();
     move.said = '';
     service_moves.write(app);
 

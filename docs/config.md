@@ -513,10 +513,14 @@ else's. Nothing is touched meanwhile. The button then does, in this order, what 
    `bin/build` run there.
 5. It starts there, and has moved once it answers. One you had stopped stays stopped.
 
-Whatever fails on the way takes it back, and so does **Stop the move**: this file says what it said
+Its page ticks these off as steps, the one under way with its time, and shows how far the image and
+the files are.
+
+Whatever fails on the way takes it back, and so does **Cancel**: this file says what it said
 before, what was copied is deleted there, and the service is up again where it was; its page says
-why. A machine that drops in the middle is waited for, and a restart of serviceman goes on with the
-move from where it was.
+why. An image on its way is not stopped: it comes down to its end, and is there for the next try. A
+machine that drops in the middle is waited for, and a restart of serviceman goes on with the move
+from where it was.
 
 | What it has                                                        | How it goes                              |
 |--------------------------------------------------------------------|------------------------------------------|
@@ -550,7 +554,9 @@ By hand, for one kept as a folder:
 folder there, and `use`, the paths of what is there already and is to be used as it is. `DELETE` of
 the same address stops the move, or puts away the word of how it ended.
 `POST …/move/left` with `{"machine": "laptop", "delete": true}` deletes what it left there, and with
-`false` leaves it and says no more. How far it is stands in the status, as the service's `move`.
+`false` leaves it and says no more. How far it is stands in the status: `move.going` has its `steps`,
+the `step` it is in and for how long, `step_ms`, and the service's `copy` the image or the files on
+their way.
 
 ### A kind of machine instead of one machine
 
@@ -1900,17 +1906,19 @@ is a step with a name of its own: the waiting page and the service page say
 
 with a bar that follows it, and the log keeps every line docker printed as `docker_stdout`.
 
-The numbers come from docker itself, one layer at a time. Two things are worth knowing:
+The numbers come from docker itself, one layer at a time. Three things are worth knowing:
 
 * **docker only draws progress for a terminal.** Through a pipe it drops every message that
   carries a progress bar — see `Display` in moby's `pkg/jsonmessage` — so the pull is run
-  through `script -qefc '<docker> pull <image>' /dev/null`, which gives it the terminal it is
-  looking for. A machine without `script` (util-linux) still pulls; it just cannot say how far
-  it is, and says so once as `docker_pull_no_pty`.
+  through `script -qefc 'stty rows 40 cols 160; <docker> pull <image>' /dev/null`, which gives it
+  the terminal it is looking for, and podman one of a size to draw on. A machine without `script`
+  (util-linux) still pulls; it just cannot say how far it is, and says so once as
+  `docker_pull_no_pty`.
 * **docker has no overall percentage**, only per-layer bytes, and it names a layer's size only
   when that layer starts downloading. The percentage here counts the layers it has named and
   treats the ones it has not as an average of them — an estimate while it lasts, exact by the
   end. Without it the bar would walk backwards every time a new layer arrived.
+* **podman names each layer with its size**, so there the percentage counts the bytes.
 
 Everything else a start does says so too: `making the container from <image>`, `starting the
 container that is already here`, and, past three seconds of silence, what is being waited for

@@ -29,17 +29,27 @@ const service_move_notes = {
         <svg class="svc-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="(is_asking(note) ? WARN_ICON : ICONS[note.icon])"/>
         <div class="svc-note-body">
             <b>{{ (is_asking(note) ? ('Delete it on ' + note.machine + ' for good?') : note.title) }}</b>
-            <p>{{ (is_asking(note) ? 'All of this goes, and serviceman keeps no copy of it:' : note.text) }}</p>
+            <p v-if="(is_asking(note) || (note.text !== ''))">{{ (is_asking(note) ? 'All of this goes, and serviceman keeps no copy of it:' : note.text) }}</p>
+            <ol v-if="(note.steps.length > 0)" class="svc-steps">
+                <li v-for="step of note.steps" :key="step.text" :class="step.state">
+                    <span v-if="(step.state === 'now')" class="spin"/>
+                    <span v-else class="svc-step-mark">{{ ((step.state === 'done') ? '✓' : '·') }}</span>
+                    <div>
+                        <span class="svc-step-text">{{ step.text }} <span v-if="(step.said !== '')" class="muted">{{ step.said }}</span></span>
+                        <copy-progress v-if="(step.copy !== null)" :copy="step.copy"/>
+                        <pre v-if="(step.lines.length > 0)" class="svc-note-lines">{{ step.lines.join('\\n') }}</pre>
+                    </div>
+                </li>
+            </ol>
             <ul v-if="(note.paths.length > 0)" class="svc-note-paths">
                 <li v-for="full of note.paths" :key="full"><code>{{ full }}</code></li>
                 <li v-if="(note.paths_more > 0)">and {{ note.paths_more }} more</li>
             </ul>
-            <copy-progress v-if="((note.kind === 'going') && (view.copy !== null) && (view.copy !== undefined))" :copy="view.copy"/>
             <pre v-if="(note.lines.length > 0)" class="svc-note-lines">{{ note.lines.join('\\n') }}</pre>
             <p v-if="((error !== '') && (error_at === note.kind + note.machine))" class="bad" role="alert">{{ error }}</p>
         </div>
         <div v-if="(note.kind !== 'back')" class="svc-note-acts">
-            <button v-if="(note.kind === 'going')" type="button" :disabled="busy" @click="click_stop(note)">{{ (busy ? 'Stopping…' : 'Stop the move') }}</button>
+            <button v-if="(note.kind === 'going')" type="button" :disabled="(busy || view.move.going.stopped)" @click="click_stop(note)">{{ ((busy || view.move.going.stopped) ? 'Cancelling…' : 'Cancel') }}</button>
             <button v-else-if="(note.kind === 'moved')" type="button" :disabled="busy" @click="click_close(note)">Close</button>
             <template v-else-if="(note.kind === 'failed')">
                 <button type="button" @click="$emit('again', view.move.ended.to)">Try again</button>

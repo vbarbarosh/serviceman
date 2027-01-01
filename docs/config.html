@@ -1402,10 +1402,13 @@ along. The forwards that are part of it follow it. An app folder&#39;s <code>bin
 <code>bin/build</code> run there.</li>
 <li>It starts there, and has moved once it answers. One you had stopped stays stopped.</li>
 </ol>
-<p>Whatever fails on the way takes it back, and so does <strong>Stop the move</strong>: this file says what it said
+<p>Its page ticks these off as steps, the one under way with its time, and shows how far the image and
+the files are.</p>
+<p>Whatever fails on the way takes it back, and so does <strong>Cancel</strong>: this file says what it said
 before, what was copied is deleted there, and the service is up again where it was; its page says
-why. A machine that drops in the middle is waited for, and a restart of serviceman goes on with the
-move from where it was.</p>
+why. An image on its way is not stopped: it comes down to its end, and is there for the next try. A
+machine that drops in the middle is waited for, and a restart of serviceman goes on with the move
+from where it was.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1456,7 +1459,9 @@ docker compose up -d                                          # on vps1, in its 
 folder there, and <code>use</code>, the paths of what is there already and is to be used as it is. <code>DELETE</code> of
 the same address stops the move, or puts away the word of how it ended.
 <code>POST …/move/left</code> with <code>{&quot;machine&quot;: &quot;laptop&quot;, &quot;delete&quot;: true}</code> deletes what it left there, and with
-<code>false</code> leaves it and says no more. How far it is stands in the status, as the service&#39;s <code>move</code>.</p>
+<code>false</code> leaves it and says no more. How far it is stands in the status: <code>move.going</code> has its <code>steps</code>,
+the <code>step</code> it is in and for how long, <code>step_ms</code>, and the service&#39;s <code>copy</code> the image or the files on
+their way.</p>
 <h3 id="a-kind-of-machine-instead-of-one-machine"><a class="anchor" href="#a-kind-of-machine-instead-of-one-machine" aria-hidden="true" tabindex="-1">#</a>A kind of machine instead of one machine</h3>
 <p>A service names the machines it may run on, best first — and a <code>#tag</code> stands for every machine
 carrying it:</p>
@@ -2858,17 +2863,19 @@ is a step with a name of its own: the waiting page and the service page say</p>
 <pre><code>Downloading vbarbarosh/notes — 56% · 256.35MB of 458.43MB · 54.50MB/s · 4s left
 </code></pre>
 <p>with a bar that follows it, and the log keeps every line docker printed as <code>docker_stdout</code>.</p>
-<p>The numbers come from docker itself, one layer at a time. Two things are worth knowing:</p>
+<p>The numbers come from docker itself, one layer at a time. Three things are worth knowing:</p>
 <ul>
 <li><strong>docker only draws progress for a terminal.</strong> Through a pipe it drops every message that
 carries a progress bar — see <code>Display</code> in moby&#39;s <code>pkg/jsonmessage</code> — so the pull is run
-through <code>script -qefc &#39;&lt;docker&gt; pull &lt;image&gt;&#39; /dev/null</code>, which gives it the terminal it is
-looking for. A machine without <code>script</code> (util-linux) still pulls; it just cannot say how far
-it is, and says so once as <code>docker_pull_no_pty</code>.</li>
+through <code>script -qefc &#39;stty rows 40 cols 160; &lt;docker&gt; pull &lt;image&gt;&#39; /dev/null</code>, which gives it
+the terminal it is looking for, and podman one of a size to draw on. A machine without <code>script</code>
+(util-linux) still pulls; it just cannot say how far it is, and says so once as
+<code>docker_pull_no_pty</code>.</li>
 <li><strong>docker has no overall percentage</strong>, only per-layer bytes, and it names a layer&#39;s size only
 when that layer starts downloading. The percentage here counts the layers it has named and
 treats the ones it has not as an average of them — an estimate while it lasts, exact by the
 end. Without it the bar would walk backwards every time a new layer arrived.</li>
+<li><strong>podman names each layer with its size</strong>, so there the percentage counts the bytes.</li>
 </ul>
 <p>Everything else a start does says so too: <code>making the container from &lt;image&gt;</code>, <code>starting the container that is already here</code>, and, past three seconds of silence, what is being waited for
 and whatever the service itself is writing.</p>

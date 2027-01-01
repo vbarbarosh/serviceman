@@ -9,9 +9,12 @@ const argv_line = require('./argv_line');
 // back the exit status of the command instead of its own, `-f` flushes each write through, and
 // `-c` is the command. What comes back is written for a screen: lines that end in a carriage
 // return, and escapes that move the cursor about.
+//
+// The terminal has the size of the one `script` was started on, and there is none: podman draws
+// its bars only on one that has rows and columns, so `stty` gives it some.
 function shell_pty_argv(argv)
 {
-    return ['script', '-qefc', argv_line(argv), '/dev/null'];
+    return ['script', '-qefc', `stty rows 40 cols 160 2>/dev/null; ${argv_line(argv)}`, '/dev/null'];
 }
 
 module.exports = shell_pty_argv;

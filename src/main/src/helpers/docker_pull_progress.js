@@ -17,7 +17,15 @@ const make_progress = require('@vbarbarosh/node-helpers/src/make_progress');
 // all. So every line that names a layer is eaten, and the numbers are taken where they are
 // there. What comes out is a sentence for the person waiting.
 const RE_LAYER = /^([0-9a-f]{6,}): (.+)$/;
-const RE_SIZES = /([0-9.]+\s*[kKMGT]?i?B)\/([0-9.]+\s*[kKMGT]?i?B)/;
+const RE_SIZES = /([0-9.]+\s*[kKMGT]?i?[bB])\s*\/\s*([0-9.]+\s*[kKMGT]?i?[bB])/;
+
+// podman says the same its own way, a blob for a layer, its size there as soon as it is named:
+//
+//     Copying blob fab26aba83d9 [====>----------------] 9.2MiB / 39.4MiB | 5.1 MiB/s
+//     Copying blob fab26aba83d9 done   |
+//     Copying blob 4f4fb700ef54 skipped: already exists
+//     Copying config 0b68d5fc1c done   |
+const RE_BLOB = /^Copying (blob|config) ([0-9a-f]{6,}) (.+)$/;
 
 // Everything docker says about one layer. Anything else keeping a layer's shape is left alone
 // and shown as it came: an error about that layer, most of all.
@@ -33,11 +41,13 @@ const STEPS = [
     'Retrying',
 ];
 
-// Docker counts in thousands: 12.34MB is 12_340_000 bytes, not 12.34 × 1024²
-const UNITS = {b: 1, kb: 1000, mb: 1000000, gb: 1000000000, tb: 1000000000000};
+// Docker counts in thousands: 12.34MB is 12_340_000 bytes, not 12.34 × 1024². podman's 12.3MiB is.
+const UNITS = {b: 1, kb: 1000, mb: 1000000, gb: 1000000000, tb: 1000000000000, kib: 1024, mib: 1024**2, gib: 1024**3, tib: 1024**4};
 
 function docker_pull_progress(image)
 {
+    let is_podman = false;
+
     const layers = {};
     const download = make_progress(0);
     const time0 = Date.now();
@@ -45,43 +55,72 @@ function docker_pull_progress(image)
         // Whether the line was one of docker's own about a layer. Those are swallowed: a person
         // watching a page wants the number, not four hundred lines of layer ids.
         read: function (text) {
-            const found = RE_LAYER.exec(String(text).trim());
-            if (found === null) {
+            const line = String(text).trim();
+            const said = blob_read(line) || layer_read(line);
+            if (said === null) {
                 return false;
             }
-            const step = STEPS.find(v => found[2].startsWith(v));
-            if (step === undefined) {
-                return false;
+            if (said.name !== null) {
+                is_podman = said.is_podman;
+                layer_step(layer_of(layers, said.name), said.step, said.sizes);
+                count(layers, download);
             }
-            layer_step(layer_of(layers, found[1]), step, RE_SIZES.exec(found[2]));
-            count(layers, download);
             return true;
         },
         // What to tell the person waiting, and how full to draw the bar, with the numbers behind
-        // it: layers, how many are in, the bytes that arrived. null while docker has named no
-        // layer yet.
+        // it: layers, how many are in, the bytes that arrived, and the bytes in all, null where
+        // docker does not say them. null while docker has named no layer yet.
         status: function () {
             const names = Object.keys(layers);
             if (names.length === 0) {
                 return null;
             }
             const pulled = names.filter(v => layers[v].pulled).length;
+            const bytes = is_podman ? names.reduce((sum, v) => sum + layers[v].total, 0) : null;
             // Downloading and unpacking overlap — docker unpacks a layer while the next is
             // still coming — and the one that is not finished is the one worth showing
             if (pulled < names.length) {
-                const ratio = part_done(layers)/names.length;
+                const ratio = (is_podman && (bytes > 0)) ? download.done/bytes : part_done(layers)/names.length;
                 return {
                     text: `Downloading ${image} — ${Math.round(ratio*100)}%`,
                     detail: download_detail(download, names.length - pulled, names.length, ratio, time0),
                     ratio,
                     layers: names.length,
                     pulled,
+                    bytes,
                     bytes_done: download.done,
                 };
             }
-            return {text: `Unpacking ${image}`, detail: `${format_bytes(download.done)} in ${names.length} layers`, ratio: 1, layers: names.length, pulled, bytes_done: download.done};
+            return {text: `Unpacking ${image}`, detail: `${format_bytes(download.done)} in ${names.length} layers`, ratio: 1, layers: names.length, pulled, bytes, bytes_done: download.done};
         },
     };
+}
+
+// What a line of docker's says of a layer, {name, step, sizes, is_podman}, or null for any other line
+function layer_read(line)
+{
+    const found = RE_LAYER.exec(line);
+    const step = (found === null) ? undefined : STEPS.find(v => found[2].startsWith(v));
+    return (step === undefined) ? null : {name: found[1], step, sizes: RE_SIZES.exec(found[2]), is_podman: false};
+}
+
+// The same of podman's. Its config is no layer, and has no name here.
+function blob_read(line)
+{
+    const found = RE_BLOB.exec(line);
+    if (found === null) {
+        return null;
+    }
+    const [, what, name, rest] = found;
+    return {name: (what === 'blob') ? name : null, step: blob_step(rest), sizes: RE_SIZES.exec(rest), is_podman: true};
+}
+
+function blob_step(rest)
+{
+    if (rest.startsWith('done')) {
+        return 'Pull complete';
+    }
+    return rest.startsWith('skipped: already exists') ? 'Already exists' : 'Downloading';
 }
 
 // How much of the image is here, counted in layers. **Not** in bytes: docker names a layer's
@@ -90,6 +129,9 @@ function docker_pull_progress(image)
 // a number the person is right not to believe. Every layer is announced in the first moment,
 // so their count is known from the start and never moves. A layer that is on its way counts
 // for the fraction of itself that has arrived.
+//
+// podman is counted in bytes: it names a layer with its size, six at a time, and the small ones are
+// in and the rest named within a moment. By layers it was 91% with half of an image still to come.
 function part_done(layers)
 {
     let out = 0;
@@ -159,11 +201,11 @@ function download_detail(download, left, total, ratio, time0)
 
 function bytes_of(text)
 {
-    const found = /^([0-9.]+)\s*([kKMGT]?i?B)$/.exec(String(text).trim());
+    const found = /^([0-9.]+)\s*([kKMGT]?i?[bB])$/.exec(String(text).trim());
     if (found === null) {
         return 0;
     }
-    return Math.round(parseFloat(found[1])*(UNITS[found[2].replace('i', '').toLowerCase()] || 1));
+    return Math.round(parseFloat(found[1])*UNITS[found[2].toLowerCase()]);
 }
 
 module.exports = docker_pull_progress;

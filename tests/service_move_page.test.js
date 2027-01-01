@@ -2,9 +2,10 @@ const assert = require('assert');
 const component_live = require('../modules/data_browser/tests/component_live');
 const path = require('path');
 const test = require('node:test');
-const {nextTick} = require('vue');
+const {createSSRApp, nextTick} = require('vue');
 const {pathToFileURL} = require('url');
 const {registerHooks} = require('node:module');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const MB = 1024*1024;
@@ -111,30 +112,72 @@ test('the address of a move that cannot be says why', async function (t) {
     assert.strictEqual(page.vm.none_said, 'notes runs on whichever of laptop, #gpu is there: that list is in its Settings, under What runs.');
 });
 
-test('the notes of a move say each step, how it ended and what it left', async function () {
+// A move is its steps, the one under way with its time and what it waits for, and under it how far the copy is
+test('the note of a move shows its steps and the one it is in', async function () {
     const said = (await import(path.join(PUBLIC, 'service_move_said.js'))).default;
-    const remotes = [{name: 'laptop', phase: 'online'}, {name: 'vps1', phase: 'offline'}];
-    function words(move, phase) {
-        return said({name: 'notes', phase: phase || 'running', move: Object.assign({going: null, ended: null, left: []}, move)}, remotes).map(v => [v.kind, v.title, v.text]);
+    const layers = {title: 'Pulling demo/shop to vps1', unit: 'layer', files: null, files_done: 0, bytes: null, bytes_done: 0, ratio: 0};
+    function note(more, copy) {
+        return said(view_going(more, copy), [])[0];
+    }
+    function shown(more, copy) {
+        return note(more, copy).steps.find(v => (v.state === 'now'));
+    }
+    function marks(more, copy) {
+        return note(more, copy).steps.map(v => [{done: '+', now: '>', next: '-'}[v.state], v.text, v.said].join(' ').trim());
     }
 
-    const going = {from: 'laptop', to: 'vps1', step: 'copying', said: '', reason: ''};
+    assert.deepStrictEqual([note({}).title, note({}).text], ['Moving to vps1', '']);
+    assert.deepStrictEqual(marks({}), ['> Fetch the image 1m 5s', '- Stop on laptop', '- Copy the files', '- Set up on vps1', '- Start on vps1']);
+    assert.deepStrictEqual(marks({step: 'copying', step_ms: 4000, said: 'vps1 cannot be reached; tried again in 17 s'}), ['+ Fetch the image', '+ Stop on laptop', '> Copy the files vps1 cannot be reached; tried again in 17 s · 4s', '- Set up on vps1', '- Start on vps1']);
+    assert.deepStrictEqual(marks({steps: ['setting', 'starting'], step: 'starting', step_ms: null}), ['+ Set up on vps1', '> Start on vps1']);
+
+    // An image: nothing is known of it before its first layer, and all of it is in before it is unpacked
+    assert.strictEqual(shown({}, layers).copy, null);
+    const half = Object.assign({}, layers, {files: 7, files_done: 3, ratio: 0.5});
+    assert.strictEqual(shown({}, half).copy, half);
+    assert.strictEqual(marks({}, Object.assign({}, half, {files_done: 7, ratio: 1}))[0], '> Fetch the image unpacking · 1m 5s');
+
+    // What its setup and its start print there, the newest of it
+    assert.deepStrictEqual([shown({}).lines, shown({step: 'setting'}).lines, shown({step: 'starting'}).lines], [[], ['two', 'three', 'four'], ['two', 'three', 'four']]);
+});
+
+// How far it is stands under the step it is of, before the steps to come
+test('the progress of a move stands under the step on its way', async function () {
+    const service_move_notes = (await import(path.join(PUBLIC, 'service_move_notes.js'))).default;
+    const copy = {title: 'notes to vps1', unit: 'file', state: 'going', files: 4, files_done: 1, failed: 0, bytes: 4*MB, bytes_done: MB, ratio: null, samples: [], left_ms: 5000, now: null};
+    async function shown(more) {
+        const html = await renderToString(createSSRApp(service_move_notes, {view: view_going(more, copy), remotes: []}));
+        return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    assert.match(await shown({step: 'copying'}), /^Moving to vps1 ✓ Fetch the image ✓ Stop on laptop Copy the files 1m 5s notes to vps1 25% .*Time left about 5s .*· Set up on vps1 · Start on vps1 Cancel$/);
+    assert.match(await shown({step: 'setting', stopped: true}), /Set up on vps1 1m 5s .*two three four · Start on vps1 Cancelling…$/);
+});
+
+test('the notes of a move say how it ended and what it left', async function () {
+    const said = (await import(path.join(PUBLIC, 'service_move_said.js'))).default;
+    const remotes = [{name: 'laptop', phase: 'online'}, {name: 'vps1', phase: 'offline'}];
+    function words(move) {
+        return said({name: 'notes', phase: 'running', copy: null, said: [], move: Object.assign({going: null, ended: null, left: []}, move)}, remotes).map(v => [v.kind, v.title, v.text]);
+    }
+
+    const back = {from: 'laptop', to: 'vps1', steps: [], step: 'back', step_ms: 2000, said: '', stopped: false, reason: 'vps1 has no room'};
     assert.deepStrictEqual(words({}), []);
-    assert.deepStrictEqual(words({going}), [['going', 'Moving to vps1', 'Its files go to vps1. It is stopped meanwhile, and a visitor waits for it.']]);
-    assert.deepStrictEqual(words({going: Object.assign({}, going, {said: 'vps1 cannot be reached; tried again in 17 s'})})[0][2], 'Its files go to vps1. It is stopped meanwhile, and a visitor waits for it. Just now: vps1 cannot be reached; tried again in 17 s. It goes on by itself.');
-    assert.deepStrictEqual(words({going: Object.assign({}, going, {step: 'back', reason: 'it was stopped by hand'})}), [['back', 'On its way back to laptop', 'Its move to vps1 is given up: it was stopped by hand. What was copied is taken away there.']]);
+    assert.deepStrictEqual(words({going: back}), [['back', 'Moving back to laptop', 'vps1 has no room · 2s']]);
+    assert.deepStrictEqual(words({going: Object.assign({}, back, {reason: 'it was stopped by hand'})}), [['back', 'Moving back to laptop', '2s']]);
 
     const ended = {ok: true, from: 'laptop', to: 'vps1', at: 0, reason: '', lines: []};
     const left = [{machine: 'laptop', at: 0, bytes: 126*MB, paths: ['/srv/a', '/srv/b', '/srv/c', 'the volume shop_db'], error: ''}];
-    assert.deepStrictEqual(words({ended}), [['moved', 'It runs on vps1 now', 'Nothing of it is left on laptop.']]);
-    assert.deepStrictEqual(words({ended, left}, 'stopped'), [['left', 'It is on vps1 now', 'What it had on laptop is still there, 126MB, and nothing uses it.']]);
-    const [note] = said({name: 'notes', phase: 'running', move: {going: null, ended, left}}, remotes);
+    assert.deepStrictEqual(words({ended}), [['moved', 'Moved to vps1', '']]);
+    assert.deepStrictEqual(words({ended, left}), [['left', 'Moved to vps1', 'Its old files are still on laptop · 126MB']]);
+    assert.deepStrictEqual(words({left}), [['left', 'Its old files are still on laptop · 126MB', '']]);
+    const [note] = said({name: 'notes', phase: 'running', copy: null, said: [], move: {going: null, ended, left}}, remotes);
     assert.deepStrictEqual([note.can_delete, note.paths, note.paths_more], [true, ['/srv/a', '/srv/b', '/srv/c'], 1]);
 
     const failed = Object.assign({}, ended, {ok: false, reason: 'notes: its program ended (code 1) before anything answered', lines: ['no libfoo']});
-    assert.deepStrictEqual(words({ended: failed}), [['failed', 'It did not move to vps1', 'Its program ended (code 1) before anything answered. It is on laptop, as it was. The last it said there:']]);
-    assert.deepStrictEqual(words({ended: Object.assign({}, failed, {reason: 'it was stopped by hand', lines: []})}), [['failed', 'Its move to vps1 was stopped', 'It is on laptop, as it was.']]);
-    assert.deepStrictEqual(words({ended: failed, left: [{machine: 'vps1', at: 0, bytes: 0, paths: ['/srv/notes'], error: 'vps1 is not connected'}]})[1], ['left', 'What was copied to vps1 is still there', 'Nothing uses it. It could not be deleted then: vps1 is not connected. vps1 is offline: it can be deleted once it is back.']);
+    assert.deepStrictEqual(words({ended: failed}), [['failed', 'Not moved to vps1 · still on laptop', 'Its program ended (code 1) before anything answered']]);
+    assert.deepStrictEqual(words({ended: Object.assign({}, failed, {reason: 'it was stopped by hand', lines: []})}), [['failed', 'Move to vps1 cancelled · still on laptop', '']]);
+    assert.deepStrictEqual(words({ended: failed, left: [{machine: 'vps1', at: 0, bytes: 0, paths: ['/srv/notes'], error: 'vps1 is not connected'}]})[1], ['left', 'Its copied files are still on vps1', 'Not deleted: vps1 is not connected · vps1 is offline']);
 });
 
 // What a note's buttons ask of serviceman, a delete only after it was asked twice
@@ -174,6 +217,16 @@ async function page_live(t, more, answers)
         page_under.back_to([]);
     });
     return out;
+}
+
+// notes on its way to vps1, fetching its image there for a minute, as the status has it
+//
+//     more   what is other than that in its move
+//     copy   what is on its way there, undefined for nothing
+function view_going(more, copy)
+{
+    const going = {from: 'laptop', to: 'vps1', steps: ['images', 'stopping', 'copying', 'setting', 'starting'], step: 'images', step_ms: 65000, said: '', stopped: false, reason: ''};
+    return {name: 'notes', phase: 'running', copy: copy || null, said: ['one', 'two', 'three', 'four'], move: {going: Object.assign(going, more), ended: null, left: []}};
 }
 
 function remote_make(name)

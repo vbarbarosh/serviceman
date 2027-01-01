@@ -77,6 +77,47 @@ test('a docker image moves with the paths it keeps and its named volume, and its
     assert.strictEqual((await rig.visit('box.localhost', '/')).status, 200);
 });
 
+// An image takes minutes on its way to the other machine, and its service is up and answers meanwhile.
+// The move said nothing of how far it was, and one who ended it there waited for the whole image
+test('how far the image of a move is shows while the service runs, and a move ended there ends at once', async function (t) {
+    const world = await world_start(t);
+    const {rig, laptop, vps1} = world;
+    await made(rig, {name: 'shop', type: 'docker', remote: 'laptop', image: 'example/slow-held', publish: {host: 'shop.localhost', port: 80}});
+    fs.writeFileSync(`${laptop.docker}.let`, '');
+    assert.strictEqual((await rig.visit('shop.localhost', '/')).status, 200);
+
+    assert.strictEqual((await rig.call('POST', '/api/v1/services/shop/move', {to: 'vps1'})).status, 200);
+    await rig.until(async function () {
+        const {copy} = await service_of(rig, 'shop');
+        return (copy !== null) && (copy.ratio > 0.7);
+    }, 'its image is half way there');
+    const seen = await service_of(rig, 'shop');
+    assert.deepStrictEqual([seen.phase, seen.doing, seen.progress], ['running', null, null], 'it stands as it did');
+    assert.deepStrictEqual([seen.copy.title, seen.copy.unit, seen.copy.files, seen.copy.files_done, seen.copy.bytes_done], ['Pulling example/slow-held to vps1', 'layer', 2, 1, 115000000]);
+    const {going} = seen.move;
+    assert.deepStrictEqual([going.step, going.steps, going.stopped], ['images', ['images', 'stopping', 'setting', 'starting'], false]);
+    assert.ok((going.step_ms > 0) && (going.step_ms < 60000), String(going.step_ms));
+
+    assert.strictEqual((await rig.call('DELETE', '/api/v1/services/shop/move')).status, 200);
+    await rig.until(async () => (await service_of(rig, 'shop')).move.ended !== null, 'the move ends');
+    const after = await service_of(rig, 'shop');
+    assert.deepStrictEqual([after.move.ended.ok, after.move.ended.reason, after.phase, after.copy], [false, 'it was stopped by hand', 'running', null]);
+    assert.strictEqual(docker_of(vps1).pulled, undefined, 'its image is still on its way');
+
+    assert.deepStrictEqual([after.doing, after.progress], [null, null]);
+    assert.ok(after.said.every(v => (/a1b2c3d4e5f6/.test(v) === false)), after.said.join(' | '));
+
+    // Moved again meanwhile, it waits for the download that is half way, and has its numbers
+    assert.strictEqual((await rig.call('POST', '/api/v1/services/shop/move', {to: 'vps1'})).status, 200);
+    await rig.until(async () => (await service_of(rig, 'shop')).copy !== null, 'its image is on its way');
+    assert.strictEqual((await service_of(rig, 'shop')).copy.bytes_done, 115000000);
+    fs.writeFileSync(`${vps1.docker}.let`, '');
+    await rig.until(async () => (await service_of(rig, 'shop')).move.ended !== null, 'the move ends');
+    const last = await service_of(rig, 'shop');
+    assert.deepStrictEqual([last.move.ended.ok, last.phase, last.copy], [true, 'running', null], rig.lines.slice(-20).join('\n'));
+    assert.deepStrictEqual(docker_of(vps1).pulled, ['example/slow-held'], 'it was fetched once');
+});
+
 // A picked database stays with its server. A program finds it through a forward on its new machine;
 // a container has a 127.0.0.1 of its own, where none listens, and would come up without its data
 test('a program moves away from its database and reaches it through a forward; a container does not move', async function (t) {
@@ -211,6 +252,11 @@ async function moved(rig, name, asked)
         return ended !== null;
     }, 'the move ends');
     return ended;
+}
+
+async function service_of(rig, name)
+{
+    return (await rig.call('GET', '/api/v1/status')).body.services.find(v => v.name === name);
 }
 
 function docker_of(machine)

@@ -3265,7 +3265,8 @@ main > section:has(> #page > #detail.fm) {
 }
 
 /* The files on their way, a panel under what the note says */
-.svc-note-body > .fm-uploads {
+.svc-note-body > .fm-uploads,
+.svc-steps .fm-uploads {
     margin-top: 10px;
 }
 
@@ -3296,6 +3297,54 @@ main > section:has(> #page > #detail.fm) {
     display: flex;
     flex: none;
     gap: 8px;
+}
+
+/* The steps of a move: done, under way with its time and how far it is, and those to come */
+.svc-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.svc-steps > li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.svc-steps > li.next {
+    color: var(--muted);
+}
+
+.svc-steps > li > .spin {
+    margin: 0 0 -.12em;
+}
+
+.svc-steps > li > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.svc-step-text {
+    overflow-wrap: anywhere;
+}
+
+.svc-step-text > .muted {
+    margin-left: 4px;
+}
+
+.svc-step-mark {
+    flex: none;
+    width: .85em;
+    color: var(--run);
+    text-align: center;
+}
+
+.svc-steps > li.next > .svc-step-mark {
+    color: var(--muted);
 }
 
 /* The folders and the volumes a move left on a machine, one a line */
