@@ -3,20 +3,20 @@ const path = require('path');
 
 const FILE_MODE = 0o600;
 
-// The moves of services to other machines (service_move), by service, kept in moves.json beside
+// The moves of services to other remotes (service_move), by service, kept in moves.json beside
 // serviceman's other state: a restart goes on with one under way, and the page still says how the
-// last one ended and what an old machine holds.
+// last one ended and what an old remote holds.
 //
 //     going   {<service>: the move as service_move wrote it down}
 //     ended   {<service>: {ok, from, to, at, reason, lines}}, until it is put away or moves again;
 //             lines, the last it said where it did not start
 //     left    {<service>: [{machine, at, compose, project, things: [{path or volume, bytes}], error}]},
-//             what it had on a machine it moved from, or what a move given up left on the one it was
+//             what it had on a remote it moved from, or what a move given up left on the one it was
 //             to go to, until it is deleted there or told to stay
 //
 // service_moves(app)                       the three, as they are now
 // service_moves.write(app)                 after a change of them
-// service_moves.left_of(app, name, machine)   the things of it left on that machine, [] for none
+// service_moves.left_of(app, name, remote)   the things of it left on that remote, [] for none
 // service_moves.rename(app, before, after)    a service's new name
 // service_moves.forget(app, name)          a service that is gone from the config
 // service_moves.dir_of(app, name)          where the copies of its move keep how far they are

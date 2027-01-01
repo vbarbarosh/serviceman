@@ -36,8 +36,8 @@ require('http').createServer((req, res) => res.end(${JSON.stringify(`${title} on
 `;
 }
 
-// See drawing_app_uses_the_video_card_where_its_machine_has_one.md.
-describe('Drawing app uses the video card where its machine has one | stories', function () {
+// See drawing_app_uses_the_video_card_where_its_remote_has_one.md.
+describe('Drawing app uses the video card where its remote has one | stories', function () {
 
     it('goes up where there is none or it is closed, draws on it once a press opened it, and outlives it', {skip: (process.getuid() === 0) ? 'root opens a closed card all the same' : false}, async function (t) {
         const tokens = {vps1: crypto.randomBytes(16).toString('hex'), desktop: crypto.randomBytes(16).toString('hex')};
@@ -63,7 +63,7 @@ describe('Drawing app uses the video card where its machine has one | stories', 
         await rig.until(async () => (await service_of(rig, 'drawing')).instances.some(v => (v.remote === 'desktop') && (v.phase === 'running')), 'it runs on the desktop');
         assert.strictEqual(await page_of(rig, 'drawing'), 'A cat on the processor');
 
-        // The press on the machine's page, and the page after it; what draws meanwhile goes on
+        // The press on the remote's page, and the page after it; what draws meanwhile goes on
         assert.strictEqual(await page_said(rig), 'GPU /dev/dri/renderD128 disabled Enable Manual');
         const opened = await rig.call('POST', '/api/v1/remotes/desktop/devices/open', {device: 'gpu'});
         assert.deepStrictEqual([opened.status, opened.body], [200, {remote: 'desktop', devices: {gpu: 'open'}}]);

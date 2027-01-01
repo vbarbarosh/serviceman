@@ -215,29 +215,29 @@ const RE_REMOTE_KIND = /^\/api\/v1\/remotes\/([^/]+)\/kind$/;
 const RE_REMOTE_LOGS = /^\/api\/v1\/remotes\/([^/]+)\/logs$/;
 // A database's name on its page's address, as its server says it: MySQL's samples are capitalised
 const RE_DATABASE_SHOWN = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
-// The File Manager module's API, one machine's disk under each
+// The File Manager module's API, one remote's disk under each
 const RE_REMOTE_FS = /^\/api\/v1\/remotes\/([^/]+)\/fs(\/.*)?$/;
 const RE_REMOTE_FS_OPEN = /^\/api\/v1\/remotes\/([^/]+)\/fs\/open(\/.*)$/;
-// A page among a machine's files, which is granted its folder; any other file is granted alone
+// A page among a remote's files, which is granted its folder; any other file is granted alone
 const RE_PAGE_FILE = /\.(html?|xhtml|svg)$/i;
 // How long a grant in an address lasts, and the one kept as a cookie after it
 const FS_GRANT_OPEN_MS = 60000;
 const FS_GRANT_MS = 3600000;
 const RE_UPLOAD_PART = /^\/api\/v1\/remotes\/[^/]+\/fs\/upload\/part$/;
-// The Docker module's API, one machine's docker engine under each
+// The Docker module's API, one remote's docker engine under each
 const RE_REMOTE_DOCKER = /^\/api\/v1\/remotes\/([^/]+)\/docker(\/.*)?$/;
 const RE_CONTAINER_FS = /^\/containers\/([0-9a-f]{12,64})\/fs(\/.*)?$/;
-// The Firewall module's API, one machine's firewall and ports under each
+// The Firewall module's API, one remote's firewall and ports under each
 const RE_REMOTE_FIREWALL = /^\/api\/v1\/remotes\/([^/]+)\/firewall(\/.*)?$/;
 // The Data browser module's API, one database's data under each, and a SQLite file's of a
-// machine, its path one word of the address
+// remote, its path one word of the address
 const RE_DATABASE_BROWSE = /^\/api\/v1\/databases\/([^/]+)\/([^/]+)\/browse(\/.*)?$/;
 const RE_SQLITE_BROWSE = /^\/api\/v1\/remotes\/([^/]+)\/sqlite\/([^/]+)\/browse(\/.*)?$/;
-// The Volumes module's API, one machine's encrypted volumes under each
+// The Volumes module's API, one remote's encrypted volumes under each
 const RE_REMOTE_VOLUMES = /^\/api\/v1\/remotes\/([^/]+)\/volumes(\/.*)?$/;
-// Copies of files from one machine to another, run here and not by a page
+// Copies of files from one remote to another, run here and not by a page
 const RE_TRANSFERS = /^\/api\/v1\/transfers(\/.*)?$/;
-// The Processes, Disks and Packages modules' APIs, one machine's under each
+// The Processes, Disks and Packages modules' APIs, one remote's under each
 const RE_REMOTE_PROCESSES = /^\/api\/v1\/remotes\/([^/]+)\/processes(\/.*)?$/;
 const RE_STREAM = /^\/api\/v1\/streams\/([^/]+)$/;
 const RE_REMOTE_TERMINALS = /^\/api\/v1\/remotes\/([^/]+)\/terminals(\/.*)?$/;
@@ -250,7 +250,7 @@ const RE_REMOTE_PORTS = /^\/api\/v1\/remotes\/([^/]+)\/ports$/;
 const RE_REMOTE_DISKS = /^\/api\/v1\/remotes\/([^/]+)\/disks(\/.*)?$/;
 const RE_REMOTE_VULNERABILITIES = /^\/api\/v1\/remotes\/([^/]+)\/vulnerabilities(\/.*)?$/;
 const RE_REMOTE_PACKAGES = /^\/api\/v1\/remotes\/([^/]+)\/packages(\/.*)?$/;
-// ps and ss answer at once; the wait is for a machine thinking about it
+// ps and ss answer at once; the wait is for a remote thinking about it
 const MACHINE_READ_TIMEOUT_MS = 15000;
 // What the Security page mends with a click, and how long one may take: installing
 // unattended-upgrades fetches apt's lists first
@@ -264,7 +264,7 @@ const DISK_USAGE_TIMEOUT_MS = 300000;
 const METRICS_RANGES = ['10m', '1h', '24h', '7d', '30d'];
 const RE_REMOTE_AGENT = /^\/api\/v1\/remotes\/([^/]+)\/agent-update$/;
 const RE_REMOTE_LINK_TEST = /^\/api\/v1\/remotes\/([^/]+)\/link-test$/;
-// A screen is a few megabytes over a link, and a machine that will not take the picture says
+// A screen is a few megabytes over a link, and a remote that will not take the picture says
 // so quickly; the wait is for the one that thinks about it
 const SCREENSHOT_TIMEOUT_MS = 30000;
 // ufw takes a second or two to write its rules; the agent gives up on it at thirty
@@ -298,12 +298,12 @@ const IMPORT_ROOTS = Object.assign({'../../': PUBLIC_ROOT}, Object.fromEntries(M
 const CONTROL_SITE = {name: 'serviceman', type: 'static', root: PUBLIC_ROOT, fresh: true, imports: IMPORT_ROOTS, one_page: true, home: true};
 
 // The addresses the control page has, besides the front: a pane with a word of its own, and a
-// page per service and per machine with its tabs. Anything else is a mistyped address, and gets
+// page per service and per remote with its tabs. Anything else is a mistyped address, and gets
 // a 404 rather than the front page — which opens whatever it opens first, and looks like an answer.
 const PAGE_PANES = ['categories', 'health', 'security', 'services', 'remotes', 'addresses', 'config', 'docs', 'storage', 'shared-folders', 'databases', 'secrets', 'tokens', 'networking', 'forwards', 'mounts', 'boards', 'join', 'map', 'logline', 'authwall', 'load-tests', 'tailscale'];
 const PAGE_LISTS = {
     databases: {name: 'Databases', one: 'database server', has: (app, name) => databases_read(app).servers.some(v => (v.name === name))},
-    remotes: {name: 'Remotes', one: 'machine', has: (app, name) => (app.remote_by_name[name] !== undefined)},
+    remotes: {name: 'Remotes', one: 'remote', has: (app, name) => (app.remote_by_name[name] !== undefined)},
     services: {name: 'Services', one: 'service', has: (app, name) => (app.service_by_name[name] !== undefined)},
 };
 const SERVICE_TABS = ['overview', 'settings', 'logs', 'files', 'data', 'shell'];
@@ -313,7 +313,7 @@ const SERVICE_FORMS = ['file-browser', 'github', 'php', 'socket'];
 const REMOTE_TABS = ['overview', 'services', 'databases', 'configure', 'files', 'docker', 'firewall', 'logs', 'ports', 'processes', 'disks', 'packages', 'vulnerabilities', 'settings', 'shell', 'install'];
 // What opens under a page's list, in the address after the page's own, * being a thing of the
 // list, whatever its name: its page at /tokens/<id>, the form of a new one at /tokens/new; a
-// page of several lists says which one, as /health/machines/<name> does, and one that asks before
+// page of several lists says which one, as /health/remotes/<name> does, and one that asks before
 // it acts what it asks, /health/restart/<name>
 const PANE_UNDER = {
     addresses: ['*'],
@@ -321,7 +321,7 @@ const PANE_UNDER = {
     boards: ['*'],
     docs: ['*', '*/*'],
     forwards: ['*'],
-    health: ['forwards/*', 'lines/*', 'logline/*', 'machines/*', 'restart/*', 'services/*'],
+    health: ['forwards/*', 'lines/*', 'logline/*', 'remotes/*', 'restart/*', 'services/*'],
     'load-tests': ['*', '*/*'],
     logline: ['days/*', 'where'],
     mounts: ['*'],
@@ -337,7 +337,7 @@ const PANE_UNDER = {
 // The same under a table browsed: a row's page or a new one's form, and the form a row is edited in
 const BROWSE_UNDER = ['*', '*/edit'];
 
-// The same under a machine's tab: /remotes/<name>/processes/<pid>
+// The same under a remote's tab: /remotes/<name>/processes/<pid>
 const REMOTE_TAB_UNDER = {
     configure: ['restart'],
     disks: ['*'],
@@ -408,8 +408,8 @@ async function control_answer(app, req, res)
         await fs_host_answer(app, req, res, url, fs_host);
         return;
     }
-    // The agent is public code and holds no secret; a machine far away must be able to take it.
-    // Beside it, the host's signature of it and the public key to check it with: a machine
+    // The agent is public code and holds no secret; a remote far away must be able to take it.
+    // Beside it, the host's signature of it and the public key to check it with: a remote
     // installed from this host takes an update from this host alone.
     if ((url.pathname === '/api/v1/agent.js') && (req.method === 'GET')) {
         send_script(res, agent_bundle(), 'serviceman-agent.js');
@@ -430,7 +430,7 @@ async function control_answer(app, req, res)
         send_script(res, mcp_bundle(), 'serviceman-mcp.js');
         return;
     }
-    // The installer carries no secret either, and it has to be readable by a machine that has
+    // The installer carries no secret either, and it has to be readable by a remote that has
     // nothing yet — the token is given to it, not baked into it
     if ((url.pathname === '/api/v1/install.sh') && (req.method === 'GET')) {
         send_install(app, req, res);
@@ -453,7 +453,7 @@ async function control_answer(app, req, res)
         return;
     }
     // Every other request brings a token. The owner's may do everything; an agent's may do what
-    // its rights allow, of its own machines, and nothing else.
+    // its rights allow, of its own remotes, and nothing else.
     const caller = control_caller(app, req);
     if (caller === null) {
         token_refuse(app, req, res, url);
@@ -563,7 +563,7 @@ async function control_answer(app, req, res)
         return;
     }
     if ((url.pathname === '/api/v1/security/check') && (req.method === 'POST')) {
-        // Check again: every connected machine now, but one being looked at already; the page
+        // Check again: every connected remote now, but one being looked at already; the page
         // follows each look in its status
         security_check(app, true);
         send_json(res, 202, {checking: Array.from(app.security.running.keys())});
@@ -677,7 +677,7 @@ async function control_answer(app, req, res)
         await remote_logs_put(app, req, res, route_param(remote_logs[1]));
         return;
     }
-    // The host's own door among a machine's files, not the File Manager module's
+    // The host's own door among a remote's files, not the File Manager module's
     const remote_fs_open = RE_REMOTE_FS_OPEN.exec(url.pathname);
     if (remote_fs_open !== null) {
         handle_fs_open(app, req, res, route_param(remote_fs_open[1]), remote_fs_open[2]);
@@ -770,7 +770,7 @@ async function control_answer(app, req, res)
     }
     const remote_vulnerabilities = RE_REMOTE_VULNERABILITIES.exec(url.pathname);
     if (remote_vulnerabilities !== null) {
-        // The machine is not asked here: its CVEs are what its last Security look found
+        // The remote is not asked here: its CVEs are what its last Security look found
         await handle_machine_module(app, req, res, route_param(remote_vulnerabilities[1]), ((remote_vulnerabilities[2] === undefined) ? '' : remote_vulnerabilities[2]), vulnerabilities_serve, 'package_versions', 'the CVE check', function (remote) {
             return {read: async function () {
                 const look = app.security.seen.get(remote.name);
@@ -972,7 +972,7 @@ async function control_answer(app, req, res)
 }
 
 // What is not at an address of the page's, in words, and the list it would be on, for the way
-// back: a service, a machine or a database server that went, or never was. Anywhere else the
+// back: a service, a remote or a database server that went, or never was. Anywhere else the
 // address itself, and no list
 function page_missing(app, pathname)
 {
@@ -1013,7 +1013,7 @@ function page_known(app, pathname)
     }
 
     // A database's data, browsed, /databases/<server>/<database>/browse, and a SQLite file's of a
-    // machine, /remotes/<name>/files/browse?path=<file>; under either, a row's page
+    // remote, /remotes/<name>/files/browse?path=<file>; under either, a row's page
     const database = (parts[0] === 'databases') && databases_read(app).servers.some(v => v.name === parts[1]) && RE_DATABASE_SHOWN.test(parts[2]);
     const file = (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'files');
     if ((database || file) && (parts[3] === 'browse')) {
@@ -1025,12 +1025,12 @@ function page_known(app, pathname)
         return (parts.length === 4);
     }
 
-    // A machine asked to restart from Updates, which has no tabs: /remotes/updates/restart/<name>
+    // A remote asked to restart from Updates, which has no tabs: /remotes/updates/restart/<name>
     if ((parts[0] === 'remotes') && (parts[1] === 'updates') && (parts[2] === 'restart')) {
         return (parts.length === 4) && (app.remote_by_name[parts[3]] !== undefined);
     }
 
-    // A machine's Shell tab names the terminal open in it: /remotes/<name>/shell/<terminal>
+    // A remote's Shell tab names the terminal open in it: /remotes/<name>/shell/<terminal>
     if (parts.length === 4) {
         return (parts[0] === 'remotes') && (app.remote_by_name[parts[1]] !== undefined) && (parts[2] === 'shell') && term_name_valid(parts[3]);
     }
@@ -1041,7 +1041,7 @@ function page_known(app, pathname)
         return (parts[2] === undefined) || SERVICE_FORMS.includes(parts[2]);
     }
     if (parts[0] === 'services') {
-        // Its Move to another machine is a page under it, and no tab
+        // Its Move to another remote is a page under it, and no tab
         return (app.service_by_name[parts[1]] !== undefined) && ((parts[2] === undefined) || SERVICE_TABS.includes(parts[2]) || (parts[2] === 'move'));
     }
     if (parts[0] === 'remotes') {
@@ -1073,7 +1073,7 @@ function under_known(shapes, parts)
 // A stranger hears what a stranger hears anywhere else: nothing answers on that address
 function control_refuse(app, req, res)
 {
-    log_event(app, 'control_refused', {client: req.socket.remoteAddress, host: req.headers.host, method: req.method, path: url_logged(req.url), reason: 'not_this_machine'});
+    log_event(app, 'control_refused', {client: req.socket.remoteAddress, host: req.headers.host, method: req.method, path: url_logged(req.url), reason: 'not_this_host'});
     render_error_page(res, 404, 'Unknown address', `${req.headers.host || 'no Host header'}${req.url}`);
 }
 
@@ -1084,18 +1084,18 @@ function cross_site_refuse(app, req, res)
 }
 
 // POST /api/v1/remotes/<name>/agent-update
-// The agent on that machine, fetched again now instead of when the clock next comes round.
-// The file goes with the ask, so a machine whose agent the installer did not put there — a
+// The agent on that remote, fetched again now instead of when the clock next comes round.
+// The file goes with the ask, so a remote whose agent the installer did not put there — a
 // container above all — can take it too.
 // POST /api/v1/remotes/<name>/link-test
-// The machine's link, measured: about twenty seconds of bytes both ways, a quick call timed all
+// The remote's link, measured: about twenty seconds of bytes both ways, a quick call timed all
 // the while, and what both ends' networks dropped and sent again (link_test). One at a time
-// for a machine: two at once would measure each other.
+// for a remote: two at once would measure each other.
 async function handle_link_test(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1157,7 +1157,7 @@ async function handle_agent_update(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1207,7 +1207,7 @@ async function doc_send(res, at)
 
 // GET /api/v1/streams (query: base)
 // The streams of lines kept now, running or ended a little while ago; with `base`, those of one
-// module of one machine, which is how its page finds again what it was showing after a reload
+// module of one remote, which is how its page finds again what it was showing after a reload
 function streams_send(app, res, base)
 {
     const items = Array.from(streams_of(app).values()).filter(v => (v.kind === 'lines') && ((base === null) || (v.base === base)));
@@ -1232,13 +1232,13 @@ function stream_send(app, res, id)
 }
 
 // GET /api/v1/remotes/<name>/ports
-// What that machine is listening on, read when asked and kept nowhere: the agent runs ss over
+// What that remote is listening on, read when asked and kept nowhere: the agent runs ss over
 // there as its own user, and what comes back is what that user may see.
 async function handle_machine_read(app, res, name, method, what)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1263,7 +1263,7 @@ async function handle_machine_read(app, res, name, method, what)
 // GET /api/v1/remotes/<name>/disks
 // GET /api/v1/remotes/<name>/disks/usage (query)
 // GET /api/v1/remotes/<name>/disks/usage/progress (query)
-// What is running on that machine and its disks, through the Processes and Disks modules: the
+// What is running on that remote and its disks, through the Processes and Disks modules: the
 // doors are the module's, and its read is the agent running ps or df over there as its own
 // user, so what comes back is what that user may see. The refusals are this host's own.
 // more(remote): what else the module is given beside read, as its serve takes it
@@ -1271,7 +1271,7 @@ async function handle_machine_module(app, req, res, name, tail, serve, method, w
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1289,11 +1289,11 @@ async function handle_machine_module(app, req, res, name, tail, serve, method, w
 }
 
 // GET <name>.fs.<control host>/<path> (query, header:cookie)
-// A machine's files under their own name, one folder at a time. The owner's cookie opens
+// A remote's files under their own name, one folder at a time. The owner's cookie opens
 // nothing here: a page among those files runs in this origin, and with the cookie it read
-// every file of its machine. What opens a path is a grant (fs_grant_make): given by the
+// every file of its remote. What opens a path is a grant (fs_grant_make): given by the
 // control page for the file opened from the File Manager (handle_fs_open), brought here once
-// in the address, and kept as a cookie of that folder alone. The machine's agent keeps the
+// in the address, and kept as a cookie of that folder alone. The remote's agent keeps the
 // reading within the folder, links too. The owner's token in a header is no page's to send,
 // and reads the whole disk as before.
 async function fs_host_answer(app, req, res, url, name)
@@ -1342,7 +1342,7 @@ function fs_host_refuse(app, req, res, name)
 }
 
 // GET /api/v1/remotes/<name>/fs/open/<path>
-// A file of a machine opened in a tab as itself: the way to its address under the machine's
+// A file of a remote opened in a tab as itself: the way to its address under the remote's
 // own name, with a grant for what it needs and no more. A page (.html, .svg) is granted its
 // folder, so it finds its style.css one name over; any other file, itself alone. The owner's
 // alone to ask, and from the control page itself: asked by a page on a sibling name, it would
@@ -1358,11 +1358,11 @@ function handle_fs_open(app, req, res, name, tail)
         return;
     }
     if (req.control_token !== undefined) {
-        send_json(res, 403, {error: 'a file opens under its machine\'s own name for the owner alone: an agent\'s token reads it at fs/file'});
+        send_json(res, 403, {error: 'a file opens under its remote\'s own name for the owner alone: an agent\'s token reads it at fs/file'});
         return;
     }
     if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     const asked = path_decoded(tail);
@@ -1426,14 +1426,14 @@ function path_decoded(text)
 // POST /api/v1/remotes/<name>/fs/mkdir (body)
 // POST /api/v1/remotes/<name>/fs/upload (body, query)
 // POST /api/v1/remotes/<name>/fs/upload/tar (body, query)
-// One machine's files, through the File Manager module: the doors are the module's, the
-// machine is asked over the link its agent dialled. The refusals are this host's own.
+// One remote's files, through the File Manager module: the doors are the module's, the
+// remote is asked over the link its agent dialled. The refusals are this host's own.
 // `granted`, when given, is the folders the asker is kept within (fs_host_answer).
 async function handle_fs(app, req, res, name, tail, granted)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1474,13 +1474,13 @@ async function handle_fs(app, req, res, name, tail, granted)
         send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
-    // An agent's token is kept within its folders by the machine's agent, which an older one cannot
+    // An agent's token is kept within its folders by the remote's agent, which an older one cannot
     const token = req.control_token;
     if ((token !== undefined) && ((Array.isArray(token.folders) === false) || (token.folders.length === 0))) {
         send_json(res, 403, {error: `the token ${JSON.stringify(token.label)} names no folder for its files`});
         return;
     }
-    // So is a page opened under the machine's own name, within the folder its grant names
+    // So is a page opened under the remote's own name, within the folder its grant names
     const root = (granted !== undefined) ? granted : ((token === undefined) ? undefined : token.folders);
     if ((root !== undefined) && (remote_can(remote, 'fs_root') === false)) {
         send_json(res, 409, {error: `Agent on ${name} is outdated`});
@@ -1490,7 +1490,7 @@ async function handle_fs(app, req, res, name, tail, granted)
         disk: remote_disk(app, remote, (root === undefined) ? undefined : {root}),
         tail,
         name: remote.name,
-        // A file opened under the machine's own name has an origin of its own; one opened on
+        // A file opened under the remote's own name has an origin of its own; one opened on
         // the control origin runs as nobody
         sandbox: (fs_host_of(app, req) === null),
         log: function (event, fields) {
@@ -1503,14 +1503,14 @@ async function handle_fs(app, req, res, name, tail, granted)
 // POST /api/v1/remotes/<name>/docker/containers/<id>/<start|stop|restart>
 // POST /api/v1/remotes/<name>/docker/projects/<project>/<update|recreate>
 // GET /api/v1/remotes/<name>/docker/containers/<id>/fs… (the File Manager's API)
-// One machine's docker, through the Docker module: the engine over the link to its socket,
+// One remote's docker, through the Docker module: the engine over the link to its socket,
 // compose as the agent's docker command. A container serviceman runs is shown, not touched:
 // its service starts and stops it.
 async function handle_docker(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1548,7 +1548,7 @@ async function handle_docker(app, req, res, name, tail)
         tail,
         own: v => v.startsWith('serviceman-'),
         // The containers' logs and the projects' folders, counted as the Disks tab counts: as
-        // root where the machine has its root half
+        // root where the remote has its root half
         du: function (folder) {
             if (remote_can(remote, 'disk_usage') === false) {
                 throw new Error(`Agent on ${remote.name} is outdated`);
@@ -1566,14 +1566,14 @@ async function handle_docker(app, req, res, name, tail)
 // POST /api/v1/remotes/<name>/firewall/rules (body)
 // POST /api/v1/remotes/<name>/firewall/rules/delete (body)
 // POST /api/v1/remotes/<name>/firewall/<enable|disable>
-// One machine's firewall and the ports it listens on, through the Firewall module: ufw is run
-// as root by the machine's root half, or with sudo -n where it has none, and the ports are the
+// One remote's firewall and the ports it listens on, through the Firewall module: ufw is run
+// as root by the remote's root half, or with sudo -n where it has none, and the ports are the
 // same list the agent reads for every page
 async function handle_firewall(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1601,13 +1601,13 @@ async function handle_firewall(app, req, res, name, tail)
 // GET /api/v1/remotes/<name>/volumes
 // POST /api/v1/remotes/<name>/volumes (body)
 // POST /api/v1/remotes/<name>/volumes/<volume>/<open|close|grow> (body)
-// One machine's encrypted volumes, through the Volumes module: the machine's root half does the
-// work. A key comes only from this machine or over TLS, and is never logged.
+// One remote's encrypted volumes, through the Volumes module: the remote's root half does the
+// work. A key comes only from this host or over TLS, and is never logged.
 async function handle_volumes(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1628,12 +1628,12 @@ async function handle_volumes(app, req, res, name, tail)
     });
 }
 
-// The copies between machines, made when serviceman starts (index.js): the ones it was stopped in
-// the middle of go on then, from what is kept of them in the state dir. A machine is a disk
+// The copies between remotes, made when serviceman starts (index.js): the ones it was stopped in
+// the middle of go on then, from what is kept of them in the state dir. A remote is a disk
 // while it is connected with an agent that keeps parts; until then a copy to or from it waits.
 // A folder's copy is written through that disk kept within a folder (`within`: the folder the
-// copy makes, and the one copied into for the folder itself), by the machine's own agent, as a
-// token is kept within its folders: the machine copied from says every name of the copy, and
+// copy makes, and the one copied into for the folder itself), by the remote's own agent, as a
+// token is kept within its folders: the remote copied from says every name of the copy, and
 // none of them, nor a link already there, may take a write out of that folder. An agent from
 // before it takes no folder, and the copy says so.
 function transfers_of(app)
@@ -1671,16 +1671,16 @@ function transfers_of(app)
 // POST /api/v1/remotes/<name>/packages/upgrade
 // GET /api/v1/remotes/<name>/packages/upgrade
 // POST /api/v1/remotes/<name>/packages/cancel
-// One machine's packages, through the Packages module: the list is read when asked, the agent
+// One remote's packages, through the Packages module: the list is read when asked, the agent
 // running dpkg over there as its own user. Installing what waits, and stopping it again, are
-// both by hand, from the machine's page; nothing here runs on a clock, and one that waits for
-// its turn among several machines is started now when asked here. The run outlives the request
-// by minutes, so it is kept on the remote's state and read back, even once the machine is gone.
+// both by hand, from the remote's page; nothing here runs on a clock, and one that waits for
+// its turn among several remotes is started now when asked here. The run outlives the request
+// by minutes, so it is kept on the remote's state and read back, even once the remote is gone.
 async function handle_packages(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     await packages_serve(req, res, {
@@ -1708,7 +1708,7 @@ async function handle_packages(app, req, res, name, tail)
     });
 }
 
-// A machine away, or with an agent from before what is asked, is refused with what to do
+// A remote away, or with an agent from before what is asked, is refused with what to do
 function machine_refuse(remote, method, what)
 {
     if (remote.state.phase !== 'online') {
@@ -1720,7 +1720,7 @@ function machine_refuse(remote, method, what)
 }
 
 // GET /api/v1/apt-upgrade
-// How the last upgrade of several machines at once is going: a row per machine, its last line
+// How the last upgrade of several remotes at once is going: a row per remote, its last line
 // rather than all of them, for a list read every second
 function handle_apt_all_read(app, res)
 {
@@ -1753,13 +1753,13 @@ function handle_apt_all_read(app, res)
 
 // POST /api/v1/vulnerabilities/seen {"remotes": ["vps1", "vps2"]}
 //
-// The problems bar closed on the new CVEs of these machines: they are not new from now on, for
-// every page, and their problem goes at the next minute's check. Answers the machines marked.
+// The problems bar closed on the new CVEs of these remotes: they are not new from now on, for
+// every page, and their problem goes at the next minute's check. Answers the remotes marked.
 async function handle_vulnerabilities_seen(app, req, res)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     if ((Array.isArray(body.remotes) === false) || body.remotes.some(v => typeof v !== 'string')) {
-        send_json(res, 400, {error: 'remotes: the names of the machines whose new CVEs were seen'});
+        send_json(res, 400, {error: 'remotes: the names of the remotes whose new CVEs were seen'});
         return;
     }
     const remotes = body.remotes.filter(v => app.remote_by_name[v] !== undefined);
@@ -1769,9 +1769,9 @@ async function handle_vulnerabilities_seen(app, req, res)
 }
 
 // POST /api/v1/security/mend {"remote": "vps1", "mend": "ssh_passwords_off"}
-// What a check of the Security page mends with a click, done by the machine's root half: ssh's
+// What a check of the Security page mends with a click, done by the remote's root half: ssh's
 // passwords off, or on again where the page's own file turned them off, and automatic updates on.
-// One at a time a machine. The answer comes once it is done and the machine has been looked at
+// One at a time a remote. The answer comes once it is done and the remote has been looked at
 // again, so the page shows the check as it now is; meanwhile its status says what is being mended.
 async function handle_security_mend(app, req, res)
 {
@@ -1782,7 +1782,7 @@ async function handle_security_mend(app, req, res)
     }
     const remote = (typeof body.remote === 'string') ? app.remote_by_name[body.remote] : undefined;
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(body.remote)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(body.remote)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -1814,13 +1814,13 @@ async function handle_security_mend(app, req, res)
 }
 
 // POST /api/v1/apt-upgrade {"remotes": ["vps1", "vps2"]}
-// Installs what is waiting on each machine named, at once, from the Remotes list. A machine
+// Installs what is waiting on each remote named, at once, from the Remotes list. A remote
 // that cannot be upgraded now is left out and said why; the rest start.
 async function handle_apt_all(app, req, res)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     if ((Array.isArray(body.remotes) === false) || (body.remotes.length === 0) || body.remotes.some(v => typeof v !== 'string')) {
-        send_json(res, 400, {error: 'remotes is a list of the machines to upgrade, by name'});
+        send_json(res, 400, {error: 'remotes is a list of the remotes to upgrade, by name'});
         return;
     }
     if ((app.apt_all !== null) && (app.apt_all.ended_at === null)) {
@@ -1840,7 +1840,7 @@ async function handle_apt_all(app, req, res)
         }
     }
     if (remotes.length === 0) {
-        send_json(res, 409, {error: 'No machine to upgrade', skipped});
+        send_json(res, 409, {error: 'No remote to upgrade', skipped});
         return;
     }
     const held = await own_remote(app, remotes);
@@ -1851,7 +1851,7 @@ async function handle_apt_all(app, req, res)
 }
 
 // POST /api/v1/apt-cancel
-// Stops every run of the last upgrade of several machines that is still going; one that waits
+// Stops every run of the last upgrade of several remotes that is still going; one that waits
 // for its turn does not start
 async function handle_apt_all_cancel(app, res)
 {
@@ -1876,11 +1876,11 @@ async function handle_apt_all_cancel(app, res)
     send_json(res, 200, {stopped});
 }
 
-// Why a machine cannot be upgraded now, or null when it can
+// Why a remote cannot be upgraded now, or null when it can
 function apt_refusal(remote, name)
 {
     if (remote === undefined) {
-        return `No machine named ${JSON.stringify(name)}`;
+        return `No remote named ${JSON.stringify(name)}`;
     }
     if (remote.state.phase !== 'online') {
         return `${name} is offline`;
@@ -1894,7 +1894,7 @@ function apt_refusal(remote, name)
     return null;
 }
 
-// The machine whose Docker runs this serviceman, among these; null when serviceman runs in no
+// The remote whose Docker runs this serviceman, among these; null when serviceman runs in no
 // container, or on none of them
 async function own_remote(app, remotes)
 {
@@ -1906,8 +1906,8 @@ async function own_remote(app, remotes)
     return (index === -1) ? null : remotes[index];
 }
 
-// A run that goes is stopped on its machine; one that waits for its turn is not started, and
-// neither is one that has begun here and not yet asked its machine, which has nothing to stop
+// A run that goes is stopped on its remote; one that waits for its turn is not started, and
+// neither is one that has begun here and not yet asked its remote, which has nothing to stop
 async function apt_cancel(app, remote)
 {
     const run = remote.state.apt;
@@ -1925,14 +1925,14 @@ async function apt_cancel(app, remote)
 }
 
 // GET /api/v1/remotes/<name>/metrics?range=10m|1h|24h|7d|30d
-// The machine's charts: its numbers over the range, as its agent keeps them on its own disk.
-// The last answer for each range is kept here too, and shown while the machine is away, with
+// The remote's charts: its numbers over the range, as its agent keeps them on its own disk.
+// The last answer for each range is kept here too, and shown while the remote is away, with
 // `away: true`: the minutes before it went are what the reader came for.
 async function handle_remote_metrics(app, res, name, range)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (METRICS_RANGES.includes(range) === false) {
@@ -1957,8 +1957,8 @@ async function handle_remote_metrics(app, res, name, range)
         return;
     }
     try {
-        // The ten minutes are read every 1, 2 or 5 seconds, as picked at the machine's head, the
-        // machine asked only for the seconds after the last point kept
+        // The ten minutes are read every 1, 2 or 5 seconds, as picked at the remote's head, the
+        // remote asked only for the seconds after the last point kept
         const answer = await remote_metrics_read(app, remote, range);
         send_json(res, 200, Object.assign({}, answer, {away: false}));
     }
@@ -1968,13 +1968,13 @@ async function handle_remote_metrics(app, res, name, range)
 }
 
 // GET /api/v1/remotes/<name>/uptime?days=30
-// The machine's uptime by day, counted by its agent from servermon's lines: for each day, how
-// long was known and how long of it the machine was down, with the stretches. The last answer is
-// kept here and shown while the machine is away, with `away: true`, as the charts are.
-// The machine restarted, as from its root half: refused while it is away, where its agent or
-// root half cannot, and while another machine's restart is not over, for two machines that
+// The remote's uptime by day, counted by its agent from servermon's lines: for each day, how
+// long was known and how long of it the remote was down, with the stretches. The last answer is
+// kept here and shown while the remote is away, with `away: true`, as the charts are.
+// The remote restarted, as from its root half: refused while it is away, where its agent or
+// root half cannot, and while another remote's restart is not over, for two remotes that
 // serve the same thing are never to be down at once. The answer comes once its agent says the
-// machine is going down; machine_restart follows it from there, in the status.
+// remote is going down; machine_restart follows it from there, in the status.
 async function handle_remote_restart(app, res, name)
 {
     const refused = restart_refusal(app, app.remote_by_name[name], name);
@@ -1991,8 +1991,8 @@ async function handle_remote_restart(app, res, name)
 }
 
 // POST /api/v1/remotes/<name>/devices/open {"device": "/dev/kvm"}, or "gpu", its video card
-// A device its machine has and keeps closed, opened to the user its agent runs as, and so to the apps
-// it is given to: by a rule of udev's the machine's root half writes (agent_device_open). The owner's
+// A device its remote has and keeps closed, opened to the user its agent runs as, and so to the apps
+// it is given to: by a rule of udev's the remote's root half writes (agent_device_open). The owner's
 // alone. Answered once the agent opened it: the status says so from then on.
 async function remote_device_open_answer(app, req, res, name)
 {
@@ -2003,7 +2003,7 @@ async function remote_device_open_answer(app, req, res, name)
     }
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -2031,13 +2031,13 @@ async function remote_device_open_answer(app, req, res, name)
     send_json(res, 200, {remote: name, devices: remote.state.resources.devices});
 }
 
-// What a restart of the machine would touch, for the page that asks first, and why it would
+// What a restart of the remote would touch, for the page that asks first, and why it would
 // be refused now, or null
 async function handle_remote_restart_facts(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     const refused = restart_refusal(app, remote, name);
@@ -2049,11 +2049,11 @@ async function handle_remote_restart_facts(app, res, name)
     send_json(res, 200, Object.assign({remote: name, refused: (refused === null) ? null : refused.error}, facts));
 }
 
-// Why a machine may not be restarted now, {status, error}, or null
+// Why a remote may not be restarted now, {status, error}, or null
 function restart_refusal(app, remote, name)
 {
     if (remote === undefined) {
-        return {status: 404, error: `No machine named ${JSON.stringify(name)}`};
+        return {status: 404, error: `No remote named ${JSON.stringify(name)}`};
     }
     if (remote.state.phase !== 'online') {
         return {status: 409, error: `${name} is offline`};
@@ -2069,7 +2069,7 @@ function restart_refusal(app, remote, name)
         return {status: 409, error: `${name} is already restarting`};
     }
     if (busy !== null) {
-        return {status: 409, error: `${busy} is restarting: one machine at a time`};
+        return {status: 409, error: `${busy} is restarting: one remote at a time`};
     }
     return null;
 }
@@ -2078,7 +2078,7 @@ async function handle_remote_uptime(app, res, name, days_text)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     const days = (days_text === null) ? 30 : Number(days_text);
@@ -2109,13 +2109,13 @@ async function handle_remote_uptime(app, res, name, days_text)
 }
 
 // GET /api/v1/remotes/<name>/hardware
-// What the machine is made of, as its agent reads it when this is asked: no beat carries it. The last
-// answer is kept here and given while the machine is away, with `away: true`.
+// What the remote is made of, as its agent reads it when this is asked: no beat carries it. The last
+// answer is kept here and given while the remote is away, with `away: true`.
 async function remote_hardware_answer(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     const kept = remote.state.hardware;
@@ -2144,8 +2144,8 @@ async function remote_hardware_answer(app, res, name)
 // POST /api/v1/remotes/<name>/terminals (body: {name, cols, rows, env, cwd})
 // POST /api/v1/remotes/<name>/terminals/<term>/signal (body: {signal, to})
 // POST /api/v1/remotes/<name>/terminals/<term>/end
-// One machine's kept terminals, through the Terminal module: the doors are the module's, the
-// machine is asked over the link its agent dialled. A new one is the name asked for, or the
+// One remote's kept terminals, through the Terminal module: the doors are the module's, the
+// remote is asked over the link its agent dialled. A new one is the name asked for, or the
 // lowest number no terminal has; its shell gets the variables of `env` and starts in `cwd`,
 // and the answer is {name, created}, created false when it was running already. The list is
 // read when asked and kept nowhere: the agent reads its terminals' notes as its own user.
@@ -2153,7 +2153,7 @@ async function handle_terminals(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -2167,9 +2167,9 @@ async function handle_terminals(app, req, res, name, tail)
     });
 }
 
-// What the Terminal module asks of the machine, with this host's refusals: an agent from before
+// What the Terminal module asks of the remote, with this host's refusals: an agent from before
 // what is asked, a name or an env it would not take. A token whose terminals are fenced has those
-// of its own fence alone, and the machine keeps it to them (token_fence).
+// of its own fence alone, and the remote keeps it to them (token_fence).
 async function terminal_call(app, remote, token, method, params)
 {
     if (method === 'term_list') {
@@ -2241,13 +2241,13 @@ function status_error(status, message)
 }
 
 // POST /api/v1/remotes/<name>/screenshot
-// What is on that machine's screen, right now and only when asked. The picture is answered as
+// What is on that remote's screen, right now and only when asked. The picture is answered as
 // a png and kept nowhere: this door reads a screen, it does not watch one.
 async function handle_screenshot(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
@@ -2262,7 +2262,7 @@ async function handle_screenshot(app, res, name)
         const answer = await remote_call(app, remote, 'screenshot', {}, SCREENSHOT_TIMEOUT_MS);
         if (answer.ok === false) {
             // Every way that was tried and what it said: on wayland this is the answer to
-            // "what does this machine allow", not a footnote to a failure
+            // "what does this remote allow", not a footnote to a failure
             send_json(res, 502, {error: `Screenshots not supported on ${name}`, tried: answer.tried});
             return;
         }
@@ -2374,7 +2374,7 @@ async function handle_app_put(app, req, res, name)
         try {
             const done = await app_files_put(app, name, zip, req.control_token, hang_up.signal);
             // Where it answers here, on serviceman's own door, and the name it has outside, which a
-            // machine's door answers on its own port
+            // remote's door answers on its own port
             send_json(res, done.made ? 201 : 200, {name, made: done.made, address: done.address, public: done.public, files: done.files, bytes: done.bytes, service: view_from_service(done.service)});
         }
         catch (error) {
@@ -2388,7 +2388,7 @@ async function handle_app_put(app, req, res, name)
 }
 
 // PUT /api/v1/apps/<name>/socket   {socket, remote}: an app its program reaches through a
-// socket file, on that machine or on this host (app_socket_put). The answer says where it
+// socket file, on that remote or on this host (app_socket_put). The answer says where it
 // answers, as for an app of files.
 async function handle_app_socket(app, req, res, name)
 {
@@ -2409,13 +2409,13 @@ async function handle_app_socket(app, req, res, name)
     }
 }
 
-// PUT /api/v1/apps/<name>/php?remote=<machine>&file=<adminer.php>   the file as the body: an
-// app folder of its own on that machine, run in serviceman's PHP image (app_php_put). The owner's
+// PUT /api/v1/apps/<name>/php?remote=<name>&file=<adminer.php>   the file as the body: an
+// app folder of its own on that remote, run in serviceman's PHP image (app_php_put). The owner's
 // alone; the answer says where it answers, as for an app of files.
 async function handle_app_php(app, req, res, url, name)
 {
     if (req.method !== 'PUT') {
-        send_json(res, 405, {error: 'a PHP app is a PUT of its .php file, ?remote=<machine>&file=<its name>'});
+        send_json(res, 405, {error: 'a PHP app is a PUT of its .php file, ?remote=<name>&file=<its name>'});
         return;
     }
     try {
@@ -2430,7 +2430,7 @@ async function handle_app_php(app, req, res, url, name)
 }
 
 // PUT /api/v1/apps/<name>/file-browser (body)   {remote, path}: serviceman's File Manager put on
-// that machine as an app folder over the folder, path null for one kept for it
+// that remote as an app folder over the folder, path null for one kept for it
 // (app_file_browser_put). The owner's alone; the answer says where it answers.
 async function handle_app_file_browser(app, req, res, name)
 {
@@ -2573,8 +2573,8 @@ function signal_of(res)
     return hang_up.signal;
 }
 
-// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm,gpu>&title=<title>&start=<on_demand|always>&beside=<app> (body, header:x-app-env)
-// A small web app on a machine, or its next version: the zip of its folder as the body
+// PUT /api/v1/apps/<name>/folder?remote=<name>&image=<image>&devices=</dev/kvm,gpu>&title=<title>&start=<on_demand|always>&beside=<app> (body, header:x-app-env)
+// A small web app on a remote, or its next version: the zip of its folder as the body
 // (app_folder_put), and the variables it is given in a header, base64 of their JSON (app_env_read):
 // an address is in every log on its way. For the owner, and for a token with the app_folders right.
 // What is wrong with the call itself is said before the zip is read. Answered once the app answers;
@@ -2582,7 +2582,7 @@ function signal_of(res)
 async function app_folder_put_answer(app, req, res, url, name)
 {
     if (req.method !== 'PUT') {
-        send_json(res, 405, {error: 'an app on a machine is a PUT with the zip of its folder as the body, ?remote=<machine>&image=<image>: curl -T notes.zip'});
+        send_json(res, 405, {error: 'an app on a remote is a PUT with the zip of its folder as the body, ?remote=<name>&image=<image>: curl -T notes.zip'});
         return;
     }
     if (app_token_refused(app, req, res, name)) {
@@ -2633,7 +2633,7 @@ async function app_folder_put_answer(app, req, res, url, name)
 }
 
 // PUT /api/v1/apps/<name>/env (body)   {"APP_URL": "https://…", "OLD": null}
-// The variables of an app run in an image on a machine, with no new version of it: null takes one
+// The variables of an app run in an image on a remote, with no new version of it: null takes one
 // away, the rest stay (app_env_put). For the owner, of any program, and for a token as the folder's
 // call is. Answered with their names once an app that ran runs with them.
 async function app_env_put_answer(app, req, res, name)
@@ -2660,7 +2660,7 @@ async function app_env_put_answer(app, req, res, name)
 }
 
 // DELETE /api/v1/apps/<name>   an app folder taken out of serviceman and stopped, as DELETE of its
-// service does; its folder, data/ in it, stays on its machine
+// service does; its folder, data/ in it, stays on its remote
 async function app_folder_delete_answer(app, req, res, name)
 {
     if (app_folder_refused(app, req, res, name, 'remove')) {
@@ -2679,7 +2679,7 @@ async function app_folder_delete_answer(app, req, res, name)
 }
 
 // A token with the app_folders right starts, stops and removes the app folders run in an image on
-// the machines it sees, or of those the ones it made. Any other token has no way here, and the
+// the remotes it sees, or of those the ones it made. Any other token has no way here, and the
 // owner is asked nothing.
 //
 //     true when the refusal is sent
@@ -2701,7 +2701,7 @@ function app_folder_refused(app, req, res, name, act)
     if (seen && (app_kind_sent(service) === 'folder')) {
         return false;
     }
-    send_json(res, 403, {error: `the token ${JSON.stringify(token.label)} may not ${act} ${name}: ${seen ? 'it is no app folder run in an image' : 'it runs on a machine the token does not see'}`});
+    send_json(res, 403, {error: `the token ${JSON.stringify(token.label)} may not ${act} ${name}: ${seen ? 'it is no app folder run in an image' : 'it runs on a remote the token does not see'}`});
     return true;
 }
 
@@ -2727,13 +2727,13 @@ function app_token_refused(app, req, res, name, act)
 // GET /api/v1/apps   the apps a sender may send to, {apps_own, apps}: for a token kept to the
 // apps it makes (apps_own true), those it made; for any other, and for the owner, every app of
 // files, every app on a socket and every app folder run in an image, the kinds the PUTs under
-// /api/v1/apps make. One that runs on a machine itself takes a new version another way, with the
+// /api/v1/apps make. One that runs on a remote itself takes a new version another way, with the
 // versions right (/api/v1/services/<name>/zip), and is not here.
 // A token sees the kinds its rights send, one with apps_read all of them, and the app folders of the
-// machines it sees.
+// remotes it sees.
 //
 //     apps  [{name, kind, address, public, boards}], in the config's order; an app folder has remote,
-//           the machine it runs on, phase, how it stands, and tailnet beside them, and for a caller
+//           the remote it runs on, phase, how it stands, and tailnet beside them, and for a caller
 //           who may change it image, and env, the names of its variables
 //     kind  files, socket or folder; address and public as the PUT answers them (app_address_of),
 //           boards too, the names of the boards it is on (app_boards_of)
@@ -2755,7 +2755,7 @@ function apps_list_send(app, res, token)
 }
 
 // Whether a token's list has a service of this kind: one it sends, and with the read alone one of any.
-// An app folder is on a machine besides, which the token has to see
+// An app folder is on a remote besides, which the token has to see
 function app_kind_seen(service, kind, token)
 {
     if ((is_app_sender(kind, token) === false) && (token.rights.includes('apps_read') === false)) {
@@ -2772,7 +2772,7 @@ function is_app_sender(kind, token)
 }
 
 // The kind of app a PUT under /api/v1/apps sends a service as: files, socket, folder for an app
-// folder run in an image on a machine, or null for none
+// folder run in an image on a remote, or null for none
 function app_kind_sent(service)
 {
     if (service.type === 'files') {
@@ -2895,7 +2895,7 @@ function github_services_group_by_token(app)
 // PUT /api/v1/logline (body)
 // {endpoint, ui, admin_token}: where Logline is, typed on the page. The admin token goes into the
 // Secrets library, never the config, and is not sent back; left empty, the one kept stays. An
-// empty endpoint takes Logline out of the config, and no machine sends anything anywhere.
+// empty endpoint takes Logline out of the config, and no remote sends anything anywhere.
 async function logline_put(app, req, res)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -2914,7 +2914,7 @@ async function logline_put(app, req, res)
         }
     }
     if ((endpoint !== '') && (admin_token !== '')) {
-        // Kept before the config names it: the machines are told the moment the config lands,
+        // Kept before the config names it: the remotes are told the moment the config lands,
         // and the telling needs it
         const kept = secrets_read(app);
         kept.global[admin] = admin_token;
@@ -2977,7 +2977,7 @@ async function secrets_save(app, req, res)
     }
     secrets_write(app, kept);
 
-    // The machine's door wakes a service that sleeps by itself, while its secrets there are these
+    // The remote's door wakes a service that sleeps by itself, while its secrets there are these
     doors_tell(app);
     log_event(app, (value === '') ? 'secret_removed' : 'secret_written', {service: (service === '') ? null : service, secret: name});
     secrets_list(app, res);
@@ -3028,8 +3028,8 @@ function action_promise(app, service, action)
 
 
 // The one-command install, with this host's address already in it. The address is the one the
-// machine used to fetch it — a name behind tailscale, a public address, whatever answered — so
-// the machine dials back exactly where it came from. `url` overrides it, for the odd case where
+// remote used to fetch it — a name behind tailscale, a public address, whatever answered — so
+// the remote dials back exactly where it came from. `url` overrides it, for the odd case where
 // this host is reached by one name and answers on another.
 // GET /api/v1/install.sh (header:host)
 function send_install(app, req, res)
@@ -3043,7 +3043,7 @@ function send_install(app, req, res)
     res.end(text);
 }
 
-// Where the machine reached this host: what it asked for, and the scheme it must have used.
+// Where the remote reached this host: what it asked for, and the scheme it must have used.
 // The Host header goes into a line of the installer, so only a host name, an address or a
 // socket path makes it there: anything else is answered 400 and written nowhere.
 function where_from(app, req)
@@ -3061,7 +3061,7 @@ function where_from(app, req)
 }
 
 // GET /api/v1/agent.js
-// The agent as one file, for a machine that has node and nothing else:
+// The agent as one file, for a remote that has node and nothing else:
 // curl -fsSL https://serviceman.example.com/api/v1/agent.js -o serviceman-agent.js
 // GET /api/v1/serviceman-mcp.js
 // serviceman-mcp as one file, for a coding agent's box with node and the control socket:
@@ -3104,8 +3104,8 @@ function collection_send(app, res)
 
 // GET /api/v1/image-ports (query)
 // What the image itself says about its ports — for the form to guess the right one. The
-// machine asked is the one named, or any online machine carrying the tag, or any online
-// machine at all; a fleet with nobody online has no docker to ask, and answers no ports.
+// remote asked is the one named, or any online remote carrying the tag, or any online
+// remote at all; a fleet with nobody online has no docker to ask, and answers no ports.
 async function image_ports(app, res, image, remote_name)
 {
     if ((typeof image !== 'string') || (image === '')) {
@@ -3114,7 +3114,7 @@ async function image_ports(app, res, image, remote_name)
     }
     const asked = (remote_name === null) ? '' : remote_name;
     if ((asked !== '') && (asked.startsWith('#') === false) && (app.remote_by_name[asked] === undefined)) {
-        send_json(res, 404, {error: `No machine named ${asked}`});
+        send_json(res, 404, {error: `No remote named ${asked}`});
         return;
     }
     const remote = app.remotes.find(v => (v.state.phase === 'online') && remote_answers(v, asked));
@@ -3139,7 +3139,7 @@ async function image_ports(app, res, image, remote_name)
     send_json(res, 200, {ports});
 }
 
-// Whether a machine is one of those the form named: itself, any machine with the tag, or any
+// Whether a remote is one of those the form named: itself, any remote with the tag, or any
 function remote_answers(remote, asked)
 {
     if (asked === '') {
@@ -3231,7 +3231,7 @@ async function config_write(app, req, res)
 // front of the page of apps and of every app with none of its own, a new one too, or null for
 // none; an app's own wall stays its own either way. `tailnet` false takes the apps off the
 // tailnet, no port of their own there ("ports": null), to be reached by localhost through a
-// machine's board; true gives them their ports back. `http_said` false says that the apps'
+// remote's board; true gives them their ports back. `http_said` false says that the apps'
 // tailnet links are http on the Tailscale page alone, not on Services, Addresses, Health or the page
 // of apps; true says it everywhere again
 async function apps_settings_update(app, req, res)
@@ -3250,7 +3250,7 @@ async function apps_settings_update(app, req, res)
         return;
     }
     if ((tailnet !== undefined) && (typeof tailnet !== 'boolean')) {
-        send_json(res, 400, {error: 'tailnet: true, each app at a port of its own on the tailnet, or false, none, the apps reached by localhost through a machine\'s board'});
+        send_json(res, 400, {error: 'tailnet: true, each app at a port of its own on the tailnet, or false, none, the apps reached by localhost through a remote\'s board'});
         return;
     }
     if ((http_said !== undefined) && (typeof http_said !== 'boolean')) {
@@ -3295,7 +3295,7 @@ async function apps_settings_update(app, req, res)
 // that writes none Logline has. `label`, given again for each, keeps the lines with every one of
 // them; `around`, a line's time in milliseconds, gives its surroundings instead of the last day.
 // 400 for a label or a time that is not one; 409 while the config does not say where Logline is,
-// or serviceman writes no log file; 503 while Logline's machine is not found or not connected;
+// or serviceman writes no log file; 503 while Logline's remote is not found or not connected;
 // 502 when Logline does not answer there.
 async function service_lines_send(app, res, name, query)
 {
@@ -3400,10 +3400,10 @@ async function service_create(app, req, res)
 // A new name is refused when another service has it; an app takes the names made of its name
 // with it, and one of files serviceman keeps its folder too (app_files_rename); the door rules
 // that name it, its secrets and its tokens follow it (service_rename_ties), and so does what it
-// stores on its machine (service_storage_rename); and what ran under the old name is stopped,
+// stores on its remote (service_storage_rename); and what ran under the old name is stopped,
 // not uninstalled (app_apply_config). {service, forwards}: `forwards`,
 // when given, take the place of the forwards that are part of it (forwards_tied_put); left out,
-// those stay, and come from the machine it runs on now (forwards_tied_follow).
+// those stay, and come from the remote it runs on now (forwards_tied_follow).
 async function service_update(app, req, res, name)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -3450,7 +3450,7 @@ async function service_update(app, req, res, name)
         ties = renamed ? service_rename_ties(app, json, name, service.name) : null;
         return null;
     }, 404, async function () {
-        // First: it alone may still be refused, by the machine
+        // First: it alone may still be refused, by the remote
         const was_up = (renamed && (old !== undefined)) ? await service_storage_rename(app, old, service.name) : false;
         if (move !== null) {
             await move();
@@ -3466,7 +3466,7 @@ async function service_update(app, req, res, name)
 
 // Why a docker folder cannot keep the databases it picks, or null: its compose.override.yaml is
 // the person's own, which its start would not write over, and so it would not start. Asked of
-// the folder on its machine; a machine away, or a file that cannot be read now, is said by the
+// the folder on its remote; a remote away, or a file that cannot be read now, is said by the
 // next start.
 async function folder_override_refusal(app, service)
 {
@@ -3588,9 +3588,9 @@ function forwards_tied_put(json, before, after, forwards)
     return out;
 }
 
-// A program moved to another machine brings its port over from there: each forward that is part
-// of it and came from the one machine it ran on comes from the one it runs on now. A list of
-// machines or a tag, before or after, is no one machine, and its forwards stay as they are.
+// A program moved to another remote brings its port over from there: each forward that is part
+// of it and came from the one remote it ran on comes from the one it runs on now. A list of
+// remotes or a tag, before or after, is no one remote, and its forwards stay as they are.
 function forwards_tied_follow(json, name, before, after)
 {
     const machine_before = service_machine(before);
@@ -3605,7 +3605,7 @@ function forwards_tied_follow(json, name, before, after)
     }
 }
 
-// The one machine a service of the config file names, or null for none, a list or a tag
+// The one remote a service of the config file names, or null for none, a list or a tag
 function service_machine(service)
 {
     const remotes = Array.isArray(service.remotes) ? service.remotes : [service.remote];
@@ -3756,14 +3756,14 @@ async function remote_create(app, req, res)
     }
     await config_file_mutate(app, res, function (json) {
         if (json.remotes === undefined) {
-            // The machines come before what runs on them, so the file stays readable
+            // The remotes come before what runs on them, so the file stays readable
             const services = json.services;
             delete json.services;
             json.remotes = [];
             json.services = services;
         }
         if (json.remotes.some(v => v.name === remote.name)) {
-            return `Machine ${JSON.stringify(remote.name)} already exists`;
+            return `Remote ${JSON.stringify(remote.name)} already exists`;
         }
         json.remotes.push(remote);
         return null;
@@ -3782,7 +3782,7 @@ async function remote_update(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = (json.remotes || []).findIndex(v => v.name === name);
         if (at === -1) {
-            return `No machine named ${name}`;
+            return `No remote named ${name}`;
         }
         json.remotes[at] = remote;
         return null;
@@ -3795,11 +3795,11 @@ async function remote_update(app, req, res, name)
 }
 
 // PUT /api/v1/remotes/<name>/kind {"kind": "laptop"}
-// What a machine is drawn as, for every page and browser; it is not the config's, so nothing reloads
+// What a remote is drawn as, for every page and browser; it is not the config's, so nothing reloads
 async function remote_kind_put(app, req, res, name)
 {
     if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -3812,7 +3812,7 @@ async function remote_kind_put(app, req, res, name)
 }
 
 // PUT /api/v1/remotes/<name>/logs (body)
-// {"logs": "all"} sends every container's output on that machine to Logline, {"logs": "off"}
+// {"logs": "all"} sends every container's output on that remote to Logline, {"logs": "off"}
 // sends none; "dirs" is the list of folders read besides, [{path, service}]. Either may come
 // alone. Written into its entry in the config; off, and no folders, is what an entry without
 // them means.
@@ -3826,7 +3826,7 @@ async function remote_logs_put(app, req, res, name)
     await config_file_mutate(app, res, function (config) {
         const found = (config.remotes || []).find(v => v.name === name);
         if (found === undefined) {
-            return `No machine named ${name}`;
+            return `No remote named ${name}`;
         }
         if (json.logs === 'all') {
             found.logs = 'all';
@@ -3854,12 +3854,12 @@ async function remote_delete(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = (json.remotes || []).findIndex(v => v.name === name);
         if (at === -1) {
-            return `No machine named ${name}`;
+            return `No remote named ${name}`;
         }
         // The whole config is read again after this, and it would refuse a service that names
-        // a machine which is no longer there — with a word about the service, which is not
-        // what the person pressing Remove on a machine is looking at. So it is said here,
-        // about the machine, and names what is keeping it.
+        // a remote which is no longer there — with a word about the service, which is not
+        // what the person pressing Remove on a remote is looking at. So it is said here,
+        // about the remote, and names what is keeping it.
         const named = (json.services || []).filter(v => service_names_remote(v, name)).map(v => v.name);
         if (named.length > 0) {
             return {
@@ -3870,7 +3870,7 @@ async function remote_delete(app, req, res, name)
                 services: named,
             };
         }
-        // Remembered before it goes: the machine may be asleep, and when it wakes it is owed
+        // Remembered before it goes: the remote may be asleep, and when it wakes it is owed
         // the reason its token stopped working
         remote_removed_add(app, json.remotes[at]);
         json.remotes.splice(at, 1);
@@ -3878,8 +3878,8 @@ async function remote_delete(app, req, res, name)
     }, 404);
 }
 
-// Whether a service in the config file names this machine. A tag is not a name: a service
-// asking for #ui does not keep one machine alive.
+// Whether a service in the config file names this remote. A tag is not a name: a service
+// asking for #ui does not keep one remote alive.
 function service_names_remote(service, name)
 {
     if (service.remote === name) {
@@ -3890,7 +3890,7 @@ function service_names_remote(service, name)
 
 // GET /api/v1/forwards
 // The forwards as the config file writes them, for a list to be changed and written back whole.
-// An agent's token gets the ones of its machines alone (forward_token_refusal). Beside them, the
+// An agent's token gets the ones of its remotes alone (forward_token_refusal). Beside them, the
 // sources of what shows up on serviceman itself (forward_sources), to be read and not written.
 async function forwards_send(app, req, res)
 {
@@ -3908,8 +3908,8 @@ async function forwards_send(app, req, res)
 }
 
 // Where each socket or port of serviceman's own comes from, for a program that carries the same
-// on to a machine: {socket or port, from} of every forward on that shows up here, `from` as the
-// config writes it; a token's, those whose `from` is on a machine it sees. One with `from.host`
+// on to a remote: {socket or port, from} of every forward on that shows up here, `from` as the
+// config writes it; a token's, those whose `from` is on a remote it sees. One with `from.host`
 // is listed as it is, though a token may not carry it (forward_token_refusal).
 function forward_sources(forwards, token)
 {
@@ -3927,9 +3927,9 @@ function forward_sources(forwards, token)
 }
 
 // PUT /api/v1/forwards {"forwards": [...]}
-// The whole list, as the page edits it: written to the config, and the machines told. An
+// The whole list, as the page edits it: written to the config, and the remotes told. An
 // agent's token writes the list GET gave it: its forwards take the place of the ones of its
-// machines, and every other forward stays as it was, where it was. What the token adds or
+// remotes, and every other forward stays as it was, where it was. What the token adds or
 // changes says it asked for it (forwards_asked_by).
 async function forwards_put(app, req, res)
 {
@@ -3962,7 +3962,7 @@ async function forwards_put(app, req, res)
 
 // GET /api/v1/boards
 // The app boards as the config file writes them, for the list to be changed and written back
-// whole. The owner's alone: a board opens apps on a machine (control_route_right names no token
+// whole. The owner's alone: a board opens apps on a remote (control_route_right names no token
 // right for it).
 async function boards_send(app, req, res)
 {
@@ -3976,7 +3976,7 @@ async function boards_send(app, req, res)
 
 // PUT /api/v1/boards {"boards": [...]}
 // The whole list, as the page edits it at each drop: the config is checked with it before it
-// is written (config_file_mutate), and each machine is told its door table (doors_tell), its
+// is written (config_file_mutate), and each remote is told its door table (doors_tell), its
 // boards' names and ports in it
 async function boards_put(app, req, res)
 {
@@ -3997,7 +3997,7 @@ async function boards_put(app, req, res)
 
 // GET /api/v1/mounts
 // The mounts as the config file writes them, for a list to be changed and written back whole.
-// The owner's alone: a mount reaches into a machine's files (control_route_right names no token
+// The owner's alone: a mount reaches into a remote's files (control_route_right names no token
 // right for it).
 async function mounts_send(app, req, res)
 {
@@ -4011,7 +4011,7 @@ async function mounts_send(app, req, res)
 
 // PUT /api/v1/mounts {"mounts": [...]}
 // The whole list, as GET gave it and changed: the config is checked with it before it is
-// written (config_file_mutate), and each machine is told its own (mounts_tell)
+// written (config_file_mutate), and each remote is told its own (mounts_tell)
 async function mounts_put(app, req, res)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -4062,7 +4062,7 @@ function json_sorted(value)
     });
 }
 
-// The config's forwards with a token's own put in the place of the ones of its machines: where
+// The config's forwards with a token's own put in the place of the ones of its remotes: where
 // the first of them was, or at the end when it had none
 function forwards_of_token(before, own, token)
 {
@@ -4192,9 +4192,9 @@ function token_refuse(app, req, res, url)
     send_json(res, 401, {error: 'the control door wants a token: Authorization: Bearer <token>'});
 }
 
-// An agent's token goes on only with one of its rights, on one of its machines; otherwise it
+// An agent's token goes on only with one of its rights, on one of its remotes; otherwise it
 // gets a 403 that says which right was missing. The status it gets is its own, cut down to its
-// machines, and answered here.
+// remotes, and answered here.
 function token_allowed(app, req, res, url, token)
 {
     const right = control_route_right(req.method, url.pathname);
@@ -4211,7 +4211,7 @@ function token_allowed(app, req, res, url, token)
     req.control_token = token;
     // Revoked or changed while this is open, it is cut (control_token_sweep)
     control_token_live(app, token, right, req.socket, res, live);
-    // A token let in asks serviceman's own API, whose query is a folder or a machine, never a
+    // A token let in asks serviceman's own API, whose query is a folder or a remote, never a
     // secret: the line keeps it, since what was read is what the line is for
     log_event(app, 'control_token_used', {token: token.label, method: req.method, path: req.url});
     if (right.right === 'status') {
@@ -4293,7 +4293,7 @@ async function logline_days_forget(app, req, res)
 }
 
 // POST /api/v1/logline/update
-// Logline on its machine made the same as here, answered as it goes: one JSON object a line,
+// Logline on its remote made the same as here, answered as it goes: one JSON object a line,
 // {step, steps, name, text} or {text}, and last {end: done | failed, said}, as the Docker
 // module's long actions answer
 async function logline_update_answer(app, res)
@@ -4324,14 +4324,14 @@ function view_from_problem(problem)
         subject: problem.subject,
         cause: problem.cause,
         fix: problem.fix,
-        // The tab of its machine's page that mends it, and the container there it is about; null
-        // where the page of the service, or the machine's own, is the one to open
+        // The tab of its remote's page that mends it, and the container there it is about; null
+        // where the page of the service, or the remote's own, is the one to open
         tab: (problem.tab === undefined) ? null : problem.tab,
         container: (problem.container === undefined) ? null : problem.container,
 
         // The page that mends it, {text, href}, null where nothing does
         link: (problem.link === undefined) ? null : problem.link,
-        // What its card's button asks for: 'restart' (the machine), 'upgrade' (its updates), or
+        // What its card's button asks for: 'restart' (the remote), 'upgrade' (its updates), or
         // null for the page that mends it
         mend: ['restart', 'upgrade'].includes(problem.mend) ? problem.mend : null,
         // warn: something to look at that holds nothing back yet; bad otherwise
@@ -4381,8 +4381,8 @@ function state_from_app(app)
     for (const service of app.services) {
         services.push(Object.assign(view_from_service(service, now, heard), {held: held.has(service.name), move: service_move_view(app, service.name)}));
     }
-    // Each machine as the page draws it, and whether serviceman itself runs there, which the
-    // Updates page says before Install: that machine goes last, alone
+    // Each remote as the page draws it, and whether serviceman itself runs there, which the
+    // Updates page says before Install: that remote goes last, alone
     const remotes = [];
     for (const remote of app.remotes) {
         remotes.push(Object.assign(view_from_remote(remote, now, app.config.logline), {serviceman_here: serviceman_here(app, remote), kind: remote_kind_of(app, remote.name), work: remote_is_busy(app, remote, services)}));
@@ -4404,7 +4404,7 @@ function state_from_app(app)
         started_at: app.started_at,
         // Which serviceman this is, for the header after its name: the version in its package.json
         serviceman: {version: package_json.version},
-        // The agent this host serves: a machine running an older one is a machine to update
+        // The agent this host serves: a remote running an older one is a remote to update
         agent_built,
         listen: app.config.listen,
         control: app.config.control,
@@ -4418,7 +4418,7 @@ function state_from_app(app)
         // `https` while the apps' own ports answer https on the tailnet's certificate for it;
         // `https_off` why they do not, as Health says it, at once, for each app's tailnet link
         tailnet: {name: tailnet_name_read.known(), https: (app.tailnet_cert.context !== null) && (app.tailnet_cert.domain === tailnet_name_read.known()), https_off: https_off_of(app)},
-        // Whether a machine may add itself, and what it may claim — never the token itself
+        // Whether a remote may add itself, and what it may claim — never the token itself
         join: (app.config.join === null) ? null : {tags_allowed: app.config.join.tags_allowed, name_prefix: app.config.join.name_prefix},
         // Where Logline is, and whether its admin token is kept — never the token itself
         logline,
@@ -4428,12 +4428,12 @@ function state_from_app(app)
         problems,
         // How everything is, the good with the bad: the Health page
         health,
-        // What each machine leaves open to harm, as the last look at it found: the Security page
+        // What each remote leaves open to harm, as the last look at it found: the Security page
         security,
         forwards,
-        // Folders of one machine mounted on another, each where it stands (view_from_mount)
+        // Folders of one remote mounted on another, each where it stands (view_from_mount)
         mounts: app.config.mounts.map(v => view_from_mount(app, v)),
-        // The app boards, as the config has them: each published on its machines, by localhost
+        // The app boards, as the config has them: each published on its remotes, by localhost
         boards: app.config.boards,
         // Where a forward that shows up on serviceman itself puts its socket file
         state_dir: app.state_dir,

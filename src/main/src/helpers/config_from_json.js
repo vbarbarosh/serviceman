@@ -38,14 +38,14 @@ const DEFAULT_SCALE_DOWN_AFTER = '2m';
 const DEFAULT_WARMUP_WAIT = '2s';
 const DEFAULT_RESTART = 'on_failure';
 
-// The kinds of service an agent starts on its machine; the one other kind already runs
-// somewhere, and belongs to no machine of ours
+// The kinds of service an agent starts on its remote; the one other kind already runs
+// somewhere, and belongs to no remote of ours
 const TYPES_CARRIED = ['docker', 'shell'];
 
 // What a docker service's compose.yaml says, when it has one
 const DOCKER_FIELDS_OF_COMPOSE = ['image', 'env', 'volumes', 'run_args', 'args', 'network', 'init', 'folders'];
 
-// A `#` in front of a name in a service's remotes asks for a tag instead of one machine
+// A `#` in front of a name in a service's remotes asks for a tag instead of one remote
 const TAG_MARK = '#';
 const RE_TAG = /^[a-z0-9][a-z0-9_-]*$/;
 
@@ -87,19 +87,19 @@ function config_from_json(json, base_dir)
             names: names_from_json(control.names, 'control.names'),
             shell: control.shell !== false,
         },
-        // A machine that dials in with an older agent than this host serves is asked to fetch
-        // the current one. `false` leaves every machine as it is, to be updated by hand.
+        // A remote that dials in with an older agent than this host serves is asked to fetch
+        // the current one. `false` leaves every remote as it is, to be updated by hand.
         agent_update: json.agent_update !== false,
         join: join_from_json(json.join, 'join'),
         // Where the remotes send their lines, when they send them anywhere
         logline: logline_from_json(json.logline, 'logline'),
 
         remotes: remotes_from_json(json.remotes, 'remotes'),
-        // A port or a socket on one machine, answered on another, through both links
+        // A port or a socket on one remote, answered on another, through both links
         forwards: forwards_from_json(json.forwards, 'forwards'),
-        // A folder of one machine, mounted on another, through both links
+        // A folder of one remote, mounted on another, through both links
         mounts: mounts_from_json(json.mounts, 'mounts'),
-        // A page of apps put together by hand, answered by localhost on the machines it is on
+        // A page of apps put together by hand, answered by localhost on the remotes it is on
         boards: boards_from_json(json.boards, 'boards'),
         services: [],
         // What k6 is sent at, and from where
@@ -120,14 +120,14 @@ function config_from_json(json, base_dir)
         const service = service_from_json(json.services[i], service_defaults, base_dir, `services[${i}]`);
         for (const name of service.remotes) {
             if (name.startsWith(TAG_MARK)) {
-                // A tag is not checked against the config: a machine says what it is when it
+                // A tag is not checked against the config: a remote says what it is when it
                 // connects, so a tag nothing carries today may be carried an hour from now. The
-                // boot says which tags nothing answers yet, and a service with no machine waits
+                // boot says which tags nothing answers yet, and a service with no remote waits
                 // instead of failing to load.
                 continue;
             }
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`services[${i}].remotes: no machine named ${JSON.stringify(name)}`);
+                throw new Error(`services[${i}].remotes: no remote named ${JSON.stringify(name)}`);
             }
         }
         if (names.includes(service.name)) {
@@ -200,7 +200,7 @@ function config_from_json(json, base_dir)
             }
             const name = out.forwards[i][side].remote;
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`forwards[${i}].${side}.remote: no machine named ${JSON.stringify(name)}`);
+                throw new Error(`forwards[${i}].${side}.remote: no remote named ${JSON.stringify(name)}`);
             }
         }
         // A forward part of a service nobody has would go with nothing, and be shown nowhere
@@ -217,18 +217,18 @@ function config_from_json(json, base_dir)
             }
             const name = out.mounts[i][side].remote;
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`mounts[${i}].${side}.remote: no machine named ${JSON.stringify(name)}`);
+                throw new Error(`mounts[${i}].${side}.remote: no remote named ${JSON.stringify(name)}`);
             }
         }
     }
-    // A board is on machines that are in the config and shows services that are; on one machine
+    // A board is on remotes that are in the config and shows services that are; on one remote
     // each name under .localhost is one thing, a board or an app, whichever board it comes from
     const on_machine = {};
     for (let i = 0; i < out.boards.length; i++) {
         const board = out.boards[i];
         for (const name of board.machines) {
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`boards[${i}].machines: no machine named ${JSON.stringify(name)}`);
+                throw new Error(`boards[${i}].machines: no remote named ${JSON.stringify(name)}`);
             }
         }
         for (const name of board.apps) {
@@ -253,7 +253,7 @@ function config_from_json(json, base_dir)
             throw new Error(`load_tests[${i}].service: no service named ${JSON.stringify(test.service)}`);
         }
         if (out.remotes.some(v => v.name === test.remote) === false) {
-            throw new Error(`load_tests[${i}].remote: no machine named ${JSON.stringify(test.remote)}`);
+            throw new Error(`load_tests[${i}].remote: no remote named ${JSON.stringify(test.remote)}`);
         }
     }
     return out;
@@ -263,7 +263,7 @@ function config_from_json(json, base_dir)
 // With auth, the page of apps and every app with no wall of its own stand behind that service.
 // Without one it is named the way the New service form names one: after the control page's.
 // With dns, serviceman answers the domain's names on that UDP port, each with address, or with
-// this machine's tailnet address where address is left out (apps_dns_start).
+// this host's tailnet address where address is left out (apps_dns_start).
 //
 // Every app has a port of its own as well, from `ports` up, kept for it (app_ports_here):
 // serviceman.tail1234.ts.net:3101 opens it from the tailnet with no name to set up. null gives
@@ -321,24 +321,24 @@ function apps_from_json(json, label, listen_port)
     return out;
 }
 
-// Where a service may run, in the order it is tried: a machine by name, or `#tag` for every
-// machine carrying that tag. A container and a program run on a machine with an agent, so each
-// names at least one. Something already running names none — or the one machine it already
-// runs on, when it is reached through that machine's link.
+// Where a service may run, in the order it is tried: a remote by name, or `#tag` for every
+// remote carrying that tag. A container and a program run on a remote with an agent, so each
+// names at least one. Something already running names none — or the one remote it already
+// runs on, when it is reached through that remote's link.
 function remotes_from_service(json, label)
 {
     if ((json.type === 'files') && ((json.remotes !== undefined) || (json.remote !== undefined))) {
-        throw new Error(`${label}.remote: a folder of files is served by serviceman itself; it names no machine`);
+        throw new Error(`${label}.remote: a folder of files is served by serviceman itself; it names no remote`);
     }
     if ((json.remotes === undefined) && (json.remote === undefined)) {
         if (TYPES_CARRIED.includes(json.type)) {
-            throw new Error(`${label}.remotes: a ${json.type} service runs on a machine with an agent — name one, or a #tag`);
+            throw new Error(`${label}.remotes: a ${json.type} service runs on a remote with an agent — name one, or a #tag`);
         }
         return [];
     }
     if (TYPES_CARRIED.includes(json.type) === false) {
         if ((json.remotes !== undefined) || (typeof json.remote !== 'string') || (json.remote === '') || json.remote.startsWith(TAG_MARK)) {
-            throw new Error(`${label}.remote: an external service runs where it already runs — name the one machine it is on as "remote", or none for this one`);
+            throw new Error(`${label}.remote: an external service runs where it already runs — name the one remote it is on as "remote", or none for this one`);
         }
         return [json.remote];
     }
@@ -423,11 +423,11 @@ function service_from_json(json, service_defaults, base_dir, label)
         title: json.title || json.name || '',
         policy: policy_from_json(json.policy || {}, service_defaults, `${label}.policy`),
         // The wall it stands behind wherever it is asked: on serviceman's own door, on every
-        // machine's, through a websocket. A door's rule may name a wall too; this one holds
+        // remote's, through a websocket. A door's rule may name a wall too; this one holds
         // whichever way a visitor comes.
         auth: auth_from_json(json.auth, `${label}.auth`),
         // A store for each user its wall signs in, a CouchDB of the Databases page, at /_couch
-        // on the app's own address: the agent at the door of that CouchDB's machine answers it
+        // on the app's own address: the agent at the door of that CouchDB's remote answers it
         store: store_from_json(json.store, `${label}.store`),
     };
     out.routes = routes_from_hosts(out.hosts);
@@ -453,21 +453,21 @@ function service_from_json(json, service_defaults, base_dir, label)
         out.argv = Array.isArray(json.argv) ? json.argv : null;
         out.port = (publish.port === undefined) ? null : publish.port;
         out.lifecycle = lifecycle_from_json(json.lifecycle, `${label}.lifecycle`);
-        // The environment the lines run in. Without one they run on the machine itself; with
+        // The environment the lines run in. Without one they run on the remote itself; with
         // one they run inside it, with the program's folder mounted at /app.
         out.image = (json.image === undefined) ? null : String(json.image);
         // Who it runs as inside that image: `node:node` for a node image, `1000:1000` for a
         // number. Without one, the user running serviceman or the agent, by number.
         out.user = (json.user === undefined) ? null : String(json.user);
 
-        // What of its machine that image's container is given beside the folder: ['/dev/kvm', 'gpu']
+        // What of its remote that image's container is given beside the folder: ['/dev/kvm', 'gpu']
         out.devices = devices_from_json(json.devices, `${label}.devices`);
         assert_gpu_off(out, json, label);
 
-        // Storage, for a program that keeps something. It lives on one machine, which is why
+        // Storage, for a program that keeps something. It lives on one remote, which is why
         // a service with a volume may name only one.
         out.volumes = volumes_from_json(json.volumes, base_dir, `${label}.volumes`, out.name);
-        // As written, and resolved by the agent on the machine that runs it, against its own
+        // As written, and resolved by the agent on the remote that runs it, against its own
         // home. A program that installs itself gets a folder of its own without being told,
         // because there is nowhere else it could go.
         out.cwd = (json.cwd === undefined) ? cwd_default(out) : String(json.cwd);
@@ -541,7 +541,7 @@ function assert_devices_used(service, json, label)
         throw new Error(`${label}.devices: a docker service names its devices to docker itself, in run_args ("--device", "/dev/kvm") or in its compose file`);
     }
     if ((service.type !== 'shell') || (service.image === null)) {
-        throw new Error(`${label}.devices: only a program run in an image is given a device of its machine`);
+        throw new Error(`${label}.devices: only a program run in an image is given a device of its remote`);
     }
 }
 
@@ -557,7 +557,7 @@ function assert_gpu_off(service, json, label)
     }
 }
 
-// A docker service kept as a folder on its machine: its compose.yaml says what runs, with what
+// A docker service kept as a folder on its remote: its compose.yaml says what runs, with what
 // and how; the config says only where the folder is, the port it answers on and its address.
 // What a compose.yaml says is refused here, so one thing is never written in two places. The
 // databases picked in its Data tab are kept here, as an image's are: serviceman writes them
@@ -639,7 +639,7 @@ function databases_from_json(json, label)
     });
 }
 
-// The devices of its machine a program is given, each once; [] for none
+// The devices of its remote a program is given, each once; [] for none
 function devices_from_json(json, label)
 {
     if ((json === undefined) || (json === null)) {
@@ -653,7 +653,7 @@ function devices_from_json(json, label)
 }
 
 // The folders an app picked in its Data tab, each one variable of its env at every start:
-// [{path, env}], path null for a folder kept for it on its machine, or a folder of that machine,
+// [{path, env}], path null for a folder kept for it on its remote, or a folder of that remote,
 // absolute, never one of the system's own. A variable a database of it fills is refused.
 function folders_from_json(json, label, databases)
 {
@@ -686,11 +686,11 @@ function folders_from_json(json, label, databases)
     });
 }
 
-// Why a folder of a machine cannot be an app's, or null: a full path, none of the system's own
+// Why a folder of a remote cannot be an app's, or null: a full path, none of the system's own
 function folder_path_refusal(where)
 {
     if ((typeof where !== 'string') || (where.startsWith('/') === false) || (path.posix.normalize(where) !== where) || (where.length > 1 && where.endsWith('/'))) {
-        return 'a folder of its machine is a full path, like /srv/photos';
+        return 'a folder of its remote is a full path, like /srv/photos';
     }
     if ((where === '/') || FOLDERS_REFUSED.some(v => (where === v) || where.startsWith(`${v}/`))) {
         return 'a folder of the system\'s own: an app gets a folder of its own, like /srv/photos';
@@ -865,8 +865,8 @@ function assert_publish_used(json, label)
 }
 
 // An app that listens on a socket file instead of a port: "socket": "~/agency.sock" on the
-// machine "remote" names, from / or ~/, ~ being the home of the agent's user there; on
-// serviceman's own side, with no machine, a path inside serviceman's state folder too
+// remote "remote" names, from / or ~/, ~ being the home of the agent's user there; on
+// serviceman's own side, with no remote, a path inside serviceman's state folder too
 // ("sockets/va.sock" is data/sockets/va.sock), as a forward's socket that lands here is.
 // Requests go into it the way a forward's connections go. host and port are what the request
 // says it was sent to; nothing dials them.

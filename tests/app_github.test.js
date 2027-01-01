@@ -241,7 +241,7 @@ test('Update on an app\'s card takes it again, and that card says how it goes', 
     assert.deepStrictEqual(pane.emitted, [['saved'], ['saved'], ['saved']], 'how it stands is read again after each');
 });
 
-test('Update on a card says why it waits while the app\'s machine is away', async function () {
+test('Update on a card says why it waits while the app\'s remote is away', async function () {
     const service_cells = (await import(path.join(PUBLIC, 'service_cells.js'))).default;
     const notes = {name: 'notes', title: null, type: 'shell', github: 'https://github.com/you/notes', socket: null, auth: null, remotes: ['laptop'], instances: [{remote: 'laptop'}]};
     const rows = [{name: 'notes', title: 'notes', service: notes, tone: '', dot: 'running', state: 'running', line: '', host: 'notes.localhost', url: 'http://notes.localhost/', path: '/services/notes', brought: '', machine: 'laptop'}];

@@ -32,7 +32,7 @@ if test -n "`git status -s`"; then
 fi
 
 # The branch the release is made on. It and the release's own tag are what is pushed, and
-# nothing else this machine holds: no other branch, no other tag
+# nothing else this host holds: no other branch, no other tag
 branch=`git symbolic-ref --short HEAD`
 remote=`git config branch.$branch.remote || echo origin`
 
@@ -54,7 +54,7 @@ if test -e src/agent/bin/version && node -e 'process.exit((require("./src/agent/
     git add src/agent/version.json
 fi
 
-# The agent file is not kept in the repository: a machine takes it from the host it dials,
+# The agent file is not kept in the repository: a remote takes it from the host it dials,
 # /api/v1/agent.js, built from source there
 git add package.json
 if test -e package-lock.json; then

@@ -1,4 +1,4 @@
-// How a machine's door routes: by a table of its own or through serviceman, and whether it holds
+// How a remote's door routes: by a table of its own or through serviceman, and whether it holds
 // the latest one; tone is '', muted or bad
 function door_routes_said(remote)
 {

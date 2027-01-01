@@ -21,10 +21,10 @@ const ASK_AGAIN_MS = 5000;
 const UPDATES_ICON = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4.5 7.5l8 4.5 8-4.5M12 12v9"/>';
 
 // Updates, a page of its own under Remotes (/remotes/updates): what apt has waiting on every
-// machine, a row each, the ones ticked installed at once by Install on N, each machine its own
-// apt; then, on the same page, a row per machine of the run while it goes. The runs belong to
-// serviceman, not to this page: left and opened again, it finds them where they are. The machine
-// serviceman runs on goes last, alone. Away (restarting, most often), serviceman is waited for:
+// remote, a row each, the ones ticked installed at once by Install on N, each remote its own
+// apt; then, on the same page, a row per remote of the run while it goes. The runs belong to
+// serviceman, not to this page: left and opened again, it finds them where they are. The serviceman
+// host goes last, alone. Away (restarting, most often), serviceman is waited for:
 // the page says so, and what a press it never answered came to is said once it is back.
 const updates_page = {
     template: `
@@ -45,7 +45,7 @@ const updates_page = {
     <p v-if="forgotten" class="muted">serviceman restarted: last known state</p>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
     <p v-if="((unread !== '') && answering && (looking === false))" class="alert">{{ unread }}</p>
-    <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No machines" @selected="picked = $event">
+    <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No remotes" @selected="picked = $event">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
             <span class="dt-chips">
@@ -98,17 +98,17 @@ const updates_page = {
     },
     emits: ['configure'],
     data: function () {
-        // mode: pick, the machines to install on; run, the install as serviceman has it.
+        // mode: pick, the remotes to install on; run, the install as serviceman has it.
         // picked: the names ticked, null until the first rows come, which tick every one with
         // something to install; unread: why whether an install is going on is not known, or ''
         return {mode: 'pick', filter: '', show: 'all', picked: null, batch: null, known: false, unread: '', skipped: [], error: null, sending: false, looking: false, cancelling: false, forgotten: false, closed: false, timer: null, UPDATES_ICON, PICK_COLUMNS, RUN_COLUMNS};
     },
     computed: {
-        // What each machine is drawn as, by its name
+        // What each remote is drawn as, by its name
         kind_by_name: function () {
             return Object.fromEntries(this.state.remotes.map(v => [v.name, v.kind]));
         },
-        // The machine whose restart is asked about, /remotes/updates/restart/<name>, or null
+        // The remote whose restart is asked about, /remotes/updates/restart/<name>, or null
         restart_of: function () {
             return ((page_under.at.length === 2) && (page_under.at[0] === 'restart')) ? page_under.at[1] : null;
         },
@@ -137,7 +137,7 @@ const updates_page = {
                 {value: 'new', label: 'Not connected', phase: 'stopped', count: count.new},
             ].filter(v => (v.value !== 'new') || (count.new > 0) || (this.show === 'new'));
         },
-        // How many machines have something to install, the count beside the page's name
+        // How many remotes have something to install, the count beside the page's name
         waiting_count: function () {
             return this.rows.filter(v => v.pending > 0).length;
         },
@@ -148,10 +148,10 @@ const updates_page = {
         foot: function () {
             const packages = this.ticked.reduce((sum, v) => sum + v.pending, 0);
             const security = this.ticked.reduce((sum, v) => sum + v.security, 0);
-            const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'machine' : 'machines'}`, tone: ''}];
+            const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'remote' : 'remotes'}`, tone: ''}];
             const of_them = (security > 0) ? `, ${security} security` : '';
             out.push({text: `${this.ticked.length} selected, ${packages} ${(packages === 1) ? 'package' : 'packages'}${of_them}`, tone: ''});
-            // Said only while it is ticked: a machine left out goes nowhere
+            // Said only while it is ticked: a remote left out goes nowhere
             const own = this.ticked.find(v => v.own);
             if (own !== undefined) {
                 out.push({text: `${own.name}: last`, tone: ''});
@@ -161,7 +161,7 @@ const updates_page = {
         ended: function () {
             return (this.batch !== null) && ((this.batch.ended_at !== null) || this.forgotten);
         },
-        // The run's machines, as its rows draw them
+        // The run's remotes, as its rows draw them
         run_rows: function () {
             const views = Object.fromEntries(this.state.remotes.map(v => [v.name, v]));
             return (this.batch === null) ? [] : this.batch.remotes.map(v => run_row(v, views[v.name], this.kind_by_name[v.name]));
@@ -175,11 +175,11 @@ const updates_page = {
             return [{text: this.run_head, tone: ''}].concat(said);
         },
         run_head: function () {
-            return `${this.ended ? 'Installed on' : 'Installing on'} ${plural(this.batch.remotes.length, '# machine', '# machines')}`;
+            return `${this.ended ? 'Installed on' : 'Installing on'} ${plural(this.batch.remotes.length, '# remote', '# remotes')}`;
         },
     },
     watch: {
-        // Every machine with something to install is ticked, once its rows first come
+        // Every remote with something to install is ticked, once its rows first come
         rows: {
             immediate: true,
             handler: function (rows) {
@@ -212,8 +212,8 @@ const updates_page = {
             }
         },
         // serviceman keeps no install over a restart: one followed here that its answer no longer
-        // has went with a restart, as when Docker is upgraded on serviceman's own machine. Its
-        // rows stay as last seen; a machine that had not ended is said as not followed.
+        // has went with a restart, as when Docker is upgraded on the serviceman host. Its
+        // rows stay as last seen; a remote that had not ended is said as not followed.
         batch_take: function (batch) {
             this.known = true;
             if ((batch === null) && (this.batch !== null) && (this.batch.ended_at === null)) {
@@ -290,7 +290,7 @@ const updates_page = {
         click_restart: function (name) {
             page_under.open(['restart', name], `Restart ${name}`);
         },
-        // The run over, the page as it opens: every machine with something to install ticked
+        // The run over, the page as it opens: every remote with something to install ticked
         back: function () {
             this.mode = 'pick';
             this.error = null;
@@ -309,7 +309,7 @@ const updates_page = {
     },
 };
 
-// Name never folds, nor what waits; System first, the lists' age last. On a phone a machine is a
+// Name never folds, nor what waits; System first, the lists' age last. On a phone a remote is a
 // card: what waits top right, system · held back · lists fetched on a line, its action under it
 const PICK_COLUMNS = [
     {key: 'name', label: 'Name', wraps: true},
@@ -329,7 +329,7 @@ const RUN_COLUMNS = [
 
 const PHASE_WORDS = {waiting: 'waiting', running: 'installing', ok: 'done', error: 'failed', cancelled: 'cancelled', idle: 'not started', lost: 'unknown'};
 
-// One machine as the list draws it: what waits on it, whether Install can take it, and what
+// One remote as the list draws it: what waits on it, whether Install can take it, and what
 // helps where it cannot
 //
 //     remote   a remote of the status
@@ -394,16 +394,16 @@ function updates_row(remote, built, kind, now)
     if (updates.reboot) {
         return Object.assign(row, {pill: 'Restart required', pill_tone: 'busy', group: 'needs', act});
     }
-    // Lists days old count nothing since: the machine's Configure tab fetches them
+    // Lists days old count nothing since: the remote's Configure tab fetches them
     if ((lists !== null) && lists.old) {
         return Object.assign(row, {pill: 'stale lists', pill_tone: 'busy', group: 'needs', act: 'fetch'});
     }
     return Object.assign(row, {pill: 'up to date', pill_tone: 'run', group: 'current'});
 }
 
-// One machine of a run as its row draws it
+// One remote of a run as its row draws it
 //
-//     run      a machine of the batch: {name, title, phase, error, last_line, containers, reboot}
+//     run      a remote of the batch: {name, title, phase, error, last_line, containers, reboot}
 //     remote   its remote in the status, or undefined for one removed since
 //     kind     what it is drawn as, for its icon
 function run_row(run, remote, kind)
@@ -424,7 +424,7 @@ function run_ended(run)
     return ['ok', 'error', 'cancelled'].includes(run.phase);
 }
 
-// The install of several machines as serviceman has it now, {batch}; throws while it is away
+// The install of several remotes as serviceman has it now, {batch}; throws while it is away
 function apt_all_read()
 {
     return control_call('/api/v1/apt-upgrade', 'GET');

@@ -2,7 +2,7 @@ const child_process = require('child_process');
 
 const MAX_OUTPUT = 4*1024*1024;
 
-// The agent runs on a bare machine, so it asks node for nothing but child_process:
+// The agent runs on a bare server, so it asks node for nothing but child_process:
 // a failed command is a value here, not an exception
 function agent_shell(argv, options)
 {

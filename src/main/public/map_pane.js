@@ -7,11 +7,11 @@ import service_dot from './service_dot.js';
 import service_state_word from './service_state_word.js';
 
 // The columns of the map, left to right: what a visitor types, what answers it, where that
-// runs, and where the machines' lines go
+// runs, and where the remotes' lines go
 const MAP_COLUMNS = [
     {value: 'address', label: 'Addresses'},
     {value: 'service', label: 'Services'},
-    {value: 'machine', label: 'Machines'},
+    {value: 'machine', label: 'Remotes'},
     {value: 'logline', label: 'Logs'},
 ];
 
@@ -19,8 +19,8 @@ const MAP_COLUMNS = [
 const MAP_ICON = CATEGORIES.find(v => (v.key === 'map')).icon;
 
 // The whole of what serviceman looks after as one picture, in a card: every address to the
-// service that answers it, every service to the machine it runs on — a solid line where it runs
-// now, a dashed one where it may — and every machine to Logline where its lines go. Its head
+// service that answers it, every service to the remote it runs on — a solid line where it runs
+// now, a dashed one where it may — and every remote to Logline where its lines go. Its head
 // counts them, its foot says what the lines and the dots mean. Pointing at anything lights up
 // everything it is joined to; clicking opens it. On a phone the columns stand one under the
 // other, without the lines.
@@ -81,14 +81,14 @@ const map_pane = {
         graph: function () {
             return map_graph(this.state);
         },
-        // The head of the card: how many addresses, services and machines it draws, this host
-        // among the machines
+        // The head of the card: how many addresses, services and remotes it draws, this host
+        // among the remotes
         counts: function () {
             const nodes = this.graph.nodes;
             return [
                 count_said(nodes.filter(v => (v.kind === 'address')).length, 'address', 'addresses'),
                 count_said(nodes.filter(v => (v.kind === 'service')).length, 'service', 'services'),
-                count_said(nodes.filter(v => (v.kind === 'machine')).length, 'machine', 'machines'),
+                count_said(nodes.filter(v => (v.kind === 'machine')).length, 'remote', 'remotes'),
             ].join(' · ');
         },
         columns: function () {
@@ -103,7 +103,7 @@ const map_pane = {
             return out;
         },
         // Everything joined to the node pointed at, along the lines both ways: an address lights
-        // its service, the machine under it and Logline beyond; a machine lights all it carries
+        // its service, the remote under it and Logline beyond; a remote lights all it carries
         joined: function () {
             if (this.focus === null) {
                 return null;
@@ -214,8 +214,8 @@ function map_graph(state)
             hint: `${remote.name} — ${remote_state_text(remote).split(' · ')[0]}`,
         });
     }
-    // Where each service runs now, or where it may: the machines it names, a #tag standing for
-    // every machine carrying it, and this host for one that names none
+    // Where each service runs now, or where it may: the remotes it names, a #tag standing for
+    // every remote carrying it, and this host for one that names none
     const services = [];
     for (const service of state.services) {
         const running = new Set();
@@ -256,7 +256,7 @@ function map_graph(state)
         nodes.push({id: `a:${item.host}`, kind: 'address', name: item.host, service: item.service, label: item.host, sub: '', phase: null, host: false, behind: false, hint: `${item.host} → ${item.service}`});
         edges.push({key: `a:${item.host}>s:${item.service}`, from: `a:${item.host}`, to: `s:${item.service}`, kind: 'run'});
     }
-    // Logline, where machines send their lines to it
+    // Logline, where remotes send their lines to it
     const sending = remotes.filter(v => (v.logline !== undefined) && (v.logline !== null) && (v.logline.logs === 'all'));
     if (sending.length > 0) {
         const viewer = sending.map(v => v.logline.viewer).find(v => (v !== null) && (v !== undefined));
@@ -268,7 +268,7 @@ function map_graph(state)
     return {nodes, edges};
 }
 
-// The machines a service that is not running may run on
+// The remotes a service that is not running may run on
 function service_places(service, remotes)
 {
     const names = [];

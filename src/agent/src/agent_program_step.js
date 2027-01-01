@@ -9,7 +9,7 @@ const secrets_env = require('../../helpers/secrets_env');
 const shell_stream = require('../../helpers/shell_stream');
 
 // One line of a program's life, run here. A folder written as a relative path is this
-// machine's to place, and it places it under the agent's own services folder.
+// remote's to place, and it places it under the agent's own services folder.
 async function agent_program_step(options, params, say)
 {
     const cwd = path.resolve(agent_services_dir(), ((params.cwd === null) || (params.cwd === undefined)) ? '.' : params.cwd);

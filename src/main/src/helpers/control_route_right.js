@@ -3,7 +3,7 @@ const module_route = require('./module_route');
 const route_param = require('./route_param');
 
 // What a token other than the owner's may ask of the control door: these rights and nothing
-// else, each of one machine but the status. Every other route is the owner's alone, a route
+// else, each of one remote but the status. Every other route is the owner's alone, a route
 // added later included, until it is written here on purpose. The modules' rights are not
 // here: each module's manifest names its own, door by door (module_mount_of).
 //
@@ -14,9 +14,9 @@ const route_param = require('./route_param');
 //              given the wider one, a token made before the read alone was among them, reads as it
 //              did
 //     methods  the methods it allows
-//     re       the route, the machine's name its first group; a route of a service or of the
-//              forwards names no machine here, and the route itself keeps the token to the
-//              machines it sees
+//     re       the route, the remote's name its first group; a route of a service or of the
+//              forwards names no remote here, and the route itself keeps the token to the
+//              remotes it sees
 const RIGHTS = [
     {right: 'status', said: 'read the status', methods: ['GET', 'HEAD'], re: /^\/api\/v1\/status$/},
     {right: 'metrics', said: 'read the charts', methods: ['GET', 'HEAD'], re: /^\/api\/v1\/remotes\/([^/]+)\/metrics$/},
@@ -26,7 +26,7 @@ const RIGHTS = [
     {right: 'apps', said: 'send an app of files', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+$/},
     {right: 'apps', said: 'add an app on a socket', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/socket$/},
     {right: 'apps_read', said: 'list the apps', under: ['apps', 'app_folders'], methods: ['GET'], re: /^\/api\/v1\/apps$/},
-    {right: 'app_folders', said: 'make an app that runs on a machine', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/folder$/},
+    {right: 'app_folders', said: 'make an app that runs on a remote', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/folder$/},
     {right: 'app_folders', said: 'set the variables of an app', methods: ['PUT'], re: /^\/api\/v1\/apps\/[^/]+\/env$/},
     {right: 'app_folders', said: 'remove an app', methods: ['DELETE'], re: /^\/api\/v1\/apps\/[^/]+$/},
     {right: 'app_folders', said: 'start or stop an app', methods: ['POST'], re: /^\/api\/v1\/services\/[^/]+\/(?:start|stop)$/},
@@ -35,7 +35,7 @@ const RIGHTS = [
 ];
 
 // The right a request needs, {right, said, under, remote}: under null for a right no other
-// holds, a list where several do, remote null for one of no machine; null when it needs one no
+// holds, a list where several do, remote null for one of no remote; null when it needs one no
 // token but the owner's has. Of a module's door, `fenced` is the right that is let in there too, to
 // what is in the token's own fence (token_fence).
 function control_route_right(method, pathname)

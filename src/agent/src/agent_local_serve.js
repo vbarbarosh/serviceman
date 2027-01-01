@@ -5,14 +5,14 @@ const agent_relay = require('./agent_relay');
 const agent_say = require('./agent_say');
 const http = require('http');
 
-// Where this machine's boards are answered, on 127.0.0.1 and nowhere else: whoever sits at this
-// machine opens a board at its name under .localhost, and each app on it at its own, and nobody
+// Where this remote's boards are answered, on 127.0.0.1 and nowhere else: whoever sits at this
+// remote opens a board at its name under .localhost, and each app on it at its own, and nobody
 // on the network it is on, its tailnet included, reaches the port at all. Each request is routed
-// by the door table, as the machine's own door routes it (agent_door_answer): straight to where
+// by the door table, as the remote's own door routes it (agent_door_answer): straight to where
 // the app runs, behind its wall, or to serviceman for the board's page and an app it serves
 // itself.
 //
-// The table says the ports, {local: {ports}}, only on a machine a board is published on; a port
+// The table says the ports, {local: {ports}}, only on a remote a board is published on; a port
 // it no longer names is closed, and one another program holds is said in the log and tried
 // again at the next table, or the next start.
 //
@@ -68,7 +68,7 @@ function listen(port)
     const {options, group} = started;
     const relay = agent_relay(group);
     const out = {server: null, error: null};
-    // What answering one visitor throws costs that visitor alone, as at the machine's own door
+    // What answering one visitor throws costs that visitor alone, as at the remote's own door
     const server = http.createServer(function (req, res) {
         agent_door_answer(options, relay, req, res).catch(function (error) {
             agent_say(group, 'door_request_error', {host: req.headers.host, path: req.url.split('?')[0], reason: error.message});

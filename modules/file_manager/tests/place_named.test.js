@@ -19,7 +19,7 @@ node_module.registerHooks({
 // Its uploads ask the window before it closes, from the moment they are loaded
 globalThis.addEventListener = function () {};
 
-// A machine by its folders: what is in each, '<name>/' for a folder in it; one that is null is
+// A remote by its folders: what is in each, '<name>/' for a folder in it; one that is null is
 // there and may not be opened
 const FOLDERS = {
     '/': ['home/', 'root/', 'swap.img'],
@@ -48,7 +48,7 @@ test('the file is shown whatever the list was narrowed to', async function (t) {
     assert.deepStrictEqual([vm.path, vm.chosen_names, vm.filter], ['/home/user/media', ['talk-1.mkv'], '']);
 });
 
-// Chosen in one folder, the dot files were hidden again in the next one, on the next machine and
+// Chosen in one folder, the dot files were hidden again in the next one, on the next remote and
 // after a reload: it is one choice, kept in the browser. A dot file led to by its path is shown and
 // chooses nothing
 test('the dot files, once chosen, are shown in every list until they are hidden again', async function (t) {
@@ -167,8 +167,8 @@ test('a file with changes not saved is asked about before the place named is gon
     assert.deepStrictEqual([vm.path, said], ['/home', [['path', '/home', false]]]);
 });
 
-// Files opened at `start` on the machine of FOLDERS: vm, what it told its host, the paths asked of
-// the machine, the rows brought into view, and start_set, the host naming another place
+// Files opened at `start` on the remote of FOLDERS: vm, what it told its host, the paths asked of
+// the remote, the rows brought into view, and start_set, the host naming another place
 async function files_open(t, start)
 {
     const file_manager = (await import('../ui/file_manager.js')).default;

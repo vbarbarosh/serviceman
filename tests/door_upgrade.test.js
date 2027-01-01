@@ -16,11 +16,11 @@ const TOKEN = 'c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3';
 // How long an answer is waited for; a handshake that went through stays open past this
 const ANSWER_MS = 800;
 
-// A websocket handshake that came in through a machine's door is held to the door's rules as a
+// A websocket handshake that came in through a remote's door is held to the door's rules as a
 // request is: the name's service, behind its wall, with whatever the visitor claimed in
 // x-auth-user dropped; a name the door was not given, one set aside, and the control page get
 // nothing, however the control is exposed
-test('a websocket through a machine\'s door reaches the service its rule names, past the wall, and nothing else', async function (t) {
+test('a websocket through a remote\'s door reaches the service its rule names, past the wall, and nothing else', async function (t) {
     const echo = await echo_start();
     const wall = await wall_start();
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-ws-'));
@@ -61,7 +61,7 @@ test('a websocket through a machine\'s door reaches the service its rule names, 
     // A name set aside
     assert.match(await through(app, `GET /ws HTTP/1.1\r\nHost: off.example.com\r\n${WS}\r\n`), /^HTTP\/1\.1 404/);
     // The control page's doors, with the owner's token and the control exposed: not through a
-    // machine's door, a name no door was given, though from this host's own door they answer
+    // remote's door, a name no door was given, though from this host's own door they answer
     const owner = `Authorization: Bearer ${fetch_host.OWNER_TOKEN}\r\n`;
     assert.match(await through(app, `GET /api/v1/shell?service=echo HTTP/1.1\r\nHost: serviceman.localhost\r\n${WS}${owner}\r\n`), /^HTTP\/1\.1 404/);
     assert.match(await through(app, `GET /api/v1/remote HTTP/1.1\r\nHost: serviceman.localhost\r\nUpgrade: serviceman\r\nConnection: Upgrade\r\nAuthorization: Bearer ${TOKEN}\r\n\r\n`), /^HTTP\/1\.1 404/);
@@ -78,7 +78,7 @@ test('a websocket through a machine\'s door reaches the service its rule names, 
 // visitor writes into x-auth-user is dropped from a request and from a handshake alike, under
 // either spelling a stack behind may read as that name, sent once, twice or as a list. Behind a
 // wall the service reads the wall's word, and nothing of the visitor's beside it.
-test('a visitor\'s x-auth-user never reaches a service, on its own address or through a machine\'s door', async function (t) {
+test('a visitor\'s x-auth-user never reaches a service, on its own address or through a remote\'s door', async function (t) {
     const echo = await echo_start();
     const wall = await wall_start();
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-claim-'));

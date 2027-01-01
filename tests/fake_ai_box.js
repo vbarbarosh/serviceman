@@ -3,8 +3,8 @@ const path = require('path');
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 
-// ai-box in the home of a test's machine, built: its stand-in, and in a folder of its own the one
-// for podman, which that machine has to have first in its PATH
+// ai-box in the home of a test's remote, built: its stand-in, and in a folder of its own the one
+// for podman, which that remote has to have first in its PATH
 //
 //     fake_ai_box(path.join(dir, 'home'), path.join(dir, 'bin'))
 function fake_ai_box(home, bin)

@@ -33,7 +33,7 @@ describe('A file browser opens a folder picked from a list | stories', function 
             return {ok: answer.status < 400, status: answer.status, json: async () => answer.body, text: async () => JSON.stringify(answer.body)};
         });
 
-        // Her server, a folder of the machine: the form as she filled it so far
+        // Her server, a folder of the remote: the form as she filled it so far
         const form = component_drive(await page_import('app_file_browser_add.js'), {tiles: [{value: 'server', title: 'Server', away: false, icon: ''}], names: [], suffix: 'localhost'});
         Object.assign(form, {from: 'machine', step: 1, name: 'photos'});
         assert.deepStrictEqual(form.step_ok, {ok: false, why: 'Absolute path: /srv/photos'});

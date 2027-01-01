@@ -14,18 +14,18 @@ const TAIL_LINES = 6;
 // A run this process started and that has not ended: an ask meanwhile joins it
 let running = false;
 
-// The host says this machine is running an older agent than the one it serves. `bin/update` is
+// The host says this remote is running an older agent than the one it serves. `bin/update` is
 // what a person would run here, so that is what runs — it fetches everything again and starts
 // the agent afresh, which means this process is about to be replaced. The answer goes back
 // first, because after this there is nobody here to answer with.
 //
 // An agent the installer did not put here — a container above all — has no bin/update. The
-// ask carries the new file for exactly that machine: written over this one, the process exits,
+// ask carries the new file for exactly that remote: written over this one, the process exits,
 // and whatever keeps the agent up starts the new one.
 //
 // What bin/update prints goes to logs/update.log, with how it ended as the last line. A run
 // that ends with this process still here did not replace it: why is said at once, in this
-// machine's log and the host's, and again as the answer to the next ask, which runs it anew.
+// remote's log and the host's, and again as the answer to the next ask, which runs it anew.
 function agent_update(params, group)
 {
     const script = path.join(agent_dir(), 'bin', 'update');
@@ -73,7 +73,7 @@ function agent_update(params, group)
         if (fs.readFileSync(own, 'utf8').includes('modules["agent/index"]') === false) {
             return {started: false, reason: 'Not a bundled agent: runs from the repository'};
         }
-        // A machine that knows its host's key takes a file that host signed and no other: the
+        // A remote that knows its host's key takes a file that host signed and no other: the
         // link is a token over plain http, and the file runs as this user from now on
         const key = String((process.env.SERVICEMAN_HOST_KEY === undefined) ? '' : process.env.SERVICEMAN_HOST_KEY).trim();
         if ((key !== '') && (agent_signed(params.text, params.signature, key) === false)) {

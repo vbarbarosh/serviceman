@@ -1,4 +1,4 @@
-// The ranges a machine's charts cover, as its agent names them, and how a title says each one:
+// The ranges a remote's charts cover, as its agent names them, and how a title says each one:
 // "CPU, the last ten minutes". The ten minutes are servermon's line a second, from agent 1.32
 // (metrics_live); the rest are the agent's half-minute lines and their five-minute averages.
 const CHARTS_RANGES = [

@@ -25,7 +25,7 @@ const RE_UNSEEN = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1
 const [UP, DOWN, LEFT] = ['\x1b[A', '\x1b[B', '\x1b[D'];
 const [TAB, BACKSPACE, CTRL_A, CTRL_C] = ['\t', '\x7f', '\x01', '\x03'];
 
-// One serviceman, one machine and a real bash on it for every test here: each joins a terminal
+// One serviceman, one remote and a real bash on it for every test here: each joins a terminal
 // of its own with the token, types in it, and reads what the token's history says was entered
 let rig = null;
 

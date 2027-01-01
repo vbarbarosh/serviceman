@@ -308,7 +308,7 @@ test('the page answers on a thing of a list, and on a form of a new one, by its 
         '/services/new/file-browser', '/services/new/github', '/services/new/php', '/services/new/socket', '/authwall/new', '/services/site/settings/addresses/new',
         '/load-tests/new', '/load-tests/morning', '/load-tests/morning/change', '/shared-folders/media', '/shared-folders/media/laptop',
         '/storage/volumes/new', '/storage/volumes/notes@vps1', '/storage/folders/x', '/tailscale/1-serve', '/security/vps1',
-        '/health/machines/vps1', '/logline/days/2026-12-22',
+        '/health/remotes/vps1', '/logline/days/2026-12-22',
         '/health/restart/vps1', '/remotes/updates/restart/vps1', '/remotes/vps1/configure/restart',
         '/remotes/vps1/processes/231', '/remotes/vps1/disks/sda1', '/remotes/vps1/packages/libc6:i386', '/remotes/vps1/vulnerabilities/CVE-2026-1',
         '/remotes/vps1/firewall/ports/22-tcp', '/remotes/vps1/firewall/rules/allow-22-tcp', '/remotes/vps1/docker/containers/web',
@@ -417,7 +417,7 @@ test('the control page lists the services and starts and stops them', async func
         // An old link to a thing that went: what is not there, and the list it was on
         for (const [wrong, said, list] of [
             ['/services/ghost/logs', 'No service named ghost', '<a href="/services">Services</a>'],
-            ['/remotes/ghost', 'No machine named ghost', '<a href="/remotes">Remotes</a>'],
+            ['/remotes/ghost', 'No remote named ghost', '<a href="/remotes">Remotes</a>'],
             ['/databases/ghost', 'No database server named ghost', '<a href="/databases">Databases</a>'],
             ['/services/one/nothing', '/services/one/nothing', '<a href="/services">Services</a>'],
             ['/services/new/zip', '/services/new/zip', '<a href="/services">Services</a>'],
@@ -660,7 +660,7 @@ test('the pool grows while the work is there, and shrinks when it is not', async
     }
 });
 
-test('an image that is not on the machine is pulled before anyone asks for it', async function () {
+test('an image that is not on the remote is pulled before anyone asks for it', async function () {
     const running = await serviceman_start([
         {name: 'fresh', type: 'docker', publish: {host: 'fresh.test', port: 8080}, image: 'far/fresh:1'},
         {name: 'here', type: 'docker', publish: {host: 'here.test', port: 8080}, image: 'demo/here'},
@@ -670,7 +670,7 @@ test('an image that is not on the machine is pulled before anyone asks for it', 
         image_prepull_start(running.app);
         await wait_until(() => running.app.log_lines.some(v => /\[image_pull_end_ok\] service=fresh image=far\/fresh:1 remote=vps1 took=\d+\.\d{3}s/.test(v)));
         assert.strictEqual(running.app.log_lines.some(v => /\[image_pull_begin\] service=fresh image=far\/fresh:1 remote=vps1/.test(v)), true);
-        assert.strictEqual(running.app.log_lines.some(v => /\[image_pull_begin\] service=here/.test(v)), false, 'the image is already on the machine');
+        assert.strictEqual(running.app.log_lines.some(v => /\[image_pull_begin\] service=here/.test(v)), false, 'the image is already on the remote');
         assert.strictEqual(running.app.log_lines.some(v => /\[image_pull_begin\] service=left/.test(v)), false, 'prepull: false is left for the first visitor');
 
         // Asked again, it pulls nothing: what is there is never fetched a second time, so a
@@ -687,7 +687,7 @@ test('an image that is not on the machine is pulled before anyone asks for it', 
 
 test('the download of an image is a step with a name, and the page waiting says so', async function () {
     const running = await serviceman_start([
-        // Not on the machine, and not fetched ahead of time: the visitor pays for the download
+        // Not on the remote, and not fetched ahead of time: the visitor pays for the download
         {name: 'heavy', type: 'docker', publish: {host: 'heavy.test', port: 8080}, image: 'far/slow:1', policy: {prepull: false}},
     ]);
     const service = running.app.service_by_name.heavy;
@@ -785,7 +785,7 @@ test('a program that drops the signal is stopped anyway, and the whole chain goe
     }
 });
 
-// serviceman leaving stops none of its programs: they run on on their machines, and the next
+// serviceman leaving stops none of its programs: they run on on their remotes, and the next
 // serviceman takes them back; only a Stop stops a service
 test('Ctrl-C stops no program: one line says which it leaves running, and they go on answering', async function () {
     const port = await free_port();
@@ -802,7 +802,7 @@ test('Ctrl-C stops no program: one line says which it leaves running, and they g
         assert.deepStrictEqual(running.app.log_lines.slice(from).map(v => v.replace(/^\[[^\]]+\]\[[^\]]+\]/, '')), ['[serviceman_signal] signal=SIGINT programs_left=1:["chain"]']);
         await timers.setTimeout(300);
         assert.strictEqual(running.app.log_lines.some(v => v.includes('[service_stop_begin]')), false, 'nothing was asked to stop');
-        assert.strictEqual(await port_answers({host: '127.0.0.1', port}), true, 'the program answers on its machine');
+        assert.strictEqual(await port_answers({host: '127.0.0.1', port}), true, 'the program answers on its remote');
         assert.strictEqual(service_phase(running.app.service_by_name.chain), 'running');
     }
     finally {
@@ -838,7 +838,7 @@ test('an app behind a wall that cannot start is answered: the wall did not start
         assert.strictEqual(page.status, 502, page.body);
         assert.match(page.body, /<h1>gate failed to start<\/h1>/, 'a browser sees the wall did not start, as it would of any service');
         assert.ok((Date.now() - time0) < 5000, `said at once, not after the start's whole wait (${Date.now() - time0}ms)`);
-        // How the wall stands is still answered at its own address; this machine is told why
+        // How the wall stands is still answered at its own address; this host is told why
         let status = null;
         for (const deadline = Date.now() + 15000; Date.now() < deadline; await timers.setTimeout(200)) {
             status = JSON.parse((await fetch_host({port: running.port, host: 'echo.test', path: '/__serviceman__/wall.json', token: null})).body);
@@ -925,7 +925,7 @@ function page_polls(body)
     return JSON.parse(found[1]);
 }
 
-test('a service that stopped is not still up: no machine, no address, no clock', async function () {
+test('a service that stopped is not still up: no remote, no address, no clock', async function () {
     const running = await serviceman_start([
         {name: 'notes', type: 'docker', publish: {host: 'notes.test', port: 8080}, image: 'demo/notes'},
     ]);
@@ -937,7 +937,7 @@ test('a service that stopped is not still up: no machine, no address, no clock',
         assert.strictEqual(view_from_service(service).instances[0].container, 'serviceman-notes', 'its container, by the name its Files tab finds it by');
         assert.strictEqual(view_from_service(service).folder, null, 'a folder is a program\'s');
 
-        // The container goes without serviceman being told — the machine was rebooted, or
+        // The container goes without serviceman being told — the remote was rebooted, or
         // somebody stopped it by hand. The next request finds nothing at the address.
         child_process.spawnSync(DOCKER_BIN, ['rm', '--force', 'serviceman-notes']);
         const gone = await fetch_host({port: running.port, host: 'notes.test', path: '/'});
@@ -948,7 +948,7 @@ test('a service that stopped is not still up: no machine, no address, no clock',
         assert.strictEqual(view.uptime_ms, null, 'a stopped service is not up for anything');
         assert.strictEqual(view.started_at, null);
         assert.strictEqual(view.upstream, null);
-        assert.strictEqual(instance.remote, null, 'and it holds no machine');
+        assert.strictEqual(instance.remote, null, 'and it holds no remote');
         assert.ok(instance.stopped_at !== null);
     }
     finally {
@@ -1414,7 +1414,7 @@ test('the config is read, checked, saved and applied from the control page', asy
         ],
     });
     try {
-        // The file is the operator's alone, every machine's token in it; a save keeps it so
+        // The file is the operator's alone, every remote's token in it; a save keeps it so
         fs.chmodSync(running.config_path, 0o600);
         const loaded = await fetch_host({port: running.control_port, path: '/api/v1/config'});
         assert.strictEqual(loaded.status, 200);
@@ -1681,7 +1681,7 @@ test('a page of a failed service asks again by itself, a page of a wrong address
     }
 });
 
-test('the Docker tab lists a machine\'s containers, starts and stops one, opens a shell in one, and updates a compose project', async function () {
+test('the Docker tab lists a remote\'s containers, starts and stops one, opens a shell in one, and updates a compose project', async function () {
     const socket_path = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-api-')), 'docker.sock');
     const api = await docker_api_start(socket_path);
     api.state.containers = [
@@ -1698,14 +1698,14 @@ test('the Docker tab lists a machine\'s containers, starts and stops one, opens 
         assert.strictEqual(stopped.status, 200);
         assert.deepStrictEqual(api.state.asked, [`stop ${'a'.repeat(64)}`]);
 
-        // A shell in any container of the machine, the one the Docker tab picked
+        // A shell in any container of the remote, the one the Docker tab picked
         const shell = await shell_talk(running.control_port, null, ['ls\n'], `remote=vps1&container=${'a'.repeat(64)}`);
         assert.match(shell.notes[0], /^Container aaaaaaaaaaaa on vps1$/);
         assert.match(shell.text, /# a{64} \$ ls/);
         const odd = await shell_talk(running.control_port, null, [], 'remote=vps1&container=nope');
         assert.match(odd.notes[0], /is not a container id/);
 
-        // compose runs as the machine's docker command, in the project's own folder; the answer
+        // compose runs as the remote's docker command, in the project's own folder; the answer
         // is a stream serviceman keeps, read at its own address, from the start, to the end
         const update = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/remotes/vps1/docker/projects/shop/update', method: 'POST'});
         assert.strictEqual(update.status, 202);
@@ -1956,7 +1956,7 @@ test('an app folder takes a new version as a zip sent by PUT, and keeps its data
     app_version_write(folder, 'v1');
     fs.mkdirSync(path.join(folder, 'data'));
     fs.writeFileSync(path.join(folder, 'data', 'kept.txt'), 'written by v1');
-    // A second machine, with no agent, for a token that sees it alone; a second app folder,
+    // A second remote, with no agent, for a token that sees it alone; a second app folder,
     // never started, for a token kept to it alone
     const notes = path.join(dir, 'notes');
     app_version_write(notes, 'n1');
@@ -1980,7 +1980,7 @@ test('an app folder takes a new version as a zip sent by PUT, and keeps its data
         assert.strictEqual(said.phase, 'running', 'it was running, so it runs again');
         assert.strictEqual(said.files, 3, 'bin/configure, bin/run and server.js went');
         assert.strictEqual(said.data_files, 1, 'the zip\'s own data/ was left out on this side');
-        assert.strictEqual(said.data_dropped, false, 'so none of it reached the machine');
+        assert.strictEqual(said.data_dropped, false, 'so none of it reached the remote');
 
         const second = await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
         assert.strictEqual(second.body, 'v2 configured, data: written by v1');
@@ -2005,7 +2005,7 @@ test('an app folder takes a new version as a zip sent by PUT, and keeps its data
         const third = await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
         assert.strictEqual(third.body, 'v2 configured, data: written by v1', 'the app is as it was');
 
-        // A token sends one with the versions right, to the machines it sees and no other
+        // A token sends one with the versions right, to the remotes it sees and no other
         const reader = await token_make(running, {label: 'a reader', remotes: ['vps1'], rights: ['status']});
         const no_right = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/zip', method: 'PUT', body: zip, token: reader});
         assert.deepStrictEqual([no_right.status, JSON.parse(no_right.body).error], [403, 'the token "a reader" may not send a new version of an app']);
@@ -2029,7 +2029,7 @@ test('an app folder takes a new version as a zip sent by PUT, and keeps its data
         const own = await token_make(running, {label: 'appdir: new versions', remotes: ['vps1'], rights: ['versions'], services: ['appdir']});
         const v4 = path.join(dir, 'v4');
         app_version_write(v4, 'v4');
-        // A build bigger than one frame of the link carries: the tar goes to the machine in pieces
+        // A build bigger than one frame of the link carries: the tar goes to the remote in pieces
         fs.mkdirSync(path.join(v4, 'build'));
         fs.writeFileSync(path.join(v4, 'build', 'blob.bin'), Buffer.alloc(17*1024*1024, 7));
         const sent_own = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/zip', method: 'PUT', body: folder_zip(v4, 'app-v4'), token: own});
@@ -2089,9 +2089,9 @@ test('a zip sent while another is on its way is refused, and the first goes in w
 });
 
 // Ctrl+C on a deploy: the zip came in whole, and the sender hangs up while it goes to the
-// machine. It stops there: no swap, the app as it was, and the next zip goes at once, where it
+// remote. It stops there: no swap, the app as it was, and the next zip goes at once, where it
 // was refused with 409 until the hung-up one had gone all the way
-test('a sender that hangs up while its zip goes to the machine stops it, and the app stays as it was', async function () {
+test('a sender that hangs up while its zip goes to the remote stops it, and the app stays as it was', async function () {
     const port = await free_port();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-app-'));
     const folder = path.join(dir, 'appdir');
@@ -2139,7 +2139,7 @@ test('a sender that hangs up while its zip goes to the machine stops it, and the
 
 // A name a request brings is looked up in tables with no prototype: a word of the language is
 // a name that is not there, never Object's own, and a secret under it is a secret like another
-test('a service, a machine, a host or a secret\'s owner named constructor is a name and nothing more', async function () {
+test('a service, a remote, a host or a secret\'s owner named constructor is a name and nothing more', async function () {
     const running = await serviceman_start([]);
     try {
         for (const [method, asked] of [['GET', '/api/v1/remotes/constructor/ports'], ['GET', '/api/v1/remotes/__proto__/ports'], ['GET', '/api/v1/remotes/toString/metrics'], ['POST', '/api/v1/services/constructor/start'], ['POST', '/api/v1/services/hasOwnProperty/stop'], ['PUT', '/api/v1/services/constructor/zip']]) {
@@ -2493,7 +2493,7 @@ test('an app folder with no port, between two restarts, takes a new version, and
     }
 });
 
-test('a service that keeps data may name one machine, and its volumes are mounted where it runs', function () {
+test('a service that keeps data may name one remote, and its volumes are mounted where it runs', function () {
     const remotes = [{name: 'laptop', token: '0123456789abcdef0123456789abcdef'}, {name: 'aaa', token: 'fedcba9876543210fedcba9876543210'}];
     const one = config_from_json({remotes, services: [{
         name: 'writer', type: 'shell', remote: 'laptop', image: 'node:24',
@@ -2521,7 +2521,7 @@ test('a service that keeps data may name one machine, and its volumes are mounte
     });
     assert.ok(argv.join(' ').includes('--volume writer-data:/app/data'), argv.join(' '));
 
-    // A volume is on one machine, so a list and a tag are both refused
+    // A volume is on one remote, so a list and a tag are both refused
     function bad(asked) {
         return function () {
             return config_from_json({remotes, services: [{
@@ -2530,8 +2530,8 @@ test('a service that keeps data may name one machine, and its volumes are mounte
             }]}, '/srv');
         };
     }
-    assert.throws(bad(['laptop', 'aaa']), /names one machine; its volumes are there and go nowhere/);
-    assert.throws(bad(['#gpu']), /a tag stands for any machine carrying it/);
+    assert.throws(bad(['laptop', 'aaa']), /names one remote; its volumes are there and go nowhere/);
+    assert.throws(bad(['#gpu']), /a tag stands for any remote carrying it/);
 });
 
 test('a shell service that names an image runs its lines and its command inside one', async function () {
@@ -3162,7 +3162,7 @@ test('a pull remakes a container made from an older image, even when the pull it
     try {
         await service_ensure_running(running.app, service);
         assert.strictEqual(service_phase(service), 'running');
-        // The newer image comes down some other way — a docker pull by hand on that machine —
+        // The newer image comes down some other way — a docker pull by hand on that remote —
         // and the running container is still the one made from the older image
         const state = state_file_read(process.env.SERVICEMAN_TEST_STATE);
         state.image_ids = Object.assign({}, state.image_ids, {'far/behind:1': 'sha256:7'});
@@ -3205,8 +3205,8 @@ test('a pull is refused for a service that is not made from an image', async fun
     }
 });
 
-// The config every test starts from: one machine, vps1, which the agent this file spawns
-// dials in as. A container or a program that names no machine runs there.
+// The config every test starts from: one remote, vps1, which the agent this file spawns
+// dials in as. A container or a program that names no remote runs there.
 function config_json(services, extra)
 {
     const out = Object.assign({
@@ -3514,7 +3514,7 @@ function socket_open(port, request_text)
     return socket;
 }
 
-// A visitor who came in on a machine's link: a stream handed to the services door the way the
+// A visitor who came in on a remote's link: a stream handed to the services door the way the
 // link hands one (tunnel_inbound). What comes back is the end serviceman holds, and a link
 // that drops destroys every one of them in the same turn.
 function link_visit(running, request_text)
@@ -3528,7 +3528,7 @@ function link_visit(running, request_text)
 }
 
 // One visit to the shell door: what it said, what the container wrote back. A query of its
-// own opens another kind of shell — a container of a machine, say.
+// own opens another kind of shell — a container of a remote, say.
 function shell_talk(control_port, name, lines, query)
 {
     return new Promise(function (resolve) {

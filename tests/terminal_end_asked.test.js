@@ -21,7 +21,7 @@ node_module.registerHooks({
     },
 });
 
-// A machine's Shell with these terminals, the answers its machine gives, in order, and what was
+// A remote's Shell with these terminals, the answers its remote gives, in order, and what was
 // asked of it
 async function shell_open(t, names, answers)
 {
@@ -50,7 +50,7 @@ const URL_1 = '/api/v1/remotes/laptop/terminals/1/end';
 test('× ends a terminal at once while nothing runs in it', async function (t) {
     const {shell, asked} = await shell_open(t, ['1', '2'], [{status: 200, body: {ended: true}}]);
     const ending = shell.click_end('1');
-    assert.strictEqual(shell.ending, '1', 'its × waits for the machine');
+    assert.strictEqual(shell.ending, '1', 'its × waits for the remote');
     await ending;
     assert.deepStrictEqual(asked, [[URL_1, 'POST', '{"idle":true}']]);
     assert.deepStrictEqual([shell.shown.map(v => v.name), shell.pick, shell.ask_shown, shell.ending], [['2'], '2', null, '']);
@@ -67,7 +67,7 @@ test('× asks first where a program runs, by its name, and Cancel leaves both', 
     assert.deepStrictEqual(shell.shown.map(v => v.name), ['1', '2'], 'it stays where it was');
     shell.click_end_no();
     assert.strictEqual(shell.ask_shown, null);
-    assert.strictEqual(asked.length, 1, 'nothing more is asked of the machine');
+    assert.strictEqual(asked.length, 1, 'nothing more is asked of the remote');
 
     await shell.click_end('1');
     await shell.click_end_yes();
@@ -77,7 +77,7 @@ test('× asks first where a program runs, by its name, and Cancel leaves both', 
 
 // An agent from before the question knows nothing of it, and a link may drop: whether something
 // runs is not known then, and a press is asked about all the same
-test('× asks first where the machine cannot say what runs', async function (t) {
+test('× asks first where the remote cannot say what runs', async function (t) {
     const {shell} = await shell_open(t, ['1'], [
         {status: 400, body: {error: 'this agent knows nothing called "term_end_idle"'}},
         new TypeError('Failed to fetch'),

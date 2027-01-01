@@ -1,9 +1,9 @@
 const RE_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const PORT_DEFAULT = 3000;
 
-// The app boards: a page of apps, put together by hand, that answers on the machines it is
-// published on and nowhere else. On such a machine its agent listens on 127.0.0.1, at `port`,
-// and on that machine alone: the board at its own name under .localhost, each of its apps at
+// The app boards: a page of apps, put together by hand, that answers on the remotes it is
+// published on and nowhere else. On such a remote its agent listens on 127.0.0.1, at `port`,
+// and on that remote alone: the board at its own name under .localhost, each of its apps at
 // theirs, straight to the app (board_rules):
 //
 //     "boards": [
@@ -12,7 +12,7 @@ const PORT_DEFAULT = 3000;
 //
 // `name` is the board's name under .localhost, so a name a browser takes: lowercase letters,
 // digits and hyphens. `apps` are services by name, in the order the board shows them; the
-// config says whether each is there (config_from_json), and so whether each machine is.
+// config says whether each is there (config_from_json), and so whether each remote is.
 function boards_from_json(json, label)
 {
     if ((json === undefined) || (json === null)) {
@@ -30,7 +30,7 @@ function boards_from_json(json, label)
         }
         for (const key of Object.keys(item)) {
             if (['name', 'machines', 'apps', 'port'].includes(key) === false) {
-                throw new Error(`${at}.${key}: not a field of a board — name, machines, apps, port`);
+                throw new Error(`${at}.${key}: not a field of a board — "name", "machines", "apps", "port"`);
             }
         }
         if ((typeof item.name !== 'string') || (RE_NAME.test(item.name) === false)) {
@@ -39,7 +39,7 @@ function boards_from_json(json, label)
         if (out.some(v => v.name === item.name)) {
             throw new Error(`${at}.name: ${JSON.stringify(item.name)} is used twice`);
         }
-        const machines = names_from_json(item.machines, `${at}.machines`, 'the machines it is published on, by name');
+        const machines = names_from_json(item.machines, `${at}.machines`, 'the remotes it is published on, by name');
         const apps = names_from_json(item.apps, `${at}.apps`, 'its apps, by name, in the order it shows them');
         const port = (item.port === undefined) ? PORT_DEFAULT : item.port;
         if ((Number.isInteger(port) === false) || (port < 1) || (port > 65535)) {

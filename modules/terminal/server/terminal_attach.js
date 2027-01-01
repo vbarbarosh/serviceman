@@ -11,7 +11,7 @@ const MARK_BYTES = 256*1024;
 const STUCK_MS = 20000;
 
 // A terminal pane's websocket joined to the stream at the far end — a shell in a container, a
-// pty on a machine, whatever the host opened. Bytes from the far end go out as binary
+// pty on a remote, whatever the host opened. Bytes from the far end go out as binary
 // messages; the pane sends json: {type: 'input', data} and {type: 'resize', cols, rows}.
 // The first word the pane gets is the note, {type: 'note', text, ok: true}.
 //

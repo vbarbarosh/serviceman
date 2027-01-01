@@ -1,8 +1,8 @@
-// Why a machine does not give an app a device of its own, in words; '' where it does, and where nobody
-// can say: a machine that never dialled in has said nothing yet. Without a /dev/kvm the app does not
+// Why a remote does not give an app a device of its own, in words; '' where it does, and where nobody
+// can say: a remote that never dialled in has said nothing yet. Without a /dev/kvm the app does not
 // start there; without a video card it does, and computes on the processor.
 //
-//     remote   the machine as the status has it (view_from_remote)
+//     remote   the remote as the status has it (view_from_remote)
 //     device   '/dev/kvm', or 'gpu', its video card
 function device_said(remote, device)
 {
@@ -18,7 +18,7 @@ function device_said(remote, device)
 }
 
 // How it stands there: 'open' to apps, 'closed', 'none', 'before' for an agent too old to say, and
-// null for a machine that never dialled in. An agent leaves out a /dev/kvm its machine has not, and
+// null for a remote that never dialled in. An agent leaves out a /dev/kvm its remote has not, and
 // always says how the video card stands
 device_said.stands = function (machine, device) {
     if ((machine === null) || (machine === undefined)) {

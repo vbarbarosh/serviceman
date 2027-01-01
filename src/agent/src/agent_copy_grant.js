@@ -7,9 +7,9 @@ const RE_SECRET = /^[0-9a-f]{64}$/;
 // What serviceman opened for the copies under way: {<id>: {secret, path, box, link, stream, bytes}}
 const grants = new Map();
 
-// Opens one file or one folder of this machine to the machine it is being copied to, whose agent
+// Opens one file or one folder of this remote to the remote it is being copied to, whose agent
 // then reads it straight from here (agent_peer_copy): under an id and a secret of that copy's
-// own, for whoever names both, and nothing outside that path. This machine's peer port is
+// own, for whoever names both, and nothing outside that path. This remote's peer port is
 // reached by every device of the tailnet, and the token its peers ask with opens more than one
 // copy needs.
 //

@@ -66,7 +66,7 @@ const WHAT = [
 // The second step of each, by the name of what it asks
 const SOURCE_NAMES = {docker: 'Image', app: 'Folder', program: 'Command', files: 'Folder', socket: 'Socket', external: 'Upstream'};
 
-// The icons of a machine, of a name and a tag of machines, of a wall, an address, a port, a folder
+// The icons of a remote, of a name and a tag of remotes, of a wall, an address, a port, a folder
 // and a command, the inside of a 24x24 stroked svg
 const MACHINE_ICON = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>';
 const TAG_ICON = '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>';
@@ -102,7 +102,7 @@ const POLICY_DEFAULTS = {start: 'on_demand', restart: 'on_failure', stop_after_i
 const SECTIONS = [
     {id: 'name', title: 'Name', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'},
     {id: 'runs', title: 'Runtime', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'},
-    {id: 'where', title: 'Machine', kinds: ['docker', 'shell', 'external'], must: true, icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/>'},
+    {id: 'where', title: 'Remote', kinds: ['docker', 'shell', 'external'], must: true, icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/>'},
     {id: 'address', title: 'Addresses', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'},
     {id: 'ports', title: 'Port forwards', kinds: ['shell'], must: false, icon: '<path d="M4 12h16M14 6l6 6-6 6"/>'},
     {id: 'keep', title: 'Storage and secrets', kinds: ['docker', 'shell'], must: false, icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/>'},
@@ -140,7 +140,7 @@ const SECTION_PROBLEMS = {
 const BESIDE = ['doors', 'github', 'script'];
 
 // The cards of Settings: what each is called, its icon, and the kinds of service whose card has a
-// More. The names and icons are those a new one is made with, but for its port on another machine
+// More. The names and icons are those a new one is made with, but for its port on another remote
 const VARIABLES_ICON = '<path d="M8 21s-4-3-4-9 4-9 4-9M16 3s4 3 4 9-4 9-4 9M15 9l-6 6M9 9l6 6"/>';
 const SETTINGS_CARDS = {
     runs: {title: 'Runtime', icon: icon_of('runs'), more: KINDS},
@@ -267,7 +267,7 @@ const SETTINGS = `
     <div class="svc-set-cards">
     <div v-for="side of laid" :key="side.key" :class="('svc-set-' + side.key)">
         <template v-for="id of side.cards" :key="id">
-        <!-- What the page puts among them: the names that machines' doors answer for it, its
+        <!-- What the page puts among them: the names that remotes' doors answer for it, its
              repository, a new version from a script. "asked" says that the head's menu led to it,
              "tried" that Save was pressed; what it has typed and not saved it tells "take", to be
              saved with the rest -->
@@ -280,7 +280,7 @@ const SETTINGS = `
                     <button v-if="(id === 'address')" type="button" class="add" @click="row_begin(m.hosts, {text: ''})">${PLUS_ICON}address</button>
                     <button v-if="((id === 'keep') && in_container)" type="button" class="add" title="Kept when the container is recreated. Other files are lost" @click="row_begin(m.volumes, {source: '', target: '', readonly: false})">${PLUS_ICON}path</button>
                     <button v-if="((id === 'keep') && (m.type === 'shell'))" type="button" class="add" title="Read with: secrets &lt;name&gt;" @click="row_begin(m.secrets, {name: '', value: '', copy_from: '', kept: false, length: 0})">${PLUS_ICON}secret</button>
-                    <button v-if="(id === 'ports')" type="button" class="add" title="Port or socket on another machine" @click="target_begin">${PLUS_ICON}machine</button>
+                    <button v-if="(id === 'ports')" type="button" class="add" title="Port or socket on another remote" @click="target_begin">${PLUS_ICON}remote</button>
                     <seg-choice v-if="(id === 'scale')" :model-value="scaling_on" :class="{changed: news.max}" :options="[{value: false, label: 'One'}, {value: true, label: 'Multiple'}]" label="Instances" @update:model-value="pool_set"/>
                     <button v-if="SETTINGS_CARDS[id].more.includes(m.type)" type="button" :aria-expanded="String(more[id] === true)" :aria-label="((more[id] ? 'Less of ' : 'More of ') + SETTINGS_CARDS[id].title)" data-words="More Less" @click="more[id] = (more[id] !== true)">{{ more[id] ? 'Less' : 'More' }}</button>
                 </span>
@@ -291,7 +291,7 @@ const SETTINGS = `
                     <label title="In Docker the folder is /app">Runs in</label>
                     <div>
                         <div class="line">
-                            <seg-choice :model-value="way_on('image')" :class="{changed: (way_on('image') !== (model.image !== ''))}" :options="[{value: false, label: 'Machine'}, {value: true, label: 'Docker'}]" label="Runs in" @update:model-value="way_set('image', $event)"/>
+                            <seg-choice :model-value="way_on('image')" :class="{changed: (way_on('image') !== (model.image !== ''))}" :options="[{value: false, label: 'Host'}, {value: true, label: 'Docker'}]" label="Runs in" @update:model-value="way_set('image', $event)"/>
                             <input v-if="way_on('image')" id="set-image" v-model.trim="m.image" :class="{changed: news.image, wrong: problems.image}" placeholder="node:26-alpine" aria-label="Image" ${AS_TYPED}>
                         </div>
                         <p v-if="problems.image" class="bad">{{ problems.image }}</p>
@@ -346,7 +346,7 @@ const SETTINGS = `
                     </div>
                 </template>
                 <template v-if="(m.type === 'external')">
-                    <label for="set-place">Machine</label>
+                    <label for="set-place">Remote</label>
                     <div>
                         <select id="set-place" v-model="m.places[0].text" :class="{changed: news.places, wrong: problems.places}">
                             <option value="">serviceman host</option>
@@ -356,17 +356,17 @@ const SETTINGS = `
                     </div>
                 </template>
                 <template v-if="['docker', 'shell'].includes(m.type)">
-                    <label title="Runs on the first online. #tag: any machine with the tag">{{ (m.places.length > 1) ? 'Machines' : 'Machine' }}</label>
+                    <label title="Runs on the first online. #tag: any remote with the tag">{{ (m.places.length > 1) ? 'Remotes' : 'Remote' }}</label>
                     <div>
                         <div v-for="(row, i) of m.places" :key="row.key" class="line">
                             <span v-if="(m.places.length > 1)" class="muted step">{{ i + 1 }}</span>
-                            <select v-model="row.text" :class="{changed: news.places, wrong: problems.places}" aria-label="Machine" @change="image_change">
+                            <select v-model="row.text" :class="{changed: news.places, wrong: problems.places}" aria-label="Remote" @change="image_change">
                                 <option v-for="item of places_with(row, places)" :key="item.value" :value="item.value">{{ item.label }}</option>
                             </select>
                             <button v-if="(m.places.length > 1)" type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.places, row)">×</button>
                         </div>
                         <button v-if="((places.length > 1) && (more.runs || (m.places.length > 1)))" type="button" class="add" @click="row_add(m.places, {text: place_free})">${PLUS_ICON}fallback</button>
-                        <p v-if="(places.length === 0)" class="bad">No machines</p>
+                        <p v-if="(places.length === 0)" class="bad">No remotes</p>
                         <p v-else-if="problems.places" class="bad">{{ problems.places }}</p>
                         <p v-if="(move_there !== '')" class="svc-warn">Files not moved <button type="button" class="link" @click="$emit('move', move_there)">Move…</button></p>
                     </div>
@@ -597,8 +597,8 @@ const SETTINGS = `
             <div v-if="((id === 'ports') && (m.brought.targets.length + m.brought.kept.length > 0))" class="svc-set-rows">
                 <div v-for="(row, i) of m.brought.targets" :key="row.key" :data-row="row.key" class="svc-set-target">
                     <div class="line">
-                        <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && (row.remote === ''))}" aria-label="Machine">
-                            <option value="">Select machine…</option>
+                        <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && (row.remote === ''))}" aria-label="Remote">
+                            <option value="">Select remote…</option>
                             <option v-for="item of target_options" :key="((item.value === null) ? 'here' : ('remote-' + item.value))" :value="item.value">{{ item.label }}</option>
                         </select>
                         <button type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.brought.targets, row)">×</button>
@@ -696,7 +696,7 @@ const service_form = {
                 </div>
                 <template v-else-if="(what === 'socket')">
                     <div class="sf-field">
-                        <label for="sf-socket-place">Machine</label>
+                        <label for="sf-socket-place">Remote</label>
                         <select id="sf-socket-place" v-model="m.places[0].text" :class="{wrong: problems.places}" @change="place_change">
                             <option value="">serviceman host</option>
                             <option v-for="item of places" :key="item.value" :value="item.value">{{ item.label }}</option>
@@ -728,12 +728,12 @@ const service_form = {
             </div>
         </template>
         <template #machine>
-            <p v-if="(machine_cards.length === 0)" class="sf-hint warn">No machines</p>
-            <div class="machine-cards" role="radiogroup" aria-label="Machine">
+            <p v-if="(machine_cards.length === 0)" class="sf-hint warn">No remotes</p>
+            <div class="machine-cards" role="radiogroup" aria-label="Remote">
                 <machine-tile v-for="item of machine_cards" :key="item.value" :item="item" :on="(item.value === m.places[0].text)" :disabled="item.disabled" :title="item.why" @click="machine_pick(item.value)"/>
                 <button type="button" class="machine-card mc-add" :class="{alone: (machine_cards.length === 0)}" @click="machine_add">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <b>Add machine</b>
+                    <b>Add remote</b>
                 </button>
             </div>
             <p v-if="problems.places" class="sf-hint bad">{{ problems.places }}</p>
@@ -886,7 +886,7 @@ const service_form = {
                     <folder-field v-model="m.cwd" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full placeholder="optional" aria-label="Folder" @found="cwd_found = $event"/>
                     <p v-if="(cwd_says !== null)" :class="cwd_says.tone">{{ cwd_says.text }}</p>
                 </div>
-                <label title="Folder mounted at /app. Empty: runs on the machine">Image</label>
+                <label title="Folder mounted at /app. Empty: runs on the remote">Image</label>
                 <div><input v-model.trim="m.image" placeholder="optional" spellcheck="false"></div>
                 <template v-if="(m.image !== '')">
                     <label>User</label>
@@ -941,7 +941,7 @@ const service_form = {
                 </template>
             </template>
             <template v-if="(section.id === 'where' && m.type === 'external')">
-                <label>Machine</label>
+                <label>Remote</label>
                 <div>
                     <select v-model="m.places[0].text">
                         <option value="">serviceman host</option>
@@ -950,17 +950,17 @@ const service_form = {
                 </div>
             </template>
             <template v-if="(section.id === 'where' && m.type !== 'external')">
-                <label title="Runs on the first online. #tag: any machine with the tag">{{ (m.places.length > 1) ? 'Machines' : 'Machine' }}</label>
+                <label title="Runs on the first online. #tag: any remote with the tag">{{ (m.places.length > 1) ? 'Remotes' : 'Remote' }}</label>
                 <div>
                     <div v-for="(row, i) of m.places" :key="row.key" class="line">
                         <span v-if="(m.places.length > 1)" class="muted step">{{ i + 1 }}</span>
-                        <select v-model="row.text" :class="{wrong: problems.places}" aria-label="Machine" @change="image_change">
+                        <select v-model="row.text" :class="{wrong: problems.places}" aria-label="Remote" @change="image_change">
                             <option v-for="item of places" :key="item.value" :value="item.value">{{ item.label }}</option>
                         </select>
                         <button v-if="(m.places.length > 1)" type="button" title="Remove" aria-label="Remove" @click="row_drop(m.places, row)">×</button>
                     </div>
                     <button v-if="(places.length > 0)" type="button" class="add" @click="row_add(m.places, {text: places[0].value})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>fallback</button>
-                    <p v-if="(places.length === 0)" class="bad">No machines</p>
+                    <p v-if="(places.length === 0)" class="bad">No remotes</p>
                     <p v-else-if="problems.places" class="bad">{{ problems.places }}</p>
                 </div>
             </template>
@@ -1000,8 +1000,8 @@ const service_form = {
                 <div>
                     <div v-for="(row, i) of m.brought.targets" :key="row.key" class="svc-fwd">
                         <div class="line">
-                            <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && row.remote === '')}" aria-label="Machine">
-                                <option value="">Select machine…</option>
+                            <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && row.remote === '')}" aria-label="Remote">
+                                <option value="">Select remote…</option>
                                 <option v-for="item of target_options" :key="(item.value === null ? 'here' : ('remote-' + item.value))" :value="item.value">{{ item.label }}</option>
                             </select>
                             <span class="svc-fwd-kind">
@@ -1015,7 +1015,7 @@ const service_form = {
                         <p v-if="brought_says.targets[i].bad" class="bad">{{ brought_says.targets[i].text }}</p>
                         <p v-if="(brought_says.targets[i].away !== '')" class="svc-warn">{{ brought_says.targets[i].away }}</p>
                     </div>
-                    <button type="button" class="add" @click="click_another_machine"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>machine</button>
+                    <button type="button" class="add" @click="click_another_machine"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>remote</button>
                     <p v-for="item of m.brought.kept" :key="item.label" class="muted" title="Edit on Forwards">{{ item.label }}</p>
                     <p v-if="brought_sleeps" class="svc-warn">On demand: a connection does not start it <button type="button" class="link" @click="m.start = 'always'">Always on</button></p>
                 </div>
@@ -1154,13 +1154,13 @@ const service_form = {
     // tied: the config file's forwards that are part of the service, as the file has them;
     // forward_labels: the label of every forward of the config, for a new one's to be its own
     // defaults: the config's own, the policy of a service where it says nothing itself
-    // restore: what a new service's form held when Add machine left it, {model, what, step,
-    // mode, app_files}, taken up again with the machine made
-    // counts: how many services each machine runs, by its name
+    // restore: what a new service's form held when Add remote left it, {model, what, step,
+    // mode, app_files}, taken up again with the remote made
+    // counts: how many services each remote runs, by its name
     // start: what Settings opens at, when the service's head led there: 'name' for Rename, 'github'
     // or 'remove'; start_taken says that it did, so that it goes there once
     // stands: how a service that exists stands now, for what a Save does to it: up,
-    // stopped, asleep, failed, away (its machine) or served (nothing serviceman starts); '' when
+    // stopped, asleep, failed, away (its remote) or served (nothing serviceman starts); '' when
     // nobody says
     // runs_in: the folder a program that exists runs in, as the status names it, null for none
     props: ['remotes', 'names', 'walls', 'wall_every', 'original', 'source', 'remote', 'control', 'port', 'redir', 'ports_taken', 'folder', 'tied', 'forward_labels', 'defaults', 'restore', 'counts', 'start', 'stands', 'runs_in'],
@@ -1188,7 +1188,7 @@ const service_form = {
             what: (restore === null) ? 'docker' : restore.what,
             step: (restore === null) ? 0 : restore.step,
             mode: (restore === null) ? 'steps' : restore.mode,
-            // The machine this form picked by itself for a new service, so a change of kind can
+            // The remote this form picked by itself for a new service, so a change of kind can
             // take it back again
             place_given: null,
             // A new service starts as the short form; a clone carries settings worth seeing
@@ -1241,13 +1241,13 @@ const service_form = {
             detected_port: null,
             // What serviceman said when it refused Create; nothing was written
             refused: '',
-            // The app, a folder or a zip of this computer, read here and sent to its machine
+            // The app, a folder or a zip of this computer, read here and sent to its remote
             // as its files on Create (app_entries_read), and the name it gives the app
             app_files: (restore === null) ? null : restore.app_files,
-            // The app's files on their way to its machine, as every copy is shown
+            // The app's files on their way to its remote, as every copy is shown
             files_copy: null,
             drop_over: false,
-            // The ports its machine listens on now, so the one an app is given is free there
+            // The ports its remote listens on now, so the one an app is given is free there
             ports_busy: [],
             note: '',
             bad: false,
@@ -1270,14 +1270,14 @@ const service_form = {
         remote_options: function () {
             return this.remotes.map(v => ({value: v.name, label: this.remote_text(v)}));
         },
-        // The machines a program's port may be brought to: this host, where serviceman runs (null,
-        // `to.here`), and any machine, its own too, to its own loopback
+        // The remotes a program's port may be brought to: this host, where serviceman runs (null,
+        // `to.here`), and any remote, its own too, to its own loopback
         target_options: function () {
             const machine = machine_of(this.m);
             const machines = this.remotes.map(v => ({value: v.name, label: (v.name === machine) ? `${this.remote_text(v)} (current)` : this.remote_text(v)}));
             return [{value: null, label: 'serviceman host'}].concat(machines);
         },
-        // Whether the machines a program's port is brought to are to be written with it: while it is
+        // Whether the remotes a program's port is brought to are to be written with it: while it is
         // made, their card is open; later they are changed, or where they are brought from is
         brought_open: function () {
             if (this.m.type !== 'shell') {
@@ -1310,7 +1310,7 @@ const service_form = {
         in_container: function () {
             return (this.m.type === 'docker') || (this.m.image !== '');
         },
-        // Why the machine picked would not give it the device it is to have, '' for nothing
+        // Why the remote picked would not give it the device it is to have, '' for nothing
         kvm_trouble: function () {
             return this.device_said_of(this.m, '/dev/kvm');
         },
@@ -1355,7 +1355,7 @@ const service_form = {
             }
             return out;
         },
-        // Whether the machine it runs on is away: until it is back nothing can be stopped or
+        // Whether the remote it runs on is away: until it is back nothing can be stopped or
         // deleted there
         is_place_away: function () {
             const places = this.model.places.filter(v => v.text !== '');
@@ -1371,7 +1371,7 @@ const service_form = {
                 return {idle: 'Removed from serviceman. Processes keep running', asked: `Remove ${name}${gone}? Processes keep running`, yes: 'Remove'};
             }
             if (this.is_place_away) {
-                const left = 'Machine offline: not stopped, not deleted';
+                const left = 'Remote offline: not stopped, not deleted';
                 return {idle: `Removed from serviceman. ${left}`, asked: `Remove ${name}${gone}? ${left}`, yes: 'Remove'};
             }
             const line = (this.model.uninstall === '') ? '' : ', runs the uninstall command';
@@ -1403,14 +1403,14 @@ const service_form = {
         what_item: function () {
             return this.what_items.find(v => v.key === this.what);
         },
-        // The steps of what was picked: what it is, where it comes from, the machine it runs on
+        // The steps of what was picked: what it is, where it comes from, the remote it runs on
         // for what runs on one, its address, then Review; each with its answer so far
         steps: function () {
             const now = this.model_now();
             const out = [{key: 'what', name: 'Type', answer: this.what_item.name}];
             out.push({key: 'source', name: SOURCE_NAMES[this.what], answer: this.source_answer(now)});
             if (['docker', 'app', 'program'].includes(this.what)) {
-                out.push({key: 'machine', name: 'Machine', answer: now.places[0].text});
+                out.push({key: 'machine', name: 'Remote', answer: now.places[0].text});
             }
             const host = now.hosts.find(v => v.text !== '');
             out.push({key: 'address', name: 'Address', answer: (host === undefined) ? '' : host.text});
@@ -1428,21 +1428,21 @@ const service_form = {
             const now = this.model_now();
             const missing = {
                 source: {docker: (now.image === '') ? 'Image required' : '', app: (this.app_files === null) ? 'Folder required' : '', program: ((now.command === '') && (now.argv === '')) ? 'Command required' : '', files: (now.folder === '') ? 'Folder required' : '', socket: '', external: (now.upstream === '') ? 'Upstream required' : ''}[this.what],
-                machine: (now.places[0].text === '') ? 'Machine required' : '',
+                machine: (now.places[0].text === '') ? 'Remote required' : '',
             }[key] || '';
             if ((missing === '') && (key === 'source') && (now.name === '')) {
                 return {ok: false, why: 'Name required'};
             }
             return {ok: (missing === ''), why: missing};
         },
-        // A card for each machine, and for each tag, any machine with it: online or since when
+        // A card for each remote, and for each tag, any remote with it: online or since when
         // it is away, its system and its free memory
         machine_cards: function () {
             const counts = this.counts || {};
             const out = this.remotes.map(v => Object.assign(machine_card(v, v.kind, counts[v.name] || 0), {disabled: false, why: ''}));
             for (const item of this.places.filter(v => v.value.startsWith('#'))) {
                 const one = (this.what === 'app');
-                out.push({value: item.value, title: item.value, icon: TAG_ICON, dot: '', away: false, lines: ['any with the tag'], meter: null, disabled: one, why: one ? 'One machine only' : ''});
+                out.push({value: item.value, title: item.value, icon: TAG_ICON, dot: '', away: false, lines: ['any with the tag'], meter: null, disabled: one, why: one ? 'One remote only' : ''});
             }
             return out;
         },
@@ -1480,7 +1480,7 @@ const service_form = {
                 const card = this.machine_cards.find(v => v.value === place);
                 const room = ((card === undefined) || (card.meter === null)) ? '' : `, ${card.lines[card.lines.length - 1]}`;
                 const away = ((card === undefined) || (card.dot !== 'off')) ? '' : ' (offline)';
-                out.push({key: 'machine', step: 'machine', icon: (card === undefined) ? MACHINE_ICON : card.icon, title: 'Machine', text: (place === '') ? 'None' : `${place}${away}${room}`});
+                out.push({key: 'machine', step: 'machine', icon: (card === undefined) ? MACHINE_ICON : card.icon, title: 'Remote', text: (place === '') ? 'None' : `${place}${away}${room}`});
             }
             const hosts = now.hosts.map(v => v.text).filter(v => v !== '');
             for (const host of ((hosts.length === 0) ? ['None'] : hosts)) {
@@ -1565,7 +1565,7 @@ const service_form = {
             const warns = this.install_empties ? 'Empties its folder at the next start' : '';
             const where = ids.includes('where') ? ` on ${this.place_text(this.draft.places[0].text)}` : '';
 
-            // On a machine it may run on no more, it is stopped by the save itself (app_apply_config)
+            // On a remote it may run on no more, it is stopped by the save itself (app_apply_config)
             if ((stands === 'up') && this.machine_left) {
                 const sleeps = (this.draft.start !== 'always');
                 return {says: `Stops on ${this.place_text(this.model.places[0].text)}, ${sleeps ? 'starts on the next request' : 'restarts'}${where}${kept}`, stops: true, warns, restart: sleeps && (this.kind_changing === false)};
@@ -1575,7 +1575,7 @@ const service_form = {
             }
             return {says: `Applied on the next start${where}${kept}`, stops: false, warns, restart: false};
         },
-        // Whether the change takes it off the first machine it was to run on: a name neither in its
+        // Whether the change takes it off the first remote it was to run on: a name neither in its
         // new list nor there by a tag, which the form cannot tell
         machine_left: function () {
             const from = this.model.places[0].text;
@@ -1584,8 +1584,8 @@ const service_form = {
             }
             return this.draft.places.every(v => (v.text !== from) && (v.text.startsWith('#') === false));
         },
-        // The machine picked in the place of the one it is on, where Move takes it with its files; ''
-        // for a list, a tag, and one that is on no machine by itself
+        // The remote picked in the place of the one it is on, where Move takes it with its files; ''
+        // for a list, a tag, and one that is on no remote by itself
         move_there: function () {
             const is_moved = (this.creating === false) && this.machine_left && (this.model.places.length === 1) && (this.draft.places.length === 1);
             return (is_moved && ['docker', 'shell'].includes(this.model.type)) ? this.draft.places[0].text : '';
@@ -1671,7 +1671,7 @@ const service_form = {
             const options = times.sort((a, b) => duration_ms(a) - duration_ms(b)).map(v => Object.assign({value: v, label: v, title: (v === given.stop_after_idle) ? 'Default' : undefined}, said));
             return options.concat({value: 'never', label: 'Never'});
         },
-        // The first machine it does not run on yet, to fall back on; '' for none left
+        // The first remote it does not run on yet, to fall back on; '' for none left
         place_free: function () {
             const found = this.places.find(v => this.m.places.every(vv => (vv.text !== v.value)));
             return (found === undefined) ? '' : found.value;
@@ -1684,11 +1684,11 @@ const service_form = {
         blank: function () {
             return form_from_service(null, this.defaults);
         },
-        // Whether the form was opened from a machine's page, for a new service on that machine
+        // Whether the form was opened from a remote's page, for a new service on that remote
         from_machine: function () {
             return this.places.some(v => v.value === this.remote);
         },
-        // The machine a new service is given: the one it was added from, or the first there is
+        // The remote a new service is given: the one it was added from, or the first there is
         place_default: function () {
             const found = this.places.find(v => v.value === this.remote);
             return (found === undefined) ? this.places[0].value : found.value;
@@ -1753,12 +1753,12 @@ const service_form = {
             }
             return name_free(name_from_image(this.m.image), this.names || []);
         },
-        // The user a program runs as on its machine: its agent's own; '' while it has not said
+        // The user a program runs as on its remote: its agent's own; '' while it has not said
         run_user: function () {
             const found = this.remotes.find(v => v.name === this.m.places[0].text);
             return ((found === undefined) || (found.machine === null) || (found.machine === undefined) || (typeof found.machine.user !== 'string')) ? '' : found.machine.user;
         },
-        // The machine whose folders a program's own is picked from: the first it runs on, '' for
+        // The remote whose folders a program's own is picked from: the first it runs on, '' for
         // none yet, and for a tag
         cwd_machine: function () {
             const first = this.m.places[0].text;
@@ -1790,19 +1790,19 @@ const service_form = {
             }
             return folder_found_said(found, cwd, '');
         },
-        // Where the machine's agent keeps everything it installs, null while it has not said
+        // Where the remote's agent keeps everything it installs, null while it has not said
         app_home: function () {
             const found = this.remotes.find(v => v.name === this.m.places[0].text);
             return ((found === undefined) || (found.machine === null) || (found.machine.services === null)) ? null : found.machine.services.replace(/\/+$/, '');
         },
-        // The app's folder on its machine: serviceman's choice, a folder of its own named after it
+        // The app's folder on its remote: serviceman's choice, a folder of its own named after it
         app_dir: function () {
             const name = (this.m.name === '') ? this.easy_name : this.m.name;
             return ((this.app_home === null) || (name === '')) ? '' : `${this.app_home}/${name}`;
         },
-        // A new docker image is written as a folder of its own on its machine, as an app folder
-        // is sent there (compose_from_image): on one machine whose agent says where it installs,
-        // as one copy. A tag, a list of machines or copies run it with docker run, as before.
+        // A new docker image is written as a folder of its own on its remote, as an app folder
+        // is sent there (compose_from_image): on one remote whose agent says where it installs,
+        // as one copy. A tag, a list of remotes or copies run it with docker run, as before.
         image_folder: function () {
             const places = this.m.places.map(v => v.text).filter(v => v !== '');
             const max = this.m.max;
@@ -1825,7 +1825,7 @@ const service_form = {
             return (this.m.type === 'docker') || (this.simple && ((this.what === 'app') || (this.what === 'socket')));
         },
         // The port an app folder is given: the first one no program of serviceman's is given
-        // and its machine does not listen on now
+        // and its remote does not listen on now
         app_port: function () {
             const taken = (this.ports_taken || []).concat(this.ports_busy);
             let out = APP_PORT_FIRST;
@@ -1904,10 +1904,10 @@ const service_form = {
             }
             const places = model.places.map(v => v.text).filter(v => v !== '');
             if (model.volumes.some(v => v.target !== '') && ((places.length > 1) || places.some(v => v.startsWith('#')))) {
-                out.places = 'Volumes need one machine: no list, no tag';
+                out.places = 'Volumes need one remote: no list, no tag';
             }
             if (this.tried && ((model.type === 'docker') || (model.type === 'shell')) && (places.length === 0) && (this.places.length > 0)) {
-                out.places = 'Machine required';
+                out.places = 'Remote required';
             }
             if (this.tried && this.way_on('image') && (model.image === '') && (this.creating === false)) {
                 out.image = 'Image required';
@@ -1935,7 +1935,7 @@ const service_form = {
                     out.cwd = `${this.place_text(places[0])}: not connected since the agent update`;
                 }
                 if ((places.length > 0) && places[0].startsWith('#')) {
-                    out.places = 'One machine, no tag';
+                    out.places = 'One remote, no tag';
                 }
             }
             if ((model.type === 'files') && (model.folder === '') && (model.github !== '') && (github_address_parse(model.github) === null)) {
@@ -1948,7 +1948,7 @@ const service_form = {
                 out.socket = 'Socket required';
             }
             if ((model.type === 'external') && (places.length > 0) && places[0].startsWith('#')) {
-                out.places = 'One machine, no tag';
+                out.places = 'One remote, no tag';
             }
             if ((model.type === 'external') && (places.length > 0) && (model.socket !== '') && (model.socket.startsWith('/') === false) && (model.socket.startsWith('~/') === false)) {
                 out.socket = 'Absolute path or ~/: ~/agency.sock';
@@ -2016,10 +2016,10 @@ const service_form = {
             }
         },
 
-        // While a new one is made, the machine given by default follows the kind: something
+        // While a new one is made, the remote given by default follows the kind: something
         // already running starts on this host, a proxy (the short form's) in serviceman's own
-        // data/ folder unless the form was opened from a machine's page, a container or a
-        // program on the default machine
+        // data/ folder unless the form was opened from a remote's page, a container or a
+        // program on the default remote
         'model.type': function (type) {
             if (this.creating === false) {
                 return;
@@ -2131,10 +2131,10 @@ const service_form = {
                 this.m.stop_after_idle = ((text === this.given.stop_after_idle) && (this.model.stop_after_idle === '')) ? '' : text;
             }
         },
-        // The machines to pick from, and the one it has when it is there no more
+        // The remotes to pick from, and the one it has when it is there no more
         places_with: function (row, options) {
             if ((row.text === '') && (this.m.type !== 'external')) {
-                return [{value: '', label: 'Select machine…'}].concat(options);
+                return [{value: '', label: 'Select remote…'}].concat(options);
             }
             const is_there = (row.text === '') || options.some(v => (v.value === row.text));
             return is_there ? options : [{value: row.text, label: `${row.text} (unknown)`}].concat(options);
@@ -2192,7 +2192,7 @@ const service_form = {
             if (model.type === 'docker') {
                 out.port = (model.port === '') ? String((this.detected_port === null) ? 80 : this.detected_port) : model.port;
                 if (this.image_folder) {
-                    // The image, written as a folder of its own on its machine, runs from there
+                    // The image, written as a folder of its own on its remote, runs from there
                     Object.assign(out, {image_folder: true, cwd: this.app_dir});
                 }
             }
@@ -2205,7 +2205,7 @@ const service_form = {
                 out.socket = '';
             }
             else if ((model.type === 'shell') && (this.what === 'program')) {
-                // A program on its machine, on the first port free there unless another is typed
+                // A program on its remote, on the first port free there unless another is typed
                 out.port = (model.port === '') ? String(this.app_port) : model.port;
             }
             else if ((model.type === 'shell') && (this.app_files !== null) && (this.app_files.compose !== null)) {
@@ -2261,7 +2261,7 @@ const service_form = {
                 lines.push(...said.lines);
                 warn = said.warn;
                 // An app folder is its own storage: it stays, its data/ outlives a new version, and
-                // what it writes to data/logs/ is sent to Logline where its machine sends any
+                // what it writes to data/logs/ is sent to Logline where its remote sends any
                 if ((model.type === 'shell') && (model.command === 'bin/run') && model.cwd.startsWith('/')) {
                     lines.push(this.app_logs_text(model.places[0].text));
                 }
@@ -2300,7 +2300,7 @@ const service_form = {
             }
             return {lines, warn};
         },
-        // What a service keeps, and where; by the whole path where it runs on one machine, and its
+        // What a service keeps, and where; by the whole path where it runs on one remote, and its
         // agent said where it installs
         keeps_of: function (model) {
             const places = model.places.map(v => v.text).filter(v => v !== '');
@@ -2309,7 +2309,7 @@ const service_form = {
             const home = (machine && (typeof machine.services === 'string')) ? machine.services.replace(/\/+$/, '') : null;
             return service_keeps_said(model, home, (this.runs_in === undefined) ? null : this.runs_in);
         },
-        // Where an app's data/logs/ goes: Logline, when its machine sends its lines there
+        // Where an app's data/logs/ goes: Logline, when its remote sends its lines there
         app_logs_text: function (place) {
             const found = this.remotes.find(v => v.name === place);
             if ((found === undefined) || (found.logline.endpoint === null)) {
@@ -2321,7 +2321,7 @@ const service_form = {
             const found = this.remotes.find(v => v.name === value);
             return (found === undefined) ? value : this.remote_text(found);
         },
-        // Which machine, as the rail names it: a remote by its title
+        // Which remote, as the rail names it: a remote by its title
         remote_text: function (view) {
             return `${view.title || view.name}${(view.phase === 'online') ? '' : ' (offline)'}`;
         },
@@ -2333,7 +2333,7 @@ const service_form = {
             this.note = '';
             this.bad = false;
             this.opened[id] = true;
-            // Opened to bring its port over, it offers the first machine at once
+            // Opened to bring its port over, it offers the first remote at once
             if ((id === 'ports') && (this.m.brought.targets.length === 0) && (this.m.brought.kept.length === 0)) {
                 this.target_add();
             }
@@ -2422,7 +2422,7 @@ const service_form = {
                 this.image_change();
             }
         },
-        // The short form's two kinds: what the other one needs is asked of its machine now
+        // The short form's two kinds: what the other one needs is asked of its remote now
         short_kind: function (type) {
             this.m.type = type;
             this.$nextTick(function () {
@@ -2435,7 +2435,7 @@ const service_form = {
                 this.ports_read();
             }
         },
-        // A tile of the first step: its kind, and the machine it needs. A database is made on
+        // A tile of the first step: its kind, and the remote it needs. A database is made on
         // the Databases page.
         what_pick: function (key) {
             const item = WHAT.find(v => v.key === key);
@@ -2470,7 +2470,7 @@ const service_form = {
             this.m.places[0].text = value;
             this.place_change();
         },
-        // New remote, and back here once it is made, with every answer and that machine picked
+        // New remote, and back here once it is made, with every answer and that remote picked
         machine_add: function () {
             const index = this.steps.findIndex(v => v.key === 'machine');
             this.$emit('machine', {model: model_copy(this.model), what: this.what, step: (index === -1) ? this.step : index, mode: this.mode, app_files: this.app_files});
@@ -2550,7 +2550,7 @@ const service_form = {
         size_text: function (bytes) {
             return format_bytes(bytes);
         },
-        // The ports the machine listens on now; a machine that cannot say leaves the list empty
+        // The ports the remote listens on now; a remote that cannot say leaves the list empty
         ports_read: async function () {
             const place = this.m.places[0].text;
             if ((place === '') || place.startsWith('#')) {
@@ -2575,8 +2575,8 @@ const service_form = {
                 return;
             }
             const image = model.image;
-            // The image is asked about on the first machine it may run on; a tag is asked of
-            // any online machine carrying it, and nothing named of any machine that is online
+            // The image is asked about on the first remote it may run on; a tag is asked of
+            // any online remote carrying it, and nothing named of any remote that is online
             const first = model.places[0].text;
             const where = (first === '') ? '' : `&remote=${encodeURIComponent(first)}`;
             const answer = await control_call(`/api/v1/image-ports?image=${encodeURIComponent(image)}${where}`, 'GET').catch(() => ({ports: []}));
@@ -2613,9 +2613,9 @@ const service_form = {
         row_drop: function (rows, row) {
             rows.splice(rows.indexOf(row), 1);
         },
-        // One more machine its port is brought to, as a socket file named after it: the first
-        // machine online it is on nowhere yet, not the one it runs on; else this host, where
-        // serviceman runs (null); else a machine whose agent is away now
+        // One more remote its port is brought to, as a socket file named after it: the first
+        // remote online it is on nowhere yet, not the one it runs on; else this host, where
+        // serviceman runs (null); else a remote whose agent is away now
         target_add: function () {
             const machine = machine_of(this.m);
             const taken = this.m.brought.targets.map(v => v.remote);
@@ -2710,8 +2710,8 @@ const service_form = {
                 this.$emit('close');
             }
         },
-        // The app's files, into a new folder on its machine through the File Manager's API, as
-        // one tar with their modes; what comes back is the folder as the machine names it
+        // The app's files, into a new folder on its remote through the File Manager's API, as
+        // one tar with their modes; what comes back is the folder as the remote names it
         files_send: function (folder, app) {
             const place = this.m.places[0].text;
             this.busy = true;
@@ -2949,8 +2949,8 @@ const service_form = {
         },
     },
     created: async function () {
-        // A new container or program runs on the machine it was added from, or the first there
-        // is, until somebody says otherwise; a form with no machine to offer leaves the place
+        // A new container or program runs on the remote it was added from, or the first there
+        // is, until somebody says otherwise; a form with no remote to offer leaves the place
         // empty and says so. A service being edited keeps what it has — an empty place is "this
         // host" for something already running — and so does anything made as already running.
         if (this.creating && (this.model.places[0].text === '') && (this.places.length > 0) && (this.model.type !== 'external')) {
@@ -2966,7 +2966,7 @@ const service_form = {
     },
 };
 
-// A size in the unit it reads best in, for a machine's free memory: 3 GB, 512 MB
+// A size in the unit it reads best in, for a remote's free memory: 3 GB, 512 MB
 // A model as a copy of its own, rows and all, for a card to change without touching the page
 function model_copy(model)
 {
@@ -2990,7 +2990,7 @@ function model_typed(saved, was, typed)
 
 // A service as its Settings have it: its entry in the config, and the config's forwards that are
 // part of it. A row has the same key each time it is read, so it stands still on the page; a port
-// brought to other machines that is the one it listens on follows that one
+// brought to other remotes that is the one it listens on follows that one
 function model_from(entry, defaults, tied)
 {
     const out = form_from_service(entry, defaults);
@@ -3032,7 +3032,7 @@ function cmd_from(command)
     return {text: service_command_lines(command).lines.join('\n')};
 }
 
-// The port that is brought to other machines, and where from
+// The port that is brought to other remotes, and where from
 function brought_place(model)
 {
     return `${model.brought.port || model.port} on ${machine_of(model)}`;
@@ -3080,8 +3080,8 @@ function is_row_empty(row)
     return ['name', 'value', 'text', 'source', 'target', 'copy_from'].every(v => ((row[v] === undefined) || (row[v] === '')));
 }
 
-// The folder New service, Docker image, sends to its machine, as app_files_send takes a folder
-// picked; who may read its files is the machine's own default, as for every file sent there
+// The folder New service, Docker image, sends to its remote, as app_files_send takes a folder
+// picked; who may read its files is the remote's own default, as for every file sent there
 function image_folder_app(model)
 {
     const mtime_s = Math.floor(Date.now()/1000);
@@ -3125,7 +3125,7 @@ function name_free(name, names)
 }
 
 // The raw config service -> what the fields show; null -> a blank docker form
-// `remote` is one machine, `remotes` a list of them; both mean the same thing here
+// `remote` is one remote, `remotes` a list of them; both mean the same thing here
 function remotes_of(service)
 {
     if (Array.isArray(service.remotes)) {
@@ -3134,7 +3134,7 @@ function remotes_of(service)
     return (service.remote === undefined) ? [] : [service.remote];
 }
 
-// The one machine a program of the form runs on, or null for none, a list or a tag: its port
+// The one remote a program of the form runs on, or null for none, a list or a tag: its port
 // is brought over from there
 function machine_of(model)
 {
@@ -3162,7 +3162,7 @@ function form_from_service(service, defaults)
         init: true,
         // A docker service kept as a folder, cwd, with its compose file
         compose: false,
-        // A new docker image written as such a folder on its machine (image_folder), set only
+        // A new docker image written as such a folder on its remote (image_folder), set only
         // in what Create makes
         image_folder: false,
         cwd: '',
@@ -3179,7 +3179,7 @@ function form_from_service(service, defaults)
         // changed there
         argv: '',
         user: '',
-        // What of its machine a program in an image is given: ['/dev/kvm', 'gpu']
+        // What of its remote a program in an image is given: ['/dev/kvm', 'gpu']
         devices: [],
         secrets: [],
         start_tries: '',
@@ -3364,7 +3364,7 @@ function json_from_service(model, defaults)
     out.type = model.type;
     const places = model.places.map(v => v.text).filter(v => v !== '');
     if (((model.type === 'docker') || (model.type === 'shell')) && (places.length > 0)) {
-        // One machine reads better as "remote"; a list of them is a list
+        // One remote reads better as "remote"; a list of them is a list
         out[(places.length === 1) ? 'remote' : 'remotes'] = (places.length === 1) ? places[0] : places;
     }
     out.publish = publish_from_model(model);

@@ -13,4 +13,4 @@ the rest of them as they were, the app is started again, and `recipes.localhost`
 
 The two numbers stand in two places, the app's own code and the service's settings, and a wrong
 one looks like a slow start: a minute of waiting, then a question whether 8082 is the port. The
-machine knows the answer from the first second, the way `ss -tulpn` typed there would say it.
+remote knows the answer from the first second, the way `ss -tulpn` typed there would say it.

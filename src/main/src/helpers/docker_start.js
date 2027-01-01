@@ -46,7 +46,7 @@ async function docker_start(app, remote, given, slot)
         await volume_paths_create(app, remote, service);
         await image_pull(app, remote, service, true);
         log_event(app, 'docker_run', {service: service.name, image: service.image, remote: remote.name});
-        // The image is fetched by this very command when it is not on the machine yet, which
+        // The image is fetched by this very command when it is not on the remote yet, which
         // is where the minutes of a first start go. Everything it prints is said as it prints.
         service_said(app, {service: service.name, text: `creating container from ${service.image}`});
         const created = await docker_shell(app, remote, docker_argv_from_service(service, slot, keep_root), service.name);

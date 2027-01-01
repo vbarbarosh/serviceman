@@ -3,7 +3,7 @@ const engine_said = require('./engine_said');
 const http = require('http');
 
 // A command run in a container through the Engine API: {code, stdout, stderr}. Its env goes in
-// the request, never on a command line, which every user of the machine can read; so does
+// the request, never on a command line, which every user of the remote can read; so does
 // nothing secret in `cmd`.
 async function engine_exec(connect, container, cmd, env)
 {

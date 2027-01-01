@@ -7,8 +7,8 @@ const {renderToString} = require('vue/server-renderer');
 
 const FIELD = path.join(__dirname, '..', 'src', 'main', 'public', 'folder_field.js');
 
-// What the disk of each machine holds, by where its Files answer: a folder is an object, one that
-// may not be read null, a file its text; a machine not there answers nothing
+// What the disk of each remote holds, by where its Files answer: a folder is an object, one that
+// may not be read null, a file its text; a remote not there answers nothing
 const DISKS = {
     '/laptop/fs': {
         home: {user: {'.ssh': {}, 'media': {'photos': {winter: {}}, 'trip 2': {}, 'trip 10': {}}, 'music': {}, 'notes.txt': 'a line'}},
@@ -20,7 +20,7 @@ const DISKS = {
     },
 };
 
-test('the folders of a machine stand under the field, and one picked is gone into', async function (t) {
+test('the folders of a remote stand under the field, and one picked is gone into', async function (t) {
     const {vm, emitted} = await field_open(t, {modelValue: '/home/user/media', where: 'Laptop'});
     assert.strictEqual(vm.text, '/home/user/media/', 'what is in it is the next to be written');
     vm.list_open();
@@ -151,7 +151,7 @@ test('from a folder that is not there the nearest one that is, and home, are a p
     assert.deepStrictEqual(names(vm), ['..', 'Home folder']);
 });
 
-test('another machine has folders of its own, and one that is away says so', async function (t) {
+test('another remote has folders of its own, and one that is away says so', async function (t) {
     const {vm, props, emitted, hold} = await field_open(t, {modelValue: '/srv/photos', where: 'Laptop'});
     assert.strictEqual(told(emitted, 'found').at(-1).is, 'none');
     const answer = hold('/srv');
@@ -165,10 +165,10 @@ test('another machine has folders of its own, and one that is away says so', asy
     assert.deepStrictEqual([vm.title, names(vm)], ['Folders in /srv', ['..', 'photos']]);
     Object.assign(props, {base: '/vps2/fs', where: 'VPS'});
     await settled();
-    assert.deepStrictEqual([names(vm), vm.says], [[], 'Failed to read: machine offline']);
+    assert.deepStrictEqual([names(vm), vm.says], [[], 'Failed to read: remote offline']);
     key(vm, 'Escape');
     await settled();
-    assert.deepStrictEqual(told(emitted, 'found').at(-1), {path: '/srv', is: '', why: 'machine offline'});
+    assert.deepStrictEqual(told(emitted, 'found').at(-1), {path: '/srv', is: '', why: 'remote offline'});
 });
 
 test('the first hundred of many folders stand in the list, and typing on narrows them', async function (t) {
@@ -255,7 +255,7 @@ test('a form that takes a path from / alone has one written from ~/ made one', a
     await settled();
     assert.deepStrictEqual([vm.text, names(vm), told(emitted, 'update:modelValue').at(-1)], ['/home/user/me', ['media'], '/home/user/me']);
 
-    // Pasted before the machine said where home is
+    // Pasted before the remote said where home is
     const slow = await field_open(t, {modelValue: '/home/user/music', full: true});
     const answer = slow.hold('');
     write(slow.vm, '~/media/ph');
@@ -265,7 +265,7 @@ test('a form that takes a path from / alone has one written from ~/ made one', a
     await settled();
     assert.deepStrictEqual([slow.vm.text, names(slow.vm), told(slow.emitted, 'update:modelValue').at(-1)], ['/home/user/media/ph', ['photos'], '/home/user/media/ph']);
 
-    // One the form came with is not touched, and on a machine that is away none is
+    // One the form came with is not touched, and on a remote that is away none is
     const given = await field_open(t, {modelValue: '~/media', full: true});
     assert.deepStrictEqual([given.vm.text, told(given.emitted, 'update:modelValue')], ['~/media/', []]);
     const away = await field_open(t, {modelValue: '', full: true, base: '/vps2/fs'});
@@ -299,7 +299,7 @@ function files_say(files, part)
     return `${part || 'all'} of ${files.join(', ')}`;
 }
 
-test('while no machine is picked the field is an input alone', async function (t) {
+test('while no remote is picked the field is an input alone', async function (t) {
     const {vm, props, emitted} = await field_open(t, {modelValue: '', base: '', use_row: true});
     vm.focus();
     write(vm, '/srv/photos');
@@ -360,7 +360,7 @@ async function field_open(t, props, disks = DISKS)
     return Object.assign(field, {hold});
 }
 
-// What a machine answers for a folder, in the words its agent and serviceman say it in
+// What a remote answers for a folder, in the words its agent and serviceman say it in
 function disk_answer(disk, wanted, base)
 {
     if (disk === undefined) {

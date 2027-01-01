@@ -12,34 +12,34 @@ const WORDS_APPS = {
     off: 'Remove',
 };
 const WORDS_MACHINES = {
-    all: 'All machines',
+    all: 'All remotes',
     here: 'Published on',
     find: 'Filter',
-    none: 'No machines',
-    empty: 'Drag a machine or press +',
+    none: 'No remotes',
+    empty: 'Drag a remote or press +',
     put: 'Publish',
     off: 'Unpublish',
 };
 
-// The rest of a board's page: its apps beside every app, the machines it is published on beside
-// every machine, each put together by dragging (board_pick), and its name. Each change is asked
+// The rest of a board's page: its apps beside every app, the remotes it is published on beside
+// every remote, each put together by dragging (board_pick), and its name. Each change is asked
 // of the page that holds the boards (boards_pane), which saves it.
 //
 //     board      {name, apps, machines, port}
 //     boards     every board, for the names taken
 //     apps       every app there is, as board_pick takes them
-//     machines   every machine, the same
+//     remotes   every remote, the same
 //     said       what the last change of this board came to, {part, text, tone, why}, part the
-//                one it was of: apps, machines, name; or null
+//                one it was of: apps, remotes, name; or null
 //     busy       whether a change is being saved
 //
-// Emits: change(part, names), part apps or machines; rename(name)
+// Emits: change(part, names), part apps or remotes; rename(name)
 const board_page = {
     template: `
 <div class="boards-pane board-parts">
     <board-pick :items="apps" :picked="board.apps" :words="WORDS_APPS" :said="said_of('apps')" :inert="is_renaming" typed @change="$emit('change', 'apps', $event)"/>
     <board-pick :items="machines" :picked="board.machines" :words="WORDS_MACHINES" :said="said_of('machines')" :inert="is_renaming" @change="$emit('change', 'machines', $event)">
-        <p v-if="(board.machines.length > 0)" class="muted board-says"><a :href="url" target="_blank" rel="noopener">{{ url }}</a> on these machines only</p>
+        <p v-if="(board.machines.length > 0)" class="muted board-says"><a :href="url" target="_blank" rel="noopener">{{ url }}</a> on these remotes only</p>
     </board-pick>
     <form class="card board-rename" @submit.prevent="submit_rename">
         <label for="board-name">Name</label>

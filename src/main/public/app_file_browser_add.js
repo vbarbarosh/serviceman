@@ -9,11 +9,11 @@ import machine_tile from './machine_tile.js';
 import remote_fs_base from './remote_fs_base.js';
 import step_frame from './step_frame.js';
 
-// A new file browser, step by step: serviceman's File Manager put on a machine as an app of its
-// own, over one folder there, a folder kept for it or one of that machine; it opens on that
+// A new file browser, step by step: serviceman's File Manager put on a remote as an app of its
+// own, over one folder there, a folder kept for it or one of that remote; it opens on that
 // folder and never leaves it.
 //
-//     tiles     the machines there are, as machine_tiles makes them
+//     tiles     the remotes there are, as machine_tiles makes them
 //     names     the names every service has
 //     suffix    what an app's address has after its name: localhost
 //
@@ -22,10 +22,10 @@ const app_file_browser_add = {
     template: `
 <step-frame title="File browser" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" busy_label="Creating…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #machine>
-        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="Remote">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="(item.away ? 'offline' : '')" @click="remote = item.value"/>
         </div>
-        <p v-else class="sf-hint warn">No machines</p>
+        <p v-else class="sf-hint warn">No remotes</p>
     </template>
     <template #folder>
         <div class="kind-tiles two" role="radiogroup" aria-label="Folder">
@@ -75,16 +75,16 @@ const app_file_browser_add = {
     },
     emits: ['cancel', 'made'],
     data: function () {
-        // remote: the first machine online, picked for you; from: 'kept' or 'machine'; found: what
+        // remote: the first remote online, picked for you; from: 'kept' or 'machine'; found: what
         // is at the path, once its field has looked
         const free = this.tiles.find(v => (v.away === false));
         return {FOLDER_ICON: ICONS.folder, remote: (free === undefined) ? '' : free.value, from: 'kept', path: '', found: null, name: app_name_free('files', this.names), step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
-        // The machine, the folder, the name, then Review, which on one page is the summary beside it
+        // The remote, the folder, the name, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'machine', name: 'Machine', answer: this.remote},
+                {key: 'machine', name: 'Remote', answer: this.remote},
                 {key: 'folder', name: 'Folder', answer: (this.from === 'kept') ? 'new folder' : this.path},
                 {key: 'name', name: 'Name', answer: this.name},
             ];
@@ -98,10 +98,10 @@ const app_file_browser_add = {
         },
         machine_wrong: function () {
             if (this.tiles.every(v => v.away)) {
-                return 'No machine online';
+                return 'No remote online';
             }
             if (this.tile === null) {
-                return 'Machine required';
+                return 'Remote required';
             }
             return this.tile.away ? `${this.remote} is offline` : '';
         },
@@ -145,7 +145,7 @@ const app_file_browser_add = {
         // What it comes to, a name and its value a line, each with the step that changes it
         lines: function () {
             return [
-                {key: 'machine', step: 'machine', icon: (this.tile === null) ? ICONS.machine : this.tile.icon, title: 'Machine', text: this.remote || 'None'},
+                {key: 'machine', step: 'machine', icon: (this.tile === null) ? ICONS.machine : this.tile.icon, title: 'Remote', text: this.remote || 'None'},
                 {key: 'folder', step: 'folder', icon: ICONS.folder, title: 'Folder', text: (this.from === 'kept') ? 'New folder' : (this.path || 'None')},
                 {key: 'name', step: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'},
                 {key: 'address', step: 'name', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)},

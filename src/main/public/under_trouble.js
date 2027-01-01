@@ -1,7 +1,7 @@
 import page_under from './page_under.js';
 
 // Why what the address names cannot be shown, said in its place (under_room) by the list it would
-// be found in. It is heard while it stands on the page: a tab put away, as a machine's tabs are
+// be found in. It is heard while it stands on the page: a tab put away, as a remote's tabs are
 // while another is open, takes its words with it, and says them again once it is back.
 //
 //     text    why, or '' while there is nothing to say

@@ -123,7 +123,7 @@ function signal_of(term, signal)
     return (typeof signal === 'string') ? `${term}, ${signal}` : term;
 }
 
-// An app sent to run on a machine: its name, and the machine where that is said
+// An app sent to run on a remote: its name, and the remote where that is said
 function app_put_said(v)
 {
     const [name, remote] = [route_param(v.found[1]), word_of(v.query.get('remote'))];

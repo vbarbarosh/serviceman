@@ -4,7 +4,7 @@ const path = require('path');
 const secrets_of_service = require('./secrets_of_service');
 
 // What the container of a service has to be for its start to keep it, for a serviceman that starts again to
-// adopt it, and for its machine's door to wake it (container_fits): {spec} of a docker service, {spec,
+// adopt it, and for its remote's door to wake it (container_fits): {spec} of a docker service, {spec,
 // has_secrets, user, folder} of a program in an image.
 //
 //     service  as its container is made (docker_service_as_made)

@@ -1,6 +1,6 @@
 const doors_tell = require('./doors_tell');
 
-// What of a machine a program can be given, as the machine says it now, with a beat or asked, kept
+// What of a remote a program can be given, as the remote says it now, with a beat or asked, kept
 // with what else it is. Where its video card is another than it was, its door is told at once: it
 // wakes a program by itself, and only in the container that would be made of it now (doors_table).
 //

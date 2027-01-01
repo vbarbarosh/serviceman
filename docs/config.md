@@ -2,7 +2,7 @@
 
 serviceman reads one JSON file, `data/serviceman.json`: `bin/configure` writes a starting one
 when there is none, and `bin/run` hands it to the image. Every relative path inside the file is
-read against the folder the file lives in. Run on the machine itself, `node src/main` takes the
+read against the folder the file lives in. Run on the remote itself, `node src/main` takes the
 path from the command line, from `$SERVICEMAN_CONFIG`, or it is `./serviceman.json`.
 
     node src/main                                # ./serviceman.json
@@ -24,33 +24,33 @@ every answer. **Type** is a tile each:
 
 | Tile             | What it takes                                                                          |
 |------------------|----------------------------------------------------------------------------------------|
-| **Image**        | A docker image, run on a machine.                                                      |
-| **App folder**   | A folder with `bin/run` or a compose file, or a zip of it, sent to a machine.          |
-| **Command**      | A line that runs a program on a machine.                                               |
-| **Static files** | A folder of files on serviceman's own machine, which serviceman serves itself.         |
+| **Image**        | A docker image, run on a remote.                                                       |
+| **App folder**   | A folder with `bin/run` or a compose file, or a zip of it, sent to a remote.           |
+| **Command**      | A line that runs a program on a remote.                                                |
+| **Static files** | A folder of files on the serviceman host, which serviceman serves itself.              |
 | **Database**     | Opens [Databases](databases.md).                                                       |
 | **Socket**       | An app that listens on a socket file: [on a socket](#something-listening-on-a-socket-file). |
 | **External**     | What answers already at a `host:port`; serviceman neither starts nor stops it.         |
 
 Then where it comes from (the image, the folder, the line that runs it, the socket, or where it
-answers already); the **Machine** for what runs on one, a tile each with whether it is online, what it
-is, how many services it runs and its free memory of all, with a meter of it, and **Add machine**,
-which comes back with that machine picked; the **Address** and its **Auth**, **None** (anyone) or
+answers already); the **Remote** for what runs on one, a tile each with whether it is online, what it
+is, how many services it runs and its free memory of all, with a meter of it, and **Add remote**,
+which comes back with that remote picked; the **Address** and its **Auth**, **None** (anyone) or
 **Required** (signed in behind a wall); and **Review**, a row per answer with **Change**, and the rest
 at serviceman's defaults. A **Create** serviceman refuses says why in red on Review, nothing written,
 and the button becomes **Retry**.
 **A docker image** asks for the image; the name comes from it
-and the port defaults to the one the image names, or 80. On one machine, as one instance, **Create**
+and the port defaults to the one the image names, or 80. On one remote, as one instance, **Create**
 writes it there as a folder of its own, `services/<name>` as an app folder's, which docker
 compose runs ([a folder of its own](#a-folder-of-its-own)): `compose.yaml`, its variables in `env`,
-its volumes under `data/`; on a tag, a list of machines or as several instances it runs with
+its volumes under `data/`; on a tag, a list of remotes or as several instances it runs with
 `docker run`, from `serviceman.json`. A whole `docker run …` line pasted in **Image** fills the form. **An app folder** asks for the app's folder
 on this computer, or a `.zip` of it: **Folder…** or **Zip…**, or either dropped on the
 form. The folder must hold `bin/run`, which serves the app on the port it finds in `PORT`, and
 may hold `bin/configure` and `bin/build`, which then run once before the first start, in that
 order, as a fresh checkout is made ready: its install line is
 `if [ -e bin/configure ]; then bin/configure; fi && if [ -e bin/build ]; then bin/build; fi`. The page reads it and
-sends its files on **Create** to the machine, so the machine needs no `unzip`: a zip's files
+sends its files on **Create** to the remote, so the remote needs no `unzip`: a zip's files
 keep their modes, and a folder's, which a browser hands over without any, run when they are in
 `bin/` or start with `#!`. serviceman chooses where they go: `services/<name>` in the agent's
 own folder, where everything the agent installs lives (`~/serviceman-agent/services/<name>`
@@ -61,34 +61,34 @@ file and no `bin/run` (`compose.yaml`, `compose.yml`, `docker-compose.yaml` or
 `docker-compose.yml`) is sent the same way and becomes a docker service
 [kept as a folder](#a-folder-of-its-own): the port inside is the one its compose file publishes
 (`ports: ["127.0.0.1::80"]`), read on the page, and nothing runs before `docker compose up -d`.
-One that publishes no port is said on the page, and nothing is sent. A folder already on the machine is
+One that publishes no port is said on the page, and nothing is sent. A folder already on the remote is
 named in the whole form, as the program's working folder. The name comes from the folder or
-the zip, and the port is the first one from 8080 that no other program is given and the machine does
+the zip, and the port is the first one from 8080 that no other program is given and the remote does
 not listen on. **A command** is the line that runs a program, on that same first free port unless one
 is typed; the program finds it in `PORT`. **Static files** asks for the folder, from the folder of
 `serviceman.json` unless it starts with `/`; an unknown path in it gets its `index.html`. **A socket**
 asks for a name, where its app listens,
-serviceman's own `data/` folder unless a machine is picked (or the form was opened from a machine's
-page), and the socket file there, `data/sockets/<name>.sock` or `~/<name>.sock` on a machine unless
+serviceman's own `data/` folder unless a remote is picked (or the form was opened from a remote's
+page), and the socket file there, `data/sockets/<name>.sock` or `~/<name>.sock` on a remote unless
 another is typed: serviceman passes every request into that file and never starts or stops the app
 ([something listening on a socket file](#something-listening-on-a-socket-file)). Each gets an
-address made of its name unless one is typed; what runs on a machine, the first one there is, or
+address made of its name unless one is typed; what runs on a remote, the first one there is, or
 the one it was added from. **Change** under the rest, on Review, opens the whole form, every card,
 with what the steps filled in, as does a problem no step shows; an address with a path strips
 its prefix. A service's own
 page says how it stands once, in its head: a pill with its time (`running · up 58s`,
 `starting · 12s`, `restarting · 3rd time`), and the buttons that fit (Stop and Restart while it
 runs, Start when it is stopped). When that wants a word, a note under the head says why, with
-**Logs** or **Open machine** beside it: starting (how long so far, the port it waits for, its last
+**Logs** or **Open remote** beside it: starting (how long so far, the port it waits for, its last
 lines), stopped by you (when, how long it ran, whether a request starts it again), failed (how it
 ended and when, the starts in a row, whether serviceman stopped trying), restarting over and over
 (how many times since when, the next try, how it ended the last time), a service that runs and does
-not answer (on which machine, and why) and its machine offline (since when).
+not answer (on which remote, and why) and its remote offline (since when).
 
 - One that is always up and was stopped by you stays stopped until **Start**: neither a **Save** nor
-  its machine coming back starts it.
-- **Machine offline** loses nothing: its settings wait here, and serviceman takes it up as soon as the
-  machine dials in again. **Machine not connected** is one only named so far: its page has the line to
+  its remote coming back starts it.
+- **Remote offline** loses nothing: its settings wait here, and serviceman takes it up as soon as the
+  remote dials in again. **Remote not connected** is one only named so far: its page has the line to
   run there.
 - **Still running** stands under work done while the version before goes on answering, such as a new one
   on its way.
@@ -99,7 +99,7 @@ On **Logs**, where its lines stand right under it, the note leaves out both them
 them; on **Settings** a start that has no more to say than the head does has no note, so that
 nothing moves under your hand after **Save and restart**. A new version or an image on its way is shown there too, with its bar. Its
 head says how it runs: how long it is up, in its state, then its requests once it has an
-address, and the CPU, memory and disk of the machine it runs on, the whole machine's and named so
+address, and the CPU, memory and disk of the remote it runs on, the whole remote's and named so
 (**Memory of server**), each with
 its bar. Its **Overview** shows what no other tab shows: **Uptime**,
 [its last seven days](#when-a-service-ran). The lines it prints are on its **Logs** tab, from
@@ -116,9 +116,9 @@ without it. What holds nothing yet, **Storage and secrets**, **Instances**, **Po
 
 | Field               | What it does                                                                                         |
 |---------------------|------------------------------------------------------------------------------------------------------|
-| **Runs in**         | **Machine**, or **Docker**: the program in an image, its folder at `/app` ([its image](#an-image-as-the-environment)). |
+| **Runs in**         | **Host**, or **Docker**: the program in an image, its folder at `/app` ([its image](#an-image-as-the-environment)). |
 | **Port**            | The port inside the image, or the one the program listens on. A program without one has no address and is always on. |
-| **Machine**         | Where it runs. **+ fallback** adds the next one: it runs on the first that is online. `#tag` is any machine with the tag. |
+| **Remote**          | Where it runs. **+ fallback** adds the next one: it runs on the first that is online. `#tag` is any remote with the tag. |
 | **Redirect**        | Sends its visitors to an address of its own, for an app whose sign-in or cookie needs one.           |
 | **Callback**        | The address a provider's OAuth callback may name, on localhost.                                      |
 | **Pre-pull**        | The image is fetched at once; off, at the first visit.                                               |
@@ -140,7 +140,7 @@ without it. What holds nothing yet, **Storage and secrets**, **Instances**, **Po
 | **Strip prefix**    | The app gets `/x` where the visitor asked `/graphs/x`. Most apps answer 404 without it.              |
 | **Volumes**         | Paths in the container that are kept. Every other file is lost when the container is made anew, which a change of its image, port, variables or volumes does. |
 | **Secrets**         | The program reads each with `secrets <name>` ([Secrets](#secrets)).                                  |
-| **Port forwards**   | Its port on another machine, as `ssh -L` brings it ([its port there](#its-port-on-another-machine)). |
+| **Port forwards**   | Its port on another remote, as `ssh -L` brings it ([its port there](#its-port-on-another-remote)).   |
 | **Concurrency**     | Requests one instance takes at once; the rest wait.                                                  |
 | **Autoscale**       | Adds and stops instances by load ([Policy](#policy)). It needs **Concurrency**.                      |
 
@@ -163,14 +163,14 @@ written over several lines shows as it is, and one written on one line shows an 
 line but the last ending in ` \`, which the shell reads as that same one line. A line changed is marked
 with what it was, and Save keeps the lines as they are, never joined: a command not changed stays as
 the file has it, and one typed takes the place of the program's `argv`. A program runs as its
-machine's agent does, so its **User**, under **More**, is shown and not set (one run through
+remote's agent does, so its **User**, under **More**, is shown and not set (one run through
 `sg <group> -c '…'` shows that as part of its command).
 
 **Remove…**, the last card, takes a service out of the config. A container keeps running; a program
 stops, its `uninstall` line runs, and the folder serviceman made for its install line is deleted. The
 card says which before it asks.
 
-Everything in this file has a place on that page: **Machine** is one, or a list of machines and
+Everything in this file has a place on that page: **Remote** is one, or a list of remotes and
 `#tags` in the order they are tried, **Autoscale** turns the autoscaler on under **Instances**, and
 **Pre-pull** says whether an image comes before the first visit or at it. A remote's tags
 and the join token are written here alone, for now: the page shows neither.
@@ -185,12 +185,12 @@ the new one. **Check** reads the text and reports what is wrong without touching
 - A service whose definition did not change keeps running untouched.
 - A new or changed service starts fresh; a changed one gets its container replaced at the
   next start.
-- A service given another machine is stopped on the one it may run on no more, and starts on
+- A service given another remote is stopped on the one it may run on no more, and starts on
   the new one at its next visit, or at once when it is always up. What it kept stays on the old
-  one; a machine that is away is not asked, and the note of the save says what goes on there. To
-  take its files along, [move it](#moving-a-service-to-another-machine).
+  one; a remote that is away is not asked, and the note of the save says what goes on there. To
+  take its files along, [move it](#moving-a-service-to-another-remote).
 - A removed service is no longer served. Its container keeps running; a program stops, and the
-  folder serviceman made for its install line is deleted with everything in it. On a machine that
+  folder serviceman made for its install line is deleted with everything in it. On a remote that
   is offline nothing can be stopped or deleted: the service leaves the config all the same, and
   what ran there goes on ([orphans](orphans.md)).
 - `listen` and `control` are saved but wait for a serviceman restart.
@@ -215,7 +215,7 @@ edited it in parallel. Press **Reload** and repeat the edit.
 | `listen`     | `127.0.0.1:8080`    | Where the services are served: a port, a socket file, or both. |
 | `control`    | see below           | Where the control page is.                                     |
 | `defaults`   | see the table below | The policy every service starts from.                          |
-| `remotes`    | `[]`                | The machines that carry services. See below.                   |
+| `remotes`    | `[]`                | The remotes that carry services. See below.                    |
 | `logline`    | none                | Where the remotes send their logs. See **Logline** below.      |
 | `load_tests` | `[]`                | What k6 is sent at. See **Load tests** at the end.             |
 | `apps`       | none                | The domain an app sent to serviceman is named under, the apps' own ports, the wall in front of the page of apps and every app (`auth`), and where their tailnet links are said to be http (`http_said`). See **An app sent to serviceman**. |
@@ -235,7 +235,7 @@ The services are answered by hostname through the file exactly as through the po
     curl --unix-socket run/services.sock http://grafana.example.com/
 
 A socket file needs no port and no address of its own, and `ssh -L /here.sock:/there.sock` moves
-it between machines — so the control page, or a whole set of services, can be reached from your
+it between remotes — so the control page, or a whole set of services, can be reached from your
 laptop with nothing open on the box, and an agent can dial in the same way
 (`--url unix:///run/control.sock`). It is also the answer to fronting something with `socat`:
 serviceman speaks the socket itself.
@@ -245,7 +245,7 @@ by default, the owner and nobody else. A stale file from a serviceman that died 
 file something still answers on is left alone and serviceman refuses to start.
 
 **Both doors are on the loopback until you say otherwise.** `listen.host` is the address the
-services are served on; nothing outside the machine reaches them until it is widened, usually
+services are served on; nothing outside the remote reaches them until it is widened, usually
 to `0.0.0.0` behind a TLS terminator.
 
 `control.host` is a hostname on the service port; `control.port` is a second port that serves
@@ -258,12 +258,12 @@ the control page and nothing else. Set either to `null` to close that door.
 | `bind`        | `127.0.0.1` | The address that port is bound to.                                           |
 | `socket`      | none        | A socket file the control page also answers on. See below.                   |
 | `socket_mode` | `"0600"`    | Who may open that file, and so who may reach the page through it.            |
-| `exposed`     | `false`     | Answer callers other than this machine. See below.                           |
+| `exposed`     | `false`     | Answer callers other than this host. See below.                           |
 | `names`       | `[]`        | Other hostnames the control page may be asked by, when something renames it. |
 | `shell`       | `true`      | `false` keeps the page and takes the **Shell** button away.                  |
 
 The control page reads and writes the config, opens shells inside containers and holds the
-remote tokens. So it answers **the machine serviceman runs on** and nobody else: asked from
+remote tokens. So it answers **the serviceman host** and nobody else: asked from
 anywhere else, over either port, it is a 404 like any unknown address. Reach it through an ssh
 tunnel, or set `"exposed": true` and put your own wall in front — serviceman says that out
 loud at startup when you do. Even then every caller brings a token: the owner's, which
@@ -271,18 +271,18 @@ loud at startup when you do. Even then every caller brings a token: the owner's,
 ([A token for every caller](deploy.md#a-token-for-every-caller)).
 
 `control.names` only widens which hostnames it answers by, never which callers. A caller that
-is not this machine is still refused.
+is not this host is still refused.
 
-The **Shell** of a container asks the docker socket on the machine that runs it, through the
+The **Shell** of a container asks the docker socket on the remote that runs it, through the
 agent's link; the agent says where that socket is.
 
 ## Remotes
 
-A remote is a machine that carries services — a VPS, or the very machine serviceman runs on.
+A remote is a computer that carries services — a VPS, or the serviceman host itself.
 It runs the agent, which dials this host and waits for orders; serviceman itself starts nothing
-and runs no docker. **New machine** on the control page writes this block for you. serviceman
-never dials out, so the machine needs no open port, no public address and no key of yours.
-[Machines](remotes.md) has the whole story — installing the agent, a systemd unit, and what the
+and runs no docker. **New remote** on the control page writes this block for you. serviceman
+never dials out, so the remote needs no open port, no public address and no key of yours.
+[Remotes](remotes.md) has the whole story — installing the agent, a systemd unit, and what the
 token buys.
 
 ```json
@@ -296,20 +296,20 @@ token buys.
 | `name`    | Lowercase letters, digits, `-` and `_`. The agent dials in under this name.           |
 | `title`   | The name on the control page. Optional.                                               |
 | `token`   | The secret the agent proves itself with. At least 16 characters.                      |
-| `tags`    | What this machine is, for a service that asks for a kind of machine.                  |
-| `machine` | Written by serviceman when a machine adds itself; see **A machine that adds itself**. |
+| `tags`    | What this remote is, for a service that asks for a kind of remote.                    |
+| `machine` | Written by serviceman when a remote adds itself; see **A remote that adds itself**.   |
 | `logs`    | `"all"` sends every container's output to Logline; `"off"`, the default, sends none. See **Logline**. |
 | `log_dirs` | Folders whose files go to Logline as well, while `logs` is `"all"`: `[{"path": "/var/log/nginx/*.log", "service": "nginx"}]`. |
 
-The token lets another machine run programs for you, so make it a real one:
+The token lets another remote run programs for you, so make it a real one:
 
     openssl rand -hex 32
 
-On the other machine, with node installed:
+On the other remote, with node installed:
 
     serviceman-agent --url https://serviceman.example.com --token 0c0f…a91b
 
-The agent says what the machine has — cpu, memory, free disk, docker version — and repeats
+The agent says what the remote has — cpu, memory, free disk, docker version — and repeats
 the numbers that move every 5 seconds, from servermon's last line. This host pings it every 30 seconds for the delay,
 and sends a megabyte there and back every ten minutes for the speed. A link that stops
 answering is dropped; the agent dials in again, waiting 1s, then 2s, up to 30s.
@@ -319,9 +319,9 @@ again. Changing either drops the link, and the agent comes back with the new one
 
 ### Forwards
 
-A port or a socket file of one machine, brought to another, as `ssh -L` brings one: `from` is
-where the service is, `to` is where it shows up. The machine at `to` listens; each connection
-rides its link to serviceman and the other machine's link to `from`. No ssh and no key.
+A port or a socket file of one remote, brought to another, as `ssh -L` brings one: `from` is
+where the service is, `to` is where it shows up. The remote at `to` listens; each connection
+rides its link to serviceman and the other remote's link to `from`. No ssh and no key.
 **Forwards**, on Home, writes this list for you.
 
 ```json
@@ -333,55 +333,55 @@ rides its link to serviceman and the other machine's link to `from`. No ssh and 
 | Field         | What it is                                                                         |
 |---------------|------------------------------------------------------------------------------------|
 | `label`       | Any text of one line, up to 100 characters, one per forward. A config from before labels has `name`. |
-| `from.remote` | The machine the service is on.                                                     |
+| `from.remote` | The remote the service is on.                                                      |
 | `from.port`   | A port there, on its loopback unless `from.host` names an address it reaches.      |
 | `from.socket` | Or a socket file there.                                                            |
-| `to.remote`   | The machine it shows up on, which listens.                                         |
+| `to.remote`   | The remote it shows up on, which listens.                                          |
 | `to.here`     | Or `true` in place of `to.remote`: it shows up on serviceman itself, which listens. |
 | `to.socket`   | A socket file there, `0600`: only the agent's user may open it. `~/` is that user's home. On serviceman itself, a path inside its state dir, written from it: `sockets/loki.sock`. |
 | `to.port`     | Or a port on its loopback, `127.0.0.1`, and nowhere else.                          |
-| `to.host`     | `0.0.0.0`, every address of its machine: a database server's public port alone, on its own machine ([Its port on the internet](databases.md#its-port-on-the-internet)). Left out on every other forward. |
+| `to.host`     | `0.0.0.0`, every address of its remote: a database server's public port alone, on its own remote ([Its port on the internet](databases.md#its-port-on-the-internet)). Left out on every other forward. |
 | `off`         | `true` disables it: written down, and not listened for.                            |
 | `by`          | Written by serviceman, never by hand: `{"token": "<id>", "label": "planner"}`, the token that asked for it, on a forward a token's `PUT` added or changed. The page shows it beside the label. |
-| `service`     | The service it is part of, a program whose port it brings over ([Its port on another machine](#its-port-on-another-machine)). It goes with that service: renamed with it, taken out with it, its `from` moved with the machine the program runs on. The owner's alone: a token neither sees it nor writes one. Left out, the forward is one of its own. |
-| `database`    | Or the database server it is part of, whose port it brings over ([Its port on another machine](databases.md#its-port-on-another-machine)), written by serviceman: its `from` is kept on the server's machine and port, and it is taken out with the server. The owner's alone, as `service` is. |
+| `service`     | The service it is part of, a program whose port it brings over ([Its port on another remote](#its-port-on-another-remote)). It goes with that service: renamed with it, taken out with it, its `from` moved with the remote the program runs on. The owner's alone: a token neither sees it nor writes one. Left out, the forward is one of its own. |
+| `database`    | Or the database server it is part of, whose port it brings over ([Its port on another remote](databases.md#its-port-on-another-remote)), written by serviceman: its `from` is kept on the server's remote and port, and it is taken out with the server. The owner's alone, as `service` is. |
 | `tls`         | A public port's: `true` speaks TLS with a certificate serviceman keeps for its server, its far end spoken to plainly. |
 | `allow`       | A public port's: the addresses and networks it lets in, `["203.0.113.5", "10.0.0.0/8"]`, at most 50; left out, everyone. |
 
-Both machines run the agent, version 1.15 or newer; one that shows up on serviceman itself
-needs it only on `from`. [Machines](remotes.md#a-port-or-a-socket-from-one-machine-to-another)
+Both remotes run the agent, version 1.15 or newer; one that shows up on serviceman itself
+needs it only on `from`. [Remotes](remotes.md#a-port-or-a-socket-from-one-remote-to-another)
 says what happens while one of them is away, and [onto serviceman itself](remotes.md#a-forward-onto-serviceman-itself)
-where its socket lands. Both ends may be one machine, an address it reaches brought to its own
+where its socket lands. Both ends may be one remote, an address it reaches brought to its own
 loopback: its agent joins them itself, and serviceman carries none of it
-([Both ends on one machine](remotes.md#both-ends-on-one-machine)).
+([Both ends on one remote](remotes.md#both-ends-on-one-remote)).
 
 A program reads the list with `GET /api/v1/forwards`, `{"forwards": [...]}` as this file writes
 them, and writes it back whole, changed, with `PUT /api/v1/forwards`. A token with the
 `forwards` right ([A token for every caller](deploy.md#a-token-for-every-caller)) gets the
-forwards between its machines alone, both ends on them, and the list it writes takes their
+forwards between its remotes alone, both ends on them, and the list it writes takes their
 place: every other forward stays as it was, where it was. One with `forwards_read` gets the
 same list and writes none, a `403`. Its forwards carry ports and sockets of
-its machines: one onto serviceman itself (`to.here`) or to an address beyond the machine
+its remotes: one onto serviceman itself (`to.here`) or to an address beyond the remote
 (`from.host`) is the owner's, and a `403` says which forward named it.
 
 What a token's list adds or changes says that token asked for it, in `by`; what it sends back
 as it was keeps the `by` it had, and a `by` the token sends is never taken. When the token is
-revoked, or changed so it no longer sees a machine of the forward or no longer has the right,
+revoked, or changed so it no longer sees a remote of the forward or no longer has the right,
 its forwards are disabled (`off`) at once, `by` kept, and the page says the token is revoked.
 Turning one on again, on the page, keeps its `by`; changing it there makes it the owner's.
 
 Beside them the answer says where each socket and port of serviceman's own comes from, for a
-program that carries the same on to a machine: `"sources": [{"socket": "sockets/loki.sock",
+program that carries the same on to a remote: `"sources": [{"socket": "sockets/loki.sock",
 "from": {"remote": "vps1", "port": 3100}}]`, one for every forward onto serviceman itself that
 is not disabled, `{"port": …}` for one on its loopback, `from` as this file writes it. A token
-gets those whose `from.remote` is a machine it sees: a token that carries `loki.sock` sees
-`vps1` and the machine it carries it to. The sources are read and never written: `PUT` keeps
+gets those whose `from.remote` is a remote it sees: a token that carries `loki.sock` sees
+`vps1` and the remote it carries it to. The sources are read and never written: `PUT` keeps
 them as they are, whatever it is sent. One whose `from` has a `host` is listed too, and a token
-may not carry it: its forward would reach an address beyond the machine, and is the owner's.
+may not carry it: its forward would reach an address beyond the remote, and is the owner's.
 
 ### Mounts
 
-A folder of one machine, mounted on another, read-only or read-write: `from` is where the folder
+A folder of one remote, mounted on another, read-only or read-write: `from` is where the folder
 is, `to` where it shows up. sshfs on `to` speaks SFTP straight to the agent of `from`, over the
 tailnet (through serviceman when the two agents cannot reach each other), to the folder, which
 shows it and nothing outside it. No ssh and no key.
@@ -397,15 +397,15 @@ shows it and nothing outside it. No ssh and no key.
 | Field         | What it is                                                                         |
 |---------------|------------------------------------------------------------------------------------|
 | `label`       | Any text of one line, up to 100 characters, one per mount.                         |
-| `from.remote` | The machine the folder is on.                                                      |
+| `from.remote` | The remote the folder is on.                                                       |
 | `from.here`   | Or `true` in place of `from.remote`: the folder is serviceman's own, in its state dir. |
-| `from.path`   | The folder: from `/` or `~/` on a machine, `~` the agent's user's home. On serviceman itself, a folder inside its state dir written from it, `.` for the whole of it, never through `..`. |
-| `to.remote`   | The machine it is mounted on, with the agent's root half. Never serviceman itself. |
-| `to.path`     | Where: a full path one level below the top at least (`/mnt/photos`), never under the system's own folders (`/etc`, `/usr`, `/var/lib/serviceman`…). Two mounts on one machine never share a path, nor sit one inside the other. |
+| `from.path`   | The folder: from `/` or `~/` on a remote, `~` the agent's user's home. On serviceman itself, a folder inside its state dir written from it, `.` for the whole of it, never through `..`. |
+| `to.remote`   | The remote it is mounted on, with the agent's root half. Never serviceman itself.  |
+| `to.path`     | Where: a full path one level below the top at least (`/mnt/photos`), never under the system's own folders (`/etc`, `/usr`, `/var/lib/serviceman`…). Two mounts on one remote never share a path, nor sit one inside the other. |
 | `mode`        | `ro` (read-only, the default) or `rw` (read-write).                               |
 | `off`         | `true` disables it: written down, and not mounted.                                 |
 
-Both machines run the agent, version 1.38 or newer; a folder of serviceman's own needs it only on
+Both remotes run the agent, version 1.38 or newer; a folder of serviceman's own needs it only on
 `to`. A program reads the list with `GET /api/v1/mounts`, `{"mounts": [...]}` as this file
 writes them, and writes it back whole, changed, with `PUT /api/v1/mounts`. Both are the owner's
 alone: no token's right reaches them.
@@ -413,13 +413,13 @@ alone: no token's right reaches them.
 ### Logline
 
 [Logline](../logline/) is where the remotes' logs go: one endpoint, and ClickHouse behind it.
-serviceman says where it is, and asks it for the token each machine sends its lines with.
+serviceman says where it is, and asks it for the token each remote sends its lines with.
 
 It is set on the **Logline** page: **Set up**, or **Change** once it is set, opens a page
 of its own, `/logline/where`, for the address, the admin token and the viewer. The address is one
-every machine reaches. They are written here, and the admin token goes to the Secrets library: it is
+every remote reaches. They are written here, and the admin token goes to the Secrets library: it is
 never written to this file, and not shown again. A token left empty on **Change** stays as it is.
-**Disconnect…** on the same page takes `logline` out of this file: no machine sends a line until it is
+**Disconnect…** on the same page takes `logline` out of this file: no remote sends a line until it is
 back, and the lines written meanwhile are never sent. What Logline has stays.
 
 ```json
@@ -428,16 +428,16 @@ back, and the lines written meanwhile are never sent. What Logline has stays.
 
 | Field      | What it is                                                                                 |
 |------------|--------------------------------------------------------------------------------------------|
-| `endpoint` | Where the machines POST their lines.                                                       |
+| `endpoint` | Where the remotes POST their lines.                                                        |
 | `admin`    | The name of a secret in the **Secrets** library holding Logline's `ADMIN_TOKEN`. The value is never in the config. |
 | `ui`       | Where Logline's viewer is, such as `http://logline:8081/`. Optional: without it, **Open Logline ↗** and every link to Logline open the viewer the control page serves itself (below). |
 
 **Logline's viewer on the control page.** serviceman serves Logline's own viewer, its three
 files (`logline/log-ui`) as they are, at `/logline/viewer/` of the control page, behind its
 sign-in: the owner's alone, as every route no right names. No token's right reaches it: the
-viewer reads every machine's lines, and a token is of its machines. Its page sends its queries to
+viewer reads every remote's lines, and a token is of its remotes. Its page sends its queries to
 `/logline/viewer/clickhouse` beside it, and serviceman sends each to ClickHouse on Logline's
-machine (the machine of the service named `logline`) through the link its agent dialled, to
+remote (the remote of the service named `logline`) through the link its agent dialled, to
 `127.0.0.1:8123` there, as the `log_ui` user Logline's own nginx asks with: no password,
 `readonly`, `SELECT` on `default.otel_logs` and the size columns of `system.parts` and
 `system.disks` alone, 30 seconds and 4 threads a query. As nginx does, the page's own headers
@@ -445,18 +445,18 @@ and cookies stay behind; the address goes on with the query's parameters (`param
 `default_format` and nothing else, so no user, password, role, session or setting is the page's
 to pick (a 400 says which name was refused); a query is a POST of 1 MB at most. A query the page
 lets go of, a range picked again, closes its way to ClickHouse, and ClickHouse stops it there.
-Logline's machine not connected, or nothing listening on ClickHouse's port there, is said in
+Logline's remote not connected, or nothing listening on ClickHouse's port there, is said in
 the viewer in words, where it says what ClickHouse refused. Its queries are reads, and none is
-written to serviceman's log. Nothing on Logline's machine is published for this, and no wall
+written to serviceman's log. Nothing on Logline's remote is published for this, and no wall
 stands between serviceman and its lines.
 
-Logline itself runs on one machine, as a compose project. serviceman carries its files in its
-image and keeps that machine's copy the same: **Update** on Logline's page compares
+Logline itself runs on one remote, as a compose project. serviceman carries its files in its
+image and keeps that remote's copy the same: **Update** on Logline's page compares
 every file by sha256, puts the ones that differ in the project's folder, runs
 `docker compose up -d --build` there, and starts again each service that mounts a file that was
 put (a file is replaced whole, and a container keeps the old one until it starts again). The
-machine is the one the service named `logline` is on, and the folder is the one its containers
-were started from; `.env` and what Logline keeps are the machine's and stay. Logline has to be
+remote is the one the service named `logline` is on, and the folder is the one its containers
+were started from; `.env` and what Logline keeps are the remote's and stay. Logline has to be
 started there once by hand, the first time.
 
 **Disk usage** on Logline's page says what its lines take, in all and day by day: a bar a day up to
@@ -470,42 +470,42 @@ nobody who only opens Logline's viewer can delete. A table that deletes lines by
 **TTL** there. Lines with no date, under **No date**, are never deleted.
 
 A remote with `"logs": "all"` is told the endpoint and a token of its own. Logline binds that
-token to the machine's addresses, which the agent says when it dials in; the token works from
+token to the remote's addresses, which the agent says when it dials in; the token works from
 those addresses and nowhere else. serviceman keeps the tokens it was given in
 `data/logline_tokens.json`, mode 600, and takes a token back when its remote leaves the config.
 
-The moment a machine is switched on is its **floor**: every line from then on is kept, and none
+The moment a remote is switched on is its **floor**: every line from then on is kept, and none
 from before. The agent writes the floor down before anything else, in
 `<agent folder>/logline/settings.json`, so a restart does not move it. Switching `logs` on or off
-is told over the link the machine is on; it does not dial in again. The machine's **Logs** tab
+is told over the link the remote is on; it does not dial in again. The remote's **Logs** tab
 switches it, and says where its lines go, from when, how many went and how many wait, and why
 the last telling failed if it did. Lines written while it is off are never sent.
 
-A machine switched on follows every container it has — the ones there, the ones stopped, and
+A remote switched on follows every container it has — the ones there, the ones stopped, and
 every one started later — from its floor, into a spool on its own disk, and sends the spool to
 Logline in batches: what ten seconds gather, or a thousand lines, whichever comes first, so a
 trickle is a batch every ten seconds and not an insert a line. A batch leaves the spool only
 when Logline has it; while Logline cannot be reached the spool grows, up to a gigabyte or a tenth
-of the disk, and then the machine stops reading and docker keeps the lines until there is room.
+of the disk, and then the remote stops reading and docker keeps the lines until there is room.
 A batch Logline answers it will never take as it is (a 400, a 413, or a 422 for what its store
 refuses about the lines themselves: a time the table cannot hold, more days than one insert
 may span) is halved, and its half again, until a half is taken: a batch of too many days goes
 in so, by halves, and what is left at the end is the one line Logline refuses. That line is put
 aside in `<agent folder>/logline/spool/refused/`, a file with Logline's `answer` and the line as
 `POST /lines` takes it, in `batch`, and every other line goes in. Nothing sends such a file
-again, and nothing deletes it; the problems bar names the machine for as long as one is there,
+again, and nothing deletes it; the problems bar names the remote for as long as one is there,
 its card with what Logline answered for the newest file, and counting from the oldest one.
 The folder keeps a thousand files or 64 MB: past that the refused line waits in the spool with
 every line behind it, as for a Logline that is away, until there is room. The card is a warning
 while lines still go, and turns to a failure once a refused line waits there for room. Once what Logline
-refused is mended, a file goes by hand, from the machine, to where and with the token its agent
+refused is mended, a file goes by hand, from the remote, to where and with the token its agent
 was told in `logline/settings.json`:
 
     cd <agent folder>/logline
     jq -c .batch spool/refused/38-38.json | curl -sS --data-binary @- \
         -H "authorization: Bearer $(jq -r .token settings.json)" "$(jq -r .endpoint settings.json)"
 
-A container labelled `logline=off` is left alone: Logline's own four carry it, so the machine
+A container labelled `logline=off` is left alone: Logline's own four carry it, so the remote
 Logline runs on does not send Logline its own lines back. The agent's own lines go too — what it
 connected to, what it was asked, what went
 wrong — labelled `service=serviceman-agent`, from the moment collection starts, the lines it
@@ -515,7 +515,7 @@ service's Logs tab finds it. How it is kept from losing or repeating a line is i
 `notes/logline.md`.
 
 Folders go besides the containers, on the same tab: **Add folder** opens a page that asks which
-one, [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list) that says which of
+one, [picked from a list](remotes.md#a-folder-of-a-remote-picked-from-a-list) that says which of
 its files are read, and what its lines are about, and a folder's row opens its own page, where it
 is changed or read no more. It is a folder — every file in it — or a folder and a pattern,
 `/var/log/nginx/*.log`, from `/` or `~/`. Files already there when a folder is added are read from
@@ -523,7 +523,7 @@ where they end then; files that appear later are read from their start, a line a
 are written. A file is known by its inode, so logrotate's rename keeps it, and one truncated in
 place is read again from its start. Compressed and hidden files, and folders inside it, are left alone. Each line is
 labelled `host`, `service` — the name given, or the folder's own — and `file`. serviceman's own
-log is one such folder: its `data/logs`, read by the agent on the machine serviceman runs on.
+log is one such folder: its `data/logs`, read by the agent on the serviceman host.
 
 ## A service on a remote
 
@@ -537,13 +537,13 @@ log is one such folder: its `data/logs`, read by the agent on the machine servic
 }
 ```
 
-Every `docker` and `shell` service belongs to a remote: `remotes` lists the machines it may run
+Every `docker` and `shell` service belongs to a remote: `remotes` lists the remotes it may run
 on, best first, and one of them is required — a container and a program run where an agent is,
 and nowhere else. `"remote": "vps1"` is shorthand for a list of one. An `external` service names
-none: it already runs somewhere, on no machine of ours.
+none: it already runs somewhere, on no remote of ours.
 
-When an instance starts, serviceman **reserves** a machine: the first one on the list that is
-online, written down before anything is started, and kept for the life of that copy. A machine
+When an instance starts, serviceman **reserves** a remote: the first one on the list that is
+online, written down before anything is started, and kept for the life of that copy. A remote
 that fails to start it is crossed off and the next one is tried. Nothing moves by itself
 afterwards — a running instance stays where it is until it stops.
 
@@ -556,21 +556,21 @@ running, and a request gets `shop: vps1 is offline`. When the
 agent dials in again, a container still running is adopted, not started twice, and a service
 with `"start": "always"` is started then.
 
-A folder in `volumes` is a folder on the remote's machine, and the agent makes it if it is
+A folder in `volumes` is a folder on the remote, and the agent makes it if it is
 missing. Write it as an absolute path — a relative one is read against the config folder on
 this host, which means nothing over there.
 
-### Moving a service to another machine
+### Moving a service to another remote
 
-**⋯**, **Move…** on a service's page takes it to another machine with its files.
+**⋯**, **Move…** on a service's page takes it to another remote with its files.
 The page first shows what goes, from where to where and how much it is, what of it does not go, and
 what stands in the way: no room there, a port that is taken, a folder of that name that is somebody
 else's. Nothing is touched meanwhile. **Move** then does, in this order, what you would do by hand:
 
 1. The images it runs are fetched there, while it goes on running here.
 2. It is stopped here, and nothing starts it until the move is over: a visitor waits.
-3. Its files are copied, straight between the two machines where they reach each other.
-4. This file names the new machine: its `remote`, its folder, and each path in its entry that went
+3. Its files are copied, straight between the two remotes where they reach each other.
+4. This file names the new remote: its `remote`, its folder, and each path in its entry that went
    along. The forwards that are part of it follow it. An app folder's `bin/configure` and
    `bin/build` run there.
 5. It starts there, and has moved once it answers. One you had stopped stays stopped.
@@ -581,28 +581,28 @@ the files are. Its addresses stay as they are, and answer again once it is up th
 Whatever fails on the way takes it back, and so does **Cancel**: this file says what it said
 before, what was copied is deleted there, and the service is up again where it was; its page says
 why. An image on its way is not stopped: it comes down to its end, and is there for the next try. A
-machine that drops in the middle is waited for, and a restart of serviceman goes on with the move
+remote that drops in the middle is waited for, and a restart of serviceman goes on with the move
 from where it was.
 
 | What it has                                                        | How it goes                              |
 |--------------------------------------------------------------------|------------------------------------------|
 | Its folder: a program's, or the one with the compose file          | File by file, each with its mode, as the agent's own user. |
 | What containers write: a folder of its folder they mount, the storage kept for it, a docker volume | By `tar` as root, each file with its owner and its mode. |
-| A folder or a file of the machine it was given                     | To the same place there. When something is there already, **Use existing** takes that one as it is, and copies nothing. |
+| A folder or a file of the remote it was given                      | To the same place there. When something is there already, **Use existing** takes that one as it is, and copies nothing. |
 | A database it picked                                               | It stays with its server. A program reaches it through a [forward](#forwards) made with the move; a container has no way to one, and does not move until it has a database there. |
 | A docker volume nobody named                                       | It does not go: it belongs to its container, and is made anew with it. |
 
 A file that cannot be read ends the move before anything of the service is changed, so none is
-ever left behind unsaid. What the service had on the old machine stays there, and its page says what
+ever left behind unsaid. What the service had on the old remote stays there, and its page says what
 that is and how much: **Delete…** deletes it, asked first, and no copy of it is kept; **Keep** leaves it
 there and says no more. It is not deleted while anything needs it, another service that runs in that
 folder or a mount that shows it. A service moved back finds what it left; what comes back is newer,
 and takes its place: a folder's once the service answers, a docker volume's at once, for docker
 cannot set one aside.
 
-A service that runs on a list of machines or on a `#tag` is not moved: that list is its settings.
+A service that runs on a list of remotes or on a `#tag` is not moved: that list is its settings.
 Nor is one that already runs somewhere by itself, and a folder of files serviceman serves is on no
-machine at all.
+remote at all.
 
 By hand, for one kept as a folder:
 
@@ -620,9 +620,9 @@ the same address stops the move, or puts away the word of how it ended.
 the `step` it is in and for how long, `step_ms`, and the service's `copy` the image or the files on
 their way.
 
-### A kind of machine instead of one machine
+### A kind of remote instead of one remote
 
-A service names the machines it may run on, best first — and a `#tag` stands for every machine
+A service names the remotes it may run on, best first — and a `#tag` stands for every remote
 carrying it:
 
 ```json
@@ -632,13 +632,13 @@ carrying it:
 
 The second one prefers `vps1` and falls back to anything tagged `eu`.
 
-Tags come from two places: this file, and the machine itself — `serviceman-agent --tag gpu`,
+Tags come from two places: this file, and the remote itself — `serviceman-agent --tag gpu`,
 which holds while its link does. So a tag nothing carries yet is not an error at load; the boot
-writes `serviceman_tag_nowhere` for it, and the service waits for a machine that answers.
+writes `serviceman_tag_nowhere` for it, and the service waits for a remote that answers.
 
-### A machine that adds itself
+### A remote that adds itself
 
-One secret lets a machine nobody has written down join the fleet:
+One secret lets a remote nobody has written down join the fleet:
 
 ```json
 "join": {"token": "0c0f…a91b", "tags_allowed": ["gpu", "eu"], "name_prefix": "auto-"}
@@ -648,22 +648,22 @@ One secret lets a machine nobody has written down join the fleet:
 serviceman-agent --url https://serviceman.example.com --token <the join token> --tag gpu
 ```
 
-serviceman writes the new machine into this file — with a secret of its own, the tags it was
+serviceman writes the new remote into this file — with a secret of its own, the tags it was
 allowed to claim, and the `machine` it says it is — and it appears on the control page like any
 other. It is named after its name on the tailnet, `name_prefix` before it (`auto-laptop`
-for `laptop.tail1234.ts.net`), or after its hostname on a machine with no tailnet. That secret is handed to the machine as it joins, and its agent keeps it beside itself
-(`token` in its folder) and dials with it from then on: the same machine coming back takes its
+for `laptop.tail1234.ts.net`), or after its hostname on a remote with no tailnet. That secret is handed to the remote as it joins, and its agent keeps it beside itself
+(`token` in its folder) and dials with it from then on: the same remote coming back takes its
 own entry again instead of leaving a dead one, and once it has dialled with its own token the
 join token is refused for its name (`remote_refused` with `joined_before`), so whoever holds the
-join token cannot come back as a machine that already joined. A host that no longer knows the
+join token cannot come back as a remote that already joined. A host that no longer knows the
 kept token (its `data/` gone, or another host altogether) refuses it as `unknown_token`, and the
 agent dials next with the token it was started with: the join token joins it again, and the
 token handed then takes the old one's place (`agent_token_unknown` in the agent's log).
 
-**A tag in the config is a fact; a tag from a machine is a claim.** A machine may only claim
+**A tag in the config is a fact; a tag from a remote is a claim.** A remote may only claim
 what `tags_allowed` lists; anything else is dropped and written to the log. The join token is
-the trust boundary of the fleet — whoever holds it gets a machine in and the work that goes
-with it — so it is a password, not a setting. Leave `join` out and no machine can add itself,
+the trust boundary of the fleet — whoever holds it gets a remote in and the work that goes
+with it — so it is a password, not a setting. Leave `join` out and no remote can add itself,
 which is the default.
 
 ## A service
@@ -686,7 +686,7 @@ which is the default.
 | `title`   | The name on the control page and on the waiting page. Optional.                  |
 | `type`    | `docker`, `shell`, `external` or `files`.                                        |
 | `publish` | Everything outside: the address it answers on, and the port behind it.           |
-| `remotes` | The machines it may run on, best first. Required for `docker` and `shell`; none for the rest. |
+| `remotes` | The remotes it may run on, best first. Required for `docker` and `shell`; none for the rest. |
 | `redirect`| Wake it, then send the visitor to this address instead of proxying. Optional.    |
 | `auth`    | The service to ask before anything of it answers, at every address it has: an authwall ([behind a wall at every address](#behind-a-wall-at-every-address)). Optional. |
 | `policy`  | The fields below.                                                                |
@@ -697,7 +697,7 @@ already answers on.
 ### Behind a wall at every address
 
 `auth` puts a service behind a wall wherever a visitor comes from: its own address on
-serviceman, every name a machine's door gives it, a websocket. The wall is another service,
+serviceman, every name a remote's door gives it, a websocket. The wall is another service,
 [authwall](https://github.com/vbarbarosh/authwall) or anything that answers its door, and it is
 asked as a door asks it ([a wall in front of a name](remotes.md#a-wall-in-front-of-a-name)):
 before anything of the service is touched, even whether it is up; a no sends the visitor to
@@ -715,7 +715,7 @@ rule's. It is the **Auth** list in the **Addresses** card of the service's **Set
 one of the walls there are; one behind a wall has a lock before the address on its card. A
 domain is put behind a wall on its own page, under **Auth**, where a click on its row on
 **Addresses** leads. The **Authwall** page is one table of the walls: each wall, what it is used by
-(all apps, its services, its domains), the machines it runs on, and how it stands.
+(all apps, its services, its domains), the remotes it runs on, and how it stands.
 
 ### A wall per team
 
@@ -725,7 +725,7 @@ the team's): the team first, then the first of its users, or none. The last opti
 **Auth** list opens that form. A wall is a service called `authwall`, one whose name starts
 with `authwall-`, or any service something stands behind.
 
-The copy runs as `authwall` does: the same image, port, machines and environment, who may sign
+The copy runs as `authwall` does: the same image, port, remotes and environment, who may sign
 in among them. It is a wall of its own: its address is made of its name
 (`authwall-team-a.localhost`, and a setting naming `authwall.localhost` names the new one), every
 path it writes is kept under its own name, and it takes none of `AUTHWALL_SECRET`, `AUTHWALL_DB`
@@ -823,7 +823,7 @@ Only a service that is started for a visitor can carry a `redirect`: `docker`, `
 
 ## type: shell
 
-The agent runs the command on its machine and keeps it alive:
+The agent runs the command on its remote and keeps it alive:
 
 ```json
 {
@@ -839,24 +839,24 @@ The agent runs the command on its machine and keeps it alive:
 |-----------|------------------------------------------------------------------------------|
 | `command` | The line, run through `/bin/sh -c`. Pipes and redirections work.             |
 | `argv`    | The program and its arguments, when no shell is wanted. Wins over `command`. |
-| `image`   | The environment its lines run in. Without one they run on the machine itself. |
-| `volumes` | The paths it keeps inside its image ([Storage](#storage)). A service with any runs on one named machine. |
+| `image`   | The environment its lines run in. Without one they run on the remote itself. |
+| `volumes` | The paths it keeps inside its image ([Storage](#storage)). A service with any runs on one named remote. |
 | `user`    | Who it is inside that image: `node:node`, `1000:1000`. Default: whoever runs the agent, by number. |
-| `devices` | What of its machine that image's container is given: `"/dev/kvm"`, `"gpu"`, the video card, or both, `["/dev/kvm", "gpu"]`; or nothing ([A device of the machine](#a-device-of-the-machine)). |
+| `devices` | What of its remote that image's container is given: `"/dev/kvm"`, `"gpu"`, the video card, or both, `["/dev/kvm", "gpu"]`; or nothing ([A device of the remote](#a-device-of-the-remote)). |
 | `gpu`     | `false`, and nothing else: no version of it is given the video card, whatever it asks for. Its page writes it when the card is taken off ([The video card](#the-video-card)). |
 | `lifecycle` | A line for each moment of its life. See below.                             |
 | `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
 | `env`     | Added to the environment serviceman itself has, after `PORT` (below). What is kept out of the config goes over it: [the variables of an app](#the-variables-of-an-app). |
 | `github`  | The repository on GitHub an app folder takes its new versions from, `https://github.com/you/notes`, or a folder in it ([a new version from GitHub](#a-new-version-from-github)). Optional: its page writes it. |
 
-### Its port on another machine
+### Its port on another remote
 
-A program that listens on a port of its machine's loopback, a language model's server say, is
-used from another machine: the laptop. **Port forwards**, a card of a new program and of a program's
+A program that listens on a port of its remote's loopback, a language model's server say, is
+used from another remote: the laptop. **Port forwards**, a card of a new program and of a program's
 **Settings**, says where it shows up,
-and **Create** or **Save** writes the program and its forwards together. Each machine picked gets the port as a socket file,
+and **Create** or **Save** writes the program and its forwards together. Each remote picked gets the port as a socket file,
 `~/.sockets/<name>.sock` unless another is typed (an agent after 1.40.1 makes the folder,
-`0700`; an older one wants it there), or as a port on its loopback; the program's own machine
+`0700`; an older one wants it there), or as a port on its loopback; the program's own remote
 may be picked too, for another port there. **This host**, where serviceman runs, needs no agent:
 serviceman listens itself, on `sockets/<name>.sock` in its state dir (`data/sockets/llm.sock`) or
 on a port of its loopback, `"to": {"here": true, "socket": "sockets/llm.sock"}`. Each is a
@@ -871,7 +871,7 @@ forward ([Forwards](#forwards)) with `service` naming the program:
 ]
 ```
 
-They stay with the program: a new name carries them, a move to another machine brings the port
+They stay with the program: a new name carries them, a move to another remote brings the port
 from there, and **Remove…** takes them out with it (`DELETE /api/v1/services/<name>` answers
 `"forwards_removed": [...]`, their labels). Its page says where its port is, with each forward's
 state as Forwards shows it. A forward does not wake a program that sleeps: one with an address
@@ -899,7 +899,7 @@ out leaves them as they are.
 ```
 
 `command` is what the service **is** — the line that runs and keeps running. The lines in
-`lifecycle` are the moments around it, each run in `cwd` through `/bin/sh -c`, on the machine
+`lifecycle` are the moments around it, each run in `cwd` through `/bin/sh -c`, on the remote
 that carries the program:
 
 | Line        | When it runs                                                                  |
@@ -977,7 +977,7 @@ a request that wakes it waits and gets the new version, or the one before when t
 be set up, and a second new version is refused until this one is in or the one before is back.
 `bin/run` never meets a folder whose `bin/configure` has not finished.
 
-The way back can fail too: the old folder will not move, its machine is gone, or the old version does
+The way back can fail too: the old folder will not move, its remote is gone, or the old version does
 not start either, and the error says that as well. With the old folder still at `<folder>.old`, the
 new version is not started: the app shows as failed, a request is answered with the reason, until
 **Start** runs what is in the folder as it is.
@@ -993,7 +993,7 @@ at `<folder>.new`, with what its `bin/configure` made, so the same call tries th
 there or as they are; the next version clears them.
 
 **From a script, all of it in one call:** the zip as the body of a `PUT`, with the owner's token
-or one with the `versions` right on the app's machine ([a token for every caller](deploy.md#a-token-for-every-caller)).
+or one with the `versions` right on the app's remote ([a token for every caller](deploy.md#a-token-for-every-caller)).
 **Deploy script**, a card of the service's **Settings**, has this line, and **Create token** there makes a token kept to that
 service alone, to be copied once with the line filled in (the page draws the token as dots):
 
@@ -1004,12 +1004,12 @@ left out and counted), sends its files to `<folder>.new` and goes on from step 2
 written to a file in the temp dir as it comes and read from there a file at a time, so its size
 costs disk, not memory: a zip of 400 MB takes some 50 MB while it goes. A zip64 (above 4 GiB, or
 more than 65535 files) is read as any other. A sender that hangs up (Ctrl+C on `curl`) stops it while the
-zip is checked or sent to the machine: the app stays as it was, and the next zip goes at once.
+zip is checked or sent to the remote: the app stays as it was, and the next zip goes at once.
 From the swap on it goes to the end, the new version running or the one before back. It answers
 when the new version runs: `200` with the service as the page shows it, `data_files` how many
 files of the zip's own `data/` stayed out, `files` and `bytes` what went. What fails is said with
 its status: `400` for a zip that is no app, broken, or not a zip at all, `403` for a token that
-does not see the machine or is kept to other apps, `409` when the app is busy (another zip on its way
+does not see the remote or is kept to other apps, `409` when the app is busy (another zip on its way
 included: one goes at a time) or a `<folder>.old` left from before stands in the way,
 `413` for a zip above 64 GiB, `507` when serviceman's disk has no room for it, and `502` when the
 new version failed.
@@ -1032,15 +1032,15 @@ them. What is refused before the app is stopped has `error` alone: nothing was r
 
 An app folder's `data/` is its working space and its storage, with nothing to set: **Storage** lists it beside
 what other services keep, and nothing but a person removes it. What the app writes to
-`data/logs/` goes to Logline wherever its machine sends its lines there: the agent reads every
+`data/logs/` goes to Logline wherever its remote sends its lines there: the agent reads every
 file in that folder, from the first line once the app makes it, and the lines carry the app's
 name as `service`, so the **Logs** tab of the app's page shows them with the rest of its
-lines. The app's **Storage** card says where they go, or why they stay on the machine.
+lines. The app's **Storage** card says where they go, or why they stay on the remote.
 
-A service's **Logs** tab shows the lines of the machines its config names and no other's:
-`service` is a label a machine writes as it likes, and `remote` the one Logline writes from the
-machine's token, so a machine cannot put its lines under a service it does not run. A service
-run here, with no machine named, is shown by its name alone.
+A service's **Logs** tab shows the lines of the remotes its config names and no other's:
+`service` is a label a remote writes as it likes, and `remote` the one Logline writes from the
+remote's token, so a remote cannot put its lines under a service it does not run. A service
+run here, with no remote named, is shown by its name alone.
 
 Each is a row there, under the day it is of, the newest at the foot: its
 time, and its words as they were written. A line that came on stderr is pink; one that says
@@ -1063,10 +1063,10 @@ one keeping only the lines that have it; **Context**, every line of the 2 minute
 of it, the find and the labels let go and the list paused until its chip over the list is closed,
 which gives them back; and its words, with **Copy**.
 
-serviceman reads them itself, from ClickHouse on Logline's machine, the way the viewer it serves
-reads them ([Logline](#logline)): through that machine's agent, as Logline's read-only user. The
+serviceman reads them itself, from ClickHouse on Logline's remote, the way the viewer it serves
+reads them ([Logline](#logline)): through that remote's agent, as Logline's read-only user. The
 find, the labels and a line's time for Context go as parameters, never into the query.
-Logline's machine not connected, or ClickHouse not answering there, is said in the tab over the
+Logline's remote not connected, or ClickHouse not answering there, is said in the tab over the
 last lines it gave. A wall in front of a viewer `ui` names is no matter: the tab does not ask
 it. With Logline not set, the tab has **Set up**.
 
@@ -1113,7 +1113,7 @@ itself:** what is pushed waits for the press, a commit that breaks something too
 GitHub's form for a new one, filled in but for the repository: pick **Only select repositories** and
 yours there, press **Generate token**, and paste it. serviceman keeps it in the library of
 [Secrets](#secrets), `github-you.notes`, for every app taken from that repository, and sends it to
-GitHub's API and nowhere else: no app, machine, page or line of the log is given it. It ends after a
+GitHub's API and nowhere else: no app, remote, page or line of the log is given it. It ends after a
 year unless you pick another day there; the page then asks for a new one, and the app runs on. For a
 repository you are only a collaborator of, GitHub has the classic token alone, with the scope `repo`,
 and that one opens every repository you can.
@@ -1149,9 +1149,9 @@ Through the control door it is the owner's alone; no right of a token opens it:
 `trouble` is why GitHub did not say, `{"said", "token"}`, `token` whether another one would help, and
 `failed` how it went when that last commit was taken and did not come to run.
 
-### An app put on a machine in one call
+### An app put on a remote in one call
 
-A small web app goes up on a machine, and later gets its new versions, by one line: the zip of an
+A small web app goes up on a remote, and later gets its new versions, by one line: the zip of an
 app folder as the body of a `PUT`, with the owner's token or one with the `app_folders` right
 ([a token for every caller](deploy.md#a-token-for-every-caller)):
 
@@ -1166,9 +1166,9 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 | In the address | What it is                                                                          |
 |----------------|--------------------------------------------------------------------------------------|
 | `<name>`       | The app's name, and its address: `notes` is `notes.localhost`, and `notes.apps.example.com` under an apps domain, as [an app sent to serviceman](#an-app-sent-to-serviceman) gets them. Lowercase letters, digits, `-` and `_`. |
-| `remote`       | The machine it runs on: online, with docker. A new version may leave it out; one that names another machine is refused. |
+| `remote`       | The remote it runs on: online, with docker. A new version may leave it out; one that names another remote is refused. |
 | `image`        | The docker image its three lines run in, `node:26-alpine`.                          |
-| `devices`      | What of its machine `bin/run` is given: `/dev/kvm`, for an emulator, and `gpu`, the video card, for what computes on one ([A device of the machine](#a-device-of-the-machine)). Both go with a comma, `/dev/kvm,gpu`; any other device is refused. Left out, nothing. |
+| `devices`      | What of its remote `bin/run` is given: `/dev/kvm`, for an emulator, and `gpu`, the video card, for what computes on one ([A device of the remote](#a-device-of-the-remote)). Both go with a comma, `/dev/kvm,gpu`; any other device is refused. Left out, nothing. |
 | `title`        | What its card says over the name; left out, nothing.                                |
 | `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
 | `beside`       | An app that is there already, `mail`: the new one goes last on every [board](#app-boards) that has it. Left out, or with no board that has it, the new one is on none, and that is no error. |
@@ -1191,11 +1191,11 @@ They are variables of its environment from its first start on, there before `bin
 version sent without the header leaves them as they are ([The variables of an
 app](#the-variables-of-an-app)).
 
-**A name serviceman has not seen** becomes an app folder on that machine, in the agent's `services`
+**A name serviceman has not seen** becomes an app folder on that remote, in the agent's `services`
 folder. Its files are sent, `bin/configure` and `bin/build` run, and only then is it written into
 the config, the entry the New service form writes for an app folder with an image, and started.
 Every line of it runs in a container of the image, which sees the app's folder as `/app` and nothing
-else of the machine, but for `/dev/kvm` and the video card where the call asked for them; the app is
+else of the remote, but for `/dev/kvm` and the video card where the call asked for them; the app is
 started by the same `docker run` line as every program in an image
 ([An image as the environment](#an-image-as-the-environment)). **A name that is there** takes the zip
 as its new version, `data/` kept. The answer comes once the app answers, `201` for a new one and `200`
@@ -1220,12 +1220,12 @@ for a new version:
 }
 ```
 
-`made` is whether it is new; `devices` is what of its machine it asks for, `["/dev/kvm"]` or `[]`, with
-`"gpu"` in it on a machine that has no video card too;
+`made` is whether it is new; `devices` is what of its remote it asks for, `["/dev/kvm"]` or `[]`, with
+`"gpu"` in it on a remote that has no video card too;
 `address` opens it on the computer serviceman runs on, `tailnet` on every device of the tailnet
 (`null` off it), and `public` is its name outside (`null` with no apps domain). `boards` is the names
 of the [boards](#app-boards) it is on, `[]` for none, and `env` the names of its variables, never a
-value. `files` and `bytes` are what went to the machine, `data_files` how many files of the zip's own
+value. `files` and `bytes` are what went to the remote, `data_files` how many files of the zip's own
 `data/` stayed out (`null` for none), and `service` is the app as the page shows it.
 
 **What fails says where, and what was printed there:**
@@ -1241,23 +1241,23 @@ value. `files` and `bytes` are what went to the machine, `data_files` how many f
 | `step`      | What was going on                                                                       |
 |-------------|------------------------------------------------------------------------------------------|
 | `check`     | The call or the zip was looked at. What is wrong with the call is said before the zip is read. |
-| `send`      | Its files were on their way to the machine.                                             |
+| `send`      | Its files were on their way to the remote.                                              |
 | `configure` | `bin/configure` ran.                                                                    |
 | `build`     | `bin/build` ran.                                                                        |
 | `start`     | `bin/run` was started, and its answer waited for.                                       |
 
 `said` is the last 40 lines printed there; of a `check` or a `send`, none. A new version that failed
 once it was in place says what [its own call](#a-new-version-of-an-app-folder) says of one. The status
-is `400` for a call or a zip to mend, `403` for a machine or an app that is not the token's, `409` for
-a name taken by something else, an app that runs on its machine itself, in no image (its new version
-goes to `/api/v1/services/<name>/zip`), a machine offline, with no docker, or that has no `/dev/kvm`
+is `400` for a call or a zip to mend, `403` for a remote or an app that is not the token's, `409` for
+a name taken by something else, an app that runs on its remote itself, in no image (its new version
+goes to `/api/v1/services/<name>/zip`), a remote offline, with no docker, or that has no `/dev/kvm`
 to give or keeps it closed, or an app that is taking another zip (one goes at a time), `413` and
-`507` for a zip too big, and `502` for what failed on the machine. What its variables are refused
+`507` for a zip too big, and `502` for what failed on the remote. What its variables are refused
 for is with them, [below](#the-variables-of-an-app). A token turned away at the door, with no such
 right or asking for an app it did not make, gets a `403` too, with `error` alone.
 
 A new app that fails leaves nothing: no entry in the config or on a board, no container and no
-folder, so the name is free for the next try. With its machine gone in the middle, what could not be
+folder, so the name is free for the next try. With its remote gone in the middle, what could not be
 taken away is named in the error. A sender that hangs up before the app is started leaves nothing
 either; a step on its way there runs to its end first, and from its start on the app goes up with
 nobody waiting.
@@ -1266,15 +1266,15 @@ nobody waiting.
 
 | Call                                  | What it does                                                    |
 |---------------------------------------|------------------------------------------------------------------|
-| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public, boards}`, `boards` the names of the [boards](#app-boards) it is on; one on a machine has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. |
+| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public, boards}`, `boards` the names of the [boards](#app-boards) it is on; one on a remote has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. |
 | `PUT /api/v1/apps/<name>/env`         | Sets [its variables](#the-variables-of-an-app) with no new version of it. |
 | `POST /api/v1/services/<name>/stop`   | Stops it: `202`, and `phase` says when it is done. A visit starts it again. |
 | `POST /api/v1/services/<name>/start`  | Starts it: `202`, the same way.                                 |
 | `DELETE /api/v1/apps/<name>`          | Stops it and takes it out of serviceman, with its address.       |
 
-Removed, an app leaves its folder on its machine, `data/` in it, and its container there, stopped:
+Removed, an app leaves its folder on its remote, `data/` in it, and its container there, stopped:
 nothing but a person deletes what an app kept. While that folder holds files, a new app of the same
-name on that machine is refused with a `409` that names it: take the folder away first, or give the
+name on that remote is refused with a `409` that names it: take the folder away first, or give the
 app another name. serviceman forgets its variables; the stopped container has those it was started
 with until it goes too, `docker rm serviceman-<name>`.
 
@@ -1283,7 +1283,7 @@ with until it goes too, `docker rm serviceman-<name>`.
 What an app needs and only a person has, the address of their tracker or a token for it, is kept out
 of the config, which is a file to read and to copy. Its program finds it in its environment,
 `process.env.APP_URL`, and `bin/configure` and `bin/build` do too. It comes with the app's zip, [in a
-header](#an-app-put-on-a-machine-in-one-call), or with no new version of the app:
+header](#an-app-put-on-a-remote-in-one-call), or with no new version of the app:
 
     curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"APP_URL": "https://tracker.example.com", "APP_TOKEN": "a-token-of-the-tracker", "APP_OLD": null}' https://serviceman.example.com/api/v1/apps/notes/env
 
@@ -1314,15 +1314,15 @@ to [the version before](#a-new-version-of-an-app-folder), and that one has the v
 | Status | What for                                                                                       |
 |--------|------------------------------------------------------------------------------------------------|
 | `400`  | No JSON object of names and texts. A name that is not letters, digits and `_`, or begins with a digit. `HOME`, `PATH`, `PORT` and `SERVICEMAN_SECRETS`, which serviceman or the image sets. A name a database or a folder picked on its **Data** tab fills. A value with a line break: docker reads them a line each. |
-| `403`  | A token: an app it did not make, or one that runs on its machine itself. The owner may set those of any program. |
-| `409`  | Its machine is offline, or has an agent from before these variables: the machine's page says how it updates. The app is taking a zip or other variables, is moving to another machine, or is being fetched again. |
+| `403`  | A token: an app it did not make, or one that runs on its remote itself. The owner may set those of any program. |
+| `409`  | Its remote is offline, or has an agent from before these variables: the remote's page says how it updates. The app is taking a zip or other variables, is moving to another remote, or is being fetched again. |
 | `413`  | All the variables of the app together are above 8192 bytes, written as JSON. A proxy on the way may take a shorter header than that: `/env` has them in the body. |
 
 **No value is ever said back:** not in an answer, an error, a line of serviceman's log or [what a token
 did](deploy.md#what-each-token-did). In the app's **Settings**, under **Env**, they stand by name: a new
 value is typed over the one kept, which is not shown. What the app prints is its own. In the lines
 serviceman shows of it, a value of four characters or more is `***` where it stands as it was given;
-`docker logs`, and Logline where that machine sends its logs, have it as it was printed.
+`docker logs`, and Logline where that remote sends its logs, have it as it was printed.
 
 serviceman keeps them in `data/secrets.json`, mode 600, beside [the secrets](#secrets). The agent hands
 them to docker as a person would, `docker run --env-file <file>`: a file with a line `NAME=value` for
@@ -1339,7 +1339,7 @@ less. What a row has:
 - a thick band while it ran, a line while it slept, a tick above them for a start, two pixels wide
   however short it took;
 - a red block for a failure, until the next start; tries one after another are one block;
-- a hollow band while it was stopped, by hand or for good, and a red hollow one while its machine
+- a hollow band while it was stopped, by hand or for good, and a red hollow one while its remote
   was away;
 - a hatched one while serviceman itself was off, or its computer slept, and, paler, before its log
   begins: what the service did then is not known.
@@ -1380,13 +1380,13 @@ service: that visit is on the wall's own **Logs** tab.
 `grep holiday-map data/logs/20261229.log` shows as much by hand. With `SERVICEMAN_LOG_DIR=none`
 there is no such file, and the tab says so.
 
-An app already running has its own lines there instead, as a program has, once its machine sends
+An app already running has its own lines there instead, as a program has, once its remote sends
 its logs and reads the folder the app writes them to, under the app's name: **Add folder** on
-the machine's **Logs** tab.
+the remote's **Logs** tab.
 
 ### Storage
 
-A restart takes nothing away: a program writes into a folder of its machine, and what it wrote is
+A restart takes nothing away: a program writes into a folder of its remote, and what it wrote is
 there at its next start. **Folder**, under **Runtime** in its Settings, says which folder that is.
 The folder serviceman made for an install line is emptied when that line runs again, and deleted
 with the service ([An image as the environment](#an-image-as-the-environment) says so in full).
@@ -1400,25 +1400,25 @@ image. So it names the paths it keeps:
 ```
 
 **That is the whole of it — a path, and nothing to name.** serviceman keeps it as a folder in
-the agent's own directory on the machine that runs the service:
+the agent's own directory on the remote that runs the service:
 
     ~/serviceman-agent/data/<service>/app-data   →   /app/data
 
 So everything the agent made is in one place and goes when the agent does, and `bin/uninstall`
-plus one `rm -rf` still leaves the machine as it was found. A program that names no image has
+plus one `rm -rf` still leaves the remote as it was found. A program that names no image has
 nothing to keep a path in: named there, it does nothing, and the card says so. A service given a
 new name takes its storage along.
 
 A source before the path is still read, for the cases that need one: a name is a docker volume
 that other services may share (`"shared:/mnt/things"`), and something with a `/` is a path on
-that machine (`"/srv/x:/data:ro"`).
+that remote (`"/srv/x:/data:ro"`).
 
-**A service that keeps something names one machine, and only one.** What it keeps is on the
-machine that holds it and goes nowhere: a list of machines to fall back on would mean the same
-service coming up with somebody else's data, or with none, and a `#tag` would mean any machine
+**A service that keeps something names one remote, and only one.** What it keeps is on the
+remote that holds it and goes nowhere: a list of remotes to fall back on would mean the same
+service coming up with somebody else's data, or with none, and a `#tag` would mean any remote
 at all. serviceman refuses both at config time rather than finding out later.
 
-The **Storage** row on the control page lists everything kept, the machine each thing is on,
+The **Storage** row on the control page lists everything kept, the remote each thing is on,
 and which services keep what in it.
 
 ### Secrets
@@ -1432,7 +1432,7 @@ itself, **never in the config** — and they are made on the control page, not i
 
 **The secrets of a service that is gone stay** under its name, for the day it is added again, until
 you take them away on the **Secrets** page. A token comes by none of them: while they are there, its
-[new app](#an-app-put-on-a-machine-in-one-call) of that name is refused with a `409`.
+[new app](#an-app-put-on-a-remote-in-one-call) of that name is refused with a `409`.
 
 **A secret made on a service's page is that service's own.** Nothing else can read it, and it
 cannot be reused elsewhere: two services may both hold a `token`, and they are not the same
@@ -1445,13 +1445,13 @@ The variables a call gave an app are kept in the same file, as little shown as t
 program has them in its environment, with nothing to ask for: [The variables of an
 app](#the-variables-of-an-app).
 
-At start, the secrets of a service are put on the machine that runs it — `600`, in the agent's
+At start, the secrets of a service are put on the remote that runs it — `600`, in the agent's
 folder — with a `secrets` command beside them: on the program's PATH when it runs on the
-machine, mounted at `/usr/local/bin/secrets` when it runs in a container. A service with no
+remote, mounted at `/usr/local/bin/secrets` when it runs in a container. A service with no
 secrets gets no file and no command at all: its first secret, and the last one taken away, make its
-container anew at the next start, and with the last one its file goes from the machine. One saved
-while the service sleeps is there at the next visit, a visit at its machine's own
-[door](remotes.md#a-machine-that-takes-the-traffic) too.
+container anew at the next start, and with the last one its file goes from the remote. One saved
+while the service sleeps is there at the next visit, a visit at its remote's own
+[door](remotes.md#a-remote-that-takes-the-traffic) too.
 
 ### An image as the environment
 
@@ -1485,12 +1485,12 @@ away. `"user": "node:node"` names one the image has instead, which is the tidier
 the image was built with a user for the job. `HOME` is `/app` either way, so npm and its like
 have somewhere of their own to cache.
 
-So the machine needs docker and nothing else — no node, no npm, no version of anything on it.
+So the remote needs docker and nothing else — no node, no npm, no version of anything on it.
 From there it is an ordinary container of ours: the same stopping, the same finding it again
-after a restart. The folder stays on the machine, so what the install
+after a restart. The folder stays on the remote, so what the install
 line writes into it outlives the container.
 
-**Podman does in docker's place.** On a machine that has podman and no docker the same config runs
+**Podman does in docker's place.** On a remote that has podman and no docker the same config runs
 as it is: the agent there finds podman by itself ([Docker or podman](remotes.md#docker-or-podman)),
 and runs the same lines with it. Where podman is rootless, run by the agent's own user, two words
 of them are podman's:
@@ -1500,12 +1500,12 @@ of them are podman's:
         --publish 127.0.0.1::8090 docker.io/library/node:26-alpine /bin/sh -c "bin/run"
 
 - **`--userns=keep-id`**: a rootless podman gives the users of a container numbers of their own on
-  the machine, and the folder is none of theirs. With it the user has the same number inside as
+  the remote, and the folder is none of theirs. With it the user has the same number inside as
   outside, so the program writes its folder, and what it writes is that user's.
 - **The image by its whole name**: docker reads `node:26-alpine` as
   `docker.io/library/node:26-alpine` and `grafana/grafana` as `docker.io/grafana/grafana`, and podman
-  reads a short name so only where the machine's `registries.conf` says. An image built on that
-  machine is written `localhost/<name>`, as podman names it.
+  reads a short name so only where the remote's `registries.conf` says. An image built on that
+  remote is written `localhost/<name>`, as podman names it.
 
 A `user` the service names is what it is on docker: `node:node`, number 1000 in the image, writes
 the folder where the agent's user is 1000 too. `root` runs without `keep-id`: inside a rootless
@@ -1529,7 +1529,7 @@ it is removed with it. A folder **you** named in `cwd` is yours and is never tou
 takes away only what it put there. On a remote the agent does the removing, and refuses any
 path that is not inside its own home.
 
-What is left behind on a machine that was offline at that moment, or by a container of a
+What is left behind on a remote that was offline at that moment, or by a container of a
 service that was removed, is written down in [orphans](orphans.md) — a case that is not
 resolved yet.
 
@@ -1543,7 +1543,7 @@ with `SERVICEMAN_REASON=idle` when the idle clock is what stopped it.
 
 **A program may name a `remote` or a `#tag`**, the same as a container. The agent over there
 runs the install line, keeps the child, and serviceman reaches it down the same tunnel. What
-that machine needs is whatever the two lines need — for the one above, git and node.
+that remote needs is whatever the two lines need — for the one above, git and node.
 
 **With a `publish.port`** the program is a service like any other: an address wakes it, the
 idle policy stops it. Each of its lines finds that port as `PORT`, so `bin/run` listens where it
@@ -1557,13 +1557,13 @@ word that it ended, so its page says why, a program that ends at once too. The a
 takes its children with it.
 
 serviceman stops none of its programs when it stops itself: a program goes on running on its
-machine, as a container does, and the next serviceman takes it back when its agent dials in,
+remote, as a container does, and the next serviceman takes it back when its agent dials in,
 as old as it was, a program with no port too. A restart of the agent touches none of them
 either: a program goes on running, and the agent that starts next takes it back by the note the
 one before it left, with the last of what it printed. So a program is stopped by stopping its
 service; restarting serviceman or its agent does not stop it.
 
-### A device of the machine
+### A device of the remote
 
 A program that emulates a phone or a computer is slow without the processor's virtualization, which
 linux offers as `/dev/kvm`. A program run in an image is given it where its entry asks:
@@ -1586,34 +1586,34 @@ the device opens to root and to one group:
     docker run -d … --device /dev/kvm --group-add 993 … node:26-alpine /bin/sh -c "bin/run"
     podman run -d … --device /dev/kvm --group-add keep-groups … docker.io/library/node:26-alpine /bin/sh -c "bin/run"
 
-- **docker**: `993` is the number of the device's group on that machine, looked up when the container
+- **docker**: `993` is the number of the device's group on that remote, looked up when the container
   is made: the image need not know a group of that name.
 - **rootless podman**: `keep-groups` leaves the program the groups of the agent's user, so what that
   user opens, the program does.
 
 It and [the video card](#the-video-card) are all there is to ask for: a disk, the memory or the screen
-of a machine is refused, and a docker service names its devices to docker itself, in `run_args` or in
+of a remote is refused, and a docker service names its devices to docker itself, in `run_args` or in
 its compose file. In the
 app's **Settings** it is **Device** in **Runtime**, for a program in an image alone, under **More** until
 it is given. `bin/configure`, `bin/build` and the lines of `lifecycle` are not given it. With a `user` of its own in the entry the
 program is no longer who the device was opened to: docker's group lets it in all the same, a
 rootless podman only where the agent's user is in that group.
 
-The machine must have it, and let its agent's user, or docker's group, open it: its page says which
+The remote must have it, and let its agent's user, or docker's group, open it: its page says which
 ([/dev/kvm for its apps](remotes.md#devkvm-for-its-apps)). Where it does not, the app is not put
 there, moved there or started, and the answer says why: `No /dev/kvm on vps1`, or `/dev/kvm disabled
 on vps1`. What runs already goes on.
 
 What it gives is the kernel's virtualization and no more: no file, no memory and no other program of
-the machine. It is a door into the kernel all the same, one an app that is not given it does not
+the remote. It is a door into the kernel all the same, one an app that is not given it does not
 have: ask for it where the app has a use for it.
 
 #### The video card
 
 What draws pictures with a model, or encodes video, is many times faster on a video card. A program
-run in an image asks for it as `"devices": ["gpu"]`, and is given it where its machine has one open.
+run in an image asks for it as `"devices": ["gpu"]`, and is given it where its remote has one open.
 
-**It is a wish, where `/dev/kvm` is a need.** On a machine with no card, with a closed one, or with an
+**It is a wish, where `/dev/kvm` is a need.** On a remote with no card, with a closed one, or with an
 agent from before it, the app is put there, moved there and started all the same, and computes on the
 processor. So the program looks for a card itself, and its page does well to say which of the two it
 computes on. The page of a move says it beforehand.
@@ -1625,27 +1625,27 @@ It is given the nodes linux has for computing on a card, as they are when it sta
 
 - **`/dev/dri/renderD128`**, and the next number for each card more: Vulkan, OpenCL and video go
   through it. Never `/dev/dri/card0`, which is the screen.
-- **`/dev/kfd`** beside it, where the machine has it: AMD's ROCm computes through it.
+- **`/dev/kfd`** beside it, where the remote has it: AMD's ROCm computes through it.
 - **`nvidia.com/gpu=all`** for a card with NVIDIA's own driver. It is no node but a name that docker and
-  podman know once NVIDIA's toolkit is on the machine ([An NVIDIA card](remotes.md#an-nvidia-card)). It
+  podman know once NVIDIA's toolkit is on the remote ([An NVIDIA card](remotes.md#an-nvidia-card)). It
   brings the card's nodes, `/dev/nvidia0` and the others, and the driver's libraries, for CUDA and for
   Vulkan.
 
 The libraries that speak to the other cards, Mesa's or ROCm's, are not given: the image or the app
 brings them. NVIDIA's are built for glibc, so an app that uses them takes an image that has it,
-`node:26-slim` and not `node:26-alpine`. The card of a virtual machine, which draws on the processor, is
+`node:26-slim` and not `node:26-alpine`. The card of a VM, which draws on the processor, is
 not one to an app.
 
 A card that came or went, or was opened or closed, makes another container of the app at its next
-start. What runs goes on as it is. The page of each machine says how its card stands, and opens a closed
+start. What runs goes on as it is. The page of each remote says how its card stands, and opens a closed
 one ([The video card for its apps](remotes.md#the-video-card-for-its-apps)).
 
-It gives no file, no screen and no other program of the machine, but it is shared: an app can take all
+It gives no file, no screen and no other program of the remote, but it is shared: an app can take all
 of the card's time and memory from whatever else draws or computes on it, a desktop too. A card built
-into the processor has no memory of its own and takes the machine's, and what an app takes of it there
+into the processor has no memory of its own and takes the remote's, and what an app takes of it there
 no memory limit of its container counts.
 
-**A later version may ask for it too** ([in one call](#an-app-put-on-a-machine-in-one-call)): an app
+**A later version may ask for it too** ([in one call](#an-app-put-on-a-remote-in-one-call)): an app
 that has none has it from that version's start on. Where that version does not start, the one before
 goes on without it. Taken off by its tick in **Settings** it stays off: the entry says `"gpu": false`
 then, and whatever its versions ask for, only the tick brings it back.
@@ -1674,12 +1674,12 @@ that failed in a row serviceman gives up (`service_gave_up`), and every request 
 answered from what is already known — no work, the same reason, at once.
 
 Three things are a change, and each one lets it try again: **you asking** (the Start button, or
-`POST /api/v1/services/<name>/start`), **its machine coming back**, and **its definition being
+`POST /api/v1/services/<name>/start`), **its remote coming back**, and **its definition being
 edited**. The log says so with `service_try_again`.
 
 **A Stop by hand holds.** A service you stop (its Stop button, or
 `POST /api/v1/services/<name>/stop`) is started again by nobody but you: not when its definition
-is saved, not when its machine dials in, not when serviceman starts, until you press Start,
+is saved, not when its remote dials in, not when serviceman starts, until you press Start,
 Restart or Update. serviceman keeps those names in `data/held.json`, and the page says
 "stopped by hand: only Start starts it again". A save never starts a service that was stopped:
 a changed definition takes the old one's place as it was, running or stopped. A service that
@@ -1707,13 +1707,13 @@ it, so a socket that connects only proves docker is there, and the first visitor
 reset. A port that answers nothing for `start_timeout` fails the start. A start that is
 merely slow says so in the log after ten seconds and carries on waiting.
 
-A wrong `publish.port` looks like a slow start, so every few seconds the machine is asked where
+A wrong `publish.port` looks like a slow start, so every few seconds the remote is asked where
 the service does listen: which sockets the program and what it started hold, as `ss -tulpn` there
 lists them, or which are open inside the container. One that took another port is said at once,
 on its page, in the log and in the reason of a failed start — `listening on 8099, not on 8082`
 — and **Use port** beside that one on its page puts it in its settings, and in the compose file of a
 service kept as a folder, and starts it again. One that listens at an address nobody asks, on
-127.0.0.1 inside its container or on `[::1]` alone on its machine, is told which to listen on.
+127.0.0.1 inside its container or on `[::1]` alone on its remote, is told which to listen on.
 An image with nothing in it to look with says the ports it opens; where nothing says any, the
 reason ends in the port to look at: `check publish.port (5000)`
 
@@ -1845,10 +1845,10 @@ serviceman runs `docker run -d --name serviceman-<name> --label serviceman.servi
 
 **Pull**, under **⋯** on the service's page, fetches the image again. A tag is not a version — `:latest`, or
 `:24`, or anything else somebody pushes over, is a name for whatever was published under it
-last — and a machine that already has an image by that name never asks again. This is the ask.
+last — and a remote that already has an image by that name never asks again. This is the ask.
 Then it asks the container which image it was made from: where that is not the image the name
 stands for now — a different one came down, now or before, by this pull or by a `docker pull`
-on that machine — the container is taken away and made from the image the name stands for, and
+on that remote — the container is taken away and made from the image the name stands for, and
 a service that was running is running again at the end. Where the container is already of that
 image, nothing is touched. `POST /api/v1/services/<name>/pull` is the same thing without the
 page.
@@ -1860,13 +1860,13 @@ volumes, network, run_args or args. It carries the fingerprint of the definition
 
 ### A folder of its own
 
-A docker service can be a folder on its machine instead: what runs, with what and how is its
+A docker service can be a folder on its remote instead: what runs, with what and how is its
 compose file, and `serviceman.json` keeps where the folder is, the port it answers on and its
 address. serviceman runs `docker compose up -d` in that folder at the first visit and `docker
 compose stop` when nobody visits, the lines you would type there: `docker compose stop`, `start`
 or `down` by hand do the same, serviceman away too. The folder is taken as it is: nothing in it
 is written for serviceman, and serviceman writes nothing in it but a database picked in its Data
-tab ([below](#a-database-in-a-folder)). The machine's Docker needs its Compose plugin, which
+tab ([below](#a-database-in-a-folder)). The remote's Docker needs its Compose plugin, which
 Ubuntu's `docker.io` comes without: `apt-get install docker-compose-v2`.
 
 ```json
@@ -1897,10 +1897,10 @@ it. Visitors reach the container that publishes `port`, the port inside, as `doc
 lists it: at a fixed port (`127.0.0.1:18080:80`) or at one docker picks (`127.0.0.1::80`). A
 folder of several services, an app and its database, starts and sleeps whole. Its logs are
 `docker compose logs` there, and its Shell opens in the container that publishes the port. The
-machine's door, serviceman away, wakes it with `docker compose up -d` in the folder. `env` has
+remote's door, serviceman away, wakes it with `docker compose up -d` in the folder. `env` has
 no dot, so it shows in a listing and is not taken for compose's own `.env`.
 
-`cwd` is a path from `/` on the one machine `remotes` names. `image`, `env`, `volumes`,
+`cwd` is a path from `/` on the one remote `remotes` names. `image`, `env`, `volumes`,
 `network`, `init`, `run_args`, `args`, and the folders of its Data tab are written in its
 compose file, not here: serviceman refuses them beside `cwd`. It does not read the
 compose file either: an image is fetched by `docker compose up -d` at the first start, not ahead
@@ -1913,18 +1913,18 @@ file changed meanwhile is applied by the next `docker compose up -d`. A folder t
 units of its own also start and stop has two keepers: turn those off once serviceman runs it.
 
 **New service**, **App folder**, makes one from a folder on this computer or a `.zip` of it
-holding a compose file, in `services/<name>` on the machine, as
+holding a compose file, in `services/<name>` on the remote, as
 [Edit from the control page](#edit-from-the-control-page) says. Under **⋯** on its page, **Upload
 folder…**, **Upload zip…** and [**Connect GitHub…**](#a-new-version-from-github) (`github` beside `cwd`)
 replace it as an [app folder's](#a-new-version-of-an-app-folder) is replaced: `docker compose stop`, everything
 but `data/` swapped, then `docker compose up -d`. The list and its page call it **Compose**.
 
-**New service**, **Image**, on one machine and as one instance, writes the image as such a
+**New service**, **Image**, on one remote and as one instance, writes the image as such a
 folder on **Create**: a `compose.yaml` that runs it as `docker run` would, on a port of the
-machine's loopback (`127.0.0.1::<port>`) with docker's init, its variables in `env`, and its
+remote's loopback (`127.0.0.1::<port>`) with docker's init, its variables in `env`, and its
 kept paths under `data/` (`/var/lib/grafana` is `./data/var-lib-grafana`); `serviceman.json`
 keeps the folder. `env` holds each value in double quotes with `\`, `"` and `$` escaped, so
-compose reads it as typed. Who may read `env` is the machine's default, as for every file sent
+compose reads it as typed. Who may read `env` is the remote's default, as for every file sent
 there: `chmod 600 env` in the folder closes it to others.
 
 #### A database in a folder
@@ -1959,14 +1959,14 @@ networks:
     external: true
 ```
 
-`docker compose up -d` typed in the folder afterwards, or run by the machine's door with
+`docker compose up -d` typed in the folder afterwards, or run by the remote's door with
 serviceman away, makes the same container. A database picked while it runs stops it and starts
 it again, its container made with the database; an asleep one finds it written at its next
 start. With none picked, the block goes from `env` and serviceman's `compose.override.yaml` with
 it. A `compose.override.yaml` of your own, its first line not that one, is never written over:
 a pick is refused, saying so, and a start with a database picked stops with the same words.
 Move what it holds into `compose.yaml`, and pick again. `env` holds the database's password:
-`chmod 600 env` in the folder closes it to the machine's other users.
+`chmod 600 env` in the folder closes it to the remote's other users.
 
 ## What a start shows
 
@@ -1982,7 +1982,7 @@ The numbers come from docker itself, one layer at a time. Four things are worth 
 * **docker only draws progress for a terminal.** Through a pipe it drops every message that
   carries a progress bar — see `Display` in moby's `pkg/jsonmessage` — so the pull is run
   through `script -qefc 'stty rows 40 cols 160; <docker> pull <image>' /dev/null`, which gives it
-  the terminal it is looking for, and podman one of a size to draw on. A machine without `script`
+  the terminal it is looking for, and podman one of a size to draw on. A remote without `script`
   (util-linux) still pulls; it just cannot say how far it is, and says so once as
   `docker_pull_no_pty`.
 * **docker has no overall percentage**, only per-layer bytes, and it names a layer's size only
@@ -2007,13 +2007,13 @@ A service that keeps data gets a `volumes` list. **The short form is a path and 
 
 That says: this path survives the container being made again, and everything else the container
 writes goes with it. There is nothing to name — the agent keeps the folder itself, under its
-own directory on the machine that runs the container:
+own directory on the remote that runs the container:
 
     ~/serviceman-agent/data/<service>/app-data   →   /app/data
 
-A machine that runs a container with such a path needs an agent new enough to say where it
+A remote that runs a container with such a path needs an agent new enough to say where it
 lives; an older one is told to run `bin/update` and nothing is started with a path that cannot
-be resolved. **A service that keeps anything runs on one named machine** — the folder is there
+be resolved. **A service that keeps anything runs on one named remote** — the folder is there
 and goes nowhere, so `remotes` may not be a list or a `#tag`.
 
 Write a source before the path for the cases that need one — a named volume other services
@@ -2030,14 +2030,14 @@ share, a folder that already exists — as a string the way docker takes it, or 
 
 | Field      | What it is                                                                          |
 |------------|-------------------------------------------------------------------------------------|
-| `source`   | A named docker volume, or a folder on that machine. Empty: a folder the agent keeps for this service. |
+| `source`   | A named docker volume, or a folder on that remote. Empty: a folder the agent keeps for this service. |
 | `target`   | Where it appears inside the container. It starts with `/`.                          |
 | `readonly` | `true` adds `:ro`.                                                                  |
 | `create`   | Make the host folder if it is missing. `true` by default, ignored by named volumes. |
 
-A source with a `/` in it is a folder on the machine; a source without one is a named docker
+A source with a `/` in it is a folder on the remote; a source without one is a named docker
 volume — the same rule docker uses. Write a folder as an absolute path: a relative one is read
-against the config folder on this host, which means nothing on the machine that runs the
+against the config folder on this host, which means nothing on the remote that runs the
 container. `~` is the agent's home.
 
 The agent makes a missing folder before it starts the container. Without that, docker makes
@@ -2063,13 +2063,13 @@ address and passes requests on.
 |------------|-----------------------------------------------------------------|
 | `upstream` | Where it already answers, as `host:port`. Plain HTTP. Required, unless `socket` is given. |
 | `socket`   | Instead of `upstream`: the socket file it listens on, from `/` or `~/`. |
-| `remote`   | The machine it runs on, when that is one of the remotes. Optional. |
+| `remote`   | The remote it runs on, when that is one of the remotes. Optional. |
 
 ### Something already running on a remote
 
-With `remote`, `upstream` is an address **on that machine**, and serviceman reaches it through
-that machine's link, the way it reaches a service it started there. Nothing is opened on the
-machine and nothing else needs a route to it — a port bound to its loopback is enough.
+With `remote`, `upstream` is an address **on that remote**, and serviceman reaches it through
+that remote's link, the way it reaches a service it started there. Nothing is opened on the
+remote and nothing else needs a route to it — a port bound to its loopback is enough.
 
 ```json
 {
@@ -2082,18 +2082,18 @@ machine and nothing else needs a route to it — a port bound to its loopback is
 }
 ```
 
-It is still never started or stopped. When the machine's link is down a visitor gets 502, the
+It is still never started or stopped. When the remote's link is down a visitor gets 502, the
 same as for a service that does not answer, and it answers again the moment the link is back.
 
 ### Something listening on a socket file
 
 With `socket` in place of `upstream`, its program listens on a socket file, and serviceman passes
-every request into that file: on the machine `remote` names, through its link as a forward carries
+every request into that file: on the remote `remote` names, through its link as a forward carries
 a connection, from `/` or `~/` (`~` the home of the user the agent runs as there); or, with no
 `remote`, on serviceman's own side, where a path from neither is inside serviceman's state folder,
 as a forward's socket that lands there is: `sockets/agency.sock` is `data/sockets/agency.sock`
 under `bin/run`, the folder its container shares, and every card says it so. Its folder there is
-made by serviceman, owned as `data/` is, so the program can listen in it at once. A machine's door
+made by serviceman, owned as `data/` is, so the program can listen in it at once. A remote's door
 hands its names to serviceman, which carries them in. This is what **Socket** adds, on
 **Services**.
 
@@ -2139,8 +2139,8 @@ at its root.
 | `folder` | Where its files are, read from the config's own folder. Optional: without it they are kept by serviceman, in `apps/<name>` of its state folder. |
 | `github` | The repository on GitHub they are taken from, `https://github.com/you/games`, or a folder in it. Optional: **GitHub** on **Services** writes it, and **Update** takes them from there again ([An app from GitHub](#an-app-from-github)). Beside a `folder` it does nothing. |
 
-There is no machine, no port and no copies: it is served by serviceman itself. On a machine's
-door ([Machines](remotes.md)) its name is handed to serviceman as any other. **Start** and
+There is no remote, no port and no copies: it is served by serviceman itself. On a remote's
+door ([Remotes](remotes.md)) its name is handed to serviceman as any other. **Start** and
 **Stop** have nothing to do, and it has no log of its own.
 
 ### An app sent to serviceman
@@ -2154,8 +2154,8 @@ control port, with the owner's token or one given the `apps` right
 A token kept to the apps it makes sends a new name and the names it made, and is refused any
 other with a `403` that says so; `GET /api/v1/apps` answers the apps it may send to, each
 `{name, kind, address, public}` ([Apps from a coding agent](mcp.md#the-token)). A token given
-`apps_read` alone lists every app, those on its machines too, and sends none. An app that needs a program of its own
-goes to a machine, [by one call as well](#an-app-put-on-a-machine-in-one-call).
+`apps_read` alone lists every app, those on its remotes too, and sends none. An app that needs a program of its own
+goes to a remote, [by one call as well](#an-app-put-on-a-remote-in-one-call).
 
 **On serviceman's page** it is one drop: **Services** has a card to drop the zip, the folder or one
 `.html` page on (or click and pick a zip or a page), named after the file, `My Notes.zip` as
@@ -2169,7 +2169,7 @@ serviceman says the same of a body that is no zip.
 
 **Services** shows every service as a card that opens it at its address, whatever runs it, or, by
 **Table**, as a row each. Three kinds of them are apps: a page of files; an app folder, a program run
-as `bin/run` in a folder of its own, here or on a machine, as the New service form makes it ([a new
+as `bin/run` in a folder of its own, here or on a remote, as the New service form makes it ([a new
 version of an app folder](#a-new-version-of-an-app-folder)); and an app on a socket. What is said of
 every app holds for these: a name under the apps domain, a port of its own on the tailnet and the
 wall in front of every app are given to them, and to no docker image, plain program or something
@@ -2179,12 +2179,12 @@ that take one; where one has a repository on GitHub its card has **Update** inst
 **Socket**, in the drop card on **Services**, adds one whose program listens on a socket file
 ([something listening on a socket file](#something-listening-on-a-socket-file)). It is a page of
 its own, `/services/new/socket`, step by step: its name, then where its socket is, serviceman's own
-`data/` folder (chosen as it opens) or a machine, and the file, `data/sockets/<name>.sock` or
+`data/` folder (chosen as it opens) or a remote, and the file, `data/sockets/<name>.sock` or
 `~/<name>.sock` there unless another is typed. It answers at once at the names an app gets, a line
 over the cards saying the file to set the program to, with **Copy**, and that it waits for the program:
 the program makes that file when it starts listening (serviceman makes only its folder), and until then the address answers 502. Its card says the file the same way and has **Copy socket** in place of
 **Upload…**; its **Settings** change the socket too. The same through the control door, with a token given the `apps` right:
-a token puts an app on a machine it sees alone, and at the socket named after the app, `~/agency.sock` there or
+a token puts an app on a remote it sees alone, and at the socket named after the app, `~/agency.sock` there or
 `data/sockets/agency.sock` on serviceman's side, since a visitor of the app's names is passed into whatever listens on that
 file; any other file, `/var/run/docker.sock` say, is the owner's to name, and refused to a token (`403`).
 
@@ -2193,12 +2193,12 @@ file; any other file, `/var/run/docker.sock` say, is the owner's to name, and re
 A card is its app's: **Upload…** picks a zip or a page for it, and a zip, a folder or a page
 dropped on the card goes the same way, as that app's new version whatever the file is called. An
 app of its own folder takes a zip or its folder, never a page: it goes in as its page's **Upload
-zip…** puts it, its `data/` kept as it is on its machine, and a line over the cards says
+zip…** puts it, its `data/` kept as it is on its remote, and a line over the cards says
 once it runs.
 **Details**, or a click on its row in the table, opens the service's page, `/services/<name>`, where
 everything else of it is. In its **Settings** are its name, its **Auth**, one of the walls or none
 ([behind a wall at every address](#behind-a-wall-at-every-address)), and its public addresses,
-the names a machine's door answers for it: **New address** asks the name, the machine whose door
+the names a remote's door answers for it: **New address** asks the name, the remote whose door
 answers it, and the wall in front, `authwall` where there is one; a name that door answers with
 another service is refused. The addresses of Apps, a page that Services took in, lead on:
 `/apps/<name>` to the service's **Settings**, `/apps/<name>/data` to its **Data** and `/apps` to the
@@ -2209,16 +2209,16 @@ variable of its env; with nothing yet, a tile for each thing it can be given, an
 cannot. One pressed opens a row under the others, one at a time, and nothing is written before its
 **Add**: **Cancel**, or Esc in one of its fields, takes it away. A row that is there is kept as it is
 changed. **+ Database** picks a database of the [Databases](databases.md) page on the
-app's own machine, or, for a program, one [brought to it](databases.md#its-port-on-another-machine), `DATABASE_URL` unless renamed (a MongoDB's `MONGODB_URL`): it is written into
+app's own remote, or, for a program, one [brought to it](databases.md#its-port-on-another-remote), `DATABASE_URL` unless renamed (a MongoDB's `MONGODB_URL`): it is written into
 the app's config as `databases` and handed to it at every start as its own user's URL, an Adminer
 opening on it logged in ([an app picks one](databases.md#an-app-picks-one)); a CouchDB comes as its admin,
 `COUCHDB_URL` with `COUCHDB_SECRET` beside it ([for a wall's users](databases.md#couchdb-for-a-walls-users)).
 **New database…** opens [New database](databases.md#new-database) with the app ticked.
-**+ Folder** is a folder kept for it, in the agent's `data/<app>/files` on its machine, or a folder
-of that machine [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never
+**+ Folder** is a folder kept for it, in the agent's `data/<app>/files` on its remote, or a folder
+of that remote [picked from a list](remotes.md#a-folder-of-a-remote-picked-from-a-list), never
 one of the system's own, made when it is not there: written into the config as
 `folders`, `FILES_DIR` unless renamed, it is mounted at `/data/files` (`/data/files-2` for a
-second) for an app in a container and its variable says so, and a program on the machine finds
+second) for an app in a container and its variable says so, and a program on the remote finds
 the folder's own path. **+ REST** is a sketch for now, kept in the browser that set it:
 `REST_URL`, its documents kept by serviceman. A name can be changed (`DB_URL`), and two rows
 never take one unasked (`DATABASE_URL_2`). A page takes REST alone, at its own `/_data/`; an app
@@ -2229,11 +2229,11 @@ A new name takes the addresses made of its name with it (`notes.localhost` is `w
 `notes.apps.example.com` is `wiki.apps.example.com`), and an app of files its folder in `apps/`;
 an address added by hand stays, and so does a folder the config names. The door rules that answer
 for it, or put it in front of another as its wall, its secrets and the tokens kept to it go with
-the new name too, on any service renamed, and so does what it stores on its machine
+the new name too, on any service renamed, and so does what it stores on its remote
 ([Storage](#storage)): `data/notes` is `data/wiki` there. What ran under the old name is stopped,
 never uninstalled, and the new name starts it on its first visitor. A name another service has is
 a `409`, and so is one whose folder an app of that name left in `apps/`, or in `data/` on the
-machine, and any new name while the machine that runs the app, or holds what it stores, is not
+remote, and any new name while the remote that runs the app, or holds what it stores, is not
 connected.
 
 A name serviceman has not seen becomes a folder of files in the config and is served at once:
@@ -2241,7 +2241,7 @@ A name serviceman has not seen becomes a folder of files in the config and is se
 serviceman's own, `notes.localhost` beside `serviceman.localhost`, as the New service form names
 a service, and the computer serviceman runs on reaches it with no DNS to change: a name under
 `.localhost` is that computer, in a browser and in its own resolver, and serviceman answers it
-to that computer alone, never to the tailnet or a machine's door
+to that computer alone, never to the tailnet or a remote's door
 ([the image's doors](deploy.md#serviceman-in-a-container-with-tailscale-inside)). The other, once the config
 has an apps domain, is under it, for outside:
 
@@ -2264,14 +2264,14 @@ folder or has no `index.html` is a `400` and changes nothing. One app takes one 
 (`409` for a second), and a name that is a service of another kind is a `409` too: a new
 version of an app folder goes to `/api/v1/services/<name>/zip`.
 
-From outside, one rule on a machine's door answers every app under the domain, each at its own
+From outside, one rule on a remote's door answers every app under the domain, each at its own
 address, the sign-in in front: `"*.apps.example.com": {"service": "*", "auth": "authwall"}`
-([A machine that takes the traffic](remotes.md#a-machine-that-takes-the-traffic)).
+([A remote that takes the traffic](remotes.md#a-remote-that-takes-the-traffic)).
 
 **The page of cells** is the domain itself, `apps.example.com`: a cell for every service whose own
 address is under it, an app sent to serviceman or anything else published there, by name, each
 with its state (running, asleep, starting, failed) and opening it on a click, on the port the page
-was asked on. serviceman answers it on its own door, and through a machine's door where a rule
+was asked on. serviceman answers it on its own door, and through a remote's door where a rule
 gives the bare name to `"*"` too, the pattern covering only the names under it:
 
 ```json
@@ -2287,13 +2287,13 @@ reaches it: at its name on this computer (`notes.localhost:3000`), at its own po
 say, or whose port does not listen, says so and opens nothing; the same search box stands over its
 cells. `apps` is `apps.` and the rest of
 serviceman's own name, as an app is named (`apps.example.org` beside `serviceman.example.org`). A name a service has is that service's,
-and the page answers only at `/`. Through a machine's door neither name is a page: there only
+and the page answers only at `/`. Through a remote's door neither name is a page: there only
 the domain's is, where a rule gives it (above). **Settings**, at the top of **Services**, says both
 addresses, each with its **Copy**.
 
 **Finding a service.** The search box on **Services** and on the page of apps finds as navplace's
 does. What is typed narrows the cards to those that have it in their name, their kind (`page`,
-`app folder`, `socket`), their machine or their address, those found by name first, and on Services
+`app folder`, `socket`), their remote or their address, those found by name first, and on Services
 to those that have it in their image or in another address of theirs, the last; a letter typed
 anywhere on the page goes to the box. ↑ and ↓ move the outline among those found, and Enter
 opens the outlined one as a click on it does: at its address on a card, its page in the table. Each
@@ -2311,7 +2311,7 @@ its own pick would ([behind a wall at every address](#behind-a-wall-at-every-add
 with a wall of its own keeps that one, and the wall itself is never put behind itself. While one
 is picked there, an app with none of its own says **Default** and the wall's name under **Auth**, in its
 **Settings** and in New service; back to open, each app is as its own pick says.
-Through a machine's door, a rule that names a wall keeps it. In the config it is one field,
+Through a remote's door, a rule that names a wall keeps it. In the config it is one field,
 the name of the wall's service:
 
 ```json
@@ -2367,7 +2367,7 @@ restart.
 **Or by `localhost`, with no certificate.** A computer that runs the agent opens an app as a
 secure context through a forward on its own loopback, `http://notes.localhost:5460`, which its
 agent joins straight to the app's port here: nothing goes into the public log of certificates,
-and nothing passes through serviceman ([Both ends on one machine](remotes.md#both-ends-on-one-machine)).
+and nothing passes through serviceman ([Both ends on one remote](remotes.md#both-ends-on-one-remote)).
 A phone runs no agent, and is left with https.
 
 **Or off the tailnet, by localhost alone.** **On the tailnet**, in the **Settings** at the top of
@@ -2375,13 +2375,13 @@ A phone runs no agent, and is left with https.
 `PUT /api/v1/apps` with `{"tailnet": false}`): no device of the tailnet opens one by serviceman's
 name, the page of apps is not answered there, no certificate is asked of tailscale, so serviceman's
 name goes into no public log, Health warns of none missing and the Tailscale page says none is
-wanted, and Services and Addresses show no tailnet link. A machine with an agent opens them by
+wanted, and Services and Addresses show no tailnet link. A remote with an agent opens them by
 localhost through a board published on it ([App boards](#app-boards)); a device with no agent, a
 phone, opens none. Set on, they have their ports again.
 
 **The Tailscale page,** on Home, shows everything serviceman does with tailscale in its image,
 in three cards: on the tailnet and by what name, with its address, tailscale's version and the
-way out to the tailnet (tailscale's proxy, or straight), or the link to sign this machine in while
+way out to the tailnet (tailscale's proxy, or straight), or the link to sign this host in while
 tailscale waits for one; the certificate, until when and for which name, or why there is none and
 what mends it; the names of the apps it answers on the tailnet (`apps.dns`). Above them, the
 switch above, while the apps are on the tailnet. Under them, the last 50 calls serviceman made to
@@ -2400,7 +2400,7 @@ holds is said on the app's card and in the log, and tried again every minute. Be
 `listen.port` of `0`, the apps' ports are `0` too, whichever is free, kept nowhere.
 
 **On your tailnet, by name,** with no DNS server of your own: with `dns`, serviceman answers the domain's
-names on that UDP port, the domain itself and every name under it, each with this machine's
+names on that UDP port, the domain itself and every name under it, each with this host's
 tailnet address, and refuses any other name.
 
 ```json
@@ -2461,13 +2461,13 @@ place.
 
 ### A PHP file
 
-One `.php` file dropped on **Services**, `adminer.php` say, is an app that runs on a machine of yours:
-a page of its own, `/services/new/php`, asks which machine, one that is online with docker, and its
+One `.php` file dropped on **Services**, `adminer.php` say, is an app that runs on a remote of yours:
+a page of its own, `/services/new/php`, asks which remote, one that is online with docker, and its
 name; opened again by its address, it asks for the file too. serviceman puts an app folder of its
 own in the agent's services folder there, the file and a `bin/run` that serves
 it with PHP's own server, every request going to the file, and runs it in `serviceman-php:8.4`:
 the official `php:8.4-cli` with the drivers of MySQL and PostgreSQL (`mysqli`, `pdo_mysql`,
-`pgsql`, `pdo_pgsql`), made on that machine through its docker the first time a PHP app starts
+`pgsql`, `pdo_pgsql`), made on that remote through its docker the first time a PHP app starts
 there, a minute or two. An Adminer's folder holds its login too: given a database in its Data
 tab, it opens on it ([Adminer](databases.md#adminer)). The same through the control door, the
 owner's alone:
@@ -2491,14 +2491,14 @@ app folder does:
 
 ### A file browser
 
-**File browser**, in the drop card on **Services**, puts serviceman's own File Manager on a machine of yours, as an
+**File browser**, in the drop card on **Services**, puts serviceman's own File Manager on a remote of yours, as an
 app folder of its own, over one folder there. Its page, `/services/new/file-browser`, asks which
-machine, which folder, one kept for it or one of that machine
-[picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list), never one of the
+remote, which folder, one kept for it or one of that remote
+[picked from a list](remotes.md#a-folder-of-a-remote-picked-from-a-list), never one of the
 system's own, and its name. It opens on that folder, which it shows as `/` and
 never leaves, and is that folder's first row in its **Data** tab, `FILES_DIR`. It is a program run
 by node, which the agent runs on, on the first port from 8080 that no program of serviceman's is
-given and the machine does not listen on. Whoever opens it can read, change and delete what is in
+given and the remote does not listen on. Whoever opens it can read, change and delete what is in
 the folder: put it behind a wall in its **Settings**. The same through the control door, the
 owner's alone, `null` for a folder kept for it:
 
@@ -2506,10 +2506,10 @@ owner's alone, `null` for a folder kept for it:
 
 ### App boards
 
-A board is a page of apps put together by hand and published on machines. On each, its agent
+A board is a page of apps put together by hand and published on remotes. On each, its agent
 answers it on `127.0.0.1` and nowhere else: the board at its name under `.localhost`, each app
 on it at its own, `http://apps.localhost:3000/` and `http://notes.localhost:3000/`. Nothing on
-the network that machine is on, its tailnet included, reaches the port. A page there is a
+the network that remote is on, its tailnet included, reaches the port. A page there is a
 secure context, so it has the microphone, the camera and the clipboard with no certificate.
 
 ```json
@@ -2521,35 +2521,35 @@ secure context, so it has the microphone, the camera and the clipboard with no c
 | Field      | What it is                                                                     |
 |------------|--------------------------------------------------------------------------------|
 | `name`     | Its name under `.localhost`: lowercase letters, digits and hyphens.            |
-| `machines` | The machines it is published on, by name; none yet is a board on no machine.   |
+| `machines` | The remotes it is published on, by name; none yet is a board on no remote.     |
 | `apps`     | Services by name, in the order the board shows them.                           |
 | `port`     | Where its agent answers it, on `127.0.0.1`: `3000` unless said.                |
 
 **Boards**, on Home, is where they are made: a table of boards, a row each with its apps,
-the machines it is published on, its address and whether it is published, a draft or on a machine
+the remotes it is published on, its address and whether it is published, a draft or on a remote
 that is away, and a palette of every app beside it. An app dragged onto a board's row is put on it,
 last. A click on the row opens the board's own page, `/boards/<name>`: every app on the left and
-the board's on the right, in its order, and under them every machine and the ones it is published
+the board's on the right, in its order, and under them every remote and the ones it is published
 on. One dragged from the left goes in where it is dropped, one pressed goes last; on the right a
 drag changes the order, and × or a drag back to the left takes one off. Its name changes there
-too, and **Remove…** takes it away. Each change is saved at once. A machine's **Settings** has
+too, and **Remove…** takes it away. Each change is saved at once. A remote's **Settings** has
 them too: its **Boards** card ticks the ones published on it. **Ctrl K** finds a board by its
 name, its address or an app's on it. The address is a link, for a browser on one of the board's
-machines. A program reads the list with
+remotes. A program reads the list with
 `GET /api/v1/boards` and writes it back whole with `PUT /api/v1/boards`, the owner's token alone.
 
-- **Straight to the app.** A request on a board's port is routed by the machine's door table, as
-  its door routes one ([A machine that takes the traffic](remotes.md#a-machine-that-takes-the-traffic)):
-  a service on that machine is reached there, one on another machine through that machine's
+- **Straight to the app.** A request on a board's port is routed by the remote's door table, as
+  its door routes one ([A remote that takes the traffic](remotes.md#a-remote-that-takes-the-traffic)):
+  a service on that remote is reached there, one on another remote through that remote's
   agent over the tailnet, and an app serviceman serves itself, and the board's page, over the
-  machine's link to serviceman, one trip. An app's wall is asked as at any of its addresses.
-- **One name, one thing.** On one machine a name under `.localhost` is one board or one app; the
+  remote's link to serviceman, one trip. An app's wall is asked as at any of its addresses.
+- **One name, one thing.** On one remote a name under `.localhost` is one board or one app; the
   config refuses two boards or a board and an app that would share one. An app on two boards of
-  one machine is the same name.
-- **A new app by itself.** One [put on a machine by a call](#an-app-put-on-a-machine-in-one-call) with
+  one remote is the same name.
+- **A new app by itself.** One [put on a remote by a call](#an-app-put-on-a-remote-in-one-call) with
   `beside=mail` in its address goes last on every board that has `mail`, in the same write of the
   config, whoever sent it: its token needs no right for that, and reads and writes no board
-  otherwise. A board where the app's name is something else's already, on one of its machines, stays as
+  otherwise. A board where the app's name is something else's already, on one of its remotes, stays as
   it is, and the app is made all the same: the answer's `boards` names those it is on.
 - **Renamed or deleted.** A renamed app keeps its place on every board it is on; a deleted one
   comes off them.
@@ -2560,7 +2560,7 @@ machines. A program reads the list with
 A load test sends [k6](https://k6.io/) at a service: a number of users asking for one address
 for a while. The **Load tests** page makes them, runs them and keeps what each run measured; this
 is the list it writes. **New test** is in steps, or on one page: **Target**, the service and its
-URL; **Load**, the users, the duration and the machine k6 runs on; **Thresholds**, the 95th
+URL; **Load**, the users, the duration and the remote k6 runs on; **Thresholds**, the 95th
 percentile and the share of errors; **Review**, with its name. A click on a test opens its own
 page, `/load-tests/<name>`: **Run**, **Change**, and its runs, each opening what it measured.
 
@@ -2582,6 +2582,6 @@ page, `/load-tests/<name>`: **Run**, **Change**, and its runs, each opening what
 | `errors_pct` | It passes when no more than this share of the answers failed. Optional.                     |
 
 A name under `.localhost` is serviceman's own. With serviceman on a tailnet k6 is sent to it
-there, so any machine will do; without one the name is the machine's own loopback, and only the
-machine serviceman runs on reaches it. A public name is asked as it is, from any of them. The last 20 runs of each test are kept in
+there, so any remote will do; without one the name is the remote's own loopback, and only the
+serviceman host reaches it. A public name is asked as it is, from any of them. The last 20 runs of each test are kept in
 `data/load_test_runs.json`.

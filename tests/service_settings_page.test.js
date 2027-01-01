@@ -191,7 +191,7 @@ test('with no folder of its own, a program says the one it is in', async functio
     assert.strictEqual(page.vm.folder_own, '/home/user/services/notes');
 });
 
-test('Docker pressed asks for its image, and the machine pressed again puts it back as it was', async function (t) {
+test('Docker pressed asks for its image, and the remote pressed again puts it back as it was', async function (t) {
     door_as(t);
     const vm = component_drive(await component_from_file('service_form.js', 'service_form'), given_of(NOTES));
     const focused = [];

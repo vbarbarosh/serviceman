@@ -61,13 +61,13 @@ test('one install line keeps the XDG_RUNTIME_DIR a login gave it', function () {
     assert.doesNotMatch(run.calls(), /XDG=\/run\/user\//);
 });
 
-// A machine with no node is told so first: before the password --root asks for, before anything
+// A remote with no node is told so first: before the password --root asks for, before anything
 // is written, with the command that puts node in ~/bin for its own processor
 test('one install line with no node says so before sudo, writes nothing, and gives the node line', function () {
     const run = make_machine({systemd: 'running', node: false});
     const said = child_process.spawnSync('sh', ['-s', '--', '--token', 't', '--prefix', run.prefix, '--root'], {input: run.script, env: run.env, encoding: 'utf8'});
     assert.strictEqual(said.status, 1);
-    assert.match(said.stderr, /^serviceman: no node on this machine — the agent needs it\. Nothing was installed\./);
+    assert.match(said.stderr, /^serviceman: no node on this remote — the agent needs it\. Nothing was installed\./);
     assert.match(said.stderr, /mkdir -p ~\/bin && v=v\d+\.\d+\.\d+ && curl -fsSL https:\/\/nodejs\.org\/dist\/\$v\/node-\$v-linux-\w+\.tar\.xz \| tar -xJ -C ~\/bin/);
     assert.doesNotMatch(said.stdout, /sudo/);
     assert.strictEqual(run.calls(), '', 'no sudo, no systemctl');
@@ -104,7 +104,7 @@ test('install.sh runs nothing until it is read to the end', function () {
     assert.ok(lines.indexOf('main() {') < lines.findIndex(v => v.startsWith('url=')));
 });
 
-// A machine of fakes. systemctl answers --user only at BUS_AT, and only while the user's systemd
+// A remote of fakes. systemctl answers --user only at BUS_AT, and only while the user's systemd
 // runs: a login started it, or lingering did. loginctl turns lingering on only under sudo. sudo
 // asks for a password (so -n fails), or refuses.
 function make_machine({systemd, linger = false, sudo = 'password', xdg, node = true})
@@ -140,7 +140,7 @@ function make_machine({systemd, linger = false, sudo = 'password', xdg, node = t
     ].join('\n'));
     fake(bin, 'sleep', 'exit 0');
 
-    // With no node, the absolute places it is looked for on a real machine are taken out of the
+    // With no node, the absolute places it is looked for on a real remote are taken out of the
     // script, and PATH holds the fakes and the few tools the script runs: nothing else
     let script = agent_install_sh('http://127.0.0.1:9');
     if (!node) {

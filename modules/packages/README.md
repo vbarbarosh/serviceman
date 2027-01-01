@@ -1,20 +1,20 @@
 # packages
 
-The packages of one machine, for a web page: every package dpkg keeps, what each is and how
+The packages of one remote, for a web page: every package dpkg keeps, what each is and how
 much room it takes, which were installed by hand and which came along as something else's need,
 which are held or half installed, and which an upgrade would move on, security ones marked. A
-machine carries a few thousand, so a find box comes first and the table shows 300 rows until
+remote carries a few thousand, so a find box comes first and the table shows 300 rows until
 asked for the rest.
 
-It has two halves and knows nothing of where the machine is. The page half is a Vue component
+It has two halves and knows nothing of where the remote is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request
 handler that asks the host to **read** the list. The host gives the read, mounts the handler at
 the base, and decides who may ask.
 
-serviceman is the first host: its Packages tab of a machine is this component, and the read is
-`dpkg-query`, `apt-mark` and a dry-run `apt-get full-upgrade` run over there by the machine's agent.
-Installing the updates is not here: it is serviceman's own, on a machine's Configure tab and
-on Machines.
+serviceman is the first host: its Packages tab of a remote is this component, and the read is
+`dpkg-query`, `apt-mark` and a dry-run `apt-get full-upgrade` run over there by the remote's agent.
+Installing the updates is not here: it is serviceman's own, on a remote's Configure tab and
+on Remotes.
 
 ## Layout
 
@@ -44,7 +44,7 @@ Under the base the host mounts it at — serviceman's is `/api/v1/remotes/<name>
               update: {version, security} or null}]}
 
 - `size` is bytes, or null where dpkg does not know it; `arch` is said beside a name only when
-  it is not the machine's own nor `all`.
+  it is not the remote's own nor `all`.
 - `manual_known: false` says apt-mark could not tell which were installed by hand;
   `updates_known: false` that the dry run could not say what an upgrade would bring. The page
   says so instead of showing every package as a need, or as up to date.
@@ -77,7 +77,7 @@ The page half: the host serves `ui/` and maps it in its import map:
 
     <packages base="/packages" :offline="false" :connected_at="1761164000000"/>
 
-`connected_at` changes each time the machine dials back in, and a read that failed while it was
+`connected_at` changes each time the remote dials back in, and a read that failed while it was
 away is read again then. `offline` greys Refresh.
 
 The host page gives the colours, as `--accent` and `--bad`, and the classes the component shares
@@ -88,19 +88,19 @@ page's `items_view.js`, imported from beside it, which draws the columns the man
 ## In serviceman
 
 - `src/main/src/routes/handle_control_request.js` sends `/api/v1/remotes/<name>/packages…` to
-  `packages_serve`, once the machine is one it knows. Its `read()` is the agent's
-  `package_list`, refused for a machine away or an agent from before it; `upgrade()` and
+  `packages_serve`, once the remote is one it knows. Its `read()` is the agent's
+  `package_list`, refused for a remote away or an agent from before it; `upgrade()` and
   `cancel()` are `apt_run` and `apt_cancel` (`src/main/src/helpers/`), which keep the run on the
-  machine's state, say its lines in a stream (`/api/v1/streams/<id>`) as they come, put back
-  the containers it stopped, and are what Machines' **Updates** page uses for several machines at
-  once; `run()` is that state, read even once the machine is away, with the stream's `url`
-- the Configure tab of a machine (`remote_configure` in `src/main/public/serviceman.js`) reads
+  remote's state, say its lines in a stream (`/api/v1/streams/<id>`) as they come, put back
+  the containers it stopped, and are what Remotes' **Updates** page uses for several remotes at
+  once; `run()` is that state, read even once the remote is away, with the stream's `url`
+- the Configure tab of a remote (`remote_configure` in `src/main/public/serviceman.js`) reads
   the run once, follows its stream while it runs, and reads it again when it ends
 - the agent's `package_list` (`src/agent/src/agent_package_list.js`) runs dpkg-query, apt-mark
   and `apt-get -s upgrade` as the agent's own user: none of it needs root, and the dry run reads
   the lists the last `apt-get update` left
 - `src/main/public/remote_packages.js` is the Packages tab, which wraps the component and says
-  why there is no list for a machine not seen yet or an agent older than it
+  why there is no list for a remote not seen yet or an agent older than it
 
 ## Tests
 

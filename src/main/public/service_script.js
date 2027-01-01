@@ -66,7 +66,7 @@ const service_script = {
                 // The list is a help beside the line, which is right without it
             }
         },
-        // A token with the versions right on this service's machines, kept to this service
+        // A token with the versions right on this service's remotes, kept to this service
         make: async function () {
             this.busy = true;
             this.note = '';
@@ -108,7 +108,7 @@ const service_script = {
     },
 };
 
-// The machines a token for this service sees: the ones it names; every machine when it names
+// The remotes a token for this service sees: the ones it names; every remote when it names
 // none, or a tag, since a token names no tag
 function remotes_of(view)
 {

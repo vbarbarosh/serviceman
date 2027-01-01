@@ -7,9 +7,9 @@ const test = require('node:test');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// The folders a machine's agent reads are a table, a row each, with the service its lines are
+// The folders a remote's agent reads are a table, a row each, with the service its lines are
 // about and whether it can be read
-test('Log folders: a row each, its service, and how it stands as the machine last said', async function () {
+test('Log folders: a row each, its service, and how it stands as the remote last said', async function () {
     const dirs = [{path: '/var/log/nginx/*.log', service: null}, {path: '/srv/shop/logs', service: 'shop'}];
     const status = {collecting: true, files: 1, dir_errors: {'/srv/shop/logs': 'EACCES: permission denied'}};
     const page = await folders_of({logs: 'all', dirs, status});
@@ -35,10 +35,10 @@ test('Log folders: a row each, its service, and how it stands as the machine las
 });
 
 test('Log folders: one is read no more, the others stay as they were', async function (t) {
-    const asks = asks_taken(t, [[404, {error: 'No machine named vps1'}], [200, {}]]);
+    const asks = asks_taken(t, [[404, {error: 'No remote named vps1'}], [200, {}]]);
     const page = await folders_of({logs: 'all', dirs: [{path: '/a', service: null}, {path: '/b', service: 'shop'}], status: null});
     await page.drop(page.rows[0]);
-    assert.deepStrictEqual([page.note, page.busy], ['No machine named vps1', false]);
+    assert.deepStrictEqual([page.note, page.busy], ['No remote named vps1', false]);
     await page.drop(page.rows[0]);
     assert.deepStrictEqual([page.note, asks[1]], ['', ['PUT', '/api/v1/remotes/vps1/logs', {dirs: [{path: '/b', service: 'shop'}]}]]);
 });

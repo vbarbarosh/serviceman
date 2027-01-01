@@ -729,7 +729,7 @@ img {
 <li><a href="../config.html">Config</a></li>
 <li><a href="../how-it-works.html">How it works</a></li>
 <li><a href="../logs.html">The log</a></li>
-<li><a href="../remotes.html">Machines</a></li>
+<li><a href="../remotes.html">Remotes</a></li>
 <li><a href="../shared-folders.html">Shared folders</a></li>
 <li><a href="../databases.html">Databases</a></li>
 <li><a href="../mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="../tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="../tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -775,8 +775,8 @@ the rows that are on the page.</p>
 component that talks to an HTTP API under one base URL. The server half is that API, as one
 request handler that asks a <strong>disk</strong> for everything. The host gives the disk, mounts the
 handler at the base, and decides who may ask.</p>
-<p>serviceman is the first host: its Remote tab is this component, and its disk is a machine
-reached over the link that machine&#39;s agent dialled.</p>
+<p>serviceman is the first host: its Remote tab is this component, and its disk is a remote
+reached over the link that remote&#39;s agent dialled.</p>
 <h2 id="layout"><a class="anchor" href="#layout" aria-hidden="true" tabindex="-1">#</a>Layout</h2>
 <pre><code>server/file_manager_serve.js   the HTTP API, given a disk
 server/file_manager_manifest.js its kinds of items and the commands on them
@@ -877,7 +877,7 @@ that keeps no parts answers the part doors with 501, and one that cannot say its
 from before 1.14.0) answers <code>room</code> with 501, so the page uploads without checking.</p>
 <h3 id="a-rename-replaces-nothing"><a class="anchor" href="#a-rename-replaces-nothing" aria-hidden="true" tabindex="-1">#</a>A rename replaces nothing</h3>
 <p><code>POST &lt;base&gt;/rename</code> onto a name that is there is refused by the disk, where the rename is
-made: a 502 with <code>{&quot;error&quot;: &quot;&lt;name&gt; is there already&quot;}</code> (a machine&#39;s disk says its name first,
+made: a 502 with <code>{&quot;error&quot;: &quot;&lt;name&gt; is there already&quot;}</code> (a remote&#39;s disk says its name first,
 <code>laptop: report.txt is there already</code>), and both names stay as they were. Whatever is
 there counts: a file, a folder, full or empty, a link, leading somewhere or nowhere. Nothing is
 moved into a folder of that name either. A name carried onto itself is <code>{}</code>, with nothing done.</p>
@@ -896,7 +896,7 @@ over, and the answer says <code>replaced: true</code>. The page asks before it d
 before it to be confirmed. The body is a tar (ustar; a longer name as GNU&#39;s <code>././@LongLink</code> or
 a pax <code>path</code>, or in ustar&#39;s prefix), its names relative to the folder and <code>/</code>-separated. Files
 and folders are made, folders as needed; any other entry (a symlink, a device) is passed over. The
-machine writes each file beside its name until its last byte is in, then gives it the name and the
+remote writes each file beside its name until its last byte is in, then gives it the name and the
 time the tar says, so after a cut stream a listing tells by name, size and time which files are
 whole; a file cut halfway is not there at all. The second name of a file that has two (a hard
 link) comes without bytes, and becomes a file of its own with those of the first. A container&#39;s
@@ -947,7 +947,7 @@ time and inode stay, so a second walk over files that did not change reads none 
 a folder that cannot be opened (it is still listed as a <code>dir</code>), or a name that is not UTF-8,
 <code>�</code> standing in its <code>path</code> for what could not be read. A file whose hash could not be
 read stays a <code>file</code>, with <code>&quot;sha256&quot;: null</code> and an <code>error</code>. An error says the reason, never the
-machine&#39;s full path. Checking for an <code>error</code> key catches both.</li>
+remote&#39;s full path. Checking for an <code>error</code> key catches both.</li>
 <li><strong>A whole list ends with <code>{&quot;type&quot;: &quot;end&quot;}</code>.</strong> One that stopped short ends with an error object
 with no path instead: a walk that broke half way, or one JSON of more than 50,000 names,
 <code>{&quot;type&quot;: &quot;error&quot;, &quot;error&quot;: &quot;Over 50000 names, list cut&quot;}</code>.</li>
@@ -957,14 +957,14 @@ read, one plain <code>data:</code> line each, with no event names: <code>data: {
 have no limit; closing the request stops the walk. Read them with <code>fetch</code>: an <code>EventSource</code>
 asks again by itself when the stream closes, and would walk the tree again and again.</li>
 <li><code>delay=&lt;ms&gt;</code>, up to 1000, spaces the events out by that much, for watching a page fill while
-it is built; the walk on the machine waits for them. It is for events only: one JSON asked
+it is built; the walk on the remote waits for them. It is for events only: one JSON asked
 with a delay is a 400.</li>
 <li>A folder that cannot be read at all is a 502 before anything is sent; a disk that cannot walk
-a tree (a container&#39;s) answers 501; a machine whose agent is from before this shape, a 400.</li>
+a tree (a container&#39;s) answers 501; a remote whose agent is from before this shape, a 400.</li>
 <li>Without <code>tree</code>, the answer is the one folder, as above.</li>
 </ul>
 <p><code>SERVICEMAN_TOKEN=$(bin/owner-token) node demos/tree-web/server.js</code> is a page for trying it on
-serviceman&#39;s machines: a folder, a hash and names to skip, then One JSON or As events, with the
+serviceman&#39;s remotes: a folder, a hash and names to skip, then One JSON or As events, with the
 counts, the list and each request.
 <code>tree</code> and <code>tree_events</code> in <code>demos/files-web/fs_client.mjs</code> are the calls to copy.</p>
 <h3 id="a-folder-watched"><a class="anchor" href="#a-folder-watched" aria-hidden="true" tabindex="-1">#</a>A folder watched</h3>
@@ -984,7 +984,7 @@ changed.</li>
 half way; one written for longer is told about every 5 seconds.</li>
 <li><code>tree=1</code> watches every folder under it too, but the names given as <code>skip</code> (<code>node_modules</code>,
 <code>.git</code>), wherever they are. A folder made later says what it already held as created. More
-than 5000 folders is refused: each one is an inotify watch of the machine&#39;s user.</li>
+than 5000 folders is refused: each one is an inotify watch of the remote&#39;s user.</li>
 <li>Events say what changed, the list says what is there. Open the watch, wait for <code>ready</code>, then
 list; list again after <code>resync</code>, and after the stream ends and is opened again.</li>
 <li>A comment line comes every 15 seconds, so a proxy does not close a quiet watch.</li>
@@ -1032,12 +1032,12 @@ list; list again after <code>resync</code>, and after the stream ends and is ope
 <p>The four part calls are optional: without <code>part_write</code> the page sends every file in one piece.
 <code>watch</code> is optional too: without it the watch door answers 501.</p>
 <p><code>rename</code> never replaces: when <code>to</code> is there, whatever it is, it throws <code>&lt;name&gt; is there already</code>, the words a copy treats as lasting, and moves nothing into a folder. The look is
-taken by the disk, as near to the rename as it can be. A machine gives a file its new name as a
+taken by the disk, as near to the rename as it can be. A remote gives a file its new name as a
 second one first (<code>link</code>, which the disk refuses when the name is taken) and then takes the old
 one away; a folder or a link is renamed after the look. A name that leads to the very thing
 renamed, another spelling of it on a disk that folds letters, is renamed.</p>
 <p>A disk made for a token of the control door keeps every call within the token&#39;s folders: the
-machine&#39;s agent resolves each path, links included, and refuses with EACCES whatever lies
+remote&#39;s agent resolves each path, links included, and refuses with EACCES whatever lies
 outside them. A folder of the token not there yet lists empty; the first write makes it. A
 folder&#39;s copy is written through a disk kept the same way, within the folder the copy makes
 (Copies between disks).</p>
@@ -1081,7 +1081,7 @@ fewer files than went;</li>
 <li>each bigger file in parts, as a file alone;</li>
 <li>its links last, made as they were (<code>link_create</code>), so no file of the copy is written through
 one of them: a hundred are asked for at once, after the folders they stand in, since each waits
-for the disk&#39;s answer and thousands one after the other are minutes to a far machine.</li>
+for the disk&#39;s answer and thousands one after the other are minutes to a far remote.</li>
 </ul>
 <p>It lands as <code>&lt;dir&gt;/&lt;its name&gt;</code>. A folder there already is added to, and a file of the same name
 is written over, as a file copied alone is; a copy made with <code>there: &#39;keep&#39;</code> leaves it as it is
@@ -1114,19 +1114,19 @@ target is made already, wherever it points. A file copied alone is written as be
 link of its name too. A host that cannot keep a disk within a folder throws from <code>disk_of</code>,
 and the copy ends with its words.</p>
 <h3 id="exact-copies-and-copies-as-root"><a class="anchor" href="#exact-copies-and-copies-as-root" aria-hidden="true" tabindex="-1">#</a>Exact copies, and copies as root</h3>
-<p>A service that moves to another machine (serviceman&#39;s <code>service_move</code>) needs more than a copy a
+<p>A service that moves to another remote (serviceman&#39;s <code>service_move</code>) needs more than a copy a
 person makes: nothing may be lost unsaid, and a key only its owner reads has to stay so. For it
 <code>add(from, to, keep, options)</code> takes:</p>
 <ul>
 <li><code>options.exact</code>: every folder has the mode it had, and every file too, less the setuid and setgid
-bits, which belong to the machine and not to the file; and the first thing that cannot be read ends the
+bits, which belong to the remote and not to the file; and the first thing that cannot be read ends the
 copy, where a copy a person makes leaves it out and says so. The disk is asked for as
 <code>disk_of(name, within, exact)</code>. The modes of its folders are put last (<code>dir_modes</code>), since one that
 may not be written could take no files before;</li>
 <li><code>options.without</code>: folders of the folder, by their paths in it, that stay out of the copy;</li>
 <li><code>to.name</code>: the name it lands under, where that is not its own.</li>
 </ul>
-<p>What containers write belongs to whatever users their images run as, and the user of a machine&#39;s
+<p>What containers write belongs to whatever users their images run as, and the user of a remote&#39;s
 agent may not even read it. Such a folder, or a docker volume, goes as one tar made as root and
 unpacked as root: <code>from.box: true</code>, and <code>to.box: {labels}</code>, the labels a volume there is made with.
 The queue weighs it with <code>box_size</code>, and moves it with <code>box_tar</code> and <code>box_write</code>, or <code>box_fetch</code>
@@ -1181,7 +1181,7 @@ that waits for the other is told from one that stands itself.</li>
     store: transfer_store(&#39;/var/lib/host/transfers&#39;, log),
 });
 </code></pre>
-<p>A disk that writes bytes may say how many of them it took, as they go: <code>write_tar(dir, source, taken)</code> and <code>part_write(dir, name, id, offset, source, taken)</code> call <code>taken(bytes)</code>. A machine&#39;s
+<p>A disk that writes bytes may say how many of them it took, as they go: <code>write_tar(dir, source, taken)</code> and <code>part_write(dir, name, id, offset, source, taken)</code> call <code>taken(bytes)</code>. A remote&#39;s
 disk says it each time the agent answers for the bytes it wrote. A <code>source</code> that ends with an
 error ends the write, and it may do so after its last byte, while the disk has not answered.</p>
 <pre><code>// every request under /transfers goes here; the host checks who may ask first
@@ -1244,7 +1244,7 @@ give them out, and a folder as one: 20,000 files of 100 bytes take 80 MB. What t
 same file system counts as taken. When all of it fits it goes, with no word of this.</p>
 <p>When it does not, not a byte of it goes. Its copies wait with the phase <code>asks</code>, and those behind them
 in line go on. <code>short</code> says what a person needs to decide: <code>{copies, bytes_free, inodes_free, bytes, files, fit_bytes, fit_files, fits, looked_ms}</code>, how many copies it is about, how much is free, how much all of it needs, and how much of
-it fits. The page asks it in a card, on the Files of either machine: <code>Not enough space on vps1</code>, and
+it fits. The page asks it in a card, on the Files of either remote: <code>Not enough space on vps1</code>, and
 under it what is needed, what is free and how much of it fits, files and size, with <strong>Copy what
 fits</strong> and <strong>Cancel</strong>. Inodes are among them when it is they that run out. The question waits as long as it takes, over a restart too. While a page shows it,
 the room is looked at again every three seconds; once there is room for all of it, <code>fits</code> is true and
@@ -1257,7 +1257,7 @@ room once more, and asks then if it has to.</p>
 An exact copy never asks: whoever makes one looks at the room itself.</p>
 <h3 id="what-is-there-already"><a class="anchor" href="#what-is-there-already" aria-hidden="true" tabindex="-1">#</a>What is there already</h3>
 <p>A copy writes over the files of its names that are there, and one of them may be the newer: a
-report mended on the machine it goes to. So the page asks <code>&lt;base&gt;/there</code> first, and only then
+report mended on the remote it goes to. So the page asks <code>&lt;base&gt;/there</code> first, and only then
 for the copy. The answer is made of the two folders as they are at that moment, and of every
 folder both have, walked on both disks:</p>
 <ul>
@@ -1423,7 +1423,7 @@ it opens is the host&#39;s. <code>refusal</code>, when one is set, keeps the but
 <p>serviceman and module-host give it <strong>Browse</strong> on a SQLite file, which the Data module names
 (<code>modules/data_browser/ui/sqlite_file_act.js</code>): a <code>.sqlite</code>, <code>.sqlite3</code> or <code>.db</code> file, or one
 whose first bytes are <code>SQLite format 3</code> and a zero. It opens the file&#39;s tables and rows, read
-by its machine&#39;s agent (<a href="../databases.html#a-sqlite-file">A SQLite file</a>).</p>
+by its remote&#39;s agent (<a href="../databases.html#a-sqlite-file">A SQLite file</a>).</p>
 <h3 id="the-folder-a-copy-or-a-move-goes-into"><a class="anchor" href="#the-folder-a-copy-or-a-move-goes-into" aria-hidden="true" tabindex="-1">#</a>The folder a copy or a move goes into</h3>
 <p><strong>Copy…</strong> and <strong>Move…</strong> ask for a folder, and the folders of the disk it is on stand under
 the field, read from that disk&#39;s own API:</p>
@@ -1473,7 +1473,7 @@ takes no tar go one by one: in parts that carry on after a break, or whole up to
 dashed line; under it the time left, the files and the size, in and in all, then the file under
 way with its own bar, and the last few files that failed. No list of every file. Every copy is drawn so, by
 one component, <code>copy_progress</code>: Uploads, Copy…, and a host&#39;s own copies, such as a new
-version of an app sent to its machine or an image coming down, whose files are layers. Copy…
+version of an app sent to its remote or an image coming down, whose files are layers. Copy…
 is drawn as Uploads is: every copy of the disk shown, in line or over, is one copy, its
 files and bytes counted together, with the same Pause, Resume and Cancel, one line for the
 file on its way, and rows for what failed. From two copies up, each has a row under that, in
@@ -1508,23 +1508,23 @@ as <code>--slim-h</code>, and the bar, stuck while names are ticked, stands unde
 <h2 id="in-serviceman"><a class="anchor" href="#in-serviceman" aria-hidden="true" tabindex="-1">#</a>In serviceman</h2>
 <ul>
 <li><code>src/main/src/routes/handle_control_request.js</code> sends <code>/api/v1/remotes/&lt;name&gt;/fs…</code>, and
-<code>&lt;name&gt;.fs.&lt;control host&gt;</code>, to <code>file_manager_serve</code>, after its own refusals: no such machine,
+<code>&lt;name&gt;.fs.&lt;control host&gt;</code>, to <code>file_manager_serve</code>, after its own refusals: no such remote,
 not connected, an agent too old to read folders</li>
-<li><code>src/main/src/helpers/remote_disk.js</code> is the disk: each call goes to the machine&#39;s agent;
+<li><code>src/main/src/helpers/remote_disk.js</code> is the disk: each call goes to the remote&#39;s agent;
 an agent keeps the parts of a file with <code>agent_file_part_put</code> and its <code>stat</code>, <code>finish</code> and
 <code>remove</code> calls, and says so as <code>file_parts</code>; it measures the room of a folder&#39;s disk with
 <code>agent_fs_room</code> (statfs), and says so as <code>fs_room</code>; it writes a tar with <code>agent_tar_put</code>,
 which reads it with this module&#39;s <code>tar_parser</code>, and says so as <code>tar_put</code></li>
-<li><code>/api/v1/transfers</code> is the copies between machines; a machine is a disk while it is
+<li><code>/api/v1/transfers</code> is the copies between remotes; a remote is a disk while it is
 connected with an agent that keeps parts. A folder&#39;s copy is written through <code>remote_disk</code>
-with <code>root</code>, the folder the copy makes, which the machine&#39;s agent keeps (<code>fs_root</code>); to an
+with <code>root</code>, the folder the copy makes, which the remote&#39;s agent keeps (<code>fs_root</code>); to an
 agent from before it no folder is copied, and the copy says how the agent updates</li>
 <li><code>src/main/src/helpers/copy_straight_of.js</code> says whether a copy goes straight: both agents
 do it (<code>copy_straight</code>), and the one copied from listens for its peers, on the tailnet. The
 agent copied to asks it there (<code>agent_copy_fetch</code>, <code>agent_copy_ask</code>), and that one answers
 for what serviceman had it open and nothing else (<code>agent_peer_copy</code>, <code>agent_copy_grant</code>)</li>
 <li><code>src/main/public/serviceman.js</code> has <code>remote_files</code>, the Remote tab, which wraps the component
-and gives it Browse on a SQLite file, greyed on a machine whose agent reads none; a click
+and gives it Browse on a SQLite file, greyed on a remote whose agent reads none; a click
 opens the file&#39;s page, <code>/remotes/&lt;name&gt;/files/browse?path=&lt;file&gt;</code></li>
 <li><code>src/main/public/index.html</code> loads the css and maps <code>file_manager/</code>; the control server
 serves <code>ui/</code> at <code>/modules/file_manager/</code></li>
@@ -1534,7 +1534,7 @@ queue as serviceman starts</li>
 </ul>
 <h2 id="as-an-app"><a class="anchor" href="#as-an-app" aria-hidden="true" tabindex="-1">#</a>As an app</h2>
 <p><code>app/</code> is the File Manager as an app folder serviceman runs: one page,
-the whole window, over one folder of the machine it runs on,
+the whole window, over one folder of the remote it runs on,
 which it shows as <code>/</code> and never leaves. No database: the files are
 the folder&#39;s own, and what is done is done to them.</p>
 <pre><code>bin/file-manager-zip [out]      data/file-manager.zip by default
@@ -1544,7 +1544,7 @@ that <code>app/index.js --files</code> names, each where it sits in this
 repository. Nothing is installed: node, and nothing else.
 On serviceman, <strong>New service</strong>, <strong>An app folder</strong>, <strong>A .zip…</strong> takes
 it; <strong>New zip…</strong> on its page takes a new version, its <code>data/</code> kept.
-<strong>A file browser</strong> on <strong>Services</strong> puts the same files on a machine
+<strong>A file browser</strong> on <strong>Services</strong> puts the same files on a remote
 without a zip, over the folder picked there, which is its <code>FILES_DIR</code>
 from its <strong>Data</strong> tab (<a href="../config.html#a-file-browser">a file browser</a>).</p>
 <ul>
@@ -1553,10 +1553,10 @@ and its wall says who may open the page.</li>
 <li><code>FILES_DIR</code>: the folder it shows: absolute, <code>~/…</code>,
 or from the app folder; <code>data/files</code> by default, made when missing.</li>
 </ul>
-<p>The disk is the machine&#39;s own, through the ServiceMan agent&#39;s code
+<p>The disk is the remote&#39;s own, through the ServiceMan agent&#39;s code
 in the app&#39;s process (module-host&#39;s <code>machine_link</code>, <code>remote_disk</code>
 with <code>root</code>), so a rename, a tar, a file in parts and a watch go as
-they go on a machine. <code>folder_disk</code> makes the folder <code>/</code>: a path
+they go on a remote. <code>folder_disk</code> makes the folder <code>/</code>: a path
 whose <code>..</code> climbs out of it is refused there, and the agent refuses
 a link that leads out (EACCES). The folder itself is never deleted
 or moved. A file opened in a tab is served sandboxed, and a change

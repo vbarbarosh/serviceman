@@ -12,7 +12,7 @@ const DATA_MODE = 0o700;
 
 // A bind mount whose folder is missing would be made by docker as root; the agent makes it
 // first. A folder of the File Manager is made the same way, with every folder above it: one
-// written without a root is under this machine's home, as for every other file it is asked for.
+// written without a root is under this remote's home, as for every other file it is asked for.
 // `kept`: the folder is a service's own storage, opened to its container each time it starts.
 async function agent_dir_create(dir, root, kept)
 {

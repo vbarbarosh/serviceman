@@ -1,13 +1,13 @@
-// The disks of one machine, under whatever base the host mounts it at. The host gives
-// `read()`, which asks the machine and answers {at, items, commands}: one item a mount,
+// The disks of one remote, under whatever base the host mounts it at. The host gives
+// `read()`, which asks the remote and answers {at, items, commands}: one item a mount,
 // {device, type, mounts, disk, total, used, free, inodes_total, inodes_used, inodes_free,
 // encrypted, key_of}. It is read when asked and kept nowhere.
 //
-// And `usage({path, extras, kept})`, what takes the space in one folder of that machine,
+// And `usage({path, extras, kept})`, what takes the space in one folder of that remote,
 // counted on that one disk: {path, total, files, folders: [{path, size}], unread: [path],
 // took_ms, age_ms, extras}. files is what lies in the folder itself, unread what could not be
 // read; extras, when asked, what docker and the journal keep, which the folders do not always
-// show. kept says a count the machine keeps will do, the folder's own or one of a folder above
+// show. kept says a count the remote keeps will do, the folder's own or one of a folder above
 // it, age_ms old; again=1 asks for a new one. And
 // `usage_progress({path})`, how such a count goes while it runs: {path, counting, took_ms,
 // folders: [{path, size}], waiting, waiting_shown: [path]}.

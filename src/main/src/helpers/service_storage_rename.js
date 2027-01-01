@@ -9,11 +9,11 @@ const service_stop = require('./service_stop');
 const volume_keep_root = require('./volume_keep_root');
 
 // What a service stores under no name of its own (":/app/data", a folder left to serviceman on
-// its Data tab) is in data/<its name> in the agent's folder, on the machine it runs on. A new
+// its Data tab) is in data/<its name> in the agent's folder, on the remote it runs on. A new
 // name takes that folder along. Without this it stayed under the old name, and the service came
 // up under the new one with an empty folder, as if all it had stored was gone.
 //
-// One that runs on a machine that is away keeps its name until the machine is back: it could not
+// One that runs on a remote that is away keeps its name until the remote is back: it could not
 // be stopped there, and would be started a second time, beside itself, under the new one.
 //
 // Runs before the new name is written anywhere: a refusal throws, with its status, and the
@@ -66,7 +66,7 @@ function is_storing(service)
     return volumes.some(v => v.kind === 'kept') || folders.some(v => v.path === null);
 }
 
-// What there is to move on one machine, {remote, from, to}, or null for nothing. An agent that
+// What there is to move on one remote, {remote, from, to}, or null for nothing. An agent that
 // does not say where it keeps things started nothing that stores.
 async function move_of(app, remote, before, after)
 {

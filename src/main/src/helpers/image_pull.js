@@ -7,7 +7,7 @@ const service_moves = require('./service_moves');
 const service_said = require('./service_said');
 const shell_progress_docker_pull = require('./shell_progress_docker_pull');
 
-// Fetches the image of a service onto the machine that will run it, if it is not there yet,
+// Fetches the image of a service onto the remote that will run it, if it is not there yet,
 // and says whether it had to. It is the download that makes a first start take minutes, so it
 // is a step of its own with a name — a page that says `starting` for four minutes says nothing.
 //
@@ -18,7 +18,7 @@ const shell_progress_docker_pull = require('./shell_progress_docker_pull');
 // `image` is its own unless another is named: a move fetches every image a compose file runs.
 async function image_pull(app, remote, service, loud, image = service.image)
 {
-    // serviceman's own PHP is made on the machine, there being nowhere to pull it from
+    // serviceman's own PHP is made on the remote, there being nowhere to pull it from
     if (image === php_image_make.IMAGE) {
         return await php_image_make(app, remote, service);
     }
@@ -27,8 +27,8 @@ async function image_pull(app, remote, service, loud, image = service.image)
         return false;
     }
     const time0 = Date.now();
-    // The machine is named even when it is this one: a pull is the slowest thing serviceman
-    // does, and which machine paid for it is half of what the line is for
+    // The remote is named even when it is this one: a pull is the slowest thing serviceman
+    // does, and which remote paid for it is half of what the line is for
     const where = remote.name;
     log_event(app, 'image_pull_begin', {service: service.name, image, remote: where});
     // The words are its own only when nothing bigger holds the page — a new version put in

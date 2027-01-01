@@ -21,14 +21,14 @@ const SERVICEMAN_PLACES = [
     {url: 'http://127.0.0.1:8081', how: 'found: serviceman on its config default'},
 ];
 
-// A whole terminal in a web page of its own, for the terminals serviceman keeps on a machine:
+// A whole terminal in a web page of its own, for the terminals serviceman keeps on a remote:
 // this server holds the connection to serviceman and the page talks to it alone, so the page
 // may live anywhere this server answers.
 //
 //     node demos/terminal-web/server.js
 //
-// Nothing has to be set: it finds serviceman, opens on its first machine, and says at start
-// what it settled on. PORT, URL and ?remote=<machine> choose otherwise. SERVICEMAN_TOKEN is
+// Nothing has to be set: it finds serviceman, opens on its first remote, and says at start
+// what it settled on. PORT, URL and ?remote=<name> choose otherwise. SERVICEMAN_TOKEN is
 // the token serviceman wants, which bin/owner-token prints; this server sends it on every
 // request there, and never the page's own cookie.
 cli(main);
@@ -49,7 +49,7 @@ async function main()
     console.log(`    page        http://127.0.0.1:${port}/    (${(process.env.PORT === undefined) ? 'PORT, 8090 by default' : 'PORT'})`);
     console.log(`    serviceman  ${target.url}    (${target.how})`);
     console.log(`    token       ${token_given() ? 'given' : 'none'}    (SERVICEMAN_TOKEN${token_given() ? '' : '; bin/owner-token prints the owner\'s'})`);
-    console.log(`    machine     ${(target.remote === null) ? 'none listed yet' : target.remote}    (${(target.remotes.length > 1) ? `the first of ${target.remotes.join(', ')}; ` : ''}?remote=<name> opens another)`);
+    console.log(`    remote     ${(target.remote === null) ? 'none listed yet' : target.remote}    (${(target.remotes.length > 1) ? `the first of ${target.remotes.join(', ')}; ` : ''}?remote=<name> opens another)`);
     if (target.answered === false) {
         console.log('    nothing answers there yet: the page waits for serviceman to start');
     }
@@ -75,7 +75,7 @@ async function serviceman_find()
     return Object.assign({url: SERVICEMAN_PLACES[0].url, how: `not found at ${SERVICEMAN_PLACES.map(v => v.url).join(' or ')}; URL= to name it`}, await serviceman_ask(SERVICEMAN_PLACES[0].url));
 }
 
-// Whether serviceman answers there, whether it refused the token, and the machines it knows
+// Whether serviceman answers there, whether it refused the token, and the remotes it knows
 async function serviceman_ask(url)
 {
     try {
@@ -93,8 +93,8 @@ async function serviceman_ask(url)
 }
 
 // GET  /                          the page
-// GET  /defaults                  the machine the page opens on when the address names none
-// GET  /terminals?remote=         the terminals kept on that machine
+// GET  /defaults                  the remote the page opens on when the address names none
+// GET  /terminals?remote=         the terminals kept on that remote
 // POST /end?remote=&name=         ends one
 async function handle(target, req, res)
 {

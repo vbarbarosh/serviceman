@@ -1,5 +1,5 @@
 // The files of a zip, read in the page: each one's name, mode and time, and its bytes when asked
-// for. A zip dropped on the page goes to a machine as its files, so nothing on that machine has
+// for. A zip dropped on the page goes to a remote as its files, so nothing on that remote has
 // to unpack it. Stored and deflated entries are read, zip64 too, for a zip above 4 GiB or of
 // more than 65535 files; encrypted ones are refused with a sentence that says so, and a file that
 // is no zip at all with one that says what it is, by its first bytes (not_zip_said).

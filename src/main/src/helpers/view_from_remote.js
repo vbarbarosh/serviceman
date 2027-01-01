@@ -16,7 +16,7 @@ function view_from_remote(remote, now, logline)
         name: remote.name,
         title: remote.title,
         tags: remote_tags(remote),
-        // Which of them the machine said about itself, and which the config gives it
+        // Which of them the remote said about itself, and which the config gives it
         tags_declared: state.declared,
         phase: state.phase,
         address: state.address,
@@ -28,14 +28,14 @@ function view_from_remote(remote, now, logline)
         connected_at: state.connected_at,
         uptime_ms: ((state.phase === 'offline') || (state.connected_at === null)) ? null : at - state.connected_at,
         left_at: state.left_at,
-        // False for a machine only named so far: its agent has not dialled in yet
+        // False for a remote only named so far: its agent has not dialled in yet
         linked_once: state.linked_once,
         latency_ms: state.latency_ms,
         throughput_bps: state.throughput_bps,
         // A call it answers in a blink, waiting for its answer longer than it should: {method,
         // ms, heard_ms}, or null while it answers
         unanswered: remote_unanswered(state, at),
-        // The names this machine's door may serve, and how much is riding its link right now
+        // The names this remote's door may serve, and how much is riding its link right now
         inbound: (remote.inbound === undefined) ? [] : remote.inbound,
         streams: Object.keys(state.streams).length,
         machine: machine_of(state),
@@ -63,15 +63,15 @@ function view_from_remote(remote, now, logline)
             // The addresses its token works from, and when Logline issued it
             ips: (state.logline_ips === undefined) ? null : state.logline_ips,
             issued_at: (state.logline_issued_at === undefined) ? null : state.logline_issued_at,
-            // What the machine says about its sending; null from an agent that does not say
+            // What the remote says about its sending; null from an agent that does not say
             status: ((state.stats === null) || (state.stats === undefined) || (state.stats.logline === undefined)) ? null : state.stats.logline,
         },
     };
 }
 
-// The machine as one object: what it is (the hello) and what moves (the heartbeat), merged
+// The remote as one object: what it is (the hello) and what moves (the heartbeat), merged
 // here so every reader sees one fresh picture. The wire keeps its two halves; nothing
-// downstream has to know. A machine that never dialled in is null; a value its agent is too
+// downstream has to know. A remote that never dialled in is null; a value its agent is too
 // old to say is null too.
 function machine_of(state)
 {
@@ -93,7 +93,7 @@ function machine_of(state)
         // Where its engine's API answers, null where the agent reaches none: a podman, until
         // somebody turns its socket on
         docker_socket: (resources.docker_socket === undefined) ? null : resources.docker_socket,
-        // What of the machine a program in an image can be given there, {'/dev/kvm': 'open'}, or
+        // What of the remote a program in an image can be given there, {'/dev/kvm': 'open'}, or
         // 'closed', no key for what it has not; null from an agent that does not say, and gives none.
         // `gpu`, its video card, is 'none' where it has none, and no key from an agent from before it
         devices: (resources.devices === undefined) ? null : resources.devices,
@@ -117,7 +117,7 @@ function machine_of(state)
         load: (stats === null) ? null : stats.load,
         // null from an agent that does not measure it yet
         cpu_busy: ((stats === null) || (stats.cpu_busy === undefined)) ? null : stats.cpu_busy,
-        // null too for a machine with no video card that says how busy it is
+        // null too for a remote with no video card that says how busy it is
         gpu_busy: ((stats === null) || (stats.gpu_busy === undefined)) ? null : stats.gpu_busy,
         battery: ((stats === null) || (stats.battery === undefined)) ? null : stats.battery,
         temperature: ((stats === null) || (stats.temperature === undefined)) ? null : stats.temperature,
@@ -130,7 +130,7 @@ function machine_of(state)
         updates: ((stats === null) || (stats.updates === undefined)) ? null : stats.updates,
         // A restart asked from the page: where it stands, and how it ended
         restart: (state.restart === null) ? null : Object.assign({}, state.restart),
-        // The door on that machine: where it is and who may knock, as the file says right now.
+        // The door on that remote: where it is and who may knock, as the file says right now.
         // null is no door — an agent from before them, or one whose link is not up.
         door: ((stats === null) || (stats.door === undefined)) ? null : stats.door,
     };

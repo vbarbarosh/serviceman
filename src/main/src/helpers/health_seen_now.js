@@ -1,5 +1,5 @@
 // What the last look heard (problems_check), less what is over since: a copy that stopped or came
-// up after the look is not the one it asked, and one whose machine went has no way to it.
+// up after the look is not the one it asked, and one whose remote went has no way to it.
 //
 //     out   {checked_at, items: Map(key => {state, text, detail})}, as app.health_seen is
 function health_seen_now(app)

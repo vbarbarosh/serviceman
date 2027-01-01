@@ -4,7 +4,7 @@ const tailscale_run = require('./tailscale_run');
 
 // How long a name it says is kept by whoever asked: short, so a new address is taken soon
 const TTL_S = 60;
-// How often the tailnet is asked for this machine's address until it says one
+// How often the tailnet is asked for this host's address until it says one
 const ADDRESS_EVERY_MS = 30000;
 
 const TYPE_A = 1;
@@ -13,10 +13,10 @@ const RCODE_SERVFAIL = 2;
 const RCODE_REFUSED = 5;
 
 // The names of the apps on the tailnet: a DNS answer, on a UDP port, for the apps domain and
-// every name under it, each the address of this machine, so notes.apps.example.com reaches the
+// every name under it, each the address of this host, so notes.apps.example.com reaches the
 // app on any device of the tailnet. Tailscale's admin sends the domain's questions here (split
 // DNS); nothing else is answered: a name outside the domain is refused. The address is the
-// config's apps.address, or the tailnet's own word for this machine, `tailscale ip -4`, asked
+// config's apps.address, or the tailnet's own word for this host, `tailscale ip -4`, asked
 // until it says one.
 //
 //     null where the config asks for no DNS (apps.dns)
@@ -58,7 +58,7 @@ function apps_dns_start(app)
     };
 }
 
-// This machine's tailnet address, as tailscale says it; asked again a while later until it does
+// This host's tailnet address, as tailscale says it; asked again a while later until it does
 function address_ask(app, state)
 {
     tailscale_run(['ip', '-4'], {timeout: 5000}, function (error, stdout) {

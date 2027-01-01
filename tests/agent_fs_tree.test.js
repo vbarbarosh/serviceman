@@ -95,7 +95,7 @@ test('what cannot be read is said and the walk goes on; a tree that is not a fol
     fs.chmodSync(path.join(dir, 'locked.txt'), 0);
     try {
         const said = await tree_read({path: dir, hash: true});
-        // The reason alone, never the machine's full path
+        // The reason alone, never the remote's full path
         assert.deepStrictEqual(said.filter(v => v.type === 'error'), [{type: 'error', path: 'closed', error: 'EACCES: permission denied'}]);
         assert.ok(said.some(v => (v.type === 'dir') && (v.path === 'closed')), 'a folder that cannot be read is still a folder');
         const locked = said.find(v => v.path === 'locked.txt');

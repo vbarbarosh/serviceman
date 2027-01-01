@@ -12,7 +12,7 @@ const CARD_RULE = '/etc/udev/rules.d/90-serviceman-card.rules';
 const CARD_TRIGGER = 'trigger --subsystem-match=drm --subsystem-match=kfd --sysname-match=renderD* --sysname-match=kfd';
 const USER = os.userInfo().username;
 
-// The rule and the way back are read by whoever finds the file on the machine
+// The rule and the way back are read by whoever finds the file on the remote
 test('the press writes a rule a person can read and undo, has udev read it, and looks at the device', async function (t) {
     const machine = machine_make(t, {});
     assert.deepStrictEqual(await agent_device_open(machine.options, USER, {device: '/dev/kvm'}), {device: '/dev/kvm', user: USER, file: RULE});
@@ -51,7 +51,7 @@ test('the press opens the video card by a rule for each of its nodes, beside the
 });
 
 // One its apps could not compute on is no card to open, and nothing is written for it
-test('a machine without a card for an app is said so, and one whose card stays closed has its rule taken out', async function (t) {
+test('a remote without a card for an app is said so, and one whose card stays closed has its rule taken out', async function (t) {
     for (const cards of [{}, {renderD128: {driver: 'nvidia', mode: 0o660}}, {renderD128: {driver: 'virtio_gpu', mode: 0o660}}]) {
         const bare = machine_make(t, {cards, kfd: 0o660});
         await assert.rejects(agent_device_open(bare.options, USER, {device: 'gpu'}), {message: 'No GPU'});
@@ -104,7 +104,7 @@ test('no other device is opened, whatever it is named as', async function (t) {
     assert.deepStrictEqual([fs.existsSync(path.join(machine.base, '/etc')), machine.asked()], [false, []]);
 });
 
-test('a machine without the device, or without udev, is said so, and nothing is written', async function (t) {
+test('a remote without the device, or without udev, is said so, and nothing is written', async function (t) {
     const bare = machine_make(t, {});
     fs.rmSync(path.join(bare.base, '/dev/kvm'));
     await assert.rejects(agent_device_open(bare.options, USER, {device: '/dev/kvm'}), {message: 'No /dev/kvm'});
@@ -114,7 +114,7 @@ test('a machine without the device, or without udev, is said so, and nothing is 
     assert.deepStrictEqual([bare, no_udev].map(v => fs.existsSync(path.join(v.base, '/etc'))), [false, false]);
 });
 
-// What did not open the device is not left on the machine: the rule goes, or the one before it
+// What did not open the device is not left on the remote: the rule goes, or the one before it
 // comes back, and udev is told
 test('a rule that changed nothing, or that udev refused, is taken out again', async function (t) {
     const failed = machine_make(t, {trigger: 'echo "Failed to open the device kvm: No such device" >&2; exit 1'});
@@ -130,7 +130,7 @@ test('a rule that changed nothing, or that udev refused, is taken out again', as
     assert.deepStrictEqual(deaf.asked().slice(-2), ['settle', 'control --reload']);
 });
 
-// A machine under a folder: a /dev/kvm that is this user's, the video cards given (card_make), with
+// A remote under a folder: a /dev/kvm that is this user's, the video cards given (card_make), with
 // `nvidia` one of NVIDIA's too (nvidia_make), and a udevadm that keeps what it was asked, `trigger` what
 // it does then
 function machine_make(t, {trigger = 'exit 0', cards = {}, kfd = null, nvidia = null})

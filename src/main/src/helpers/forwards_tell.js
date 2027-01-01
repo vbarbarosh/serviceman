@@ -5,13 +5,13 @@ const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const stream_peer = require('./stream_peer');
 
-// Each connected machine is told the forwards it listens for, when they differ from what it
+// Each connected remote is told the forwards it listens for, when they differ from what it
 // was told on this link — an empty list too, for an agent that outlived its last link may still
 // hold one taken out of the config while it was away: at its hello, after the config changes, and on the minute while one of
 // them could not listen — a socket file another program held may be free by now.
 //
 // It is called and left to itself, at a hello and on the minute, so nothing may come out of it:
-// what a machine said that cannot be read is a line in the log, where thrown from here it
+// what a remote said that cannot be read is a line in the log, where thrown from here it
 // would end the process.
 async function forwards_tell(app)
 {
@@ -30,8 +30,8 @@ async function tell(app)
     }
 }
 
-// One machine, told again at once when what it is to be told changed while it was being told —
-// the machine one of its forwards comes from dialled in meanwhile, and says where its agent
+// One remote, told again at once when what it is to be told changed while it was being told —
+// the remote one of its forwards comes from dialled in meanwhile, and says where its agent
 // listens — rather than a minute later
 async function tell_one(app, remote)
 {
@@ -66,21 +66,21 @@ async function tell_one(app, remote)
     }
 }
 
-// A machine's answer as it should be, a word about each forward by its label, or a refusal:
+// A remote's answer as it should be, a word about each forward by its label, or a refusal:
 // the answer is kept and read again at the next telling, and the page reads it too
 function said_checked(said)
 {
     const fine = (said !== null) && (typeof said === 'object') && (Array.isArray(said) === false) && Object.values(said).every(v => (v !== null) && (typeof v === 'object'));
     if (fine === false) {
-        throw new Error('Invalid response from the machine');
+        throw new Error('Invalid response from the remote');
     }
     return said;
 }
 
-// What one machine listens for: the `to` of each forward that is on and shows up there. Where a
+// What one remote listens for: the `to` of each forward that is on and shows up there. Where a
 // forward comes from is said only when its agent goes there itself, and serviceman carries none
-// of it: `dial`, the service, when it is the same machine and its agent can dial it; `peer`,
-// the agent of the service's machine, when that is another machine both of whose agents speak
+// of it: `dial`, the service, when it is the same remote and its agent can dial it; `peer`,
+// the agent of the service's remote, when that is another remote both of whose agents speak
 // to their peers (stream_peer). An older agent is told nothing more, and its connections go
 // through serviceman as before. A database server's public port says where it listens (`host`),
 // who it lets in (`allow`) and its certificate (`tls`, database_public_tls).

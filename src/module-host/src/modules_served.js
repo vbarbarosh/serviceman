@@ -37,7 +37,7 @@ const vulnerabilities_match = require('../../../modules/vulnerabilities/server/v
 const vulnerabilities_serve = require('../../../modules/vulnerabilities/server/vulnerabilities_serve');
 
 // How long a read of this computer may take, a firewall command and a volume's work: as
-// serviceman waits for a machine
+// serviceman waits for a remote
 const READ_TIMEOUT_MS = 15000;
 const UFW_TIMEOUT_MS = 40000;
 // A count of a whole disk reads every folder on it; the agent gives up a little before this
@@ -56,7 +56,7 @@ const MODULES = path.resolve(__dirname, '../../../modules');
 
 // The modules this app loads, each given what it asks of its host by this computer: the
 // ServiceMan agent's own code, run in this process (machine_host), answering the same calls
-// serviceman makes of a machine whose agent dialled in.
+// serviceman makes of a remote whose agent dialled in.
 //
 //     ui        the folder of its page half, served at /_/<key>/
 //     page      the component the page opens, when it is not the module's own <key>.js: a
@@ -186,7 +186,7 @@ const modules_served = [
         listed: false,
         manifest: data_browser_manifest,
         // A SQLite file of this computer, read by the agent's own code, as serviceman has a
-        // machine's: /api/data_browser/<file>/browse…
+        // remote's: /api/data_browser/<file>/browse…
         serve: async function (req, res, tail) {
             const {app, remote} = machine_host();
             const found = RE_FILE_BROWSE.exec(tail);

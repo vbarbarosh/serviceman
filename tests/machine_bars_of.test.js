@@ -4,7 +4,7 @@ const test = require('node:test');
 
 const GB = 1024*1024*1024;
 
-test('a machine\'s CPU, memory and disk in percent, and what each comes to', async function () {
+test('a remote\'s CPU, memory and disk in percent, and what each comes to', async function () {
     assert.deepStrictEqual(await bars_of({}), [
         {key: 'cpu', label: 'CPU', percent: 23, level: '', text: '23% busy of 4 cores · load 0.90'},
         {key: 'memory', label: 'Memory', percent: 75, level: '', text: '6.0GB of 8.0GB used'},
@@ -22,7 +22,7 @@ test('an agent that does not count its disks yet: the one it lives on', async fu
     assert.deepStrictEqual([disk.percent, disk.text], [60, '60.0GB of 100GB used']);
 });
 
-test('a number the machine does not say has no bar', async function () {
+test('a number the remote does not say has no bar', async function () {
     const silent = {cpu_busy: null, load: null, mem: {total: 8*GB, free: null}, disks: null};
     assert.deepStrictEqual((await bars_of(silent)).map(v => v.key), ['disk']);
     assert.deepStrictEqual(await bars_of(Object.assign({}, silent, {disk: {path: '/', total: 100*GB, free: null}})), []);
@@ -30,7 +30,7 @@ test('a number the machine does not say has no bar', async function () {
     assert.strictEqual(cpu.text, '23% busy of 1 core');
 });
 
-test('no bars while a machine is away, nor for one never heard', async function () {
+test('no bars while a remote is away, nor for one never heard', async function () {
     const machine_bars_of = await machine_bars_of_read();
     assert.deepStrictEqual(machine_bars_of({phase: 'offline', machine: machine({})}), [], 'the last it said is not how it stands');
     assert.deepStrictEqual(machine_bars_of({phase: 'online', machine: null}), []);

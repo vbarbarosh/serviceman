@@ -10,8 +10,8 @@ const RE_URL_ENV = /_URL(_\d+)?$/;
 // its own: COUCHDB_SECRET beside COUCHDB_URL, COUCHDB_SECRET_2 beside COUCHDB_URL_2, and
 // <env>_SECRET beside a name with no _URL (app_data_tab.js says it the same). An app in a container reaches the
 // server by its container's name on the databases' network, which it joins (inside); a program
-// on the machine itself reaches it on 127.0.0.1, at its port there, and a program on another
-// machine at the port the server's forward listens on there (database_url). A pick that is not
+// on the remote itself reaches it on 127.0.0.1, at its port there, and a program on another
+// remote at the port the server's forward listens on there (database_url). A pick that is not
 // reached so, or of a server that is not there or not up, stops the start with the reason,
 // rather than starting an app that finds no database.
 function database_env(app, remote, service, inside)

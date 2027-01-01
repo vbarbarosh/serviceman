@@ -11,7 +11,7 @@ const TOKEN = '0123456789abcdef0123456789abcdef';
 // What the proxy holds toward one end before it stops reading from the other
 const HELD_PIECES = 16;
 
-// serviceman with one machine, vps1, whose agent dials it through a proxy: a link of `down`
+// serviceman with one remote, vps1, whose agent dials it through a proxy: a link of `down`
 // bytes a second toward the agent and `up` back (1 MB/s each by default), that `stand()` makes
 // carry nothing toward the agent, its way back working, the way a link stood on 2026-10-29, and
 // `creep(rate)` makes carry `rate` bytes a second toward it, the way one crept on 2026-11-04.

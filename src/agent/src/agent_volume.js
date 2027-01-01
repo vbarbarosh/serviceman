@@ -12,13 +12,13 @@ const SIZE_MIN = 64*1024**2;
 const KEY_MIN = 16;
 const KEY_MAX = 4096;
 // A random key needs no slow hash, so pbkdf2 at its fewest rounds costs nothing; argon2 wants
-// up to 1 GB at every open on a small machine. A passphrase a person typed is guessable, so it
-// gets argon2id at the cost cryptsetup measures on the machine
+// up to 1 GB at every open on a small remote. A passphrase a person typed is guessable, so it
+// gets argon2id at the cost cryptsetup measures on the remote
 const PBKDF = ['--pbkdf', 'pbkdf2', '--pbkdf-force-iterations', '1000'];
 const PBKDF_PASSPHRASE = ['--pbkdf', 'argon2id'];
 const MOUNT_OPTIONS = 'discard,nosuid,nodev';
 
-// Encrypted volumes of one machine: LUKS in a file under `dir`, opened at a folder of its
+// Encrypted volumes of one remote: LUKS in a file under `dir`, opened at a folder of its
 // owner. Done by the root half. The key comes in params and goes to cryptsetup on stdin only.
 // A refusal is a value, {ok: false, status, error}, since only a message crosses the link.
 //
@@ -62,7 +62,7 @@ async function agent_volume(options, params, say, system)
     }
 }
 
-// Every volume of this machine, each as it stands now
+// Every volume of this remote, each as it stands now
 async function volume_list(ctx)
 {
     // The default place's parent is serviceman's own, and before 1.6.0 it was made 0700, which
@@ -377,9 +377,9 @@ function target_checked(value, owner)
     return out;
 }
 
-// The target as the machine has it now, for everything done to it as root: its real folder,
+// The target as the remote has it now, for everything done to it as root: its real folder,
 // with no link on the way to it below its owner's home. A link there is the owner's to make,
-// and names any folder of the machine: it is refused, by name. Asked at each create, open and
+// and names any folder of the remote: it is refused, by name. Asked at each create, open and
 // delete, since a folder becomes a link at any time.
 async function target_real(ctx, value, owner)
 {

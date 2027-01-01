@@ -3,7 +3,7 @@
 The first request starts a docker compose service;
 a minute with no connection stops it again.
 systemd does it with the three unit files in `systemd/`:
-nothing to install on a Linux machine with systemd 246 or newer.
+nothing to install on a Linux host with systemd 246 or newer.
 
 ## How it works
 

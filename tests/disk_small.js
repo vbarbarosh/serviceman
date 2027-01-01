@@ -1,4 +1,4 @@
-// Loaded into a machine's agent before its own code (NODE_OPTIONS=--require): the disk it has is
+// Loaded into a remote's agent before its own code (NODE_OPTIONS=--require): the disk it has is
 // SERVICEMAN_TEST_DISK bytes big, all of it free but for what stands under SERVICEMAN_TEST_DISK_DIR.
 // A real disk of that size needs a mount, and a mount needs root
 const fs = require('fs');

@@ -46,7 +46,7 @@ const tunnel_read = require('./tunnel_read');
 const HELLO_TIMEOUT_MS = 10000;
 const KEEPALIVE_MS = 30000;
 
-// How long after its last look a machine with no docker is asked again: one that booted says
+// How long after its last look a remote with no docker is asked again: one that booted says
 // hello before its docker daemon answers. And one whose docker does not take its NVIDIA card: it may
 // be told to by then
 const DOCKER_AGAIN_MS = 60000;
@@ -75,7 +75,7 @@ function link_join(app, remote, socket, claimed)
     state.connected_at = Date.now();
     state.linked_once = true;
     state.last_error = null;
-    // A new link is a new story: the groups this machine told us about belong to the old one,
+    // A new link is a new story: the groups this remote told us about belong to the old one,
     // and so does what was said of the lines it sent that could not be kept
     state.groups = new Set();
     state.lines_refused = {};
@@ -91,10 +91,10 @@ function link_join(app, remote, socket, claimed)
     socket.on('error', function (error) {
         state.last_error = error.message;
     });
-    // The machine hung up. A socket taken over from an http upgrade stays half-open when that
+    // The remote hung up. A socket taken over from an http upgrade stays half-open when that
     // happens — readable closed, writable still open — so without this the link would read as
     // online until a ping half a minute later said otherwise, and services would be sent to a
-    // machine that is already gone.
+    // remote that is already gone.
     socket.on('end', function () {
         socket.destroy();
     });
@@ -112,12 +112,12 @@ function link_join(app, remote, socket, claimed)
 
 function frame_read(app, remote, kind, body)
 {
-    // Anything arriving is the machine saying it is there — a beat, an answer, a line of
+    // Anything arriving is the remote saying it is there — a beat, an answer, a line of
     // output. This is what the host reads instead of asking.
     remote.state.heard_at = Date.now();
     remote.state.quiet_said = false;
     if (kind === 'o') {
-        // The one frame a machine opens a stream with: something knocked at its http socket
+        // The one frame a remote opens a stream with: something knocked at its http socket
         stream_refused(app, remote, tunnel_inbound(app, remote, body));
         return;
     }
@@ -150,13 +150,13 @@ function message_read(app, remote, message)
     if (message.type === 'beat') {
         // It says nothing but that it is there, which is the whole of what a beat is for. The
         // time it arrived was written down before this, with every other kind of frame. It is
-        // answered in kind: the machine hangs up on a link that carries nothing from this end,
+        // answered in kind: the remote hangs up on a link that carries nothing from this end,
         // and a host that never speaks unasked is a host it would never hear.
         link_send_message(state.socket, {type: 'beat'});
         return;
     }
     if (message.type === 'bye') {
-        // The machine is going and says why. There is nothing to wait out.
+        // The remote is going and says why. There is nothing to wait out.
         state.leaving = String(message.reason || 'going');
         log_event(app, 'remote_leaving', {remote: remote.name, reason: state.leaving});
         return;
@@ -164,7 +164,7 @@ function message_read(app, remote, message)
     if (message.type === 'hello') {
         // Its hello is its own word, and the status reads what is kept of it for as long as
         // serviceman runs: one whose resources are of another shape is refused whole, and
-        // nothing of it is kept. Its machine stays as it was before it: one that has said
+        // nothing of it is kept. Its remote stays as it was before it: one that has said
         // nothing, or what it said last.
         const odd = remote_said_refusal('resources', message.resources);
         if (odd !== null) {
@@ -175,7 +175,7 @@ function message_read(app, remote, message)
         state.phase = 'online';
         state.heard_at = Date.now();
         state.agent_version = message.agent;
-        // Which build of the agent that machine is running, so a refresh can be seen to have
+        // Which build of the agent that remote is running, so a refresh can be seen to have
         // happened: the version alone changes far more rarely than the file does
         state.agent_built = (message.built === undefined) ? null : message.built;
         state.resources = message.resources;
@@ -195,7 +195,7 @@ function message_read(app, remote, message)
         state.logline_floor = ((said === undefined) || (said === null)) ? null : said.floor;
         logline_tell(app, remote);
         // The door table it serves, and where its peers reach it — which is every other
-        // machine's table changing, so each is told what differs
+        // remote's table changing, so each is told what differs
         const doors = message.resources.doors;
         state.doors_told = ((doors === undefined) || (doors === null)) ? null : doors.version;
         state.doors_peer = ((doors === undefined) || (doors === null) || (doors.peer === null)) ? state.doors_peer : door_peer_known(app, remote.name, doors.peer);
@@ -212,7 +212,7 @@ function message_read(app, remote, message)
         state.shared_told = null;
         state.shared_error = null;
         shared_tell(app);
-        // And the ports of its database servers: a machine that restarted, or its docker, gave
+        // And the ports of its database servers: a remote that restarted, or its docker, gave
         // each a port of docker's picking again, and their forwards come from it
         database_ports_follow(app, remote);
         return;
@@ -222,8 +222,8 @@ function message_read(app, remote, message)
             return;
         }
         doors_seen(app, remote, message.stats.doors_seen);
-        // What a machine can be asked for is not fixed for the life of a link: a root half
-        // installed while it is connected is a machine that can do more than it said at hello
+        // What a remote can be asked for is not fixed for the life of a link: a root half
+        // installed while it is connected is a remote that can do more than it said at hello
         if (Array.isArray(message.stats.can) && (state.resources !== null)) {
             state.resources.can = message.stats.can;
         }
@@ -266,16 +266,16 @@ function message_read(app, remote, message)
     link_error(app, remote, {reason: 'unknown_message', type: String(message.type)});
 }
 
-// What the machine said, written here as it was written there — keeping the uid it had, so a
+// What the remote said, written here as it was written there — keeping the uid it had, so a
 // group is one group on both ends and one grep finds it in either file. It hangs under the
 // link it came in on, said once, the first time that group has anything to say here.
 //
-// It is that machine's word, and written as no more than that: under no group this end made,
+// It is that remote's word, and written as no more than that: under no group this end made,
 // with no key that is not a word, and naming the remote its link belongs to, whatever the line
 // says of itself. What could not be kept as it came is said once a link (link_error_once).
 function remote_said(app, remote, message)
 {
-    // A line's group and sender have a shape, and a machine's that do not are not written: a
+    // A line's group and sender have a shape, and a remote's that do not are not written: a
     // sender with a bracket or a space in it would be a line of another shape in this file
     if ((typeof message.group !== 'string') || (typeof message.sender !== 'string') || (log_ids_valid(message.group, message.sender) === false)) {
         link_error_once(app, remote, {reason: 'log_line_shape', group: String(message.group).slice(0, 40), sender: String(message.sender).slice(0, 40), then: 'not written, and said once for this link'});
@@ -293,7 +293,7 @@ function remote_said(app, remote, message)
     if (remote.state.groups.has(group) === false) {
         remote.state.groups.add(group);
         // Where that group hangs here: under the link it came in on. Over there it hangs under
-        // whatever caused it on that machine, and that chain is that machine's own business.
+        // whatever caused it on that remote, and that chain is that remote's own business.
         const here = log_scope.getStore();
         log_line(app, group, 'group_spawn', (here === undefined) ? undefined : {parent: here.uid});
     }
@@ -302,7 +302,7 @@ function remote_said(app, remote, message)
         return;
     }
     log_line(app, group, String(message.sender), (text === null) ? words_from_said(app, remote, message.sender, words) : text);
-    // Its page says why the update did not take the moment the machine knows
+    // Its page says why the update did not take the moment the remote knows
     if ((message.sender === 'agent_update_failed') && (typeof words.reason === 'string')) {
         remote.state.update_refused = words.reason;
     }
@@ -326,7 +326,7 @@ function remote_said(app, remote, message)
 }
 
 // Whether a uid is a group this end made for the link itself: the one it hangs under, or any
-// above that, up to the process. A machine's line there would read as serviceman's own, and the
+// above that, up to the process. A remote's line there would read as serviceman's own, and the
 // line that says where its group hangs would name a group as its own parent.
 function is_group_ours(uid)
 {
@@ -340,8 +340,8 @@ function is_group_ours(uid)
     return false;
 }
 
-// The words of a machine's line, as this end writes them. `remote=` says whose words they are,
-// which is this end's to say: it stands first, where no cut reaches it, and what the machine
+// The words of a remote's line, as this end writes them. `remote=` says whose words they are,
+// which is this end's to say: it stands first, where no cut reaches it, and what the remote
 // put under that key is not written. A key that is not a word is left out, and the line goes
 // without it: one with a line break in it would start a line of its own in this file.
 function words_from_said(app, remote, sender, said)
@@ -364,7 +364,7 @@ function words_from_said(app, remote, sender, said)
 }
 
 // A request a door carried to a service is work that service did, though it never passed
-// through here: the copies on that machine are as busy as the door says, and not stopped as idle
+// through here: the copies on that remote are as busy as the door says, and not stopped as idle
 function doors_seen(app, remote, seen)
 {
     if ((seen === undefined) || (seen === null)) {
@@ -401,12 +401,12 @@ function door_adopt(app, name)
     });
 }
 
-// What moves on a machine, kept when it is of the shape its readers take it to be. Stats of
+// What moves on a remote, kept when it is of the shape its readers take it to be. Stats of
 // another shape are left out, and the ones before go with them: the page then shows no number,
 // where the last good ones would pass for now. Said once a link (link_error_once), for they
 // come every few seconds. Answers whether they were kept.
-// A machine whose hello found no docker is asked what it is again, a minute after the last look,
-// for as long as its link lasts: a machine booting says hello before its docker daemon answers,
+// A remote whose hello found no docker is asked what it is again, a minute after the last look,
+// for as long as its link lasts: a remote booting says hello before its docker daemon answers,
 // and its docker, its docker services and its databases are shown and offered once it does. Any
 // agent answers `resources`, the one a hello carries. One whose docker keeps its NVIDIA card from
 // the apps is asked the same way: the agent asks its docker with each answer, not with each beat.
@@ -457,7 +457,7 @@ function link_error(app, remote, words)
     log_event(app, 'remote_link_error', Object.assign({remote: remote.name}, words));
 }
 
-// The same, said once a link for each reason and not once a line: a machine that sends a
+// The same, said once a link for each reason and not once a line: a remote that sends a
 // million lines that cannot be kept does not write a million lines here
 function link_error_once(app, remote, words)
 {
@@ -468,9 +468,9 @@ function link_error_once(app, remote, words)
     link_error(app, remote, words);
 }
 
-// A stream refused or dropped for what the machine did: one opened before its hello or past the
+// A stream refused or dropped for what the remote did: one opened before its hello or past the
 // most it may have open (tunnel_inbound), one sent past its window or given room for bytes it
-// was never sent (tunnel_stream). The stream alone is over, however often the machine does it:
+// was never sent (tunnel_stream). The stream alone is over, however often the remote does it:
 // what one costs this host is bounded, and a link dropped for it is dialled again a second
 // later, at the cost of every other stream and call on it. Said once a link for each reason.
 function stream_refused(app, remote, words)
@@ -482,7 +482,7 @@ function stream_refused(app, remote, words)
 
 function call_answer(app, remote, id, ok, value)
 {
-    // A machine that had stopped answering answers again, late answers included: said once,
+    // A remote that had stopped answering answers again, late answers included: said once,
     // with how long it went without, and the file its link still carries
     const since = remote.state.unanswered_since;
     if ((since !== null) && (since !== undefined)) {
@@ -502,7 +502,7 @@ function call_answer(app, remote, id, ok, value)
     call.reject(new Error(`${remote.name}: ${value}`));
 }
 
-// A link that drops takes every unanswered call with it; nothing is left waiting for a dead machine
+// A link that drops takes every unanswered call with it; nothing is left waiting for a dead remote
 function link_gone(app, remote, socket)
 {
     const state = remote.state;
@@ -510,7 +510,7 @@ function link_gone(app, remote, socket)
         return;
     }
     const held = format_duration_ms(Date.now() - state.connected_at);
-    // Why it went, in the machine's own words where it said any, and in this end's words when
+    // Why it went, in the remote's own words where it said any, and in this end's words when
     // it stopped talking without a word
     const reason = (state.leaving === null) ? state.gone_reason : `it said it was ${state.leaving}`;
     state.leaving = null;
@@ -545,7 +545,7 @@ function link_gone(app, remote, socket)
     remote_services_lost(app, remote);
 }
 
-// Every request in flight through the link ends where it stands; nothing waits for a dead machine
+// Every request in flight through the link ends where it stands; nothing waits for a dead remote
 function stream_gone(found, name)
 {
     const dropped = new Error(`${name} disconnected`);
@@ -571,11 +571,11 @@ function measure_now(app, remote)
     });
 }
 
-// What the machine said it is, for the line that says it is online
+// What the remote said it is, for the line that says it is online
 function machine_words(resources)
 {
     return {
-        machine: resources.hostname,
+        hostname: resources.hostname,
         cpu: resources.cpu.count,
         ram: format_bytes(resources.mem.total),
         disk_free: format_bytes(resources.disk.free),

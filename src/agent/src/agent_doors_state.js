@@ -3,9 +3,9 @@
 // and goes with serviceman.
 //
 // table: {version, self, token, names: {host: rule}, services: {name: where}, peers: {machine:
-// {addresses, port, token}}}, or null for a machine that was never told any.
+// {addresses, port, token}}}, or null for a remote that was never told any.
 // link: the state of the link that is up now, or null.
-// seen: when each service of this machine last had a request from a door, {name: ms} — told to
+// seen: when each service of this remote last had a request from a door, {name: ms} — told to
 // serviceman with the numbers, so a service in use is not stopped as idle.
 // programs: the programs this agent watches, by `name#slot` (agent_program_start), the same object
 // the agent's link answers program_probe from.

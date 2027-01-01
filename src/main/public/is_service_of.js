@@ -1,9 +1,9 @@
 import service_machine_of from './service_machine_of.js';
 
-// Whether a service is among those of a machine: one it may run on, by its name or by a #tag it
+// Whether a service is among those of a remote: one it may run on, by its name or by a #tag it
 // has, and for what serviceman keeps itself the one serviceman runs on (service_machine_of)
 //
-//     remote   the machine's view, as the status has it
+//     remote   the remote's view, as the status has it
 function is_service_of(service, remote)
 {
     if (service.remotes.length === 0) {

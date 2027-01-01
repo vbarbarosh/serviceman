@@ -10,7 +10,7 @@ const server_start = require('../src/main/src/helpers/server_start');
 const test = require('node:test');
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
-// The token of a caller that sees vps1 and no other machine
+// The token of a caller that sees vps1 and no other remote
 const READER = 'reader-of-vps1';
 const CONFIG = {listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: [{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN.replace('0', '1')}], services: []};
 // What is kept of vps1 in the state folder, and of vps2 beside it
@@ -32,9 +32,9 @@ const STATE = {
     'vulnerabilities.json': {found: {vps1: {'CVE-2026-0002': {at: 1000, fix_at: null}}}, seen: {vps1: 2000, vps2: 3000}},
 };
 
-// It is the same machine: all that is kept of it goes with it, what is kept of another stays, and
-// the old name is left with none of it, for a machine that takes it later
-test('a machine renamed takes along all that is kept under its name', async function (t) {
+// It is the same remote: all that is kept of it goes with it, what is kept of another stays, and
+// the old name is left with none of it, for a remote that takes it later
+test('a remote renamed takes along all that is kept under its name', async function (t) {
     const app = app_made(t, STATE);
     const port = await control_port(t, app);
     const answer = await call(port, 'PUT', '/api/v1/remotes/vps1', {body: {remote: {name: 'desktop', token: TOKEN}}});
@@ -64,9 +64,9 @@ test('a token that has the new name already has it once', async function (t) {
     assert.deepStrictEqual(state_read(app, ['control_tokens.json'])['control_tokens.json'][0].remotes, ['desktop', 'vps2']);
 });
 
-// The machines of a token are those the owner ticked: a removed one is none of them any more, and
-// another machine that takes its name was never ticked
-test('a machine removed leaves every token, and a machine that takes its name is on none of them', async function (t) {
+// The remotes of a token are those the owner ticked: a removed one is none of them any more, and
+// another remote that takes its name was never ticked
+test('a remote removed leaves every token, and a remote that takes its name is on none of them', async function (t) {
     const app = app_made(t, STATE);
     const port = await control_port(t, app);
     assert.strictEqual((await call(port, 'DELETE', '/api/v1/remotes/vps1')).status, 200);
@@ -82,8 +82,8 @@ test('a machine removed leaves every token, and a machine that takes its name is
     assert.deepStrictEqual((await call(port, 'GET', '/api/v1/status', {token: 'every'})).body.remotes.map(v => v.name), ['vps2', 'vps1']);
 });
 
-// Its machine was taken out of the config with serviceman stopped, so nothing took it off the token
-test('a new machine is on no token, one with its name on it already among them', async function (t) {
+// Its remote was taken out of the config with serviceman stopped, so nothing took it off the token
+test('a new remote is on no token, one with its name on it already among them', async function (t) {
     const app = app_made(t, {'control_tokens.json': [Object.assign({}, STATE['control_tokens.json'][0], {remotes: ['desktop', 'vps1']})]});
     const port = await control_port(t, app);
     assert.strictEqual((await call(port, 'POST', '/api/v1/remotes', {body: {remote: {name: 'desktop', token: TOKEN.replace('0', '2')}}})).status, 200);
@@ -91,7 +91,7 @@ test('a new machine is on no token, one with its name on it already among them',
 });
 
 // The last folder went from it while it was away: it is told so once it is back, by its new name
-test('a machine renamed before it was told that its last shared folder went is still told', async function (t) {
+test('a remote renamed before it was told that its last shared folder went is still told', async function (t) {
     const app = app_made(t, {'shared_folders.json': {home: null, folders: [], mounts: [], told: ['vps1']}});
     const port = await control_port(t, app);
     assert.strictEqual((await call(port, 'PUT', '/api/v1/remotes/vps1', {body: {remote: {name: 'desktop', token: TOKEN}}})).status, 200);

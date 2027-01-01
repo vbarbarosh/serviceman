@@ -18,7 +18,7 @@ const DU_OUTPUT = 64*1024*1024;
 function agent_du(folder, all, hear)
 {
     return new Promise(function (resolve) {
-        // In C, du says what it cannot read the same way on every machine: 'path', not ‘path’
+        // In C, du says what it cannot read the same way on every remote: 'path', not ‘path’
         const argv = all ? ['-x', '-B1', '-0', '--', folder] : ['-x', '-B1', '-d1', '--', folder];
         const child = child_process.spawn('du', argv, {stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, {LC_ALL: 'C'})});
         const end = all ? '\0' : '\n';

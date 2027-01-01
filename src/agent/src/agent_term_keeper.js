@@ -11,7 +11,7 @@ const SCROLLBACK = 1000;
 const IDLE_MS = 60000;
 const LOOK_MS = 5000;
 
-// The keeper of the screens of the terminals kept on this machine: one process beside their
+// The keeper of the screens of the terminals kept on this remote: one process beside their
 // holders, which outlives the agent as they do. Each holder sends it every byte its shell prints
 // and every size it takes, in order, and it draws them into a terminal with no screen of its
 // own, so it has each one's screen as it stands. A join asks the holder, the holder asks the

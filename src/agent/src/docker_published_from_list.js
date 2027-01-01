@@ -1,7 +1,7 @@
 // The running containers as docker lists them (GET /containers/json): every one's id, and each
-// port it publishes on the machine, as docker says it — the address it took (0.0.0.0 and :: are
-// every address the machine has), the machine's port, its protocol and the container's port. A
-// port the image only names, published nowhere, has no port of the machine and is left out.
+// port it publishes on the remote, as docker says it — the address it took (0.0.0.0 and :: are
+// every address the remote has), the remote's port, its protocol and the container's port. A
+// port the image only names, published nowhere, has no port of the remote and is left out.
 //
 //     -> {ids, published: [{id, name, image, address, port, proto, private}]}
 function docker_published_from_list(list)

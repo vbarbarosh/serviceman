@@ -2,7 +2,7 @@
 // it is answered: {text, stops}, stops for one the disk would refuse; null for nothing to say
 //
 //     found     what is there, as the folder's field found it: {path, is, why}
-//     target    the machine a copy goes to: {title, online}; null for a move, which stays on its own
+//     target    the remote a copy goes to: {title, online}; null for a move, which stays on its own
 function place_said(found, target)
 {
     if ((target !== null) && (target.online === false)) {

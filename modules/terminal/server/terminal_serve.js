@@ -2,10 +2,10 @@ const BODY_LIMIT_BYTES = 16*1024;
 
 const RE_DOOR = /^\/([^/]+)\/(end|signal|join)$/;
 
-// The kept terminals of one machine, under whatever base the host mounts it at: listed, made,
-// signalled, ended and joined. The host gives `call(method, params)`, which asks the machine
+// The kept terminals of one remote, under whatever base the host mounts it at: listed, made,
+// signalled, ended and joined. The host gives `call(method, params)`, which asks the remote
 // (term_list, term_create, term_signal, term_end, term_end_idle) and answers its value, or
-// throws an error with the status to answer: whether the machine can, and whether it takes a
+// throws an error with the status to answer: whether the remote can, and whether it takes a
 // name, an env or a folder, is the host's to say, and which terminals the caller sees: the host
 // leaves the others out of term_list, but not when it is asked with {all: true}, for a name no
 // terminal has. Joining one is a stream that goes both ways:

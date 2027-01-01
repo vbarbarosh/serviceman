@@ -14,7 +14,7 @@ import under_page from './under_page.js';
 
 // Logline: where every line of every remote flows. Not a service like the rest — the one place
 // the fleet's logs end up — so it has a page of its own: how it stands, where it is and how it is
-// on its machine, what its lines take day by day, and how each remote's sending stands. Where it
+// on its remote, what its lines take day by day, and how each remote's sending stands. Where it
 // is is said on a page under it, /logline/where.
 const logline_pane = {
     template: `
@@ -45,7 +45,7 @@ const logline_pane = {
                     <dt>Admin token</dt>
                     <dd>
                         <span v-if="logline.admin_kept">secret <code>{{ logline.admin }}</code></span>
-                        <span v-else class="bad">missing: machines get no tokens</span>
+                        <span v-else class="bad">missing: remotes get no tokens</span>
                     </dd>
                 </div>
                 <div>
@@ -57,7 +57,7 @@ const logline_pane = {
                     <dd>{{ service.name }}</dd>
                 </div>
                 <div v-if="(machine !== '')">
-                    <dt>Machine</dt>
+                    <dt>Remote</dt>
                     <dd>{{ machine }}</dd>
                 </div>
                 <div>
@@ -76,7 +76,7 @@ const logline_pane = {
             <p v-if="((place !== null) && (place_found === false))" class="muted">{{ place.error }}</p>
         </div>
     </div>
-    <!-- Logline on its machine, made the same as the one serviceman carries: no terminal needed.
+    <!-- Logline on its remote, made the same as the one serviceman carries: no terminal needed.
          A card of its own only while there is something to put there, or a run to read -->
     <div v-if="((place_changed.length > 0) || (run !== null))" class="card">
         <div class="card-head">
@@ -98,11 +98,11 @@ const logline_pane = {
         </div>
     </div>
     <logline-days v-if="(logline !== null)" :viewer="logline.viewer"/>
-    <!-- Each machine, how its sending stands, in a card: its title, the table, and at its foot why
+    <!-- Each remote, how its sending stands, in a card: its title, the table, and at its foot why
          one could not be turned on -->
     <div class="card list-card">
-        <div class="card-head"><h2>Machines <span class="muted">{{ rows.length }}</span></h2></div>
-        <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" :on_row="(row => $emit('remote', row.name))" actions_label="Change" empty="No machines">
+        <div class="card-head"><h2>Remotes <span class="muted">{{ rows.length }}</span></h2></div>
+        <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" :on_row="(row => $emit('remote', row.name))" actions_label="Change" empty="No remotes">
             <template #cell="{row, column}">
                 <button v-if="(column.key === 'name')" type="button" class="link" @click="$emit('remote', row.name)">{{ row.title }}</button>
                 <state-pill v-else-if="(column.key === 'stage')" :tone="state_tone_of(row.stage.pill)" :text="row.stage.text" :title="row.stage.detail"/>
@@ -156,7 +156,7 @@ const logline_pane = {
         // The Remotes table's columns, each that may fold with when
         columns: function () {
             return [
-                {key: 'name', label: 'Machine', wraps: true},
+                {key: 'name', label: 'Remote', wraps: true},
                 {key: 'stage', label: 'Status'},
                 {key: 'sent', label: 'Sent', fold: 1, hide: v => (v.sent === '')},
                 {key: 'waiting', label: 'Queued', fold: 2, hide: v => (v.waiting === '')},
@@ -166,7 +166,7 @@ const logline_pane = {
         place_changed: function () {
             return ((this.place === null) || (this.place.files === undefined)) ? [] : this.place.files.filter(v => (v.state !== 'same'));
         },
-        // Whether serviceman found the machine Logline is on, and its folder there
+        // Whether serviceman found the remote Logline is on, and its folder there
         place_found: function () {
             return (this.place !== null) && (this.place.error === undefined);
         },
@@ -193,17 +193,17 @@ const logline_pane = {
             const host = viewer_host(this.logline);
             return this.state.services.find(v => (v.publish !== undefined) && (v.publish !== null) && (v.publish.hosts || []).includes(host)) || null;
         },
-        // The machine the service Logline is runs on, as its config names it; '' where it names none
+        // The remote the service Logline is runs on, as its config names it; '' where it names none
         machine: function () {
             return (this.service === null) ? '' : remote_title(this.state.remotes, this.service.remotes);
         },
-        // How Logline stands, and how many machines send to it
+        // How Logline stands, and how many remotes send to it
         head: function () {
             if (this.logline === null) {
                 return {pill: 'failed', text: 'Not set up', detail: ''};
             }
             const sending = this.state.remotes.filter(v => v.logline.logs === 'all').length;
-            const detail = `${sending} of ${this.state.remotes.length} machines sending`;
+            const detail = `${sending} of ${this.state.remotes.length} remotes sending`;
             if (this.service === null) {
                 return {pill: 'running', text: 'Set up', detail};
             }

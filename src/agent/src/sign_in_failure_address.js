@@ -1,7 +1,7 @@
 const net = require('net');
 
 // The lines of sshd's journal that are a sign-in refused, each once: a wrong password, a user
-// the machine does not have, and a client that offered what was not taken (a key, nothing)
+// the remote does not have, and a client that offered what was not taken (a key, nothing)
 // and left. sshd says "Disconnected from authenticating user" for the same one as the last,
 // and "Connection closed by invalid user" for the same one as the second: neither is counted.
 const COUNTED = [

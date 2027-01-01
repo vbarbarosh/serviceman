@@ -2,8 +2,8 @@ const remote_tags = require('./remote_tags');
 
 const TAG_MARK = '#';
 
-// The machines a service may run on, in the order it prefers them. A name is one machine; a
-// `#tag` is every machine carrying that tag, in the order they stand in the config. A machine
+// The remotes a service may run on, in the order it prefers them. A name is one remote; a
+// `#tag` is every remote carrying that tag, in the order they stand in the config. A remote
 // named twice — by name and by a tag — is kept once, where it was first asked for.
 function remote_candidates(app, service)
 {

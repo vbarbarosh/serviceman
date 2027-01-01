@@ -17,7 +17,7 @@ function service_phase(service)
     if (phases.includes('failed')) {
         return 'failed';
     }
-    // Out of reach is not stopped, and saying stopped would be a lie about somebody else's machine
+    // Out of reach is not stopped, and saying stopped would be a lie about somebody else's computer
     if (phases.includes('lost')) {
         return 'lost';
     }

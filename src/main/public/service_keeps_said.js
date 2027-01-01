@@ -2,12 +2,12 @@
 // folder is the one a program's files are in, {path, words, says}, null for an image; lines, the
 // card closed; warn, what of it is not so, '' for nothing.
 //
-// A restart takes nothing away: a program writes into a folder of its machine, and the container
+// A restart takes nothing away: a program writes into a folder of its remote, and the container
 // of an image is started again as it was. What is written into a container goes when it is made
-// again, all but the paths it names, which are folders of the machine too (program_docker_argv).
+// again, all but the paths it names, which are folders of the remote too (program_docker_argv).
 //
 //     model  the service, as the form has it
-//     home   where the agent of its machine keeps what it installs, null while it is not known
+//     home   where the agent of its remote keeps what it installs, null while it is not known
 //     made   the folder serviceman made for its install line, null while there is none
 function service_keeps_said(model, home, made)
 {

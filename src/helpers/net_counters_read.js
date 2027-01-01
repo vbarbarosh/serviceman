@@ -1,11 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-// The counters of this machine's network that tell what it dropped and what it sent again:
+// The counters of this remote's network that tell what it dropped and what it sent again:
 // UDP datagrams its buffers had no room for, coming or going, and TCP segments sent again with
 // the timeouts behind them; with the most a UDP socket may be given to buffer. Since the
-// machine started, so two readings tell what happened between them. From /proc: null where
-// there is none, a machine that is not Linux.
+// remote started, so two readings tell what happened between them. From /proc: null where
+// there is none, a remote that is not Linux.
 const WANTED = {
     Udp: {InDatagrams: 'udp_in', InErrors: 'udp_in_errors', RcvbufErrors: 'udp_rcvbuf_errors', SndbufErrors: 'udp_sndbuf_errors'},
     Tcp: {OutSegs: 'tcp_out', RetransSegs: 'tcp_retrans'},

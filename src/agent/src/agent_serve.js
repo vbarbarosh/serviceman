@@ -86,15 +86,15 @@ const term_size_valid = require('../../helpers/term_size_valid');
 const text_mask = require('../../helpers/text_mask');
 
 const AGENT_VERSION = agent_version.version;
-// How often the machine says its numbers again, and what it can be asked for now: servermon's
+// How often the remote says its numbers again, and what it can be asked for now: servermon's
 // last line, which costs a read of a file's end, so the page is never more than a few seconds
-// behind. The env name is for a test that cannot wait for a machine to change under it.
+// behind. The env name is for a test that cannot wait for a remote to change under it.
 const STATS_EVERY_MS = parseInt(process.env.SERVICEMAN_STATS_MS || '5000', 10);
-// And how often it says nothing more than "still here". Being alive is the machine's own to
+// And how often it says nothing more than "still here". Being alive is the remote's own to
 // report: a host that has heard this has no reason to ask anything.
 const BEAT_EVERY_MS = parseInt(process.env.SERVICEMAN_BEAT_MS || '10000', 10);
 // One clock drives both: every second it looks at what is due and sends it. A tick that
-// itself runs half a minute late is a machine that slept, and a link that was slept on is not
+// itself runs half a minute late is a remote that slept, and a link that was slept on is not
 // trusted: the fresh dial is the ping the host can see.
 const TICK_MS = 1000;
 const SLEPT_MS = 30000;
@@ -111,7 +111,7 @@ const HOST_GONE_MS = parseInt(process.env.SERVICEMAN_HOST_GONE_MS || '90000', 10
 const HOST_STOOD_MS = parseInt(process.env.SERVICEMAN_STOOD_MS || '30000', 10);
 
 // What the host asks for that starts or stops a service here, and the docker commands that do: a door of
-// this machine asks again then where that one answers, and whether it does
+// this remote asks again then where that one answers, and whether it does
 const MOVES = ['program_docker_start', 'program_start', 'program_stop'];
 const MOVES_DOCKER = ['down', 'restart', 'rm', 'run', 'start', 'stop', 'up'];
 
@@ -128,7 +128,7 @@ const QUIET = ['ping', 'dir_modes', 'net_counters', 'stats', 'metrics', 'uptime'
 // Everything else is done and over before the next line is written, and takes one line.
 const SLOW = ['apt_upgrade', 'docker', 'program_install', 'program_step'];
 
-// The whole life of one link: say what this machine is, then do what serviceman asks
+// The whole life of one link: say what this remote is, then do what serviceman asks
 // until the link drops
 async function agent_serve(options, socket, group, status)
 {
@@ -155,13 +155,13 @@ async function agent_serve(options, socket, group, status)
         resources,
         stats: await agent_stats(options),
     });
-    // The stream numbers this machine may open start at 1 and step by two: the host takes the
+    // The stream numbers this remote may open start at 1 and step by two: the host takes the
     // even ones, so neither end ever chooses a number the other is using
     // The programs are the agent's, not the link's: a link that drops and is dialled again
     // finds them as they were. The status file reads the same object the methods write to.
     const state = {link: socket, streams: {}, programs: (status === undefined) ? {} : status.programs, next_stream_id: -1, heard_at: Date.now()};
     // The link's one clock: the beat and the stats go when their time comes. A tick that
-    // itself ran half a minute late means the machine slept; the slept-on link is closed and
+    // itself ran half a minute late means the remote slept; the slept-on link is closed and
     // dialled fresh.
     let tick_at = Date.now();
     let beat_at = tick_at + BEAT_EVERY_MS;
@@ -199,7 +199,7 @@ async function agent_serve(options, socket, group, status)
             stats_at = now + STATS_EVERY_MS;
             stats_send(options, socket, group);
         }
-        // What went through the forwards and the mounts this machine joins itself, for the
+        // What went through the forwards and the mounts this remote joins itself, for the
         // page's counts and speeds: once a tick, and only when something moved
         counts_send(socket, 'forwards_counts', agent_forwards_set.counts_take());
         counts_send(socket, 'mounts_counts', agent_mounts_set.counts_take());
@@ -208,7 +208,7 @@ async function agent_serve(options, socket, group, status)
     agent_forwards_set.counts_retell();
     agent_mounts_set.counts_retell();
     const clock = setInterval(tick, TICK_MS);
-    // The way in for whatever stands in front of this machine, open for as long as the link is
+    // The way in for whatever stands in front of this remote, open for as long as the link is
     // What the door cannot route itself goes over this link while it is up
     agent_doors_state.link = state;
     link_read(socket, function (kind, body) {
@@ -249,7 +249,7 @@ function frame_read(options, state, kind, body, group)
     const message = JSON.parse(body.toString('utf8'));
     if (message.type === 'beat') {
         // The host's answer to a beat: it is there, and the time it said so is written above.
-        // The way there and back is the machine's ping, kept for its charts.
+        // The way there and back is the remote's ping, kept for its charts.
         if (agent_metrics_state.beat_sent_at !== null) {
             agent_metrics_ping(state.heard_at - agent_metrics_state.beat_sent_at, state.heard_at);
             agent_metrics_state.beat_sent_at = null;
@@ -257,7 +257,7 @@ function frame_read(options, state, kind, body, group)
         return;
     }
     if (message.type === 'bye') {
-        // The host is dropping this link and says so — a machine taken out of the config, a
+        // The host is dropping this link and says so — a remote taken out of the config, a
         // definition that changed. Waiting for the drop to arrive through whatever is in front
         // could take minutes; hanging up now takes none, and the next dial says what is what.
         agent_say(group, 'agent_link_told', {reason: String(message.reason || ''), then: 'dialling fresh'});
@@ -277,7 +277,7 @@ function file_coming(state)
     return Object.keys(state.streams).some(v => state.streams[v].file_in === true);
 }
 
-// A link that drops takes every stream through it with it; the sockets on this machine close
+// A link that drops takes every stream through it with it; the sockets on this remote close
 function streams_drop(state)
 {
     for (const id of Object.keys(state.streams)) {
@@ -286,7 +286,7 @@ function streams_drop(state)
     state.streams = {};
 }
 
-// One thing the host asked for, and what came of it — so the machine itself says what was done
+// One thing the host asked for, and what came of it — so the remote itself says what was done
 // to it, not only the host.
 //
 // Work that takes seconds gets a group of its own under the link, and is bracketed: begin now,
@@ -363,7 +363,7 @@ function value_masked(value, kept)
 }
 
 // The line that ends a piece of work says what came of it and how long it took, and nothing
-// that the line which began it already said: the group is the same, so the method, the machine
+// that the line which began it already said: the group is the same, so the method, the remote
 // and the command are all one line up.
 function end_words(message, value, slow, failed, ms)
 {
@@ -553,7 +553,7 @@ async function method_run(options, state, method, params, say, group)
         return await agent_package_list(options);
     }
     if (method === 'port_list') {
-        // Read as root where this machine has a root half, because that is the difference
+        // Read as root where this remote has a root half, because that is the difference
         // between a port with a name beside it and a port with an empty column; asked here,
         // as the agent's own user, where it has none
         let rooted = true;
@@ -626,11 +626,11 @@ async function method_run(options, state, method, params, say, group)
         return await agent_fence_check(params);
     }
     if (method === 'package_versions') {
-        // What the machine runs, for the CVEs that hit it: dpkg's file and the kernel running
+        // What the remote runs, for the CVEs that hit it: dpkg's file and the kernel running
         return agent_package_versions(options);
     }
     if (method === 'security') {
-        // What the Security page shows of this machine: sshd's files and journal read by the
+        // What the Security page shows of this remote: sshd's files and journal read by the
         // root half where there is one
         return await agent_security(options);
     }
@@ -665,7 +665,7 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'machine_restart') {
         // Root's alone, like the mends: a sudo here would ask for a password nobody is there
-        // to type, and a machine without a root half is restarted by hand
+        // to type, and a remote without a root half is restarted by hand
         return await agent_root_or(options, 'machine_restart', {}, undefined, function (why) {
             if (why.root_old === true) {
                 throw new Error('Root agent is outdated');
@@ -674,7 +674,7 @@ async function method_run(options, state, method, params, say, group)
         });
     }
     if (method === 'apt_upgrade') {
-        // The root half of this machine does it where there is one; here, with sudo, where
+        // The root half of this remote does it where there is one; here, with sudo, where
         // there is not
         return await agent_root_or(options, 'apt_upgrade', {}, say, () => agent_apt(state, options, say));
     }
@@ -777,7 +777,7 @@ async function method_run(options, state, method, params, say, group)
     throw new Error(`this agent knows nothing called ${JSON.stringify(String(method))}`);
 }
 
-// What one kind of stream this machine joins itself carried since the last tick, said only when
+// What one kind of stream this remote joins itself carried since the last tick, said only when
 // something moved
 function counts_send(socket, type, counts)
 {
@@ -807,7 +807,7 @@ function stats_send(options, socket, group)
     });
 }
 
-// The machine's uptime by day: the lines since the last count are counted first, so today
+// The remote's uptime by day: the lines since the last count are counted first, so today
 // reaches the moment it was asked
 async function uptime_read(params, group)
 {

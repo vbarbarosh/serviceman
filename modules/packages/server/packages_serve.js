@@ -5,8 +5,8 @@ const RUN_DOORS = {
     'POST /cancel': {option: 'cancel', status: 200},
 };
 
-// The packages of one machine, under whatever base the host mounts it at. The host gives
-// `read()`, which asks the machine and answers {at, items, manual_known, updates_known,
+// The packages of one remote, under whatever base the host mounts it at. The host gives
+// `read()`, which asks the remote and answers {at, items, manual_known, updates_known,
 // commands}: one item a package, {name, arch, version, size, section, summary, manual, held,
 // broken, update}. It is read when asked and kept nowhere.
 //

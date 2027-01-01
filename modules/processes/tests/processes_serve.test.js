@@ -5,7 +5,7 @@ const test = require('node:test');
 
 const ANSWER = {at: 1761164000000, cpu_window_ms: 500, items: [{pid: 1, ppid: 0, user: 'root', cpu: 0, mem: 0.1, rss: 819200, elapsed_ms: 629000, state: 'Ss', command: '/sbin/init'}], commands: ['ps -eo pid=,ppid=,user:32=,pcpu=,pmem=,rss=,etimes=,stat=,args=']};
 
-// The module mounted at /processes of a server of its own, over a machine whose read is `read`
+// The module mounted at /processes of a server of its own, over a remote whose read is `read`
 async function serve(read)
 {
     let asked = 0;
@@ -34,7 +34,7 @@ async function fetch_json(url, method)
     return {status: answer.status, body: await answer.json()};
 }
 
-test('processes: GET is what the machine answered, read each time', async function () {
+test('processes: GET is what the remote answered, read each time', async function () {
     const running = await serve(() => ANSWER);
     try {
         assert.deepStrictEqual(await fetch_json(running.base, 'GET'), {status: 200, body: ANSWER});
@@ -67,7 +67,7 @@ test('processes: a read that fails says why, with its status or 502', async func
     }
 });
 
-test('processes: any other door or method is a 404, and the machine is not asked', async function () {
+test('processes: any other door or method is a 404, and the remote is not asked', async function () {
     const running = await serve(() => ANSWER);
     try {
         assert.deepStrictEqual(await fetch_json(`${running.base}/other`, 'GET'), {status: 404, body: {error: 'Not found: /other'}});

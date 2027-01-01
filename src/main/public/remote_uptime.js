@@ -18,13 +18,13 @@ const WHY_SAID = {
     silent: 'No data',
 };
 
-// A machine's uptime in its head, after its Disk: `Uptime, 30 days`, the share up and how long
+// A remote's uptime in its head, after its Disk: `Uptime, 30 days`, the share up and how long
 // it was down, and under them a dot a day for the last 30, counted by its agent from servermon's
 // lines: green when every second has one, orange from 99%, red below, grey before servermon came.
 // A dot pointed at, focused or tapped says its day, its share and each stretch it was down, in
-// the machine's own time zone, in a box over what is below, so the head keeps its height. Read
+// the remote's own time zone, in a box over what is below, so the head keeps its height. Read
 // when the page opens and every minute after; what was read stays on screen while the next is
-// read. While the machine is away its last answer is shown, and the day it went is red: nothing
+// read. While the remote is away its last answer is shown, and the day it went is red: nothing
 // has been heard from it since, and the box says since when; the share stays what its agent
 // counted. A head too narrow for it beside the charts gives it a row of its own, the dots spread
 // across it.
@@ -185,7 +185,7 @@ const remote_uptime = {
                 this.tip_index = value;
             }
         },
-        // A machine that comes back is read at once, not at the next minute
+        // A remote that comes back is read at once, not at the next minute
         'view.phase': function () {
             this.load();
         },
@@ -219,7 +219,7 @@ function day_of(day, tz)
     return {day: day.day, known_ms: day.known_ms, down_ms: day.down_ms, kind, label, lines, title: `${label}: ${lines.join(', ')}`, stretches, more: day.down_more + day.down.length - longest.length};
 }
 
-// The day the machine went, while it is away: red, and saying since when nothing was heard
+// The day the remote went, while it is away: red, and saying since when nothing was heard
 function day_away(day, until, tz)
 {
     const since = new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(until));

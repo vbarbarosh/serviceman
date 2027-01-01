@@ -4,8 +4,8 @@ const http = require('http');
 const SHELL_CMD = ['/bin/sh', '-c', 'command -v bash >/dev/null 2>&1 && exec bash || exec sh'];
 
 // A shell inside a running container: the REMOTE_API_KEEP over its socket, hijacked into a raw
-// stream. The socket is reached by whatever `connect` opens — a socket on this machine, or a
-// stream through the link to the socket on a remote's machine.
+// stream. The socket is reached by whatever `connect` opens — a socket on this host, or a
+// stream through the link to the socket on a remote.
 async function docker_exec_open(connect, container_name, size)
 {
     const created = await api_json(connect, 'POST', `/containers/${encodeURIComponent(container_name)}/exec`, {

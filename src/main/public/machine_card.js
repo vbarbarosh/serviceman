@@ -1,11 +1,12 @@
 import clock_of from './clock_of.js';
 import machine_icons from './machine_icons.js';
 import size_words from './size_words.js';
+import title_line_of from './title_line_of.js';
 
-// The share of memory used past which a machine's meter is orange
+// The share of memory used past which a remote's meter is orange
 const MEMORY_LOW = 0.85;
 
-// A machine as a step's tile draws it, from its remote in the status, what it is drawn as
+// A remote as a step's tile draws it, from its remote in the status, what it is drawn as
 // (server, laptop, home) and how many services it runs: {value, title, icon, dot, lines,
 // meter, away}. lines are its title, its services, or its free disk for a step that keeps files
 // there (disk true), then its free memory of all, or since when it is offline; meter is
@@ -17,7 +18,7 @@ function machine_card(remote, kind, count, disk)
     const disk_free = ((disk === true) && (machine !== null) && (machine.disk !== undefined) && (machine.disk.free !== null)) ? machine.disk.free : null;
     const services = (count === 1) ? '1 service' : `${count} services`;
     const has = (disk_free === null) ? services : `${size_words(disk_free)} disk free`;
-    const lines = (remote.title && (remote.title !== remote.name)) ? [remote.title, has] : [has];
+    const lines = [title_line_of(remote), has].filter(v => v !== '');
     let meter = null;
     if (online === false) {
         lines.push(((remote.left_at === null) || (remote.left_at === undefined)) ? 'Not connected' : `Offline since ${clock_of(remote.left_at)}`);

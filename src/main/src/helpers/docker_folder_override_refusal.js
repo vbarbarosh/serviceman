@@ -6,7 +6,7 @@ const docker_folder_marks = require('./docker_folder_marks');
 //
 //     text    the folder's compose.override.yaml, null when there is none
 //     cwd     the folder
-//     remote  the name of its machine
+//     remote  the name of its remote
 function docker_folder_override_refusal(text, cwd, remote)
 {
     if ((text === null) || (text.split('\n')[0].trimEnd() === docker_folder_marks.override)) {

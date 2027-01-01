@@ -4,13 +4,13 @@ const secrets_of_service = require('./secrets_of_service');
 const secrets_text = require('../../../helpers/secrets_text');
 const text_mark = require('../../../helpers/text_mark');
 
-// What a machine's door has to find there before it wakes a sleeping service by itself, said with the
+// What a remote's door has to find there before it wakes a sleeping service by itself, said with the
 // service in the door table (doors_table): just what serviceman's own start would leave as it is. Any
 // other was changed while it slept, and is serviceman's to start.
 //
 //     wanted  the container as it is made now, of a docker service and of a program in an image; null
 //             where it cannot be made (container_wanted)
-//     ready   of a program, what its start puts on the machine first (agent_program_ready): {secrets, cwd,
+//     ready   of a program, what its start puts on the remote first (agent_program_ready): {secrets, cwd,
 //             mark}, a mark of its secrets, its folder and the mark of its install line, null for none
 function door_wake_terms(app, remote, service)
 {

@@ -3,8 +3,8 @@ const BODY_LIMIT_BYTES = 16*1024;
 const RE_DOOR = /^\/([a-z0-9][a-z0-9-]{0,39})\/(open|close|grow|delete)$/;
 const LOGGED = {create: 'volume_created', open: 'volume_opened', close: 'volume_closed', grow: 'volume_grown', delete: 'volume_deleted'};
 
-// The encrypted volumes of one machine, under whatever base the host mounts it at. The host
-// gives `call(params)`, which asks the machine's root half and answers its value: a volume or
+// The encrypted volumes of one remote, under whatever base the host mounts it at. The host
+// gives `call(params)`, which asks the remote's root half and answers its value: a volume or
 // the list, or {ok: false, status, error} for a refusal. `key_safe` says whether this request
 // came over a link a key may travel on; open and create carry one and are refused otherwise.
 //
@@ -55,7 +55,7 @@ async function action_serve(res, options, log, params)
     answer_send(res, value);
 }
 
-// Only the fields a door takes: nothing else of a body goes to the machine
+// Only the fields a door takes: nothing else of a body goes to the remote
 function fields_of(body, names)
 {
     const out = {};

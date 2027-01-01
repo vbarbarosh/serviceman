@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-test('a program in an image that names no folder runs in the agent\'s services folder, as one on the machine itself does', async function (t) {
+test('a program in an image that names no folder runs in the agent\'s services folder, as one on the remote itself does', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-no-folder-'));
     process.env.SERVICEMAN_AGENT_DIR = dir;
     t.after(function () {

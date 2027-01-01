@@ -49,7 +49,7 @@ const SAID_LINES = 40;
 // next version to find (folder_check).
 //
 // A data/ the new files brought is never merged into the app's: a folder picked from a working
-// copy brings that machine's own saves, keys and logs. It is set aside whole, and said:
+// copy brings that remote's own saves, keys and logs. It is set aside whole, and said:
 //
 //     {data_dropped}  true when the new files brought a data/ of their own and the app's own
 //                     was kept in its place

@@ -7,7 +7,7 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const TOKEN = '0123456789abcdef'.repeat(4);
 const JOIN = {token: TOKEN, tags_allowed: ['gpu'], name_prefix: 'auto-'};
 
-test('Let machines join: the tags and the name step by step, then the command to run over there', async function (t) {
+test('Let remotes join: the tags and the name step by step, then the command to run over there', async function (t) {
     const page = await form_of(null);
     const sent = joins_taken(t);
     assert.deepStrictEqual([page.kept, page.mode_now, page.steps.map(v => v.name)], [null, 'steps', ['Tags', 'Name']]);
@@ -30,7 +30,7 @@ test('Let machines join: the tags and the name step by step, then the command to
     assert.deepStrictEqual([page.mode_now, page.changed, page.focused, page.emitted], ['page', false, 1, [['saved']]]);
 });
 
-test('Machines may join: what is typed is not what a machine meets until Save, and none join once that is asked', async function (t) {
+test('Remotes may join: what is typed is not what a remote meets until Save, and none join once that is asked', async function (t) {
     const page = await form_of(JOIN);
     const sent = joins_taken(t);
     assert.deepStrictEqual([page.changed, page.steps.map(v => v.name), page.token_line], [false, ['Tags', 'Name', 'Token'], 'Token unchanged']);
@@ -51,7 +51,7 @@ test('Machines may join: what is typed is not what a machine meets until Save, a
     assert.deepStrictEqual([sent[1], page.kept, page.mode_now, page.tags, page.token.length, page.note], [null, null, 'steps', 'gpu', 64, 'Joining disabled']);
 });
 
-test('Let machines join: a refusal says why, and an answer that never came back is looked for', async function (t) {
+test('Let remotes join: a refusal says why, and an answer that never came back is looked for', async function (t) {
     t.mock.timers.enable({apis: ['setTimeout']});
     const page = await form_of(JOIN);
     page.prefix = 'fleet-';

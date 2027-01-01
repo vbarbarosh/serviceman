@@ -13,7 +13,7 @@ function database_state(server)
         return {word: 'removing', dot: 'stopping', pill: '', bad: false, detail: ''};
     }
     if (server.online === false) {
-        return {word: 'machine offline', dot: 'failed', pill: 'failed', bad: true, detail: ''};
+        return {word: 'remote offline', dot: 'failed', pill: 'failed', bad: true, detail: ''};
     }
     return {word: 'running', dot: 'running', pill: 'running', bad: false, detail: ''};
 }

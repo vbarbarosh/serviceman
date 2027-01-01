@@ -21,7 +21,7 @@ describe('A folder copied again leaves what was mended there | stories', functio
         }
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both dial in');
 
-        // Both machines are this computer here, a folder of the story for each
+        // Both remotes are this computer here, a folder of the story for each
         const here = path.join(rig.dir, 'laptop');
         const there = path.join(rig.dir, 'server');
         file_put(path.join(here, 'trip', 'plan.md'), 'Thursday: the museum', '2026-12-18T10:00:00Z');

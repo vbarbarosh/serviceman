@@ -16,7 +16,7 @@ const stream = require('stream');
 // in serviceman's block of `env` (docker_folder_env_from_picked), and a compose.override.yaml,
 // which compose reads beside compose.yaml by itself, giving the service that publishes its port
 // that env and the databases' network. The network is there: a container is given only a server
-// of its own machine (database_url), and database_up made the network with it, as an image's
+// of its own remote (database_url), and database_up made the network with it, as an image's
 // start counts on. compose.yaml is never touched, and `docker compose up -d` typed in the
 // folder afterwards makes the same container. No picks: the block goes, and serviceman's own
 // override with it. A compose.override.yaml of the person's own is never written over: a start

@@ -26,13 +26,13 @@ import unread_note from './unread_note.js';
 // Props
 //     base           the module's GET for the items
 //     items          the items, for a module that reads them and changes them itself (a
-//                    command's row shown at once, before the machine has done it): then this
+//                    command's row shown at once, before the remote has done it): then this
 //                    reads nothing, and the module has its own Refresh
 //     known          false until the module has read the items it gives: till then none are said
 //                    to be missing
 //     module, kind   whose manifest says what they are, and which of its kinds
-//     offline        the machine is away: nothing to read
-//     connected_at   changes each time the machine dials back in: a read that failed is tried
+//     offline        the remote is away: nothing to read
+//     connected_at   changes each time the remote dials back in: a read that failed is tried
 //                    again
 //     live           true where the module has it read again while it is looked at (read_again).
 //                    While a hand is on the rows, they stay where they are and the numbers in
@@ -41,9 +41,9 @@ import unread_note from './unread_note.js';
 //                    (chips); filter_name names the one now, so the list starts from a
 //                    screenful again when it changes
 //     item_key       the field that names an item here, when the module's list is wider
-//                    than one machine's (a volume is named on its machine)
+//                    than one remote's (a volume is named on its remote)
 //     columns_added  columns of the module's own, beside the manifest's: {at, key, label, …},
-//                    `at` the place among them (the machine a volume is on)
+//                    `at` the place among them (the remote a volume is on)
 //     row_class      (item) => classes of its row, such as dim
 //     under          where its items' pages are in the address, after the page's own: [] where
 //                    the list is the page's one, ['images'] for one of several
@@ -60,7 +60,7 @@ import unread_note from './unread_note.js';
 //     empty          what is said when there is no item at all; with empty_title, the card
 //                    says it as the kit's empty state: empty_icon (the inside of a 24x24 svg),
 //                    empty_title and it, with slot empty_act
-//     empty_busy     true while that is work going on (the module still asking its machines):
+//     empty_busy     true while that is work going on (the module still asking its remotes):
 //                    a ring turns in front of it
 //     none_shown     what is said when the module's filter leaves none
 //     head           false for a table with no row of column headers
@@ -95,7 +95,7 @@ import unread_note from './unread_note.js';
 
 // A list this long is read at a glance; a longer one gets a find box
 const SEARCH_FROM = 10;
-// Rows drawn before the rest are asked for: a machine's packages are a few thousand
+// Rows drawn before the rest are asked for: a remote's packages are a few thousand
 const AT_ONCE = 300;
 
 const items_view = {

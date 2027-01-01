@@ -13,7 +13,7 @@ const AGENCY = {name: 'agency', title: null, type: 'external', remotes: ['laptop
 const CRM = {name: 'crm', title: null, type: 'shell', app_folder: null, remotes: ['laptop'], said: ['crm: ready']};
 const AT = new Date(2026, 11, 29, 12, 27, 22, 475).getTime();
 
-// What an app already running writes itself is in Logline once a machine reads a folder of its log
+// What an app already running writes itself is in Logline once a remote reads a folder of its log
 // under its name: its Logs tab has that then, as a program's has
 test('the visits are the Logs tab of a service whose own lines Logline has not', async function (t) {
     window_mocked(t);
@@ -29,9 +29,9 @@ test('the visits are the Logs tab of a service whose own lines Logline has not',
     assert.strictEqual(shown(AGENCY, {dirs: its_log}), 'Logline');
     assert.strictEqual(shown(AGENCY, {dirs: [{path: '~/logs/agency/*.log', service: ''}]}), 'Logline', 'a folder is of the service it is named after');
     assert.strictEqual(shown(AGENCY, {dirs: [{path: '~/agency', service: 'notes'}]}), 'visits');
-    assert.strictEqual(shown(AGENCY, {dirs: its_log, on: 'desktop'}), 'visits', 'another machine\'s');
-    assert.strictEqual(shown(Object.assign({}, AGENCY, {remotes: []}), {dirs: its_log, on: 'desktop'}), 'Logline', 'named by no machine, it is found by its name');
-    assert.strictEqual(shown(AGENCY, {dirs: its_log, logs: 'off'}), 'visits', 'the machine sends nothing');
+    assert.strictEqual(shown(AGENCY, {dirs: its_log, on: 'desktop'}), 'visits', 'another remote\'s');
+    assert.strictEqual(shown(Object.assign({}, AGENCY, {remotes: []}), {dirs: its_log, on: 'desktop'}), 'Logline', 'named by no remote, it is found by its name');
+    assert.strictEqual(shown(AGENCY, {dirs: its_log, logs: 'off'}), 'visits', 'the remote sends nothing');
     assert.strictEqual(shown(AGENCY, {dirs: its_log, logline: null}), 'visits');
     assert.strictEqual(shown(CRM, {}), 'Logline');
     assert.strictEqual(shown(CRM, {logline: null}), 'Logline is not set');

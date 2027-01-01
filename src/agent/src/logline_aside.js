@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 // No more than this is kept aside. Past it a line Logline refuses waits in the spool, and every
-// line behind it with it, until whoever owns the machine has made room: lines are held, never
+// line behind it with it, until whoever owns the remote has made room: lines are held, never
 // dropped, as the spool holds them at its cap.
 const ASIDE_FILES = 1000;
 const ASIDE_BYTES = 64*1024*1024;
@@ -15,7 +15,7 @@ const ANSWER_CHARS = 300;
 const RE_ANSWER = /^\{"answer":("(?:[^"\\]|\\.)*")/;
 
 // What Logline said it will never take, kept in refused/ of the spool's folder for whoever
-// owns the machine: how many files, how many bytes, whether no more fit, what Logline answered
+// owns the remote: how many files, how many bytes, whether no more fit, what Logline answered
 // for the newest of them, and when the oldest and the newest were put aside (null with no file).
 //
 // {files, bytes, full, answer, oldest_at, newest_at}

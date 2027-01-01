@@ -19,7 +19,7 @@ test('films that do not fit on the VPS are asked about, and those that do arrive
     const [here, there] = ['films', 'vps'].map(v => path.join(rig.dir, v));
     rig.machine_start({token: TOKENS.laptop});
     rig.machine_start({token: TOKENS.vps1, env: {NODE_OPTIONS: `--require ${path.join(__dirname, '..', 'disk_small.js')}`, SERVICEMAN_TEST_DISK: String(100*MB), SERVICEMAN_TEST_DISK_DIR: there}});
-    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both machines dial in');
+    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both remotes dial in');
 
     // Small here, where his are 80 GB: four of 30 MB, and the one beside them
     fs.mkdirSync(path.join(here, 'watched'), {recursive: true});

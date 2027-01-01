@@ -1,6 +1,6 @@
 const fs = require('fs');
 
-// Whether a test's folder is gone, asked again until it is: a docker command that a killed machine
+// Whether a test's folder is gone, asked again until it is: a docker command that a killed remote
 // had just begun may still write its answer in it, and it is removed once that one has ended
 function folder_removed(dir)
 {

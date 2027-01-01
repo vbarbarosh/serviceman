@@ -5,7 +5,7 @@ const log_uid = require('../../helpers/log_uid');
 // Whether the root half answered last time, so a stop and a return are each said once
 let was = null;
 
-// Whether this machine has a root half the agent may ask. It is asked, not looked for: a
+// Whether this remote has a root half the agent may ask. It is asked, not looked for: a
 // socket file that nothing answers is a socket file, and the host is told what is true now.
 async function agent_root_there(options)
 {

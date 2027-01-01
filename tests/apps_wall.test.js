@@ -132,7 +132,7 @@ if [ "$1" = "ip" ]; then echo ${TAILNET.ip}; else echo '{"Self": {"DNSName": "${
     assert.strictEqual(wall.asked.includes('echo.localhost'), false, 'and not for it');
 });
 
-// Through a machine's door, the apps domain's page is behind the rule's wall where it names one,
+// Through a remote's door, the apps domain's page is behind the rule's wall where it names one,
 // and behind the wall of every app where it does not; its /auth is that wall's
 test('the apps domain through a door: the rule\'s wall, else the one of every app', function () {
     const config = config_from_json({

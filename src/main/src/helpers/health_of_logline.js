@@ -3,7 +3,7 @@ const TIMEOUT_MS = 5000;
 // Logline's viewer, asked as a visitor would reach it: where Open Logline goes. Any answer at
 // all is an answer; only a refusal, a drop or no answer in time is not. Before this, Logline's
 // viewer could be down for hours with nothing said. Its endpoint is not asked from here: it is
-// the machines' way in, a name serviceman itself may not resolve; what the machines hear back
+// the remotes' way in, a name serviceman itself may not resolve; what the remotes hear back
 // says whether it takes lines (health_from_views).
 //
 //     logline   the config's, null when nobody's lines go anywhere

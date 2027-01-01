@@ -19,9 +19,9 @@ const view_from_service = require('../src/main/src/helpers/view_from_service');
 const ws = require('ws');
 const zip_bytes = require('./fixtures/zip_bytes');
 
-// A folder of files is a service of its own kind: no machine, no port, its folder read from the
+// A folder of files is a service of its own kind: no remote, no port, its folder read from the
 // config's own folder, or none for the one serviceman keeps
-test('a folder of files is read from the config, with no machine and no port', function () {
+test('a folder of files is read from the config, with no remote and no port', function () {
     const config = config_from_json({services: [
         {name: 'notes', type: 'files', publish: {host: 'notes.test'}},
         {name: 'docs', type: 'files', publish: {host: 'tools.test/docs'}, folder: 'site/docs'},
@@ -34,7 +34,7 @@ test('a folder of files is read from the config, with no machine and no port', f
             return config_from_json({services: [service]}, '/srv/serviceman');
         };
     }
-    assert.throws(bad({name: 'a', type: 'files', remote: 'vps1', publish: {host: 'a.test'}}), /served by serviceman itself; it names no machine/);
+    assert.throws(bad({name: 'a', type: 'files', remote: 'vps1', publish: {host: 'a.test'}}), /served by serviceman itself; it names no remote/);
     assert.throws(bad({name: 'a', type: 'files', publish: {host: 'a.test', port: 8080}}), /nothing in it listens on a port/);
     assert.throws(bad({name: 'a', type: 'files'}), /at least one hostname is required|a hostname \(or a hosts array\) is required/);
 });
@@ -280,8 +280,8 @@ test('an app is sent with the apps right, and named under the apps domain', func
 });
 
 // A door's rule of "*" names no service: it is the one whose own address the name is, so the
-// config takes it, and the table the machine routes by hands such a name to serviceman
-test('a door rule of * is taken by the config, and the machine\'s table leaves it to serviceman', function () {
+// config takes it, and the table the remote routes by hands such a name to serviceman
+test('a door rule of * is taken by the config, and the remote\'s table leaves it to serviceman', function () {
     const config = config_from_json({
         remotes: [{name: 'vps1', token: '0123456789abcdef0123456789abcdef', inbound: {'*.apps.example.com': {service: '*', auth: 'authwall'}}}],
         services: [
@@ -364,7 +364,7 @@ test('an app sent with an apps domain answers on its name there and on its local
     assert.strictEqual(made.status, 201, made.body);
     const said = JSON.parse(made.body);
     assert.strictEqual(said.address, `http://notes.localhost:${port}/`, 'here: opens on this computer as it is');
-    assert.strictEqual(said.public, 'notes.apps.example.com', 'outside: through a machine\'s door');
+    assert.strictEqual(said.public, 'notes.apps.example.com', 'outside: through a remote\'s door');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).services[0].publish, {hosts: ['notes.apps.example.com', 'notes.localhost']});
     for (const host of ['notes.localhost', 'notes.apps.example.com']) {
         assert.strictEqual((await fetch_host({port, host, path: '/'})).body, '<title>Notes</title>', host);
@@ -583,7 +583,7 @@ test('the drop card sends a page as an app of its own, a zip as it is, and says 
         assert.strictEqual(card.sent.link, 'http://hi.localhost:3000/');
         await card.give({folder: [{path: 'hi/bin/run', file: new File(['#!/bin/sh'], 'run')}, {path: 'hi/data/keys.json', file: new File(['{}'], 'keys.json')}]}, 'hi');
         assert.strictEqual(card.sent.error, '');
-        assert.deepStrictEqual(zip_entries(sent[5].body).filter(v => v.dir === false).map(v => v.name), ['hi/bin/run'], 'its data/ stays on its machine');
+        assert.deepStrictEqual(zip_entries(sent[5].body).filter(v => v.dir === false).map(v => v.name), ['hi/bin/run'], 'its data/ stays on its remote');
         await card.give({file: new File(['<p>x</p>'], 'page.html')}, 'hi');
         assert.strictEqual(card.sent.error, 'hi: zip or folder only');
         assert.strictEqual(sent.length, 6);

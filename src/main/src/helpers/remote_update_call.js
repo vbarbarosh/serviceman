@@ -6,7 +6,7 @@ const remote_call = require('./remote_call');
 // read the end of that run, which bin/update writes after the new agent started, as its own
 const STALE_REFUSAL = 'bin/update ran to the end, and this agent is still the old one';
 
-// The ask to update, with the new agent in it and the host's signature of it, which a machine
+// The ask to update, with the new agent in it and the host's signature of it, which a remote
 // that knows this host's key checks before it writes the file. Such an agent drops that log as
 // it answers, so one more ask runs bin/update for real.
 async function remote_update_call(app, remote)

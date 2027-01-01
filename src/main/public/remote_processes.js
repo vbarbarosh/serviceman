@@ -1,7 +1,7 @@
 import processes from 'processes/processes.js';
 
-// Everything running on one machine, through the Processes module: its API is this host's
-// /api/v1/remotes/<name>/processes, where the machine's agent runs ps. A machine not seen yet,
+// Everything running on one remote, through the Processes module: its API is this host's
+// /api/v1/remotes/<name>/processes, where the remote's agent runs ps. A remote not seen yet,
 // or one whose agent is older than the list, gets a note here instead.
 const remote_processes = {
     template: `

@@ -1,4 +1,3 @@
-import CHARTS_RANGES from './charts_ranges.js';
 import chart_newest_of from './chart_newest_of.js';
 import chart_scale_of from './chart_scale_of.js';
 import chart_times_of from './chart_times_of.js';
@@ -22,7 +21,7 @@ const TIMES_GAP_PX = 8;
 // top is 100%, the rest's the highest point rounded up, chart_scale_of) and how a value is said.
 // Memory and All disks are drawn as a share and said as sizes (size: the part and the whole of a
 // point, in bytes): the size taken, and on the scale's lines the whole and its half.
-// A value the machine could not measure is null, and is a gap in its line. GPU is for a machine whose
+// A value the remote could not measure is null, and is a gap in its line. GPU is for a remote whose
 // video card says how busy it is (kinds).
 const OVERVIEW_CHARTS = [
     {key: 'cpu', label: 'CPU', icon: 'cpu', unit: 'share', text: percent_text, lines: [{name: 'busy', of: v => share_of(v.cpu, 1)}]},
@@ -35,9 +34,9 @@ const OVERVIEW_CHARTS = [
     {key: 'ping', label: 'Ping', icon: 'pulse', unit: 'ms', text: v => `${Math.round(v)} ms`, lines: [{name: 'to serviceman', of: v => number_of(v.ping)}]},
 ];
 
-// The machine's history, one chart per OVERVIEW_CHARTS entry it has, over the span picked in its own
-// head, at its right end (charts_range_switch): History's alone, the machine's head charting its
-// ten minutes whatever is picked. It reads nothing itself: the machine's page reads the numbers
+// The remote's history, one chart per OVERVIEW_CHARTS entry it has, over the span picked in its own
+// head, at its right end (charts_range_switch): History's alone, the remote's head charting its
+// ten minutes whatever is picked. It reads nothing itself: the remote's page reads the numbers
 // once a tick, its head's and these (remote_page in serviceman.js). The ten minutes are the head's
 // own reading; a longer span is read every half minute, and its lines are drawn from that, but
 // each chart's number is the newest point of the head's reading, at every span: the number at
@@ -50,7 +49,7 @@ const OVERVIEW_CHARTS = [
 // end, and round times between them with faint guides up through the lines, as many as the
 // narrowest has room for; the time pointed at in a tag over them, those it would touch giving way.
 //
-//     charts    {range, data, now, error, old, loading}: the span picked; the machine's answer,
+//     charts    {range, data, now, error, old, loading}: the span picked; the remote's answer,
 //               for it or, while it is on its way, for the span before; undefined before the first
 //               answer, null for none; the head's reading, whose newest point each chart says,
 //               the same answer as data at 10m (null or undefined: data's own newest); why there
@@ -63,7 +62,7 @@ const remote_charts = {
     <div class="ov-charts-head">
         <b>History</b>
         <span v-if="old" class="muted ov-charts-note">Needs agent 1.9+, has {{ (view.agent_version || 'an older one') }} <button type="button" class="link" @click="$emit('tab', 'configure')">Update →</button></span>
-        <span v-else class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
+        <span v-else-if="(note !== '')" class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
         <charts-range-switch v-if="(old === false)" :view="view" :range="charts.range" @range="$emit('range', $event)"/>
     </div>
     <div v-if="((data !== null) || loading)" class="ov-chart-grid">
@@ -127,8 +126,7 @@ const remote_charts = {
         loading: function () {
             return this.charts.loading;
         },
-        // What is said beside History: why there is nothing, how old what is shown is, or the
-        // range it shows
+        // What is said beside History: why there is nothing, or how old what is shown is
         note: function () {
             if (this.error !== null) {
                 return this.error;
@@ -142,13 +140,9 @@ const remote_charts = {
             if ((this.data.points.length === 0) && (this.data.range === '10m')) {
                 return 'No data for 10 min';
             }
-            if (this.data.points.length === 0) {
-                return 'No data';
-            }
-            const range = CHARTS_RANGES.find(v => v.value === this.data.range);
-            return (range === undefined) ? '' : `last ${range.said}`;
+            return (this.data.points.length === 0) ? 'No data' : '';
         },
-        // The charts this machine has. Its last beat tells of its video card before the numbers are
+        // The charts this remote has. Its last beat tells of its video card before the numbers are
         // read, so the charts stand where they will; a span may know of a card that is gone since
         kinds: function () {
             const points = (this.data === null) ? [] : this.data.points;
@@ -343,7 +337,7 @@ function size_levels(size, points)
     return {top: '', half: ''};
 }
 
-// One line as svg path: a new stroke after a gap of more than two steps, where the machine
+// One line as svg path: a new stroke after a gap of more than two steps, where the remote
 // was off or its agent stopped; a point alone is a dot
 function chart_path(line, points, data, top)
 {

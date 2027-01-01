@@ -1,4 +1,4 @@
-// What a machine says of itself, part by part, as everything that reads it takes it to be: the
+// What a remote says of itself, part by part, as everything that reads it takes it to be: the
 // status, the Health page, the tellings and every pane of the control page. `resources` is what
 // it is, said in its hello; `stats` is what moves, said with the hello and every few seconds.
 //
@@ -73,8 +73,8 @@ const SHAPES = {
     },
 };
 
-// Why what a machine said of itself cannot be kept, or null when it can: the first part of it
-// that is of another shape, by its path (`resources.mem.total`, `stats.load`). A machine says
+// Why what a remote said of itself cannot be kept, or null when it can: the first part of it
+// that is of another shape, by its path (`resources.mem.total`, `stats.load`). A remote says
 // what it will, and what is kept is read for as long as serviceman runs: it is checked here,
 // once, before it is kept.
 //
@@ -98,7 +98,7 @@ function part_odd(said, shape, path)
     if ((said === undefined) || (said === null) || (typeof said !== 'object') || Array.isArray(said)) {
         return path;
     }
-    // The names of a part that has one for each are the machine's own, and stay out of the path
+    // The names of a part that has one for each are the remote's own, and stay out of the path
     const each = shape['*'];
     for (const name of Object.keys((each === undefined) ? shape : said)) {
         const odd = part_odd(said[name], (each === undefined) ? shape[name] : each, (each === undefined) ? `${path}.${name}` : `${path}.*`);

@@ -2,10 +2,10 @@ import CATEGORIES from './categories.js';
 import data_table from './data_table.js';
 import database_cell from './database_cell.js';
 
-// The databases in the kit's table card, on Databases and on a machine's Databases tab: the find
+// The databases in the kit's table card, on Databases and on a remote's Databases tab: the find
 // box and the state chips narrow it, a click on a row opens the database (open). The page gives
 // the rows, as database_rows.js makes them; known is false until they are read, and trouble why
-// they could not be (again: Retry); machine is false where they are all on one. The slots
+// they could not be (again: Retry); remote is false where they are all on one. The slots
 // head_acts and empty_act are data-table's.
 const databases_table = {
     template: `
@@ -61,14 +61,14 @@ const databases_table = {
                 {value: 'needs', label: 'Issues', dot: 'failed', count: rows.filter(v => v.bad).length},
             ];
         },
-        // The name over what is wrong or what it is, its engine, machine, size, the apps it is
-        // given to, its state; on a phone the engine and the machine share a line, the apps one
+        // The name over what is wrong or what it is, its engine, remote, size, the apps it is
+        // given to, its state; on a phone the engine and the remote share a line, the apps one
         // of their own
         columns: function () {
             const columns = [
                 {key: 'name', label: 'Name'},
                 {key: 'engine', label: 'Engine', fold: 4},
-                {key: 'machine', label: 'Machine', fold: 3},
+                {key: 'machine', label: 'Remote', fold: 3},
                 {key: 'size', label: 'Size', align: 'right', fold: 2, phone: 'hide'},
                 {key: 'apps', label: 'Used by', wraps: true, fold: 5, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},

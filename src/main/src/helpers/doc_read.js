@@ -49,7 +49,7 @@ async function doc_drawn({at, name, markdown}, {md, up, topics, docs})
 // Every "## Name" of docs/sections.md with the text under it: {at, slug, name, markdown}
 //
 //     at     the key of the section of that name in the page's categories.js, `remotes` for
-//            Machines: a section renamed keeps its address
+//            Remotes: a section renamed keeps its address
 //     slug   its heading as a link in the docs has it, `#load-tests` for Load tests
 function topics_from_sections(text, categories)
 {

@@ -47,11 +47,11 @@ const ENGINES = {
 // row filling one variable of its env; with nothing yet, a tile for each thing it can be given.
 // A database and a folder are real, kept in the app's config and handed to it at every start: a
 // database of the Databases page, picked from a list, as its own user's URL, which this page
-// never sees whole; a folder kept for it on its machine or one of that machine, as its path
+// never sees whole; a folder kept for it on its remote or one of that remote, as its path
 // (FILES_DIR), mounted at /data/files in a container. REST (REST_URL) is a
 // sketch for now, kept in this browser under the app's name. A store for each user is real too: a
 // CouchDB of the Databases page, at /_couch on the app's own address, a database of their own for
-// each user its wall signs in, which the agent at that CouchDB's machine's door answers; it is
+// each user its wall signs in, which the agent at that CouchDB's remote's door answers; it is
 // kept in the app's config as `store`. A new row opens under the others with Add and Cancel, and
 // nothing is written before its Add; one that is there is kept as it is changed, and goes at once,
 // with Undo in its place. A page, which has no program to read a variable, takes REST and a store,
@@ -199,10 +199,10 @@ const app_data_tab = {
         // says what it is, or why it cannot be had where it is off. One row is added at a time; a
         // new database is asked on a page of its own
         adds: function () {
-            const machine = this.machine || 'the machine';
+            const machine = this.machine || 'the remote';
             const out = [
                 {key: 'database', name: 'Database', icon: ICONS.database, off: (this.pick_free === null), says: 'existing', why: this.pick_title},
-                {key: 'new_database', name: 'New database…', icon: ICONS.plus, off: (this.takes_databases === false) || (this.machine === null), says: `on ${machine}`, why: this.takes_databases ? 'No machine' : this.database_none},
+                {key: 'new_database', name: 'New database…', icon: ICONS.plus, off: (this.takes_databases === false) || (this.machine === null), says: `on ${machine}`, why: this.takes_databases ? 'No remote' : this.database_none},
                 {key: 'folder', name: 'Folder', icon: ICONS.folder, off: (this.started === false), says: 'new or existing', why: this.folder_none},
                 {key: 'store', name: 'Per-user store', icon: ICONS.users, off: (this.store !== null) || (this.store_free === null), says: 'one database per user', why: this.store_title},
                 {key: 'rest', name: 'REST', icon: ICONS.rest, off: this.has_rest, says: 'documents over HTTP, draft', why: 'Already added'},
@@ -248,7 +248,7 @@ const app_data_tab = {
         files_base: function () {
             return remote_fs_base(this.machine || '');
         },
-        // The machine it runs on, where it reaches a database
+        // The remote it runs on, where it reaches a database
         machine: function () {
             return ((this.app.remotes === undefined) || (this.app.remotes.length === 0)) ? null : this.app.remotes[0];
         },
@@ -260,10 +260,10 @@ const app_data_tab = {
             return this.items.some(v => v.kind === 'rest');
         },
         // The databases offered, by server: those with a user serviceman made, on its own
-        // machine, or on another whose port is brought to its machine, for a program there (a
+        // remote, or on another whose port is brought to its remote, for a program there (a
         // container has a 127.0.0.1 of its own, which the forward does not listen on); the
         // others are shown, and say why they cannot be picked. `forward`: the one it is reached
-        // through, or null on its own machine; `reach`: brought there, out of a container's reach
+        // through, or null on its own remote; `reach`: brought there, out of a container's reach
         groups: function () {
             const out = [];
             for (const server of ((this.servers === null) ? [] : this.servers)) {
@@ -308,7 +308,7 @@ const app_data_tab = {
             if (this.servers === null) {
                 return this.servers_trouble || 'Loading…';
             }
-            // One brought to its machine that a container there does not reach is said by name
+            // One brought to its remote that a container there does not reach is said by name
             const reach = this.groups.flatMap(v => v.options).find(v => v.reach && (this.picks.some(vv => this.key_of(vv) === v.key) === false));
             if ((this.pick_free === null) && (reach !== undefined)) {
                 return `${reach.database.name}: unreachable from a container`;
@@ -416,12 +416,12 @@ const app_data_tab = {
             const env = app_data_env_free(this.picks.concat(this.folders, this.items).map(v => v.env), database_env_given(free.server.engine));
             this.adding_open('database', {server: free.server.name, database: free.database.name, env});
         },
-        // A folder kept for it, the first; one of its machine once its path is typed
+        // A folder kept for it, the first; one of its remote once its path is typed
         click_folder: function () {
             const env = app_data_env_free(this.picks.concat(this.folders, this.items).map(v => v.env), 'FILES_DIR');
             this.adding_open('folder', {path: null, env, kept: null, found: null});
         },
-        // Kept for it at once; one of its machine waits for its path
+        // Kept for it at once; one of its remote waits for its path
         change_from: function (folder, from) {
             folder.path = (from === 'kept') ? null : '';
             if (folder.path === null) {
@@ -612,7 +612,7 @@ const app_data_tab = {
             this.error = '';
             this.error = await this.given_write(this.picks, this.folders, this.store);
         },
-        // Databases, folders and a store written into the app's config, a folder of its machine
+        // Databases, folders and a store written into the app's config, a folder of its remote
         // whose path is not typed yet left out: the service as the config has it, the three
         // replaced, the way Settings writes it. Returns why they were not kept, or ''
         given_write: async function (picks, folders, store) {
@@ -674,7 +674,7 @@ const app_data_tab = {
         },
         // As the app finds it, its password left out: by the server's name on the databases'
         // network for an app in a container, on 127.0.0.1 at its port for a program on the
-        // machine, and at its forward's port for a program on another
+        // remote, and at its forward's port for a program on another
         url_of: function (pick) {
             const option = this.option_of(pick);
             if (option === null) {
@@ -741,7 +741,7 @@ const app_data_tab = {
             return this.picks.concat(this.folders, this.items).some(v => (v !== row) && (v.env === env));
         },
         // As the app finds it: mounted at /data/files in a container, then /data/files-2; on
-        // its machine, the folder's own path, the one kept for it in the agent's data/
+        // its remote, the folder's own path, the one kept for it in the agent's data/
         folder_value: function (folder, index) {
             const at = this.is_adding(folder) ? this.folders.length : index;
             const suffix = (at === 0) ? '' : `-${at + 1}`;
@@ -819,7 +819,7 @@ function engine_of(server)
     return ENGINES[server.engine] || {label: server.engine, scheme: server.engine, port: ''};
 }
 
-// The first of a server's forwards that listens on a port at a machine, one set aside only when
+// The first of a server's forwards that listens on a port at a remote, one set aside only when
 // no other does, or null; as database_url.js picks it
 function forward_at(server, machine)
 {

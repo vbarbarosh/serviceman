@@ -5,7 +5,7 @@ import database_state from './database_state.js';
 import state_pill from './state_pill.js';
 
 const DATABASE_ICON = '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>';
-// How often the server is read again, for its machine going away and coming back
+// How often the server is read again, for its remote going away and coming back
 const VIEW_EVERY_MS = 10000;
 
 // One database's data, browsed: its head as its page has it, then the Data browser module on
@@ -17,7 +17,7 @@ const VIEW_EVERY_MS = 10000;
 //     place   {page: 'browse', server, database, collection}
 //     state   the status, unused yet: the pages under Databases are given it
 //
-// Emits: place(place), the database's page or another collection; remote(name), its machine
+// Emits: place(place), the database's page or another collection; remote(name), its remote
 const database_browse = {
     template: `
 <div class="db-browse">
@@ -53,7 +53,7 @@ const database_browse = {
     },
     data: function () {
         // view: GET /api/v1/databases as last read, null before; the module waits for it, so
-        // nothing is asked of a machine already known to be away
+        // nothing is asked of a remote already known to be away
         return {view: null, timer: null, DATABASE_ICON};
     },
     computed: {

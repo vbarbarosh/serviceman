@@ -8,7 +8,7 @@ const path = require('path');
 const KB = 1024;
 
 // What a move needs done as root over one folder a container writes, or one docker volume, in a box
-// (agent_box_argv): every other thing of the machine stays out of its reach.
+// (agent_box_argv): every other thing of the remote stays out of its reach.
 //
 //     {action: 'check'}            whether a box runs here at all, {}
 //     {action: 'size', source}     how much it holds, {bytes}, as du counts it
@@ -29,7 +29,7 @@ async function agent_box_do(options, params)
         throw new Error(`a folder is a path from /, and ${JSON.stringify(source)} is not one`);
     }
     if (params.action === 'make') {
-        // Seen from the nearest folder that is there: the box has nothing else of the machine
+        // Seen from the nearest folder that is there: the box has nothing else of the remote
         const there = folder_above(source);
         if (there !== source) {
             await box_run(options, {source: there, write: true, argv: ['mkdir', '-p', '--', path.join(agent_box_argv.INSIDE, path.relative(there, source))]});

@@ -16,13 +16,13 @@ const program_devices = require('../../helpers/program_devices');
 // servermon writes a line a second: a last line older than this is a servermon that stopped
 const SILENT_MS = 5000;
 
-// The numbers that move: what the machine carries right now — and what it can be asked for,
-// which moves too: a machine gains a root half without its agent restarting
+// The numbers that move: what the remote carries right now — and what it can be asked for,
+// which moves too: a remote gains a root half without its agent restarting
 async function agent_stats(options)
 {
     const lines = agent_servermon_lines();
     const last = (lines.length === 0) ? null : lines[lines.length - 1];
-    // The machine's numbers are servermon's last line, read here and never measured here: null
+    // The remote's numbers are servermon's last line, read here and never measured here: null
     // while servermon is off or silent, and `servermon` says which
     const now = ((last !== null) && ((Date.now() - last.at) <= SILENT_MS)) ? last : null;
     return {
@@ -30,8 +30,8 @@ async function agent_stats(options)
         can: await agent_can(options),
         uptime_ms: Math.round(os.uptime()*1000),
         servermon: servermon_said(last, now),
-        // The last 30 days as of the last count, for a column of the machines' table: how long
-        // was known and how long of it the machine was down. null before servermon's first line.
+        // The last 30 days as of the last count, for a column of the remotes' table: how long
+        // was known and how long of it the remote was down. null before servermon's first line.
         uptime_30d: uptime_30d_of(),
         load: (now === null) ? null : now.load,
         // How busy its cores were over servermon's last second, 0 to 1
@@ -40,7 +40,7 @@ async function agent_stats(options)
         gpu_busy: (now === null) ? null : agent_gpu_busy_of(now.gpus),
         mem_free: (now === null) ? null : now.mem_total - now.mem_used,
         disk_free: (now === null) ? null : disk_free_of(now.mounts, options.dir),
-        // All of its disks together, for a line that says how full the machine is
+        // All of its disks together, for a line that says how full the remote is
         disks: (now === null) ? null : disks_of(now.mounts),
         battery: ((now === null) || (now.battery === undefined)) ? null : now.battery,
         // The way in, as its file says it stands right now
@@ -55,8 +55,8 @@ async function agent_stats(options)
         nvidia_lacks: nvidia_lacks(options.engine_said),
         // How its lines to Logline are going
         logline: agent_logline_status(),
-        // How long ago each service of this machine last had a request through a door, in this
-        // machine's own time: serviceman counts it as the service being in use
+        // How long ago each service of this remote last had a request through a door, in this
+        // remote's own time: serviceman counts it as the service being in use
         doors_seen: doors_seen_ago(),
     };
 }

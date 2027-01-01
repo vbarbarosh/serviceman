@@ -2,7 +2,7 @@ const tailscale_run = require('./tailscale_run');
 
 const TIMEOUT_MS = 5000;
 
-// tailscale's word on this machine now, `tailscale status --json`: {here, error, json}. here
+// tailscale's word on this host now, `tailscale status --json`: {here, error, json}. here
 // false where there is no tailscale; error why it said nothing, null when it did; json {} when
 // it gave none. What it printed is read even when it exited with an error.
 function tailscale_status_read()

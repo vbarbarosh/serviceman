@@ -11,7 +11,7 @@ const log_event = require('./log_event');
 // After a token is revoked, rotated or changed, what it may no longer do stops at once: the
 // connections it holds open and may no longer have are cut (control_token_live), and the
 // forwards it asked for and may no longer hold are set aside, their `by` kept, so the page says
-// whose they were. Its kept terminals go on running, as a machine's agent keeps them: a revoked
+// whose they were. Its kept terminals go on running, as a remote's agent keeps them: a revoked
 // token can no longer list, join or end them. Answers the labels of the forwards set aside.
 async function control_token_sweep(app, id)
 {

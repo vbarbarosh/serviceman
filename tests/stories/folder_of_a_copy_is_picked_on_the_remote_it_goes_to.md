@@ -1,4 +1,4 @@
-# The folder of a copy is picked on the machine it goes to
+# The folder of a copy is picked on the remote it goes to
 
 Pia has the photos of her holiday on her laptop, and her server keeps them all, a folder for every
 year, somewhere under `srv`. In **Files** on the laptop she ticks the folder and presses
@@ -14,5 +14,5 @@ picked, beside those of the other years, and nothing else is made there.
 ## Why
 
 A path typed by heart goes wrong in one letter, and a copy makes the folder it is given: the
-photos would lie in `photoes`, and she would look for them in `photos`. Another machine's folders
+photos would lie in `photoes`, and she would look for them in `photos`. Another remote's folders
 cannot be seen from the list a copy is asked for from, so they are shown where they are needed.

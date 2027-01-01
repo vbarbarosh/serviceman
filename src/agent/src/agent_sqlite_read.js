@@ -6,7 +6,7 @@ const object_from_line = require('../../helpers/object_from_line');
 const os = require('os');
 const path = require('path');
 
-// How many files this machine reads at once, each a node process of its own
+// How many files this remote reads at once, each a node process of its own
 const READERS_MOST = 8;
 // What one ask may be: its steps, a statement's text, and the time a step and the whole of it
 // may take
@@ -23,7 +23,7 @@ const SAID_MOST = 4096;
 // The readers running now
 let readers = 0;
 
-// A SQLite file of this machine, read: the statements of `steps`, one after another, by Node's
+// A SQLite file of this remote, read: the statements of `steps`, one after another, by Node's
 // own node:sqlite in a node process of its own (agent_sqlite_child), which opens the file read
 // only and refuses every write. Run in this process, a statement would hold the agent's loop for
 // as long as it runs, and nothing but its end stops it, not even a worker thread's terminate:
@@ -38,7 +38,7 @@ let readers = 0;
 //           {error, code}: SQLite's refusal and its result code, or a step stopped, code
 //           timeout, with its ms; a step after one stopped has no answer
 //     out = {error, code}: the file not read at all; code ENOENT, EISDIR, EACCES, node (this
-//           machine's Node has no node:sqlite), readers (too many at once), reader (the reader
+//           remote's Node has no node:sqlite), readers (too many at once), reader (the reader
 //           ended without a word), timeout, or SQLite's own for a file it will not open
 async function agent_sqlite_read(ask)
 {

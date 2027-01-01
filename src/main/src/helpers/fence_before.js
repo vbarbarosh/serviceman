@@ -1,6 +1,6 @@
 const remote_can = require('./remote_can');
 
-// What of a fence the agent on a machine is from before, in words, or null: it would make one
+// What of a fence the agent on a remote is from before, in words, or null: it would make one
 // without it and say nothing
 function fence_before(remote, fence)
 {

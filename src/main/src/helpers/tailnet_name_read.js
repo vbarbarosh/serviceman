@@ -7,7 +7,7 @@ const RETRY_MS = 60000;
 const known = {name: null, at: 0};
 
 // serviceman's own name on the tailnet, as tailscale in its image says (MagicDNS:
-// serviceman.tail1234.ts.net), or null where it runs without one. A machine on the tailnet
+// serviceman.tail1234.ts.net), or null where it runs without one. A remote on the tailnet
 // reaches serviceman's doors by it, so a new agent is told to dial it.
 function tailnet_name_read()
 {

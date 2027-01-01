@@ -69,7 +69,7 @@ function handle_request(app, req, res)
     if (own !== null) {
         return answer_grouped(app, req, res, host, own);
     }
-    // A request that came in through a machine's door is answered by the service that machine's
+    // A request that came in through a remote's door is answered by the service that remote's
     // door was told to answer this name with, behind its wall, and by nothing else: the
     // control page never among it (door_inbound, which reads a websocket handshake the same way)
     const door = door_inbound(app, req, host, pathname_of(req));
@@ -81,19 +81,19 @@ function handle_request(app, req, res)
         // hangs its own error handling off the one it gets back
         return log_group_from(req.socket.log_group, async function () {
             log_event(app, 'inbound_refused', Object.assign({remote: req.socket.tunnel_from, host}, off));
-            // The visitor learns nothing of which machine this is or why: the log has that
+            // The visitor learns nothing of which remote this is or why: the log has that
             res.writeHead(404, {'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store'});
             res.end('404 Not Found\n');
         });
     }
-    // The control page, and a machine's files under it — phone.fs.<control host> — are the
+    // The control page, and a remote's files under it — phone.fs.<control host> — are the
     // control's to answer on this door as well; the control decides who may have them
     if ((door === null) && (app.config.control.host !== null) && ((host === app.config.control.host) || (fs_host_of(app, req) !== null))) {
         return handle_control_request(app, req, res);
     }
     // A name under .localhost is this computer's own: asked from anywhere else it was typed by
     // hand, and it is no name here, said as any name serviceman does not know is. Through a
-    // machine's door it is that machine's own, a board's on its loopback, and its rule has said
+    // remote's door it is that remote's own, a board's on its loopback, and its rule has said
     // what answers it.
     if ((door === null) && is_localhost_name(host) && (localhost_name_allowed(app, req) === false)) {
         return log_group_from(req.socket.log_group, async function () {
@@ -105,7 +105,7 @@ function handle_request(app, req, res)
 }
 
 // A request a service may answer, under its own group: `found` is {route, wall} as its door
-// gave them, a machine's or an app's own port, or null for one the name routes
+// gave them, a remote's or an app's own port, or null for one the name routes
 function answer_grouped(app, req, res, host, found)
 {
     // A load test's key is serviceman's alone: no service sees it
@@ -134,7 +134,7 @@ function pathname_of(req)
     return (mark === -1) ? req.url : req.url.slice(0, mark);
 }
 
-// `door` is what a machine's door said of this request (door_inbound), where it came in
+// `door` is what a remote's door said of this request (door_inbound), where it came in
 // through one, or what an app's own port said (app_port_route), or null: its route — a service
 // answers there because a door says so, not because it publishes the name; a door's rule of
 // "*" gives the route of the service that does — and its wall, the service that has to say yes
@@ -175,11 +175,11 @@ async function request_answer(app, req, res, host, quiet, door)
     // A wall the service stands behind is asked whichever way it is reached
     let found = (door === null) ? wall_route(app, host, pathname, route_from_request(app, host, pathname), null) : door;
     // A page of apps, at a name no service has: the apps domain itself, apps.localhost on this
-    // computer, serviceman's own tailnet name on the tailnet. Through a machine's door only the
+    // computer, serviceman's own tailnet name on the tailnet. Through a remote's door only the
     // domain is one: serviceman's own name or address on the tailnet is no name of that door's.
     // On an app's own port nothing but the app answers, an app gone since included.
     const page_name = ((found.route === null) && (req.socket.app_port === undefined)) ? apps_page_of(app, host, {name: tailnet_name_read.known(), ip: tailnet_ip_read.known()}) : null;
-    // A board published on the machine it came through is one there, at the board's own name
+    // A board published on the remote it came through is one there, at the board's own name
     const board_page = ((door !== null) && (door.board !== undefined)) ? {way: 'board', domain: null, board: door.board} : null;
     const page = (board_page !== null) ? board_page : (((page_name !== null) && ((door === null) || (page_name.way === 'domain'))) ? page_name : null);
 
@@ -258,7 +258,7 @@ async function request_answer(app, req, res, host, quiet, door)
         }
     }
 
-    // Another definition may stand in its place by now: it moved to another machine meanwhile
+    // Another definition may stand in its place by now: it moved to another remote meanwhile
     const awake = service_now(app, service);
     if (awake.redirect !== null) {
         // Woken, and the visitor finishes on the address the service knows itself by. This one
@@ -337,7 +337,7 @@ function status_of(app, req, service)
     };
 }
 
-// What the machine said while it was starting, for whoever is trusted with the reason itself
+// What the remote said while it was starting, for whoever is trusted with the reason itself
 function said_of(app, req, service)
 {
     return (error_detail(app, req, null) === null) ? service.state.said : [];

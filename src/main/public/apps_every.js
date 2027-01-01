@@ -84,7 +84,7 @@ const apps_every = {
                 this.copied = text;
             }
         },
-        // The apps on the tailnet or off it: off, none has a port of its own there, and a machine
+        // The apps on the tailnet or off it: off, none has a port of its own there, and a remote
         // opens them by localhost through a board published on it
         change_tailnet: async function (on) {
             this.tailnet_busy = true;

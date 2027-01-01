@@ -12,7 +12,7 @@ const LOOK_EVERY_MS = 1000;
 // line nobody reads
 let said_about = null;
 
-// The two halves of a machine run from the same file, and an update replaces that file under
+// The two halves of a remote run from the same file, and an update replaces that file under
 // both of them — but only the session half is started again by it. The root half goes on
 // running the code it read at boot, which is the old code, until something says so. This is
 // that something: it is asked to stop, and the system that keeps it up starts the new one.
@@ -36,7 +36,7 @@ async function agent_root_current(options, group)
         said_about = null;
         return true;
     }
-    say_once(said, group, 'root_update_gone', {then: 'nothing started it again — sudo systemctl start serviceman-agent-root on that machine'});
+    say_once(said, group, 'root_update_gone', {then: 'nothing started it again — sudo systemctl start serviceman-agent-root on that remote'});
     return false;
 }
 
@@ -52,7 +52,7 @@ async function restart(options, group)
     return await back_again(options);
 }
 
-// Whether the new one is answering. It is a socket on the same machine, and systemd starts it
+// Whether the new one is answering. It is a socket on the same remote, and systemd starts it
 // again within seconds (RestartSec in bin/install-root's unit).
 async function back_again(options)
 {

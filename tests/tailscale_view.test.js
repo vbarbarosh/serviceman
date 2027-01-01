@@ -19,7 +19,7 @@ case "$1" in
 esac
 `, {mode: 0o755});
 
-// The Tailscale page's word on this machine: on the tailnet, waiting for a sign-in, or with no
+// The Tailscale page's word on this host: on the tailnet, waiting for a sign-in, or with no
 // tailscale at all; and every call kept, what it printed never
 test('the Tailscale page says what tailscale says, and keeps each call but not its output', async function (t) {
     const path_before = process.env.PATH;

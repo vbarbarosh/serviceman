@@ -1,5 +1,5 @@
 // A time as the page says it: 11:02 today, 18 Nov 11:02 another day. An hour alone is read as one
-// of today, and a machine may have been away for a week.
+// of today, and a remote may have been away for a week.
 //
 //     at         ms, or an ISO string
 //     now        the time now, in ms

@@ -2,7 +2,7 @@ const TRIES = 5;
 const WAIT_MS = 600;
 
 // A save whose answer never came back says nothing about whether it landed: serviceman may have
-// been restarted between the write and the reply — by a watcher, by a person, by the machine.
+// been restarted between the write and the reply — by a watcher, by a person, by the remote.
 // So the page does not guess. It asks again, a few times, and looks for what it asked for.
 async function settled(check)
 {

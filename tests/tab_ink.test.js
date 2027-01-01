@@ -2,7 +2,7 @@ const assert = require('assert');
 const test = require('node:test');
 
 // The underline of a row of tabs stays under the open tab when the row changes after the page
-// opened: a machine's Services and Databases counts arrive later and widen the tabs before
+// opened: a remote's Services and Databases counts arrive later and widen the tabs before
 // Files, a skin's faces make every tab wider, a tab is shown or gone. Measured again with no
 // slide; a pick still slides. A tab under More ▾ is measured from the row, through its wrapper.
 test('a tab\'s underline follows its tab when the row changes under it', async function (t) {

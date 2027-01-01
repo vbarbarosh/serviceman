@@ -4,17 +4,17 @@ const remote_candidates = require('./remote_candidates');
 const route_from_request = require('../routes/route_from_request');
 const wall_route = require('./wall_route');
 
-// What a request that came in through a machine's door may reach on this host: the service the
+// What a request that came in through a remote's door may reach on this host: the service the
 // door's rule names for the host it carries, behind the wall the rule names, and nothing else;
 // the control page never. The door is on a public address, and the file mode in front of it
 // only says who may knock: what may be reached through it is said here, for a request and for
 // a websocket handshake alike. A request that came in at this host's own door gets null: it is
 // routed by the name it asks for.
 //
-// One that another machine's door asked of this machine, for a service only this host can start, is
+// One that another remote's door asked of this remote, for a service only this host can start, is
 // held to that other door's rule, its wall asked here again (door_rule).
 //
-// Whatever the visitor claimed in x-auth-user is dropped on the way in, at a machine's door and
+// Whatever the visitor claimed in x-auth-user is dropped on the way in, at a remote's door and
 // at this host's own alike: that header is the wall's word, or nobody's. A service answers on
 // its own address too, and there nobody stands in front of it to say who the visitor is.
 //
@@ -31,7 +31,7 @@ const wall_route = require('./wall_route');
 //     home     a rule of "*" asked for the apps domain itself, which no service has: the page of
 //              its apps answers it (render_apps_page), behind the rule's wall or else the one
 //              in front of every app
-//     board    a board published on that machine, by name, asked at its name under .localhost
+//     board    a board published on that remote, by name, asked at its name under .localhost
 //              (board_rules): the page of its apps answers it, home too
 function door_inbound(app, req, host, pathname)
 {
@@ -45,7 +45,7 @@ function door_inbound(app, req, host, pathname)
         return {service: null, wall: null, off: (rule !== null) && rule.off, route: null};
     }
 
-    // A board published on that machine: the page of its apps, behind the wall in front of
+    // A board published on that remote: the page of its apps, behind the wall in front of
     // every app, as the page of them all is
     if (rule.board !== undefined) {
         const found = wall_route.apps_page(app, pathname);
@@ -69,9 +69,9 @@ function door_inbound(app, req, host, pathname)
     return {service: found.route.service, wall: found.wall, off: false, route: found.route};
 }
 
-// The rule of the door this name was asked at: machine `from`'s own, or, where another machine's door asked
+// The rule of the door this name was asked at: remote `from`'s own, or, where another remote's door asked
 // `from` for it, that one's. Of the other doors it is the one whose name leads to a service that may run on
-// `from`, or to a wall that may; null for a name none has so. A machine reaches by it what a visitor of that
+// `from`, or to a wall that may; null for a name none has so. A remote reaches by it what a visitor of that
 // door does, and nothing more.
 function door_rule(app, from, is_peer, host)
 {

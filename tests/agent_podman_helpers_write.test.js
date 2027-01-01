@@ -14,7 +14,7 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-// The machine's own helper, in these tests: what it was started with, and as which process
+// The remote's own helper, in these tests: what it was started with, and as which process
 const HELPER = '#!/bin/sh\necho "pid=$$ soft=$(ulimit -Sn) hard=$(ulimit -Hn) path=$PATH" "$@"\nexit 7\n';
 // A podman that notes, for each container it starts, the helpers it finds. Its site and its shop, a
 // compose folder, are asleep: neither says a port before it is started
@@ -32,7 +32,7 @@ start*) note start ;;
 esac
 `;
 
-test('the machine\'s own helper runs in place of the script, as podman asked for it, with a limit of open files', function (t) {
+test('the remote\'s own helper runs in place of the script, as podman asked for it, with a limit of open files', function (t) {
     const machine = machine_make(t);
     const env = env_from_engine({helpers: agent_podman_helpers_write()}, process.env);
     const own = Number(child_process.execFileSync('/bin/sh', ['-c', 'ulimit -Hn'], {encoding: 'utf8'}));
@@ -42,7 +42,7 @@ test('the machine\'s own helper runs in place of the script, as podman asked for
         assert.deepStrictEqual([ran.status, ran.stdout], [7, `pid=${ran.pid} soft=${most} hard=${most} path=${machine.bin} --netns /run/user/1000/netns/a b -t 127.0.0.1/8080\n`]);
     }
     const lower = child_process.spawnSync('/bin/sh', ['-c', 'ulimit -n 100; slirp4netns'], {env, encoding: 'utf8'});
-    assert.match(lower.stdout, / soft=100 hard=100 /, 'a machine whose own limit is lower keeps it');
+    assert.match(lower.stdout, / soft=100 hard=100 /, 'a remote whose own limit is lower keeps it');
     assert.strictEqual(lower.stderr, '');
 });
 
@@ -82,10 +82,10 @@ test('where the folder cannot be written podman runs as it did, and the agent sa
     assert.strictEqual(engine.name, 'podman');
     assert.match(child_process.spawnSync('slirp4netns', [], {env: env_from_engine(engine, process.env), encoding: 'utf8'}).stdout, /^pid=/);
     assert.strictEqual(said.filter(v => v.includes('[agent_podman_helpers_error] ')).length, 1);
-    assert.match(said[0], / then="a container may take every UDP port of this machine"$/);
+    assert.match(said[0], / then="a container may take every UDP port of this remote"$/);
 });
 
-// A machine with nothing on its PATH but the helpers podman has there, and an agent of its own:
+// A remote with nothing on its PATH but the helpers podman has there, and an agent of its own:
 // {dir, bin}; the test's end puts the env back
 function machine_make(t)
 {

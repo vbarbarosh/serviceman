@@ -21,7 +21,7 @@ const ALL_MS = 20000;
 
 // Wayland keeps moving the door: every GNOME release allows a different caller, and none of
 // them is everywhere. So the ways in are tried in order, and when none works the answer names
-// what each one said — pressed on a machine, the button is how you find out what that machine
+// what each one said — pressed on a remote, the button is how you find out what that remote
 // allows. A --screenshot line of your own goes first and alone.
 function candidates(options, file)
 {
@@ -41,7 +41,7 @@ function candidates(options, file)
     ];
 }
 
-// What is on the machine's screen, as one png. The agent lives in the user's session, so it
+// What is on the remote's screen, as one png. The agent lives in the user's session, so it
 // may ask; a session variable a user unit was not given is filled with the usual value.
 async function agent_screenshot(options)
 {
@@ -101,7 +101,7 @@ function where(pid)
 function why(answer, size, file)
 {
     if (answer.killed) {
-        return `timeout after ${Math.round(EACH_MS/1000)}s: needs a click on that machine`;
+        return `timeout after ${Math.round(EACH_MS/1000)}s: needs a click on that remote`;
     }
     if ((size !== null) && (big_enough(size) === false)) {
         return `${size.width}×${size.height} picture, not this screen`;

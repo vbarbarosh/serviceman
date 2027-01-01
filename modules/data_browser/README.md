@@ -45,8 +45,8 @@ and decides who may ask.
 
 serviceman is the first host: a database's page has Browse, which opens this component on it,
 and the scripts run inside its server's container, in that database, signed in as the user
-serviceman made for it, never root. A SQLite file has Browse in its machine's Files, and the
-machine's agent reads it itself. The owner alone may: the manifest names no right a token may be
+serviceman made for it, never root. A SQLite file has Browse in its remote's Files, and the
+remote's agent reads it itself. The owner alone may: the manifest names no right a token may be
 given. module-host has it too, on a SQLite file of its own computer, opened from its Files.
 
 ## Layout
@@ -263,10 +263,10 @@ committed when it is done.
 
 ## A SQLite file
 
-A SQLite file of a machine, `.sqlite`, `.sqlite3`, `.db` or any file whose first bytes are
+A SQLite file of a remote, `.sqlite`, `.sqlite3`, `.db` or any file whose first bytes are
 SQLite's own, is a database of its own: Browse in the File Manager opens it here. Nothing runs it
-on the machine but the machine's agent, with its Node's own `node:sqlite`: nothing is installed
-there, and a machine whose Node is older than 22.16 says so (501), its Browse greyed.
+on the remote but the remote's agent, with its Node's own `node:sqlite`: nothing is installed
+there, and a remote whose Node is older than 22.16 says so (501), its Browse greyed.
 
 `run(ask)` gives the agent the statements of one ask, `{ms, steps: [{sql, params, skip, limit,
 bytes, ms}]}`, and the agent answers each with what it found (`{names, rows, more, cut,
@@ -280,7 +280,7 @@ read what it printed.
   it, a thread of its own runs SQLite, and the process's own thread kills it the moment the
   agent's end of its stdin closes, or an answer cannot be written to the agent: an agent that
   is stopped or restarted takes its reader with it, whatever its statement is doing. (Ended as
-  a process ends, it would wait for that thread, and so for its statement.) Eight files are read at once on a machine at most (503
+  a process ends, it would wait for that thread, and so for its statement.) Eight files are read at once on a remote at most (503
   past them).
 - **Tables.** Its tables and views by name, SQLite's own (`sqlite_*`) left out, each with its
   rows, its size (its pages, as `dbstat` counts them) and its indexes. A table up to 64 MB is
@@ -351,7 +351,7 @@ key as a page answered it, and `was` the row's text as `GET <base>/document` gav
 A query that is wrong is answered 400 with what is wrong and where (`the filter: a comma or }
 was expected, at 14`), and so is one MongoDB refuses (`unknown operator: $foo`), PostgreSQL
 (`column "nam" does not exist`) or MySQL. A change of a view's rows, of a table no key names a
-row of, or of a SQLite file's is 405, saying why. A database not reached is 502, a machine away
+row of, or of a SQLite file's is 405, saying why. A database not reached is 502, a remote away
 409.
 
 A SQL engine's syntax error never quotes the text the page's statement puts around what was

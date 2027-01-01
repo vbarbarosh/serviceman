@@ -6,7 +6,7 @@ const volumes_serve = require('../server/volumes_serve');
 const KEY = 'k3y-0f-the-client-32-bytes-long!';
 const VOLUME = {name: 'projects', owner: 'user', target: '/home/user/projects', state: 'open', size: 20*1024**3, on_disk: 1024**3, used: 512*1024**2, free: 19*1024**3};
 
-// The module mounted at /volumes of a server of its own, over a machine that answers `answer`
+// The module mounted at /volumes of a server of its own, over a remote that answers `answer`
 async function serve(answer, key_safe)
 {
     const asked = [];
@@ -41,7 +41,7 @@ async function fetch_json(url, method, body)
     return {status: answer.status, body: await answer.json()};
 }
 
-test('the list is asked as a look, and answered without the machine\'s ok', async function () {
+test('the list is asked as a look, and answered without the remote\'s ok', async function () {
     const host = await serve(() => ({ok: true, items: [VOLUME], disk_free: 400*1024**3}), true);
     try {
         const answer = await fetch_json(host.base, 'GET');
@@ -75,7 +75,7 @@ test('create, open, grow and delete pass on only the fields they take, and log t
     }
 });
 
-test('a key over a link it may not travel on is refused before the machine is asked', async function () {
+test('a key over a link it may not travel on is refused before the remote is asked', async function () {
     const host = await serve(() => ({ok: true}), false);
     try {
         const opened = await fetch_json(`${host.base}/projects/open`, 'POST', {key: KEY});
@@ -89,7 +89,7 @@ test('a key over a link it may not travel on is refused before the machine is as
     }
 });
 
-test('the machine\'s refusals keep their status and what they carry; an unknown door is a 404', async function () {
+test('the remote\'s refusals keep their status and what they carry; an unknown door is a 404', async function () {
     const users = [{pid: 4242, how: 'cwd', user: 'user', command: 'bash'}];
     const host = await serve(() => ({ok: false, status: 409, error: '"projects" is in use', users}), true);
     try {
@@ -104,7 +104,7 @@ test('the machine\'s refusals keep their status and what they carry; an unknown 
     }
 });
 
-test('a machine that cannot be asked is a 502 that says why', async function () {
+test('a remote that cannot be asked is a 502 that says why', async function () {
     const host = await serve(() => Promise.reject(new Error('phone is offline')), true);
     try {
         const answer = await fetch_json(host.base, 'GET');

@@ -21,7 +21,7 @@ const RE_ATTRIBUTES = {
 const RE_HEADER = /^\uFEFF?---[ \t]*\r?\n([^]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const RE_HEADER_LINE = /^([\p{L}\p{N}_][\p{L}\p{N}_ .-]*):(?:[ \t]+(.*))?$/u;
 
-// A name no machine has: the disk's own paths are read as addresses under it
+// A name no remote has: the disk's own paths are read as addresses under it
 const DISK_HOST = 'disk.invalid';
 
 // A Markdown file as it reads: headings, lists, tables, the pictures beside it. The file may come

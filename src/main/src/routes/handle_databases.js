@@ -44,8 +44,8 @@ const LIST_FRESH_MS = 10000;
 // POST /api/v1/databases (body)                    {name, engine, version, remote, sample}: a server brought up there, filled with the sample
 // POST /api/v1/databases/<server>/databases (body) {name}: an empty database in it, with a user of its own
 // DELETE /api/v1/databases/<server>/databases/<database>  that database and its user; the server and the others stay
-// PUT /api/v1/databases/<server>/forwards (body)   {forwards: [{to, tls, allow}]}: where its port shows up on other machines, and on its public port
-// GET /api/v1/databases/<server>/url (query)       database, remote or public=1: {url}, its user's URL, password and all, for a program on that machine or anywhere
+// PUT /api/v1/databases/<server>/forwards (body)   {forwards: [{to, tls, allow}]}: where its port shows up on other remotes, and on its public port
+// GET /api/v1/databases/<server>/url (query)       database, remote or public=1: {url}, its user's URL, password and all, for a program on that remote or anywhere
 // GET /api/v1/databases/<server>/certificate       its public port's authority, <server>-ca.pem, for a client to check the server by
 // DELETE /api/v1/databases/<server>                the server, its container and its volume, every database in it, its forwards
 //
@@ -120,7 +120,7 @@ async function server_create(app, req, res)
     }
     const remote = app.remote_by_name[String(body.remote)];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(String(body.remote))}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(String(body.remote))}`});
         return;
     }
     const why = machine_refusal(remote);
@@ -247,9 +247,9 @@ async function database_drop(app, res, name, database)
     send_json(res, 200, await view_of(app, true));
 }
 
-// Where its port shows up on other machines: {forwards: [{to}]}, each `to` a machine and a port
+// Where its port shows up on other remotes: {forwards: [{to}]}, each `to` a remote and a port
 // on its loopback, {"remote": "vps2", "port": 27017}, or a socket file there, as a forward's `to`
-// is written. Each is a forward that is part of it, from its machine and its port now, which
+// is written. Each is a forward that is part of it, from its remote and its port now, which
 // follows that port (database_forwards_put); an empty list takes them all out. What the config
 // refuses is said as it says it.
 async function forwards_put(app, req, res, name)
@@ -262,7 +262,7 @@ async function forwards_put(app, req, res, name)
     }
     const wrong = (Array.isArray(body.forwards) === false) || body.forwards.some(v => (v === null) || (typeof v !== 'object') || (v.to === null) || (typeof v.to !== 'object') || Array.isArray(v.to));
     if (wrong) {
-        send_json(res, 400, {error: 'forwards: where its port shows up, a list of {"to": {"remote": "vps2", "port": 27017}}, its public port {"to": {"remote": "<its machine>", "port": 27017, "host": "0.0.0.0"}, "tls": true, "allow": []}'});
+        send_json(res, 400, {error: 'forwards: where its port shows up, a list of {"to": {"remote": "vps2", "port": 27017}}, its public port {"to": {"remote": "<its remote>", "port": 27017, "host": "0.0.0.0"}, "tls": true, "allow": []}'});
         return;
     }
     // A public port speaks TLS as a MongoDB's client does, from its first byte; MySQL and
@@ -286,15 +286,15 @@ async function forwards_put(app, req, res, name)
         return;
     }
     log_event(app, 'database_forwards', {database: name, forwards: written.labels.join(', ') || 'none', removed: written.removed.join(', ') || 'none'});
-    // Its machine's firewall lets the public port in, or no longer
+    // Its remote's firewall lets the public port in, or no longer
     if (had_public || body.forwards.some(v => v.to.host !== undefined)) {
         await database_public_firewall(app, server);
     }
     send_json(res, 200, await view_of(app, false));
 }
 
-// Copy URL: a database's URL as a program on a machine reaches it, its user's password in it,
-// for the owner to connect by hand (database_url): on the server's machine at its port, on
+// Copy URL: a database's URL as a program on a remote reaches it, its user's password in it,
+// for the owner to connect by hand (database_url): on the server's remote at its port, on
 // another at its forward's. Written down, the password left out; why it is not reached from
 // there is said as an app's start says it.
 function url_give(app, res, name, database, remote)
@@ -319,7 +319,7 @@ function url_give(app, res, name, database, remote)
         return;
     }
     if (app.remote_by_name[remote] === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(remote)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(remote)}`});
         return;
     }
     let url;
@@ -357,7 +357,7 @@ function certificate_give(app, res, name)
     res.end(kept.ca);
 }
 
-// Its container and its volume go, through its machine's docker; a machine that is away keeps
+// Its container and its volume go, through its remote's docker; a remote that is away keeps
 // them, and the server stays, failed, saying so. Its forwards go with it, and the answer names
 // them: forwards_removed
 async function server_remove(app, res, name)
@@ -418,7 +418,7 @@ async function server_remove(app, res, name)
     send_json(res, 200, Object.assign(await view_of(app, false), {forwards_removed}));
 }
 
-// What the page shows: the engines with their versions and samples, the machines that may hold
+// What the page shows: the engines with their versions and samples, the remotes that may hold
 // a server, and the servers, each with its databases. A server left starting by a serviceman
 // that restarted is one that failed.
 async function view_of(app, live)
@@ -443,9 +443,9 @@ async function view_of(app, live)
             error: stale ? 'serviceman restarted during the start: retry' : server.error,
             port: server.port,
             databases: [],
-            // Where its port shows up on other machines, and how each stands now
+            // Where its port shows up on other remotes, and how each stands now
             forwards: forwards_of(app, server.name),
-            // When its databases were read last, what the page shows while its machine is away
+            // When its databases were read last, what the page shows while its remote is away
             read_at: app.database_lists.has(server.name) ? app.database_lists.get(server.name).at : null,
             // A CouchDB's: the apps whose store for each user it is, finding it at /_couch
             stores: app.services.filter(v => (v.store !== undefined) && (v.store !== null) && (v.store.server === server.name)).map(v => v.name),
@@ -486,7 +486,7 @@ async function databases_of(app, remote, server, live)
 }
 
 // The forwards that are part of a server, as the page shows them: where each shows up, how it
-// stands now as the Forwards page says it (view_from_forward), and the programs of that machine
+// stands now as the Forwards page says it (view_from_forward), and the programs of that remote
 // that picked a database of it, which find it there; a container there has a 127.0.0.1 of its
 // own, and its start stops saying so (database_url)
 function forwards_of(app, name)
@@ -498,7 +498,7 @@ function forwards_of(app, name)
             out.apps = app.services.filter(v => (v.type === 'shell') && (v.image === null) && (v.databases !== undefined) && v.databases.some(vv => vv.server === name) && (v.remotes !== undefined) && v.remotes.includes(forward.to.remote)).map(v => v.name);
             return out;
         }
-        // Its public port: the address it is reached at, what its machine's firewall said, and
+        // Its public port: the address it is reached at, what its remote's firewall said, and
         // an agent from before public ports, which is not told it (forwards_tell)
         const remote = app.remote_by_name[forward.to.remote];
         out.address = (remote === undefined) ? null : remote_addresses(remote).public;
@@ -529,7 +529,7 @@ function envs_of(app, server, database)
     return out;
 }
 
-// Why a machine cannot hold a server, or null: it is online with docker its agent reaches
+// Why a remote cannot hold a server, or null: it is online with docker its agent reaches
 function machine_refusal(remote)
 {
     if (remote.state.phase !== 'online') {

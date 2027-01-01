@@ -28,8 +28,8 @@ const SERVERS = [{name: 'main', engine: 'postgresql', remote: 'vps1', databases:
 const ENGINES = [{value: 'postgresql', label: 'PostgreSQL'}];
 
 // A board is found by what is typed in a browser to open it or an app on it, by an app, by a
-// machine, or by the word alone, and says where it is published; its hit opens the board's page
-test('the search: a board by its address, an app on it, a machine or the word', async function () {
+// remote, or by the word alone, and says where it is published; its hit opens the board's page
+test('the search: a board by its address, an app on it, a remote or the word', async function () {
     const apps = 'board: apps | apps.localhost:3000 · on laptop, Falkenstein';
     const family = 'board: family | family.localhost:4461 · draft';
     const shop = 'address: my-shop.localhost:3000 | → my_shop, apps';
@@ -53,7 +53,7 @@ test('the search: no two hits share a key', async function () {
 
 test('the search: words in any order, and what is named so before what is about it', async function () {
     assert.deepStrictEqual((await found('vps1 falken'))[0], 'remote: Falkenstein | online · 1 service');
-    assert.strictEqual((await palette_drive({query: 'vps1 falken'})).sections[0].one, 'machine', 'what its tag says');
+    assert.strictEqual((await palette_drive({query: 'vps1 falken'})).sections[0].one, 'remote', 'what its tag says');
     assert.deepStrictEqual(await found('falken  VPS1'), await found('vps1 falken'));
     const pages = (await found('logs')).filter(v => v.startsWith('page:'));
     assert.deepStrictEqual(pages.slice(0, 2), ['page: Logs | laptop', 'page: Logs | Falkenstein']);
@@ -77,13 +77,13 @@ test('the search: a database, by its name, its engine or its server', async func
     assert.deepStrictEqual(palette.matched[0].target, {kind: 'page', path: '/databases/main/orders'});
 });
 
-test('the search: every page, by its name, its machine or what is done on it', async function () {
+test('the search: every page, by its name, its remote or what is done on it', async function () {
     assert.deepStrictEqual(await paths('firewall falkenstein'), ['/remotes/vps1/firewall']);
     assert.deepStrictEqual(await paths('firewall server'), [], 'its agent is not linked, so it has no such page');
     assert.deepStrictEqual(await paths('install server'), ['/remotes/server/install']);
     assert.deepStrictEqual(await paths('terminal notes'), ['/services/notes/shell']);
     assert.deepStrictEqual(await paths('overview notes'), ['/services/notes']);
-    assert.deepStrictEqual(await paths('new machine'), ['/remotes/new']);
+    assert.deepStrictEqual(await paths('new remote'), ['/remotes/new']);
     assert.ok((await paths('remotes')).includes('/remotes'), 'as the config calls them');
     assert.deepStrictEqual(await paths('new token'), ['/tokens/new']);
     assert.deepStrictEqual(await paths('restart'), ['/remotes/updates']);

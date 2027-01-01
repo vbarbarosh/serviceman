@@ -21,10 +21,10 @@ test('a set-up line runs in the same way on each engine, by its command', functi
     assert.strictEqual(setup_line_make(DOCKER), `docker run --rm --volume /home/user/notes:/app --workdir /app --user ${OWN} --env HOME=/app --env PORT=8080 node:26-alpine /bin/sh -c bin/configure`);
     assert.strictEqual(setup_line_make(undefined), setup_line_make(DOCKER));
     assert.strictEqual(setup_line_make(PODMAN), `podman run --rm --volume /home/user/notes:/app --workdir /app --userns=keep-id --user ${OWN} --env HOME=/app --env PORT=8080 docker.io/library/node:26-alpine /bin/sh -c bin/configure`);
-    assert.deepStrictEqual(program_line_argv('bin/configure', '/home/user/notes', null, {}, PODMAN, null, null), ['/bin/sh', '-c', 'bin/configure'], 'and on the machine itself without an image');
+    assert.deepStrictEqual(program_line_argv('bin/configure', '/home/user/notes', null, {}, PODMAN, null, null), ['/bin/sh', '-c', 'bin/configure'], 'and on the remote itself without an image');
 });
 
-test('a user the service names is mapped on a rootless podman, and root is not: it is the machine\'s user already', function () {
+test('a user the service names is mapped on a rootless podman, and root is not: it is the remote\'s user already', function () {
     for (const user of ['node:node', '1000', '472:472', 'rooted']) {
         assert.ok(container_line_make(PODMAN, user).includes(` --userns=keep-id --user ${user} `), container_line_make(PODMAN, user));
         assert.strictEqual(container_line_make(DOCKER, user).includes('--userns'), false);

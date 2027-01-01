@@ -3,12 +3,12 @@ import dot_files from './dot_files.js';
 // The folders that stand in the list at once; a longer one is narrowed by typing on
 const SHOWN = 100;
 
-// How a machine's disk refuses a folder, and how a container's find does
+// How a remote's disk refuses a folder, and how a container's find does
 const RE_NOT_THERE = /\bENOENT\b|^find: .*: No such file or directory/;
 const RE_IS_FILE = /\bENOTDIR\b|^find: .*: Not a directory/;
 // "laptop: EACCES: permission denied, scandir '/root'": what the disk said, by itself
 const RE_DISK_SAID = /^(?:\S+: )?(?:E[A-Z]+|find: .*): ([^,]+)/;
-// "vps2 is offline": the machine by the name the config has, not the one it is shown by
+// "vps2 is offline": the remote by the name the config has, not the one it is shown by
 const RE_AWAY = /^\S+ is offline$/;
 
 const ICONS = {
@@ -22,15 +22,15 @@ const ICONS = {
 // Each field's list has an id of its own, for a screen reader to find it by
 let made = 0;
 
-// A field for a folder of one machine, whose folders stand under it to be picked: those of the
+// A field for a folder of one remote, whose folders stand under it to be picked: those of the
 // folder written so far, narrowed by what comes after its last /. A click on one goes into it, and
 // so does Enter or Tab on the one marked: the arrows mark one, and a name begun marks the first it
 // fits. Enter with none marked is the form's. Attributes (id, placeholder) go to the input.
 //
 //     v-model      the folder's path, with no / at its end
-//     base         where that machine's folders are read, as its Files reads them; '' while no
-//                  machine is picked, and the field is an input alone
-//     where        the machine's name, in the title over its folders
+//     base         where that remote's folders are read, as its Files reads them; '' while no
+//                  remote is picked, and the field is an input alone
+//     where        the remote's name, in the title over its folders
 //     none_says    what a folder that is not there is to the form: 'new folder'; '' for not found
 //     use_row      a row takes the folder as it is written so far and closes the list: for a form
 //                  whose button is not beside the field, but where the list lies
@@ -121,7 +121,7 @@ const folder_field = {
         reading: function () {
             return this.listing === null;
         },
-        // Where the folders listed are: as the machine says it, once it has
+        // Where the folders listed are: as the remote says it, once it has
         dir_path: function () {
             return (this.reading || (this.listing.is !== 'dir')) ? folder_path(this.dir || '~') : this.listing.path;
         },
@@ -193,18 +193,18 @@ const folder_field = {
             const is_folder = (this.part !== '.') && (this.part !== '..') && (this.listing.files.includes(this.part) === false);
             return is_folder ? `${folder_text(this.dir_path)}${this.part}` : '';
         },
-        // The machine's home folder, '' while it is not read
+        // The remote's home folder, '' while it is not read
         home: function () {
             const home = [this.read[''], this.read['~/']].find(v => v && (v.is === 'dir'));
             return (home === undefined) ? '' : home.path;
         },
-        // What is written from ~/, as the machine's own path; '' where it may stay, and till the
-        // machine has said where home is. A folder given so is not touched.
+        // What is written from ~/, as the remote's own path; '' where it may stay, and till the
+        // remote has said where home is. A folder given so is not touched.
         written_out: function () {
             return (this.full && (this.given === false) && this.text.startsWith('~/') && (this.home !== '')) ? `${folder_text(this.home)}${this.text.slice(2)}` : '';
         },
         // The folder over this one; over one that is not there, the nearest that is, '' while it is
-        // looked for. '' at the top too, and on a machine that does not answer.
+        // looked for. '' at the top too, and on a remote that does not answer.
         up: function () {
             if (this.listing.is === '') {
                 return '';
@@ -292,7 +292,7 @@ const folder_field = {
                 this.$emit('update:modelValue', folder_path(text));
             }
         },
-        // Another machine: its folders are its own
+        // Another remote: its folders are its own
         base: function () {
             this.read = {};
             this.mark = '';
@@ -550,7 +550,7 @@ function folder_over(path)
     return ((path === '/') || (path.startsWith('/') === false)) ? '' : (path.slice(0, path.lastIndexOf('/')) || '/');
 }
 
-// One folder of the machine whose Files answer at `base`, its home folder for '':
+// One folder of the remote whose Files answer at `base`, its home folder for '':
 // {path, is, why, dirs, files}, is and why as the field says them, dirs and files the names in it
 async function folder_listed(base, dir)
 {
@@ -565,7 +565,7 @@ async function folder_listed(base, dir)
             return Object.freeze({path: folder_path(loaded.path), is: 'dir', why: '', dirs, files});
         }
         if (RE_AWAY.test(loaded.error)) {
-            return Object.freeze(Object.assign(refused, {why: 'machine offline'}));
+            return Object.freeze(Object.assign(refused, {why: 'remote offline'}));
         }
         if (RE_NOT_THERE.test(loaded.error)) {
             return Object.freeze(Object.assign(refused, {is: 'none', why: ''}));

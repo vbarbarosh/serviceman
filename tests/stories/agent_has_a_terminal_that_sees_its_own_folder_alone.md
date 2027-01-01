@@ -22,5 +22,5 @@ token's **History** is every line the agent entered, the one that looked for the
 
 A shell does whatever its user may do, so a token with the whole of the terminals is a token to
 everything in the home. The recording says afterwards what an agent did; the fence is there before. It
-is made by bubblewrap, a program of the machine itself, and nothing in it asks serviceman: with
+is made by bubblewrap, a program of the remote itself, and nothing in it asks serviceman: with
 serviceman stopped the terminal is fenced as it was.

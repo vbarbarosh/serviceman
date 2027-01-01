@@ -7,7 +7,7 @@ and its BIOS.
 
 ## Expected
 
-He opens the notebook's page. Its **Machine** card says it in blocks: the processor, the memory, both
+He opens the notebook's page. Its **Hardware** card says it in blocks: the processor, the memory, both
 video cards, the board, the network, the battery, and how many things are on USB and PCI. The fast card is
 there with its name and its driver, and it is asleep: the page does not wake it to look. He presses
 **Copy** and pastes the text into his question. It has every block, the folded ones too, and
@@ -16,6 +16,6 @@ its BIOS, and the page still has it.
 
 ## Why
 
-What a machine is made of is spread over a dozen commands, half of which want root, and some wake what
+What a remote is made of is spread over a dozen commands, half of which want root, and some wake what
 sleeps. On the page it is there to read, and a text goes where a picture of a page does not: it is
 searched, quoted and answered. What names this one notebook, and nobody needs to answer him, is not read.

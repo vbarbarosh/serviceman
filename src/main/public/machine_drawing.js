@@ -1,7 +1,7 @@
 // Where the light sits on each drawing, in its own 100 units
 const LIGHT_AT = {server: {x: 79, y: 27}, laptop: {x: 80, y: 79}, home: {x: 85, y: 22}};
 
-// A machine drawn as what it is, in a box of 100 by 100 units: a server, a laptop or a home
+// A remote drawn as what it is, in a box of 100 by 100 units: a server, a laptop or a home
 // computer, its screen lit while it is connected, and its one light: green, amber, red or
 // dark; a blue dashed ring turns around the light while work runs on it. An SVG group, for an
 // <svg> around it (Home).
@@ -9,7 +9,7 @@ const LIGHT_AT = {server: {x: 79, y: 27}, laptop: {x: 80, y: 79}, home: {x: 85, 
 // Props
 //     kind    server | laptop | home
 //     light   green | amber | red | dark
-//     work    true while work runs on the machine
+//     work    true while work runs on the remote
 const machine_drawing = {
     template: `
 <g class="machine-drawing">

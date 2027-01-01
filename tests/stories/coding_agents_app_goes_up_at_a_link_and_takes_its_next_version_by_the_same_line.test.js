@@ -73,7 +73,7 @@ describe('Coding agent\'s app goes up at a link and takes its next version by th
 
 });
 
-// The agent's line: curl -T <name>.zip, with the machine and the image in the address
+// The agent's line: curl -T <name>.zip, with the remote and the image in the address
 async function zip_sent(rig, token, name, program)
 {
     const file = path.join(rig.dir, `${name}.zip`);

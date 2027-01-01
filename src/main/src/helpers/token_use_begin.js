@@ -51,8 +51,8 @@ function token_use_begin(app, token, req, about)
         ms: null,
         in: null,
         out: null,
-        // A socket file has no address on the other end: whoever opened it is on this machine
-        from: (client_address(req) === '') ? 'this machine' : client_address(req),
+        // A socket file has no address on the other end: whoever opened it is on this host
+        from: (client_address(req) === '') ? 'this host' : client_address(req),
         agent: (req.headers['user-agent'] === undefined) ? null : req.headers['user-agent'].slice(0, AGENT_MAX),
         group: (group === undefined) ? null : group.uid,
     };

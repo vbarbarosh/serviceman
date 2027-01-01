@@ -8,12 +8,12 @@ const service_moves = require('./service_moves');
 // something a person can read: one sentence with a percentage, kept fresh while it downloads.
 //
 // The lines docker prints reach `service_said` from both ends — this host runs the command
-// itself, a machine with an agent sends its output down the link — so the reading of them is
+// itself, a remote with an agent sends its output down the link — so the reading of them is
 // hung on the service, not on this call. What arrives while `state.pull` is set is counted;
 // what it recognises never reaches the page as text, because four hundred layer lines are not
 // a status, they are a wall.
 //
-// An image fetched for a move comes down on another machine than the service's own: how far it is
+// An image fetched for a move comes down on another remote than the service's own: how far it is
 // shows in the move's note alone, and the service stands as it did. It comes down to its end even
 // where a person ends the move, and the same move begun again meanwhile waits for the same download.
 async function shell_progress_docker_pull(app, remote, service, image = service.image)
@@ -40,7 +40,7 @@ async function pull_run(app, remote, service, pull)
     try {
         const answer = await docker_shell(app, remote, ['pull', image], service.name, true);
         if ((answer.ok === false) && no_pty(answer)) {
-            // The machine has no `script`. The pull still works; it just cannot say how far
+            // The remote has no `script`. The pull still works; it just cannot say how far
             // it is, because docker keeps that for a terminal.
             log_event(app, 'docker_pull_no_pty', {service: service.name, remote: remote.name, then: 'the download runs without a progress meter'});
             return await docker_shell(app, remote, ['pull', image], service.name);
@@ -59,7 +59,7 @@ async function pull_run(app, remote, service, pull)
     }
 }
 
-// `script` is util-linux, and a machine may not have it. Nothing else about a failed pull
+// `script` is util-linux, and a remote may not have it. Nothing else about a failed pull
 // looks like this, so the fallback is not tried for a pull that failed on its own merits.
 function no_pty(answer)
 {

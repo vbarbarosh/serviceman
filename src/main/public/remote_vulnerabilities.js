@@ -1,8 +1,8 @@
 import vulnerabilities from 'vulnerabilities/vulnerabilities.js';
 
-// The critical CVEs of one machine, through the Vulnerabilities module: its API is this host's
-// /api/v1/remotes/<name>/vulnerabilities, which answers what the machine's last Security look
-// found, held against Ubuntu's list. A machine not seen yet, or one whose agent is older than
+// The critical CVEs of one remote, through the Vulnerabilities module: its API is this host's
+// /api/v1/remotes/<name>/vulnerabilities, which answers what the remote's last Security look
+// found, held against Ubuntu's list. A remote not seen yet, or one whose agent is older than
 // the check, gets a note here instead.
 const remote_vulnerabilities = {
     template: `

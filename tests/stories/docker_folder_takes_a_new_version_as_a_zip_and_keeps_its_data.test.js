@@ -53,7 +53,7 @@ describe('Docker folder takes a new version as a zip and keeps its data | storie
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function status_of(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;

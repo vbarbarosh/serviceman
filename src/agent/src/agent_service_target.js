@@ -27,11 +27,11 @@ const listening = new Set();
 // The services being started by this door now, by name: the start each request waits on
 const waking = {};
 
-// Where a service answers, for this machine's door: {host, port}, with `peer` when it is another
-// machine's and has to be asked through that machine's agent — or null where this machine
+// Where a service answers, for this remote's door: {host, port}, with `peer` when it is another
+// remote's and has to be asked through that remote's agent — or null where this remote
 // cannot reach it on its own, and serviceman has to carry the request.
 //
-// A service on this machine is found the way it is now, not the way it was written down: the
+// A service on this remote is found the way it is now, not the way it was written down: the
 // port docker gave its container is asked of docker, and a container that is stopped is started
 // here — which is what wakes a sleeping service with serviceman away. A container that does not
 // exist is serviceman's to make, and so is one its service has changed since (is_as_now). A program
@@ -272,7 +272,7 @@ function answers_http(target, slow)
     });
 }
 
-// A program of this machine that sleeps is started again here, from the start this agent kept of
+// A program of this remote that sleeps is started again here, from the start this agent kept of
 // it, while that start is of the definition serviceman wrote in the table and its secrets and folder are
 // as they are now (agent_program_ready) — which is what wakes it with serviceman away. One kept of
 // another definition, or none, is serviceman's to start: the request goes to it. Requests that come

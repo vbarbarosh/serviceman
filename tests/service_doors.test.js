@@ -9,7 +9,7 @@ const {renderToString} = require('vue/server-renderer');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const OPEN = {door: {mode: '0660', path: '/run/http.sock'}};
 
-// A service's public addresses are the names machines' doors answer for it: its own rules, and
+// A service's public addresses are the names remotes' doors answer for it: its own rules, and
 // its addresses under a rule of "*", which is every app's and changed on Doors
 test('Public addresses: every name of the service, the wall in front, and how it stands', async function () {
     const page = await doors_of({
@@ -25,7 +25,7 @@ test('Public addresses: every name of the service, the wall in front, and how it
         ['echo.example.com@vps1', 'echo.example.com', 'authwall', 'active', 'https://echo.example.com', ''],
         ['*.example.com@vps1', 'notes.example.com', null, 'active', 'https://notes.example.com', ''],
         ['old.example.com@vps1', 'old.example.com', null, 'disabled', null, 'off'],
-        ['*.other.com@laptop', '*.other.com', null, 'machine offline', null, 'dt-bad'],
+        ['*.other.com@laptop', '*.other.com', null, 'remote offline', null, 'dt-bad'],
         ['a.example.com@server', 'a.example.com', null, 'not set up', 'https://a.example.com', 'dt-warn'],
         ['b.example.com@desktop', 'b.example.com', null, 'no access', 'https://b.example.com', 'dt-warn'],
     ]);
@@ -59,7 +59,7 @@ test('New address: the service is known, and its wall is the one there is unless
     }
     assert.deepStrictEqual(said, [
         'Name required',
-        'Machine required',
+        'Remote required',
         'Taken on vps1: shop',
         'Taken on vps1: by hostname',
         'Taken on vps1: team',
@@ -104,14 +104,14 @@ test('New address: the form is called so on the page of a service', async functi
     assert.doesNotMatch(drawn.teleports['#page-under'], /New door name/);
 });
 
-test('New address: with one machine it is picked, and a service behind a wall says which is asked', async function (t) {
+test('New address: with one remote it is picked, and a service behind a wall says which is asked', async function (t) {
     const {vm: form} = await form_live(t, {state: {services: [service('notes', {auth: 'team'}), service('team')], remotes: [remote('vps1')]}, to: 'notes'});
     assert.deepStrictEqual([form.machine, form.service_wall, form.front, form.auth], ['vps1', 'team', 'team', '']);
     const {vm: wall} = await form_live(t, {state: {services: [service('authwall')], remotes: []}, to: 'authwall'});
     assert.deepStrictEqual([wall.auth, wall.fronts], ['', []], 'a wall is not put behind itself');
 });
 
-test('A door name changed keeps its own name, and moves off the machine it was on', async function (t) {
+test('A door name changed keeps its own name, and moves off the remote it was on', async function (t) {
     const state = {services: [service('notes'), service('shop')], remotes: [remote('vps1', {inbound: {'echo.example.com': 'notes', 'shop.example.com': 'shop'}}), remote('laptop')]};
     const writes = config_taken(t, [{name: 'vps1', inbound: state.remotes[0].inbound}, {name: 'laptop'}]);
     const {vm: form} = await form_live(t, {state, rule: {machine: 'vps1', host: 'echo.example.com', service: 'notes', off: true, said: null}});
@@ -158,7 +158,7 @@ async function settle(form)
     }
 }
 
-// The config's machines as serviceman gives them; what is written of each, [name, inbound], in
+// The config's remotes as serviceman gives them; what is written of each, [name, inbound], in
 // order, is the array given back
 function config_taken(t, remotes)
 {

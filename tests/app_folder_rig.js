@@ -20,7 +20,7 @@ const REMOTES = [{name: 'vps1', token: '0123456789abcdef0123456789abcdef'}, {nam
 const IMAGE = 'node:26-alpine';
 const UNTIL_MS = 15000;
 
-// serviceman on a config file of its own, in this process, and two machines it may be sent apps
+// serviceman on a config file of its own, in this process, and two remotes it may be sent apps
 // for, vps1 and vps2: each an agent of this repository, a process with a folder of its own, docker
 // on it the tests' stand-in. `json` goes over the config's own keys, `machines` are those dialled
 // in from the start.
@@ -50,7 +50,7 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
             door.close();
             door.closeAllConnections();
         }
-        await until(() => app.remotes.every(v => (v.state.phase !== 'online')), 'the machines are gone');
+        await until(() => app.remotes.every(v => (v.state.phase !== 'online')), 'the remotes are gone');
         containers_kill();
         for (const remote of REMOTES) {
             programs_kill(path.join(dir, remote.name));
@@ -73,7 +73,7 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
         return {status: answer.status, body: JSON.parse(answer.body)};
     }
 
-    // An app put on a machine: `given` over vps1 and the image, `files` as zip_bytes takes them,
+    // An app put on a remote: `given` over vps1 and the image, `files` as zip_bytes takes them,
     // `env` its variables, for the header X-App-Env
     function put(name, files, given, token, env) {
         const headers = (env === undefined) ? undefined : {'x-app-env': Buffer.from(JSON.stringify(env)).toString('base64')};
@@ -90,7 +90,7 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
         return [answer.status, answer.body];
     }
 
-    // A machine dialled in, its agent given more of an environment, a door say; its agent's process
+    // A remote dialled in, its agent given more of an environment, a door say; its agent's process
     async function machine_start(name, env) {
         const machine_dir = path.join(dir, name);
         fs.mkdirSync(machine_dir, {recursive: true});
@@ -104,7 +104,7 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
         return agent;
     }
 
-    // serviceman away, as on a laptop that is closed: its links are cut, and the machines go on
+    // serviceman away, as on a laptop that is closed: its links are cut, and the remotes go on
     async function serviceman_stop() {
         for (const door of [servers.server, servers.control]) {
             door.close();
@@ -150,7 +150,7 @@ async function app_folder_rig(t, json = {}, machines = ['vps1'])
         return answer.body.token;
     }
 
-    // That nothing of an app is left: not in the config, on its machine, in its docker, on a
+    // That nothing of an app is left: not in the config, on its remote, in its docker, on a
     // token's list, nor in the way of the next one
     function nothing_left(name) {
         const left = {config: config_kept().services.map(v => v.name), running: app.services.map(v => v.name), folder: fs.existsSync(folder_of(name)), container: Object.keys(containers()), listed: tokens_kept().flatMap(v => v.apps || []), making: Object.keys(app.apps_making), sending: Array.from(app.files_sending)};
@@ -168,7 +168,7 @@ async function until(ready, what)
     }
 }
 
-// The two machines as the config names them
+// The two remotes as the config names them
 app_folder_rig.REMOTES = REMOTES;
 
 // A small web app as an agent zips it: bin/run alone, answering the text given on the port it

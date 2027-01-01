@@ -47,7 +47,7 @@ test('a page of a thing that went says so, and only at its own address', async f
     assert.strictEqual(page_under.lost, false, 'nobody asked for it');
     page_under.back_to(['restart', 'vps1']);
     assert.strictEqual(page_under.lost, true);
-    page_under.back_to(['machines', 'vps1']);
+    page_under.back_to(['remotes', 'vps1']);
     assert.strictEqual(page_under.lost, false);
     page_under.back_to(['restart', 'vps1']);
     page.props.lost = false;
@@ -91,7 +91,7 @@ test('what one page says is not left for the next', async function (t) {
     assert.deepStrictEqual([page_under.trouble, page_under.name_of(['give'])], ['', '']);
 });
 
-// A machine's tabs are kept as they stand while another one is open, and only one of them has what
+// A remote's tabs are kept as they stand while another one is open, and only one of them has what
 // the address names
 test('a tab put away takes its words with it, and says them again once it is back', async function (t) {
     const page_under = await page_under_of();

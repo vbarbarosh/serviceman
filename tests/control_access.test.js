@@ -27,7 +27,7 @@ test('nothing is bound wider than the loopback unless the config says so', funct
     assert.strictEqual(wide.control.exposed, true);
 });
 
-test('the control page answers the machine it runs on, and no other caller', function () {
+test('the control page answers the remote it runs on, and no other caller', function () {
     const app = {config: config_from_json({services: []}, '/srv')};
     assert.strictEqual(control_allowed(app, {socket: {remoteAddress: '127.0.0.1'}}), true);
     assert.strictEqual(control_allowed(app, {socket: {remoteAddress: '::1'}}), true);
@@ -64,7 +64,7 @@ test('a strange name on the control port is a 404, and the agent file is still h
         assert.strictEqual(named.status, 200);
 
         const agent = await fetch_host({port: running.control_port, host: 'evil.example', path: '/api/v1/agent.js'});
-        assert.strictEqual(agent.status, 200, 'public code, and a far machine must be able to take it');
+        assert.strictEqual(agent.status, 200, 'public code, and a far remote must be able to take it');
     }
     finally {
         await running.close();
@@ -143,7 +143,7 @@ test('a pane that breaks the websocket\'s rules is cut alone, and serviceman goe
     const running = await serviceman_start();
     try {
         // RSV2 and RSV3 set: a frame no websocket may send. The shell door was open to it: the
-        // owner's token, and a machine that is not even there
+        // owner's token, and a remote that is not even there
         const frame = Buffer.from([0xf1, 0x80, 0x01, 0x02, 0x03, 0x04]);
         const said = await handshake_raw({port: running.control_port, host: '127.0.0.1', target: '/api/v1/shell?remote=nowhere', headers: {Authorization: `Bearer ${fetch_host.OWNER_TOKEN}`}, frame});
         assert.match(said, / 101 /);
@@ -155,7 +155,7 @@ test('a pane that breaks the websocket\'s rules is cut alone, and serviceman goe
     }
 });
 
-test('a visitor is told that it did not work, and the machine itself is told why', function () {
+test('a visitor is told that it did not work, and the host itself is told why', function () {
     const error_detail = require('../src/main/src/error_detail');
     const said = 'connect ECONNREFUSED 127.0.0.1:32783';
     const closed = {config: {control: {exposed: false}}};
@@ -174,7 +174,7 @@ test('the address a visitor may poll says whether the service is up, and nothing
     try {
         const answer = await fetch_host({port: running.port, host: 'site.test', path: '/__serviceman__/status.json'});
         assert.strictEqual(answer.status, 200);
-        assert.deepStrictEqual(JSON.parse(answer.body), {phase: 'running', doing: null, progress: null, progress_text: null, error: null, said: []}, 'the phase, why it failed, and what was said while it came up — and nothing about the machine');
+        assert.deepStrictEqual(JSON.parse(answer.body), {phase: 'running', doing: null, progress: null, progress_text: null, error: null, said: []}, 'the phase, why it failed, and what was said while it came up — and nothing about the remote');
     }
     finally {
         await running.close();
@@ -194,7 +194,7 @@ test('the log says what happened without keeping what was said', async function 
         const lines = fs.readFileSync(path.join(dir, log_day()), 'utf8');
         assert.match(lines, /\[request_begin\] GET \/\?password=\*\*\* {"from":"","host":"site\.test","ip":"127\.0\.0\.1"}/);
         assert.strictEqual(lines.includes('hunter2'), false, 'the visitor\'s secret is not kept');
-        assert.match(lines, /\[control_refused\] client=127\.0\.0\.1 host=evil\.example method=GET path=\/api\/v1\/config\?peek=\*\*\* reason=not_this_machine/);
+        assert.match(lines, /\[control_refused\] client=127\.0\.0\.1 host=evil\.example method=GET path=\/api\/v1\/config\?peek=\*\*\* reason=not_this_host/);
         assert.match(lines, /\[control_change\] client=127\.0\.0\.1 method=POST path=\/api\/v1\/services\/site\/start\?note=\*\*\*/);
         assert.strictEqual(lines.includes('hunter3'), false, 'a change is written down without the values it carried');
     }

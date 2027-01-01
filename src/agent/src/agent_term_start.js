@@ -18,7 +18,7 @@ const term_name_valid = require('../../helpers/term_name_valid');
 const HOLDER_WAIT_MS = 5000;
 const HOLDER_POLL_MS = 50;
 
-// The terminal `name` kept on this machine, started when no holder runs it: answers once its
+// The terminal `name` kept on this remote, started when no holder runs it: answers once its
 // socket is open. The holder is detached and writes to nothing this agent holds, so a restart
 // of the agent leaves it running. Its shell has this agent's variables with `env` over them, and
 // starts in `cwd`, under home when it is not absolute; a terminal running already keeps its own.
@@ -69,7 +69,7 @@ async function agent_term_start(name, cols, rows, env, cwd, fence)
     const base = path.join(agent_terms_dir(), name);
     fs.mkdirSync(path.dirname(base), {recursive: true, mode: 0o700});
     fs.writeFileSync(`${base}.size`, `${cols} ${rows}\n`);
-    // The keeper of the machine's screens, up first so the holder sends it every byte from the
+    // The keeper of the remote's screens, up first so the holder sends it every byte from the
     // first; none, and the holder goes on without it
     const keeper = await agent_term_keeper_start();
     const child = child_process.spawn('python3', ['-I', '-c', agent_term_holder_py, base, String(cols), String(rows), ...argv], {

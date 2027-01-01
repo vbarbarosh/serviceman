@@ -57,8 +57,8 @@ test('an app sent beside another answers on the boards that have it with no othe
     assert.deepStrictEqual(rig.config_kept().boards[0].apps, ['crm']);
 });
 
-// On one machine a name under .localhost is one thing (config_from_json). A board where the app
-// would be a second one stays as it is, whole, though it is so on one of its machines alone
+// On one remote a name under .localhost is one thing (config_from_json). A board where the app
+// would be a second one stays as it is, whole, though it is so on one of its remotes alone
 test('an app goes on every board it can go on, and is made though its name is taken on one of them', async function (t) {
     const boards = [
         {name: 'home', machines: ['vps2'], apps: ['crm', 'my_app']},

@@ -6,7 +6,7 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const MINUTE = 60000;
 const CAN = ['metrics', 'metrics_live'];
 
-// A machine's charts are read once a tick by its page, and its head and History draw the same
+// A remote's charts are read once a tick by its page, and its head and History draw the same
 // answer: these read the parts that decide what is read and what each one says, as the page
 // reads them.
 
@@ -21,7 +21,7 @@ function view_of(can, agent_version)
     return {name: 'vps1', phase: 'online', left_at: null, agent_version, machine: {can, cpu_busy: 0.2, mem: {used: 2e9, total: 8e9}, disk: {used: 112e9, total: 160e9}}};
 }
 
-// An answer of the machine's for a range: `count` points a `step_ms` apart, ending now
+// An answer of the remote's for a range: `count` points a `step_ms` apart, ending now
 function answer_of(range, step_ms, count)
 {
     const until = Date.UTC(2026, 10, 26, 12, 0);
@@ -53,13 +53,13 @@ function said_of(items)
 }
 
 // An agent from before the ten minutes is read for the hour; the ranges it has are read as picked
-test('a machine\'s charts are read for the range picked, the hour in place of ten minutes it has not', async function () {
+test('a remote\'s charts are read for the range picked, the hour in place of ten minutes it has not', async function () {
     const charts_range_of = await module_of('charts_range_of');
     assert.strictEqual(charts_range_of(view_of(CAN, '1.40.1'), '10m'), '10m');
     assert.strictEqual(charts_range_of(view_of(['metrics'], '1.31.2'), '10m'), '1h');
     assert.strictEqual(charts_range_of(view_of(['metrics'], '1.31.2'), '24h'), '24h');
     assert.strictEqual(charts_range_of(view_of(null, '1.4.0'), '10m'), '1h', 'an agent from before it said what it can');
-    assert.strictEqual(charts_range_of({machine: null}, '10m'), '1h', 'a machine never seen');
+    assert.strictEqual(charts_range_of({machine: null}, '10m'), '1h', 'a remote never seen');
 });
 
 // The head's one switch is the rate, the same whatever span History shows: an agent with the ten
@@ -103,7 +103,7 @@ test('History draws the head\'s reading at ten minutes, its own at a longer span
     assert.strictEqual(old.data, old.now, 'an agent from before the ten minutes: its head and History read the hour once');
 });
 
-// The range and the rate are this browser's, the same for every machine: 10m at 2s when it keeps
+// The range and the rate are this browser's, the same for every remote: 10m at 2s when it keeps
 // none, keeps one the page does not offer, or keeps nothing at all
 test('the range and the rate picked are kept in the browser, 10m at 2s where none is', async function () {
     const charts_kept = await module_of('charts_kept');
@@ -162,9 +162,10 @@ test('the head\'s number and History\'s are one, at ten minutes and at any span'
     assert.ok(gone.every(v => v.dim && (v.spark !== null)), 'grey charts');
 });
 
-// History draws the answer its page read: the range said beside it, the charts of the range before
-// dimmed while another comes, a machine slow to answer keeping the charts shown with why
-test('History draws what its page read, and says what it shows', async function () {
+// History draws the answer its page read: the charts of the range before dimmed while another
+// comes, a remote slow to answer keeping the charts shown with why. The range is the one pressed,
+// and is not said again beside the title
+test('History draws what its page read, and says why where there is nothing', async function () {
     const remote_charts = await module_of('remote_charts');
     const view = view_of(CAN, '1.40.1');
     const first = vm_of(remote_charts, {view, charts: {range: '10m', data: undefined, error: null, old: false, loading: true}});
@@ -174,7 +175,7 @@ test('History draws what its page read, and says what it shows', async function 
 
     const hour = answer_of('1h', 30000, 120);
     const read = vm_of(remote_charts, {view, charts: {range: '1h', data: hour, error: null, old: false, loading: false}});
-    assert.strictEqual(read.note, 'last hour');
+    assert.strictEqual(read.note, '');
     assert.strictEqual(read.plots.length, 7);
     assert.strictEqual(read.values.cpu[0].said, '9%', 'the last point');
 
@@ -184,17 +185,17 @@ test('History draws what its page read, and says what it shows', async function 
 
     const coming = vm_of(remote_charts, {view, charts: {range: '30d', data: hour, error: null, old: false, loading: true}});
     assert.strictEqual(coming.loading, true);
-    assert.strictEqual(coming.note, 'last hour', 'said as drawn until the 30 days come');
+    assert.strictEqual(coming.note, '');
 
     const old = vm_of(remote_charts, {view: view_of(null, '1.4.0'), charts: {range: '1h', data: null, error: 'the agent on vps1 is from before charts', old: true, loading: false}});
     assert.strictEqual(old.old, true);
     assert.strictEqual(old.data, null);
 });
 
-// A video card that says how busy it is has a chart of its own after CPU's; a machine with none, or whose
-// agent is from before it, has the seven. It is there from the machine's last beat on, before any
+// A video card that says how busy it is has a chart of its own after CPU's; a remote with none, or whose
+// agent is from before it, has the seven. It is there from the remote's last beat on, before any
 // number is read, so no chart moves when they come
-test('a machine with a video card has its chart, after CPU\'s, and another has not', async function () {
+test('a remote with a video card has its chart, after CPU\'s, and another has not', async function () {
     const remote_charts = await module_of('remote_charts');
     const view = view_of(CAN, '1.40.1');
     const with_card = Object.assign({}, view, {machine: Object.assign({}, view.machine, {gpu_busy: 0})});

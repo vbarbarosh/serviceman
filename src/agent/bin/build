@@ -11,7 +11,7 @@ const DEFAULT_PATH = path.resolve(__dirname, '..', '..', '..', 'serviceman-agent
 
 const USAGE = `build [file]
 
-Writes the agent as one file that runs anywhere node runs. Copy it to a machine that should
+Writes the agent as one file that runs anywhere node runs. Copy it to a remote that should
 carry services, and run it there:
 
     node serviceman-agent.js --url https://serviceman.example.com --token <secret>

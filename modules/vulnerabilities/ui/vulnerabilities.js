@@ -1,11 +1,11 @@
 import items_view from '../../items_view.js';
 
-// The critical CVEs of one machine, for a web page. The host gives the API, a GET that answers
+// The critical CVEs of one remote, for a web page. The host gives the API, a GET that answers
 // {at, reason, codename, kernel, list, items}, the colours and its usual classes: card, chip,
 // tag, muted, bad; its list is the page's items-view, drawn as the manifest's columns say,
 // imported from the page beside it.
 
-// Every critical CVE that hits the machine as Ubuntu's own list says it, what can be mended
+// Every critical CVE that hits the remote as Ubuntu's own list says it, what can be mended
 // first: the CVE (its link opens Ubuntu's page of it), its score, what it hits, what mends it,
 // whether it is new. A click on a row goes to its own page: Ubuntu's stopgap where it gives one,
 // and what the CVE is (a kernel's is its whole commit message).
@@ -53,7 +53,7 @@ const vulnerabilities = {
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
-        // Changes each time the machine dials back in, so a read that failed while it was
+        // Changes each time the remote dials back in, so a read that failed while it was
         // away is read again
         connected_at: {type: Number, default: null},
     },

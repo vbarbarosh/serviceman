@@ -8,29 +8,29 @@ const test = require('node:test');
 const NOW = Date.parse('2026-10-16T09:00:00Z');
 const GB = 1024**3;
 
-test('a machine that works is green on every check it has', function () {
+test('a remote that works is green on every check it has', function () {
     const health = health_from_views(views({remotes: [remote('vps1')]}), seen({'docker:vps1': ok('7 running'), 'firewall:vps1': ok('on, 6 rules')}));
-    const row = area(health, 'machines').rows[0];
+    const row = area(health, 'remotes').rows[0];
     assert.strictEqual(row.state, 'ok');
     assert.deepStrictEqual(row.checks.map(v => v.key), ['link', 'agent', 'disk', 'memory', 'cpu', 'updates', 'docker', 'firewall', 'doors']);
     assert.ok(row.checks.every(v => v.state === 'ok'), JSON.stringify(row.checks));
     assert.strictEqual(check_of(row, 'link').text, 'online, 40 ms');
     assert.strictEqual(check_of(row, 'docker').text, '7 running');
-    assert.deepStrictEqual(health.counts, {bad: 0, warn: 0, none: 0, ok: 3}, 'the machine, Logline and the machine\'s lines');
+    assert.deepStrictEqual(health.counts, {bad: 0, warn: 0, none: 0, ok: 3}, 'the remote, Logline and the remote\'s lines');
 });
 
-test('a machine that went is red, says for how long, and has nothing else to say', function () {
+test('a remote that went is red, says for how long, and has nothing else to say', function () {
     const away = remote('vps1', {phase: 'offline', left_at: NOW - 3*3600*1000, machine: null});
     const health = health_from_views(views({remotes: [away]}), seen({}));
-    const row = area(health, 'machines').rows[0];
+    const row = area(health, 'remotes').rows[0];
     assert.strictEqual(row.state, 'bad');
     assert.deepStrictEqual(row.checks.map(v => v.key), ['link']);
     assert.strictEqual(row.checks[0].text, 'offline for 3h 0s');
 });
 
-test('a machine not dialled in since serviceman started is not missed', function () {
+test('a remote not dialled in since serviceman started is not missed', function () {
     const health = health_from_views(views({remotes: [remote('laptop', {phase: 'offline', machine: null})]}), seen({}));
-    assert.strictEqual(area(health, 'machines').rows[0].state, 'none');
+    assert.strictEqual(area(health, 'remotes').rows[0].state, 'none');
 });
 
 test('a full disk, a stuck agent, security updates and a firewall that is off are said as such', function () {
@@ -38,7 +38,7 @@ test('a full disk, a stuck agent, security updates and a firewall that is off ar
     crowded.machine.disk.free = 0.02*crowded.machine.disk.total;
     crowded.machine.updates = {pending: 9, security: 3, reboot: false};
     const health = health_from_views(views({remotes: [crowded]}), seen({'firewall:vps2': {state: 'warn', text: 'off', detail: null}}));
-    const row = area(health, 'machines').rows[0];
+    const row = area(health, 'remotes').rows[0];
     assert.strictEqual(row.state, 'bad');
     assert.strictEqual(check_of(row, 'disk').state, 'bad');
     assert.strictEqual(check_of(row, 'agent').state, 'warn');
@@ -48,22 +48,22 @@ test('a full disk, a stuck agent, security updates and a firewall that is off ar
     assert.strictEqual(check_of(row, 'docker').text, 'pending', 'the first minute has nothing to say yet');
 });
 
-test('a machine whose engine has no socket its agent reaches has no Docker to speak of: its containers are not looked at', function () {
+test('a remote whose engine has no socket its agent reaches has no Docker to speak of: its containers are not looked at', function () {
     const machine = Object.assign({}, remote('vps1').machine, {docker: 'podman 4.9.3', docker_socket: null});
     const off = health_from_views(views({remotes: [remote('vps1', {machine})]}), seen({}));
-    assert.strictEqual(check_of(area(off, 'machines').rows[0], 'docker'), undefined);
+    assert.strictEqual(check_of(area(off, 'remotes').rows[0], 'docker'), undefined);
 
     machine.docker_socket = '/run/user/1000/podman/podman.sock';
     const on = health_from_views(views({remotes: [remote('vps1', {machine})]}), seen({}));
-    assert.strictEqual(check_of(area(on, 'machines').rows[0], 'docker').text, 'pending');
+    assert.strictEqual(check_of(area(on, 'remotes').rows[0], 'docker').text, 'pending');
 });
 
-test('a container problem turns the machine\'s Docker red, in the problem\'s words', function () {
+test('a container problem turns the remote\'s Docker red, in the problem\'s words', function () {
     const problem = {key: 'container_down:vps1:logline-clickstack-1', kind: 'container', remote: 'vps1', subject: 'logline-clickstack-1 down on vps1', cause: 'Restart loop, exit code 1', fix: 'docker start logline-clickstack-1'};
     const health = health_from_views(views({remotes: [remote('vps1')], problems: [problem]}), seen({'docker:vps1': ok('6 running, 1 not')}));
-    const docker = check_of(area(health, 'machines').rows[0], 'docker');
+    const docker = check_of(area(health, 'remotes').rows[0], 'docker');
     assert.strictEqual(docker.state, 'bad');
-    assert.strictEqual(docker.text, 'logline-clickstack-1 down', 'the row names the machine already');
+    assert.strictEqual(docker.text, 'logline-clickstack-1 down', 'the row names the remote already');
     assert.strictEqual(docker.detail, 'logline-clickstack-1 down on vps1\nRestart loop, exit code 1\ndocker start logline-clickstack-1', 'what its card says, a line each');
 });
 
@@ -83,7 +83,7 @@ test('a sleeping service is grey, not broken; a failed one and one that does not
 
 // Only the copies that run were asked: a service that had stopped for good was red in the table
 // and had no card, and the bar on top of every page never said it
-test('a service serviceman stopped trying to start is a problem, until it starts again or its machine goes', async function () {
+test('a service serviceman stopped trying to start is a problem, until it starts again or its remote goes', async function () {
     const app = app_from_config(config_from_json({
         listen: {},
         control: {host: 'serviceman.localhost'},
@@ -107,15 +107,15 @@ test('a service serviceman stopped trying to start is a problem, until it starts
         since: 1764460000000,
     }]);
     app.remote_by_name.desktop.state.phase = 'offline';
-    assert.deepStrictEqual((await problems_of_services(app)).problems, [], 'the machine has a card of its own');
+    assert.deepStrictEqual((await problems_of_services(app)).problems, [], 'the remote has a card of its own');
 });
 
-test('Logline down, a machine it refuses, and one near its cap', function () {
+test('Logline down, a remote it refuses, and one near its cap', function () {
     const refused = remote('vps1', {logline: logline_of({last_answer: '401 not from an address this token was issued for'})});
     const full = remote('vps2', {logline: logline_of({waiting: {lines: 2144009, bytes: 950e6, oldest: '2026-10-08T00:00:00Z'}})});
     const quiet = remote('laptop', {logline: Object.assign(logline_of({}), {logs: 'off'})});
     const problems = [
-        {key: 'logline_refused:vps1', kind: 'logline', remote: 'vps1', subject: 'vps1: logs refused', cause: 'Logline: 401', fix: 'Restart Docker on the Logline machine'},
+        {key: 'logline_refused:vps1', kind: 'logline', remote: 'vps1', subject: 'vps1: logs refused', cause: 'Logline: 401', fix: 'Restart Docker on the Logline remote'},
         {key: 'logline_full:vps2', kind: 'logline', remote: 'vps2', subject: 'vps2: log queue almost full', cause: '906 MB of 954 MB waiting', fix: 'Collection stops when full'},
     ];
     const health = health_from_views(views({remotes: [refused, full, quiet], problems}), seen({'logline:ui': {state: 'bad', text: 'no response', detail: 'ECONNREFUSED'}}));
@@ -124,14 +124,14 @@ test('Logline down, a machine it refuses, and one near its cap', function () {
     assert.strictEqual(check_of(logline, 'store').state, 'ok', 'vps2 had its lines taken a moment ago');
     assert.strictEqual(logline.state, 'bad');
     const rows = area(health, 'lines').rows;
-    assert.deepStrictEqual(rows.map(v => v.key), ['logs:vps1', 'logs:vps2'], 'a machine that sends no lines has no row');
+    assert.deepStrictEqual(rows.map(v => v.key), ['logs:vps1', 'logs:vps2'], 'a remote that sends no lines has no row');
     assert.strictEqual(check_of(rows[0], 'sending').state, 'bad');
     assert.strictEqual(check_of(rows[1], 'waiting').state, 'warn');
     assert.strictEqual(check_of(rows[1], 'waiting').text, '2,144,009 lines, almost full');
     assert.strictEqual(check_of(rows[1], 'sending').state, 'ok');
 });
 
-test('Logline\'s store is judged by what the machines hear, not asked from here', function () {
+test('Logline\'s store is judged by what the remotes hear, not asked from here', function () {
     const sending = remote('vps1');
     const refused = remote('vps2', {logline: logline_of({last_answer: '401 not from an address this token was issued for'})});
     assert.strictEqual(check_of(area(health_from_views(views({remotes: [sending, refused]}), seen({})), 'logline').rows[0], 'store').state, 'ok');
@@ -143,7 +143,7 @@ test('Logline\'s store is judged by what the machines hear, not asked from here'
 
 test('nothing set up is said, not counted as broken', function () {
     const health = health_from_views(views({logline: null}), seen({}));
-    assert.deepStrictEqual(health.areas.map(v => [v.key, v.rows.length]), [['machines', 0], ['services', 0], ['logline', 1], ['lines', 0], ['forwards', 0]]);
+    assert.deepStrictEqual(health.areas.map(v => [v.key, v.rows.length]), [['remotes', 0], ['services', 0], ['logline', 1], ['lines', 0], ['forwards', 0]]);
     assert.strictEqual(area(health, 'logline').rows[0].state, 'none');
     assert.deepStrictEqual(health.counts, {bad: 0, warn: 0, none: 1, ok: 0});
     assert.strictEqual(health.checked_at, null);
@@ -158,8 +158,8 @@ test('a forward that cannot listen is red, one set aside is grey', function () {
     assert.strictEqual(rows[1].checks[1].detail, 'Not listening on vps1: EADDRINUSE');
 });
 
-// Each end as the Forwards page writes it, each machine by its title where it has one
-test('a forward says from where to where: a socket file, :port or host:port, by the machines\' titles', function () {
+// Each end as the Forwards page writes it, each remote by its title where it has one
+test('a forward says from where to where: a socket file, :port or host:port, by the remotes\' titles', function () {
     const forwards = [
         {label: 'logline', state: 'ready', problem: null, from: {remote: 'vps1', socket: null, host: null, port: 8123}, to: {remote: 'laptop', here: false, socket: 'logline.sock', host: null, port: null}},
         {label: 'db', state: 'ready', problem: null, from: {remote: 'vps2', socket: null, host: '10.0.0.5', port: 5432}, to: {remote: 'laptop', here: false, socket: null, host: null, port: 5432}},

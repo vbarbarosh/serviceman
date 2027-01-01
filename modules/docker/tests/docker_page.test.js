@@ -129,7 +129,7 @@ test('Free space says why it cannot be asked, or what is not known yet', async f
     }
 });
 
-// The tab of one machine, alive, at this address under it. Its host answers with two projects and
+// The tab of one remote, alive, at this address under it. Its host answers with two projects and
 // a container of none; `disk` is the count, never answered without one; `streams` are the runs it
 // keeps, each read as far as host.say has said it
 async function docker_live(t, {at, disk, streams})

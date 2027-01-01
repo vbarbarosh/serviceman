@@ -1,4 +1,4 @@
-// A machine as a tile to pick in a step: its icon in a tile, a dot for whether its agent is
+// A remote as a tile to pick in a step: its icon in a tile, a dot for whether its agent is
 // online, its name, its lines and a meter of its memory (machine_card makes the item). The
 // picked one is drawn on; a click is the tile's own, given by the step that holds it
 const machine_tile = {

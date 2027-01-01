@@ -15,17 +15,17 @@ const ASIDE = '.before-move';
 // A delete walks the whole folder
 const REMOVE_TIMEOUT_MS = 600000;
 
-// What a move leaves on a machine (service_move). Nothing of a service is deleted because it moved:
-// what it had stays on the machine it left, and its page says what that is until somebody deletes it
+// What a move leaves on a remote (service_move). Nothing of a service is deleted because it moved:
+// what it had stays on the remote it left, and its page says what that is until somebody deletes it
 // there or puts the note away. Moved back, it finds it: that is older than what comes, and is set
 // aside for it until the service answers.
 //
-//     service_move_left.aside(app, move)     what it left on the machine it goes to, out of the way
+//     service_move_left.aside(app, move)     what it left on the remote it goes to, out of the way
 //     service_move_left.keep(app, move)      it answers there: what it had on the old one is written
 //                                            down, and what was set aside goes
 //     service_move_left.undo(app, move)      given up: what was copied goes, what was set aside is back
-//     service_move_left.remove(app, name, machine)    deleted there, asked by a person
-//     service_move_left.put_away(app, name, machine)  left there, and said no more
+//     service_move_left.remove(app, name, remote)    deleted there, asked by a person
+//     service_move_left.put_away(app, name, remote)  left there, and said no more
 const service_move_left = {
     aside: async function (app, move) {
         const remote = app.remote_by_name[move.to];
@@ -84,7 +84,7 @@ const service_move_left = {
             }
         }
         catch (error) {
-            // The machine is away, say: what is there is said, and may be deleted later
+            // The remote is away, say: what is there is said, and may be deleted later
             const moves = service_moves(app);
             const things = begun.map(v => ({kind: v.kind, path: (v.kind === 'volume') ? undefined : v.to, volume: v.volume, way: v.way, bytes: v.bytes}));
             moves.left[move.service] = (moves.left[move.service] || []).filter(v => v.machine !== move.to).concat([{machine: move.to, at: Date.now(), compose: null, box: is_boxed(service), things, error: error.message}]);
@@ -155,7 +155,7 @@ async function path_remove(app, remote, full, box)
     });
 }
 
-// Its containers on a machine it is on no more, taken away: those of its folder there, by compose
+// Its containers on a remote it is on no more, taken away: those of its folder there, by compose
 async function containers_remove(app, remote, service, folder)
 {
     if (service_compose_folder(service) !== null) {
@@ -167,7 +167,7 @@ async function containers_remove(app, remote, service, folder)
 }
 
 // They stay, stopped, with whatever they wrote inside themselves; docker starts them again by itself
-// no more, at a restart of that machine say, beside the ones that run now
+// no more, at a restart of that remote say, beside the ones that run now
 async function containers_rest(app, remote, service, compose)
 {
     if ((service.type !== 'docker') && (service.image === null)) {

@@ -25,7 +25,7 @@ function program_user(user, engine)
     return userns_argv_from_user(own, engine).concat(['--user', own, '--env', `HOME=${INSIDE}`]);
 }
 
-// A rootless podman numbers a container's users apart from the machine's: its root is the user
+// A rootless podman numbers a container's users apart from the remote's: its root is the user
 // running the agent, and every other number owns nothing there, the mounted folder included.
 // `keep-id` gives that user the same number inside as outside. A container that runs as root
 // goes without it: its root is that user already, and what it writes stays theirs. Docker does

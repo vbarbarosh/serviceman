@@ -65,7 +65,7 @@ function service_server(app)
             socket.destroy();
         });
         const host = String(req.headers.host || '').toLowerCase().split(':')[0];
-        // A handshake that came in through a machine's door, or on an app's own port, is a
+        // A handshake that came in through a remote's door, or on an app's own port, is a
         // service's or nobody's: the control page is never reached that way, as handle_request
         // says of a request
         if ((socket.tunnel_from === undefined) && (socket.app_port === undefined) && (app.config.control.host !== null) && (host === app.config.control.host)) {
@@ -121,7 +121,7 @@ function control_server(app)
 
 // A handshake at the control page's doors. What its handler throws costs that socket and a
 // line in the log, as a request's does (answer): thrown out of here it would end the process,
-// and with it every service and every machine's link.
+// and with it every service and every remote's link.
 function greet(app, req, socket, head)
 {
     try {

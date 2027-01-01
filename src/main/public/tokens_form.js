@@ -15,7 +15,7 @@ import token_words from './token_words.js';
 import tokens_aside_said from './tokens_aside_said.js';
 import under_page from './under_page.js';
 
-// The tokens of the control door: each one for an agent or a program, with the machines it
+// The tokens of the control door: each one for an agent or a program, with the remotes it
 // sees and what it may do with them. A token can be copied once, when it is made or given a new
 // value by a rotation; only its hash is kept. On its own page is what it may do, changed there, and
 // what it was used for. One revoked leaves its page and its history, for as long as that is kept.
@@ -65,7 +65,7 @@ const tokens_form = {
             </token-form>
         </template>
     </data-table>
-    <!-- The machines and the apps it offers come with the list -->
+    <!-- The remotes and the apps it offers come with the list -->
     <under-page :at="['new']" name="New token" :trouble="(known ? '' : trouble)" @open="made = null">
         <token-form :remotes="remotes" :services="services" :services_on="services_on" @cancel="leave" @made="made_read"/>
     </under-page>
@@ -84,7 +84,7 @@ const tokens_form = {
             known: false,
             trouble: '',
             remotes: [],
-            // The app folders a versions right can be kept to, and the machine each is on
+            // The app folders a versions right can be kept to, and the remote each is on
             services: [],
             services_on: {},
             socket: null,
@@ -100,13 +100,13 @@ const tokens_form = {
         };
     },
     computed: {
-        // Its label over when it was last used, its machines, its rights: a few words of each section,
+        // Its label over when it was last used, its remotes, its rights: a few words of each section,
         // on a phone a line of their own
         columns: function () {
             return [
                 {key: 'label', label: 'Label'},
                 {key: 'state', label: 'Status', phone: 'state', hide: v => (v.revoked_at === null)},
-                {key: 'machines', label: 'Machines', fold: 3},
+                {key: 'machines', label: 'Remotes', fold: 3},
                 {key: 'rights', label: 'Rights', fold: 2, wraps: true, phone: 'row'},
             ];
         },
@@ -155,7 +155,7 @@ const tokens_form = {
     },
     methods: {
         token_sections_said,
-        // Its machines, a line each, or one line for all of them, or none
+        // Its remotes, a line each, or one line for all of them, or none
         machines_of: function (item) {
             return (item.remotes.includes('*') || (item.remotes.length === 0)) ? [token_machines_said(item)] : item.remotes;
         },

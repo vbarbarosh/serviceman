@@ -1,7 +1,7 @@
 const wall_route = require('./wall_route');
 
 // A request that came in on an app's own port (app_ports_here) is that app's, whatever name it
-// carries: no machine's door, no control page and no other service is reached through it. It
+// carries: no remote's door, no control page and no other service is reached through it. It
 // is behind the wall the app stands behind, whose own pages answer on the port as well, as they
 // do on every name the app has.
 //

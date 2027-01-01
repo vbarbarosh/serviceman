@@ -9,7 +9,7 @@ const REBOOT_FILE = '/var/run/reboot-required';
 const APT_STATE = ['/var/lib/dpkg/status', '/var/lib/apt/lists'];
 
 // What an upgrade would install, as apt counts it: the very full-upgrade Install runs, so a
-// machine just upgraded says 0. Counting reads the whole package list and costs a second, so it
+// remote just upgraded says 0. Counting reads the whole package list and costs a second, so it
 // is done again only when that list or what is installed changed. Snaps are not counted: snapd
 // refreshes them by itself, a few times a day, and Install's snap refresh catches up the rest.
 //
@@ -17,7 +17,7 @@ const APT_STATE = ['/var/lib/dpkg/status', '/var/lib/apt/lists'];
 // updates above all), and it is written again at the next login — so it said "19 to install"
 // again right after the 19 were installed. It is read only where apt cannot be asked.
 //
-// held: what apt keeps back even so, phased updates Ubuntu hands out a few machines at a time;
+// held: what apt keeps back even so, phased updates Ubuntu hands out a few remotes at a time;
 // waiting on Ubuntu, not on anyone here, and not counted as to install.
 //
 // lists_at: when apt last fetched its package lists, which is how old the count is: what was

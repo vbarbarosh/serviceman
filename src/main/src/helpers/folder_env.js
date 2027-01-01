@@ -2,9 +2,9 @@ const path = require('path');
 const remote_call = require('./remote_call');
 const volume_keep_root = require('./volume_keep_root');
 
-// The folders an app picked in its Data tab, at the start of a program on the machine itself: {<env>:
+// The folders an app picked in its Data tab, at the start of a program on the remote itself: {<env>:
 // <path>}, each folder's own path there, the one kept for it, the agent's data/<app>/files, made now. A
-// folder of the machine that is not there is made, by the agent, as its own user. In a container each is
+// folder of the remote that is not there is made, by the agent, as its own user. In a container each is
 // mounted (folder_env_inside).
 async function folder_env(app, remote, service)
 {

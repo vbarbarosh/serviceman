@@ -21,7 +21,7 @@ const NVIDIA = 'nvidia.com/gpu=all';
 const INTEL = {renderD128: {driver: 'i915', mode: 0o660}};
 const text_of = nvidia_make.cdi_text;
 
-test('a machine with no NVIDIA card lacks nothing for one, whatever files are on it', function (t) {
+test('a remote with no NVIDIA card lacks nothing for one, whatever files are on it', function (t) {
     const dir = dir_make(t);
     for (const engine of [DOCKER, DOCKER_OFF, PODMAN, PODMAN_OLD, null, undefined]) {
         card_make(dir, INTEL);

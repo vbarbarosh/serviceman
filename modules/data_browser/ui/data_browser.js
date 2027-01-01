@@ -39,7 +39,7 @@ import {markRaw} from 'vue';
 //
 // Props
 //     base        the module's API, as the host mounts it
-//     offline     the database's machine is away: nothing to read
+//     offline     the database's remote is away: nothing to read
 //     collection  the collection open, as the address says it; '' for none
 //     engine      the database's engine, when the host knows it, so the words are its own from
 //                 the first paint; else the API's answer says it
@@ -137,7 +137,7 @@ const data_browser = {
             <button type="button" class="link" :disabled="(offline || (collections === null))" @click="collections_read">Refresh</button>
         </div>
         <input v-if="((collections !== null) && (collections.length > SEARCH_FROM))" v-model.trim="search" class="dbr-search" type="search" placeholder="Filter" spellcheck="false" aria-label="Filter">
-        <p v-if="offline" class="muted dbr-say">Machine offline</p>
+        <p v-if="offline" class="muted dbr-say">Remote offline</p>
         <p v-else-if="(collections_error !== '')" class="bad dbr-say">{{ collections_error }}</p>
         <p v-else-if="(collections === null)" class="muted dbr-say"><span class="spin"/>Loading…</p>
         <p v-else-if="(collections.length === 0)" class="muted dbr-say">{{ words.none }}</p>
@@ -153,7 +153,7 @@ const data_browser = {
     </aside>
     <section class="card dbr-main">
         <div v-if="(open === '')" class="dbr-pick muted">
-            <template v-if="offline">Machine offline</template>
+            <template v-if="offline">Remote offline</template>
             <template v-else-if="((collections !== null) && (collections.length > 0))">Pick a {{ words.kind }}</template>
             <template v-else-if="(collections !== null)">{{ words.none }}</template>
         </div>
@@ -501,7 +501,7 @@ const data_browser = {
                 return '';
             }
             if (this.offline) {
-                return 'Machine offline';
+                return 'Remote offline';
             }
             if (this.row_error !== '') {
                 return this.row_error;

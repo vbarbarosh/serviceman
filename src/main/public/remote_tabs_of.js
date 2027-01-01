@@ -1,6 +1,6 @@
 import machine_is_new from './machine_is_new.js';
 
-// The tabs a machine's page has, of all there are: those its agent must answer only while it is
+// The tabs a remote's page has, of all there are: those its agent must answer only while it is
 // linked, Install only while it is not. One only named so far has Install first, in the place of
 // its Overview: nothing is known of it yet.
 //

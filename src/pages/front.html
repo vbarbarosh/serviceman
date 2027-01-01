@@ -9,13 +9,13 @@
 </section>
 
 <figure class="shot">
-    <img class="light" src="img/control-page.png" width="1280" height="800" alt="The control page: every service with its address and state, every machine with how much of its CPU, memory and disk is taken">
-    <img class="dark" src="img/control-page-dark.png" width="1280" height="800" alt="The control page: every service with its address and state, every machine with how much of its CPU, memory and disk is taken">
-    <figcaption>Every service with its address and state, every machine with its CPU, memory and disk. A machine opens to its files, a terminal, its containers and processes.</figcaption>
+    <img class="light" src="img/control-page.png" width="1280" height="800" alt="The control page: every service with its address and state, every remote with how much of its CPU, memory and disk is taken">
+    <img class="dark" src="img/control-page-dark.png" width="1280" height="800" alt="The control page: every service with its address and state, every remote with how much of its CPU, memory and disk is taken">
+    <figcaption>Every service with its address and state, every remote with its CPU, memory and disk. A remote opens to its files, a terminal, its containers and processes.</figcaption>
 </figure>
 
 <h2 id="on-the-first-request">Started on the first request, stopped when nobody visits</h2>
-<p>serviceman answers on the hostnames you give it. When a request arrives for a service that is asleep, it starts it (a docker image or a program, here or on a machine of yours), waits until it answers, and passes the request on. You write one config file; the hostnames do the rest.</p>
+<p>serviceman answers on the hostnames you give it. When a request arrives for a service that is asleep, it starts it (a docker image or a program, here or on a remote of yours), waits until it answers, and passes the request on. You write one config file; the hostnames do the rest.</p>
 <figure class="flow">
     <svg viewBox="0 0 880 250" role="img" aria-label="A request for grafana.example.com comes to serviceman; serviceman asks the agent on vps1 to start the grafana container, waits until it answers, and passes the request on. After ten quiet minutes the container is stopped.">
         <defs>
@@ -56,10 +56,10 @@
 <h2 id="what-it-serves">What it serves</h2>
 <div class="kinds">
     <div class="kind"><code>docker</code><span>A docker image. The agent runs it on a port docker picks, and stops it when it is idle.</span></div>
-    <div class="kind"><code>shell</code><span>A program on a machine of yours. The agent runs it, keeps it alive, and stops it with its group.</span></div>
+    <div class="kind"><code>shell</code><span>A program on a remote of yours. The agent runs it, keeps it alive, and stops it with its group.</span></div>
     <div class="kind"><code>external</code><span>Something already running. Never started or stopped: an address, and a proxy.</span></div>
 </div>
-<p>A <code>docker</code> or <code>shell</code> service runs on a machine with the agent: the box beside serviceman, or a VPS across the world, dialled in over one link. serviceman itself runs nothing but the doors. See <a href="remotes.html">Remotes</a>.</p>
+<p>A <code>docker</code> or <code>shell</code> service runs on a remote with the agent: the box beside serviceman, or a VPS across the world, dialled in over one link. serviceman itself runs nothing but the doors. See <a href="remotes.html">Remotes</a>.</p>
 
 <h2 id="one-file">One file</h2>
 <p>Every service is a few lines of <code>serviceman.json</code>: what runs, where, on which hostname, and when it sleeps.</p>
@@ -87,7 +87,7 @@
 cd serviceman
 bin/configure
 bin/run</code></pre>
-<p><code>bin/configure</code> installs the packages, builds the image and writes a starting <code>data/serviceman.json</code>; <code>bin/run</code> runs the image with it. Open <code>http://serviceman.localhost:3001</code> for the control page, add a machine and a service there or in the file, then visit the service's hostname. Going live (DNS, port 80, TLS, systemd) is in <a href="deploy.html">Deploy</a>.</p>
+<p><code>bin/configure</code> installs the packages, builds the image and writes a starting <code>data/serviceman.json</code>; <code>bin/run</code> runs the image with it. Open <code>http://serviceman.localhost:3001</code> for the control page, add a remote and a service there or in the file, then visit the service's hostname. Going live (DNS, port 80, TLS, systemd) is in <a href="deploy.html">Deploy</a>.</p>
 
 <h2 id="what-it-is-not">What it is not</h2>
 <ul>

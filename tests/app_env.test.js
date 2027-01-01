@@ -36,7 +36,7 @@ function secrets_kept(rig)
     return JSON.parse(fs.readFileSync(path.join(rig.dir, 'data', 'secrets.json'), 'utf8'));
 }
 
-// Every file serviceman and its machines wrote but the one that keeps the variables, what docker was
+// Every file serviceman and its remotes wrote but the one that keeps the variables, what docker was
 // asked and what the log says: none of them has a value
 function values_nowhere(rig, values)
 {

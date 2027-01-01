@@ -6,11 +6,11 @@ const LOOPBACK = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
 // a browser sends it to this computer's loopback and nowhere else, so one that came from any
 // other place was typed by hand, to reach what only this computer was meant to reach.
 //
-// On a machine, this computer is its loopback. In serviceman's image it is docker's published
-// port, when bin/run published it on the machine's loopback; the container's own loopback is
+// On a remote, this computer is its loopback. In serviceman's image it is docker's published
+// port, when bin/run published it on the host's loopback; the container's own loopback is
 // the tailnet there (doors_from_env). A socket file is this computer too: whoever opened it
-// could open that file. A request a machine's link brought is from that machine's door, the
-// public. A load test's own requests come from its machine with the key of their run.
+// could open that file. A request a remote's link brought is from that remote's door, the
+// public. A load test's own requests come from its remote with the key of their run.
 function localhost_name_allowed(app, req)
 {
     const key = req.headers[LOAD_TEST_HEADER];

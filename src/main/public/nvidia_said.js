@@ -14,7 +14,7 @@ const TOOLKIT = [
 const TOOLKIT_PODMAN = TOOLKIT.concat(['sudo mkdir -p /etc/cdi', 'sudo ln -sf /var/run/cdi/nvidia.yaml /etc/cdi/nvidia.yaml']);
 const CDI = ['sudo nvidia-ctk runtime configure --runtime=docker --cdi.enabled', 'sudo systemctl restart docker'];
 
-// How the NVIDIA card of a machine stands to its apps, by what its agent says it lacks (nvidia_lacks), and
+// How the NVIDIA card of a remote stands to its apps, by what its agent says it lacks (nvidia_lacks), and
 // the lines that mend it there: {said, title, warning, lines}, null for no such card
 //
 //     title     a word more for a tooltip, or null
@@ -37,7 +37,7 @@ function nvidia_said(machine)
     case 'toolkit':
         return {said: 'NVIDIA Container Toolkit missing', title: 'No CDI file found', warning: '', lines};
     case 'file':
-        return {said: 'CDI file outdated', title: 'After a driver update, restart the machine first', warning: '', lines};
+        return {said: 'CDI file outdated', title: 'After a driver update, restart the remote first', warning: '', lines};
     case 'cdi':
         return {said: 'CDI disabled', title: null, warning: 'Stops running containers', lines: CDI};
     default:

@@ -24,7 +24,7 @@ function state_from_service(service)
         progress: null,
         progress_text: null,
         // Bytes going somewhere for it, as the page draws every copy (service_copy_start): a
-        // new version on its way to the machine, an image coming down; null while none
+        // new version on its way to the remote, an image coming down; null while none
         copy: null,
         // The reading of a download while one is running
         pull: null,
@@ -46,7 +46,7 @@ function state_from_service(service)
         // It is up because it is somebody else's business; there is nothing to wait for
         out.instances.push(Object.assign(instance_new(1), {
             phase: 'running',
-            // On a machine of ours it is reached through that machine's link: its upstream is
+            // On a remote of ours it is reached through that remote's link: its upstream is
             // an address there, not here
             remote: (service.remotes.length === 0) ? null : service.remotes[0],
             upstream: service.upstream,

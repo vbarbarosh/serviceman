@@ -20,19 +20,19 @@ C 03  Display controller
 \t00  VGA compatible controller
 `;
 
-// What nobody is to read: each stands where the kernel, udev or a screen has a number of this one machine
+// What nobody is to read: each stands where the kernel, udev or a screen has a number of this one remote
 const SECRET = 'SECRET-4242';
 
-// Machines made up as linux shows them under /sys, /proc, /run and /usr
+// Remotes made up as linux shows them under /sys, /proc, /run and /usr
 //
 //     desktop    Intel, two kinds of cores, an NVIDIA card, two modules in four slots, two screens
 //     notebook   AMD, a battery, a card in the processor and a second one that sleeps
-//     vps        a rented virtual machine: virtio, and no table of its memory
+//     vps        a rented VM: virtio, and no table of its memory
 //     board      a Raspberry Pi: ARM, no PCI, no BIOS
 //     empty      a folder with nothing in it
 const MACHINES = {desktop, notebook, vps, board, empty: () => null};
 
-// Lays one out in a folder, which stands for the root of that machine
+// Lays one out in a folder, which stands for the root of that remote
 function hardware_make(dir, name)
 {
     MACHINES[name]({

@@ -12,8 +12,8 @@ const timers = require('timers/promises');
 const AGENT = path.join(__dirname, '..', 'src', 'agent', 'index.js');
 const TOKEN = '0123456789abcdef0123456789abcdef';
 
-// serviceman with Logline on its machine `server`, linked by an agent of this repository, and a
-// stand-in for ClickHouse on that machine's loopback, which serviceman reaches through the agent
+// serviceman with Logline on its remote `server`, linked by an agent of this repository, and a
+// stand-in for ClickHouse on that remote's loopback, which serviceman reaches through the agent
 // alone (SERVICEMAN_LOGLINE_CLICKHOUSE_PORT names its port). Every request ClickHouse is sent is
 // kept, as {method, path, params, headers, sql, closed}, `closed` a promise of its connection
 // going, and answered as `clickhouse(asked, res)` writes it.
@@ -87,7 +87,7 @@ async function logline_rig(t, options)
         app,
         port,
         asked,
-        // The machine goes away: its agent stops, and serviceman sees the link go
+        // The remote goes away: its agent stops, and serviceman sees the link go
         agent_stop: async function () {
             agent.kill('SIGKILL');
             for (let i = 0; remote.state.phase === 'online'; i++) {

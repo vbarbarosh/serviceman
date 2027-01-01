@@ -63,7 +63,7 @@ const TYPE_BY_EXT = {
 // {list, stat, read, tar, write, rename, remove, mkdir}, for a file in parts
 // {part_stat, part_write, part_finish, part_remove}, for many files in one tar {write_tar}, for
 // a folder watched {watch}, for a whole tree {tree}, and for the room left on it {room}. What
-// the disk is — a machine over a link, a folder here — is the host's business, and so is who
+// the disk is — a remote over a link, a folder here — is the host's business, and so is who
 // may ask.
 //
 //     options = {disk, tail, log, name, sandbox}

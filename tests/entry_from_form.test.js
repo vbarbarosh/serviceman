@@ -11,13 +11,13 @@ const test = require('node:test');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const TOKEN = '0123456789abcdef0123456789abcdef';
 
-// The service of SM-261 and the machine of SM-262, as the config file had them
+// The service of SM-261 and the remote of SM-262, as the config file had them
 const WHOAMI = {name: 'whoami', type: 'docker', remote: 'laptop', publish: {host: 'whoami.localhost', port: 80}, image: 'demo/whoami', run_args: ['--memory', '256m'], args: ['--verbose']};
 const DESKTOP = {name: 'desktop', token: TOKEN.replace('0', '1'), tags: ['gpu'], log_dirs: [{path: '/var/log/nginx/*.log', service: 'nginx'}]};
 
 // One entry of each kind holding every key the validator takes of it (config_from_json,
 // remotes_from_json) and a key written by hand, spelled as a person may spell them: a list of
-// one machine, a storage line as an object, a number in the environment
+// one remote, a storage line as an object, a number in the environment
 const FULL = {
     name: 'full',
     title: 'Everything',
@@ -166,10 +166,10 @@ test('a docker service kept as a folder is saved as its folder, with no image, e
     assert.strictEqual(image.cwd, undefined);
 });
 
-test('a new docker image on one machine is made as its folder there; copies, a tag or a list run it with docker run', async function () {
+test('a new docker image on one remote is made as its folder there; copies, a tag or a list run it with docker run', async function () {
     const form = await component_of('service_form.js', ['./brought_from_forwards.js', './service_command_lines.js', './service_from_form.js', './secret_name_said.js', './secret_rows_write.js']);
     const model = form.data.call({original: null, source: undefined, names: []}).model;
-    // The form as New service, Docker image, leaves it at Check: one machine whose agent says
+    // The form as New service, Docker image, leaves it at Check: one remote whose agent says
     // where it installs
     function at(fields, self) {
         const m = Object.assign({}, model, {type: 'docker', image: 'grafana/grafana', places: [{key: 1, text: 'vps1'}]}, fields);
@@ -178,7 +178,7 @@ test('a new docker image on one machine is made as its folder there; copies, a t
     assert.strictEqual(form.computed.image_folder.call(at({})), true);
     assert.strictEqual(form.computed.image_folder.call(at({max: '3'})), false, 'copies run as docker run, as before');
     assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: '#gpu'}]})), false, 'a tag');
-    assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: 'vps1'}, {key: 2, text: 'vps2'}]})), false, 'a list of machines');
+    assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: 'vps1'}, {key: 2, text: 'vps2'}]})), false, 'a list of remotes');
     assert.strictEqual(form.computed.image_folder.call(at({}, {app_home: null})), false, 'an agent that has not said where it installs');
     assert.strictEqual(form.computed.image_folder.call(at({}, {creating: false})), false, 'a service already made stays as it is');
 
@@ -200,7 +200,7 @@ test('what was taken out in a card goes from the file, and what no card shows ne
     assert.strictEqual(JSON.stringify(walled), JSON.stringify({name: 'whoami', type: 'docker', remote: 'laptop', publish: {host: 'whoami.localhost', port: 80}, auth: 'authwall', image: 'demo/whoami', run_args: ['--memory', '256m'], args: ['--verbose']}));
 
     // An address added where the file had a list of one: a list, and no `host` beside it. A
-    // machine changed where the file had a list of one: `remote`, and no `remotes` beside it.
+    // remote changed where the file had a list of one: `remote`, and no `remotes` beside it.
     const addressed = (await service_save(FULL, v => v.hosts.push({key: 1, text: 'full.example.com'}))).sent;
     assert.deepStrictEqual(addressed.publish, {hosts: ['full.localhost/app', 'full.example.com'], port: 8080, strip_prefix: true});
     const placed = (await service_save(WHOAMI, v => Object.assign(v, {places: [{key: 1, text: 'desktop'}, {key: 2, text: 'laptop'}]}))).sent;
@@ -240,12 +240,12 @@ test('a service made another kind loses what the kind it was alone reads', async
     const image = (await service_save(PROG, v => Object.assign(v, {type: 'docker'}))).sent;
     assert.deepStrictEqual(image, Object.assign(entry_omit(PROG, 'argv', 'user', 'lifecycle', 'cwd'), {type: 'docker'}));
 
-    // Made something already running: what ran it goes, the address and the machine stay
+    // Made something already running: what ran it goes, the address and the remote stay
     const external = (await service_save(WHOAMI, v => Object.assign(v, {type: 'external', upstream: '127.0.0.1:7000'}))).sent;
     assert.deepStrictEqual(external, {name: 'whoami', type: 'external', remote: 'laptop', publish: {host: 'whoami.localhost'}, upstream: '127.0.0.1:7000'});
 });
 
-// SM-262, as the page's own code sends it: a machine's Settings, a new Title, Save
+// SM-262, as the page's own code sends it: a remote's Settings, a new Title, Save
 // A proxy, an app its socket file reaches: a Save of its cards keeps the socket, writes a new
 // one, and takes it away when an address is given in its place
 test('a proxy keeps its socket through a Save, and an address in its place takes it away', async function () {
@@ -267,7 +267,7 @@ test('a proxy keeps its socket through a Save, and an address in its place takes
     assert.deepStrictEqual(address.sent, {name: 'agency', type: 'external', remote: 'laptop', publish: {host: 'agency.localhost'}, upstream: '127.0.0.1:7000'});
 });
 
-test('a Save of a machine\'s Settings keeps its log folders', async function () {
+test('a Save of a remote\'s Settings keeps its log folders', async function () {
     const titled = await remote_save(DESKTOP, v => Object.assign(v, {title: 'Desktop'}));
     assert.strictEqual(JSON.stringify(titled), JSON.stringify({name: 'desktop', title: 'Desktop', token: DESKTOP.token, tags: ['gpu'], log_dirs: DESKTOP.log_dirs}));
 
@@ -379,7 +379,7 @@ async function service_save(original, change, source, port)
     return {sent: sent[0].service, shown: JSON.parse(form.computed.config_text.call(self)), note: self.note};
 }
 
-// A Save of a machine's Settings, by the page's own code: what was sent, or with a door what
+// A Save of a remote's Settings, by the page's own code: what was sent, or with a door what
 // Save said, null for saved
 async function remote_save(original, change, port)
 {

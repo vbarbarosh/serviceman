@@ -18,9 +18,9 @@ const SKIPPED = node_sqlite_refusal_of(process.version) || false;
 // A statement that never ends by itself: the numbers counted one by one, for ever
 const ENDLESS = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT COUNT(*) FROM c';
 
-// A machine with its agent, and SQLite files in a folder of it: the page's requests go the
+// A remote with its agent, and SQLite files in a folder of it: the page's requests go the
 // whole way, through serviceman and the link to the agent, which reads the file itself
-test('a SQLite file of a machine is browsed through its agent: its head, its tables, its rows, a query', {skip: SKIPPED}, async function (t) {
+test('a SQLite file of a remote is browsed through its agent: its head, its tables, its rows, a query', {skip: SKIPPED}, async function (t) {
     const world = await world_start(t);
     const file = shop_make(world.files);
     const base = `/api/v1/remotes/laptop/sqlite/${encodeURIComponent(file)}/browse`;
@@ -49,9 +49,9 @@ test('a SQLite file of a machine is browsed through its agent: its head, its tab
     }
 });
 
-// What is not read is said, before the machine is asked when serviceman knows it, and with
+// What is not read is said, before the remote is asked when serviceman knows it, and with
 // what the agent found when it does not
-test('a file that is gone, a folder, a file that is no SQLite, a machine away and a change are refused', {skip: SKIPPED}, async function (t) {
+test('a file that is gone, a folder, a file that is no SQLite, a remote away and a change are refused', {skip: SKIPPED}, async function (t) {
     const world = await world_start(t, ['phone']);
     const file = shop_make(world.files);
     fs.writeFileSync(path.join(world.files, 'notes.db'), 'These are notes, not a database.\n'.repeat(100));
@@ -81,7 +81,7 @@ test('a file that is gone, a folder, a file that is no SQLite, a machine away an
         '400 Not a SQLite database: file is not a database',
         '400 the address names a file by its path, of at most 4096 characters',
         '409 phone is offline',
-        '404 No machine named "nope"',
+        '404 No remote named "nope"',
         '405 Read-only: SQLite file',
         `404 Not found: ${base_of(file)}/documents/drop`,
         `404 Not found: ${base_of(file)}/tables`,
@@ -89,9 +89,9 @@ test('a file that is gone, a folder, a file that is no SQLite, a machine away an
     assert.strictEqual(fs.existsSync(path.join(world.files, 'shop.db-journal')), false);
 });
 
-// A query that would run for hours holds a reader of its own, never the agent: the machine's
+// A query that would run for hours holds a reader of its own, never the agent: the remote's
 // files are listed meanwhile as quickly as ever, and the query is stopped at its 20 s
-test('while a slow query runs, the machine\'s agent answers everything else at once', {skip: SKIPPED, timeout: 90000}, async function (t) {
+test('while a slow query runs, the remote\'s agent answers everything else at once', {skip: SKIPPED, timeout: 90000}, async function (t) {
     const world = await world_start(t);
     const file = shop_make(world.files);
     const base = `/api/v1/remotes/laptop/sqlite/${encodeURIComponent(file)}/browse`;
@@ -121,7 +121,7 @@ function base_of(file)
     return `/api/v1/remotes/laptop/sqlite/${encodeURIComponent(file)}/browse`;
 }
 
-// `others` are machines of the config beside the laptop, with no agent: offline
+// `others` are remotes of the config beside the laptop, with no agent: offline
 async function world_start(t, others)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlite-files-'));

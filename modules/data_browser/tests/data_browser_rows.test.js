@@ -223,12 +223,12 @@ test('a form of a row that is only read says why in its place', async function (
     assert.strictEqual(page_under.trouble, '', 'a table with a key has the form');
 });
 
-test('its machine away, a row by its address waits for it, and is read when it is back', async function (t) {
+test('its remote away, a row by its address waits for it, and is read when it is back', async function (t) {
     const page_under = await page_under_of();
     page_under.back_to(['id=2']);
     const asks = api_mocked(t, {});
     const {vm, props} = await browser_live(t, {collection: 'orders', offline: true});
-    assert.deepStrictEqual([asks, page_under.trouble], [[], 'Machine offline']);
+    assert.deepStrictEqual([asks, page_under.trouble], [[], 'Remote offline']);
     props.offline = false;
     await settled();
     assert.deepStrictEqual([page_under.trouble, vm.row.name], ['', 'id = 2']);

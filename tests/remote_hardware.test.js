@@ -15,9 +15,9 @@ const test = require('node:test');
 const TOKEN = '0123456789abcdef0123456789abcdef';
 const HARDWARE = {cpu: {model: 'AMD Ryzen 7 7700', cores: 8}, memory: {total: 1024, modules: [], swaps: []}, gpus: [], pci: []};
 
-test('a machine\'s hardware is read when it is asked, and its last answer is given while it is away', async function (t) {
+test('a remote\'s hardware is read when it is asked, and its last answer is given while it is away', async function (t) {
     const running = await serviceman_start(t);
-    assert.deepStrictEqual(await hardware_ask(running, 'ghost'), {status: 404, body: {error: 'No machine named "ghost"'}});
+    assert.deepStrictEqual(await hardware_ask(running, 'ghost'), {status: 404, body: {error: 'No remote named "ghost"'}});
     assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 409, body: {error: 'vps1 is offline'}});
 
     const machine = await machine_dial(t, running, ['hardware'], () => ({ok: true, value: HARDWARE}));
@@ -45,8 +45,8 @@ test('an agent from before it is told so and not asked, and one that fails says 
     assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 502, body: {error: 'vps1: out of files'}});
 });
 
-// The charts go to a token that may read them; what a machine is made of does not
-test('a machine\'s hardware is the owner\'s alone', async function (t) {
+// The charts go to a token that may read them; what a remote is made of does not
+test('a remote\'s hardware is the owner\'s alone', async function (t) {
     const running = await serviceman_start(t);
     assert.strictEqual(control_route_right('GET', '/api/v1/remotes/vps1/hardware'), null);
     const {token} = (await call(running, 'POST', '/api/v1/tokens', {label: 'the notes agent', remotes: ['*'], rights: ['status', 'metrics', 'processes', 'disks']})).body;

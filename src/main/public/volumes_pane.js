@@ -10,8 +10,8 @@ import volumes from 'volumes/volumes.js';
 const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>';
 
 // What survives a restart, and where it lives. There is no register apart from the services: a
-// thing is kept because a service keeps it, and it is on the one machine that service runs on —
-// which is why a service that keeps something may name one machine and no more.
+// thing is kept because a service keeps it, and it is on the one remote that service runs on —
+// which is why a service that keeps something may name one remote and no more.
 const volumes_pane = {
     template: `
 <article id="detail" class="list">
@@ -43,7 +43,7 @@ const volumes_pane = {
 </article>
 `,
     components: {'data-table': data_table, 'name-cell': name_cell, 'page-head': page_head, volumes},
-    // remote: the one machine the list is narrowed to, or null for all of them; the chips set it
+    // remote: the one remote the list is narrowed to, or null for all of them; the chips set it
     props: ['state', 'remote'],
     emits: ['only', 'remote', 'select'],
     data: function () {
@@ -58,25 +58,25 @@ const volumes_pane = {
     },
     computed: {
         // The table's columns, each that may fold with when: its kind first
-        // The folder over its kind, the services it is kept for, its machine; on a phone the
+        // The folder over its kind, the services it is kept for, its remote; on a phone the
         // services a line of their own
         columns: function () {
             return [
                 {key: 'name', label: 'Name'},
                 {key: 'kept', label: 'Used by', fold: 2, hide: v => (v.used_by.length === 0), phone: 'row'},
-                {key: 'on', label: 'Machine', fold: 3},
+                {key: 'on', label: 'Remote', fold: 3},
             ];
         },
-        // The footer: how many volumes, on how many machines
+        // The footer: how many volumes, on how many remotes
         foot: function () {
             const machines = new Set(this.volumes.map(v => v.machine)).size;
-            return [{text: `${this.volumes.length} ${(this.volumes.length === 1) ? 'volume' : 'volumes'}`, tone: ''}, {text: `${machines} ${(machines === 1) ? 'machine' : 'machines'}`, tone: ''}];
+            return [{text: `${this.volumes.length} ${(this.volumes.length === 1) ? 'volume' : 'volumes'}`, tone: ''}, {text: `${machines} ${(machines === 1) ? 'remote' : 'remotes'}`, tone: ''}];
         },
         show: function () {
             return ((this.remote === null) || (this.remote === undefined)) ? '' : this.remote;
         },
         chips: function () {
-            const out = [{value: '', label: 'All machines', count: this.volumes.length, away: false}];
+            const out = [{value: '', label: 'All remotes', count: this.volumes.length, away: false}];
             for (const remote of this.state.remotes) {
                 const count = this.volumes.filter(v => v.machine === remote.name).length;
                 if (count > 0) {
@@ -85,7 +85,7 @@ const volumes_pane = {
             }
             return out;
         },
-        // The machines whose encrypted volumes the list shows: the one the chips chose, or all
+        // The remotes whose encrypted volumes the list shows: the one the chips chose, or all
         volume_machines: function () {
             const out = [];
             const tiles = machine_tiles(this.state, true);

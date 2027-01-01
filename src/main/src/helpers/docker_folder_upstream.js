@@ -4,7 +4,7 @@ const docker_shell = require('./docker_shell');
 
 // Where a docker service kept as a folder answers: of the containers running there, as
 // `docker compose ps` lists them, the one that publishes the service's port. Its name is kept
-// on the instance, for its Shell, its page and the machine's door: compose names it, not
+// on the instance, for its Shell, its page and the remote's door: compose names it, not
 // serviceman.
 //
 //     {upstream, ports}

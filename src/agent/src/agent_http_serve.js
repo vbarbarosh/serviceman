@@ -9,14 +9,14 @@ const path = require('path');
 
 const SOCKET_NAME = 'http.sock';
 
-// The way in. Whatever connects to this file — the web server on this machine, and nothing else
-// can — is answered here: each request by this machine's door table, straight to the wall and
+// The way in. Whatever connects to this file — the web server on this remote, and nothing else
+// can — is answered here: each request by this remote's door table, straight to the wall and
 // the service, with serviceman or without it; and what the table does not route, by serviceman
 // over the link.
 //
 // There is no door unless somebody asked for one: `--http-socket-mode 0660` is the whole of
-// the asking, and a machine with no mode written for it carries nothing in. Bringing the
-// public onto a machine is a thing it is told to do, never something it does because it can.
+// the asking, and a remote with no mode written for it carries nothing in. Bringing the
+// public onto a remote is a thing it is told to do, never something it does because it can.
 //
 // It is a file rather than a port on purpose: the mode is also the whole of who may knock. At
 // 0600 that is nobody but the user this agent runs as; a group and 0660 is what lets a web
@@ -37,7 +37,7 @@ function agent_http_serve(options, group)
     }
     const relay = agent_relay(group);
     // What answering one visitor throws costs that visitor alone, a 500 or a closed socket, and
-    // a line in the log: thrown out of here it would end the agent, and with it this machine's
+    // a line in the log: thrown out of here it would end the agent, and with it this remote's
     // link and every other name at this door.
     const out = http.createServer(function (req, res) {
         agent_door_answer(options, relay, req, res).catch(function (error) {
@@ -94,7 +94,7 @@ agent_http_serve.close = function (server) {
     }
 };
 
-// What this machine's door is right now, for the host to show: where it is and who may knock,
+// What this remote's door is right now, for the host to show: where it is and who may knock,
 // read from the file rather than remembered — a mode changed by hand is the truth about it.
 agent_http_serve.door = function () {
     const file = path.join(agent_dir(), SOCKET_NAME);
@@ -108,7 +108,7 @@ agent_http_serve.door = function () {
     }
 };
 
-// The mode that was asked for, or null for a machine that was asked for no door at all
+// The mode that was asked for, or null for a remote that was asked for no door at all
 function mode_of(options)
 {
     const said = (options === undefined) ? '' : options.http_socket_mode;

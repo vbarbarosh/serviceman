@@ -1,5 +1,5 @@
 // Where a new agent dials serviceman: its own name on the tailnet, at the control port, where
-// tailscale has given it one; else the address this page was opened on, which no other machine
+// tailscale has given it one; else the address this page was opened on, which no other remote
 // may reach (serviceman.localhost), left for the person to change
 function agent_url_of(tailnet, port)
 {

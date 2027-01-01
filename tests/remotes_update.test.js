@@ -22,7 +22,7 @@ test('an agent that says it started and comes back as itself is said to be stuck
     assert.strictEqual(remote.state.update_not_taken, 0, 'one ask is not yet an ask that did not take');
     assert.strictEqual(remote.state.update_refused, null);
 
-    // The next ask comes round, and the machine is still what it was
+    // The next ask comes round, and the remote is still what it was
     remote.state.update_asked_at -= 600001;
     remotes_update(app);
     await timers.setImmediate();

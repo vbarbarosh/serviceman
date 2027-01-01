@@ -147,7 +147,7 @@ async function app_apply_config(app, config, given)
         }
     }
 
-    // The names that are new machines; one renamed has had an agent (remote_rename_ties)
+    // The names that are new remotes; one renamed has had an agent (remote_rename_ties)
     const remotes_made = config.remotes.map(v => v.name).filter(v => (app.remote_by_name[v] === undefined) && (remote_linked_known(app, v) === undefined));
     const replaced = remotes_apply(app, config, note);
     app.config = Object.assign({}, config, {
@@ -159,7 +159,7 @@ async function app_apply_config(app, config, given)
     control_tokens_apps_sweep(app, made);
     control_tokens_remotes_sweep(app, remotes_made);
     service_env_kept.sweep(app, made);
-    // A machine whose definition changed is a new object with a new link; an instance on it
+    // A remote whose definition changed is a new object with a new link; an instance on it
     // held a pool dialling the old one, which is offline for good
     for (const service of app.services) {
         for (const instance of service.state.instances) {
@@ -170,7 +170,7 @@ async function app_apply_config(app, config, given)
     }
     externals_attach(app, fresh);
     app_routes_rebuild(app);
-    // What the machines were told about Logline, and what their doors route by, may be out of
+    // What the remotes were told about Logline, and what their doors route by, may be out of
     // date now
     logline_sweep(app).catch(function (error) {
         log_event(app, 'logline_sweep_error', {reason: error.message});
@@ -213,10 +213,10 @@ async function app_apply_config(app, config, given)
     return out;
 }
 
-// A service given other machines: a copy of it on one it may run on no more is stopped there,
-// before the new definition starts anywhere. Nothing asks that machine for it again: left alone,
-// it ran on for good, beside the one started where the config says now. A machine that is gone
-// from the config by its name is not asked: a renamed one is the same machine, and its copies are
+// A service given other remotes: a copy of it on one it may run on no more is stopped there,
+// before the new definition starts anywhere. Nothing asks that remote for it again: left alone,
+// it ran on for good, beside the one started where the config says now. A remote that is gone
+// from the config by its name is not asked: a renamed one is the same remote, and its copies are
 // found again when its agent dials in under the new name. One that is away cannot be asked: what
 // runs there goes on (docs/orphans.md), and the note says so.
 async function copies_left_stop(app, config, service, note)
@@ -241,7 +241,7 @@ async function copies_left_stop(app, config, service, note)
     }
 }
 
-// What could not be stopped or cleaned up where it runs, its machine away or its docker not
+// What could not be stopped or cleaned up where it runs, its remote away or its docker not
 // answering, stays there as it is (docs/orphans.md), and the note says so. Thrown, it would keep
 // the service here, and stop every save after this one at the same place.
 function left_said(error)
@@ -259,7 +259,7 @@ async function folder_start_again(app, service)
 
 // A remote that is untouched keeps the link its agent already dialled in on; a token or a
 // name that changed drops the link, and the agent dials in again with what the config now says.
-// Answers with the names of the machines that were made anew.
+// Answers with the names of the remotes that were made anew.
 function remotes_apply(app, config, note)
 {
     const next = [];
@@ -274,19 +274,19 @@ function remotes_apply(app, config, note)
         }
         // Whether its logs go to Logline is told to the agent over the link it is on, and the
         // names its door answers, its title and its tags are read on this end; nothing about
-        // the machine changed, so it does not have to dial in again
+        // the remote changed, so it does not have to dial in again
         if ((old !== undefined) && (JSON.stringify(Object.assign({}, old_item, LINK_KEPT)) === JSON.stringify(Object.assign({}, item, LINK_KEPT)))) {
             if (old_item.title !== item.title) {
-                note(`machine ${item.name}: title changed`);
+                note(`remote ${item.name}: title changed`);
             }
             if (JSON.stringify(old_item.tags) !== JSON.stringify(item.tags)) {
-                note(`machine ${item.name}: tags changed`);
+                note(`remote ${item.name}: tags changed`);
             }
             if (JSON.stringify([old_item.logs, old_item.log_dirs]) !== JSON.stringify([item.logs, item.log_dirs])) {
-                note(`machine ${item.name}: logs ${item.logs}${(item.log_dirs.length === 0) ? '' : `, ${item.log_dirs.length} ${(item.log_dirs.length === 1) ? 'folder' : 'folders'}`}`);
+                note(`remote ${item.name}: logs ${item.logs}${(item.log_dirs.length === 0) ? '' : `, ${item.log_dirs.length} ${(item.log_dirs.length === 1) ? 'folder' : 'folders'}`}`);
             }
             if (JSON.stringify(old_item.inbound) !== JSON.stringify(item.inbound)) {
-                note(`machine ${item.name}: domains changed`);
+                note(`remote ${item.name}: domains changed`);
             }
             old.title = item.title;
             old.tags = item.tags;
@@ -297,12 +297,12 @@ function remotes_apply(app, config, note)
             continue;
         }
 
-        // One just named waits for its agent; a machine renamed has had one (remote_rename_ties)
+        // One just named waits for its agent; a remote renamed has had one (remote_rename_ties)
         if ((old === undefined) && (remote_linked_known(app, item.name) === undefined)) {
             remote_linked_known(app, item.name, 'never');
         }
         next.push(Object.assign({}, item, {state: remote_state(remote_linked_known(app, item.name))}));
-        note((old === undefined) ? `machine ${item.name}: new, not connected yet` : `machine ${item.name}: definition changed, agent reconnecting`);
+        note((old === undefined) ? `remote ${item.name}: new, not connected yet` : `remote ${item.name}: definition changed, agent reconnecting`);
         link_drop(app, old, 'the definition changed');
         out.push(item.name);
     }
@@ -312,7 +312,7 @@ function remotes_apply(app, config, note)
         }
         link_drop(app, remote, 'taken out of the config');
         if (config.remotes.some(v => v.name === remote.name) === false) {
-            note(`machine ${remote.name}: removed`);
+            note(`remote ${remote.name}: removed`);
             remote_linked_known(app, remote.name, null);
             removed.push(remote.name);
         }
@@ -322,7 +322,7 @@ function remotes_apply(app, config, note)
     for (const remote of next) {
         app.remote_by_name[remote.name] = remote;
     }
-    // A machine that is gone from the config must not go on writing to the log
+    // A remote that is gone from the config must not go on writing to the log
     for (const name of removed) {
         logline_revoke(app, name).catch(function (error) {
             log_event(app, 'logline_revoke_error', {remote: name, reason: error.message});

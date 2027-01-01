@@ -1,7 +1,7 @@
-// A block of the Machine card: its title over its facts, as machine_facts_of has them, and under them what
+// A block of the Hardware card: its title over its facts, as machine_facts_of has them, and under them what
 // else belongs there, in the slot; `is_lines` has each fact on a line, its name at the left. A long one is
 // folded: a row with its count, which a press opens. It is drawn again when its block is another, not with
-// every beat of the machine.
+// every beat of the remote.
 const machine_block = {
     template: `
 <section class="ov-block">

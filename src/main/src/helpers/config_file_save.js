@@ -1,12 +1,12 @@
 const fs = require('fs');
 
-// A config file written for the first time is the operator's alone: it holds every machine's
+// A config file written for the first time is the operator's alone: it holds every remote's
 // token and the join token
 const FILE_MODE_NEW = 0o600;
 
 // The config file, written whole beside itself and moved into place, with the mode it had: a
-// file the operator keeps to themselves stays theirs, since it holds every machine's token.
-// The one way serviceman writes the file, whoever asked: the page, a machine adding itself.
+// file the operator keeps to themselves stays theirs, since it holds every remote's token.
+// The one way serviceman writes the file, whoever asked: the page, a remote adding itself.
 async function config_file_save(file, text)
 {
     const mode = await mode_of(file);

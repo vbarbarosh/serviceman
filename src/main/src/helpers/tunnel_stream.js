@@ -131,7 +131,7 @@ function tunnel_stream(socket, id, half_open, window_bytes, pace_bps, piece_byte
         },
     });
 
-    // How far its bytes got, both ways, and when they last moved: what a machine whose answers
+    // How far its bytes got, both ways, and when they last moved: what a remote whose answers
     // wait behind them shows (link_carrying)
     out.wide = wide;
     out.opened_at = Date.now();

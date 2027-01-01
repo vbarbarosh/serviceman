@@ -8,7 +8,7 @@ const MODULES_MAX = 128;
 // Of the BIOS' table of the memory, which udev keeps for any user: never the modules' serial numbers
 const RE_WANTED = /^MEMORY_(ARRAY_(EC_TYPE|MAX_CAPACITY|NUM_DEVICES)|DEVICE_\d+_(SIZE|TYPE|SPEED_MTS|CONFIGURED_SPEED_MTS|MANUFACTURER|PART_NUMBER|LOCATOR))$/;
 
-// The memory: how much, its modules, and the swap. A virtual machine and a board without a BIOS have no
+// The memory: how much, its modules, and the swap. A VM and a board without a BIOS have no
 // table of modules, and theirs is the total alone.
 //
 //     {total, modules: [{slot, bytes, kind: 'DDR5', mts, mts_made_for, maker, part}], slots, bytes_max, has_ecc,

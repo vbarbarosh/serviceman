@@ -3,7 +3,7 @@ const RE_ID = /^(sha256:)?[0-9a-f]{64}$/;
 
 // An image's name as the engine that is handed it finds it (`engine`, agent_engine_read; docker when
 // it is not said). Docker reads a short name from its own registry; podman looks for one only
-// where the machine's registries.conf says, and most say nowhere, so to podman it goes whole:
+// where the remote's registries.conf says, and most say nowhere, so to podman it goes whole:
 //
 //     node:26-alpine           docker.io/library/node:26-alpine
 //     grafana/grafana          docker.io/grafana/grafana

@@ -1,6 +1,6 @@
 import secret_hidden from './secret_hidden.js';
 
-// A "token" of the config's text, its key and its value as written: a machine's, the join's
+// A "token" of the config's text, its key and its value as written: a remote's, the join's
 const RE_TOKEN_FIELD = /("token"\s*:\s*)("(?:[^"\\]|\\.)*")/g;
 
 // The config's text as the editor shows it: every token drawn as dots and a number, and what

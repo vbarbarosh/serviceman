@@ -3,7 +3,7 @@ const path = require('path');
 
 const KVM = '/dev/kvm';
 
-// Where a machine has its video card: the nodes, what drives each, and NVIDIA's driver
+// Where a remote has its video card: the nodes, what drives each, and NVIDIA's driver
 const RE_CARD = /^(\/dev\/dri|\/dev\/kfd|\/sys\/class\/drm|\/sys\/bus\/pci\/drivers\/nvidia|\/sys\/module\/nvidia)(\/|$)/;
 
 // And what gives one of NVIDIA's to a container: its driver, its nodes, its libraries and CDI files

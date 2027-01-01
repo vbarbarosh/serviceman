@@ -1,5 +1,5 @@
 // What the Vulnerabilities module holds, for its host to route, check and show: one kind, the
-// critical CVEs that hit the machine, read and nothing else. Its columns are how a page draws
+// critical CVEs that hit the remote, read and nothing else. Its columns are how a page draws
 // them (items_view): the CVE never folded, what mends it next, when it was found last to fold.
 const vulnerabilities_manifest = {
     module: 'vulnerabilities',
@@ -7,7 +7,7 @@ const vulnerabilities_manifest = {
     kinds: [
         {
             kind: '',
-            said: 'a critical CVE that hits the machine: what it hits, its score, whether a fix is out, and whether it is new',
+            said: 'a critical CVE that hits the remote: what it hits, its score, whether a fix is out, and whether it is new',
             id: 'CVE-[0-9]{4}-[0-9]+',
             example: 'CVE-2026-98432',
             read: {right: {right: 'vulnerabilities', said: 'read the CVEs that hit it'}},

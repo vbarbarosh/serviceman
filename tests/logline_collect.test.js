@@ -57,9 +57,9 @@ test('every line a container writes after the floor reaches Logline once, and no
     assert.deepStrictEqual(begin.ResourceAttributes, {'remote': 'box1', 'host.name': 'testbox'});
 });
 
-// Docker is asked every second while it does not answer. Said each time, a machine without it
+// Docker is asked every second while it does not answer. Said each time, a remote without it
 // wrote two lines a second for good, and nothing else of its log could be found.
-test('a machine with no docker says so once, and once more when docker comes', async function (t) {
+test('a remote with no docker says so once, and once more when docker comes', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'logline-no-docker-'));
     const socket = path.join(dir, 'docker.sock');
     const said = [];
@@ -264,7 +264,7 @@ async function world_make(t, env)
             fs.writeFileSync(path.join(agent_dir, 'logline', 'settings.json'), JSON.stringify({endpoint: `http://127.0.0.1:${lines_port}/lines`, token: issued.token, logs: 'all', floor}));
             agent = child_process.spawn(process.execPath, [AGENT, '--url', 'http://127.0.0.1:9', '--token', 'fedcba9876543210fedcba9876543210'], {
                 stdio: ['ignore', 'pipe', 'pipe'],
-                // Lines gather 200ms here, not the ten seconds of a machine
+                // Lines gather 200ms here, not the ten seconds of a remote
                 env: Object.assign({}, process.env, {SERVICEMAN_AGENT_DIR: agent_dir, DOCKER_HOST: `unix://${path.join(dir, 'docker.sock')}`, SERVICEMAN_MACHINE: 'testbox', SERVICEMAN_LOG_DIR: 'none', SERVICEMAN_LOGLINE_GATHER: '200'}, env),
             });
             if (process.env.AGENT_OUT) {

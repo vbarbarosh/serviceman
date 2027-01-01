@@ -9,7 +9,7 @@ const std_line = require('../../helpers/std_line');
 // is the attempt this line belongs to, so one dial-in reads as one story on both ends.
 //
 // It goes four ways: to stdout, to the daily file beside the agent, up the link to the host —
-// the machine that asked for the work is the one that wants to watch it happen — and to
+// the remote that asked for the work is the one that wants to watch it happen — and to
 // whatever takes the agent's lines for Logline, when something does, with who said it and for
 // which service: a line a program printed is that service's, not the agent's.
 function agent_say(group, sender, details, service)
@@ -48,7 +48,7 @@ function told(group, sender, details, service)
         link_send_message(socket, {type: 'log', group, sender, words: (details === undefined) ? {} : details, service});
     }
     catch {
-        // The link went while this was being written. The line is already in this machine's
+        // The link went while this was being written. The line is already in this remote's
         // own log, which is the copy that matters here.
     }
 }

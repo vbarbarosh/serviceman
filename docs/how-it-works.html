@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li class="current"><a href="how-it-works.html" aria-current="page">How it works</a><ul class="toc"><li><a href="#the-knock">The knock</a></li><li><a href="#the-pages-serviceman-serves-itself">The pages serviceman serves itself</a></li><li><a href="#the-waiting-page">The waiting page</a></li><li><a href="#the-log">The log</a></li><li><a href="#the-sleep">The sleep</a></li><li><a href="#restarts">Restarts</a></li><li><a href="#websockets">Websockets</a></li><li><a href="#what-serviceman-does-not-do-by-itself">What serviceman does not do by itself</a></li><li><a href="#failures">Failures</a></li></ul></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -804,11 +804,11 @@ sender there is. The file is
 came up — is kept in <code>data/counters.json</code>, written every few seconds when it moved and once
 more on the way out. A restart and an edit of the service carry on from those numbers, and a
 container found still running keeps its age. <code>SERVICEMAN_STATE_DIR</code> moves <code>data/</code>.</p>
-<p>Files and folders on their way from one machine to another (<strong>Copy…</strong> in Files) are kept in
+<p>Files and folders on their way from one remote to another (<strong>Copy…</strong> in Files) are kept in
 <code>data/transfers/</code>, written after every step, so a restart carries them on: the one under way from
 the part it had reached, the ones in line after it, a paused list still paused
 (<a href="modules/file_manager.html#over-a-restart-of-the-server">Over a restart of the server</a>).</p>
-<p><strong>Shell</strong> on the control page opens a terminal inside the running container: serviceman asks the docker socket on that machine, through the
+<p><strong>Shell</strong> on the control page opens a terminal inside the running container: serviceman asks the docker socket on that remote, through the
 agent&#39;s link, for an exec with a TTY and joins it to the pane. The shell lives as long as
 the pane; closing the pane ends it.</p>
 <p>Every decision carries its reason: why a service started, why it was stopped, why another
@@ -828,7 +828,7 @@ that pointed to the old container are dropped when the service stops, because do
 give the same host port to somebody else.</p>
 <p>When serviceman itself starts, it asks every agent that is dialled in what is already running
 and adopts it. Nothing is stopped and nothing is started twice. When serviceman is stopped,
-it stops nothing it started: the containers and the programs on the machines run on, each
+it stops nothing it started: the containers and the programs on the remotes run on, each
 program watched by its agent, and the next serviceman takes them back as their agents dial in.
 A program that ends while serviceman is away is not started again: its restart policy is
 serviceman&#39;s.</p>
@@ -838,7 +838,7 @@ sockets together. The connection counts as in-flight for the whole time it is op
 service with an open socket is never called idle.</p>
 <h2 id="what-serviceman-does-not-do-by-itself"><a class="anchor" href="#what-serviceman-does-not-do-by-itself" aria-hidden="true" tabindex="-1">#</a>What serviceman does not do by itself</h2>
 <p>serviceman removes little of its own accord. It stops containers and does not remove them, and
-by itself it touches no named volume, no network and no file of a machine. Two things it does
+by itself it touches no named volume, no network and no file of a remote. Two things it does
 remove, and both are written in the log: when the definition of a docker service changes, the
 old container is replaced at the next start by one made from the new definition; and when a
 program (a <code>shell</code> service) leaves the config, it is stopped, its <code>uninstall</code> line runs, and the
@@ -849,7 +849,7 @@ prunes images, volumes and networks, and the File Manager deletes files and fold
 <p>A failed start leaves the service in <code>failed</code> with the docker error kept. The next request
 tries again, until <code>start_tries</code> starts have failed in a row (two by default): then serviceman
 gives up and answers every request from what it already knows, until you press Start, its
-machine comes back or its definition is edited (<a href="config.html#policy">Policy</a>). If a running
+remote comes back or its definition is edited (<a href="config.html#policy">Policy</a>). If a running
 service stops answering, serviceman reports 502, forgets the address and starts the service
 again at the next request.</p>
 

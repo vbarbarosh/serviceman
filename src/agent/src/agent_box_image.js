@@ -6,7 +6,7 @@ const last_line = require('../../helpers/last_line');
 // A tar with nothing in it, as tar itself writes one: 20 blocks of zeros
 const EMPTY_TAR_BYTES = 10240;
 
-// The empty image a box runs in (agent_box_argv), made on this machine from a tar of nothing when
+// The empty image a box runs in (agent_box_argv), made on this remote from a tar of nothing when
 // it is not there yet, as by hand; nothing is downloaded, and it takes no room:
 //
 //     tar -cf - --files-from /dev/null | docker import - serviceman-box
@@ -17,7 +17,7 @@ async function agent_box_image(options)
         return;
     }
     await new Promise(function (resolve, reject) {
-        const child = child_process.spawn(options.docker, ['import', '--message', 'serviceman: the machine\'s own tar, du and rm run in it, over one folder', '-', agent_box_argv.IMAGE], {stdio: ['pipe', 'ignore', 'pipe']});
+        const child = child_process.spawn(options.docker, ['import', '--message', 'serviceman: the remote\'s own tar, du and rm run in it, over one folder', '-', agent_box_argv.IMAGE], {stdio: ['pipe', 'ignore', 'pipe']});
         const said = [];
         child.stderr.on('data', v => said.push(v));
         child.on('error', reject);

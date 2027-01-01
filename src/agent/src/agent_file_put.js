@@ -7,7 +7,7 @@ const path = require('path');
 // What a file may land under: a name of its own, and nothing that walks out of the folder
 const RE_NAME = /^[^/\\]+$/;
 
-// A file the host is copying onto this machine. It answers the way a socket does, so the
+// A file the host is copying onto this remote. It answers the way a socket does, so the
 // tunnel carries it without knowing the difference: the bytes come in as they are read over
 // there, and the one line it says back is what became of them.
 //
@@ -92,7 +92,7 @@ function agent_file_put(target)
     return out;
 }
 
-// Where a folder the host names is on this machine. `~` is the home of the user the agent
+// Where a folder the host names is on this remote. `~` is the home of the user the agent
 // runs as, and a folder written without a root is under it — the reading a person sitting at
-// this machine would give it.
+// this remote would give it.
 module.exports = agent_file_put;

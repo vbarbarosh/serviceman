@@ -4,17 +4,17 @@
 
 A UI for all your servers: watch them, browse their files, run docker images and programs on them.
 
-serviceman sets up the machines you give it, and their agents do the serving. Each machine runs
+serviceman sets up the remotes you give it, and their agents do the serving. Each remote runs
 an agent, which dials serviceman and is told what to run there and which names its door
 answers; from then on that agent answers them itself. It asks the wall in front of a service,
 wakes the service when it is asleep (a docker image or a program), and carries the request
-straight to it, or straight to the agent of the machine it runs on. When nobody visits for a
+straight to it, or straight to the agent of the remote it runs on. When nobody visits for a
 while, serviceman stops it again. You write one config file; serviceman lays it out on the
-machines, and the hostnames do the rest.
+remotes, and the hostnames do the rest.
 
-Nothing has to pass through one place: each machine answers its own visitors, the machines'
-agents reach each other directly, and a machine's door goes on serving with serviceman away. So
-the machines can be as many as you like, and none waits on serviceman. A few things still come
+Nothing has to pass through one place: each remote answers its own visitors, the remotes'
+agents reach each other directly, and a remote's door goes on serving with serviceman away. So
+the remotes can be as many as you like, and none waits on serviceman. A few things still come
 through serviceman's own door today: a name that comes in at serviceman's own address, a folder
 of files, an app on a socket file, and a door rule of `*`, whose app serviceman looks up
 ([What a request meets](docs/overview.md#what-a-request-meets)).
@@ -22,7 +22,7 @@ of files, an app on a socket file, and a door rule of `*`, whose app serviceman 
 ## Philosophy
 
 serviceman does nothing you could not do by hand. Each thing it does is a command you could
-type on the machine yourself (`docker run`, `docker exec`, `ps`, `apt-get full-upgrade`), and it
+type on the remote yourself (`docker run`, `docker exec`, `ps`, `apt-get full-upgrade`), and it
 leaves behind what that command would leave: a container, a file, a terminal you can join
 with `socat` over ssh. The ordinary tools always show the same thing the
 page shows. Nor is anything it does magic: what it sets up is meant to be a file you can read,
@@ -36,7 +36,7 @@ can make again ([No magic](docs/philosophy.md#no-magic)). See [Philosophy](docs/
 
 `bin/configure` installs the packages, builds the image and writes `data/serviceman.json`, a
 starting config, when there is none; `bin/run` runs the image with it. Open
-http://serviceman.localhost:3001 for the control page, and add a machine and a service there or
+http://serviceman.localhost:3001 for the control page, and add a remote and a service there or
 in the file ([Config](docs/config.md)); then visit the service's hostname.
 
 **The modules on this computer only**, with no serviceman, image or agent to install:
@@ -59,17 +59,17 @@ modules' by `bin/build-pages`.
 - [Config](docs/config.md) — every field of serviceman.json, the three kinds of service, the policies
 - [How it works](docs/how-it-works.md) — what happens between the knock and the page
 - [The log](docs/logs.md) — one shape per line, and how to read a trace back to its cause
-- [Machines](docs/remotes.md) — carry services on another machine, with an agent that dials in
-- [Shared folders](docs/shared-folders.md) — one folder on every machine, at a path of each one's own, read-write or read-only, encrypted
-- [Databases](docs/databases.md) — a MySQL, a PostgreSQL or a MongoDB on a machine at a click, empty or filled with a sample; an app picks one of its databases, Adminer opens on it; a CouchDB for a wall that gives each user a database
-- [Mounts](docs/mounts.md) — a folder of one machine, or serviceman's own data/, mounted on another, read-only or read-write, over the agents' links
+- [Remotes](docs/remotes.md) — carry services on another remote, with an agent that dials in
+- [Shared folders](docs/shared-folders.md) — one folder on every remote, at a path of each one's own, read-write or read-only, encrypted
+- [Databases](docs/databases.md) — a MySQL, a PostgreSQL or a MongoDB on a remote at a click, empty or filled with a sample; an app picks one of its databases, Adminer opens on it; a CouchDB for a wall that gives each user a database
+- [Mounts](docs/mounts.md) — a folder of one remote, or serviceman's own data/, mounted on another, read-only or read-write, over the agents' links
 - [Deploy](docs/deploy.md) — DNS, port 80, TLS, systemd, a newer serviceman, who may reach the control page
-- [Terminals from another program](docs/terminals.md) — list, join and type into a machine's kept terminals, from an app or a script
+- [Terminals from another program](docs/terminals.md) — list, join and type into a remote's kept terminals, from an app or a script
 - [Apps from a coding agent](docs/mcp.md) — serviceman-mcp, an MCP server: an agent in a box sends the app it made and gets its link, a new version at the same link
 
 ## Tutorials
 
-- [A coding agent on a machine](docs/tutorials/coding-agent-on-a-machine.md) — Claude in ai-box
+- [A coding agent on a remote](docs/tutorials/coding-agent-on-a-remote.md) — Claude in ai-box
   on a VPS, a deploy key to push with, a terminal that outlives the page
 
 ## Modules
@@ -117,23 +117,23 @@ manifest names, door by door; and answers every manifest, with where it is mount
 
 - [Data](modules/data_browser/README.md) — one database's data: its collections, a page of
   documents found by a filter typed as the shell types it, each shown whole
-- [Disks](modules/disks/README.md) — the disks of a machine: the room and the inodes of every
+- [Disks](modules/disks/README.md) — the disks of a remote: the room and the inodes of every
   filesystem it has mounted
-- [Docker](modules/docker/README.md) — the containers of one machine, its compose projects and
+- [Docker](modules/docker/README.md) — the containers of one remote, its compose projects and
   what each holds on the disk, images, volumes and networks
 - [Files](modules/file_manager/README.md) — a file manager: folders, uploads in parts, a whole
   tree as JSON or events, a folder watched, copies between disks
-- [Firewall](modules/firewall/README.md) — what a machine listens on and what ufw lets through
-- [Packages](modules/packages/README.md) — the packages of a machine: installed by hand or as a
+- [Firewall](modules/firewall/README.md) — what a remote listens on and what ufw lets through
+- [Packages](modules/packages/README.md) — the packages of a remote: installed by hand or as a
   need, held, and what an upgrade would bring
-- [Processes](modules/processes/README.md) — everything running on a machine, as a tree that
+- [Processes](modules/processes/README.md) — everything running on a remote, as a tree that
   folds, filters and sorts by CPU or memory
 - [Terminal](modules/terminal/README.md) — xterm on a page, joined over a websocket to a shell
-  in a container or a pty on a machine
-- [Volumes](modules/volumes/README.md) — encrypted volumes of a machine: LUKS in a file, opened
-  at a folder, the key never kept on the machine
+  in a container or a pty on a remote
+- [Volumes](modules/volumes/README.md) — encrypted volumes of a remote: LUKS in a file, opened
+  at a folder, the key never kept on the remote
 - [Vulnerabilities](modules/vulnerabilities/README.md) — the critical CVEs that hit an Ubuntu
-  machine, as Ubuntu's own list says them: what each hits, whether a fix is out, what is new
+  host, as Ubuntu's own list says them: what each hits, whether a fix is out, what is new
 
 ## Code
 

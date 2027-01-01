@@ -98,7 +98,7 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
             await tail_say(app, service, instance);
             await ended_look(app, service, instance);
 
-            // Not waited for: the service may answer while its machine looks
+            // Not waited for: the service may answer while its remote looks
             listens_ask(app, service, instance, doing);
         }
         if ((slow === false) && (Date.now() - time0 > SLOW_AFTER_MS)) {
@@ -139,7 +139,7 @@ async function listens_read(app, service, instance)
         }
     }
     catch {
-        // Its machine or docker is not answering; the wait itself is what matters here
+        // Its remote or docker is not answering; the wait itself is what matters here
     }
 }
 
@@ -169,7 +169,7 @@ async function ended_look(app, service, instance)
         await program_container_look(app, service, instance);
     }
     catch {
-        // Its machine or docker is not answering; the wait itself is what matters here
+        // Its remote or docker is not answering; the wait itself is what matters here
     }
 }
 

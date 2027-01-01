@@ -1,4 +1,4 @@
-// The socket the REMOTE_API_KEEP is asked through; a docker that lives on another machine has none here
+// The socket the REMOTE_API_KEEP is asked through; a docker that lives on another remote has none here
 function docker_socket_path(config, env)
 {
     if (config.docker_socket) {

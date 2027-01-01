@@ -17,7 +17,7 @@ const THEME_LIGHT = {
 };
 
 // A terminal on whatever the websocket at `url` is joined to: a shell in a container, a pty on
-// a machine. The host opens the far end and says what it is in the first note; the pane draws
+// a remote. The host opens the far end and says what it is in the first note; the pane draws
 // what comes back and sends what is typed. Its title goes in the head slot, anything under
 // the terminal in the default one.
 const terminal = {

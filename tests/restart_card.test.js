@@ -8,9 +8,9 @@ const {renderToString} = require('vue/server-renderer');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const HOUR = 60*60*1000;
 
-// Restart… stood on a machine only while an update there waited for one: any other was restarted
+// Restart… stood on a remote only while an update there waited for one: any other was restarted
 // by hand, in its Shell, with nobody to say first what ends
-test('every machine that can be restarted has Restart… on its Configure tab, an update waiting or not', async function () {
+test('every remote that can be restarted has Restart… on its Configure tab, an update waiting or not', async function () {
     const idle = await configure_drawn({});
     assert.deepStrictEqual(button_of(idle.card), {text: 'Restart…', primary: false, disabled: false});
     assert.match(idle.card, /Uptime 12d 4h/);
@@ -30,7 +30,7 @@ test('its page asks first with nothing there that waits for it, and says so', as
     assert.match(wanted.under, /update installed/);
 });
 
-test('a machine that cannot be restarted from the page says why, and what to do', async function () {
+test('a remote that cannot be restarted from the page says why, and what to do', async function () {
     const no_root = await configure_drawn({machine: {can: ['machine_restart']}});
     assert.strictEqual(button_of(no_root.card), null);
     assert.match(no_root.card, /Needs the root agent/);

@@ -169,7 +169,7 @@ test('a copy cancelled while the disk opens it fetches nothing, and what was ope
     assert.deepStrictEqual([rig.fetches, rig.grants.map(v => v.what)], [[], ['open', 'close']]);
 });
 
-test('the page says which way a copy goes, and why not straight; of a copy within one machine it says nothing', async function () {
+test('the page says which way a copy goes, and why not straight; of a copy within one remote it says nothing', async function () {
     assert.deepStrictEqual(await facts_read({way: 'straight', way_why: ''}), ['Time left ~10s', 'Files 1 of 2', 'Size 2.0KB of 4.0KB', 'Route direct']);
     assert.strictEqual((await facts_read({way: 'serviceman', way_why: 'No route from laptop to server at 192.0.2.7:7303: no answer within 3 s'}))[3], 'Route via serviceman: No route from laptop to server at 192.0.2.7:7303: no answer within 3 s');
     assert.strictEqual((await facts_read({way: 'serviceman', way_why: ''}))[3], 'Route via serviceman');

@@ -13,7 +13,7 @@ function under_crumbs(trail, under)
         return trail;
     }
     const out = trail.map((v, i) => (i === trail.length - 1) ? {label: v.label, to: {page: 'under', at: []}} : v);
-    // A step with no name is the word of a list between (machines), or one still being read
+    // A step with no name is the word of a list between (remotes), or one still being read
     for (let i = 1; i < under.at.length; ++i) {
         const at = under.at.slice(0, i);
         if (under.name_of(at) !== '') {

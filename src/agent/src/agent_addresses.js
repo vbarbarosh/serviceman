@@ -1,11 +1,11 @@
 const os = require('os');
 
-// Bridges docker and its kin make on every machine alike: an address on one says nothing about
-// which machine a caller is
+// Bridges docker and its kin make on every remote alike: an address on one says nothing about
+// which remote a caller is
 const RE_BRIDGE = /^(docker\d*|br-|veth|podman|cni|virbr)/;
 
-// The addresses other machines may see this one at — the ones Logline binds its token to.
-// Loopback, link-local and container bridges are left out: every machine has the same ones.
+// The addresses other remotes may see this one at — the ones Logline binds its token to.
+// Loopback, link-local and container bridges are left out: every remote has the same ones.
 function agent_addresses()
 {
     const out = [];

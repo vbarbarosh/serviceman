@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-// A grant to read one folder of one machine, or one file of it, under the machine's own file
+// A grant to read one folder of one remote, or one file of it, under the remote's own file
 // address (<name>.fs.<control host>), until a time: {remote, path, kind, until}, kind `folder`
 // or `file`, as text an address or a cookie can hold. It is serviceman's own word: signed with
 // a key made when the process started, it holds for this serviceman alone and ends with it.

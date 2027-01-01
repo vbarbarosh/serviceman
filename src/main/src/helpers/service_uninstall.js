@@ -23,7 +23,7 @@ async function service_uninstall(app, service)
     }
     const remote = machine_of(app, service);
     if (remote === null) {
-        log_event(app, 'program_step_end_error', {service: service.name, step: 'uninstall', reason: 'no machine of its own is online'});
+        log_event(app, 'program_step_end_error', {service: service.name, step: 'uninstall', reason: 'no remote of its own is online'});
         return done.join(', ');
     }
     const answer = await program_step(app, remote, service, 'uninstall', {SERVICEMAN_REASON: 'removed'});
@@ -36,7 +36,7 @@ async function service_uninstall(app, service)
     return done.join(', ');
 }
 
-// Where it ran, or would have: the first machine of its own that is online
+// Where it ran, or would have: the first remote of its own that is online
 function machine_of(app, service)
 {
     for (const remote of remote_candidates(app, service)) {

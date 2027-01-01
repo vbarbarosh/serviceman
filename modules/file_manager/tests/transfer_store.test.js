@@ -244,8 +244,8 @@ test('with nothing kept the queue is empty, and with nowhere to keep it the copi
     assert.strictEqual(other.log.filter(v => v.event === 'transfers_keep_error').length, 1);
 });
 
-// The folder says where a copy writes on another machine: a walk read back is held to what one
-// from a machine is, and what is not of the store is not its to take away
+// The folder says where a copy writes on another remote: a walk read back is held to what one
+// from a remote is, and what is not of the store is not its to take away
 test('a kept walk that is cut or names a path outside the folder is dropped, and the folder is walked again', async function (t) {
     function lines_of(steps) {
         return steps.map(v => JSON.stringify(v)).join('\n');

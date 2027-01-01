@@ -9,9 +9,9 @@ const LABEL_PROJECT = 'com.docker.compose.project';
 const LABEL_DIR = 'com.docker.compose.project.working_dir';
 const LABEL_FILES = 'com.docker.compose.project.config_files';
 
-// Where Logline runs: the machine of the service named logline (logline_remote), and the folder
+// Where Logline runs: the remote of the service named logline (logline_remote), and the folder
 // its compose project was started from, as its containers' labels say. Nothing to write in the
-// config: the service already names the machine, and the project its folder. What is missing
+// config: the service already names the remote, and the project its folder. What is missing
 // is said, in words the page shows.
 //
 //     out   {remote, project, dir, files}, files the compose files in full

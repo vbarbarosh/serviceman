@@ -19,7 +19,7 @@ function logline_from_json(json, label)
         throw new Error(`${label}: {"endpoint": "http://logline:3000/lines", "admin": "<a secret in the Secrets library>"}`);
     }
     if ((typeof json.endpoint !== 'string') || (RE_ENDPOINT.test(json.endpoint) === false)) {
-        throw new Error(`${label}.endpoint: the address machines POST their lines to, such as "http://logline:3000/lines" (got ${JSON.stringify(json.endpoint)})`);
+        throw new Error(`${label}.endpoint: the address remotes POST their lines to, such as "http://logline:3000/lines" (got ${JSON.stringify(json.endpoint)})`);
     }
     if ((typeof json.admin !== 'string') || (RE_SECRET.test(json.admin) === false)) {
         throw new Error(`${label}.admin: the name of the secret in the Secrets library that holds Logline's ADMIN_TOKEN (got ${JSON.stringify(json.admin)})`);

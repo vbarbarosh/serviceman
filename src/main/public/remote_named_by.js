@@ -1,6 +1,6 @@
-// What in the config names a machine, and so keeps it: a new name or Remove would leave it naming
+// What in the config names a remote, and so keeps it: a new name or Remove would leave it naming
 // one that is gone, and the config refuses that. json is the config file's object, name the
-// machine's; the answer is [{kind, name}], kind 'service', 'forward', 'mount', 'board' or
+// remote's; the answer is [{kind, name}], kind 'service', 'forward', 'mount', 'board' or
 // 'load test', in the config's order. A service asking for a tag (#gpu) does not name it.
 function remote_named_by(json, name)
 {

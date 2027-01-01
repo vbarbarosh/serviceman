@@ -5,11 +5,11 @@ const remote_can = require('./remote_can');
 // How long ufw has to answer, as the Firewall tab gives it
 const UFW_TIMEOUT_MS = 40000;
 
-// The machine's firewall made to let a database server's public port in, through its agent's
+// The remote's firewall made to let a database server's public port in, through its agent's
 // ufw, as root: the rules serviceman wrote for it before taken out, and one for each address it
 // lets in (one from anywhere when it lets everyone in) added, each with the comment
 // `serviceman:<server>:public` they are found by again. No public port left: its rules go. With
-// ufw off, nothing is written: the port is open to whoever reaches the machine, as every port
+// ufw off, nothing is written: the port is open to whoever reaches the remote, as every port
 // there is. Answers what the page says beside the port, kept in app.database_firewall.
 //
 //     server    {name, remote} as databases_read keeps it

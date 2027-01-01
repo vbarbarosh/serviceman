@@ -5,13 +5,13 @@ const remote_candidates = require('./remote_candidates');
 
 // The first visit to a sleeping service pays for the pull of its image, and a fat image is
 // minutes of somebody staring at the waiting page. So the image is fetched while nobody is
-// asking: at the boot, and again whenever a machine dials in, on every machine the service may
-// run on — a tag included, so a machine that joins later is filled too.
+// asking: at the boot, and again whenever a remote dials in, on every remote the service may
+// run on — a tag included, so a remote that joins later is filled too.
 //
 // Only what is missing is pulled. A blind `pull` of a `:latest` tag would quietly fetch a newer
 // image, and the next start would run code nobody chose; the image already there is left alone.
 //
-// One at a time, because a machine has one uplink.
+// One at a time, because a remote has one uplink.
 async function image_prepull(app, remote)
 {
     for (const service of app.services) {

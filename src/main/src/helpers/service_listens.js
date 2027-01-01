@@ -3,19 +3,19 @@ const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const remote_from_instance = require('./remote_from_instance');
 
-// A machine or a docker that does not answer holds no failed start for longer
+// A remote or a docker that does not answer holds no failed start for longer
 const READ_TIMEOUT_MS = 15000;
 // A line of /proc/net/tcp: its number, the address it is bound to, its peer's, its state; 0A is
 // one that listens
 const RE_SOCKET = /^\s*\d+: ([0-9A-F]+):([0-9A-F]{4}) [0-9A-F]+:[0-9A-F]{4} 0A /;
 // Docker's own name server, in every container on a network somebody made
 const DOCKER_DNS = '127.0.0.11';
-// Every address of the machine or the container, as ss writes it and as /proc has it
+// Every address of the remote or the container, as ss writes it and as /proc has it
 const EVERY = ['*', '0.0.0.0', '::'];
 
 // What a service on its way up does listen on, for a start that nothing answers: the port it was
 // given stands in one place, the one it took in another, and only its sockets say which. A
-// program's are those of its process and of the ones it started, as the machine lists them; a
+// program's are those of its process and of the ones it started, as the remote lists them; a
 // container's are read in it, or, with nothing in it to read them with, its image says which
 // ports it opens.
 //
@@ -39,7 +39,7 @@ async function service_listens(app, service, instance)
     const own = pids_under(processes.items, instance.pid);
     const bound = sockets.items.filter(v => (v.proto === 'tcp') && v.users.some(vv => own.has(vv.pid))).map(v => ({address: v4_plain(v.address), port: v.port}));
 
-    // serviceman reaches a program at its machine's 127.0.0.1
+    // serviceman reaches a program at its remote's 127.0.0.1
     return listens_of(bound, v => EVERY.includes(v) || (v === '127.0.0.1'));
 }
 

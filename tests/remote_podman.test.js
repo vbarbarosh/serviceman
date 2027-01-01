@@ -5,7 +5,7 @@ const test = require('node:test');
 
 const PODMAN = {name: 'podman', rootless: true, init: true};
 
-test('a machine whose podman has no init is asked again, and only then refuses a program in an image', async function () {
+test('a remote whose podman has no init is asked again, and only then refuses a program in an image', async function () {
     const without = remote_make({engine: Object.assign({}, PODMAN, {init: false})}, () => ({engine: Object.assign({}, PODMAN, {init: false})}));
     await assert.rejects(assert_remote_has_init({}, without), {message: 'catatonit missing on vps1: sudo apt install catatonit'});
     assert.deepStrictEqual(without.asked, ['resources']);
@@ -33,7 +33,7 @@ test('the engine a hello names is kept when it is of its shape, and an agent may
     assert.strictEqual(remote_said_refusal('resources', Object.assign({}, resources, {engine: {name: 'podman', rootless: 'yes'}})), 'resources.engine.rootless');
 });
 
-// A machine online with these `resources`, whose link answers every call with what `answer` gives,
+// A remote online with these `resources`, whose link answers every call with what `answer` gives,
 // and keeps in `asked` what it was asked
 function remote_make(resources, answer)
 {

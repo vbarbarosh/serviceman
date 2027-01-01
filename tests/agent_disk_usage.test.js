@@ -68,7 +68,7 @@ test('a count running says the folders it has counted so far, and those still to
     assert.throws(() => agent_disk_usage.progress({path: 'tmp'}), /from the root/);
 });
 
-// Where the machine has the agent's root half, the count is its: du as root, each folder said
+// Where the remote has the agent's root half, the count is its: du as root, each folder said
 // over the socket as du finishes it, and the answer says it was counted as root; a folder in
 // it opens from that count
 test('a count is the root half\'s where there is one, and says so', async function (t) {
@@ -245,7 +245,7 @@ test('a folder du cannot read is found whichever way du names it', function () {
 });
 
 test('another disk mounted in a folder is told by the mount table, and never asked itself', function (t) {
-    // A folder another machine shares is mounted by an sshfs the agent itself serves: a stat of
+    // A folder another remote shares is mounted by an sshfs the agent itself serves: a stat of
     // it, waited for in the agent's own thread, is never answered
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-disk-usage-'));
     t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

@@ -8,18 +8,18 @@ const logline_place = require('./logline_place');
 const path = require('path');
 const remote_disk = require('./remote_disk');
 
-// Logline on its machine made the same as the one this serviceman carries: the files that
+// Logline on its remote made the same as the one this serviceman carries: the files that
 // differ put in its folder, its project started again with whatever changed built, and every
 // container that mounts a file that changed started again too. A file is put whole under a
 // new name and renamed over the old one, so a container that mounts it keeps the old one
-// until it is started again. .env and what Logline keeps are its machine's, and stay.
+// until it is started again. .env and what Logline keeps are its remote's, and stay.
 //
 //     say   called with each step as it goes: {step, steps, name, text} or {text}
 //     out   {said}; throws with what stopped it
 async function logline_update(app, say)
 {
     const steps = 4;
-    say({step: 1, steps, name: 'Find Logline', text: 'machine and compose project'});
+    say({step: 1, steps, name: 'Find Logline', text: 'remote and compose project'});
     const place = await logline_place(app);
     say({text: `${place.project} in ${place.dir} on ${place.remote.name}`});
 

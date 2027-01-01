@@ -1,6 +1,6 @@
 import door_of from './door_of.js';
 
-// A machine's door in a few words: none, its own user's alone, or open to its web server
+// A remote's door in a few words: none, its own user's alone, or open to its web server
 function door_said(remote)
 {
     const door = door_of(remote);

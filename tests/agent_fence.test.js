@@ -21,7 +21,7 @@ const UNTIL_MS = 15000;
 
 // What whoever holds a token with fenced terminals can reach: every way out of it was tried, and
 // these are the ones a plain mistake in the fence would open
-test('a fenced terminal sees its folders and the programs of the machine, and nothing else of it', async function (t) {
+test('a fenced terminal sees its folders and the programs of the remote, and nothing else of it', async function (t) {
     const {home} = machine_make(t);
     if (await no_fence(t, {folders: ['~/notes']})) {
         return;
@@ -49,7 +49,7 @@ test('a fenced terminal sees its folders and the programs of the machine, and no
     assert.match(await terminal.said(`kill ${outside.pid}`), /No such process/);
     assert.match(await terminal.said(`cat < /dev/tcp/127.0.0.1/${door.address().port}`), /Connection refused/);
     assert.match(await terminal.said('touch /usr/bin/mine'), /Read-only file system/);
-    assert.match(await terminal.said('node -e "console.log(6*7)"'), /^42$/m, 'the programs of the machine run');
+    assert.match(await terminal.said('node -e "console.log(6*7)"'), /^42$/m, 'the programs of the remote run');
 
     // A variable it is given is its own: on no command line, and in no process out here
     assert.match(await terminal.said('echo "$KEY"'), /^horse-battery$/m);
@@ -115,7 +115,7 @@ test('what runs in a fence is told to hang up when its terminal ends, and saves 
     }
 });
 
-test('with the internet, a fence has no way to this machine or to one near it', async function (t) {
+test('with the internet, a fence has no way to this remote or to one near it', async function (t) {
     const {home} = machine_make(t);
     const fence = {token: 'a1', folders: ['~/notes'], internet: true};
     if (await no_fence(t, fence)) {
@@ -183,11 +183,11 @@ test('ai-box opens its boxes from a fenced terminal, on the folders of the fence
     fs.mkdirSync(path.join(notes, 'drafts'));
     fs.writeFileSync(moment, `#!/bin/sh\ncd ${notes}\nrmdir drafts\nln -s ../taxes drafts\n`, {mode: 0o755});
     const swapped = await terminal.said(`AGENTDIR=drafts ${box} cat /agentdir/2026.txt`);
-    assert.ok(swapped.split('\n').includes(`ai-box: /agentdir of the box would be ${home}/taxes of this machine, which is in no folder of the fence`), swapped);
+    assert.ok(swapped.split('\n').includes(`ai-box: /agentdir of the box would be ${home}/taxes of this remote, which is in no folder of the fence`), swapped);
     assert.doesNotMatch(swapped, /private/);
     fs.unlinkSync(moment);
 
-    // Its network has the internet at most: no machine near, and names asked for at one address
+    // Its network has the internet at most: no host near, and names asked for at one address
     const rules = await terminal.said(`${box} ip rule`);
     assert.match(rules, /^1:\s+from all to 169\.254\.1\.1 dport 53 lookup main$/m);
     for (const network of ['10.0.0.0/8', '100.64.0.0/10', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8']) {
@@ -231,14 +231,14 @@ test('a commit of a box asked for from a fence is the owner\'s, and git sees no 
 });
 
 // Asked before a token is given a fence, and again as each terminal is made in one
-test('a machine that cannot make a fence says why, and the command that mends it', async function (t) {
+test('a remote that cannot make a fence says why, and the command that mends it', async function (t) {
     const {home} = machine_make(t);
     const cases = [
-        [['~/new one'], `${home}/new one is no folder of this machine`, `mkdir -p '${home}/new one'`],
-        [['~/notes/todo.md'], `${home}/notes/todo.md is no folder of this machine`, null],
-        [['~/'], `${home} holds your home: whoever writes there is not kept apart from this machine. Name folders in it`, null],
-        [['/'], '/ holds your home: whoever writes there is not kept apart from this machine. Name folders in it', null],
-        [[process.env.SERVICEMAN_AGENT_DIR], `${process.env.SERVICEMAN_AGENT_DIR} holds the fence itself: whoever writes there is not kept apart from this machine. Name folders in it`, null],
+        [['~/new one'], `${home}/new one is no folder of this remote`, `mkdir -p '${home}/new one'`],
+        [['~/notes/todo.md'], `${home}/notes/todo.md is no folder of this remote`, null],
+        [['~/'], `${home} holds your home: whoever writes there is not kept apart from this remote. Name folders in it`, null],
+        [['/'], '/ holds your home: whoever writes there is not kept apart from this remote. Name folders in it', null],
+        [[process.env.SERVICEMAN_AGENT_DIR], `${process.env.SERVICEMAN_AGENT_DIR} holds the fence itself: whoever writes there is not kept apart from this remote. Name folders in it`, null],
     ];
     for (const [folders, said, command] of cases) {
         assert.deepStrictEqual(await agent_fence_check({folders, internet: false}), {said, command});
@@ -252,10 +252,10 @@ test('a machine that cannot make a fence says why, and the command that mends it
     process.env.PATH = bin;
     t.after(() => (process.env.PATH = kept));
     const alone = await agent_fence_check({folders: ['~/notes'], internet: false});
-    assert.strictEqual(alone.said, 'bubblewrap, which makes the fence, is not on this machine');
+    assert.strictEqual(alone.said, 'bubblewrap, which makes the fence, is not on this remote');
     assert.match(alone.command, /^sudo apt-get update && sudo apt-get install -y bubblewrap( && for p in bwrap; do printf .* \| sudo tee \/etc\/apparmor\.d\/\$p; sudo apparmor_parser -r \/etc\/apparmor\.d\/\$p; done)?$/);
     const both = await agent_fence_check({folders: ['~/notes'], internet: true});
-    assert.strictEqual(both.said, 'bubblewrap, which makes the fence, and pasta, which brings the internet into it, and ip, which keeps it off the machines near this one, are not on this machine');
+    assert.strictEqual(both.said, 'bubblewrap, which makes the fence, and pasta, which brings the internet into it, and ip, which keeps it off the hosts near this one, are not on this remote');
     assert.match(both.command, /^sudo apt-get update && sudo apt-get install -y bubblewrap passt iproute2/);
 
     // What a program says of it is one line, however many it was: the second is for a command
@@ -264,14 +264,14 @@ test('a machine that cannot make a fence says why, and the command that mends it
     }
     fs.writeFileSync(path.join(bin, 'pasta'), '#!/bin/sh\necho "no map" >&2\necho "no network" >&2\nexit 1\n', {mode: 0o755});
     const failed = await agent_fence_check({folders: ['~/notes'], internet: true});
-    assert.match(failed.said, / no fence on this machine: no map; no network$/);
+    assert.match(failed.said, / no fence on this remote: no map; no network$/);
     assert.match(String(failed.command), /^null$|^for p in /);
     fs.unlinkSync(path.join(bin, 'python3'));
     assert.deepStrictEqual(await agent_fence_check({folders: ['~/notes'], internet: false}), {said: 'python3 not installed', command: 'sudo apt-get update && sudo apt-get install -y python3'});
     await assert.rejects(agent_term_start('work', 80, 24, undefined, undefined, {token: 'a1', folders: ['~/notes'], internet: false}), /^Error: python3 not installed: sudo apt-get update && sudo apt-get install -y python3$/);
 });
 
-test('a machine whose ai-box a fence cannot ask for a box says why, and the command that mends it', async function (t) {
+test('a remote whose ai-box a fence cannot ask for a box says why, and the command that mends it', async function (t) {
     const {home} = machine_make(t);
     if (await no_fence(t, {folders: ['~/notes']})) {
         return;
@@ -280,10 +280,10 @@ test('a machine whose ai-box a fence cannot ask for a box says why, and the comm
         return agent_fence_check({folders: [folder], internet: false, ai_box: true});
     }
     if (process.getuid() === 0) {
-        assert.deepStrictEqual(await check('~/notes'), {said: 'ai-box opens its boxes as a plain user, and this machine\'s agent runs as root', command: null});
+        assert.deepStrictEqual(await check('~/notes'), {said: 'ai-box opens its boxes as a plain user, and this remote\'s agent runs as root', command: null});
         return;
     }
-    assert.deepStrictEqual(await check('~/notes'), {said: 'there is no ~/ai-box on this machine', command: 'git clone https://github.com/vbarbarosh/ai-box ~/ai-box && ~/ai-box/bin/configure && ~/ai-box/bin/build'});
+    assert.deepStrictEqual(await check('~/notes'), {said: 'there is no ~/ai-box on this remote', command: 'git clone https://github.com/vbarbarosh/ai-box ~/ai-box && ~/ai-box/bin/configure && ~/ai-box/bin/build'});
     const {bin} = ai_box_make(t, home);
     assert.deepStrictEqual(await check('~/notes'), {said: null, command: null});
     const kept = path.join(process.env.SERVICEMAN_AGENT_DIR, 'ai-box');
@@ -294,7 +294,7 @@ test('a machine whose ai-box a fence cannot ask for a box says why, and the comm
     }
     fs.mkdirSync(path.join(bin, 'boxes'));
     fs.writeFileSync(path.join(bin, 'boxes', 'no-image'), '');
-    assert.deepStrictEqual(await check('~/notes'), {said: 'ai-box has not been built on this machine', command: '~/ai-box/bin/build'});
+    assert.deepStrictEqual(await check('~/notes'), {said: 'ai-box has not been built on this remote', command: '~/ai-box/bin/build'});
 
     // Without podman: of this computer's programs, those the fence wants alone
     fs.unlinkSync(path.join(bin, 'podman'));
@@ -302,10 +302,10 @@ test('a machine whose ai-box a fence cannot ask for a box says why, and the comm
         fs.symlinkSync(child_process.execFileSync('which', [program]).toString('utf8').trim(), path.join(bin, program));
     }
     process.env.PATH = bin;
-    assert.deepStrictEqual(await check('~/notes'), {said: 'podman, which starts ai-box\'s boxes, is not on this machine', command: '~/ai-box/bin/configure'});
+    assert.deepStrictEqual(await check('~/notes'), {said: 'podman, which starts ai-box\'s boxes, is not on this remote', command: '~/ai-box/bin/configure'});
 });
 
-// A machine of its own for one test: a home with notes to work on, and taxes and a key nobody was
+// A remote of its own for one test: a home with notes to work on, and taxes and a key nobody was
 // given; its agent's folder, short, for a socket's path is 108 characters at most
 function machine_make(t)
 {
@@ -336,7 +336,7 @@ function machine_make(t)
     return {home};
 }
 
-// ai-box on that machine, and podman first in its PATH, both stand-ins
+// ai-box on that remote, and podman first in its PATH, both stand-ins
 function ai_box_make(t, home)
 {
     const kept = process.env.PATH;

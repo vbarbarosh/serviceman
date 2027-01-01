@@ -46,7 +46,7 @@ test('what the last look heard from a service goes with it, until it is started 
     const laptop = {state: {phase: 'offline'}};
     app.remote_by_name.laptop = laptop;
     service.state.instances[0].remote = 'laptop';
-    assert.strictEqual(answer_now(), null, 'its machine went since: the way to it is gone');
+    assert.strictEqual(answer_now(), null, 'its remote went since: the way to it is gone');
     laptop.state.phase = 'online';
     assert.strictEqual(answer_now().state, 'bad');
 
@@ -72,7 +72,7 @@ test('a service that does not answer is red on every page, and says so in the sa
     assert.deepStrictEqual([service_dot(stopped, []), service_state_word(stopped)], ['stopped', 'asleep'], 'what it was asked is past');
     const laptop = {name: 'laptop', phase: 'offline', left_at: null};
     const away = service('printer', ['ok']);
-    assert.deepStrictEqual([service_dot(away, [laptop]), service_state_word(away, [laptop]), service_trouble_said(away, [laptop], NOW)], ['failed', 'machine offline', 'machine offline'], 'the way to it is through its machine');
+    assert.deepStrictEqual([service_dot(away, [laptop]), service_state_word(away, [laptop]), service_trouble_said(away, [laptop], NOW)], ['failed', 'remote offline', 'remote offline'], 'the way to it is through its remote');
     const old = service('printer', ['ok']);
     delete old.instances;
     assert.strictEqual(service_dot(old, []), 'running', 'a status that names no copies');
@@ -120,7 +120,7 @@ test('the note on its own page says why, with the way to its logs where servicem
     assert.deepStrictEqual(said(service('printer', ['bad']), online), ['bad', 'No response on laptop', ['Nothing listens at 127.0.0.1:9100 on laptop'], '']);
     assert.deepStrictEqual(said(Object.assign(service('notes', ['bad', 'ok']), {type: 'docker'}), online), ['bad', '1 of 2 instances: no response', ['Nothing listens at 127.0.0.1:9100 on laptop'], 'logs']);
     assert.strictEqual(said(Object.assign(service('notes', ['bad']), {type: 'docker', doing: 'restarting'}), online)[1], 'Restarting', 'what is done about it now');
-    assert.deepStrictEqual(said(service('printer', ['bad']), {name: 'laptop', phase: 'offline', left_at: null}), ['busy', 'Machine offline', [], 'machine']);
+    assert.deepStrictEqual(said(service('printer', ['bad']), {name: 'laptop', phase: 'offline', left_at: null}), ['busy', 'Remote offline', [], 'machine']);
 });
 
 test('Health says of a service what its own page says', async function () {
@@ -143,8 +143,8 @@ test('Health says of a service what its own page says', async function () {
         ['router', 'ok', 'answers'],
         ['printer', 'bad', 'no response'],
         ['pool', 'bad', '2/3 healthy'],
-        ['far', 'bad', 'machine offline'],
-        ['notes', 'bad', 'machine offline'],
+        ['far', 'bad', 'remote offline'],
+        ['notes', 'bad', 'remote offline'],
         ['wiki', 'ok', 'served'],
         ['files', 'none', 'asleep'],
         ['speech', 'bad', 'asleep'],

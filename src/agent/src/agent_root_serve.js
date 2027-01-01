@@ -27,7 +27,7 @@ const SHARED_KEEP_MS = 60000;
 const SHARED_FIRST_MS = 5000;
 // apt's package lists are fetched again once they are older than this, and after a fetch that
 // failed, no sooner than an hour on; looked at every ten minutes, the first a few minutes after
-// the start, out of the way of a machine that has just booted
+// the start, out of the way of a remote that has just booted
 const LISTS_MAX_AGE_MS = 6*3600*1000;
 const LISTS_RETRY_MS = 3600*1000;
 const LISTS_EVERY_MS = 10*60*1000;
@@ -39,8 +39,8 @@ const APT_GET = ['/usr/bin/apt-get', '/bin/apt-get'];
 // these, for a docker that is installed elsewhere.
 const PATH_SYSTEM = '/usr/sbin:/usr/bin:/sbin:/bin';
 
-// The root half of one machine. It dials nowhere and listens on nothing but a file: no port,
-// no link, no way in from another machine at all. What may reach it is whatever may open that
+// The root half of one remote. It dials nowhere and listens on nothing but a file: no port,
+// no link, no way in from another remote at all. What may reach it is whatever may open that
 // file, which is the agent running in the person's own session — and that is the whole of the
 // permission. Being root is what it is for: nothing here runs sudo, and no line in sudoers
 // says which commands are allowed, because the answer is "the ones written below".
@@ -102,7 +102,7 @@ function user_from_options(options)
     return (options.root_for === '') ? (process.env.SUDO_USER || '') : options.root_for;
 }
 
-// The shared folders this machine was told to mount, kept mounted with nobody asking: at the
+// The shared folders this remote was told to mount, kept mounted with nobody asking: at the
 // start, which after a reboot is when nothing is, and on the minute. A try that changes nothing
 // says nothing; one that fails says so once per reason.
 function shared_keep_start(options, group)
@@ -130,7 +130,7 @@ function shared_keep_start(options, group)
     setInterval(keep, SHARED_KEEP_MS).unref();
 }
 
-// The folders of other machines this one was told to mount, kept mounted with nobody asking,
+// The folders of other remotes this one was told to mount, kept mounted with nobody asking,
 // as shared folders are: a mount whose sshfs died, or that a reboot took, is mounted again
 function mounts_keep_start(options, group)
 {
@@ -159,7 +159,7 @@ function mounts_keep_start(options, group)
 
 // apt's package lists kept fresh, with nobody asking: the agent counts what is waiting from
 // them, and lists a week old count nothing published that week. What Install would find is
-// then what the machine says. A machine without apt has nothing to keep; a fetch that fails
+// then what the remote says. A remote without apt has nothing to keep; a fetch that fails
 // says why once per reason.
 function apt_lists_keep_start(state, options, group)
 {
@@ -210,7 +210,7 @@ function reason_of(answer)
     return ((errors.length > 0) ? errors.join(' ') : (lines.pop() || `it ended with ${answer.code}`)).slice(0, 500);
 }
 
-// What keeps this half up, taken away. Nothing else on the machine is touched: the unit is
+// What keeps this half up, taken away. Nothing else on the remote is touched: the unit is
 // this program's own, and the folder it runs from stays where it is, as the session half's
 // does.
 function unit_gone()
@@ -314,7 +314,7 @@ async function method_run(state, options, job, say, group)
     if (method === 'port_list') {
         // ss names the holder of a socket only to whoever may read that socket, which for the
         // agent in a person's session is its own and nothing else. Here it is every one on
-        // the machine — sshd, resolved, the daemons nobody logs in as.
+        // the remote — sshd, resolved, the daemons nobody logs in as.
         return await agent_port_list();
     }
     if (method === 'disk_usage') {
@@ -347,7 +347,7 @@ async function method_run(state, options, job, say, group)
         return await agent_security_mend(state, options, job.params);
     }
     if ((method === 'device_open') || (method === 'gpu_open')) {
-        // A device of the machine opened to the apps it is given to. The user it is opened to is
+        // A device of the remote opened to the apps it is given to. The user it is opened to is
         // the one this half was installed for, never one the asker names. The video card is asked for
         // by a name of its own: a root half from before it knows nothing of that name, and is updated
         const user = user_from_options(options);
@@ -357,7 +357,7 @@ async function method_run(state, options, job, say, group)
         return await agent_device_open(options, user, job.params);
     }
     if (method === 'machine_restart') {
-        // The machine restarted into whatever was installed last, a kernel above all: the answer
+        // The remote restarted into whatever was installed last, a kernel above all: the answer
         // first, the reboot a second on
         return await agent_machine_restart(options, group);
     }
@@ -371,7 +371,7 @@ async function method_run(state, options, job, say, group)
         return await agent_mounts(options, job.params, say);
     }
     if (method === 'uninstall') {
-        // The machine has been taken out of the host's config, and the session half is going
+        // The remote has been taken out of the host's config, and the session half is going
         // with it. What keeps this one up is taken away first, then it ends.
         const gone = unit_gone();
         setTimeout(function () {

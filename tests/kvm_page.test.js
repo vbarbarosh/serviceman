@@ -24,7 +24,7 @@ test('an app\'s form gives its container /dev/kvm and takes it away, and leaves 
     given.model.devices = [];
     assert.deepStrictEqual(given.entry_of(given.model), PHONE, 'taken away, its key goes');
 
-    // On the machine itself there is no container to give it to
+    // On the remote itself there is no container to give it to
     const bare = await form_of(GIVEN, {});
     bare.model.image = '';
     const entry = bare.entry_of(bare.model);
@@ -82,7 +82,7 @@ test('the video card taken off in an app\'s form leaves a word of it in the entr
         assert.deepStrictEqual(JSON.parse(form.config_text), saved, 'the page shows what Save writes');
     }
 
-    // On the machine itself it is given none, and another kind reads no such word
+    // On the remote itself it is given none, and another kind reads no such word
     for (const [entry, change] of [[card, {image: ''}], [card, {type: 'docker', command: ''}], [off, {type: 'docker', command: ''}]]) {
         const form = await form_of(entry, {});
         Object.assign(form.draft, change);
@@ -91,7 +91,7 @@ test('the video card taken off in an app\'s form leaves a word of it in the entr
     }
 });
 
-// Neither form asks it of a program on the machine itself, and Settings shows it unasked only where it
+// Neither form asks it of a program on the remote itself, and Settings shows it unasked only where it
 // is given
 test('a new app\'s form and the one that changes it have the tick beside the image', async function () {
     const {template} = await component_from_file('service_form.js', 'service_form');
@@ -116,7 +116,7 @@ test('a new app\'s form and the one that changes it have the tick beside the ima
 });
 
 // Said where the app is, and before its next start says it
-test('an app\'s Settings warn where its machine does not give it the device', async function () {
+test('an app\'s Settings warn where its remote does not give it the device', async function () {
     const cases = [
         [{devices: {'/dev/kvm': 'open'}}, ''],
         [{devices: {'/dev/kvm': 'closed'}}, 'vps1: /dev/kvm is disabled'],
@@ -131,11 +131,11 @@ test('an app\'s Settings warn where its machine does not give it the device', as
         assert.strictEqual(plain.kvm_trouble, '', 'one that asks for none is told nothing');
     }
     const tagged = await form_of(Object.assign({}, GIVEN, {remote: '#gpu'}), {devices: {}});
-    assert.strictEqual(tagged.kvm_trouble, '', 'any machine of a tag: nobody knows which yet');
+    assert.strictEqual(tagged.kvm_trouble, '', 'any remote of a tag: nobody knows which yet');
 });
 
 // It runs all the same: what is said is no fault, and each device has words of its own
-test('an app\'s Settings say where its machine has no video card for it, and warn of none', async function () {
+test('an app\'s Settings say where its remote has no video card for it, and warn of none', async function () {
     const cases = [
         [{devices: {gpu: 'open'}}, ''],
         [{devices: {gpu: 'closed'}}, 'vps1: GPU is disabled'],
@@ -152,14 +152,14 @@ test('an app\'s Settings say where its machine has no video card for it, and war
     }
 });
 
-test('a machine\'s card says its /dev/kvm is open, closed or not there, and nothing where nobody can say or nothing runs in a container', async function () {
+test('a remote\'s card says its /dev/kvm is open, closed or not there, and nothing where nobody can say or nothing runs in a container', async function () {
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, can: CAN}), 'Virtualization /dev/kvm enabled');
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can: CAN}), 'Virtualization /dev/kvm disabled Enable Manual');
     assert.strictEqual(await fact_of({devices: {}, can: CAN}), 'Virtualization none');
     assert.strictEqual(await fact_of({devices: null, can: CAN}), '');
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, docker: null, can: CAN}), '');
 
-    // No root half, one whose agent is from before the press, and a machine that is away
+    // No root half, one whose agent is from before the press, and a remote that is away
     for (const [can, phase] of [[['device_open'], 'online'], [['root'], 'online'], [null, 'online'], [CAN, 'offline']]) {
         assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can}, phase), 'Virtualization /dev/kvm disabled Manual');
     }
@@ -167,7 +167,7 @@ test('a machine\'s card says its /dev/kvm is open, closed or not there, and noth
 
 // A card is said by its nodes: ROCm's may be closed beside one that is open, and open beside a closed
 // one it is given to nobody
-test('a machine\'s card says its video card by its nodes, and ROCm\'s closed beside an open one', async function () {
+test('a remote\'s card says its video card by its nodes, and ROCm\'s closed beside an open one', async function () {
     const cases = [
         [{gpu: 'open'}, {'/dev/dri/renderD128': 'open'}, 'GPU /dev/dri/renderD128 enabled'],
         [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'open', '/dev/kfd': 'open'}, 'GPU /dev/dri/renderD128 enabled /dev/dri/renderD129 enabled /dev/kfd enabled'],
@@ -189,7 +189,7 @@ test('a machine\'s card says its video card by its nodes, and ROCm\'s closed bes
 
 // It has a line of its own, by a state in place of open and closed, and a By hand of its own: no press of
 // udev's opens it
-test('a machine\'s card says its NVIDIA card on a line of its own, and offers the lines where some help', async function () {
+test('a remote\'s card says its NVIDIA card on a line of its own, and offers the lines where some help', async function () {
     const open = {'nvidia.com/gpu=all': 'open'};
     const closed = {'nvidia.com/gpu=all': 'closed'};
     const cases = [
@@ -214,7 +214,7 @@ test('a machine\'s card says its NVIDIA card on a line of its own, and offers th
     assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: closed, nvidia_lacks: 'engine', docker: 'podman 4.0.3', can: CAN}, 'online', 'gpu'), 'GPU nvidia.com/gpu=all Podman 4.1 required');
 });
 
-// Nothing a machine says is in them
+// Nothing a remote says is in them
 test('the lines by hand for an NVIDIA card are NVIDIA\'s own, and are no part of those for the card beside it', async function () {
     async function hand_of(nvidia_lacks, docker = 'docker 28.0.0') {
         const gpu_nodes = {'/dev/dri/renderD128': 'closed', 'nvidia.com/gpu=all': 'closed'};
@@ -235,7 +235,7 @@ test('the lines by hand for an NVIDIA card are NVIDIA\'s own, and are no part of
 });
 
 // The lines are run with sudo by whoever copies them: they are the rule the press writes, and a
-// machine cannot put more than its user's name into them
+// remote cannot put more than its user's name into them
 test('the lines by hand write the rule the press does, and hold no name that is more than one', async function () {
     for (const device of ['/dev/kvm', 'gpu']) {
         const {file, trigger} = agent_device_open.RULE_BY_DEVICE[device];
@@ -285,7 +285,7 @@ test('the press asks serviceman for the device, waits for the status to say it i
     assert.deepStrictEqual([refused.busy, refused.error], [false, 'vps1: udevadm not installed']);
 });
 
-// The form of an app on vps1, whose machine is as given
+// The form of an app on vps1, whose remote is as given
 async function form_of(entry, machine)
 {
     return component_drive(await component_from_file('service_form.js', 'service_form'), {original: entry, defaults: {}, names: [], remotes: [{name: 'vps1', title: null, phase: 'online', machine}], tied: [], stands: 'served', start: ''});

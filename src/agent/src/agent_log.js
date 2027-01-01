@@ -3,14 +3,14 @@ const path = require('path');
 const std_line = require('../../helpers/std_line');
 
 // The agent says everything on stdout, and writes it to a file as well when it is told where.
-// The installer says `SERVICEMAN_LOG_DIR=<prefix>/logs`, so a machine kept up by systemd keeps
+// The installer says `SERVICEMAN_LOG_DIR=<prefix>/logs`, so a remote kept up by systemd keeps
 // yesterday's lines too. One file a day, named for the day, in logs/agent/, beside servermon's
 // logs/servermon/: logs/agent/20261018.txt.
 //
 // A folder that cannot be written stops the file log. It never stops the agent.
 //
-// The lines are the agent's user's alone: a command line, a path, a machine's name, and what
-// a program printed are nobody else's on the machine to read.
+// The lines are the agent's user's alone: a command line, a path, a remote's name, and what
+// a program printed are nobody else's on the remote to read.
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
 

@@ -8,9 +8,9 @@ const RE_PODMAN = /^podman version (\S+)/;
 const RE_NO_INIT = /init binary/;
 const INIT_ASK = 'serviceman-init-ask';
 
-// The container engine of this machine: docker, or podman, which takes docker's own lines but for
+// The container engine of this remote: docker, or podman, which takes docker's own lines but for
 // the few places that ask here. Where the agent was given no command (`options.docker_default`)
-// it is docker's, or podman's on a machine that has podman and no docker, and `options.docker`
+// it is docker's, or podman's on a remote that has podman and no docker, and `options.docker`
 // is that from then on.
 //
 //     {command, name, version, rootless, socket, init, helpers}

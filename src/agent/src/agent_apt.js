@@ -10,9 +10,9 @@ const stream_terminal_text = require('../../helpers/stream_terminal_text');
 
 // What a person would type, with the answers to its questions given in advance: nothing here
 // may stop and wait for a keyboard, because there is nobody at this end of it. A config file
-// the machine's owner changed is kept as it is — apt asking about it is apt asking a person.
+// the remote's owner changed is kept as it is — apt asking about it is apt asking a person.
 const ANSWERS = '-y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef';
-// Where a machine's snap is, when it has one: Ubuntu's, put there by the snapd package
+// Where a remote's snap is, when it has one: Ubuntu's, put there by the snapd package
 const SNAP = '/usr/bin/snap';
 const KEEP_LINES = 200;
 const KILL_AFTER_MS = 10000;
@@ -21,16 +21,16 @@ const KILL_AFTER_MS = 10000;
 const REFRESH_MAX_MS = 10*60*1000;
 
 // Installs what is waiting, saying every line as apt and snap print it: what a person types to
-// bring a machine up to date,
+// bring a remote up to date,
 //
 //     sudo apt-get update && sudo apt-get -y full-upgrade && sudo snap refresh
 //
 // full-upgrade installs an update that brings a new package with it (a new kernel's above all)
 // and removes a package where an update cannot go in beside it; what apt keeps back even so,
-// phased updates, stays back. snap refresh runs only where the machine has snap, and only once
+// phased updates, stays back. snap refresh runs only where the remote has snap, and only once
 // apt went well.
 //
-// One run at a time on a machine: two apt-gets at once is a lock fight, not twice the work. A
+// One run at a time on a remote: two apt-gets at once is a lock fight, not twice the work. A
 // fetch of the lists going on by itself (refresh) is waited for, since Install fetches them
 // again anyway. A Cancel that comes during that wait is meant for this Install, which then
 // never starts.
@@ -48,7 +48,7 @@ async function agent_apt_upgrade(state, options, say)
     if ((state.apt !== undefined) && (state.apt !== null)) {
         return {ok: false, stderr: 'apt is already running'};
     }
-    // Both apt-gets are run through whatever this machine says apt-get is, and snap through what
+    // Both apt-gets are run through whatever this remote says apt-get is, and snap through what
     // it says snap is — `sudo -n apt-get` and `sudo -n /usr/bin/snap` where the agent is not
     // root, so a sudoers line may name the two and nothing else; a line that named a shell would
     // be root with extra words.
@@ -63,7 +63,7 @@ async function agent_apt_upgrade(state, options, say)
     return {ok: (ran.code === 0), cancelled, code: ran.code, stdout: ran.stdout, stderr: ran.stderr};
 }
 
-// Packages installed by name, the lists fetched first (a machine's may be too old to know the
+// Packages installed by name, the lists fetched first (a remote's may be too old to know the
 // package's version, or empty), as Install does it: one apt at a time, a fetch going on waited for
 //
 //     packages  names this agent chose, never a person's words
@@ -86,7 +86,7 @@ async function agent_apt_install(state, options, packages)
     return {ok: (ran.code === 0), code: ran.code, error: (ran.code === 0) ? null : ((errors.length > 0) ? errors.join(' ') : (lines.pop() || `it ended with ${ran.code}`))};
 }
 
-// apt's package lists fetched again, with nobody asking: what the machine counts as waiting
+// apt's package lists fetched again, with nobody asking: what the remote counts as waiting
 // is then what Install would find. Not while apt runs for anything else. A fetch that went
 // well is marked as apt marks its own daily one, so the lists' age says when apt last looked
 // even where no list changed.
@@ -168,8 +168,8 @@ function stamp_touch(file)
     }
 }
 
-// What apt-get is on this machine: as given, or with sudo in front of it where the agent is
-// not root — which is every machine where it runs as the person who logs in
+// What apt-get is on this remote: as given, or with sudo in front of it where the agent is
+// not root — which is every remote where it runs as the person who logs in
 function apt_command(options)
 {
     if ((options !== undefined) && (options.apt !== undefined) && (options.apt !== '')) {
@@ -178,9 +178,9 @@ function apt_command(options)
     return ((process.getuid !== undefined) && (process.getuid() === 0)) ? 'apt-get' : 'sudo -n apt-get';
 }
 
-// What snap is on this machine: as given, or with sudo in front of it where the agent is not
-// root; null on a machine with no snap (a Debian, a container), whose Install is apt alone. A
-// machine under a folder of its own (apt_root_dir) has snap only where that folder has it.
+// What snap is on this remote: as given, or with sudo in front of it where the agent is not
+// root; null on a remote with no snap (a Debian, a container), whose Install is apt alone. A
+// remote under a folder of its own (apt_root_dir) has snap only where that folder has it.
 function snap_command(options)
 {
     if ((options !== undefined) && (options.snap !== undefined) && (options.snap !== '')) {

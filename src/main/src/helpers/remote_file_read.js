@@ -1,9 +1,9 @@
 const remote_disk = require('./remote_disk');
 
-// A text file of a machine, read whole through its agent, as the File Manager reads one: null
+// A text file of a remote, read whole through its agent, as the File Manager reads one: null
 // when it is not there
 //
-//     file  its path on that machine, from / or from the agent's home
+//     file  its path on that remote, from / or from the agent's home
 async function remote_file_read(app, remote, file)
 {
     const chunks = [];

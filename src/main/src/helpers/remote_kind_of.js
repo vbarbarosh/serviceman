@@ -4,7 +4,7 @@ const path = require('path');
 
 const KINDS = ['server', 'laptop', 'home'];
 
-// What a machine is drawn as on the pages, as its Settings say: a server, a laptop or a home
+// What a remote is drawn as on the pages, as its Settings say: a server, a laptop or a home
 // computer; a server until set. Kept in remote_kinds.json beside serviceman's other state.
 //
 // remote_kind_of(app, name)              one of remote_kind_of.KINDS
@@ -29,7 +29,7 @@ remote_kind_of.set = function (app, name, kind) {
     app.remote_kinds = kinds;
 };
 
-// Every kind set, by the machine's name, read the first time one is asked for
+// Every kind set, by the remote's name, read the first time one is asked for
 function kinds_of(app)
 {
     if (app.remote_kinds === undefined) {
@@ -47,7 +47,7 @@ function kinds_read(app, name, kinds_from)
     }
     catch (error) {
         if (error.code !== 'ENOENT') {
-            log_event(app, 'remote_kinds_read_error', {file, reason: error.message, then: 'each machine is drawn as a server'});
+            log_event(app, 'remote_kinds_read_error', {file, reason: error.message, then: 'each remote is drawn as a server'});
         }
         return null;
     }

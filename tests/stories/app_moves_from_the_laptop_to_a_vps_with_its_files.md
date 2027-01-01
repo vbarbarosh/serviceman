@@ -8,7 +8,7 @@ and picks her VPS.
 
 Before anything is touched the page says what goes, from where to where and how much it is. She
 presses **Move**: the app stops on the laptop, its folder goes over with all in it, a
-key only she may read still private there, `bin/configure` runs for the machine it is on now, and
+key only she may read still private there, `bin/configure` runs for the remote it is on now, and
 it starts. Her family finds it at the same address with every note it had.
 
 What the laptop had is there still, as it was when the app left, and the app's page says so with a
@@ -18,5 +18,5 @@ button: **Delete…**. It is deleted when she presses that and says yes, and not
 
 To move an app by hand is a dozen commands in the right order, and the wrong order loses notes: a
 copy made while the app runs, a second one left running at the old place, a folder deleted before
-the new one answers. Here the order is always the same, and nothing on the old machine is deleted
+the new one answers. Here the order is always the same, and nothing on the old remote is deleted
 until the app has been seen to answer on the new one, and then by a person alone.

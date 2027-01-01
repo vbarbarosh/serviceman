@@ -14,7 +14,7 @@ const {renderToString} = require('vue/server-renderer');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-machine-'));
 
-// What serviceman keeps itself, files and a socket of its own; what a machine runs, what may run on
+// What serviceman keeps itself, files and a socket of its own; what a remote runs, what may run on
 // two, the first of them away, or on any with a tag; and an address that answers somewhere else
 const SERVICES = [
     {name: 'games', type: 'files', github: 'https://github.com/you/games', publish: {host: 'games.localhost'}},
@@ -28,7 +28,7 @@ const SERVICES = [
 fs.mkdirSync(path.join(DIR, 'data'));
 test.after(() => fs.rmSync(DIR, {recursive: true}));
 
-// The page of a folder of files named no machine at all: which one it is on was to be guessed
+// The page of a folder of files named no remote at all: which one it is on was to be guessed
 test('the line under a service\'s name says where it is', async function () {
     const names = SERVICES.map(v => v.name);
     const state = state_of();
@@ -41,7 +41,7 @@ test('the line under a service\'s name says where it is', async function () {
         'External 192.0.2.1:80',
     ]);
 
-    // serviceman on a machine that is none of these, or not asked yet
+    // serviceman on a remote that is none of these, or not asked yet
     state.remotes = state.remotes.map(v => Object.assign({}, v, {serviceman_here: false}));
     assert.deepStrictEqual(await Promise.all(names.slice(0, 2).map(v => line_of(state, v))), [
         'Static files serviceman host',
@@ -49,9 +49,9 @@ test('the line under a service\'s name says where it is', async function () {
     ]);
 });
 
-// It was said to be on the first machine of its list, which was away: a red pill, and neither Stop
+// It was said to be on the first remote of its list, which was away: a red pill, and neither Stop
 // nor Restart for what ran on the second
-test('one that may run on two machines is on the one it runs on, or the one a start would take', async function () {
+test('one that may run on two remotes is on the one it runs on, or the one a start would take', async function () {
     const state = state_of();
     const backup = service_of(state, 'backup');
     Object.assign(backup, {phase: 'running', instances: [Object.assign({}, backup.instances[0], {phase: 'running', remote: 'vps1'})]});
@@ -66,7 +66,7 @@ test('one that may run on two machines is on the one it runs on, or the one a st
     assert.deepStrictEqual([page.machine.name, page.acts], ['desktop', 'none']);
 });
 
-test('its card and its row in the table say its machine, and the find box finds it by that', async function (t) {
+test('its card and its row in the table say its remote, and the find box finds it by that', async function (t) {
     storage_mocked(t);
     const state = state_of();
     const pane = component_drive(await page_import('services_pane.js'), {state});
@@ -84,7 +84,7 @@ test('its card and its row in the table say its machine, and the find box finds 
     pane.filter = '';
     const cells = await text_of(await page_import('service_cells.js'), {state, rows: pane.rows, updates: new Map()});
     assert.match(cells, / games games\.localhost served vps1 /);
-    assert.match(cells, / router router\.localhost answers Details /, 'on none of the machines');
+    assert.match(cells, / router router\.localhost answers Details /, 'on none of the remotes');
 
     state.remotes = state.remotes.map(v => Object.assign({}, v, {serviceman_here: false}));
     assert.deepStrictEqual(pane.rows.filter(v => ['agency', 'games'].includes(v.name)).map(v => [v.on, v.machine]), [['serviceman host', 'serviceman host'], ['serviceman host', 'serviceman host']]);
@@ -92,7 +92,7 @@ test('its card and its row in the table say its machine, and the find box finds 
 
 // Its page and its count left out what serviceman keeps on it. Its agent away, that is served all the
 // same: only what the agent runs waits for it
-test('a machine\'s own services have what serviceman keeps there', async function () {
+test('a remote\'s own services have what serviceman keeps there', async function () {
     const [services_pane, remotes_pane, find_palette] = await Promise.all(['services_pane.js', 'remotes_pane.js', 'find_palette.js'].map(page_import));
     const state = state_of();
     const names = ['games', 'agency', 'backup'];
@@ -113,10 +113,10 @@ test('a machine\'s own services have what serviceman keeps there', async functio
     const {down, affected} = component_drive(remote_page, {view: vps1, services});
     assert.deepStrictEqual([down, affected], ['Offline', 'backup'], 'what serviceman serves itself is not affected');
     const games = await page_of(state, 'games');
-    assert.deepStrictEqual([games.machine.name, games.machine_now], ['vps1', null], 'no note says its machine is offline');
+    assert.deepStrictEqual([games.machine.name, games.machine_now], ['vps1', null], 'no note says its remote is offline');
 });
 
-test('Home and the Map name the machine serviceman keeps it on', async function () {
+test('Home and the Map name the remote serviceman keeps it on', async function () {
     const [home_pane, map_pane] = await Promise.all(['home_pane.js', 'map_pane.js'].map(page_import));
     const state = state_of();
     const home = component_drive(home_pane, {state});

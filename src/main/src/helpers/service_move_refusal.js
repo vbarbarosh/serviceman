@@ -1,7 +1,7 @@
 const service_moves = require('./service_moves');
 
-// Why a config may not be saved while a service moves to another machine, or null: its entry is about
-// to be written by the move, and both its machines are at work for it.
+// Why a config may not be saved while a service moves to another remote, or null: its entry is about
+// to be written by the move, and both its remotes are at work for it.
 //
 //     text    the config file as it is on the disk. It is read only while something moves: one broken
 //             by hand there is mended by the very save this would refuse

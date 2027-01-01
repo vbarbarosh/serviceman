@@ -10,13 +10,13 @@ const agent_hardware_read = require('./agent_hardware_read');
 const agent_hardware_sounds = require('./agent_hardware_sounds');
 const agent_hardware_usb = require('./agent_hardware_usb');
 
-// The hardware of this machine, as its kernel says it to any user: nothing here needs root, and nothing is
+// The hardware of this remote, as its kernel says it to any user: nothing here needs root, and nothing is
 // started for it but nvidia-smi, where NVIDIA's driver has a card that is awake. What is not known has no
-// key; a machine that says nothing has every part, empty.
+// key; a remote that says nothing has every part, empty.
 //
 // Never read: a serial number, a UUID, an asset tag, a network card's address.
 //
-//     base   a folder that stands for the root of the machine
+//     base   a folder that stands for the root of the remote
 //     ->     {cpu, memory, gpus, board, disks, raids, networks, sounds, batteries, usb, pci}
 async function agent_hardware(base = '/')
 {

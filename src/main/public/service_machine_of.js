@@ -1,9 +1,9 @@
-// The machine a service is on, by its name: the one a copy of it runs on; while none does, the one
+// The remote a service is on, by its name: the one a copy of it runs on; while none does, the one
 // a start would take, the first it may run on that is online. What serviceman keeps itself, a folder
-// of files or a socket of its own, is on the machine serviceman runs on. '' when nothing says: an
-// address, a #tag before a start picks a machine by it, and serviceman on none of the machines.
+// of files or a socket of its own, is on the serviceman host. '' when nothing says: an
+// address, a #tag before a start picks a remote by it, and serviceman on none of the remotes.
 //
-//     remotes   the machines' views, as the status has them
+//     remotes   the remotes' views, as the status has them
 function service_machine_of(service, remotes)
 {
     const running = service.instances.find(v => (v.remote !== null));

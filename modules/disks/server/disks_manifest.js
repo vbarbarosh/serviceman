@@ -1,5 +1,5 @@
 // What the Disks module holds and does, for its host to route, check and show: one kind, the
-// mounted file systems of the machine, read and nothing else, and one door that counts what
+// mounted file systems of the remote, read and nothing else, and one door that counts what
 // takes the space in a folder. Its columns are how a page draws them (items_view): Disk and
 // Space used never folded, Inodes free first and Free last.
 const disks_manifest = {

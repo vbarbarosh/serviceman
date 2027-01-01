@@ -13,12 +13,12 @@ const log_uid = require('../../helpers/log_uid');
 // Where the waiting page of a start asks how that stands, on every name (handle_request)
 const RESERVED_PREFIX = '/__serviceman__/';
 
-// One request through this machine's door, routed here: the name's rule, the wall in front of
-// it asked first, and the service behind it reached straight — on this machine, or through the
-// agent of the machine it runs on. Only a wall that was reached and said yes lets a request
+// One request through this remote's door, routed here: the name's rule, the wall in front of
+// it asked first, and the service behind it reached straight — on this remote, or through the
+// agent of the remote it runs on. Only a wall that was reached and said yes lets a request
 // through; a wall that cannot be asked is a closed door.
 //
-// Whatever the table cannot route — a name it was not given, a service this machine cannot
+// Whatever the table cannot route — a name it was not given, a service this remote cannot
 // reach — is handed to serviceman over the link, as the door did before it had a table, and
 // serviceman answers it by its own rules.
 async function agent_door_answer(options, relay, req, res)
@@ -90,7 +90,7 @@ agent_door_answer.upgrade = async function (options, relay, req, socket, head) {
 
 // Where this request goes: {target, extra, service}, {target: null, why} for serviceman to decide,
 // {answer} for one this door gives itself, or {couch, user} for the store of the user the wall
-// named, when the name's rule carries a CouchDB of this machine (agent_couch_answer)
+// named, when the name's rule carries a CouchDB of this remote (agent_couch_answer)
 async function route(options, req, host, group)
 {
     // Whatever a visitor claims to be is not taken from them: only the wall says who they are
@@ -98,7 +98,7 @@ async function route(options, req, host, group)
     const table = agent_doors_state.table;
     const rule = agent_door_rule(table, host);
     if (rule === null) {
-        return {target: null, why: 'not in this machine’s table'};
+        return {target: null, why: 'not in this remote’s table'};
     }
     if (rule.off) {
         return {answer: {status: 404, why: `${host} is switched off`}};
@@ -168,7 +168,7 @@ function mark(req)
 }
 
 // What a peer is asked with: its token and the service meant, which the peer finds on its own
-// machine
+// remote
 function peer_headers(target)
 {
     if (target.peer === undefined) {
@@ -177,7 +177,7 @@ function peer_headers(target)
     return {'x-serviceman-peer': target.peer.token, 'x-serviceman-service': target.peer.service};
 }
 
-// Handed to serviceman as it was: over the link, which it reads as this machine's door
+// Handed to serviceman as it was: over the link, which it reads as this remote's door
 async function relay_to_serviceman(relay, req, res, why, group)
 {
     if (agent_doors_state.link === null) {
@@ -193,7 +193,7 @@ function why_away(why)
 }
 
 // What this door answers itself: a redirect to sign in, or a standard error with its reason in
-// this machine's log
+// this remote's log
 function answer_now(res, answer, group)
 {
     if (answer.location !== undefined) {

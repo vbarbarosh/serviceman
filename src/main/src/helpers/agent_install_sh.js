@@ -1,16 +1,16 @@
-// The one command that puts the agent on a machine:
+// The one command that puts the agent on a remote:
 //
 //     curl -fsSL https://serviceman.example.com/api/v1/install.sh | sh -s -- --token 0c0f…a91b
 //
 // It is written here, and not kept as a file, because the address of this host has to be in it:
-// the machine that runs it must know where to dial back, and the only address that is certainly
+// the remote that runs it must know where to dial back, and the only address that is certainly
 // right is the one it just fetched this script from.
 //
 // What it does is small enough to read before running it, which is the least a script piped
 // into a shell owes anybody: fetch one file, write one env file, and — where systemd is — one
 // unit that keeps it up. No package manager, no repository, nothing installed but the agent.
-// The node a machine without one is told to fetch: the same as the install page shows. The
-// newest 24, not 26: from 26 on node also needs libatomic1, which a bare machine may lack, and
+// The node a remote without one is told to fetch: the same as the install page shows. The
+// newest 24, not 26: from 26 on node also needs libatomic1, which a bare server may lack, and
 // this one file is meant to run with nothing beside it
 const NODE_VERSION = 'v24.24.0';
 
@@ -60,7 +60,7 @@ if [ -z "$prefix" ]; then
 fi
 
 if [ -z "$token" ]; then
-    echo 'serviceman: --token is required — the token of this machine, or the join token' >&2
+    echo 'serviceman: --token is required — the token of this remote, or the join token' >&2
     exit 1
 fi
 
@@ -74,7 +74,7 @@ for candidate in "$HOME/bin/node" "$HOME/.local/bin/node" "\${SUDO_USER:+/home/$
 done
 
 # Said first and plainly, before the password and before anything is written: node is one file,
-# and the command that puts it in ~/bin is given for this machine's own processor
+# and the command that puts it in ~/bin is given for this remote's own processor
 if [ -z "$node_bin" ]; then
     case "$(uname -m)" in
         x86_64|amd64) arch=x64;;
@@ -84,7 +84,7 @@ if [ -z "$node_bin" ]; then
         s390x) arch=s390x;;
         *) arch=$(uname -m);;
     esac
-    echo 'serviceman: no node on this machine — the agent needs it. Nothing was installed.' >&2
+    echo 'serviceman: no node on this remote — the agent needs it. Nothing was installed.' >&2
     echo 'serviceman: looked on PATH, in ~/bin, ~/.local/bin, /usr/local/bin and /opt/node/bin' >&2
     echo 'serviceman: node is one file; this puts it in ~/bin:' >&2
     echo '' >&2
@@ -97,7 +97,7 @@ fi
 # The root half is installed by root, and this runs as you: the password is asked for once,
 # here, before anything is written — so a no costs nothing and a yes is not asked again below
 if [ -n "$root_half" ] && [ "$(id -u)" != 0 ]; then
-    echo 'serviceman: --root installs the root half of this machine, which needs sudo once'
+    echo 'serviceman: --root installs the root half of this remote, which needs sudo once'
     sudo true
 fi
 
@@ -117,7 +117,7 @@ host_get /api/v1/agent.pub "$prefix/host.pub.new"
 host_key=$(cat "$prefix/host.pub.new")
 rm -f "$prefix/host.pub.new"
 
-# A machine that has an agent takes a new one from the host that installed it and no other:
+# A remote that has an agent takes a new one from the host that installed it and no other:
 # the agent already here checks the signature with the key it was given, and that key stays.
 # The first install trusts the host this script came from, the moment the token was handed
 # over as well. An agent from before signatures cannot check, and takes this one as the first.
@@ -127,7 +127,7 @@ if [ -f "$prefix/agent.js" ] && [ -f "$prefix/env" ]; then
     if [ -n "$known" ] && "$node_bin" "$prefix/agent.js" --help 2>/dev/null | grep -q -- '--verify'; then
         if ! "$node_bin" "$prefix/agent.js" --verify "$prefix/agent.js.new" "$prefix/agent.js.sig.new" "$known"; then
             rm -f "$prefix/agent.js.new" "$prefix/agent.js.sig.new"
-            echo "serviceman: the agent from $url is not signed by the host this machine was installed from — nothing was changed" >&2
+            echo "serviceman: the agent from $url is not signed by the host this remote was installed from — nothing was changed" >&2
             exit 1
         fi
         host_key=$known
@@ -139,7 +139,7 @@ mv "$prefix/agent.js.sig.new" "$prefix/agent.js.sig"
 env_file=$prefix/env
 
 # What serviceman writes in there, and what it does not. A line of your own — a PATH for a node
-# that lives in a home folder, anything the programs on this machine need — is kept as it was:
+# that lives in a home folder, anything the programs on this remote need — is kept as it was:
 # this file is yours as much as it is ours.
 mine='^SERVICEMAN_(URL|TOKEN|AGENT_DIR|LOG_DIR|SERVICES_DIR|TAGS|MACHINE|DIR|DOCKER|HOST_KEY)='
 yours=''
@@ -154,7 +154,7 @@ umask 077
     # The host's public key, one line: an update over the link is taken only when this host signed it
     echo "SERVICEMAN_HOST_KEY=$host_key"
     echo "SERVICEMAN_AGENT_DIR=$prefix"
-    # A machine kept up by systemd has nobody watching its stdout, so the agent keeps its own
+    # A remote kept up by systemd has nobody watching its stdout, so the agent keeps its own
     # daily files beside itself
     echo "SERVICEMAN_LOG_DIR=$prefix/logs"
     echo "SERVICEMAN_SERVICES_DIR=$prefix/services"
@@ -176,22 +176,22 @@ umask 022
 cat > "$prefix/README.md" <<'READMEEOF'
 # serviceman-agent
 
-This folder is one machine's half of a serviceman host. The agent here dials that host, says
-what this machine has, and then does what it is asked: start a container, install and run a
-program, carry the requests for it. Nothing listens on this machine — the link goes out — so no
+This folder is one remote's half of a serviceman host. The agent here dials that host, says
+what this remote has, and then does what it is asked: start a container, install and run a
+program, carry the requests for it. Nothing listens on this remote — the link goes out — so no
 port is open here and no address is needed.
 
     agent.js       the agent, one file, node and nothing else
-    servermon.js   the machine's load every second, written here and kept running by the agent
-    env            where the host is, and the token that says which machine this is. Mode 600.
+    servermon.js   the remote's load every second, written here and kept running by the agent
+    env            where the host is, and the token that says which remote this is. Mode 600.
     status.sock    where the agent answers what it is doing right now
     logs/agent/    the agent's log, one file a day, in the same shape as the host's log
     logs/servermon/  servermon's, a JSON line a second, one file a day, 30 days kept
-    services/      everything the host asked this machine to install, a folder each
-    bin.podman/    on a machine with podman: what carries a container's network, with a limit, so
-                   that no container takes every port of the machine. Written by the agent.
+    services/      everything the host asked this remote to install, a folder each
+    bin.podman/    on a remote with podman: what carries a container's network, with a limit, so
+                   that no container takes every port of the remote. Written by the agent.
     bin/install    puts the agent under systemd, or says how to run it. Safe to run again.
-    bin/install-root  sudo it to give this machine a root half — the same file, run by the
+    bin/install-root  sudo it to give this remote a root half — the same file, run by the
                    system's systemd, answering a socket for the work that has to be root.
                    Run it with --remove to take it away.
     bin/status     asks the agent what it is doing
@@ -203,14 +203,14 @@ port is open here and no address is needed.
 
     bin/status                                  what it is doing
     tail -f logs/agent/$(date +%Y%m%d).txt      what it has done today
-    tail -n 60 logs/servermon/$(date +%Y%m%d).jsonl  the machine's last minute
+    tail -n 60 logs/servermon/$(date +%Y%m%d).jsonl  the remote's last minute
     systemctl status serviceman-agent           when it is kept up by the system's systemd
     systemctl --user status serviceman-agent    when it is kept up by your own
 
-To move this machine to another host, or to change its token, edit env and run bin/install
+To move this remote to another host, or to change its token, edit env and run bin/install
 again. To pick up a newer agent, run bin/update. To take everything away: bin/uninstall, then remove this folder.
 
-When the host takes this machine out of its config, the agent runs bin/uninstall itself and
+When the host takes this remote out of its config, the agent runs bin/uninstall itself and
 stops. Nothing in this folder is deleted: removing it is yours, and bin/install brings the
 agent back.
 
@@ -268,7 +268,7 @@ WantedBy=multi-user.target" > /etc/systemd/system/serviceman-agent.service
     exit 0
 fi
 
-# A person's own systemd, for a machine where they are not root. It runs only while they are
+# A person's own systemd, for a remote where they are not root. It runs only while they are
 # logged in, unless lingering is on: then it starts at boot and stays. So lingering comes first,
 # with sudo once when this user may not turn it on alone: the one install line does it all.
 # A shell opened with su or sudo has no XDG_RUNTIME_DIR, and systemctl --user then finds no bus
@@ -362,9 +362,9 @@ for proc in /proc/[0-9]*; do
     fi
 done
 
-echo "serviceman: the host still has this machine in its config. Take it out there too."
+echo "serviceman: the host still has this remote in its config. Take it out there too."
 if [ -d "\\$prefix/services" ] && [ -n "\\$(ls -A "\\$prefix/services" 2>/dev/null)" ]; then
-    echo "serviceman: what the host installed on this machine is still here:"
+    echo "serviceman: what the host installed on this remote is still here:"
     ls -1 "\\$prefix/services" | sed 's/^/    services\\//'
 fi
 echo "serviceman: nothing needs this folder now — remove it with: rm -rf \\$prefix"
@@ -373,12 +373,12 @@ UNINSTALLEOF
 cat > "$prefix/bin/update" <<UPDATEEOF
 #!/bin/sh
 
-# The install command again, from the host this machine already belongs to:
+# The install command again, from the host this remote already belongs to:
 #
 #     curl -fsSL <url>/api/v1/install.sh | sh -s -- --token <token>
 #
 # Everything comes down fresh — the agent, these scripts, the README — and the agent is started
-# again at the end. What this machine is called and what it claims is read back out of env, so
+# again at the end. What this remote is called and what it claims is read back out of env, so
 # an update never quietly forgets it.
 
 set -eu
@@ -419,7 +419,7 @@ UPDATEEOF
 cat > "$prefix/bin/install-root" <<INSTALLROOTEOF
 #!/bin/sh
 
-# Gives this machine its root half: the same agent, kept up by the system's systemd, dialling
+# Gives this remote its root half: the same agent, kept up by the system's systemd, dialling
 # nowhere and listening on one socket that only the person named below may open. Everything
 # the host asks for that has to be root is done there, so nothing needs sudo and no line in
 # sudoers says which commands are allowed.
@@ -447,7 +447,7 @@ if [ "\\\${1:-}" = "--remove" ]; then
     systemctl disable --now serviceman-agent-root 2>/dev/null || true
     rm -f "\\$unit" "\\$socket"
     systemctl daemon-reload 2>/dev/null || true
-    echo "serviceman: the root agent is gone — this machine does what its own user may do"
+    echo "serviceman: the root agent is gone — this remote does what its own user may do"
     exit 0
 fi
 

@@ -10,12 +10,12 @@ const secrets_mounts = require('./secrets_mounts');
 const volume_text = require('./volume_text');
 
 const INSIDE = '/app';
-// Where docker publishes the program's port: the loopback of the machine that runs it, which is
+// Where docker publishes the program's port: the loopback of the remote that runs it, which is
 // where the agent's tunnel reaches it
 const PUBLISHED_AT = '127.0.0.1';
 
 // What the program keeps: a folder of the agent's, a named volume of docker's, or a path on
-// that machine — mounted where the program looks for it
+// that remote — mounted where the program looks for it
 function volume_mounts(volumes, keep_root)
 {
     const out = [];

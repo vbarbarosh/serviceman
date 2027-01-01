@@ -7,7 +7,7 @@ const tls = require('tls');
 const tls_cert_make = require('../src/main/src/helpers/tls_cert_make');
 
 // A database server's public port as its agent opens it: on every address, `host` 0.0.0.0,
-// speaking TLS with the certificate it is told, joined to the server's port on this machine
+// speaking TLS with the certificate it is told, joined to the server's port on this remote
 // (`dial`), and letting in the addresses on its list alone, before any handshake. Told again
 // with something else (TLS off, another list), it listens anew; taken out of the list, it closes.
 test('a public port listens on every address, speaks TLS, and lets in its list alone', async function (t) {

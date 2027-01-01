@@ -2,7 +2,7 @@ import disk_usage from './disk_usage.js';
 import format_bytes from '../../format_bytes.js';
 import items_view from '../../items_view.js';
 
-// The disks of one machine, for a web page. The host gives the API, a GET that answers
+// The disks of one remote, for a web page. The host gives the API, a GET that answers
 // {items, commands}, the colours and its usual classes: list-tools, list-right, chip, meter,
 // tag, muted, bad; its list is the page's items-view, drawn as the manifest's columns say,
 // imported from the page beside it.
@@ -10,7 +10,7 @@ import items_view from '../../items_view.js';
 // How many of the places a device is mounted at its row lists; its own page has all
 const MOUNTS_SHOWN = 4;
 
-// Every filesystem of a machine: the room each has, and the files it may still hold. A disk
+// Every filesystem of a remote: the room each has, and the files it may still hold. A disk
 // out of inodes refuses new files with space to spare, so the two stand side by side. A click on
 // one goes to its own page, where what takes its space is counted when asked.
 const disks = {
@@ -40,7 +40,7 @@ const disks = {
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
-        // Changes each time the machine dials back in, so a read that failed while it was
+        // Changes each time the remote dials back in, so a read that failed while it was
         // away is read again
         connected_at: {type: Number, default: null},
         // (path) => the address of a folder or a file in the host's Files, where it has one
@@ -68,7 +68,7 @@ const disks = {
             }
             return `${disks.length} ${plural(disks.length, 'disk', 'disks')}, ${format_bytes(used)} of ${format_bytes(total)} used`;
         },
-        // The disk a machine is about: the one mounted at /, else the fullest
+        // The disk a remote is about: the one mounted at /, else the fullest
         main_disk: function (items) {
             const disks = items.filter(v => v.disk);
             return disks.find(v => v.mounts.includes('/')) || disks.slice().sort((a, b) => b.used - a.used)[0];

@@ -7,7 +7,7 @@ const test = require('node:test');
 
 const LINE = {cpu: 25, load: 0.5, mem_used: 3*1024**3, mem_total: 8*1024**3, mounts: [{path: '/', used: 40, size: 100}, {path: '/data', used: 10, size: 50}], temperature: {c: 48, of: 'x86_pkg_temp'}, battery: null, gpus: [{name: '0000:00:02.0', busy: 3}, {name: '0000:01:00.0', busy: 95.5}]};
 
-// The numbers are servermon's last line: fresh, they are the machine's; older than 5 seconds,
+// The numbers are servermon's last line: fresh, they are the remote's; older than 5 seconds,
 // there are none, and the stats say servermon is silent since that line
 test('the stats are servermon\'s last line, and none while it is silent', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-stats-'));
@@ -32,7 +32,7 @@ test('the stats are servermon\'s last line, and none while it is silent', async 
         assert.deepStrictEqual(silent.servermon, {state: 'silent', last_at: old});
         assert.deepStrictEqual([silent.cpu_busy, silent.gpu_busy, silent.mem_free, silent.disk_free, silent.disks, silent.load], [null, null, null, null, null, null]);
 
-        // A servermon from before video cards, a machine with none, and a card whose answer is due
+        // A servermon from before video cards, a remote with none, and a card whose answer is due
         for (const gpus of [undefined, [], [{name: '0000:01:00.0', busy: null}]]) {
             fs.writeFileSync(file, `${JSON.stringify(Object.assign({time: new Date().toISOString()}, LINE, {gpus}))}\n`);
             assert.strictEqual((await agent_stats({dir: '/'})).gpu_busy, null);

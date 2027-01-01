@@ -3,12 +3,12 @@ const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const stream_peer = require('./stream_peer');
 
-// Each connected machine is told the mounts it makes, and answers where each one stands: at its
+// Each connected remote is told the mounts it makes, and answers where each one stands: at its
 // hello, after the config changes, and on the minute, when a mount whose sshfs died or whose path
 // was not free is tried again and the page hears about it. An empty list is told too: an agent
 // may still hold a mount taken out of the config while it was away.
 //
-// It is called and left to itself, so nothing may come out of it: what a machine said that
+// It is called and left to itself, so nothing may come out of it: what a remote said that
 // cannot be read is a line in the log, where thrown from here it would end the process.
 async function mounts_tell(app)
 {
@@ -27,8 +27,8 @@ async function tell(app)
     }
 }
 
-// One machine, told again at once when what it is to be told changed while it was being told —
-// the folder's machine dialled in meanwhile, and says where its agent listens — rather than a
+// One remote, told again at once when what it is to be told changed while it was being told —
+// the folder's remote dialled in meanwhile, and says where its agent listens — rather than a
 // minute later
 async function tell_one(app, remote)
 {
@@ -37,7 +37,7 @@ async function tell_one(app, remote)
     while ((state.phase === 'online') && remote_can(remote, 'mounts') && (state.mounts_sending === null)) {
         const mounts = mounts_of(app, remote);
         const key = JSON.stringify(mounts);
-        // A machine that never had a mount, and has none now, is not asked about it every minute
+        // A remote that never had a mount, and has none now, is not asked about it every minute
         if (((mounts.length === 0) && (state.mounts_said === null)) || (sent === key)) {
             return;
         }
@@ -67,19 +67,19 @@ async function tell_one(app, remote)
     }
 }
 
-// A machine's answer as it should be: whether it has a root half, a word about each mount, and
+// A remote's answer as it should be: whether it has a root half, a word about each mount, and
 // what it still holds that the table no longer has
 function said_checked(said)
 {
     const fine = (said !== null) && (typeof said === 'object') && Array.isArray(said.items) && said.items.every(v => (v !== null) && (typeof v === 'object') && (typeof v.label === 'string'));
     if (fine === false) {
-        throw new Error('Invalid response from the machine');
+        throw new Error('Invalid response from the remote');
     }
     return {root: said.root === true, items: said.items, leaving: Array.isArray(said.leaving) ? said.leaving : []};
 }
 
-// What one machine mounts: the `to` of each mount that is on and is there. Where the folder
-// comes from is said only as `peer`, the agent of the folder's machine, when both agents speak
+// What one remote mounts: the `to` of each mount that is on and is there. Where the folder
+// comes from is said only as `peer`, the agent of the folder's remote, when both agents speak
 // to their peers (stream_peer): sshfs's pipe goes straight there, and serviceman carries none of
 // it. Otherwise nothing more is said, and the mount goes through serviceman as before.
 function mounts_of(app, remote)

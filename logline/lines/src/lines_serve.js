@@ -17,8 +17,8 @@ const DEDUP_RETRY_MS = 60000;
 const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 const TIME_COLUMN_RETRY_MS = 60000;
 
-// Logline's one door. Machines POST their lines to /lines; serviceman asks /tokens for the
-// token each machine sends, /days for what each day of lines takes, and /days/forget to drop
+// Logline's one door. Hosts POST their lines to /lines; serviceman asks /tokens for the
+// token each host sends, /days for what each day of lines takes, and /days/forget to drop
 // the days before one. A token works only from the addresses it was issued for.
 //
 // config: {port, bind, admin_token, admin_ips, admin_off, clickhouse, table, tokens_file, uid}
@@ -28,7 +28,7 @@ function lines_serve(config)
     const app = {config, tokens: tokens_read(config.tokens_file), forgetting: false};
     const server = http.createServer(function (req, res) {
         request_handle(app, req, res).catch(function (error) {
-            // The reason goes to the log, where whoever runs Logline reads it; a machine is told
+            // The reason goes to the log, where whoever runs Logline reads it; a host is told
             // that it did not work, and nothing of this host's insides
             log_say(config.uid, 'lines_error', {method: req.method, path: req.url, reason: error.message});
             send_json(res, 500, {error: 'Request failed, see the log of Logline'});

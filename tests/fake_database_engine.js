@@ -86,7 +86,7 @@ function container_route(engine, req, res, body, url, parts)
         return text(res, 204, '');
     }
     if (parts[2] === 'json') {
-        // The port docker picked on the machine's loopback, which a test may move, as a start does
+        // The port docker picked on the remote's loopback, which a test may move, as a start does
         const port = [{HostIp: '127.0.0.1', HostPort: String(engine.host_port)}];
         return json(res, 200, {State: {Running: container.running}, NetworkSettings: {Ports: {'3306/tcp': port, '5432/tcp': port, '5984/tcp': port, '27017/tcp': port}}});
     }

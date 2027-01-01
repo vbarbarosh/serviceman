@@ -5,13 +5,13 @@ const sftp_stream = require('../../../helpers/sftp_stream');
 const tunnel_open = require('./tunnel_open');
 const tunnel_stream = require('./tunnel_stream');
 
-// The sshfs of a mount dialled its "ssh" on the machine it is mounted on (agent_mounts there),
+// The sshfs of a mount dialled its "ssh" on the remote it is mounted on (agent_mounts there),
 // which opened a stream over its link: here it is joined to the folder, served over SFTP on the
-// machine the folder is on (sftp_stream there), or by serviceman itself for a folder of its own
+// remote the folder is on (sftp_stream there), or by serviceman itself for a folder of its own
 // state dir. Byte for byte, until either end closes; one that cannot be joined is refused at once
 // with the reason, and sshfs over there tries again.
 //
-// Only the mount's own `to` machine may open it, and only while it is on: a machine that names
+// Only the mount's own `to` remote may open it, and only while it is on: a remote that names
 // somebody else's mount is asking this host for a folder that is not its to see.
 function mount_join(app, remote, id, label)
 {
@@ -65,8 +65,8 @@ function mount_join(app, remote, id, label)
     far.pipe(near);
 }
 
-// The folder's end: a stream to the machine it is on, or serviceman's own server of a folder of
-// its state dir. Throws while that machine is away.
+// The folder's end: a stream to the remote it is on, or serviceman's own server of a folder of
+// its state dir. Throws while that remote is away.
 function far_open(app, mount)
 {
     if (mount.from.here) {

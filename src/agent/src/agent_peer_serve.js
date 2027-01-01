@@ -17,23 +17,23 @@ const log_uid = require('../../helpers/log_uid');
 const net = require('net');
 const sftp_stream = require('../../helpers/sftp_stream');
 
-// The port the machines' agents reach each other on, over the tailnet
+// The port the remotes' agents reach each other on, over the tailnet
 const PEER_PORT = 7303;
 
-// Where this agent listens for its peers, for the host to write into every machine's table:
+// Where this agent listens for its peers, for the host to write into every remote's table:
 // {port, addresses}, or null for an agent that does not
 const where = {now: null};
 
-// How another machine's door reaches a service that runs here: its agent asks this one, over
-// the tailnet, with the token serviceman gave this machine, naming the service it means — and
-// this agent finds that service on its own machine, the way its own door would, waking it if
+// How another remote's door reaches a service that runs here: its agent asks this one, over
+// the tailnet, with the token serviceman gave this remote, naming the service it means — and
+// this agent finds that service on its own remote, the way its own door would, waking it if
 // it sleeps, and handing the request to serviceman where only that can start it. Nothing but the
-// machine's tailnet addresses is listened on: the token is the only thing between a caller and
+// remote's tailnet addresses is listened on: the token is the only thing between a caller and
 // every service here, and the tailnet is who may be a caller at all.
 //
 // A forward or a mount whose far end is here is asked for the same way, as a stream
-// (peer_stream): the bytes go straight between the two machines' agents. So is a step of a copy
-// from here to another machine, with a secret of that copy's own (agent_peer_copy).
+// (peer_stream): the bytes go straight between the two remotes' agents. So is a step of a copy
+// from here to another remote, with a secret of that copy's own (agent_peer_copy).
 function agent_peer_serve(options, group)
 {
     const port = (options.peer_port === '') ? PEER_PORT : parseInt(options.peer_port, 10);
@@ -42,7 +42,7 @@ function agent_peer_serve(options, group)
     }
     const hosts = (options.peer_host === '') ? agent_addresses().filter(is_tailnet_address) : [options.peer_host];
     if (hosts.length === 0) {
-        agent_say(group, 'peer_serve_off', {reason: 'this machine has no tailnet address'});
+        agent_say(group, 'peer_serve_off', {reason: 'this remote has no tailnet address'});
         return;
     }
     const listening = [];
@@ -50,7 +50,7 @@ function agent_peer_serve(options, group)
     for (const host of hosts) {
         // What answering one caller throws costs that caller alone, a 500 or a closed socket,
         // and a line in the log: thrown out of here it would end the agent, and with it this
-        // machine's link and its door.
+        // remote's link and its door.
         const server = http.createServer(function (req, res) {
             peer_answer(options, relay, req, res).catch(function (error) {
                 agent_say(group, 'peer_request_error', {path: req.url.split('?')[0], reason: error.message});
@@ -134,7 +134,7 @@ async function peer_upgrade(options, relay, req, socket, head)
     agent_door_upgrade(req, socket, head, target, {});
 }
 
-// The service a peer asks for, once its token is this machine's and the service runs here —
+// The service a peer asks for, once its token is this remote's and the service runs here —
 // with the asking taken off the request, so what reaches the service is what the visitor sent
 function peer_service(req)
 {
@@ -144,7 +144,7 @@ function peer_service(req)
     delete req.headers['x-serviceman-peer'];
     delete req.headers['x-serviceman-service'];
     if ((table === null) || (agent_secret_same(token, table.token) === false)) {
-        return {status: 403, refused: 'not a machine of this fleet'};
+        return {status: 403, refused: 'not a remote of this fleet'};
     }
     const where_is = table.services[service];
     if ((where_is === undefined) || (where_is.machine !== table.self)) {
@@ -153,8 +153,8 @@ function peer_service(req)
     return {service};
 }
 
-// A stream another machine's agent asks for: a forward whose service is here, or a mount of a
-// folder here, by the name serviceman wrote into this machine's table, and nothing else — the
+// A stream another remote's agent asks for: a forward whose service is here, or a mount of a
+// folder here, by the name serviceman wrote into this remote's table, and nothing else — the
 // token opens what serviceman said and no more. Answered 101 once this end is open, then joined
 // byte for byte until either end closes; refused with a status and the reason otherwise, 502
 // with the service's own when it refused.
@@ -212,15 +212,15 @@ function stream_join(socket, head, far, group)
     far.pipe(socket);
 }
 
-// The forward or the mount a peer asks for, once its token is this machine's and serviceman
+// The forward or the mount a peer asks for, once its token is this remote's and serviceman
 // wrote that name into the table: {kind, name, entry}, or {status, refused}
 function stream_of(req)
 {
     const table = agent_doors_state.table;
     const token = String(req.headers['x-serviceman-peer'] || '');
-    // A machine nobody was told to ask has no token, and nobody opens anything on it
+    // A remote nobody was told to ask has no token, and nobody opens anything on it
     if ((table === null) || (typeof table.token !== 'string') || (agent_secret_same(token, table.token) === false)) {
-        return {status: 403, refused: 'not a machine of this fleet'};
+        return {status: 403, refused: 'not a remote of this fleet'};
     }
     const matched = /^\/(forward|mount)\/([^/?]+)$/.exec(req.url);
     if (matched === null) {

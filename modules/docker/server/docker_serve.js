@@ -68,7 +68,7 @@ const LABEL_DIR = 'com.docker.compose.project.working_dir';
 const LABEL_FILES = 'com.docker.compose.project.config_files';
 
 // The Docker module's API, under whatever base the host mounts it at. The host gives two ways
-// to reach a machine's docker: `connect()` opens a stream to its Engine API, and `run(argv)`
+// to reach a remote's docker: `connect()` opens a stream to its Engine API, and `run(argv)`
 // runs its docker command — {ok, code, stdout, stderr} — for what only the command does, which
 // is compose. Only the calls below go through; the engine itself is never handed out.
 //
@@ -76,7 +76,7 @@ const LABEL_FILES = 'com.docker.compose.project.config_files';
 //     own(name)       a container someone else runs, shown without actions
 //     stream(title)   a stream the host keeps, {id, url, write(value), end(value)}: where a
 //                     long action says what it does; without one it says it in its answer
-//     du(folder)      a count of a folder on the machine, {total, folders: [{path, size}]},
+//     du(folder)      a count of a folder on the remote, {total, folders: [{path, size}]},
 //                     its folders one level down: the containers' logs and each project's
 //                     folder, which docker does not count; without one they are not said
 async function docker_serve(req, res, options)
@@ -172,7 +172,7 @@ function own_none()
 }
 
 // GET <base>/containers
-// Every container of the machine, running or not, as the page shows it
+// Every container of the remote, running or not, as the page shows it
 async function containers_serve(ctx, res)
 {
     let answer;
@@ -191,7 +191,7 @@ async function containers_serve(ctx, res)
 }
 
 // GET <base>/disk
-// What docker holds on the machine's disk, for each compose project and for the machine
+// What docker holds on the remote's disk, for each compose project and for the remote
 // (docker_disk): docker's own count, and the folders it does not count as the host counts them,
 // for as long as DU_WAIT_MS allows
 async function disk_serve(ctx, res)
@@ -276,7 +276,7 @@ async function du_by(ctx, folder, deadline)
 }
 
 // An id as an engine gives one, and nothing else: the page puts it in a path of this host, and
-// a machine's engine is not this host's to trust
+// a remote's engine is not this host's to trust
 function id_valid(id)
 {
     return (typeof id === 'string') && /^(sha256:)?[0-9a-f]{12,64}$/.test(id);
@@ -304,7 +304,7 @@ function container_view(ctx, item)
 // GET <base>/images
 // GET <base>/volumes
 // GET <base>/networks
-// The images, volumes or networks of the machine, each with the containers that use it — the
+// The images, volumes or networks of the remote, each with the containers that use it — the
 // engine's own lists say it of none of them, or say -1
 async function store_serve(ctx, res, kind)
 {
@@ -356,7 +356,7 @@ function volume_view(item, users)
         created_ms: item.CreatedAt ? Date.parse(item.CreatedAt) : null,
         project: (labels[LABEL_PROJECT] === undefined) ? null : labels[LABEL_PROJECT],
         used_by: users.filter(v => v.mounts.some(vv => (vv.Type === 'volume') && (vv.Name === item.Name))).map(v => v.name),
-        // Where its files lie on the machine, and where each container sees them
+        // Where its files lie on the remote, and where each container sees them
         mountpoint: item.Mountpoint ? item.Mountpoint : null,
         mounts: users.flatMap(v => v.mounts.filter(vv => (vv.Type === 'volume') && (vv.Name === item.Name)).map(vv => ({id: v.id, name: v.name, running: (v.state === 'running'), destination: vv.Destination}))),
     };

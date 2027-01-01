@@ -1,12 +1,12 @@
 # Terminals from another program
 
-The terminals of a machine's Shell tab are plain shells kept running on that machine: a small
+The terminals of a remote's Shell tab are plain shells kept running on that remote: a small
 holder process the agent starts owns each one, and outlives the page, serviceman and the agent
 itself. Whoever joins is handed the screen as it stands and up to 1000 lines above it, so the
 terminal that draws it shows what the program shows and scrolls back through it. There is no
 tmux: no status bar, no modes.
 
-That screen is kept by the machine's keeper, one process beside the holders
+That screen is kept by the remote's keeper, one process beside the holders
 (`node serviceman-agent.js --term-keeper`), started with the first terminal and outliving the
 agent as the holders do: each holder sends it every byte its shell prints and every size it
 takes, and it draws them in a terminal of its own with no window, so a program that draws by
@@ -16,7 +16,7 @@ terminal. Without it (a terminal started by an agent before it, or a keeper that
 is handed the last megabyte the shell printed, as printed: drawn at the sizes it had then and
 cut mid-drawing, such a program's screen comes out garbled until it draws itself again.
 
-Any program on the machine serviceman runs on can list them, join one, type into it and leave
+Any program on the serviceman host can list them, join one, type into it and leave
 it running, through the same doors the page uses. A working client is in
 [demos/terminal-client](../demos/terminal-client): copy its files into your program,
 terminals_list.js, terminal_connect.js and terminal_call.js (create, signal, end).
@@ -109,14 +109,14 @@ until the joiner sends a resize, so a short join (a read, a line typed) does not
 
 ## Who may connect
 
-The control page answers only the machine it runs on: a program there connects; one on another
-machine is refused (`control.exposed` opens it, behind a wall of your own). It wants the
+The control page answers only the serviceman host: a program there connects; one on another
+computer is refused (`control.exposed` opens it, behind a wall of your own). It wants the
 owner's token, as `Authorization: Bearer <token>` (`bin/owner-token` prints it), or an agent's
-token with the `terminals` right on that machine, made on the **Tokens** tab with **Terminals** set to write: such a token joins
-and makes kept terminals of its machines and opens no other shell. One set to **Sandboxed**, the right
+token with the `terminals` right on that remote, made on the **Tokens** tab with **Terminals** set to write: such a token joins
+and makes kept terminals of its remotes and opens no other shell. One set to **Sandboxed**, the right
 `terminals_fenced`, does so with terminals that see its folders alone, and with no other
 ([A fenced terminal](deploy.md#a-fenced-terminal)). What it is shown and every line
-it enters is recorded, in serviceman's `data/`, out of its reach on every machine but serviceman's
+it enters is recorded, in serviceman's `data/`, out of its reach on every remote but serviceman's
 own ([The terminals a token joined](deploy.md#the-terminals-a-token-joined)); a terminal joined with
 the owner's token is not. It also refuses a websocket a browser page opens from another
 site, so a page on the internet cannot reach your terminals through your browser.
@@ -147,9 +147,9 @@ talks to it alone, so the page may be opened from anywhere that server answers.
     # then open http://127.0.0.1:8090/
 
 Nothing has to be set. It looks for serviceman where bin/run publishes it (127.0.0.1:3001),
-then on its config default (127.0.0.1:8081), opens on serviceman's first machine, and prints
+then on its config default (127.0.0.1:8081), opens on serviceman's first remote, and prints
 what it settled on. `SERVICEMAN_TOKEN` is the owner's token (`bin/owner-token` prints it),
-without which serviceman answers nothing; `PORT`, `URL` and `?remote=<machine>` choose
+without which serviceman answers nothing; `PORT`, `URL` and `?remote=<name>` choose
 otherwise.
 
 Tabs as in the Shell tab (`1 · Shell ×`, `+`), the terminal over the rest of the window, the
@@ -167,14 +167,14 @@ private key, for git pull and push from the terminals it opens:
 - Each terminal + opens gets it before the page joins: an ssh-agent of the terminal's own
   (`trap` ends it with the terminal, `-t 8h` forgets the key in any case), and the key typed
   in with the echo off. It is never on the screen, in the history a later join is shown, or in
-  a file on the machine.
+  a file on the remote.
 - The host keys of GitHub and Bitbucket go to `~/.ssh/known_hosts` when they are not there, so the first clone or push asks
   nothing.
 - A terminal opened before the key was given, or after Forget, has none.
 
 ### With files
 
-[demos/files-web](../demos/files-web) is the ssh page with the machine's files beside the
+[demos/files-web](../demos/files-web) is the ssh page with the remote's files beside the
 terminals, for a developer to see how the files API is used:
 
     node demos/files-web/server.js
@@ -183,7 +183,7 @@ terminals, for a developer to see how the files API is used:
 - The calls are in `fs_client.mjs`, one function a door, with fetch only: copy it into a page
   or a node program. The doors themselves are in the files API's own README,
   [modules/file_manager](../modules/file_manager/README.md#the-api).
-- The page calls the API at its real addresses, `/api/v1/remotes/<machine>/fs…`; the demo
+- The page calls the API at its real addresses, `/api/v1/remotes/<name>/fs…`; the demo
   server passes them through to serviceman as they are.
 - The folder shown is watched, and the list follows the watch: the watch opens first, the list
   is read once it says `ready` and again after `resync`, and each event changes the list. A
@@ -203,11 +203,11 @@ terminals, for a developer to see how the files API is used:
 
 ## Checked by
 
-`tests/remote.test.js`, "a terminal kept on a machine outlives its page and its agent, and its tab ends it": a real agent; the client lists, joins,
+`tests/remote.test.js`, "a terminal kept on a remote outlives its page and its agent, and its tab ends it": a real agent; the client lists, joins,
 types, leaves, the agent is killed and started again, and joined again the terminal hands back
 what it printed; ended, it closes for whoever had it open and leaves the list.
 
-`tests/agent_term.test.js`: a kept terminal, a machine shell and a web terminal end with
+`tests/agent_term.test.js`: a kept terminal, a remote shell and a web terminal end with
 their shell, a job left in the background running on; a holder from before 1.27.3, its shell
 gone, is ended with its files; a kept terminal goes on while one joined to it reads nothing,
 and while its program takes nothing of what is typed.

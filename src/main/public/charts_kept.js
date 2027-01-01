@@ -2,8 +2,8 @@ import CHARTS_RANGES from './charts_ranges.js';
 import CHARTS_RATES from './charts_rates.js';
 import storage_get from './storage_get.js';
 
-// The range and the rate a machine's charts were last picked at in this browser, the same for
-// every machine: the ten minutes read every 2 seconds where it keeps none, or keeps one the page
+// The range and the rate a remote's charts were last picked at in this browser, the same for
+// every remote: the ten minutes read every 2 seconds where it keeps none, or keeps one the page
 // no longer offers. The range is kept where History kept it before it moved to the head.
 //
 //     ->    {range: '10m', rate: 2000}

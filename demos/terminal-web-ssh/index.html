@@ -136,7 +136,7 @@ button:hover {
 <header>
     <span class="machine" id="machine"></span>
     <span id="tabs" style="display: contents"></span>
-    <button type="button" id="add" title="A new terminal, kept running on the machine" aria-label="A new terminal">
+    <button type="button" id="add" title="A new terminal, kept running on the remote" aria-label="A new terminal">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
     <span class="right">
@@ -154,13 +154,13 @@ button:hover {
     <button type="button" id="key-forget" hidden>Forget</button>
 </div>
 <div id="term"></div>
-<div id="empty" hidden>No terminals on this machine: + opens one, and it keeps running when the page closes.</div>
+<div id="empty" hidden>No terminals on this remote: + opens one, and it keeps running when the page closes.</div>
 <script type="module">
 import {FitAddon} from '/addon-fit.mjs';
 import {Terminal} from '/xterm.mjs';
 
-// The terminals of one machine, a tab each: + opens one, × ends it, and the one shown is in the
-// address, so a reload comes back to it. Each keeps running on the machine when this page closes.
+// The terminals of one remote, a tab each: + opens one, × ends it, and the one shown is in the
+// address, so a reload comes back to it. Each keeps running on the remote when this page closes.
 // The row under the header takes a private key: the server keeps it in its memory, never this
 // page, and every terminal + opens has it in its own ssh-agent before it shows.
 const THEMES = {
@@ -168,13 +168,13 @@ const THEMES = {
     light: {background: '#ffffff', foreground: '#1b1d21', cursor: '#2f6fed', selectionBackground: '#d7e3fb'},
 };
 const POLL_MS = 5000;
-const EMPTY_TEXT = 'No terminals on this machine: + opens one, and it keeps running when the page closes.';
+const EMPTY_TEXT = 'No terminals on this remote: + opens one, and it keeps running when the page closes.';
 let key_kept = false;
 
 const params = new URLSearchParams(location.search);
-// The machine the address names, or the first serviceman knows
+// The remote the address names, or the first serviceman knows
 const remote = params.get('remote') || (await (await fetch('/defaults')).json()).remote || 'laptop';
-// `ended` are the terminals ended here that the machine may still list for a moment
+// `ended` are the terminals ended here that the remote may still list for a moment
 const state = {items: [], ended: [], pick: params.get('name'), socket: null, term: null, fit: null};
 
 document.getElementById('machine').textContent = remote;
@@ -213,7 +213,7 @@ async function until_loaded()
     }
 }
 
-// Answers with what the machine itself lists, null when it could not be asked
+// Answers with what the remote itself lists, null when it could not be asked
 async function load()
 {
     try {
@@ -224,7 +224,7 @@ async function load()
             return null;
         }
         note('');
-        // The one shown stays a tab before the machine lists it; one ended here stays gone
+        // The one shown stays a tab before the remote lists it; one ended here stays gone
         const shown = state.items.find(v => v.name === state.pick);
         state.ended = state.ended.filter(v => body.items.some(vv => vv.name === v));
         state.items = body.items.filter(v => state.ended.includes(v.name) === false);
@@ -309,7 +309,7 @@ function show(name)
     term_open(name);
 }
 
-// The tab goes at once, and the one beside it is shown; the machine is told after
+// The tab goes at once, and the one beside it is shown; the remote is told after
 async function end(name)
 {
     gone(name);

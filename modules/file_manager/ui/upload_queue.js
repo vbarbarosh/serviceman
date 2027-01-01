@@ -23,7 +23,7 @@ const resumes = {};
 const plans = {};
 
 // How many folders are asked for at once: a tree of a hundred folders, one after another, is a
-// hundred waits on a far machine
+// hundred waits on a far remote
 const MKDIR_AT_ONCE = 6;
 
 // A stream that moves no byte for this long has stalled: it is cut and sent again
@@ -50,7 +50,7 @@ const PART_BYTES = 8*1024*1024;
 const PART_MIN_BYTES = 256*1024;
 
 // A file this small goes in one request: the three of a file in parts cost a small file more
-// than its bytes do, and a link to a far machine pays each of them in full
+// than its bytes do, and a link to a far remote pays each of them in full
 const WHOLE_MAX_BYTES = 1024*1024;
 
 // The longest pause between two tries, in seconds; the first is one, then two, four…

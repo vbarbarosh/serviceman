@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -806,7 +806,7 @@ A link opens in a browser on the computer serviceman runs on.
 <p>The agent reads it to find the name of an app it sent before, and to see which names are taken.
 For a token that is not kept, the apps are every app of files on serviceman, and the answer says
 that each is someone&#39;s: a send under one of their names replaces that app. An app on a socket
-is listed too, marked as one <code>app_send</code> does not send to, and so is one that runs on a machine, for
+is listed too, marked as one <code>app_send</code> does not send to, and so is one that runs on a remote, for
 a token with the <code>app_folders</code> right. With none, it says how one is made:
 <code>This token has made no app yet, and it sends only the apps it makes: app_send under a name of your own makes one.</code></p>
 <h2 id="what-is-sent"><a class="anchor" href="#what-is-sent" aria-hidden="true" tabindex="-1">#</a>What is sent</h2>
@@ -830,18 +830,18 @@ of another kind is a <code>409</code> too; to a token kept to the apps it makes,
 its own.</p>
 <h2 id="the-token"><a class="anchor" href="#the-token" aria-hidden="true" tabindex="-1">#</a>The token</h2>
 <p>On serviceman&#39;s page, <strong>Tokens</strong>, <strong>New token</strong>, step by step: <strong>Label</strong>, which says
-whose it is (<code>the box of the notes project</code>); <strong>Rights</strong>, <strong>Create</strong> in <strong>Apps</strong>; <strong>Machines</strong>, the one
+whose it is (<code>the box of the notes project</code>); <strong>Rights</strong>, <strong>Create</strong> in <strong>Apps</strong>; <strong>Remotes</strong>, the one
 its apps may run on; then <strong>Review</strong>, and <strong>Create</strong>. It is shown once, so copy it then: only its
 hash is kept. <strong>Rotate…</strong> gives it a new value and <strong>Revoke…</strong> ends it at once,
 as for any token (<a href="deploy.html#a-token-for-every-caller">A token for every caller</a>).</p>
-<p><strong>Create</strong> also lets the box put up an app that runs on that machine, in a container
-(<a href="config.html#an-app-put-on-a-machine-in-one-call">by one call</a>), with the machine&#39;s video card where the
+<p><strong>Create</strong> also lets the box put up an app that runs on that remote, in a container
+(<a href="config.html#an-app-put-on-a-remote-in-one-call">by one call</a>), with the remote&#39;s video card where the
 call asks for it and there is one (<a href="config.html#the-video-card">The video card</a>). <code>app_send</code> sends pages
 alone, and the right <code>apps</code> is enough for those: ticked by itself under <strong>Custom rights</strong>, with
-<strong>own apps only</strong> under it, as it is for a new token, it wants no machine.</p>
+<strong>own apps only</strong> under it, as it is for a new token, it wants no remote.</p>
 <p>An <code>apps</code> token sends an app of files, a new one or a new version, adds an app on a socket
-(<code>PUT /api/v1/apps/&lt;name&gt;/socket</code>) on a machine it sees alone and at the socket named after the
-app, and lists the apps it may send to (<code>GET /api/v1/apps</code>). An app of files touches no machine,
+(<code>PUT /api/v1/apps/&lt;name&gt;/socket</code>) on a remote it sees alone and at the socket named after the
+app, and lists the apps it may send to (<code>GET /api/v1/apps</code>). An app of files touches no remote,
 and the token no secret and no other kind of service. Give each box a token of its own:
 <a href="deploy.html#what-each-token-did">its history</a> has every send with how it was answered, the log names
 the token of each (<code>control_token_used token=&quot;the box of the notes project&quot;</code>), and one box is

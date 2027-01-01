@@ -43,7 +43,7 @@ const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 // An image as docker is given one: node:26-alpine, ghcr.io/me/app:2, localhost:5000/app@sha256:…
 const RE_IMAGE = /^[a-zA-Z0-9][a-zA-Z0-9_.:/@-]*$/;
 // The port the app finds in PORT, inside its container: docker publishes it on a free one of the
-// machine's loopback, so two apps never want the same
+// remote's loopback, so two apps never want the same
 const PORT = 8080;
 const STARTS = ['on_demand', 'always'];
 // As app_folder_setup: a step may fetch everything the app needs, its image first
@@ -56,20 +56,20 @@ const INSIDE = '/app';
 // What a service of another kind is, in the New service form's words
 const KIND_WORDS = {docker: 'a docker service', external: 'external', files: 'static files'};
 
-// A small web app put on a machine by one call, and each new version of it: the zip of an app
+// A small web app put on a remote by one call, and each new version of it: the zip of an app
 // folder, as the page takes one. bin/run serves it on PORT, bin/configure and bin/build make it
 // ready, and all three run in a container of the image named, which sees the app's folder and
-// nothing else of the machine; bin/run is given a device of it too, where the call asks for one.
+// nothing else of the remote; bin/run is given a device of it too, where the call asks for one.
 //
-// A name serviceman has not seen becomes an app folder of that machine, at the names an app of
+// A name serviceman has not seen becomes an app folder of that remote, at the names an app of
 // files gets (app_files_put.hosts). It is set up before the config has it, so nothing starts one
 // that is half ready, and the call is answered once the app answers. Whatever fails on the way
-// leaves nothing: no entry, no container, no folder; what could not be taken away, its machine
+// leaves nothing: no entry, no container, no folder; what could not be taken away, its remote
 // gone meanwhile, is said in the error. A name that is there takes the zip as a new version
 // (service_zip_replace), its data/ kept.
 //
 //     given   {remote, image, title, start, beside}, each '' when not said, and devices, those of its
-//             machine it is given, [] for none. For an app that is there only the machine is looked at,
+//             remote it is given, [] for none. For an app that is there only the remote is looked at,
 //             and whether it asks for the video card, which an app that has none is given
 //             (service_gpu_give): the others are its settings by then, and the owner's, as the boards
 //             it is on are: a new app alone goes on those that have the app `beside` names
@@ -182,7 +182,7 @@ async function place_of(app, name, given, token)
         throw failure(400, 'check', `start: ${STARTS.join(' or ')} (got ${JSON.stringify(given.start)})`);
     }
     if (given.image === '') {
-        throw failure(400, 'check', 'image required: ?remote=<machine>&image=node:26-alpine');
+        throw failure(400, 'check', 'image required: ?remote=<name>&image=node:26-alpine');
     }
     if (RE_IMAGE.test(given.image) === false) {
         throw failure(400, 'check', `image: a docker image like node:26-alpine (got ${JSON.stringify(given.image)})`);
@@ -213,7 +213,7 @@ async function place_of(app, name, given, token)
     return {remote, folder, entry, service, in_config: false};
 }
 
-// The machine gives what the app is not run without
+// The remote gives what the app is not run without
 async function devices_check(app, remote, devices)
 {
     let refused;
@@ -229,7 +229,7 @@ async function devices_check(app, remote, devices)
     }
 }
 
-// The names in a folder of the machine, none for one that is not there
+// The names in a folder of the remote, none for one that is not there
 async function folder_read(app, remote, folder)
 {
     try {
@@ -295,13 +295,13 @@ async function start_said(app, service)
     return (lines.length > 0) ? lines : service.state.said.slice(-SAID_LINES);
 }
 
-// Whether an app that is there takes this call: it is an app folder run in an image, on the machine
-// named if one is, a machine the token sees, and that machine is there to take it. One that runs on
-// the machine itself is another right's: what is sent here sees no more of a machine than the app
+// Whether an app that is there takes this call: it is an app folder run in an image, on the remote
+// named if one is, a remote the token sees, and that remote is there to take it. One that runs on
+// the remote itself is another right's: what is sent here sees no more of a remote than the app
 function version_check(app, service, given, token)
 {
     if (token_sees_service(token, service) === false) {
-        throw failure(403, 'check', `the token ${JSON.stringify(token.label)} may not send a new version of ${service.name}: it runs on a machine the token does not see`);
+        throw failure(403, 'check', `the token ${JSON.stringify(token.label)} may not send a new version of ${service.name}: it runs on a remote the token does not see`);
     }
     if ((service.type !== 'shell') || (service_version_folder(service) === null)) {
         throw failure(409, 'check', `${service.name} is ${KIND_WORDS[service.type] || 'a program'}, not an app folder`);
@@ -319,18 +319,18 @@ function version_check(app, service, given, token)
     app_env_check(app, remote, service, given.env);
 }
 
-// The machine a new app goes to: one there is, seen by the token, online, its docker reached
+// The remote a new app goes to: one there is, seen by the token, online, its docker reached
 function remote_checked(app, name, token)
 {
     if (name === '') {
-        throw failure(400, 'check', 'remote required: ?remote=<machine>&image=<image>');
+        throw failure(400, 'check', 'remote required: ?remote=<name>&image=<image>');
     }
     if ((token !== undefined) && (token.remotes.includes('*') === false) && (token.remotes.includes(name) === false)) {
         throw failure(403, 'check', `the token ${JSON.stringify(token.label)} may not see ${name}`);
     }
     const out = app.remote_by_name[name];
     if (out === undefined) {
-        throw failure(400, 'check', `No machine named ${JSON.stringify(name)}`);
+        throw failure(400, 'check', `No remote named ${JSON.stringify(name)}`);
     }
     if (out.state.phase !== 'online') {
         throw failure(409, 'check', `${name} is offline`);

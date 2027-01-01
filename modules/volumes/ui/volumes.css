@@ -57,7 +57,7 @@
     align-items: center;
 }
 
-/* What the machine said stands under the box it is about */
+/* What the remote said stands under the box it is about */
 .vol-ask + .vol-said {
     margin-top: .6rem;
 }

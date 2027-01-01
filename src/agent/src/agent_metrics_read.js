@@ -22,9 +22,9 @@ const LIVE_STEP_MS = 1000;
 // missed is no ping, not the old one
 const PING_HOLDS_MS = 30*1000;
 
-// The machine's numbers over the last hour, day, week or month, as at most POINTS_MOST points,
+// The remote's numbers over the last hour, day, week or month, as at most POINTS_MOST points,
 // each the mean of what fell in its step. A step with nothing in it is no point at all: the
-// machine was off, and the chart shows a gap.
+// remote was off, and the chart shows a gap.
 //
 // The longer ranges come from the five-minute averages, and the minutes since the last of them
 // from the half-minute lines, so every range reaches the moment it was asked. The last ten

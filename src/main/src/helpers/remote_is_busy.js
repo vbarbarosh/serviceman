@@ -1,6 +1,6 @@
 const streams_of = require('./streams_of');
 
-// Whether a machine is at work now, for the ring around its light on Home: a copy of a service
+// Whether a remote is at work now, for the ring around its light on Home: a copy of a service
 // starting or stopping there, a service on it doing something (a pull), apt installing, a Docker
 // long action, a mend from the Security page. One that is away is not.
 //
@@ -21,7 +21,7 @@ function remote_is_busy(app, remote, services)
     return app.security.mending.has(remote.name) || services.some(v => service_is_busy_on(v, remote.name));
 }
 
-// A service is on the machines its copies run on, or, with none placed yet, on those it may run on
+// A service is on the remotes its copies run on, or, with none placed yet, on those it may run on
 function service_is_busy_on(service, name)
 {
     const placed = service.instances.filter(v => (v.remote !== null));

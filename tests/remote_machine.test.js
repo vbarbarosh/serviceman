@@ -12,7 +12,7 @@ const {nextTick, reactive} = require('vue');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const HOUR_MS = 3600000;
 
-test('a machine\'s hardware is copied as text, every block and every fact of the card', async function (t) {
+test('a remote\'s hardware is copied as text, every block and every fact of the card', async function (t) {
     const machine_text_of = await page_file('machine_text_of');
     assert.strictEqual(machine_text_of('desktop', new Date(2027, 0, 1, 17, 4), await blocks_of(t, 'desktop')), `# desktop, 2027-01-01 17:04
 
@@ -82,7 +82,7 @@ test('a machine\'s hardware is copied as text, every block and every fact of the
 `);
 });
 
-test('a notebook, a rented machine and a Raspberry Pi have the blocks they have something to say in', async function (t) {
+test('a notebook, a rented server and a Raspberry Pi have the blocks they have something to say in', async function (t) {
     const notebook = await blocks_of(t, 'notebook');
     assert.deepStrictEqual(notebook.map(v => v.title), ['Processor', 'Memory', 'GPU 1', 'GPU 2', 'Motherboard', 'Network', 'Battery', 'USB', 'PCI']);
     assert.deepStrictEqual(lines_of(notebook, 'GPU 1'), ['Name: NVIDIA GA107M [GeForce RTX 3050 Ti Mobile]', 'Power: asleep', 'Driver: nvidia · 570.86.10', 'PCI: 0000:01:00.0 · 10de:25a0']);
@@ -91,7 +91,7 @@ test('a notebook, a rented machine and a Raspberry Pi have the blocks they have 
 
     const vps = await blocks_of(t, 'vps');
     assert.deepStrictEqual(vps.map(v => v.title), ['Processor', 'Memory', 'GPU', 'Motherboard', 'Disks', 'Network', 'PCI']);
-    assert.ok(lines_of(vps, 'Processor').includes('Virtual machine: QEMU Standard PC (Q35 + ICH9, 2009)'));
+    assert.ok(lines_of(vps, 'Processor').includes('VM: QEMU Standard PC (Q35 + ICH9, 2009)'));
     assert.deepStrictEqual(lines_of(vps, 'GPU'), ['Driver: bochs-drm', 'PCI: 0000:00:01.0 · 1234:1111']);
     assert.deepStrictEqual(lines_of(vps, 'Disks'), ['vda: 40 GB · virtual · virtio']);
 
@@ -121,16 +121,18 @@ test('a raid that misses a disk says it first, in red; a part not read makes no 
     }
 });
 
-test('System says what every agent says with its beats, and what moves only of a machine that is here', async function () {
+test('System says what every agent says with its beats, and what moves only of a remote that is here', async function () {
     const machine_system_facts_of = await page_file('machine_system_facts_of');
     const now = new Date(2027, 0, 1, 12).getTime();
     const machine = machine_of({os: 'Ubuntu 24.04.1 LTS', platform: 'Linux 6.8.0', uptime_ms: 50*HOUR_MS, temperature: {c: 48, of: 'CPU'}, battery: {percent: 83, status: 'charging'}});
     const still = ['Docker: docker 28.0.0'];
-    assert.deepStrictEqual(facts_said(machine_system_facts_of({phase: 'online', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', 'Uptime: 2d 2h · since 30 December', 'Temperature: 48°C · CPU', 'Battery: 83% · charging', ...still]);
-    assert.deepStrictEqual(facts_said(machine_system_facts_of({phase: 'offline', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', ...still]);
-    const bare = machine_system_facts_of({phase: 'online', machine: machine_of({os: null, docker: null, uptime_ms: null})}, now);
+    assert.deepStrictEqual(facts_said(machine_system_facts_of({name: 'laptop', phase: 'online', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', 'Uptime: 2d 2h · since 30 December', 'Temperature: 48°C · CPU', 'Battery: 83% · charging', ...still]);
+    assert.deepStrictEqual(facts_said(machine_system_facts_of({name: 'laptop', phase: 'offline', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', ...still]);
+    const bare = machine_system_facts_of({name: 'laptop', phase: 'online', machine: machine_of({os: null, docker: null, uptime_ms: null})}, now);
     assert.deepStrictEqual(facts_said(bare), ['System: linux', 'Arch: x64', 'Docker: none']);
     assert.deepStrictEqual(bare[2].is_bad, true);
+    const named = machine_system_facts_of({name: 'vps1', phase: 'offline', machine}, now);
+    assert.deepStrictEqual(facts_said(named)[3], 'Hostname: laptop', 'said where the name does not say it');
 });
 
 test('Addresses has each address on a line of its own, named by the network it is on', async function () {
@@ -163,7 +165,7 @@ test('the card shows System at once, its hardware under it when it comes, and th
     assert.match(page.root.text(), /1-7Logitech USB Receiver046d:c52b/);
     assert.strictEqual(fold.props['aria-expanded'], true);
 
-    // A beat of the machine asks nothing, and what was opened stays open
+    // A beat of the remote asks nothing, and what was opened stays open
     page.props.view = Object.assign({}, page.props.view, {machine: machine_of({uptime_ms: 51*HOUR_MS})});
     await nextTick();
     assert.match(page.root.text(), /2d 3h/);
@@ -247,7 +249,7 @@ test('an older agent is not asked; its line leads to Configure, and once updated
     assert.deepStrictEqual(titles_of(page), ['System', 'Processor', 'USB1', 'PCI2']);
 });
 
-test('a machine away keeps its last answer, and is asked again once it is back', async function (t) {
+test('a remote away keeps its last answer, and is asked again once it is back', async function (t) {
     const page = await card_open(t, {}, 'offline');
     await page.answer(409, {error: 'laptop is not connected, and its hardware is read on it'});
     assert.match(page.root.text(), /laptop is not connected/);
@@ -290,8 +292,8 @@ test('only the last answer asked for is shown, whichever comes first', async fun
     assert.deepStrictEqual(titles_of(page), ['System', 'Processor', 'USB1', 'PCI2']);
 });
 
-// The page turns to another machine while the answer of the first is on its way: it is nobody's
-test('an answer that comes after the page turned to another machine is not shown on its card', async function (t) {
+// The page turns to another remote while the answer of the first is on its way: it is nobody's
+test('an answer that comes after the page turned to another remote is not shown on its card', async function (t) {
     const page = await card_open(t);
     page.props.view = {name: 'server', title: null, phase: 'online', agent_version: '1.40.1', error: null, unanswered: null, machine: machine_of({hostname: 'server'})};
     await nextTick();
@@ -308,7 +310,7 @@ async function page_file(name)
     return (await import(path.join(PUBLIC, `${name}.js`))).default;
 }
 
-// The blocks of a machine of hardware_make, as its card has them
+// The blocks of a remote of hardware_make, as its card has them
 async function blocks_of(t, name)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'machine-'));
@@ -338,7 +340,7 @@ function hardware_small(more)
 }
 
 // The Overview of laptop with its card drawn, its charts left out. `asked` has each request for hardware,
-// `answer` the first of them that waits, and `props.view` is the machine as the next beat has it
+// `answer` the first of them that waits, and `props.view` is the remote as the next beat has it
 async function card_open(t, machine, phase = 'online')
 {
     const remote_overview = await page_file('remote_overview');

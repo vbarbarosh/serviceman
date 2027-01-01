@@ -1,4 +1,4 @@
-// Why a machine wants a restart, as the page that asks before one says it (restart_page): an
+// Why a remote wants a restart, as the page that asks before one says it (restart_page): an
 // update installed there does, by its agent's last word; null where none does
 //
 //     remote   a remote of the status, or undefined for one that is not in it

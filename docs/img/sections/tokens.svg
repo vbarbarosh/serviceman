@@ -5,11 +5,11 @@
     <text x="95" y="108" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">with its token</text>
     <rect x="248" y="42" width="170" height="104" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
     <text x="333" y="81" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
-    <text x="333" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its machines?</text>
+    <text x="333" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its remotes?</text>
     <text x="333" y="117" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its rights?</text>
     <rect x="510" y="24" width="150" height="56" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
     <text x="585" y="48" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Done</text>
-    <text x="585" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on that machine</text>
+    <text x="585" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on that remote</text>
     <rect x="510" y="108" width="150" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
     <text x="585" y="132" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">Refused</text>
     <text x="585" y="150" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nothing is touched</text>

@@ -1,7 +1,7 @@
 const path = require('path');
 
-// Whether a grant opens this path of this machine: the file it names, or whatever is in the
-// folder it names. The path is taken as the machine will read it, its `..` resolved first.
+// Whether a grant opens this path of this remote: the file it names, or whatever is in the
+// folder it names. The path is taken as the remote will read it, its `..` resolved first.
 function fs_grant_covers(grant, remote_name, asked)
 {
     if (grant.remote !== remote_name) {

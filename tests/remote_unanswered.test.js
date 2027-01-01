@@ -12,9 +12,9 @@ const timers = require('timers/promises');
 const tunnel_open = require('../src/main/src/helpers/tunnel_open');
 const view_from_remote = require('../src/main/src/helpers/view_from_remote');
 
-// A machine whose beats come and whose answers do not is one whose calls wait in line: its view
+// A remote whose beats come and whose answers do not is one whose calls wait in line: its view
 // names the oldest quick call still waiting, past ten seconds; a slow one, an upgrade, is no sign
-test('a machine names the oldest quick call that waits past ten seconds for its answer', function () {
+test('a remote names the oldest quick call that waits past ten seconds for its answer', function () {
     const now = Date.now();
     const remote = {name: 'vps1', title: null, tags: [], machine: null, state: Object.assign(remote_state(), {phase: 'online', heard_at: now - 3000})};
     remote.state.calls = {
@@ -27,19 +27,19 @@ test('a machine names the oldest quick call that waits past ten seconds for its 
     delete remote.state.calls[2];
     delete remote.state.calls[3];
     assert.strictEqual(view_from_remote(remote, now).unanswered, null, 'an upgrade takes its time; a call of two seconds is not late');
-    // A call that ran out of time keeps it said until the machine answers anything again
+    // A call that ran out of time keeps it said until the remote answers anything again
     Object.assign(remote.state, {unanswered_since: now - 75000, unanswered_method: 'fs_stat'});
     assert.deepStrictEqual(view_from_remote(remote, now).unanswered, {method: 'fs_stat', ms: 75000, heard_ms: 3000, carrying: {count: 0, files: []}});
     remote.state.phase = 'offline';
     remote.state.calls[2] = {method: 'fs_stat', at: now - 40000};
-    assert.strictEqual(view_from_remote(remote, now).unanswered, null, 'a machine away is offline, not unanswering');
+    assert.strictEqual(view_from_remote(remote, now).unanswered, null, 'a remote away is offline, not unanswering');
 });
 
 // A server read "not answering" for minutes, each time while a tar of tens of MB went to it
 // over the same link, and nothing on its page said so. Its view names the files its link
 // carries, the most bytes first, how far each got and how long its bytes have stood: a file
 // that stands is a link that carries nothing, one that grows a link that is full.
-test('a machine not answering names the files its link carries, how far they got and when they last moved', async function () {
+test('a remote not answering names the files its link carries, how far they got and when they last moved', async function () {
     const remote_unanswered_said = (await import(path.join(__dirname, '..', 'src', 'main', 'public', 'remote_unanswered_said.js'))).default;
     const now = Date.now();
     const remote = {name: 'vps1', title: null, tags: [], machine: null, state: Object.assign(remote_state(), {phase: 'online', heard_at: now - 1000})};
@@ -70,7 +70,7 @@ test('a machine not answering names the files its link carries, how far they got
 
 // The stream a file rides counts its bytes both ways as they move: what it sent, what the far end
 // said it wrote, and when; what it was given back. A file is named by the target that opened it.
-test('a file\'s stream counts what it sent and what the machine wrote, and says what it carries', async function (t) {
+test('a file\'s stream counts what it sent and what the remote wrote, and says what it carries', async function (t) {
     const app = {log_lines: [], log_stdout_time: false, config: {join: null}};
     const remote = {name: 'vps1', title: null, tags: [], machine: null, state: remote_state()};
     const pair = await socket_pair();
@@ -95,7 +95,7 @@ test('a file\'s stream counts what it sent and what the machine wrote, and says 
     await until(() => stream.sent === 100000);
     assert.strictEqual(stream.taken, 0);
     assert.strictEqual(stream.taken_at, null);
-    // The machine says it wrote 65536 of them
+    // The remote says it wrote 65536 of them
     const credit = Buffer.alloc(4);
     credit.writeUInt32BE(65536, 0);
     link_send_stream(pair.agent, 'r', stream.id, credit);
@@ -108,10 +108,10 @@ test('a file\'s stream counts what it sent and what the machine wrote, and says 
     assert.deepStrictEqual(Object.assign({}, carrying.files[0], {still_ms: 0}), {way: 'to', name: 'big.tar', bytes: 100000, taken: 65536, still_ms: 0});
 });
 
-// When a machine's calls waited minutes on a link that stayed up, serviceman's log
-// said nothing of it. A call that runs out of time says once that the machine does not answer,
+// When a remote's calls waited minutes on a link that stayed up, serviceman's log
+// said nothing of it. A call that runs out of time says once that the remote does not answer,
 // and the first answer after, late ones too, says once that it answers again.
-test('a machine that stops answering is said once, and once when it answers again', async function (t) {
+test('a remote that stops answering is said once, and once when it answers again', async function (t) {
     const app = {log_lines: [], log_stdout_time: false, config: {join: null}};
     const remote = {name: 'vps1', title: null, tags: [], machine: null, state: remote_state()};
     const pair = await socket_pair();
@@ -126,7 +126,7 @@ test('a machine that stops answering is said once, and once when it answers agai
     try {
         remote_attach(app, remote, pair.host);
         remote.state.phase = 'online';
-        // A file on its way to it, of which the machine wrote nothing yet
+        // A file on its way to it, of which the remote wrote nothing yet
         tunnel_open(remote, {file: {dir: '/home/user', name: 'big.tar'}}).write(Buffer.alloc(5000, 7));
         const first = remote_call(app, remote, 'fs_stat', {path: '/'}, 50);
         const second = remote_call(app, remote, 'fs_stat', {path: '/etc'}, 80);
@@ -134,7 +134,7 @@ test('a machine that stops answering is said once, and once when it answers agai
         await assert.rejects(second, /^Error: No response from vps1 in /);
         assert.deepStrictEqual(said(app), ['remote_unanswered remote=vps1 method=fs_stat']);
         assert.match(app.log_lines.find(v => v.includes('[remote_unanswered]')), / carrying=1 file=big\.tar way=to sent=5000 taken=0 still=0s$/, 'the file on its link, how far it got, and how long its bytes stood');
-        // The machine's answer to the first, late
+        // The remote's answer to the first, late
         link_send_message(pair.agent, {type: 'reply', id: 1, ok: true, value: {}});
         await until(() => said(app).length === 2);
         assert.deepStrictEqual(said(app), ['remote_unanswered remote=vps1 method=fs_stat', 'remote_answering remote=vps1']);
@@ -153,7 +153,7 @@ function said(app)
     return app.log_lines.map(v => /\]\[([a-z_]+)\] (remote=\S+)(?: (method=\S+))?/.exec(v)).filter(v => v !== null).map(v => [v[1], v[2], v[3]].filter(Boolean).join(' '));
 }
 
-// Two ends of one TCP connection on this machine: {host, agent, server}
+// Two ends of one TCP connection on this remote: {host, agent, server}
 async function socket_pair()
 {
     const server = net.createServer();

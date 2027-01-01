@@ -12,7 +12,7 @@ async function module_of(name)
     return (await import(path.join(PUBLIC, `${name}.js`))).default;
 }
 
-// History's answer for 1h, a point a minute; skip: the minutes the machine did not measure
+// History's answer for 1h, a point a minute; skip: the minutes the remote did not measure
 function hour_of(cpu_of, skip)
 {
     const since = Date.UTC(2026, 10, 20, 19, 0);
@@ -27,7 +27,7 @@ function hour_of(cpu_of, skip)
 
 // The line starts again after minutes not measured, as History's does, and the area closes
 // under each run
-test('a chart of the hour breaks where the machine did not measure', async function () {
+test('a chart of the hour breaks where the remote did not measure', async function () {
     const head_spark = await module_of('head_spark');
     const spark = head_spark(hour_of(() => 0.5, [41, 42, 43, 44]), v => v.cpu*100);
     assert.strictEqual(spark.line.split('M').length - 1, 2, 'two runs');
@@ -59,7 +59,7 @@ test('nothing to chart draws no chart', async function () {
 // its number is the newest point, never the status's own (23% here), CPU as a share and Memory
 // and Disk as the size taken, of how much; its title says what the chart covers and its dashed
 // lines, in the number's own unit
-test('a machine\'s head says its newest point and charts its range, titled with its span', async function () {
+test('a remote\'s head says its newest point and charts its range, titled with its span', async function () {
     const remote_facts = await module_of('remote_facts');
     const view = {phase: 'online', machine: {cpu_busy: 0.23, mem: {used: 2e9, total: 8e9}, disk: {used: 112e9, total: 160e9}}};
     const facts = remote_facts(view, hour_of(v => v/100, []));
@@ -75,9 +75,9 @@ test('a machine\'s head says its newest point and charts its range, titled with 
     assert.deepStrictEqual(remote_facts(view, undefined).map(v => v.spark.line), ['', '', ''], 'while it is read, an empty chart');
 });
 
-// Away, the hour kept is the last one read: drawn grey when it ends where the machine went, and
+// Away, the hour kept is the last one read: drawn grey when it ends where the remote went, and
 // not at all when it was read long before, which it would be taken for its last
-test('an away machine charts the hour before it went, never an older one', async function () {
+test('an away remote charts the hour before it went, never an older one', async function () {
     const remote_facts = await module_of('remote_facts');
     const clock_of = await module_of('clock_of');
     const hour = Object.assign(hour_of(() => 0.04, []), {away: true});
@@ -89,7 +89,7 @@ test('an away machine charts the hour before it went, never an older one', async
     assert.deepStrictEqual(remote_facts(later, hour).map(v => v.spark), [null, null, null], 'an hour from days before is not drawn');
 });
 
-// Memory and Disk say the size taken however much the machine has: a span in one unit says it
+// Memory and Disk say the size taken however much the remote has: a span in one unit says it
 // once, a span across two says both, a terabyte disk says TB
 test('a head says Memory and Disk in sizes, from a few megabytes to terabytes', async function () {
     const remote_facts = await module_of('remote_facts');
@@ -109,7 +109,7 @@ test('a head says Memory and Disk in sizes, from a few megabytes to terabytes', 
     assert.strictEqual(remote_facts(view, hour)[1].title, 'Memory, last hour: 2.5 to 3.2 GB', 'one unit, said once');
 });
 
-// A machine that measured nothing for the last minutes (its agent began again, it woke from sleep):
+// A remote that measured nothing for the last minutes (its agent began again, it woke from sleep):
 // its numbers are not said as now, and what it did measure is charted, in the sizes it has
 test('a head whose newest point is minutes old says no number, and charts what there is', async function () {
     const remote_facts = await module_of('remote_facts');
@@ -144,8 +144,8 @@ test('a head with no reading says the agent\'s Memory and Disk in sizes', async 
     assert.deepStrictEqual(silent.map(v => v.value), ['—', '—', '100 GB'], 'a number it does not say');
 });
 
-// A service's head says the machine it runs on as the machine's own head does
-test('a service\'s head says its machine\'s Memory and Disk in sizes', async function () {
+// A service's head says the remote it runs on as the remote's own head does
+test('a service\'s head says its remote\'s Memory and Disk in sizes', async function () {
     const machine_facts = await module_of('machine_facts');
     const GB = 1024**3;
     const remote = {name: 'server', phase: 'online', machine: {cpu_busy: 0.4, mem: {free: 21*GB, total: 62*GB}, disk: {free: 228*GB, total: 438*GB}}};
@@ -155,8 +155,8 @@ test('a service\'s head says its machine\'s Memory and Disk in sizes', async fun
 });
 
 // "Memory 9.9 GB of 16 GB" on the page of a small program read as its own; only a title said
-// that it was the whole machine's
-test('a service\'s head says whose Memory it is, and a machine\'s own head does not', async function () {
+// that it was the whole remote's
+test('a service\'s head says whose Memory it is, and a remote\'s own head does not', async function () {
     const machine_facts = await module_of('machine_facts');
     const remote_facts = await module_of('remote_facts');
     const machine = {cpu_busy: 0.4, mem: {free: 6e9, total: 16e9}, disk: {free: 5e11, total: 9e11}};

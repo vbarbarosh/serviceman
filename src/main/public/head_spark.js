@@ -1,5 +1,5 @@
 // A head's small chart of one share over the range its History shows: its line and the area
-// under it in a box of SPARK_W by SPARK_H, 0 to 100 %, a gap where the machine measured nothing
+// under it in a box of SPARK_W by SPARK_H, 0 to 100 %, a gap where the remote measured nothing
 // for more than two steps, the newest point to put a dot on, and the least and the most the
 // range saw, for its title. Null when the range holds no point of it.
 //

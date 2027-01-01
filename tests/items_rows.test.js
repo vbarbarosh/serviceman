@@ -4,7 +4,7 @@ const test = require('node:test');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// A machine's processes, as ps lists them: init, a shell under it with two children, and one
+// A remote's processes, as ps lists them: init, a shell under it with two children, and one
 // whose parent is not in the list
 const PROCS = [
     {pid: 1, ppid: 0, command: 'init', user: 'root', cpu: 0, rss: 10},

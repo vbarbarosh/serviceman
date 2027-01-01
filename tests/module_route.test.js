@@ -130,7 +130,7 @@ test('a token\'s right to a module is to the doors its manifest gives it, and th
     assert.strictEqual(right('GET', '/api/v1/databases/mongodb-1/orders/browse/documents'), null, 'a database\'s data is the owner\'s alone');
     const browse = module_mount_of('/api/v1/databases/mongodb-1/my%20db/browse/collections');
     assert.deepStrictEqual([browse.mount.manifest.module, browse.remote, browse.params, browse.tail], ['data_browser', null, {server: 'mongodb-1', database: 'my db'}, '/collections']);
-    // A SQLite file's data is under its machine, its path one word with its slashes encoded,
+    // A SQLite file's data is under its remote, its path one word with its slashes encoded,
     // and the owner's alone too
     const file = module_mount_of('/api/v1/remotes/vps1/sqlite/%2Fhome%2Fuser%2Fnotes%2Fdata%2Fmy%20notes.db/browse/documents');
     assert.deepStrictEqual([file.mount.manifest.module, file.remote, file.params, file.tail], ['data_browser', 'vps1', {name: 'vps1', file: '/home/user/notes/data/my notes.db'}, '/documents']);

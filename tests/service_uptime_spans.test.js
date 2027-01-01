@@ -102,18 +102,18 @@ test('a program that ends by itself stopped or failed, by how; the end of the on
     ]);
 });
 
-test('its machine away, and back with it still running or with it gone', function () {
+test('its remote away, and back with it still running or with it gone', function () {
     assert.deepStrictEqual(spans_said(`
         10:00:00 remote_service_lost service=crm remote=laptop
         11:00:00 service_adopt_ok service=crm instance=1 remote=laptop upstream=none
         12:00:00 remote_service_lost service=crm remote=laptop
-        12:10:00 service_gone service=crm instance=1 reason="it was not there once its machine was back"
+        12:10:00 service_gone service=crm instance=1 reason="it was not there once its remote was back"
     `, {phase: 'stopped', stopped_at: at('12:10:00')}), [
         '09:00:00 – 10:00:00 running',
         '10:00:00 – 11:00:00 away: laptop',
         '11:00:00 – 12:00:00 running',
         '12:00:00 – 12:10:00 away: laptop',
-        '12:10:00 – 18:00:00 stopped: it was not there once its machine was back',
+        '12:10:00 – 18:00:00 stopped: it was not there once its remote was back',
     ]);
 });
 
@@ -138,14 +138,14 @@ test('serviceman stopped, killed or asleep with its computer is a time of its ow
         '10:00:01 – 11:00:00 running',
         '11:00:00 – 11:30:00 off: stopped',
         '11:30:00 – 12:40:00 running',
-        '12:40:00 – 13:00:00 off: killed, or machine down',
+        '12:40:00 – 13:00:00 off: killed, or remote down',
         '13:00:00 – 14:00:00 stopped: it was gone when serviceman came back',
         '14:00:00 – 14:00:01 starting',
         '14:00:01 – 14:30:01 running',
         '14:30:01 – 15:00:00 asleep: idle for 10m',
-        '15:00:00 – 16:00:00 off: machine asleep',
+        '15:00:00 – 16:00:00 off: remote asleep',
         '16:00:00 – 16:59:00 asleep: idle for 10m',
-        '16:59:00 – 17:00:00 off: killed, or machine down',
+        '16:59:00 – 17:00:00 off: killed, or remote down',
         '17:00:00 – 18:00:00 asleep: idle for 10m',
     ]);
 });
@@ -178,13 +178,13 @@ test('a renamed service has its past, and one of a removed one\'s name has none 
         12:00:00 service_start_begin service=shop instance=1 type=docker of=["laptop"]
         12:00:01 service_start_end_ok 1.000s service=shop instance=1 remote=laptop
         13:00:00 config_change change="crm: new service"
-        13:00:00 config_change change="machine crm: removed"
+        13:00:00 config_change change="remote crm: removed"
         14:00:00 service_start_begin service=crm instance=1 type=docker of=["laptop"]
         14:00:01 service_start_end_ok 1.000s service=crm instance=1 remote=laptop
     `;
 
     // A log from before says a removal in other words
-    const older = lines.replace('shop: removed, stopped', 'shop: removed from the config — stopped').replace('machine crm: removed', 'remote crm: removed from the config');
+    const older = lines.replace('shop: removed, stopped', 'shop: removed from the config — stopped').replace('remote crm: removed', 'remote crm: removed from the config');
     for (const said of [lines, older]) {
         assert.deepStrictEqual(spans_said(said, {phase: 'running', started_at: at('12:00:01')}, {name: 'shop'}), [
             '09:00:00 – 10:00:00 asleep',
@@ -268,7 +268,7 @@ test('a service on its way to sleep has why it sleeps, before its stop is over a
 test('only a whole line of its own sender is read', function () {
     const {SENDERS} = uptime_event_from_line;
     assert.deepStrictEqual(SENDERS.filter(v => v.length < 9), [], 'log_file_find looks at the ninth letter');
-    for (const line of ['', 'service_start_begin service=crm', '[2026-12-30T10:00:00.000Z][c1][service_sta', '[2026-12-30T10:00:00.000Z][c1][config_change] change="machine laptop: removed"', '[2026-12-30T10:00:00.000Z][c1][config_change] change="remote laptop: removed from the config"', '[2026-12-30T10:00:00.000Z][c1][config_change] change="crm: stopped on laptop"']) {
+    for (const line of ['', 'service_start_begin service=crm', '[2026-12-30T10:00:00.000Z][c1][service_sta', '[2026-12-30T10:00:00.000Z][c1][config_change] change="remote laptop: removed"', '[2026-12-30T10:00:00.000Z][c1][config_change] change="remote laptop: removed from the config"', '[2026-12-30T10:00:00.000Z][c1][config_change] change="crm: stopped on laptop"']) {
         assert.strictEqual(uptime_event_from_line(line), null, line);
     }
     const long = uptime_event_from_line(`[2026-12-30T10:00:00.000Z][c1][service_start_end_error] 0.100s service=crm instance=1 failures=1 reason="${'no '.repeat(500)}"`);

@@ -19,14 +19,14 @@ const S3_PORT = 13900;
 // Pulling two images and making the volume the first time: minutes
 const HOME_TIMEOUT_MS = 1200000;
 const FOLDER_TIMEOUT_MS = 120000;
-// The page asks what each machine has mounted; a machine that thinks longer is shown as it last said
+// The page asks what each remote has mounted; a remote that thinks longer is shown as it last said
 const STATUS_TIMEOUT_MS = 8000;
 const RE_FOLDER_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const RE_FOLDER = /^\/api\/v1\/shared-folders\/folders\/([^/]+)$/;
 const RE_MOUNT = /^\/api\/v1\/shared-folders\/folders\/([^/]+)\/mounts\/([^/]+)$/;
 const PATHS_REFUSED = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib32', '/lib64', '/proc', '/run', '/sbin', '/sys', '/usr', '/var/lib/serviceman'];
 
-// GET /api/v1/shared-folders (query)                          the home, the folders, each mount as its machine says it stands; live=0 as last said
+// GET /api/v1/shared-folders (query)                          the home, the folders, each mount as its remote says it stands; live=0 as last said
 // POST /api/v1/shared-folders/home (body)                     {remote}: Redis and Garage set up there, the volume made
 // POST /api/v1/shared-folders/folders (body)                  {name}: a new folder
 // DELETE /api/v1/shared-folders/folders/<name> (body)         {name} typed again: the folder and every file in it
@@ -65,7 +65,7 @@ async function handle_shared_folders(app, req, res, url)
     return false;
 }
 
-// The home: set up once, on a machine with docker, a root half and a tailnet address. A home
+// The home: set up once, on a remote with docker, a root half and a tailnet address. A home
 // that failed may be tried again, there or elsewhere; one that is ready stays where it is.
 async function home_set(app, req, res)
 {
@@ -81,7 +81,7 @@ async function home_set(app, req, res)
     }
     const remote = app.remote_by_name[String(body.remote)];
     if (remote === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(String(body.remote))}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(String(body.remote))}`});
         return;
     }
     const why = home_refusal(remote);
@@ -89,7 +89,7 @@ async function home_set(app, req, res)
         send_json(res, 409, {error: `${remote.name}: ${why}`});
         return;
     }
-    // Tried again on the same machine, it keeps its secrets: a Redis made there already asks for them
+    // Tried again on the same remote, it keeps its secrets: a Redis made there already asks for them
     const secrets = ((shared.home !== null) && (shared.home.remote === remote.name)) ? shared.home.secrets : shared_secrets_make();
     shared.home = {remote: remote.name, address: shared_home_address(remote), redis_port: REDIS_PORT, s3_port: S3_PORT, secrets, phase: 'setting_up', error: null, at: new Date().toISOString()};
     shared_write(app, shared);
@@ -153,7 +153,7 @@ async function folder_create(app, req, res)
     send_json(res, 200, await view_of(app, false));
 }
 
-// For good, every file in it: asked with its name typed again, and only once no machine mounts it
+// For good, every file in it: asked with its name typed again, and only once no remote mounts it
 async function folder_delete(app, req, res, name)
 {
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -182,7 +182,7 @@ async function folder_delete(app, req, res, name)
     send_json(res, 200, await view_of(app, false));
 }
 
-// Where a folder is on one machine, and how: the machine is told at once when it is online, and
+// Where a folder is on one remote, and how: the remote is told at once when it is online, and
 // at its next hello when it is not
 async function mount_set(app, req, res, folder, name)
 {
@@ -193,7 +193,7 @@ async function mount_set(app, req, res, folder, name)
         return;
     }
     if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No remote named ${JSON.stringify(name)}`});
         return;
     }
     const where = String((body.path === undefined) ? '' : body.path).trim();
@@ -246,7 +246,7 @@ function mount_remove(app, res, folder, name)
     shared_tell(app);
 }
 
-// One thing of the home's machine, with the access a folder needs; null once refused here
+// One thing of the home's remote, with the access a folder needs; null once refused here
 async function home_ask(app, res, params)
 {
     const home = shared_read(app).home;
@@ -268,8 +268,8 @@ async function home_ask(app, res, params)
     return answer;
 }
 
-// What the page shows: the home without its secrets, the folders with a row per machine, and
-// the machines that may be picked. `live` asks each machine how its mounts stand now.
+// What the page shows: the home without its secrets, the folders with a row per remote, and
+// the remotes that may be picked. `live` asks each remote how its mounts stand now.
 async function view_of(app, live)
 {
     const shared = shared_read(app);
@@ -304,7 +304,7 @@ function mount_view(app, shared, answers, mount)
     const row = {remote: mount.remote, title: title_of(app, mount.remote), path: mount.path, mode: mount.mode};
     const remote = app.remote_by_name[mount.remote];
     if (remote === undefined) {
-        return Object.assign(row, {state: 'gone', error: `No machine named ${mount.remote}`});
+        return Object.assign(row, {state: 'gone', error: `No remote named ${mount.remote}`});
     }
     if ((shared.home === null) || (shared.home.phase !== 'ready')) {
         return Object.assign(row, {state: 'waiting', error: 'waiting for the setup'});
@@ -331,7 +331,7 @@ function mount_view(app, shared, answers, mount)
     return Object.assign(row, {state: item.state, error: item.error, users: item.users, now: item.now, used: item.used});
 }
 
-// Every machine with mounts, asked at once how they stand; one that does not answer in time is
+// Every remote with mounts, asked at once how they stand; one that does not answer in time is
 // shown as it last said
 async function statuses_read(app, shared)
 {
@@ -357,7 +357,7 @@ async function statuses_read(app, shared)
     return out;
 }
 
-// Why a machine cannot mount a shared folder now, or null when it can
+// Why a remote cannot mount a shared folder now, or null when it can
 function mount_refusal(remote)
 {
     if (remote.state.phase !== 'online') {
@@ -372,7 +372,7 @@ function mount_refusal(remote)
     return null;
 }
 
-// Why a machine cannot be the home, or null when it can
+// Why a remote cannot be the home, or null when it can
 function home_refusal(remote)
 {
     const why = mount_refusal(remote);

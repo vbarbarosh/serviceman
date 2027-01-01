@@ -2,7 +2,7 @@ import token_level_of from './token_level_of.js';
 
 // One section of a token's rights in a few words, for its row in the list of tokens, names apart as in
 // token_section_said: "files write in ~/notes", "apps create: notes, board"; for a choice of rights that is no
-// level, what it is of: "machines: status, metrics", "apps: deploy to notes"
+// level, what it is of: "remotes: status, metrics", "apps: deploy to notes"
 function token_section_brief(section, token)
 {
     const level = token_level_of(section, token);

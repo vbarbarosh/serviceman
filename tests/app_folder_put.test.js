@@ -11,7 +11,7 @@ const zip_bytes = require('./fixtures/zip_bytes');
 
 const {app_files, file} = app_folder_rig;
 
-test('a zip of an app folder is a new app on the machine named, answered once it answers; the next zip is its new version, its data/ kept', async function (t) {
+test('a zip of an app folder is a new app on the remote named, answered once it answers; the next zip is its new version, its data/ kept', async function (t) {
     const rig = await app_folder_rig(t, {apps: {domain: 'apps.example.com'}});
     const made = await rig.put('notes', app_files('Notes 1', [
         file('bin/configure', '#!/bin/sh\necho configured > configured.txt\n', 0o644),
@@ -37,7 +37,7 @@ test('a zip of an app folder is a new app on the machine named, answered once it
     assert.strictEqual(fs.readFileSync(path.join(folder, 'built.txt'), 'utf8'), 'configured\n', 'bin/configure ran, then bin/build');
     assert.strictEqual(fs.existsSync(path.join(folder, 'data')), false);
 
-    // The next one: what the app keeps stays, whatever the zip says of the machine's settings
+    // The next one: what the app keeps stays, whatever the zip says of the remote's settings
     fs.mkdirSync(path.join(folder, 'data'));
     fs.writeFileSync(path.join(folder, 'data', 'notes.txt'), 'the app\'s own notes');
     const next = await rig.put('notes', app_files('Notes 2', [file('data/notes.txt', 'a draft')]), {remote: '', image: 'another:1', title: 'Another title', start: 'always'});
@@ -68,10 +68,10 @@ test('a call that is wrong is refused before its zip is read, with its step and 
     fs.writeFileSync(path.join(rig.folder_of('old'), '.env'), 'left here');
     const cases = [
         ['Notes', {}, 400, 'Invalid name Notes: only a-z, 0-9, - and _'],
-        ['shop', {remote: ''}, 400, 'remote required: ?remote=<machine>&image=<image>'],
-        ['shop', {remote: 'vps9'}, 400, 'No machine named "vps9"'],
+        ['shop', {remote: ''}, 400, 'remote required: ?remote=<name>&image=<image>'],
+        ['shop', {remote: 'vps9'}, 400, 'No remote named "vps9"'],
         ['shop', {remote: 'vps2'}, 409, 'vps2 is offline'],
-        ['shop', {image: ''}, 400, 'image required: ?remote=<machine>&image=node:26-alpine'],
+        ['shop', {image: ''}, 400, 'image required: ?remote=<name>&image=node:26-alpine'],
         ['shop', {image: '--privileged'}, 400, 'image: a docker image like node:26-alpine (got "--privileged")'],
         ['shop', {start: 'now'}, 400, 'start: on_demand or always (got "now")'],
         ['serviceman', {}, 400, 'publish.host: "serviceman.localhost" is the control page hostname'],
@@ -93,7 +93,7 @@ test('a call that is wrong is refused before its zip is read, with its step and 
     assert.strictEqual((await refused_unread(rig, rig.path_of('shop'))).body.error, 'Agent on vps1 is outdated');
     resources.can = can;
 
-    // What is wrong with the zip itself, before anything of it goes to the machine
+    // What is wrong with the zip itself, before anything of it goes to the remote
     assert.deepStrictEqual(await rig.put('shop', [file('index.html', '<p>')]), {status: 400, body: {error: 'shop.zip has no bin/run', step: 'check', said: []}});
     assert.deepStrictEqual(await rig.call('PUT', rig.path_of('shop'), Buffer.from('<h1>')), {status: 400, body: {error: 'shop.zip: Not a zip: HTML', step: 'check', said: []}});
     assert.deepStrictEqual(await rig.call('PUT', rig.path_of('shop'), Buffer.alloc(0)), {status: 400, body: {error: 'the body is empty: the zip goes as the body, curl -T notes.zip', step: 'check', said: []}});
@@ -107,7 +107,7 @@ test('a call that is wrong is refused before its zip is read, with its step and 
 
 // A new app starting would throw away a container of its name with whatever is in it: one of a
 // service removed from the config, which docker keeps. One of the app's own folder holds nothing
-test('a name whose container another app left on the machine is refused; one left by the same folder is taken', async function (t) {
+test('a name whose container another app left on the remote is refused; one left by the same folder is taken', async function (t) {
     const rig = await app_folder_rig(t);
     const db = {name: 'db', type: 'docker', remote: 'vps1', image: 'demo/db', publish: {host: 'db.localhost', port: 8080}};
     assert.strictEqual((await rig.call('POST', '/api/v1/services', {service: db})).status, 200);
@@ -231,9 +231,9 @@ test('a new version that fails says why, the app stays the token\'s, and the nex
     assert.strictEqual(rig.app.files_sending.size, 0);
 });
 
-// That a program in an image ended is known now where it used to be waited for: the next machine of
+// That a program in an image ended is known now where it used to be waited for: the next remote of
 // the list is tried as before, and is not taken to have ended there too
-test('a program in an image that ends on its way up is told at once, and the next machine it may run on is tried', async function (t) {
+test('a program in an image that ends on its way up is told at once, and the next remote it may run on is tried', async function (t) {
     const rig = await app_folder_rig(t, {}, ['vps1', 'vps2']);
     const cwd = path.join(rig.dir, 'both');
     fs.mkdirSync(path.join(cwd, 'bin'), {recursive: true});
@@ -312,7 +312,7 @@ test('a sender that hangs up before the app is started leaves nothing; from its 
     await rig.until(() => (rig.app.control_token_live.size === 0), 'it is over');
     rig.nothing_left('shop');
 
-    // As its files go to the machine
+    // As its files go to the remote
     const send = sender_of(rig, 'shop', token);
     send.end(zip);
     await rig.until(() => fs.existsSync(path.join(folder, 'files', '7')), 'its files are on their way');
@@ -343,7 +343,7 @@ test('a sender that hangs up before the app is started leaves nothing; from its 
     assert.deepStrictEqual([rig.config_kept().services.map(v => v.name), rig.tokens_kept()[0].apps], [['shop'], ['shop']]);
 });
 
-test('a machine that goes in the middle fails the step it was at, says what stays there, and leaves the config as it was', async function (t) {
+test('a remote that goes in the middle fails the step it was at, says what stays there, and leaves the config as it was', async function (t) {
     const rig = await app_folder_rig(t, {}, []);
     const token = await rig.token_make('an agent');
 

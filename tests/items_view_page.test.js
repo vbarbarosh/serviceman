@@ -15,7 +15,7 @@ test.beforeEach(async function () {
 
 // /remotes/vps1/disks/sda1: a module's own word for a thing, with none of the signs that end a
 // step of an address; two things with the same word keep their keys, so each opens its own page
-test('a thing of a machine is in the address by its module\'s word, or by its key where two share it', async function () {
+test('a thing of a remote is in the address by its module\'s word, or by its key where two share it', async function () {
     const page_under = (await import(path.join(PUBLIC, 'page_under.js'))).default;
     function step(item) {
         return item.device.split('/').pop();

@@ -6,19 +6,19 @@ const path = require('path');
 const remote_disk = require('./remote_disk');
 const service_compose_folder = require('./service_compose_folder');
 
-// Paths every machine has one of its own of: a container that is given one sees that machine's
+// Paths every remote has one of its own of: a container that is given one sees that remote's
 const RE_OF_EACH_MACHINE = /^\/(dev|proc|sys|run|var\/run|usr|lib|lib64|bin|sbin|boot|etc\/(localtime|timezone|hosts|hostname|resolv\.conf|passwd|group|ssl|ca-certificates))(\/|$)/;
 // How docker names a volume nobody named
 const RE_NAMELESS = /^[0-9a-f]{64}$/;
 
-// What a service has on its machine that goes with it to another (service_move): its folders and
+// What a service has on its remote that goes with it to another (service_move): its folders and
 // its docker volumes, each with how it is copied, and what of it does not go, in words. Asked of
-// the machine as it is now, whether the service runs or not.
+// the remote as it is now, whether the service runs or not.
 //
 //     {things: [{kind, way, path or volume, …}], stays: ['…'], ports: [8090], images: ['demo/web'],
 //      project: 'shop'}
 //
-//     ports    the ports of the machine it takes for itself, which have to be free there as well
+//     ports    the ports of the remote it takes for itself, which have to be free there as well
 //     images   what it runs that has to be fetched there; one built from its folder is built there
 //     project  what compose calls it, for one kept as a folder; none otherwise
 //     kind     folder    its own: a program's, or the one its compose file is in; `without`, the
@@ -27,7 +27,7 @@ const RE_NAMELESS = /^[0-9a-f]{64}$/;
 //                        kept for it
 //              mount     a folder of its own folder that its containers write
 //              volume    a docker volume, its name as `volume`, with its labels
-//              outside   a path of the machine it was given; `fixed` when its compose file names
+//              outside   a path of the remote it was given; `fixed` when its compose file names
 //                        it, so that it has to be the same path everywhere
 //     way      files     as the agent's own user, each file with its mode (transfer_queue, exact)
 //              box       as root by docker, each file with its owner too (agent_box_argv)
@@ -128,7 +128,7 @@ async function compose_things(app, service, remote)
     return out;
 }
 
-// A path of the machine the service was given. What every machine has of its own stays there, and so
+// A path of the remote the service was given. What every remote has of its own stays there, and so
 // does a socket or a device: only a file and a folder can be copied.
 async function outside_add(out, disk, {source, way, fixed})
 {
@@ -143,8 +143,8 @@ async function outside_add(out, disk, {source, way, fixed})
 }
 
 // A docker volume by its name, when it is there: one of docker's own, which it keeps on that
-// machine's disk. One made with options is somewhere else, a share or a folder of its own, and is
-// made the same on the other machine with nothing copied.
+// remote's disk. One made with options is somewhere else, a share or a folder of its own, and is
+// made the same on the other remote with nothing copied.
 async function volume_add(app, remote, out, name)
 {
     let found;
@@ -165,7 +165,7 @@ async function volume_add(app, remote, out, name)
 }
 
 // What only its containers know: a volume its image asked for and nobody named goes with the
-// container when that is made again, on this machine as on any other, and does not go along
+// container when that is made again, on this remote as on any other, and does not go along
 async function containers_say(app, remote, out, names)
 {
     for (const name of names) {

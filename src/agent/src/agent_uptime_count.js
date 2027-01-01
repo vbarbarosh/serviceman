@@ -7,7 +7,7 @@ const file_write_synced = require('./file_write_synced');
 const fs = require('fs');
 const path = require('path');
 
-// servermon writes a line a second: a longer gap than this is a stretch the machine was down
+// servermon writes a line a second: a longer gap than this is a stretch the remote was down
 const GAP_MS = 10*1000;
 // A day file is read a megabyte at a time, the agent's other work going on between them
 const CHUNK_BYTES = 1024*1024;

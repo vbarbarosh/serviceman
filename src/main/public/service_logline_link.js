@@ -3,12 +3,12 @@ import logline_link from './logline_link.js';
 
 // The address of Logline's viewer at the lines of a service (logline_link), null where Logline is
 // not set or has none of its lines: a folder of files prints nothing, and what an app already
-// running writes goes there only while its machine sends its logs and reads a folder of them under
-// the app's name. An app that names no machine is found by its name alone, on any of them.
+// running writes goes there only while its remote sends its logs and reads a folder of them under
+// the app's name. An app that names no remote is found by its name alone, on any of them.
 //
 //     logline   a view of the config's, as logline_link takes it
 //     view      a service of the status
-//     remotes   the machines' views, as the status has them
+//     remotes   the remotes' views, as the status has them
 function service_logline_link(logline, view, remotes)
 {
     function reads_it(remote) {

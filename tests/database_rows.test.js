@@ -15,8 +15,8 @@ function server_make(fields)
     return Object.assign({name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'laptop', title: 'laptop', online: true, phase: 'up', said: '', error: null, port: 41001, databases: []}, fields);
 }
 
-// The Databases table, a row a database: each with its server's engine, machine and state
-test('a row per database, each with its engine, machine, size, apps and state', async function () {
+// The Databases table, a row a database: each with its server's engine, remote and state
+test('a row per database, each with its engine, remote, size, apps and state', async function () {
     const database_rows = await database_rows_of();
     const databases = [{name: 'orders', tables: 4, bytes: 240*1024*1024, apps: ['grafana', 'shop'], user: 'orders'}, {name: 'notes', tables: 1, bytes: 2000, apps: [], user: 'notes'}];
     const rows = database_rows([server_make({databases})], ENGINES);
@@ -39,10 +39,10 @@ test('a server with no database, coming up, failed or away is a row of its own',
         ['postgresql-1/', '', 'empty server', 'running', false, false],
         ['mysql-1/', '', 'server', 'starting', false, true],
         ['mysql-2/', '', 'server', 'failed', true, false],
-        ['postgresql-2/', '', 'server', 'machine offline', true, false],
+        ['postgresql-2/', '', 'server', 'remote offline', true, false],
     ]);
 
-    // What it says, in its Detail: what it is doing, why it failed; its machine away, its state says it
+    // What it says, in its Detail: what it is doing, why it failed; its remote away, its state says it
     assert.deepStrictEqual(rows.map(v => v.detail), ['', 'pulling mysql:8.4', 'no space left on device', '']);
 });
 

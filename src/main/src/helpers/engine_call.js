@@ -1,6 +1,6 @@
 const http = require('http');
 
-// One request to a machine's Docker Engine API, answered whole: {status, body}, the body as
+// One request to a remote's Docker Engine API, answered whole: {status, body}, the body as
 // text. `connect` opens a stream to the engine (docker_exec_connect); a value goes as JSON,
 // a Buffer as it is, with its type.
 function engine_call(connect, method, pathname, value, type)

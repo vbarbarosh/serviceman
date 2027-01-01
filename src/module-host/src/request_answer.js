@@ -66,7 +66,7 @@ const SHARED = [
 
 // GET /                         the page
 // GET /api/modules              [{key, title, page, listed}]
-// GET /api/machine              {hostname, user, cores, addresses}
+// GET /api/remote              {hostname, user, cores, addresses}
 // GET /api/v1/modules           {modules}: each one's manifest and where it is mounted, as serviceman answers them
 // GET /api/v1/streams (query)   the streams of lines kept now, a module's by its base
 // GET /api/v1/streams/<id>      one of them, from its first line kept, then as it goes

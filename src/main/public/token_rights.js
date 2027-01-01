@@ -3,7 +3,7 @@ import token_sections from './token_sections.js';
 
 // What each right lets a token do, in a few words, never more or less than it gives (control_route_right)
 const RIGHTS_SAID = {
-    status: 'machines, services, read-only',
+    status: 'remotes, services, read-only',
     metrics: 'charts, uptime, read-only',
     processes: 'read-only',
     ports: 'listening ports, read-only',
@@ -20,7 +20,7 @@ const RIGHTS_SAID = {
     app_folders: 'app folders in containers, read-write, KVM and GPU allowed',
     versions: 'deploy to app folders',
     forwards_read: 'read-only',
-    forwards: 'between its machines, read-write',
+    forwards: 'between its remotes, read-write',
 };
 
 // A token's rights one by one, closed at the end of its form: for a script, which goes by their names, and for

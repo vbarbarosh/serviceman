@@ -6,9 +6,9 @@ const remote_claimed_mark = require('../src/main/src/helpers/remote_claimed_mark
 const remotes_claimed_read = require('../src/main/src/helpers/remotes_claimed_read');
 const test = require('node:test');
 
-// A machine that dialled with its own token is written down for good: the next serviceman on
+// A remote that dialled with its own token is written down for good: the next serviceman on
 // this state dir refuses the join token for it as this one does
-test('a machine marked as claimed stays so across restarts, and is marked once', function () {
+test('a remote marked as claimed stays so across restarts, and is marked once', function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-claimed-'));
     try {
         const app = {state_dir};

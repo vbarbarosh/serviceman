@@ -1,9 +1,9 @@
 // apt's package lists older than this make "up to date" a guess: the root half fetches them
-// every six hours, so lists this old are a machine's with no root half, or one whose fetch fails
+// every six hours, so lists this old are a remote's with no root half, or one whose fetch fails
 const LISTS_OLD_MS = 2*24*3600*1000;
 const DAY_MS = 24*3600*1000;
 
-// What a machine's updates come to, as its agent counts them: a restart an upgrade waits for,
+// What a remote's updates come to, as its agent counts them: a restart an upgrade waits for,
 // security updates waiting, the rest waiting, or nothing. Said the same on Health and on the
 // Security page. Nothing waiting, counted from lists days old, is not said to be up to date.
 //

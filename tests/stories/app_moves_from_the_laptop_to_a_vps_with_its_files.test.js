@@ -7,7 +7,7 @@ const test = require('node:test');
 
 const TOKENS = {laptop: 'a'.repeat(32), vps1: 'b'.repeat(32)};
 
-// Its first line says which machine answers, its agent's folder being in its environment; then the
+// Its first line says which remote answers, its agent's folder being in its environment; then the
 // notes it keeps, one of which it writes at every visit but serviceman's own look whether it is up
 const SERVER = `
 const fs = require('fs');
@@ -29,7 +29,7 @@ test('an app moves from the laptop to a VPS with its files, and what it had on t
     });
     const laptop = rig.machine_start({token: TOKENS.laptop});
     const vps1 = rig.machine_start({token: TOKENS.vps1});
-    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both machines dial in');
+    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both remotes dial in');
 
     // Her notes on the laptop, as New service makes an app folder: in its agent's folder, with a key
     // only she may read, and set up once by bin/configure
@@ -63,7 +63,7 @@ test('an app moves from the laptop to a VPS with its files, and what it had on t
     assert.strictEqual((await rig.visit('notes.localhost', '/tuesday')).body, `${vps1.dir}\n/monday\n/tuesday\n`);
     assert.strictEqual(fs.statSync(path.join(there, 'data')).mode & 0o777, 0o700);
     assert.strictEqual(fs.statSync(path.join(there, 'data', 'settings.json')).mode & 0o777, 0o600);
-    assert.strictEqual(fs.readFileSync(path.join(there, 'data', 'configured'), 'utf8'), `${vps1.dir}\n`, 'set up for the machine it runs on');
+    assert.strictEqual(fs.readFileSync(path.join(there, 'data', 'configured'), 'utf8'), `${vps1.dir}\n`, 'set up for the remote it runs on');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).services, [Object.assign({}, service, {remote: 'vps1', cwd: there})]);
 
     // The laptop has it still, as it was when it left, until she presses Delete it on laptop

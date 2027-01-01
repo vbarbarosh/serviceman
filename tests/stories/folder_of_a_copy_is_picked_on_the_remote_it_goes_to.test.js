@@ -8,8 +8,8 @@ const {describe, it} = require('node:test');
 
 const PUBLIC = path.join(__dirname, '..', '..', 'src', 'main', 'public');
 
-// See folder_of_a_copy_is_picked_on_the_machine_it_goes_to.md.
-describe('The folder of a copy is picked on the machine it goes to | stories', function () {
+// See folder_of_a_copy_is_picked_on_the_remote_it_goes_to.md.
+describe('The folder of a copy is picked on the remote it goes to | stories', function () {
 
     it('is found in the server\'s own folders, a slip in its name is said, and the photos land there', async function (t) {
         const remotes = ['laptop', 'server'].map(v => ({name: v, token: crypto.randomBytes(16).toString('hex')}));
@@ -24,7 +24,7 @@ describe('The folder of a copy is picked on the machine it goes to | stories', f
         }
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both dial in');
 
-        // Both machines are this computer here, a folder of the story for each
+        // Both remotes are this computer here, a folder of the story for each
         const here = path.join(rig.dir, 'laptop');
         const there = path.join(rig.dir, 'server', 'srv');
         file_put(path.join(here, 'holiday', 'boat.jpg'), 'a boat');
@@ -32,7 +32,7 @@ describe('The folder of a copy is picked on the machine it goes to | stories', f
         file_put(path.join(there, 'photos', '2025', 'snow.jpg'), 'snow');
         file_put(path.join(there, 'programs', 'read me.txt'), 'read me');
 
-        // Copy…: this machine's own folder first, then the server is picked
+        // Copy…: this remote's own folder first, then the server is picked
         const field = await field_open(t, rig, {modelValue: here, base: '/api/v1/remotes/laptop/fs', none_says: 'new folder'});
         const {vm} = field;
         Object.assign(field.props, {base: '/api/v1/remotes/server/fs', where: 'Server'});

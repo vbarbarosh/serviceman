@@ -50,8 +50,8 @@ This is enabled by default. The agent mounts these host resources:
 The stack's own containers are left out, so Logline does not log itself: the log-agent skips
 `clickstack`, `log-ui` and itself by name in
 [`config/otel-collector.yaml`](config/otel-collector.yaml), and serviceman's agent on this
-machine, which follows every container, skips all four by their label `logline=off` in
-[`docker-compose.yml`](docker-compose.yml). Without the labels, an agent on this machine sent
+host, which follows every container, skips all four by their label `logline=off` in
+[`docker-compose.yml`](docker-compose.yml). Without the labels, an agent on this host sent
 the line `lines` says about every INSERT back as the next INSERT.
 
 First find the paths used by the active Docker daemon:
@@ -140,16 +140,16 @@ does not make the Docker API itself read-only. Only use this local setup with a
 trusted collector image and configuration. Remove the socket mount and the
 Docker receiver if container-name discovery is not worth that access.
 
-## Lines: the endpoint machines send to
+## Lines: the endpoint hosts send to
 
-`lines/` is Logline's one door for machines elsewhere: `POST /lines` with an array of
+`lines/` is Logline's one door for hosts elsewhere: `POST /lines` with an array of
 `{time, labels, line}`, and a token that works only from the addresses it was issued for.
-serviceman asks for the tokens and hands them to its machines; the design is in serviceman's
+serviceman asks for the tokens and hands them to its remotes; the design is in serviceman's
 `notes/logline.md`.
 
 | Route                  | Who asks       | What it does                                                        |
 |------------------------|----------------|---------------------------------------------------------------------|
-| `POST /lines`          | a machine      | Stores a batch whole, or answers why not: 400, 413 and 422 (what ClickHouse refuses about the lines themselves) say these lines will never be taken as they are, anything else that the same bytes are to be sent again. The same bytes sent twice are stored once. What breaks inside is said in Logline's own log, not to the machine. |
+| `POST /lines`          | a host         | Stores a batch whole, or answers why not: 400, 413 and 422 (what ClickHouse refuses about the lines themselves) say these lines will never be taken as they are, anything else that the same bytes are to be sent again. The same bytes sent twice are stored once. What breaks inside is said in Logline's own log, not to the host. |
 | `POST /tokens`         | serviceman     | `{name, ips}` → `{name, token}`: a token bound to those addresses.  |
 | `DELETE /tokens/<name>`| serviceman     | Takes a token back.                                                 |
 | `GET /days`            | serviceman     | Each day of lines: `{table, today, ttl, days: [{day, rows, bytes, raw}], undated}`, from the sizes of the table's parts. |
@@ -158,12 +158,12 @@ serviceman asks for the tokens and hands them to its machines; the design is in 
 `POST /tokens`, `DELETE`, `GET /days` and `POST /days/forget` need `ADMIN_TOKEN`, from an
 address in `ADMIN_IPS`. Set both in
 `.env`, with `TAILSCALE_IP` — port 3000 is opened on that address and nowhere else, with nothing
-in front of it, so every caller arrives with its own address: `lines` runs on the machine's own
+in front of it, so every caller arrives with its own address: `lines` runs on the host's own
 network, not behind Docker's, whose rules a Tailscale update can put out of order (then every
-machine arrives from Docker's address and every token is refused). The firewall lets the port in
+host arrives from Docker's address and every token is refused). The firewall lets the port in
 on the tailnet: `sudo ufw allow in on tailscale0 to any port 3000 proto tcp`. See
 [`config/docker.env.example`](config/docker.env.example). None of the three is needed for the
-rest of the stack: without them `lines` listens on this machine alone and issues no tokens.
+rest of the stack: without them `lines` listens on this host alone and issues no tokens.
 
 Each line lands in `default.otel_logs`: `time` as `Timestamp`, `line` as `Body` untouched, the
 `service` label as `ServiceName`, and the rest where the log-ui reads them (`host` as
@@ -228,7 +228,7 @@ Open <http://localhost:8081> for the compact workflow-oriented UI. It provides:
 - negative substring expressions: prefix a token with `!` to require that its
   substring is absent
 - a Labels panel listing every label in the date range (`remote`, `host`,
-  `service`, `container`, `image`, `stream`, and any other a machine sent) with
+  `service`, `container`, `image`, `stream`, and any other a host sent) with
   its most frequent values and their line counts; click values to show only
   those lines: values of one label are combined with `OR`, different labels
   with `AND`. A value's count keeps every other filter but its own label's
@@ -273,7 +273,7 @@ Open <http://localhost:8081> for the compact workflow-oriented UI. It provides:
   quick range — `15m`, `1h`, `24h`, `7d`, `today`, `yesterday`, … — or `from=`
   and `to=` for times. Labels alone open the last hour, following live:
   `http://localhost:8081/?label=remote:laptop&range=24h` is everything from the
-  machine `laptop` over the last day. serviceman's pages link here this way
+  remote `laptop` over the last day. serviceman's pages link here this way
 - a small view for another page to hold in a frame: `embed=1` beside the same
   filters gives the lines alone, live, with a slim bar of a find box and
   **Logline ↗**; no labels, volume or disk are asked for. `theme=dark`

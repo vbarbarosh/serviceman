@@ -18,7 +18,7 @@ async function service_start_said(app, service, most)
         tail = await service_tail(app, service, instance, most, Date.now() - instance.began_at);
     }
     catch {
-        // Its machine or docker is not answering: what was heard until then is what there is
+        // Its remote or docker is not answering: what was heard until then is what there is
         return said;
     }
     return ((tail.length > 0) || (instance.pid !== null)) ? tail : said;

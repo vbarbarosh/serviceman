@@ -19,7 +19,7 @@ const logline_where_form = {
             <label for="ll-endpoint">Endpoint</label>
             <input id="ll-endpoint" ref="endpoint" v-model.trim="endpoint" class="sf-mono" :class="{wrong: (endpoint_said !== '')}" inputmode="url" placeholder="http://logline:3000/lines" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="ll-endpoint-says" @keydown.enter.prevent="keydown_enter">
             <p v-if="(endpoint_said !== '')" id="ll-endpoint-says" class="sf-hint bad">{{ endpoint_said }}</p>
-            <p v-else id="ll-endpoint-says" class="sf-hint">Reachable from all machines</p>
+            <p v-else id="ll-endpoint-says" class="sf-hint">Reachable from all remotes</p>
         </div>
     </template>
     <template #token>

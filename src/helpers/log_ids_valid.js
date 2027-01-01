@@ -1,4 +1,4 @@
-// A line's group is a uid (log_uid) and its sender a word: a machine's line whose ids are of
+// A line's group is a uid (log_uid) and its sender a word: a remote's line whose ids are of
 // another shape, a bracket or a space in them, would be a line of another shape in the file.
 // A sender has a length too, 64 letters where the longest written has 26: the details of a
 // line are cut to keep it under 2k bytes (log_line), its sender never is

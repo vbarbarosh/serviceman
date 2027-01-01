@@ -1,6 +1,6 @@
 // What the Firewall module holds and does, for its host to route, check and show: the firewall
 // itself, switched on and off; its rules, each the command that made it, added and deleted; and
-// the ports the machine listens on, read
+// the ports the remote listens on, read
 const firewall_manifest = {
     module: 'firewall',
     title: 'Firewall',
@@ -35,7 +35,7 @@ const firewall_manifest = {
         },
         {
             kind: 'ports',
-            said: 'a socket the machine listens on: its protocol, address, port and the programs on it',
+            said: 'a socket the remote listens on: its protocol, address, port and the programs on it',
             read: {},
             find: 'a port',
             search: ['port', 'address'],

@@ -3,7 +3,7 @@ const path = require('path');
 
 // The whole list, written the way nothing half-written can be read: a file of its own, synced,
 // then renamed over the old one, and the folder synced so the rename itself survives a crash.
-// Mode 600: every token in it lets a machine write to the log.
+// Mode 600: every token in it lets a host write to the log.
 function tokens_write(file, tokens)
 {
     fs.mkdirSync(path.dirname(file), {recursive: true});

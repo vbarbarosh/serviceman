@@ -32,7 +32,7 @@ const RE_TOKEN_ROTATE = /^\/api\/v1\/tokens\/([0-9a-f]+)\/rotate$/;
 // POST /api/v1/session (body)        the owner signs the page in: {token}
 // DELETE /api/v1/session             and out
 // GET /api/v1/tokens                 the tokens made, and those revoked whose history is kept; the
-//                                    rights there are, the machines and the app folders
+//                                    rights there are, the remotes and the app folders
 // POST /api/v1/tokens (body)         one more, said once:
 //                                    {label, remotes, rights, folders, fence_with, services, apps_own}
 // PUT /api/v1/tokens/<id> (body)     the same fields, changed; the token itself stays
@@ -170,8 +170,8 @@ async function token_rotate(app, res, id)
     send_json(res, 200, {token, item: token_view(app, item), forwards_set_aside: await control_token_sweep(app, id)});
 }
 
-// The label, machines, rights, folders and apps a request asks a token to have, checked, or
-// null with the 400 that says what is wrong already sent. A machine of `*` is every machine,
+// The label, remotes, rights, folders and apps a request asks a token to have, checked, or
+// null with the 400 that says what is wrong already sent. A remote of `*` is every remote,
 // those added later too. The apps a token made are never asked: it makes them
 // (control_token_app_made).
 async function fields_read(app, req, res)
@@ -194,7 +194,7 @@ async function fields_read(app, req, res)
     const remotes = named.includes('*') ? ['*'] : named;
     const unknown = remotes.filter(v => (v !== '*') && (app.remote_by_name[v] === undefined));
     if (unknown.length > 0) {
-        send_json(res, 400, {error: `No machine named ${unknown.map(v => JSON.stringify(v)).join(', ')}`});
+        send_json(res, 400, {error: `No remote named ${unknown.map(v => JSON.stringify(v)).join(', ')}`});
         return null;
     }
     const rights = Array.isArray(asked.rights) ? Array.from(new Set(asked.rights.map(String))) : [];
@@ -205,7 +205,7 @@ async function fields_read(app, req, res)
     }
 
     // The files right, or files_read, and terminals_fenced are of some folders, the same paths on
-    // each of its machines, ~ their homes
+    // each of its remotes, ~ their homes
     const within = ['files', 'files_read', 'terminals_fenced'].some(v => rights.includes(v));
     const folders = within ? folders_named(asked.folders) : [];
     if (within && (folders === null)) {
@@ -213,7 +213,7 @@ async function fields_read(app, req, res)
         return null;
     }
     const fence_with = rights.includes('terminals_fenced') ? FENCE_WITH.filter(v => Array.isArray(asked.fence_with) && asked.fence_with.includes(v)) : [];
-    // The versions right is of every app folder on its machines, or kept to the apps named
+    // The versions right is of every app folder on its remotes, or kept to the apps named
     const services = (Array.isArray(asked.services) && rights.includes('versions')) ? Array.from(new Set(asked.services.map(v => String(v).trim()).filter(v => (v !== '')))) : [];
     const not_app = services.filter(v => (app_folders(app).includes(v) === false));
     if (not_app.length > 0) {
@@ -239,8 +239,8 @@ function folders_named(asked)
     return (wrong || (folders.length === 0) || (folders.length > FOLDERS_MAX)) ? null : folders;
 }
 
-// Whether each machine named can make a fence of these folders, before a token has one: the
-// machines are asked at once, and one that cannot says why, by its name (fence_check)
+// Whether each remote named can make a fence of these folders, before a token has one: the
+// remotes are asked at once, and one that cannot says why, by its name (fence_check)
 async function fences_check(app, res, asked)
 {
     const folders = folders_named(asked.getAll('folder'));
@@ -265,7 +265,7 @@ function app_folders(app)
     return app.services.filter(v => (service_version_folder(v) !== null)).map(v => v.name);
 }
 
-// The machine a new version of each of them goes to, by its name; one with none is left out
+// The remote a new version of each of them goes to, by its name; one with none is left out
 function app_folders_on(app)
 {
     const out = {};
@@ -282,7 +282,7 @@ function app_folders_on(app)
 }
 
 // The control socket as it is named from serviceman's own folder, data/serviceman.sock, the
-// way a line copied from the page is typed on that machine; null without one
+// way a line copied from the page is typed on that remote; null without one
 function socket_shown(app)
 {
     const socket = app.config.control.socket;

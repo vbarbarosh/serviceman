@@ -14,6 +14,6 @@ the new version runs, the list in it, and nothing of the old one is left beside 
 
 ## Why
 
-A version that works on one machine and not on another is found out only by starting it there. The
+A version that works on one remote and not on another is found out only by starting it there. The
 one that worked is still at hand at that moment, so an app that was up before a new version came is
 up after it, whatever came of it.

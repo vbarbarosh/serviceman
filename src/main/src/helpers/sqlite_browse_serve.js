@@ -10,13 +10,13 @@ const sqlite_adapter = require('../../../../modules/data_browser/server/sqlite_a
 // What a read of the file may take on top of its own time: its reader started, and the answer's
 // way back over the link
 const CALL_SPARE_MS = 15000;
-// The longest path a machine's file has, as Linux's PATH_MAX
+// The longest path a remote's file has, as Linux's PATH_MAX
 const PATH_MOST = 4096;
 
-// One SQLite file of a machine that is online, its data through the Data browser module, under
-// whatever base the host mounts it at: the machine's agent reads it itself, with its Node's own
+// One SQLite file of a remote that is online, its data through the Data browser module, under
+// whatever base the host mounts it at: the remote's agent reads it itself, with its Node's own
 // node:sqlite, read only (agent_sqlite_read). `file` is its path, read as the File Manager's
-// paths are, ~ the home of the agent's user. serviceman mounts it under the machine
+// paths are, ~ the home of the agent's user. serviceman mounts it under the remote
 // (handle_sqlite_browse), module-host under this computer.
 //
 //     options = {remote, file, tail, query}
@@ -59,7 +59,7 @@ async function sqlite_browse_serve(app, req, res, options)
     });
 }
 
-// Why this machine's agent reads no SQLite file: its Node, as it said it, or an agent from before
+// Why this remote's agent reads no SQLite file: its Node, as it said it, or an agent from before
 // they were read
 function refusal_of(remote)
 {

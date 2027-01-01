@@ -45,7 +45,7 @@ test('lines go in once however often they are sent, only with a token from its o
     assert.strictEqual(rows[1].t, '2026-09-25 19:17:10.863401202', 'another zone is the same instant in UTC');
     assert.strictEqual(rows[0].ServiceName, 'ffmpeg');
     assert.strictEqual(rows[0].Body, '[c7t0xb1m][mp4gif_worker_begin]');
-    assert.deepStrictEqual(rows[0].ResourceAttributes, {'host.name': 'server.example.com', 'remote': 'vps1'}, 'remote is the token\'s, not what the machine said');
+    assert.deepStrictEqual(rows[0].ResourceAttributes, {'host.name': 'server.example.com', 'remote': 'vps1'}, 'remote is the token\'s, not what the host said');
     assert.deepStrictEqual(rows[0].LogAttributes, {'group_uid': 'c7t0xb1m', 'log.index': '0', 'log.iostream': 'stderr', 'sender': 'mp4gif_worker_begin'});
     assert.strictEqual(rows[1].LogAttributes.details, '0.884s ffmpeg exit=1');
 
@@ -162,7 +162,7 @@ test('a range is asked by TimestampTime of a table made without it', {skip: (CLI
     assert.strictEqual((await call(running, 'POST', '/lines', issued.body.token, [{time: '2026-09-23T10:00:00Z', labels: {}, line: 'later'}])).status, 200);
 });
 
-test('what breaks inside is said in Logline’s own log, never to the machine', async function (t) {
+test('what breaks inside is said in Logline’s own log, never to the host', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lines-'));
     // A tokens file edited by hand, one entry without its token: looking the token up throws
     fs.writeFileSync(path.join(dir, 'tokens.json'), JSON.stringify({tokens: [{name: 'vps1', ips: ['127.0.0.1']}]}));

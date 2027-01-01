@@ -24,9 +24,9 @@ const HOLD_BYTES = 32*1024*1024;
 // terminal is not where its record is. A record that cannot be written costs the record, never
 // the terminal: the use says so, and the log.
 //
-//     stream    the terminal's, from its machine
+//     stream    the terminal's, from its remote
 //     about     {token, use, remote, term, size}: the token and its use the terminal was joined
-//               with, the names of the machine and of the terminal, and its size: {cols, rows}, a
+//               with, the names of the remote and of the terminal, and its size: {cols, rows}, a
 //               promise of it, or null for not known
 //
 // Answers {stream, sized, stop}: `stream` is what the pane is joined to in the terminal's place

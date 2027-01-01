@@ -10,7 +10,7 @@ const net = require('net');
 const path = require('path');
 const tls = require('tls');
 
-// The forwards this machine listens for, by name: {name: {key, where, server, error, dial,
+// The forwards this remote listens for, by name: {name: {key, where, server, error, dial,
 // peer}}. They stand for the life of the agent, not of a link: a socket file that came and went
 // with every redial would be a file that is missing exactly when the wifi blinks.
 const listening = {};
@@ -18,18 +18,18 @@ const listening = {};
 // What went through the forwards this agent joins itself, since serviceman was last told
 const counts = agent_stream_counts();
 
-// The forwards serviceman says start on this machine: each a socket file or a port on its
+// The forwards serviceman says start on this remote: each a socket file or a port on its
 // loopback. Whatever connects there is carried over the link as a stream named for the forward,
 // and serviceman joins it to the other end. A forward not in the list any more is closed.
 //
-// A forward whose other end is on this machine too comes with `dial`, that end: the agent joins
+// A forward whose other end is on this remote too comes with `dial`, that end: the agent joins
 // the two itself, and the bytes go straight there, never through serviceman, link or no link.
-// One whose other end is on another machine comes with `peer`, where that machine's agent
+// One whose other end is on another remote comes with `peer`, where that remote's agent
 // listens: each connection goes straight there, over the tailnet (agent_peer_stream); a peer
 // that does not answer leaves it to the link, as before.
 //
-// A port may listen beyond the loopback, `host` 0.0.0.0, on every address of the machine: a
-// public port, joined to a port of this machine (`dial`). `tls` {cert, key} makes it speak TLS
+// A port may listen beyond the loopback, `host` 0.0.0.0, on every address of the remote: a
+// public port, joined to a port of this remote (`dial`). `tls` {cert, key} makes it speak TLS
 // with that certificate, its far end spoken to plainly as before; `allow`, addresses and
 // networks (203.0.113.5, 10.0.0.0/8), lets in those alone, before a TLS handshake is begun.
 //
@@ -175,7 +175,7 @@ function socket_take(file)
     });
 }
 
-// A connection to a forward whose two ends are this machine's, joined here, byte for byte, until
+// A connection to a forward whose two ends are this remote's, joined here, byte for byte, until
 // either end closes: no stream over the link, and serviceman is told only what went through
 function join(name, near, dial)
 {
@@ -183,7 +183,7 @@ function join(name, near, dial)
     counts.join(name, near, net.connect(Object.assign({allowHalfOpen: true}, options)));
 }
 
-// A connection to a forward whose service is on another machine, straight to that machine's
+// A connection to a forward whose service is on another remote, straight to that remote's
 // agent. What it sends meanwhile waits in the socket. The service there refused: closed, and
 // serviceman hears why; the peer did not answer: through the link, as before.
 function through_peer(name, near, peer)

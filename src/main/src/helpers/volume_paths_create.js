@@ -3,7 +3,7 @@ const remote_call = require('./remote_call');
 const volume_keep_root = require('./volume_keep_root');
 
 // A bind mount whose folder is missing is created by docker as root; the agent makes it first,
-// on the machine that will run the container. A folder the service keeps is opened to its
+// on the remote that will run the container. A folder the service keeps is opened to its
 // container at every start, whatever user its image runs as (agent_dir_create); an agent from
 // before that ignores the ask and makes it as it always did.
 async function volume_paths_create(app, remote, service)
@@ -23,7 +23,7 @@ async function volume_paths_create(app, remote, service)
     }
 }
 
-// A folder a service keeps, on the machine that will run it
+// A folder a service keeps, on the remote that will run it
 function kept_path(app, remote, volume)
 {
     const root = volume_keep_root(app, remote);

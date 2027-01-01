@@ -9,9 +9,9 @@ const RE_PORTS = /^\d{1,5}([:,]\d{1,5})*$/;
 const RE_ADDRESS = /^([0-9.]{7,15}|[0-9a-fA-F:]{2,39})(\/\d{1,3})?$/;
 const COMMENT_MAX = 200;
 
-// The firewall of one machine, ufw, and the ports it listens on, under whatever base the host
+// The firewall of one remote, ufw, and the ports it listens on, under whatever base the host
 // mounts it at. The host gives `run(argv)`, which runs ufw with those words as root on the
-// machine and answers {ok, code, stdout, stderr}, and `ports()`, the sockets it listens on:
+// remote and answers {ok, code, stdout, stderr}, and `ports()`, the sockets it listens on:
 // {items: [{proto, address, port, state, users: [{name, pid}]}], commands}. The rules are the
 // ones ufw lists as added, one a rule, each the command that made it: so a rule is the same
 // whether the firewall is on or off, it is deleted by what it is rather than by a number that
@@ -404,7 +404,7 @@ function send_json(res, status, value)
 }
 
 // The firewall as GET <base> answers it, for a host that wants it without a request: its
-// Security page reads every machine's this way
+// Security page reads every remote's this way
 firewall_serve.read = function (run) {
     return state_read({run});
 };

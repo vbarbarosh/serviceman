@@ -1,10 +1,10 @@
 import service_machine_of from './service_machine_of.js';
 
 // Why no new version of a service can be put in its place now, '' where it can: its folder is on a
-// machine that is away. The files serviceman keeps itself wait for no machine.
+// remote that is away. The files serviceman keeps itself wait for no remote.
 //
 //     service   as the status has it
-//     remotes   the machines, as the status has them
+//     remotes   the remotes, as the status has them
 function service_version_waits(service, remotes)
 {
     if (service.type === 'files') {

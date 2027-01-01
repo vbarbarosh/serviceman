@@ -3,9 +3,9 @@ const remote_candidates = require('./remote_candidates');
 const remote_disk = require('./remote_disk');
 const services_using = require('./services_using');
 
-// What still needs what a move left on a machine, in words, or '' for nothing. A delete there would
-// take it from the service itself, put back on that machine by hand; from another one; from a mount
-// that shows it on a third; and it would go on into whatever is mounted in it, another machine's
+// What still needs what a move left on a remote, in words, or '' for nothing. A delete there would
+// take it from the service itself, put back on that remote by hand; from another one; from a mount
+// that shows it on a third; and it would go on into whatever is mounted in it, another remote's
 // files.
 //
 //     left     as service_moves keeps it: compose, the folder it is taken down in by compose, null for

@@ -14,7 +14,7 @@ const tunnel_read = require('../src/main/src/helpers/tunnel_read');
 const wait_http_answer = require('../src/main/src/helpers/wait_http_answer');
 
 // An app that took 8099, on a service told 8082: the page waited a minute, twice, and asked
-// whether 8082 was the port, with the answer in the machine's own list of sockets
+// whether 8082 was the port, with the answer in the remote's own list of sockets
 test('a program that listens on another port than it was told: the page says which', async function () {
     const service = program({port: 8082});
     const listens = await service_listens(app_with({
@@ -135,7 +135,7 @@ test('a start that nothing answers did not end: how the run before it ended is n
     copy.agent.destroy();
 });
 
-// serviceman with one machine, which answers each call with what is given for it
+// serviceman with one remote, which answers each call with what is given for it
 function app_with(answers)
 {
     const remote = {name: 'vps1', state: {next_call_id: 0, calls: {}}};

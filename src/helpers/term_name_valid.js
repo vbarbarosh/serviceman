@@ -1,4 +1,4 @@
-// A terminal's name is a file name on the machine and a word in the page's address, so it is
+// A terminal's name is a file name on the remote and a word in the page's address, so it is
 // kept to what is safe in both
 function term_name_valid(name)
 {

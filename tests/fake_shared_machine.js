@@ -3,7 +3,7 @@ const path = require('path');
 // The sum agent_shared expects of juicefs's amd64 archive: a fake download that says it
 const SUM_AMD64 = '79648a0a67145bf42ca4e8336578c13a5bbc9a0bd34df340b3b93dac1e975247';
 
-// A machine as far as agent_shared asks it: files, folders, mounts, containers, and every
+// A remote as far as agent_shared asks it: files, folders, mounts, containers, and every
 // command it ran with the environment it ran in, so a test can see where the secrets went
 function fake_shared_machine(over)
 {

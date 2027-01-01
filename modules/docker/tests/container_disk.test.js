@@ -68,7 +68,7 @@ test('a container as a File Manager disk: list, stat through a link, read a rang
 // Rename and Move ran `mv -- from to`: a file that was there was replaced, and a name carried
 // onto a folder went into it. Now the name is looked for first, and mv is told to leave alone
 // whatever was made since.
-test('a name carried onto one that is taken in a container is refused in the words a machine has for it, and mv is not run', async function (t) {
+test('a name carried onto one that is taken in a container is refused in the words a remote has for it, and mv is not run', async function (t) {
     const engine = await engine_start(t);
     const disk = container_disk(() => net.connect(engine.socket), ID);
     engine.files['/app/b.txt'] = {text: 'a week of work', mode: 0o644};

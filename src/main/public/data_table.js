@@ -54,7 +54,7 @@ const ROW_PX = 44;
 //     row_key    the field that names a row, or a function of the row
 //     empty      the line shown in the table's place when there is no row (or slot empty)
 //     under      where its things' pages are in the address, after the page's own: [] for a page
-//                of one list (/tokens/<key>), ['machines'] for one of several; null for a table
+//                of one list (/tokens/<key>), ['remotes'] for one of several; null for a table
 //                whose rows open no page of their own
 //     name_of    (row) => what the crumbs call the thing; its first column's words when not said
 //     opens      (row) => whether the row opens a page, for a table where some do not
@@ -84,7 +84,7 @@ const ROW_PX = 44;
 //                keep its columns as they are whichever rows are drawn. For a table with no groups
 //                and nothing under its rows; another list is another table (a :key)
 //     on_row     (row, event) => a click on the row is the page's (a folder opened, a file
-//                ticked, a machine's page), for a table with no `under`
+//                ticked, a remote's page), for a table with no `under`
 //     actions_label, actions_fold   the actions column's header, and when it folds (0: first)
 //     sort       {key, down}: the column sorted by, emitting sort(key) on a header's click
 //     selected   the keys of the rows ticked, a box on each row, emitting selected(keys); a
@@ -93,7 +93,7 @@ const ROW_PX = 44;
 //                Ctrl, Shift or Cmd held, and scrolls the page at its top and bottom edges;
 //                Esc puts the ticks back as they were
 //     tickable   (row) => whether its box ticks: one that cannot is a dashed box (Updates: a
-//                machine Install cannot take); tick_all false for no box in the header
+//                remote Install cannot take); tick_all false for no box in the header
 //                that ticks them all
 //     framed     the kit's table card: the tools on top (slot tools), a band of headers, a ⋯ at
 //                the end of each row, a menu of what the row can do (menu_pop), a footer of

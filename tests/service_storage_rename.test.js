@@ -28,9 +28,9 @@ process.on('SIGTERM', function () {
 });
 `;
 
-// What an app stores is in data/<its name> on its machine. Before, a rename left it there under
+// What an app stores is in data/<its name> on its remote. Before, a rename left it there under
 // the old name: the app came up under the new one with an empty folder, as if all it had was gone.
-test('a renamed app comes up with what it stores: its folder on the machine takes the new name', async function (t) {
+test('a renamed app comes up with what it stores: its folder on the remote takes the new name', async function (t) {
     const world = await world_start(t);
     const orders = path.join(world.agent_dir, 'data', 'shop', 'files', 'orders.txt');
     assert.strictEqual(await visit(world), 'no orders yet');
@@ -88,7 +88,7 @@ test('a rename is refused, with nothing changed, when what the app stores cannot
     assert.strictEqual(fs.readFileSync(path.join(world.agent_dir, 'data', 'shop', 'files', 'orders.txt'), 'utf8'), 'order 1041\n');
 });
 
-// serviceman with a config file, one machine whose agent is on, and the shop on it, a program
+// serviceman with a config file, one remote whose agent is on, and the shop on it, a program
 // with a folder kept for it
 async function world_start(t)
 {

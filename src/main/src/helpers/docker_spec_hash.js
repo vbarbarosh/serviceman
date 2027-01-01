@@ -40,7 +40,7 @@ function docker_spec_hash(service)
         spec.init = false;
     }
 
-    // And only where it is given a device of its machine
+    // And only where it is given a device of its remote
     if ((service.devices !== undefined) && (service.devices.length > 0)) {
         spec.devices = service.devices;
     }

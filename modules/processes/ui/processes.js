@@ -3,7 +3,7 @@ import items_view from '../../items_view.js';
 import page_under from '../../page_under.js';
 import read_repeat from '../../read_repeat.js';
 
-// Everything running on one machine, as a tree, for a web page. The host gives the API, a GET
+// Everything running on one remote, as a tree, for a web page. The host gives the API, a GET
 // that answers {items, commands, cpu_window_ms}, the colours and its usual classes: list-tools,
 // list-right, seg, load, meter, muted, bad, link; its list is the page's items-view, drawn as the
 // manifest's columns say, imported from the page beside it.
@@ -14,12 +14,12 @@ const CHILDREN_SHOWN = 20;
 // How often the list is read again while it is looked at
 const READ_EVERY_MS = 5000;
 
-// Everything running on a machine, as the tree it is: a process sits under the one that
+// Everything running on a remote, as the tree it is: a process sits under the one that
 // started it, and its mark folds the branch away. A click on a process goes to its own page:
 // its full command and every number, which a row has no room for, the one that started it and
 // the ones it started, each a click away. ps is run over there when the pane opens, when Refresh
 // is pressed, and every few seconds while the page is looked at. A table this long read all day
-// would be a machine talking about itself, and a tree that moves under the hand is one nobody can
+// would be a remote talking about itself, and a tree that moves under the hand is one nobody can
 // read: so a browser tab out of sight reads nothing, and the rows a hand is on stay where they are
 // while their numbers go on.
 const processes = {
@@ -64,10 +64,10 @@ const processes = {
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
-        // Changes each time the machine dials back in, so a read that failed while it was
+        // Changes each time the remote dials back in, so a read that failed while it was
         // away is read again
         connected_at: {type: Number, default: null},
-        // How many cores the machine has: the processes' CPU together is a share of them all
+        // How many cores the remote has: the processes' CPU together is a share of them all
         cores: {type: Number, default: 1},
     },
     data: function () {
@@ -103,7 +103,7 @@ const processes = {
             return new Set(items.map(v => v.user)).size;
         },
         // Each process is a share of one core, as top shows it; together they are a share of
-        // all the machine has
+        // all the remote has
         cpu_share: function (items) {
             return Math.min(100, Math.round(items.reduce((sum, item) => sum + item.cpu, 0)/this.cores));
         },

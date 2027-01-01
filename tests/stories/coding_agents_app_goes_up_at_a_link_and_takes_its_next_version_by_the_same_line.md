@@ -6,7 +6,7 @@ watered last. She wants to open it in her browser, and to have it better tomorro
 make a service, a folder and an address of it by hand each time her agent writes something.
 
 She gave the agent a token: **Apps** at **Create**, so kept to the apps it makes, on her VPS, `vps1`.
-The agent zips the folder and sends it with one line, `curl -T plants.zip`, that names the machine and
+The agent zips the folder and sends it with one line, `curl -T plants.zip`, that names the remote and
 the image it runs in.
 
 ## Expected

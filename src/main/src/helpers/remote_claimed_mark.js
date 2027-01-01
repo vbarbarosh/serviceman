@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const remotes_claimed_read = require('./remotes_claimed_read');
 
-// A machine that added itself has dialled in with its own token: written down, so the join
+// A remote that added itself has dialled in with its own token: written down, so the join
 // token is refused for its name from now on, across restarts of this host too
 function remote_claimed_mark(app, name)
 {

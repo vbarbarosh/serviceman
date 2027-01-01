@@ -26,15 +26,15 @@ function table_of(mounts)
     return {version: 'v1', meta: META, passphrase: PASSPHRASE, mounts};
 }
 
-// Every line a machine ran, with the secrets it must never show in an argv
+// Every line a remote ran, with the secrets it must never show in an argv
 function argv_secrets(machine)
 {
     const secrets = [PASSWORD, PASSPHRASE, HOME.secrets.secret_key, HOME.secrets.rpc_secret];
     return machine.ran.filter(v => secrets.some(vv => v.argv.join(' ').includes(vv))).map(v => v.line);
 }
 
-// A machine whose mount paths are real folders, in a temp folder: where a path leads, what is
-// in it and the making of it are agent_shared_system's own, the rest is the fake machine's.
+// A remote whose mount paths are real folders, in a temp folder: where a path leads, what is
+// in it and the making of it are agent_shared_system's own, the rest is the fake remote's.
 // `home/l` is a link to `outside`, a folder that stands in for one of the system's own.
 function linked_world(t)
 {
@@ -162,7 +162,7 @@ test('a mount the table no longer has is unmounted, and one held open is left un
     assert.deepStrictEqual(answer.items, []);
     assert.deepStrictEqual(answer.leaving.map(v => `${v.path} ${v.users.map(vv => vv.command).join()}`), ['/srv/docs vim']);
     assert.deepStrictEqual(machine.mounts.map(v => v.point), ['/srv/docs']);
-    // A machine with no mounts is told nothing secret, and keeps nothing secret
+    // A remote with no mounts is told nothing secret, and keeps nothing secret
     const kept = JSON.parse(machine.files[`${DIR}/table.json`]);
     assert.strictEqual(kept.table.meta, null);
     assert.strictEqual(kept.table.passphrase, null);
@@ -251,7 +251,7 @@ test('a home whose containers stopped has them started on the minute', async fun
     assert.ok(machine.ran.some(v => v.line === 'docker start serviceman-shared-redis'));
 });
 
-test('a machine with no docker is refused as a home before anything is written', async function () {
+test('a remote with no docker is refused as a home before anything is written', async function () {
     const machine = fake_shared_machine({docker: false});
     const answer = await agent_shared(OPTIONS, {action: 'home_up', home: HOME}, null, machine.system);
     assert.strictEqual(answer.status, 501);
@@ -304,7 +304,7 @@ test('the home\'s private key is an RSA key in the PEM form juicefs reads, opene
     assert.strictEqual(key.asymmetricKeyType, 'rsa');
     assert.strictEqual(key.asymmetricKeyDetails.modulusLength, 2048);
     assert.throws(() => crypto.createPrivateKey({key: pem, passphrase: 'not-the-passphrase'}));
-    // And openssl, where the machine has it, reads it the same
+    // And openssl, where the remote has it, reads it the same
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-key-'));
     t.after(function () {
         fs.rmSync(dir, {recursive: true, force: true});

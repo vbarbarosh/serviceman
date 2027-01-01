@@ -9,7 +9,7 @@ const test = require('node:test');
 
 const NO_PASSWORDS = '/etc/ssh/sshd_config.d/00-no-passwords.conf';
 
-// A machine under a folder: an sshd whose -T says passwords are off once the Security page's
+// A remote under a folder: an sshd whose -T says passwords are off once the Security page's
 // file is there (unless `deaf`: an sshd_config that sets yes above its Include), whose -t fails
 // where `refuse` says; a systemctl that writes down what it was asked, and knows no ssh.service
 // where `rhel`; a journal of sign-ins; apt-config reading apt's file, and an apt-get whose install
@@ -111,7 +111,7 @@ test('passwords go off by a file of their own, and come back when it goes', asyn
 });
 
 // A unit called sshd, as on Red Hat's: reloaded by that name
-test('ssh is reloaded by the name the machine gives it', async function (t) {
+test('ssh is reloaded by the name the remote gives it', async function (t) {
     const machine = machine_make(t, {rhel: true});
     await agent_security_mend({}, machine.options, {mend: 'ssh_passwords_off'});
     assert.deepStrictEqual(machine.asked('systemctl.asked'), ['try-reload-or-restart ssh.service', 'try-reload-or-restart sshd.service']);

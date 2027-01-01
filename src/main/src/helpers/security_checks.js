@@ -8,10 +8,10 @@ const RISKY = {
     6379: 'Redis', 7474: 'Neo4j', 8086: 'InfluxDB', 8500: 'Consul', 9042: 'Cassandra', 9092: 'Kafka',
     9200: 'Elasticsearch', 10250: 'kubelet', 11211: 'memcached', 15672: 'RabbitMQ UI', 27017: 'MongoDB',
 };
-// Ports a server is open on by design: the web, and the tunnels and VPNs machines reach each
+// Ports a server is open on by design: the web, and the tunnels and VPNs remotes reach each
 // other by. ssh is the SSH check's to judge.
 const MEANT = ['tcp/80', 'tcp/443', 'udp/443', 'udp/41641', 'udp/51820', 'udp/3478'];
-// How many of a machine's CVEs its check names; the tab has the rest
+// How many of a remote's CVEs its check names; the tab has the rest
 const LINES_SHOWN = 6;
 // How long before its end a release is said to be ending
 const ENDING_MS = 183*24*3600*1000;
@@ -22,13 +22,13 @@ const AUTO_UPDATES_HOW = 'APT::Periodic::Unattended-Upgrade "1" in /etc/apt/apt.
 // What an answer to a knock is called
 const KNOCK_SAID = {answered: 'open', refused: 'refused', silent: 'no response', unreachable: 'unreachable'};
 
-// What the Security page says of one machine, a check a column: what is open to the internet,
+// What the Security page says of one remote, a check a column: what is open to the internet,
 // the firewall, ssh, updates, automatic updates, the release and the critical CVEs that hit it. Each is ok, warn (look at it),
 // bad (mend it) or none (nothing to say, and why), with a line of detail and the tab of the
-// machine's page that mends it.
+// remote's page that mends it.
 //
 //     seen      security_of_remote's answer
-//     updates   the machine's updates, as its agent counts them, or null
+//     updates   the remote's updates, as its agent counts them, or null
 //     now       ms, for the release's end
 //     cves      its critical CVEs as the pages show them (vulnerabilities_view), or undefined
 //     out       [{key, label, state, text, detail, tab}]
@@ -193,7 +193,7 @@ function ssh_check(seen)
     return check('ssh', 'SSH', 'ok', 'keys only', [how, root, tried, own].filter(v => v !== null).join('\n'), null, mend);
 }
 
-// Why a click cannot mend this machine, or null where it can: its root half does it
+// Why a click cannot mend this remote, or null where it can: its root half does it
 function mend_able(seen)
 {
     if (seen.can_mend !== true) {
@@ -228,7 +228,7 @@ function sign_ins_line(sign_ins)
 }
 
 // Asked before a click turns passwords off where someone came in by password and never by key:
-// ssh shuts them out; the machine's Shell, over the agent's link, does not
+// ssh shuts them out; the remote's Shell, over the agent's link, does not
 function shut_out_said(sign_ins)
 {
     if ((sign_ins === null) || (sign_ins === undefined) || (Array.isArray(sign_ins.users) === false)) {
@@ -296,7 +296,7 @@ function auto_check(seen)
     return check('auto', 'Auto updates', 'ok', 'on', null, null);
 }
 
-// The release and the day its standard support ends, as the machine's own distro-info says
+// The release and the day its standard support ends, as the remote's own distro-info says
 function system_check(seen, now)
 {
     if (seen.facts === null) {
@@ -332,7 +332,7 @@ function system_check(seen, now)
 // The critical CVEs that hit it, as Ubuntu's list says them: red where a fix is out and not in
 // use yet (install the updates, or restart into the fixed kernel), orange where Ubuntu has no
 // fix out yet, or only Ubuntu Pro has one; how many are new, found since the problems bar was
-// last closed on this machine. The tab lists them all.
+// last closed on this remote. The tab lists them all.
 function vulnerabilities_check(cves)
 {
     if ((cves === undefined) || (cves.items === null)) {
@@ -374,7 +374,7 @@ function list_line(cves)
     return lines.join('\n');
 }
 
-// Whether a part of a machine's answer is an object to read. An agent of another version's
+// Whether a part of a remote's answer is an object to read. An agent of another version's
 // shape, or one gone hostile, may leave a part out, or put a number, a text or a list in its
 // place: such a part is not read, as one that could not be asked is not, and never thrown on.
 function is_part(value)
@@ -389,7 +389,7 @@ function unread_line(part)
 }
 
 // mend: what a click mends here, {key, label, confirm}, or null; tab: the tab of the
-// machine's page that mends it by hand, where a click cannot
+// remote's page that mends it by hand, where a click cannot
 function check(key, label, state, text, detail, tab, mend)
 {
     return {key, label, state, text, detail: (detail === undefined) ? null : detail, tab, mend: (mend === undefined) ? null : mend};

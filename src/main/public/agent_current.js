@@ -1,5 +1,5 @@
-// Whether a machine runs the agent this host serves: true or false, or null where it cannot be
-// told — a machine that is not connected says nothing now, and a host serving no build has
+// Whether a remote runs the agent this host serves: true or false, or null where it cannot be
+// told — a remote that is not connected says nothing now, and a host serving no build has
 // nothing to compare with. An agent from before builds were dated is not the one served.
 function agent_current(view, served)
 {

@@ -2,13 +2,13 @@ const UUID = 'serviceman@vbarbarosh.com';
 const BUS_NAME = 'com.serviceman.Capture';
 const OBJECT_PATH = '/com/serviceman/Capture';
 
-// The one thing on a gnome machine that may take a picture of the screen: code inside gnome
+// The one thing on a gnome host that may take a picture of the screen: code inside gnome
 // shell itself. Everything outside it — gnome-screenshot, a dbus call, a wayland grabber — is
 // either refused, blind, or a window waiting for somebody to click it. This is that code: a
 // shell extension exposing one method on the session bus, which the agent then calls.
 //
 // It is written here rather than kept as files, for the same reason the installer is: it
-// belongs to the version of serviceman that serves it, and a machine gets it over the link.
+// belongs to the version of serviceman that serves it, and a remote gets it over the link.
 function agent_gnome_helper()
 {
     return {
@@ -27,7 +27,7 @@ function metadata_json()
     return `${JSON.stringify({
         uuid: UUID,
         name: 'serviceman capture',
-        description: 'Answers com.serviceman.Capture.Take(path) with a picture of this screen, for the serviceman agent on this machine.',
+        description: 'Answers com.serviceman.Capture.Take(path) with a picture of this screen, for the serviceman agent on this remote.',
         // Every shell that speaks the modern extension api. A shell newer than this list runs
         // it anyway when version validation is off, which the installer turns off for this one.
         'shell-version': ['45', '46', '47', '48', '49', '50', '51'],

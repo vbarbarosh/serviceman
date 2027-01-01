@@ -15,7 +15,7 @@ const token_uses_of = require('./token_uses_of');
 // back it looked, for the next one to go on from there
 const LOOK_MS = 300;
 // A use falls in with the same one of its day among the last rows made or added to, when it was
-// at most this long before the oldest of them: a program that asks after three machines every ten
+// at most this long before the oldest of them: a program that asks after three remotes every ten
 // seconds is three rows a day, however long it goes on
 const SAME_ROWS = 20;
 const SAME_GAP_MS = 10*60*1000;

@@ -1,6 +1,6 @@
 // The command line for one line of a program's life. In a container when the service names an
 // image — the folder is mounted at /app and the line runs there, so `npm install` needs npm in
-// the image and nothing on the machine — and on the machine itself when it does not. `engine` is
+// the image and nothing on the remote — and on the remote itself when it does not. `engine` is
 // what runs it (agent_engine_read), and docker when it is not said.
 const image_name_complete = require('./image_name_complete');
 const program_user = require('./program_user');

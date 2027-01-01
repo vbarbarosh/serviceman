@@ -32,7 +32,7 @@ const RULE_BY_DEVICE = {
 // quote would end it and `$` and `%` stand for something of udev's own.
 const RE_USER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 
-// Opens a device of this machine to `user`, who runs the agent, as root: a rule of udev's that a
+// Opens a device of this remote to `user`, who runs the agent, as root: a rule of udev's that a
 // person can read and take away, which holds after a restart too, and udev told to read it and to
 // look at the device again. The user is made its owner, and is not put into its group: a program
 // that runs already, the agent, never learns of a new group. A rule that changed nothing is taken

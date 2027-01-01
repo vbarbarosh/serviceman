@@ -1,4 +1,4 @@
-# Agent is given one machine for its apps with one press
+# Agent is given one remote for its apps with one press
 
 Wes's coding agent wrote an app and asks to be let put it on his VPS, `vps1`. His laptop is dialled in as
 well, and a diary of his own runs on the VPS. He opens **Tokens** for the first time and presses **New token**.

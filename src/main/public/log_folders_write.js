@@ -1,4 +1,4 @@
-// The folders a machine's agent reads, written whole: [{path, service}], service null for the
+// The folders a remote's agent reads, written whole: [{path, service}], service null for the
 // folder's own name. Answers with null, or with what went wrong.
 async function log_folders_write(remote, dirs)
 {

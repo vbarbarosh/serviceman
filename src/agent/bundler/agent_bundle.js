@@ -8,24 +8,24 @@ const path = require('path');
 const render_bundle = require('../../helpers/render_bundle');
 
 const ENTRY = 'agent/index';
-// Modules that are a file of another part as text, for the agent to write out on its machine:
+// Modules that are a file of another part as text, for the agent to write out on its remote:
 // the key, and the file from src/ it holds
 const TEXTS = {'agent/src/agent_servermon_text': 'servermon/servermon.js'};
-// Packages the agent carries as their own code, so a machine needs no npm install: the key of the
+// Packages the agent carries as their own code, so a remote needs no npm install: the key of the
 // module that requires one, and the package
 const PACKAGES = {'agent/src/agent_xterm_headless': '@xterm/headless', 'agent/src/agent_xterm_serialize': '@xterm/addon-serialize'};
 const VERSION = agent_version.version;
 // The file the version itself is kept in, which the fingerprint of the sources leaves out
 const VERSION_KEY = 'agent/version.json';
 
-// The agent as one file: every module it reaches, wrapped in a require of its own. A machine
+// The agent as one file: every module it reaches, wrapped in a require of its own. A remote
 // that carries services needs node and nothing else — no repo, no npm install, no build step
 // over there. The file is written from the modules every time, so it can never drift.
 function agent_bundle()
 {
     const sources = sources_read();
     // The day the file was made, which for a file made from the modules is the day the newest
-    // of them changed. The agent says it at startup, so a machine nobody logs in to can still
+    // of them changed. The agent says it at startup, so a remote nobody logs in to can still
     // be asked what it is running.
     sources['agent/src/agent_built'] = `module.exports = process.env.SERVICEMAN_AGENT_BUILT || ${JSON.stringify(built_at(sources))};`;
     return render_bundle(intro_text(), 'the agent', sources, ENTRY);
@@ -54,13 +54,13 @@ function intro_text()
 {
     return `// serviceman-agent ${VERSION} — one file, no dependencies.
 // Built from the serviceman repo by src/agent/bin/build; change it there, not here.
-// Run it on a machine that should carry services:
+// Run it on a remote that should carry services:
 //
 //     node serviceman-agent.js --url https://serviceman.example.com --token <secret>`;
 }
 
 // What the agent this host serves is stamped with, without building it: the same modules, the
-// same answer, for comparing against what a machine says it is running
+// same answer, for comparing against what a remote says it is running
 agent_bundle.built_at = function () {
     return built_at(sources_read());
 };

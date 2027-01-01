@@ -35,8 +35,8 @@ test('the first secret of an app in an image reaches it, and another value needs
     assert.strictEqual(made(rig, 'notes'), second, 'the same container through all of that');
 });
 
-test('the last secret taken away is in no container and in no file of the machine', async function (t) {
-    // One straight on the machine listens on the port its config says
+test('the last secret taken away is in no container and in no file of the remote', async function (t) {
+    // One straight on the remote listens on the port its config says
     const rig = await app_folder_rig(t, {services: [program('plain', {image: undefined, publish: {host: 'plain.localhost', port: await free_port()}})]});
     await rig.put('notes', NOTES);
     program_put(rig, 'plain');

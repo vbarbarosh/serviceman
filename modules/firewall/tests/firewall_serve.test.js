@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-// The fake by default; UFW=ufw runs the same tests against a real one, as root, on a machine
+// The fake by default; UFW=ufw runs the same tests against a real one, as root, on a remote
 // whose firewall may be reset (a container with NET_ADMIN)
 const UFW = process.env.UFW || path.join(__dirname, 'fake_ufw.js');
 
@@ -144,7 +144,7 @@ test('the ports come from the host, as it reads them; a host that has none says 
     assert.strictEqual((await call(none, 'GET', '/firewall/ports')).status, 501);
 });
 
-test('a machine without ufw, and one where sudo wants a password, say so', async function (t) {
+test('a remote without ufw, and one where sudo wants a password, say so', async function (t) {
     const missing = await serve(t, () => ({ok: false, code: -1, stdout: '', stderr: 'sudo: ufw: command not found'}));
     assert.deepStrictEqual((await call(missing, 'GET', '/firewall')).body.installed, false);
     const locked = await serve(t, () => ({ok: false, code: 1, stdout: '', stderr: 'sudo: a password is required'}));
@@ -152,7 +152,7 @@ test('a machine without ufw, and one where sudo wants a password, say so', async
     assert.deepStrictEqual([answer.status, /^ufw needs root: install the root agent$/.test(answer.body.error)], [502, true]);
 });
 
-// The module under /firewall, over this machine's ufw: the fake with a state of its own, or the real
+// The module under /firewall, over this remote's ufw: the fake with a state of its own, or the real
 // one reset to nothing
 async function serve(t, run, ports)
 {

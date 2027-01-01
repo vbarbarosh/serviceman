@@ -3,7 +3,7 @@ const http = require('http');
 
 // Websockets and other upgrades: two sockets glued together after the handshake. The far one
 // is opened the way a request's is, by the instance's agent: a stream inside the link for a
-// service on another machine, whose loopback is not this one's
+// service on another remote, whose loopback is not this one's
 function proxy_upgrade(app, service, instance, req, socket, head)
 {
     const upstream = instance.upstream;

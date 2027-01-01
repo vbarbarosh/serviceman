@@ -1,4 +1,4 @@
-// The machine whose files a host header names — <name>.fs.<control host> — or null for
+// The remote whose files a host header names — <name>.fs.<control host> — or null for
 // every other host. A name with a dot of its own cannot ride one label and stays unnamed.
 function fs_host_of(app, req)
 {

@@ -10,22 +10,22 @@ const remote_said_refusal = require('./remote_said_refusal');
 const stream_open = require('./stream_open');
 const streams_of = require('./streams_of');
 
-// Installing everything a machine is behind on is a job of minutes, sometimes many
+// Installing everything a remote is behind on is a job of minutes, sometimes many
 const APT_TIMEOUT_MS = 3600000;
 
 // How a run that ended is said at the end of its stream
 const STREAM_ENDS = {ok: 'done', error: 'failed', cancelled: 'cancelled'};
 
-// The runs that have not asked their machine to install yet (its containers are asked first),
+// The runs that have not asked their remote to install yet (its containers are asked first),
 // and those of them a Cancel came for meanwhile: such a run never asks
 const not_asked = new WeakSet();
 const cancelled_early = new WeakSet();
-// The end of each run, for one who waits on a run it did not start: a batch whose machine was
+// The end of each run, for one who waits on a run it did not start: a batch whose remote was
 // started by hand from its own page meanwhile (apt_all_run)
 const endings = new WeakMap();
 
-// Installs what is waiting on one machine: what Install them on its page does, and what the
-// Remotes list does for each machine it was asked for. The answer is the end of the run, once
+// Installs what is waiting on one remote: what Install them on its page does, and what the
+// Remotes list does for each remote it was asked for. The answer is the end of the run, once
 // the containers that ran before it run again; the run itself is on the remote's state, for
 // the page to read while it goes.
 function apt_run(app, remote)
@@ -54,7 +54,7 @@ async function run_whole(app, remote)
     }
     not_asked.delete(run);
     if (cancelled_early.has(run)) {
-        // Cancel came while the machine's containers were asked: apt is never asked, and
+        // Cancel came while the remote's containers were asked: apt is never asked, and
         // nothing stopped that would have to run again
         await apt_ended(app, remote, null, 'cancelled', 'Cancelled');
         return;
@@ -77,9 +77,9 @@ async function run_whole(app, remote)
     }
 }
 
-// A Cancel for a run that has not asked its machine yet: it never will, and ends as cancelled
+// A Cancel for a run that has not asked its remote yet: it never will, and ends as cancelled
 // when the look at the containers is over. Answers whether this was such a run: for any other
-// the machine is the one to stop it.
+// the remote is the one to stop it.
 function apt_cancel_early(run)
 {
     if (not_asked.has(run) === false) {
@@ -115,7 +115,7 @@ async function apt_ended(app, remote, before, phase, error)
     problems_check(app).catch(function (error) {
         log_event(app, 'problems_check_error', {reason: error.message});
     });
-    // What is waiting has just changed, and the page is looking at it: the machine is asked
+    // What is waiting has just changed, and the page is looking at it: the remote is asked
     // again now rather than at the next heartbeat half a minute from here
     const promise = remote_call(app, remote, 'stats');
     promise.then(function (stats) {
@@ -138,7 +138,7 @@ function last_line_of(answer)
 
 apt_run.cancel_early = apt_cancel_early;
 
-// When a run ends, however it ends; at once for a run that never began, a machine's turn that
+// When a run ends, however it ends; at once for a run that never began, a remote's turn that
 // was cancelled while it waited
 apt_run.ended = function (run) {
     const promise = endings.get(run);

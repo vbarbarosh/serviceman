@@ -3,7 +3,7 @@ const agent_metrics_rounded = require('./agent_metrics_rounded');
 
 // servermon's lines said as one point dated `at`: the rates and the cpu as their mean, the rest
 // as the last of them says, and the ping as the mean of `pings`. The half-minute lines are made
-// of thirty of them, the ten-minute chart of one each. `gpu` is there only for a machine with a
+// of thirty of them, the ten-minute chart of one each. `gpu` is there only for a remote with a
 // video card that says how busy it is.
 function agent_metrics_sample(rows, pings, at)
 {

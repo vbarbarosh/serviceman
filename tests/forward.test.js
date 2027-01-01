@@ -31,7 +31,7 @@ const TOKEN_VPS2 = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 
 // The author's case: a port on a VPS shows up as a socket file on the laptop. Bytes go both
 // ways through both links, the socket is the agent's user's alone, and the page sees the counts.
-test('a forward brings a port of another machine to a socket on the laptop, both ways', async function () {
+test('a forward brings a port of another remote to a socket on the laptop, both ways', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-'));
     const sock = path.join(dir, 'loki.sock');
@@ -110,7 +110,7 @@ test('a forward\'s socket in a folder not made yet gets its folder, the agent\'s
 });
 
 // What breaks says so at once, where it broke: nothing hangs, and the page names the reason
-test('a forward from a machine that is away closes each connection at once and says why', async function () {
+test('a forward from a remote that is away closes each connection at once and says why', async function () {
     // Given back in the middle, and nobody's then: one of the system's own goes to whoever listens next
     const echo = await echo_server({port: await free_port(), host: '127.0.0.1'});
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-'));
@@ -148,7 +148,7 @@ test('a forward from a machine that is away closes each connection at once and s
 // An app on serviceman's own port, opened on the laptop by localhost: both ends are the
 // laptop's, so its agent joins them itself. The bytes go there in one trip and never through
 // serviceman, which may even be away; the page still counts them, from what the agent tells.
-test('a forward with both ends on one machine is joined by its agent, not through serviceman', async function () {
+test('a forward with both ends on one remote is joined by its agent, not through serviceman', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
     const port = await free_port();
     const running = await serviceman_start([
@@ -196,9 +196,9 @@ test('a forward joined by its agent says why its far end refused', async functio
     }
 });
 
-// What a machine is told: the far end only of its own forwards whose two ends are its, and only
+// What a remote is told: the far end only of its own forwards whose two ends are its, and only
 // when its agent says it can dial; an older agent hears what it heard before
-test('a machine is told the far end of a forward only when both ends are its own and it can dial', function () {
+test('a remote is told the far end of a forward only when both ends are its own and it can dial', function () {
     const app = app_from_config(config_of([
         {label: 'here', from: {remote: 'laptop', host: '100.64.0.20', port: 3400}, to: {remote: 'laptop', port: 5460}},
         {label: 'a socket here', from: {remote: 'laptop', socket: '~/app.sock'}, to: {remote: 'laptop', port: 5461}},
@@ -217,7 +217,7 @@ test('a machine is told the far end of a forward only when both ends are its own
         {name: 'a socket here', port: 5461},
         {name: 'from vps1', socket: '~/loki.sock'},
     ]);
-    // Another machine's: where its agent listens and its token, once both agents speak to their
+    // Another remote's: where its agent listens and its token, once both agents speak to their
     // peers and it said where it listens
     const vps1 = app.remote_by_name.vps1;
     laptop.state.resources = {can: ['forwards', 'forwards_dial', 'peer_streams']};
@@ -232,9 +232,9 @@ test('a machine is told the far end of a forward only when both ends are its own
     assert.deepStrictEqual(forwards_tell.forwards_of(app, laptop)[2], {name: 'from vps1', socket: '~/loki.sock'}, 'an older agent on the laptop');
 });
 
-// A database server's public port is told to its machine's agent only when that agent can listen
+// A database server's public port is told to its remote's agent only when that agent can listen
 // beyond its loopback: an older one would open it there, so it hears nothing of it. With TLS, its
-// certificate goes with it, made for the machine's addresses; one that cannot be made yet (no
+// certificate goes with it, made for the remote's addresses; one that cannot be made yet (no
 // address known) is never told plain instead.
 test('a public port is told with where it listens, who it lets in and its certificate', function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forward-public-'));
@@ -261,7 +261,7 @@ test('a public port is told with where it listens, who it lets in and its certif
 // The author's case, straight: a port on vps1 shows up on the laptop, and each connection goes
 // from the laptop's agent to vps1's on its peer port, never through serviceman, which may even
 // be away; the page counts it from what the laptop's agent tells
-test('a forward between two machines goes straight between their agents, not through serviceman', async function () {
+test('a forward between two remotes goes straight between their agents, not through serviceman', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
     const port = await free_port();
     const running = await serviceman_start([
@@ -303,8 +303,8 @@ test('a forward between two machines goes straight between their agents, not thr
 });
 
 // The service over there refuses: the connection closes at once, and the page says why, in the
-// words of the machine the service is on, as for one serviceman carries
-test('a forward between two machines says why the service over there refused', async function () {
+// words of the remote the service is on, as for one serviceman carries
+test('a forward between two remotes says why the service over there refused', async function () {
     const gone = await free_port();
     const port = await free_port();
     const running = await serviceman_start([
@@ -355,7 +355,7 @@ test('a forward whose peer does not answer goes through serviceman, and the page
 });
 
 // A peer's port is reached by every device of the tailnet: only a caller with the token gets a
-// stream, and only of a forward serviceman wrote into that machine's table
+// stream, and only of a forward serviceman wrote into that remote's table
 test('the peer port opens a stream only with the token, and only one serviceman wrote', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
     const port = await free_port();
@@ -474,9 +474,9 @@ test('a forward taken out of the config or set aside closes its socket', async f
     }
 });
 
-// A machine may open only its own forwards: naming another machine's is asking this host to dial
+// A remote may open only its own forwards: naming another remote's is asking this host to dial
 // for it, and is refused without a stream ever being opened
-test('a machine that names a forward that is not its own is refused', async function () {
+test('a remote that names a forward that is not its own is refused', async function () {
     const config = config_of([{label: 'loki', from: {remote: 'vps1', port: 3100}, to: {remote: 'laptop', port: 9999}}]);
     const app = app_from_config(config);
     app.servers = {};
@@ -516,7 +516,7 @@ test('the page writes the forwards into the config file', async function () {
 
         const bad = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/forwards', method: 'PUT', body: JSON.stringify({forwards: [{label: 'x', from: {remote: 'vps1', port: 2}, to: {remote: 'phone', port: 1}}]})});
         assert.strictEqual(bad.status, 400);
-        assert.strictEqual(JSON.parse(bad.body).error, 'forwards[0].to.remote: no machine named "phone"');
+        assert.strictEqual(JSON.parse(bad.body).error, 'forwards[0].to.remote: no remote named "phone"');
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, forwards, 'a refused list leaves the file as it was');
 
         const emptied = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/forwards', method: 'PUT', body: JSON.stringify({forwards: []})});
@@ -568,9 +568,9 @@ test('a forward\'s page stays, with what was typed on it, when the door does not
     }
 });
 
-// The machine's name in the state made that column as wide as the name is long; on a phone it
+// The remote's name in the state made that column as wide as the name is long; on a phone it
 // left the forward's own name a letter or two a line
-test('a forward whose machine is offline says so in two words and names the machine under its name', async function () {
+test('a forward whose remote is offline says so in two words and names the remote under its name', async function () {
     const forwards_section = (await import(path.join(__dirname, '..', 'src', 'main', 'public', 'forwards_section.js'))).default;
     const section = component_drive(forwards_section, {state: {forwards: [], remotes: []}});
     const forward = {label: 'loki', from: {remote: 'vps1', port: 3100}, to: {remote: 'laptop', socket: '~/repos/loki.sock'}, by: null, service: null, off: false, error: null};
@@ -579,15 +579,15 @@ test('a forward whose machine is offline says so in two words and names the mach
         return [section.said_of(item).word, section.line_of(item)];
     }
 
-    assert.deepStrictEqual(says('from_offline', false, 'vps1 is offline'), ['machine offline', 'vps1 is offline']);
-    assert.deepStrictEqual(says('to_offline', false, 'laptop is offline'), ['machine offline', 'laptop is offline']);
-    assert.deepStrictEqual(says('link_down', false, 'laptop is offline, connections refused'), ['machine offline', 'laptop is offline, connections refused']);
+    assert.deepStrictEqual(says('from_offline', false, 'vps1 is offline'), ['remote offline', 'vps1 is offline']);
+    assert.deepStrictEqual(says('to_offline', false, 'laptop is offline'), ['remote offline', 'laptop is offline']);
+    assert.deepStrictEqual(says('link_down', false, 'laptop is offline, connections refused'), ['remote offline', 'laptop is offline, connections refused']);
     assert.deepStrictEqual(says('aside', true, 'Disabled'), ['disabled', '']);
 });
 
-// An app's case: its token carries sockets between the machines it sees, and reads and
-// writes those forwards alone; the owner's, and any of another machine, stay as they were
-test('a token with the forwards right reads and writes the forwards between its machines alone', async function () {
+// An app's case: its token carries sockets between the remotes it sees, and reads and
+// writes those forwards alone; the owner's, and any of another remote, stay as they were
+test('a token with the forwards right reads and writes the forwards between its remotes alone', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-token-'));
     const config_path = path.join(dir, 'serviceman.json');
     const before = [
@@ -616,7 +616,7 @@ test('a token with the forwards right reads and writes the forwards between its 
         const token = JSON.parse(made.body).token;
         const by = {token: JSON.parse(made.body).item.id, label: 'planner'};
 
-        // The owner's sees them all; the token those between its machines, as the file writes them
+        // The owner's sees them all; the token those between its remotes, as the file writes them
         assert.deepStrictEqual(JSON.parse((await call('GET')).body).forwards, before);
         assert.deepStrictEqual(JSON.parse((await call('GET', undefined, token)).body).forwards, [before[0], before[4]]);
         const config_read = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/config', token});
@@ -643,13 +643,13 @@ test('a token with the forwards right reads and writes the forwards between its 
         assert.deepStrictEqual(file_forwards()[0], Object.assign({}, turned, {by}));
         assert.strictEqual((await call('PUT', [before[4], own_by], token)).status, 200);
 
-        // A forward past its machines is refused, said with the forward that named it, and the
+        // A forward past its remotes is refused, said with the forward that named it, and the
         // file stays as it was
         const refused = [
             [[own, {label: 'x', from: {remote: 'vps2', port: 1}, to: {remote: 'vps1', port: 2}}], 'forwards[1]: the token "planner" may not see vps2'],
             [[{label: 'x', from: {remote: 'vps1', port: 1}, to: {remote: 'vps2', port: 2}}], 'forwards[0]: the token "planner" may not see vps2'],
             [[{label: 'x', from: {remote: 'vps1', port: 1}, to: {here: true, port: 2}}], 'forwards[0]: the token "planner" may not open a forward on serviceman itself'],
-            [[{label: 'x', from: {remote: 'vps1', host: '10.0.0.5', port: 1}, to: {remote: 'laptop', port: 2}}], 'forwards[0]: the token "planner" may not reach an address beyond its machines'],
+            [[{label: 'x', from: {remote: 'vps1', host: '10.0.0.5', port: 1}, to: {remote: 'laptop', port: 2}}], 'forwards[0]: the token "planner" may not reach an address beyond its remotes'],
         ];
         for (const [list, error] of refused) {
             const answer = await call('PUT', list, token);
@@ -665,8 +665,8 @@ test('a token with the forwards right reads and writes the forwards between its 
         assert.strictEqual((await call('PUT', [], token)).status, 200);
         assert.deepStrictEqual(file_forwards(), [before[1], before[2], before[3]]);
 
-        // Every machine is every machine; serviceman itself and an address beyond are still the owner's
-        const every = JSON.parse((await fetch_host({port, host: '127.0.0.1', path: '/api/v1/tokens', method: 'POST', body: JSON.stringify({label: 'every machine', remotes: ['*'], rights: ['forwards']})})).body).token;
+        // Every remote is every remote; serviceman itself and an address beyond are still the owner's
+        const every = JSON.parse((await fetch_host({port, host: '127.0.0.1', path: '/api/v1/tokens', method: 'POST', body: JSON.stringify({label: 'every remote', remotes: ['*'], rights: ['forwards']})})).body).token;
         assert.deepStrictEqual(JSON.parse((await call('GET', undefined, every)).body).forwards, [before[1]]);
 
         // Without the right neither is let in
@@ -721,12 +721,12 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
         const shown = JSON.parse((await call('GET', '/api/v1/status')).body).forwards;
         assert.deepStrictEqual(shown.map(v => v.by), [null, {label: 'planner', revoked: false}, {label: 'planner', revoked: false}, {label: 'planner', revoked: false}]);
 
-        // A machine taken from it sets aside what it asked for there, and nothing else; one set
+        // A remote taken from it sets aside what it asked for there, and nothing else; one set
         // aside already is left as it is
         const narrowed = await call('PUT', `/api/v1/tokens/${planner.item.id}`, {label: 'planner', remotes: ['vps1', 'laptop'], rights: ['forwards']});
         assert.deepStrictEqual(JSON.parse(narrowed.body).forwards_set_aside, ['Planner: notes/b.sock on laptop']);
         assert.deepStrictEqual(file_forwards().map(v => v.off === true), [false, false, true, true]);
-        assert.strictEqual(app.config.forwards[2].off, true, 'and the machines are told');
+        assert.strictEqual(app.config.forwards[2].off, true, 'and the remotes are told');
         assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/b.sock on laptop" token=planner reason="token may not see vps2"/.test(v)), true);
 
         // A new value is the same token: nothing is set aside
@@ -755,10 +755,10 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
     }
 });
 
-// An app carries a socket of serviceman's own on to a machine: it reads where the socket
+// An app carries a socket of serviceman's own on to a remote: it reads where the socket
 // comes from, and copies that `from` into a forward of its own; the sources are read, never
 // written
-test('a token reads the sources of serviceman\'s own sockets on its machines, and writes none of them', async function () {
+test('a token reads the sources of serviceman\'s own sockets on its remotes, and writes none of them', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-sources-'));
     const config_path = path.join(dir, 'serviceman.json');
     const before = [
@@ -795,7 +795,7 @@ test('a token reads the sources of serviceman\'s own sockets on its machines, an
         const lan = {socket: 'sockets/lan.sock', from: before[2].from};
         const docker = {port: before[4].to.port, from: before[4].from};
 
-        // A source counts when its `from` is on a machine the token sees; one set aside does not
+        // A source counts when its `from` is on a remote the token sees; one set aside does not
         assert.deepStrictEqual(await read(token), {forwards: [], sources: [loki, lan, docker]});
         assert.deepStrictEqual((await read()).sources, [loki, {socket: 'sockets/metrics.sock', from: before[1].from}, lan, docker], 'the owner\'s sees every one');
         assert.deepStrictEqual((await read((await token_make(['laptop'])).token)).sources, [], 'without vps1 its sources are not seen');
@@ -808,9 +808,9 @@ test('a token reads the sources of serviceman\'s own sockets on its machines, an
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, before.concat([own_by]));
         assert.deepStrictEqual(await read(token), {forwards: [own_by], sources: [loki, lan, docker]});
 
-        // An address beyond the machine is listed, and a token may not carry it
+        // An address beyond the remote is listed, and a token may not carry it
         const beyond = await write({forwards: [own_by, {label: 'Planner: notes/lan.sock on laptop', from: lan.from, to: {remote: 'laptop', socket: '~/lan.sock'}}]}, token);
-        assert.deepStrictEqual([beyond.status, JSON.parse(beyond.body).error], [403, 'forwards[1]: the token "planner" may not reach an address beyond its machines']);
+        assert.deepStrictEqual([beyond.status, JSON.parse(beyond.body).error], [403, 'forwards[1]: the token "planner" may not reach an address beyond its remotes']);
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, before.concat([own_by]));
     }
     finally {
@@ -834,10 +834,10 @@ test('the config says what is wrong with a forward, in its own words', function 
         [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 1, socket: '/a.sock'}}, 'forwards[0].to: one of "port" or "socket"'],
         [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 70000}}, 'forwards[0].to.port: a port from 1 to 65535 (got 70000)'],
         [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', socket: 'loki.sock'}}, 'forwards[0].to.socket: a path from / or ~/, of at most 100 characters (got "loki.sock")'],
-        [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', host: '0.0.0.0', port: 1}}, 'forwards[0].to.host: a forward shows up on its machine\'s loopback and nowhere else'],
+        [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', host: '0.0.0.0', port: 1}}, 'forwards[0].to.host: a forward shows up on its remote\'s loopback and nowhere else'],
         [{label: 'a', from: {remote: 'vps1', socket: '/a.sock', host: '10.0.0.5'}, to: {remote: 'laptop', port: 1}}, 'forwards[0].from.host: a host goes with a port, not with a socket'],
         [{label: 'a', from: {remote: 'vps1', port: 2, user: 'root'}, to: {remote: 'laptop', port: 1}}, 'forwards[0].from.user: not a field of a forward\'s end — remote, here, port, socket, host'],
-        [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'nobody', port: 1}}, 'forwards[0].to.remote: no machine named "nobody"'],
+        [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'nobody', port: 1}}, 'forwards[0].to.remote: no remote named "nobody"'],
         [{label: 'a', from: {remote: 'laptop', port: 5460}, to: {remote: 'laptop', port: 5460}}, 'forwards[0].from: where the forward listens itself, on laptop; each connection would reach itself'],
         [{label: 'a', from: {remote: 'laptop', host: '127.0.0.1', port: 5460}, to: {remote: 'laptop', port: 5460}}, 'forwards[0].from: where the forward listens itself, on laptop; each connection would reach itself'],
         [{label: 'a', from: {remote: 'laptop', socket: '~/a.sock'}, to: {remote: 'laptop', socket: '~/a.sock'}}, 'forwards[0].from: where the forward listens itself, on laptop; each connection would reach itself'],
@@ -859,7 +859,7 @@ test('the config says what is wrong with a forward, in its own words', function 
     const labels = ['Loki on prod', 'vps1.example.com/loki.sock', 'Логи · 3100', 'x'.repeat(100)];
     assert.deepStrictEqual(config_of(labels.map((v, index) => ({label: v, from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: index + 1}}))).forwards.map(v => v.label), labels);
     assert.strictEqual(config_of([{name: 'loki', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 1}}]).forwards[0].label, 'loki');
-    // Both ends on one machine, to anything but where it listens, is a forward its agent joins
+    // Both ends on one remote, to anything but where it listens, is a forward its agent joins
     assert.strictEqual(config_of([{label: 'a', from: {remote: 'laptop', host: '100.64.0.20', port: 5460}, to: {remote: 'laptop', port: 5460}}]).forwards.length, 1);
     assert.strictEqual(config_of([{label: 'a', from: {remote: 'laptop', port: 3400}, to: {remote: 'laptop', port: 5460}}]).forwards.length, 1);
     // No forwards is an empty list, and an end keeps every field, null where it was not written
@@ -874,14 +874,14 @@ test('the config says what is wrong with a forward, in its own words', function 
         assert.throws(() => config_of([{label: 'a', database: wrong, from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 1}}]), {message: `forwards[0].database: the name of the database server it is part of, or left out (got ${JSON.stringify(wrong)})`});
     }
     assert.throws(() => config_of([{label: 'a', service: 'llm', database: 'mongodb-1', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 1}}]), {message: 'forwards[0].database: a forward is part of a service or of a database server, not both'});
-    // Every address of its machine, a database server's public port alone: on its own machine, a
+    // Every address of its remote, a database server's public port alone: on its own remote, a
     // port, TLS and who may connect beside it and on no other forward
     const opened = config_of([{label: 'a', database: 'mongodb-1', from: {remote: 'vps1', port: 2}, to: {remote: 'vps1', port: 27017, host: '0.0.0.0'}, tls: true, allow: ['198.51.100.7', '10.0.0.0/8', '2001:db8::/32']}]).forwards[0];
     assert.deepStrictEqual([opened.to.host, opened.tls, opened.allow], ['0.0.0.0', true, ['198.51.100.7', '10.0.0.0/8', '2001:db8::/32']]);
     for (const [wrong, message] of [
-        [{to: {remote: 'laptop', port: 1, host: '0.0.0.0'}}, 'forwards[0].to.host: a forward shows up on its machine\'s loopback and nowhere else'],
-        [{database: 'mongodb-1', to: {remote: 'laptop', port: 1, host: '0.0.0.0'}}, 'forwards[0].to: a public port is a port on its server\'s own machine, vps1'],
-        [{database: 'mongodb-1', to: {remote: 'vps1', port: 1, host: '203.0.113.5'}}, 'forwards[0].to.host: 0.0.0.0, every address of its machine, or left out for its loopback (got "203.0.113.5")'],
+        [{to: {remote: 'laptop', port: 1, host: '0.0.0.0'}}, 'forwards[0].to.host: a forward shows up on its remote\'s loopback and nowhere else'],
+        [{database: 'mongodb-1', to: {remote: 'laptop', port: 1, host: '0.0.0.0'}}, 'forwards[0].to: a public port is a port on its server\'s own remote, vps1'],
+        [{database: 'mongodb-1', to: {remote: 'vps1', port: 1, host: '203.0.113.5'}}, 'forwards[0].to.host: 0.0.0.0, every address of its remote, or left out for its loopback (got "203.0.113.5")'],
         [{database: 'mongodb-1', to: {remote: 'vps1', port: 1}, tls: true}, 'forwards[0].tls: TLS is a public port\'s, one whose "to" has "host": "0.0.0.0"'],
         [{database: 'mongodb-1', to: {remote: 'vps1', port: 1}, allow: ['198.51.100.7']}, 'forwards[0].allow: who may connect is a public port\'s, one whose "to" has "host": "0.0.0.0"'],
         [{database: 'mongodb-1', to: {remote: 'vps1', port: 1, host: '0.0.0.0'}, tls: 'yes'}, 'forwards[0].tls: true or false (got "yes")'],
@@ -897,7 +897,7 @@ test('the config says what is wrong with a forward, in its own words', function 
     }
 });
 
-// serviceman itself is the machine it shows up on: no agent there, a socket file inside its
+// serviceman itself is the remote it shows up on: no agent there, a socket file inside its
 // state dir and a port on its loopback, both carried to a port on vps1, and counted the same
 test('a forward shows up on serviceman itself, as a socket in its state dir and as a port', async function () {
     const echo = await echo_server({port: 0, host: '127.0.0.1'});
@@ -933,7 +933,7 @@ test('a forward shows up on serviceman itself, as a socket in its state dir and 
     }
 });
 
-test('a forward on serviceman itself closes each connection at once while the service\'s machine is away', async function () {
+test('a forward on serviceman itself closes each connection at once while the service\'s remote is away', async function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-state-'));
     const sock = path.join(state_dir, 'loki.sock');
     const running = await serviceman_start([
@@ -1021,11 +1021,11 @@ test('a forward on serviceman itself takes a stale socket and leaves a file alon
 test('the config says where serviceman itself may be in a forward', function () {
     const from = {remote: 'vps1', port: 2};
     const cases = [
-        [{label: 'a', from: {here: true, port: 2}, to: {remote: 'laptop', port: 1}}, 'forwards[0].from.here: the service is on a machine with an agent — serviceman itself may only be where a forward shows up, in "to"'],
+        [{label: 'a', from: {here: true, port: 2}, to: {remote: 'laptop', port: 1}}, 'forwards[0].from.here: the service is on a remote with an agent — serviceman itself may only be where a forward shows up, in "to"'],
         [{label: 'a', from, to: {here: true, remote: 'laptop', port: 1}}, 'forwards[0].to: one of "here" or "remote", not both'],
         [{label: 'a', from, to: {here: false, port: 1}}, 'forwards[0].to.here: true, or left out (got false)'],
         [{label: 'a', from, to: {here: true}}, 'forwards[0].to: one of "port" or "socket"'],
-        [{label: 'a', from, to: {here: true, host: '127.0.0.1', port: 1}}, 'forwards[0].to.host: a forward shows up on its machine\'s loopback and nowhere else'],
+        [{label: 'a', from, to: {here: true, host: '127.0.0.1', port: 1}}, 'forwards[0].to.host: a forward shows up on its remote\'s loopback and nowhere else'],
     ];
     for (const socket of ['/run/loki.sock', '~/loki.sock', '../loki.sock', 'sockets/../../loki.sock', 'sockets/', './loki.sock', '', `${'a'.repeat(96)}.sock`]) {
         cases.push([{label: 'a', from, to: {here: true, socket}}, `forwards[0].to.socket: a path inside serviceman's state dir, written from it, such as sockets/loki.sock — not from / or ~/, and never through .. — of at most 100 characters (got ${JSON.stringify(socket)})`]);
@@ -1039,7 +1039,7 @@ test('the config says where serviceman itself may be in a forward', function () 
     ];
     assert.throws(() => config_of(twice), {message: 'forwards[1].to: "a" already listens there'});
     assert.deepStrictEqual(config_of([{label: 'a', from, to: {here: true, socket: 'sockets/loki.sock'}}]).forwards[0].to, {remote: null, here: true, port: null, socket: 'sockets/loki.sock', host: null});
-    // The same place on a machine is another place
+    // The same place on a remote is another place
     assert.strictEqual(config_of([{label: 'a', from, to: {here: true, port: 1}}, {label: 'b', from, to: {remote: 'laptop', port: 1}}]).forwards.length, 2);
 });
 
@@ -1105,7 +1105,7 @@ async function serviceman_start(forwards, state_dir)
     };
 }
 
-// Two machines, each an agent with a folder of its own
+// Two remotes, each an agent with a folder of its own
 function agents_start(running)
 {
     return {
@@ -1114,7 +1114,7 @@ function agents_start(running)
     };
 }
 
-// The two machines, each agent listening for its peers on 127.0.0.1 at a port of its own, as
+// The two remotes, each agent listening for its peers on 127.0.0.1 at a port of its own, as
 // on the tailnet each listens at its own address
 async function agents_start_peers(running)
 {

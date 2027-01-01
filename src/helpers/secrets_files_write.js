@@ -20,9 +20,9 @@ line=$(awk -F '\\t' -v want="$1" '$1 == want { print $2; found = 1; exit } END {
 printf '%b\\n' "$line"
 `;
 
-// The secrets one service may see, on the machine that runs it: one file it can read, and one
+// The secrets one service may see, on the remote that runs it: one file it can read, and one
 // command that reads it. Both are written fresh every time, so a secret that changed is the
-// one the next start uses, and a secret taken away is gone from the machine as well.
+// one the next start uses, and a secret taken away is gone from the remote as well.
 function secrets_files_write(dir, service, secrets)
 {
     fs.mkdirSync(dir, {recursive: true});

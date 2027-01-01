@@ -1,5 +1,5 @@
 // Of the containers `docker compose ps --format json` lists in a folder, the one that publishes
-// `port`, the port inside, and where that port landed on the machine: a fixed one written in
+// `port`, the port inside, and where that port landed on the remote: a fixed one written in
 // compose.yaml (127.0.0.1:18080:80) or one docker picked (127.0.0.1::80). Compose 2.21 and newer
 // print one JSON object a line; older ones print them all as one array.
 //

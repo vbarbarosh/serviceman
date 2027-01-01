@@ -2,7 +2,7 @@ const remote_candidates = require('./remote_candidates');
 const service_moves = require('./service_moves');
 const services_held = require('./services_held');
 
-// How a service stands with moves to other machines, for its page:
+// How a service stands with moves to other remotes, for its page:
 //
 //     going   {from, to, steps, step, step_ms, said, stopped, reason, bytes}, the one it is on
 //             (service_move): the steps there are for it to do, the one it is in and how long it has been
@@ -10,7 +10,7 @@ const services_held = require('./services_held');
 //             person ended it, and it goes back as soon as this step lets it; reason, why it goes back,
 //             '' until it does
 //     ended   {ok, from, to, at, reason, lines}, how its last one ended, until it is put away
-//     left    [{machine, at, bytes, paths, error}], what of it is on a machine it does not run on
+//     left    [{machine, at, bytes, paths, error}], what of it is on a remote it does not run on
 //
 // Each null, or an empty list, for none.
 function service_move_view(app, name)
@@ -18,7 +18,7 @@ function service_move_view(app, name)
     const moves = service_moves(app);
     const move = moves.going[name];
 
-    // Put back by hand on a machine it had left, it runs from what is there: nothing of that is left
+    // Put back by hand on a remote it had left, it runs from what is there: nothing of that is left
     const runs_on = remote_candidates(app, app.service_by_name[name]).map(v => v.name);
     const left = (moves.left[name] || []).filter(v => (runs_on.includes(v.machine) === false)).map(function (v) {
         const own = v.things.filter(vv => vv.kind !== 'outside');

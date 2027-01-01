@@ -8,11 +8,11 @@ import page_under from '../../page_under.js';
 import under_page from '../../under_page.js';
 import under_trouble from '../../under_trouble.js';
 
-// The firewall of one machine, ufw, with the ports it listens on: first the ports, each with
+// The firewall of one remote, ufw, with the ports it listens on: first the ports, each with
 // how far its address reaches and what the firewall does to it, Allow or Close from its row;
 // then the rules as ufw keeps them, New rule in their head and Delete in a row, with Undo. A
 // click on a port or on a rule goes to its own page, and so does New rule, step by step. A change
-// from a row shows at once, marked while the machine makes it. The host page gives the API, the
+// from a row shows at once, marked while the remote makes it. The host page gives the API, the
 // colours and its usual classes: card, list-card, list-acts, st-pill, pill, muted, bad, primary,
 // link; its rules are the page's items-view, drawn as the manifest's columns say, and its ports
 // the page's data-table, both imported from the page beside it, as the frame of its form is and
@@ -28,7 +28,7 @@ const PORT_COLUMNS = [
     {key: 'held', label: 'Process', fold: 1, hide: v => (v.held === '')},
 ];
 
-// Which ports the list shows: all of them, those others can reach, or those only this machine can
+// Which ports the list shows: all of them, those others can reach, or those only this remote can
 const SHOWS = [
     {value: 'all', label: 'All'},
     {value: 'beyond', label: 'External'},
@@ -71,7 +71,7 @@ const firewall = {
         </div>
         <firewall-undo v-if="(undo !== null)" :rule="undo" :busy="(busy || offline)" @undo="undo_run" @close="undo = null"/>
         <!-- How many ports reach how far, then each port in a card: a filter, the chips, the
-             table, and where the machine is at its foot -->
+             table, and where the remote is at its foot -->
         <template v-if="(ports !== null)">
             <div class="fw-tiles">
                 <div class="card fw-tile" :class="{hot: (counts.open > 0)}">
@@ -158,10 +158,10 @@ const firewall = {
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
-        // The machine's own addresses, for how far a port on every address reaches; null
+        // The remote's own addresses, for how far a port on every address reaches; null
         // when they are not known
         addresses: {type: Array, default: null},
-        // What still reaches the machine once the firewall closes ssh, said after the warning
+        // What still reaches the remote once the firewall closes ssh, said after the warning
         stays: {type: String, default: ''},
     },
     data: function () {
@@ -178,7 +178,7 @@ const firewall = {
             show: 'all',
             // A port's row while its rule is being written: key → what is being done
             pending: {},
-            // Rules gone from the list before the machine has let them go
+            // Rules gone from the list before the remote has let them go
             deleting: [],
             undo: null,
             busy: false,
@@ -245,7 +245,7 @@ const firewall = {
         },
     },
     methods: {
-        // Whether a port is among those a chip shows: all, reachable from outside, this machine
+        // Whether a port is among those a chip shows: all, reachable from outside, this remote
         show_has: function (show, row) {
             if (show === 'beyond') {
                 return (row.reach.exposure !== 'local');
@@ -406,7 +406,7 @@ const firewall = {
             return (rule.from === 'any') ? 'anywhere' : rule.from;
         },
         to_text: function (rule) {
-            const to = (rule.to === 'any') ? 'this machine' : rule.to;
+            const to = (rule.to === 'any') ? 'this remote' : rule.to;
             return (rule.on === null) ? to : `${to} on ${rule.on}`;
         },
     },

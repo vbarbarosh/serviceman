@@ -26,7 +26,7 @@ test('a container is given the device with what opens it to an ordinary user', f
     assert.strictEqual(line.join(' ').replace(/^.* --env HOME=\/app /, ''), `--device /dev/kvm --group-add ${gid} --publish 127.0.0.1::8080 docker.io/library/node:26-alpine /bin/sh -c bin/run`);
 });
 
-test('a program that is given none has the line it always had, whatever the machine has', function (t) {
+test('a program that is given none has the line it always had, whatever the remote has', function (t) {
     kvm_make(t, 0o660);
     for (const devices of [undefined, null, []]) {
         assert.deepStrictEqual(program_docker_argv(Object.assign({devices, engine: DOCKER}, NOTES)), program_docker_argv(Object.assign({engine: DOCKER}, NOTES)));
@@ -34,7 +34,7 @@ test('a program that is given none has the line it always had, whatever the mach
     assert.ok((program_docker_argv(Object.assign({engine: PODMAN}, NOTES)).join(' ').includes('--group-add') === false));
 });
 
-test('a machine that lost the device since is said in words, not in the system\'s', function (t) {
+test('a remote that lost the device since is said in words, not in the system\'s', function (t) {
     fs.rmSync(kvm_make(t, 0o660));
     assert.throws(() => program_devices(['/dev/kvm'], DOCKER), {message: 'No /dev/kvm'});
 });
@@ -46,7 +46,7 @@ test('a device is open where a program could open it, closed where not, and no k
     const cases = [
         [0o660, 'open', 'open'],
         [0o666, 'open', 'open'],
-        // The user's own, as the rule on the machine's page makes it
+        // The user's own, as the rule on the remote's page makes it
         [0o600, 'open', 'open'],
         // Its group's, and not of whoever runs the agent
         [0o060, 'open', 'closed'],
@@ -63,7 +63,7 @@ test('a device is open where a program could open it, closed where not, and no k
     assert.deepStrictEqual([DOCKER, PODMAN].map(program_devices.here), [{gpu: 'none'}, {gpu: 'none'}]);
 });
 
-// Who may compute on a card is judged as who may open /dev/kvm, and it is said on every machine
+// Who may compute on a card is judged as who may open /dev/kvm, and it is said on every remote
 test('a video card is open, closed or none, by its nodes and who may read and write them', function (t) {
     const cases = [
         [{}, null, 'none', 'none'],
@@ -85,7 +85,7 @@ test('a video card is open, closed or none, by its nodes and who may read and wr
 
 // The card of NVIDIA's own driver is given by another name (nvidia_lacks), and the others draw on the
 // processor. A node nothing drives has no card behind it: that of the Windows Subsystem for Linux, say
-test('a node an app could not compute on is none: of NVIDIA\'s own driver, a virtual machine\'s, or no driver', function (t) {
+test('a node an app could not compute on is none: of NVIDIA\'s own driver, a VM\'s, or no driver', function (t) {
     for (const driver of ['nvidia', 'virtio-pci', 'virtio_gpu', 'vmwgfx', null]) {
         process.env.SERVICEMAN_TEST_CARD = card_dir_make(t, {renderD128: {driver, mode: 0o666}}, 0o666);
         assert.deepStrictEqual([program_devices.here(PODMAN), program_devices.gpu_nodes_read(PODMAN)], [{gpu: 'none'}, {}], String(driver));
@@ -139,7 +139,7 @@ function card_dir_make(t, cards, kfd)
     return card_make(dir, cards, kfd);
 }
 
-// A file that stands for this machine's /dev/kvm (kvm_stand_in)
+// A file that stands for this remote's /dev/kvm (kvm_stand_in)
 function kvm_make(t, mode)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-kvm-'));

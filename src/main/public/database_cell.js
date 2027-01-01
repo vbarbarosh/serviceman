@@ -29,7 +29,7 @@ const database_cell = {
         return {TONES};
     },
     computed: {
-        // What is wrong is said where its state does not say it all: a machine away is its pill's word
+        // What is wrong is said where its state does not say it all: a remote away is its pill's word
         is_wrong: function () {
             return this.row.bad && (this.row.detail !== '');
         },

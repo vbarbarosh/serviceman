@@ -4,8 +4,8 @@ const path = require('path');
 
 const FILE = 'token';
 
-// The token of this machine's own, as the host handed it when the machine added itself with
-// the join token: kept beside the agent, and dialled with from then on. Null when the machine
+// The token of this remote's own, as the host handed it when the remote added itself with
+// the join token: kept beside the agent, and dialled with from then on. Null when the remote
 // never got one: it dials with what it was started with.
 function agent_token_read()
 {

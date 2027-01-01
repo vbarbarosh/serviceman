@@ -6,13 +6,13 @@ const EXPOSURE = {
     local: {rank: 2, tone: ''},
 };
 
-// The ports a machine listens on as rows, each with how far its address reaches and what the
+// The ports a remote listens on as rows, each with how far its address reaches and what the
 // firewall does to it. One port held by one program over v4 and v6 is one row, as exposed as
 // the most exposed of its addresses; the most exposed come first.
 //
 //     items      the sockets, as the agent lists them: {proto, address, port, state, users}, and
 //                one Docker publishes may say so: docker {name, image}
-//     addresses  the machine's own addresses, null when its agent does not say
+//     addresses  the remote's own addresses, null when its agent does not say
 //     firewall   the module's answer: {installed, active, defaults, rules}, or null
 //
 //     -> [{key, port, proto, state, held, users, addresses, docker, reach: {exposure, text, tone},
@@ -119,7 +119,7 @@ function rule_covers(rule, row)
 }
 
 // Who can reach a port bound to this address. A socket on every address is as open as the
-// most open address the machine has; with none known it is taken for open.
+// most open address the remote has; with none known it is taken for open.
 function port_reach(address, addresses)
 {
     const kind = ip_kind(address);
@@ -147,7 +147,7 @@ function port_reach(address, addresses)
 }
 
 // What kind of address a socket is bound to, from the text ss prints: every address, this
-// machine alone, a tailnet, a private or link-local network, a multicast group or a broadcast,
+// remote alone, a tailnet, a private or link-local network, a multicast group or a broadcast,
 // or the internet
 function ip_kind(text)
 {
@@ -201,7 +201,7 @@ function ip_kind(text)
 }
 
 // What kind of address a socket is bound to, for a host that wants the same answer: its
-// Security page knocks on a machine at the public ones
+// Security page knocks on a remote at the public ones
 firewall_ports.ip_kind = ip_kind;
 
 export default firewall_ports;

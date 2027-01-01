@@ -2,8 +2,8 @@ const logline_files = require('./logline_files');
 const object_from_line = require('../../../helpers/object_from_line');
 const tunnel_open = require('./tunnel_open');
 
-// Logline's files here against the same files in its folder on its machine, by sha256: same,
-// differs, or missing there. The machine hashes them itself, and keeps a hash until the file
+// Logline's files here against the same files in its folder on its remote, by sha256: same,
+// differs, or missing there. The remote hashes them itself, and keeps a hash until the file
 // changes, so asking again is cheap.
 //
 //     place   logline_place's

@@ -10,13 +10,13 @@ const PORTS_TIMEOUT_MS = 30000;
 const UFW_TIMEOUT_MS = 20000;
 // The Firewall tab's own file: the same code says what the firewall does to each port
 const FIREWALL_PORTS = path.join(__dirname, '..', '..', '..', '..', 'modules', 'firewall', 'ui', 'firewall_ports.js');
-// How many ports are knocked at once, and how many at most on one machine
+// How many ports are knocked at once, and how many at most on one remote
 const KNOCKS_AT_ONCE = 16;
 const KNOCKS_MAX = 64;
 // What ss prints for a socket on every address
 const WILDCARDS = ['*', '0.0.0.0', '::'];
 
-// What the Security page knows of one machine, asked of it now: what its agent reads (ssh, the
+// What the Security page knows of one remote, asked of it now: what its agent reads (ssh, the
 // journal, the release, automatic updates, Docker's published ports), the ports it listens on
 // with what its firewall does to each, which of them answer from outside, knocked from here
 // at its public addresses, and the critical CVEs that hit it. A part that cannot be asked says
@@ -116,9 +116,9 @@ function items_with_docker(items, facts)
     return out;
 }
 
-// Where to knock: the machine's public addresses, and the one its agent dials in from when that
-// is public too (a cloud machine whose public address is not on any of its interfaces). Not the
-// machine this serviceman runs on: a knock from it on itself does not come from outside.
+// Where to knock: the remote's public addresses, and the one its agent dials in from when that
+// is public too (a cloud server whose public address is not on any of its interfaces). Not the
+// serviceman host: a knock from it on itself does not come from outside.
 function knock_where(app, remote, facts, addresses, ip_kind)
 {
     const docker = (facts === null) ? null : facts.docker;
@@ -131,7 +131,7 @@ function knock_where(app, remote, facts, addresses, ip_kind)
     if ((link !== '') && (ip_kind(link) === 'public') && (known.includes(link) === false)) {
         known.push(link);
     }
-    // One of each kind is enough: the same machine answers on both, where it answers at all
+    // One of each kind is enough: the same remote answers on both, where it answers at all
     const v4 = known.find(v => v.includes('.'));
     const v6 = known.find(v => v.includes(':'));
     const picked = [v4, v6].filter(v => v !== undefined);

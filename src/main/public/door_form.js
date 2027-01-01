@@ -10,12 +10,12 @@ import step_frame from './step_frame.js';
 // The wall a service's new address is put behind unless another is picked: one called this
 const WALL_NAME = 'authwall';
 
-// A name a machine's door answers, the service that takes it and the wall in front: a new one's,
+// A name a remote's door answers, the service that takes it and the wall in front: a new one's,
 // step by step, or one there is, changed on its own page.
 //
 //     rule    the rule changed, {machine, host, service, off, said}; null for a new one
 //     to      the service a new one is for, asked on that service's page; '' to ask which
-//     state   the status: the machines and the services there are
+//     state   the status: the remotes and the services there are
 //
 // A page that calls a new one something else gives its title and its create_label, which go on
 // to the step frame in place of the ones here.
@@ -32,11 +32,11 @@ const door_form = {
             <p v-else id="door-host-says" class="sf-hint">Wildcard: <code>*.example.com</code></p>
         </div>
         <div class="sf-field">
-            <span class="sf-label">Machine</span>
-            <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="Machine">
+            <span class="sf-label">Remote</span>
+            <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="Remote">
                 <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === machine)" @click="machine = item.value"/>
             </div>
-            <p v-else class="sf-hint warn">No machines</p>
+            <p v-else class="sf-hint warn">No remotes</p>
         </div>
     </template>
     <template #service>
@@ -95,7 +95,7 @@ const door_form = {
         sum_rows: function () {
             return [
                 {name: 'Name', icon: form_icons.domain, value: this.host || 'no name', mono: (this.host !== '')},
-                {name: 'Machine', icon: form_icons.machine, value: this.machine || 'none', mono: false},
+                {name: 'Remote', icon: form_icons.machine, value: this.machine || 'none', mono: false},
                 {name: 'Service', icon: form_icons.service, value: (this.service === '*') ? 'by hostname' : (this.service || 'none'), mono: false},
                 {name: 'Auth', icon: form_icons.lock, value: this.front || 'public', mono: false},
             ];
@@ -126,7 +126,7 @@ const door_form = {
                 return {ok: false, why: 'Name required'};
             }
             if (this.machine === '') {
-                return {ok: false, why: 'Machine required'};
+                return {ok: false, why: 'Remote required'};
             }
             if (this.taken !== '') {
                 return {ok: false, why: this.taken};
@@ -136,7 +136,7 @@ const door_form = {
             }
             return {ok: true, why: ''};
         },
-        // The machines, each with the socket of its door
+        // The remotes, each with the socket of its door
         tiles: function () {
             return machine_tiles(this.state, false).map(function (tile) {
                 const remote = this.state.remotes.find(v => v.name === tile.value);
@@ -159,7 +159,7 @@ const door_form = {
             }
             this.save();
         },
-        // The rule written; one moved to another machine is taken off the old one after it
+        // The rule written; one moved to another remote is taken off the old one after it
         save: async function () {
             if (this.step_ok.ok === false) {
                 this.report(this.step_ok.why, true);

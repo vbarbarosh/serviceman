@@ -39,7 +39,7 @@ test('an app on a socket is asked its name and its file, and sent with both', as
     form.remote = 'laptop';
     assert.strictEqual(form.socket_path, '~/my-agency.sock');
 
-    // A path typed for a machine is from its root or its agent's home; on serviceman's own side
+    // A path typed for a remote is from its root or its agent's home; on serviceman's own side
     // one from nowhere is in its folder
     form.step = 1;
     form.socket = 'run/agency.sock';
@@ -48,17 +48,17 @@ test('an app on a socket is asked its name and its file, and sent with both', as
     assert.strictEqual(form.step_ok.ok, true);
     form.remote = 'laptop';
     form.socket = '~/run/agency.sock';
-    assert.deepStrictEqual(form.lines.map(v => `${v.title} ${v.text}`), ['Name my_agency', 'Address my-agency.localhost', 'Machine laptop', 'Socket ~/run/agency.sock']);
+    assert.deepStrictEqual(form.lines.map(v => `${v.title} ${v.text}`), ['Name my_agency', 'Address my-agency.localhost', 'Remote laptop', 'Socket ~/run/agency.sock']);
 
     await form.add();
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/apps/my_agency/socket', '{"socket":"~/run/agency.sock","remote":"laptop"}']]);
     assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].address, v[1].socket, v[1].remote]), [['made', 'http://my-agency.localhost/', '~/run/agency.sock', 'laptop']]);
 });
 
-test('a file browser is asked its machine, its folder and its name, and sent with them', async function (t) {
+test('a file browser is asked its remote, its folder and its name, and sent with them', async function (t) {
     const asks = api_mocked(t, () => [201, {name: 'files-2', made: true}]);
     const form = await form_of('app_file_browser_add.js', {});
-    assert.deepStrictEqual([form.remote, form.name, form.from, form.step_ok.ok], ['laptop', 'files-2', 'kept', true], 'ready as it opens, on the first machine online');
+    assert.deepStrictEqual([form.remote, form.name, form.from, form.step_ok.ok], ['laptop', 'files-2', 'kept', true], 'ready as it opens, on the first remote online');
     form.from = 'machine';
     form.step = 1;
     assert.deepStrictEqual([form.step_ok, form.is_path_wrong], [{ok: false, why: 'Absolute path: /srv/photos'}, false], 'not in red until something is typed');
@@ -75,11 +75,11 @@ test('a file browser is asked its machine, its folder and its name, and sent wit
     ]);
 });
 
-test('a machine that cannot run it is shown, says why, and is not the one picked', async function () {
+test('a remote that cannot run it is shown, says why, and is not the one picked', async function () {
     const browser = await form_of('app_file_browser_add.js', {tiles: [tile('laptop', false)]});
-    assert.deepStrictEqual([browser.remote, browser.step_ok.why], ['', 'No machine online']);
+    assert.deepStrictEqual([browser.remote, browser.step_ok.why], ['', 'No remote online']);
     const none = await form_of('app_file_browser_add.js', {tiles: []});
-    assert.strictEqual(none.step_ok.why, 'No machine online');
+    assert.strictEqual(none.step_ok.why, 'No remote online');
 
     // It went while the form was open
     const left = await form_of('app_file_browser_add.js', {});
@@ -92,7 +92,7 @@ test('a machine that cannot run it is shown, says why, and is not the one picked
 });
 
 // Dropped on Services, the file is a step done; opened by its address, after a reload, it is asked for
-test('a PHP app starts at its machine with a file, and at its file without', async function (t) {
+test('a PHP app starts at its remote with a file, and at its file without', async function (t) {
     const asks = api_mocked(t, () => [201, {name: 'adminer-2', made: true}]);
     const file = new File(['<?php\nnamespace Adminer;\n'], 'adminer.php');
     const form = await form_of('app_php_add.js', {given: file});

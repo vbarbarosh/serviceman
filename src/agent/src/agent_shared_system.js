@@ -22,8 +22,8 @@ const DOWNLOAD_TIMEOUT_MS = 300000;
 const REDIRECTS_MOST = 5;
 const RSA_BITS = 2048;
 
-// What agent_shared asks of the machine, in one place, so its tests can give another. A
-// command's secrets go in `env`, never in its argv: every user of the machine can read argv.
+// What agent_shared asks of the remote, in one place, so its tests can give another. A
+// command's secrets go in `env`, never in its argv: every user of the remote can read argv.
 async function run(argv, options)
 {
     const env = Object.assign({}, process.env, {LC_ALL: 'C'}, ((options === undefined) || (options.env === undefined)) ? {} : options.env);
@@ -124,7 +124,7 @@ async function mounts()
 // Whether a mounted folder answers: a FUSE mount whose program died says ENOTCONN to everything,
 // and one whose program stalls (an sshfs whose connection went quiet) says nothing at all, a
 // stat of it waiting in the kernel beyond any signal. So it is looked at from a child process
-// given ALIVE_MS: this half has one thread, every machine's jobs on it, and a stat of its own
+// given ALIVE_MS: this half has one thread, every remote's jobs on it, and a stat of its own
 // would stop them all. A look still waiting from before is the answer itself: no second child
 // is sent after it.
 async function folder_alive(dir)
@@ -157,7 +157,7 @@ async function folder_alive(dir)
 // the processes stuck in them go on, and its program finds its device closed and ends — what a
 // kill -9 of the stalled sshfs does by hand. The kernel's own switch for it is the mount's file
 // under /sys/fs/fuse/connections, named by its device; the program itself is killed as well,
-// for a machine that has no fusectl mounted. Whether anything was cut.
+// for a remote that has no fusectl mounted. Whether anything was cut.
 async function fuse_abort(point)
 {
     const found = mounts_read('/proc/self/mountinfo').find(v => v.point === point);
@@ -221,7 +221,7 @@ async function room_of(dir)
     return {used: (stat.blocks - stat.bfree)*stat.bsize, free: stat.bavail*stat.bsize};
 }
 
-// The machine's architecture as release archives name it
+// The remote's architecture as release archives name it
 async function arch()
 {
     return os.arch();
@@ -279,7 +279,7 @@ async function key_make(passphrase)
     return pair.privateKey;
 }
 
-// A user of this machine: {name, uid, gid}, or null
+// A user of this remote: {name, uid, gid}, or null
 async function user_of(name)
 {
     const answer = await run(['getent', 'passwd', name]);

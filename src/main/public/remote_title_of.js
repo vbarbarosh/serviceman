@@ -1,4 +1,4 @@
-// What a machine is called: its title, or its name; one serviceman does not know, by its name
+// What a remote is called: its title, or its name; one serviceman does not know, by its name
 function remote_title_of(remotes, name)
 {
     const found = remotes.find(v => v.name === name);

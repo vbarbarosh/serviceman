@@ -1,4 +1,4 @@
-// One instance is no longer running: it holds no machine, no address, and no clock. Every
+// One instance is no longer running: it holds no remote, no address, and no clock. Every
 // path that finds one gone goes through here, so that none of them can forget a field — a
 // stopped service whose page says `Up for 27s` is the kind of thing that comes of forgetting.
 function instance_stopped(instance)

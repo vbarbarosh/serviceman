@@ -44,15 +44,15 @@ test('Remove says what it does to a program, and that the folder made for it is 
     assert.strictEqual((await form_of(OWN, undefined, 'up', undefined, tied)).remove_says.asked, 'Remove notes and 2 forwards? Stops. /home/user/notes stays.');
 });
 
-// With its machine away nothing can be stopped or deleted there: the page promised both
-test('Remove says that nothing is stopped or deleted on a machine that is away', async function () {
+// With its remote away nothing can be stopped or deleted there: the page promised both
+test('Remove says that nothing is stopped or deleted on a remote that is away', async function () {
     const remotes = [{name: 'laptop', title: 'Laptop', phase: 'offline'}];
     assert.deepStrictEqual((await form_of(MADE, undefined, 'lost', remotes)).remove_says, {
-        idle: 'Removed from serviceman. Machine offline: not stopped, not deleted',
-        asked: 'Remove board? Machine offline: not stopped, not deleted',
+        idle: 'Removed from serviceman. Remote offline: not stopped, not deleted',
+        asked: 'Remove board? Remote offline: not stopped, not deleted',
         yes: 'Remove',
     });
-    assert.strictEqual((await form_of(OWN, undefined, 'lost', remotes)).remove_says.asked, 'Remove notes? Machine offline: not stopped, not deleted');
+    assert.strictEqual((await form_of(OWN, undefined, 'lost', remotes)).remove_says.asked, 'Remove notes? Remote offline: not stopped, not deleted');
     assert.strictEqual((await form_of(BOX, undefined, 'lost', remotes)).remove_says.idle, 'Removed from serviceman. Processes keep running');
 });
 
@@ -70,7 +70,7 @@ test('a changed install line says that the folder is emptied, and one that empti
     assert.strictEqual((await form_of(OWN, {install: 'npm ci'})).save_way.warns, '', 'a folder somebody named is left as it is');
 });
 
-test('a new name or another machine says where what a program wrote in its folder stays', async function () {
+test('a new name or another remote says where what a program wrote in its folder stays', async function () {
     const renamed = await form_of(MADE, {name: 'pad'});
     assert.strictEqual(renamed.save_way.says, 'Stops. Starts as pad on the next request');
     assert.strictEqual(renamed.save_way.warns, 'Reinstalls as pad. Files in the old folder stay');
@@ -80,8 +80,8 @@ test('a new name or another machine says where what a program wrote in its folde
 });
 
 // "It runs on Laptop until it restarts", the page said, and there it ran for good: a save that
-// takes it off its machine stops it there, and one that leaves the machine on its list does not
-test('a machine taken away stops it there at once, and one still on its list goes on running it', async function () {
+// takes it off its remote stops it there, and one that leaves the remote on its list does not
+test('a remote taken away stops it there at once, and one still on its list goes on running it', async function () {
     const always = await form_of(MADE, {places: [{key: 1, text: 'server'}], start: 'always'});
     assert.deepStrictEqual([always.save_way.says, always.save_way.restart], ['Stops on Laptop, restarts on Home server; data stays on Laptop', false]);
     const listed = await form_of(OWN, {places: [{key: 1, text: 'server'}, {key: 2, text: 'laptop'}]});
@@ -99,7 +99,7 @@ test('the status says whether fetching a program again empties its folder', func
 });
 
 // The form of a service as its Settings opens it: `change` is what was typed into its fields, `stands`
-// how the service stands, `remotes` the machines where they are not both online, `tied` its forwards
+// how the service stands, `remotes` the remotes where they are not both online, `tied` its forwards
 async function form_of(entry, change, stands, remotes, tied)
 {
     const out = component_drive(await component_from_file('service_form.js', 'service_form'), {

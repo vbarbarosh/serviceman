@@ -15,14 +15,14 @@ const RE_ADMINER = /\bnamespace\s+Adminer\s*;/;
 const RE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.php$/;
 const RE_PHP = /\.php$/i;
 
-// A new app from a PHP file, step by step: the file, the machine it runs on, its name.
+// A new app from a PHP file, step by step: the file, the remote it runs on, its name.
 // serviceman makes it an app folder of its own there, run in its PHP image by PHP's own server,
-// every request going to the file; the first start on a machine makes that image, a minute or
+// every request going to the file; the first start on a remote makes that image, a minute or
 // two. An Adminer is said so: its Data tab gives it the database it opens on.
 //
 //     given      the file dropped or picked on Services, null when the form was opened by its address:
 //                it asks for one then
-//     remotes    every machine, for its docker
+//     remotes    every remote, for its docker
 //     tiles      the same, as machine_tiles makes them
 //     names      the names every service has
 //     suffix     what an app's address has after its name: localhost
@@ -42,10 +42,10 @@ const app_php_add = {
         <p v-if="is_adminer" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="INFO_ICON"/><span>{{ ADMINER_SAID }}</span></p>
     </template>
     <template #machine>
-        <div v-if="(machines.length > 0)" class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div v-if="(machines.length > 0)" class="machine-cards" role="radiogroup" aria-label="Remote">
             <machine-tile v-for="item of machines" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="item.why" @click="remote = item.value"/>
         </div>
-        <p v-else class="sf-hint warn">No machines</p>
+        <p v-else class="sf-hint warn">No remotes</p>
     </template>
     <template #name>
         <app-name-field :model-value="name" :wrong="name_wrong" :suffix="suffix" placeholder="adminer" @update:model-value="name_typed" @enter="go_on"/>
@@ -83,11 +83,11 @@ const app_php_add = {
         return {ADMINER_SAID, INFO_ICON: ICONS.info, file: null, name: '', name_kept: false, remote: '', is_adminer: false, is_over: false, drop_said: '', step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
-        // The file, the machine, the name, then Review, which on one page is the summary beside it
+        // The file, the remote, the name, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
                 {key: 'file', name: 'File', answer: (this.file === null) ? '' : this.file.name},
-                {key: 'machine', name: 'Machine', answer: this.remote},
+                {key: 'machine', name: 'Remote', answer: this.remote},
                 {key: 'name', name: 'Name', answer: this.name},
             ];
             if (this.mode === 'steps') {
@@ -95,7 +95,7 @@ const app_php_add = {
             }
             return out;
         },
-        // Each machine, and why it cannot run this one: offline, or no docker its agent reaches
+        // Each remote, and why it cannot run this one: offline, or no docker its agent reaches
         machines: function () {
             const without = this.remotes.filter(v => ((v.machine === null) || (v.machine === undefined) || (v.machine.docker === null) || (v.machine.docker_socket === null))).map(v => v.name);
             return this.tiles.map(function (v) {
@@ -116,11 +116,11 @@ const app_php_add = {
         },
         machine_wrong: function () {
             if (this.machines.every(v => v.away)) {
-                return 'No machine with Docker online';
+                return 'No remote with Docker online';
             }
             const found = this.machines.find(v => (v.value === this.remote));
             if (found === undefined) {
-                return 'Machine required';
+                return 'Remote required';
             }
             return found.away ? `${this.remote}: ${found.why}` : '';
         },
@@ -144,7 +144,7 @@ const app_php_add = {
             const found = this.machines.find(v => (v.value === this.remote));
             return [
                 {key: 'file', step: 'file', icon: ICONS.file, title: 'File', text: (file === null) ? 'None' : `${file.name}, ${format_bytes(file.size)}`},
-                {key: 'machine', step: 'machine', icon: (found === undefined) ? ICONS.machine : found.icon, title: 'Machine', text: this.remote || 'None'},
+                {key: 'machine', step: 'machine', icon: (found === undefined) ? ICONS.machine : found.icon, title: 'Remote', text: this.remote || 'None'},
                 {key: 'name', step: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'},
                 {key: 'address', step: 'name', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)},
             ];

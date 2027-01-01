@@ -1,8 +1,8 @@
 const net = require('net');
 
-// The addresses a machine is reached at: those its agent says its machine has (loopback,
+// The addresses a remote is reached at: those its agent says its remote has (loopback,
 // link-local and docker's bridges left out), and the one its agent dials serviceman from, the
-// public address a machine behind its provider's NAT has nowhere on itself. Answers
+// public address a remote behind its provider's NAT has nowhere on itself. Answers
 // {all, public}: every one, and the first that is the internet's (not 10/8, 172.16/12,
 // 192.168/16, 100.64/10, the tailnet's), or null when it has none.
 function remote_addresses(remote)

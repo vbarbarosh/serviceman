@@ -6,7 +6,7 @@ const {nextTick} = require('vue');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// What a machine with a bit of everything on it answers
+// What a remote with a bit of everything on it answers
 const FACTS = {
     remote: 'vps1',
     refused: null,
@@ -17,7 +17,7 @@ const FACTS = {
     errors: {containers: null, terminals: null, last: null},
 };
 
-// /health/restart/vps1: the page reads the machine as it opens, says what a restart ends, and
+// /health/restart/vps1: the page reads the remote as it opens, says what a restart ends, and
 // Restart now asks for it and leads back to the list it was asked from
 test('the page of a restart says what it ends, asks for it and leads back', async function (t) {
     const {page, page_under, asks} = await page_live(t, [answer_make(200, FACTS), answer_make(200, {remote: 'vps1'})]);
@@ -46,7 +46,7 @@ test('a restart refused says why, and Look again asks anew', async function (t) 
     const {page, page_under} = await page_live(t, [
         answer_make(409, {error: 'vps1 is offline'}),
         answer_make(200, FACTS),
-        answer_make(409, {error: 'vps2 is restarting: one machine at a time'}),
+        answer_make(409, {error: 'vps2 is restarting: one remote at a time'}),
         answer_make(200, Object.assign({}, FACTS, {refused: 'vps1 has no root agent'})),
     ]);
     page_under.back_to(['restart', 'vps1']);
@@ -57,7 +57,7 @@ test('a restart refused says why, and Look again asks anew', async function (t) 
     await settled();
     assert.deepStrictEqual([page.vm.facts, page.vm.refused], [FACTS, null]);
     await page.vm.click_restart_now();
-    assert.deepStrictEqual([page.vm.refused, page.vm.asking, page_under.at], ['vps2 is restarting: one machine at a time', false, ['restart', 'vps1']]);
+    assert.deepStrictEqual([page.vm.refused, page.vm.asking, page_under.at], ['vps2 is restarting: one remote at a time', false, ['restart', 'vps1']]);
     page.vm.click_look_again();
     await settled();
     assert.strictEqual(page.vm.refused, 'vps1 has no root agent');
@@ -71,10 +71,10 @@ test('an ask answered after its page was left leads nowhere', async function (t)
     })]);
     page_under.back_to(['restart', 'vps1']);
     const asked = page.vm.click_restart_now();
-    page_under.back_to(['machines', 'vps1']);
+    page_under.back_to(['remotes', 'vps1']);
     answer(answer_make(200, {remote: 'vps1'}));
     await asked;
-    assert.deepStrictEqual(page_under.at, ['machines', 'vps1']);
+    assert.deepStrictEqual(page_under.at, ['remotes', 'vps1']);
 });
 
 test('with nothing there that wants a restart, its address says so', async function (t) {
@@ -88,7 +88,7 @@ test('with nothing there that wants a restart, its address says so', async funct
     assert.strictEqual(page.vm.none_said, '');
 });
 
-test('a machine wants a restart where an update installed on it says so', async function () {
+test('a remote wants a restart where an update installed on it says so', async function () {
     const restart_why = (await import(path.join(PUBLIC, 'restart_why.js'))).default;
     assert.strictEqual(restart_why({machine: {updates: {pending: 0, reboot: true}}}), 'update installed');
     for (const remote of [undefined, {}, {machine: null}, {machine: {}}, {machine: {updates: null}}, {machine: {updates: {pending: 3, reboot: false}}}]) {

@@ -1,12 +1,12 @@
 import door_of from './door_of.js';
 import door_routes_said from './door_routes_said.js';
 
-// How a name at a machine's door stands, from what serviceman knows: set aside, answered by no
-// service, its machine away, no door asked for there or one its web server cannot reach, its
+// How a name at a remote's door stands, from what serviceman knows: set aside, answered by no
+// service, its remote away, no door asked for there or one its web server cannot reach, its
 // table not sent, or active.
 //
 //     rule      {service, off}, service '*' for the app whose address a name is
-//     remote    the machine, as the status has it
+//     remote    the remote, as the status has it
 //     names     the names of the services there are
 //
 //     {tone, text, hint}   tone a state pill's: run, idle, bad or busy
@@ -19,7 +19,7 @@ function door_rule_state(rule, remote, names)
         return {tone: 'bad', text: 'service not found', hint: `No service ${rule.service}`};
     }
     if (remote.phase !== 'online') {
-        return {tone: 'bad', text: 'machine offline', hint: 'Keeps the last routes'};
+        return {tone: 'bad', text: 'remote offline', hint: 'Keeps the last routes'};
     }
     const door = door_of(remote);
     if (door === null) {

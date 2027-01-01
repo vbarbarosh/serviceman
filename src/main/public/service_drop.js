@@ -18,7 +18,7 @@ import service_address from './service_address.js';
 import to_clipboard from './to_clipboard.js';
 import under_page from './under_page.js';
 
-// A PHP app, given as one file, run on a machine: adminer.php
+// A PHP app, given as one file, run on a remote: adminer.php
 const RE_PHP = /\.php$/i;
 
 // The forms of a new app that ask more than its files, each a page at /services/new/<its key>
@@ -79,7 +79,7 @@ const service_drop = {
             <p v-if="((tailnet_of(sent.name) !== '') && (https_off !== null))" class="muted">HTTP only: {{ https_off.why }}</p>
             <template v-if="(sent.socket !== undefined)">
                 <p class="app-sent-socket">Socket: <code>{{ sent.socket }}</code> <button type="button" data-words="Copy Copied" @click="copy(sent.socket)">{{ (copied === sent.socket ? 'Copied' : 'Copy') }}</button></p>
-                <p class="muted">Machine: {{ sent.remote || 'serviceman host' }}</p>
+                <p class="muted">Remote: {{ sent.remote || 'serviceman host' }}</p>
             </template>
         </template>
     </div>
@@ -123,7 +123,7 @@ const service_drop = {
         names: function () {
             return this.state.services.map(v => v.name);
         },
-        // Every machine as the forms' tiles
+        // Every remote as the forms' tiles
         tiles: function () {
             return machine_tiles(this.state, false);
         },
@@ -230,7 +230,7 @@ const service_drop = {
                 return;
             }
 
-            // A PHP file is an app run on a machine: its form asks which one
+            // A PHP file is an app run on a remote: its form asks which one
             if ((name === null) && (given.file !== undefined) && RE_PHP.test(given.file.name)) {
                 this.php_given = given.file;
                 this.click_form('php');
@@ -253,7 +253,7 @@ const service_drop = {
             }
         },
         // A new version of an app that runs from its own folder: its zip, or its folder zipped
-        // here without its data/, goes to serviceman, which puts it in place on its machine,
+        // here without its data/, goes to serviceman, which puts it in place on its remote,
         // keeps the data/ there, sets it up and starts it; the answer comes once it runs, or once
         // the version before is back, with what the one that failed printed
         give_own: async function (given, app, bytes) {

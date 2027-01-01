@@ -3,12 +3,12 @@ const engine_json = require('./engine_json');
 const problems_from_containers = require('./problems_from_containers');
 const remote_call = require('./remote_call');
 
-// Sources a machine's agent is not meant to see, or that are not files of the machine's own
+// Sources a remote's agent is not meant to see, or that are not files of the remote's own
 const SOURCES_SKIPPED = /^\/(proc|sys|dev|run|var\/run|var\/lib\/docker)(\/|$)/;
 
-// What is wrong with one connected machine's containers, asked of its Docker and its disk: the
+// What is wrong with one connected remote's containers, asked of its Docker and its disk: the
 // containers that are not running, inspected, and the files the running ones mount, each
-// looked for. A machine with no Docker its agent can reach has nothing to say here.
+// looked for. A remote with no Docker its agent can reach has nothing to say here.
 //
 //     out   {problems, seen}: seen [[key, {state, text, detail}]], the containers counted
 async function problems_of_remote(app, remote)

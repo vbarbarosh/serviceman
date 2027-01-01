@@ -15,10 +15,10 @@ import unread_note from './unread_note.js';
 // How often an open pane asks how the mounts stand: a mount on its way lands within seconds
 const REFRESH_MS = 5000;
 
-// Shared folders: one folder, the same on every machine that mounts it, at a path of that
-// machine's own, read-write or read-only. Their home is one VPS, where Redis keeps the names and
-// Garage the bytes; each machine mounts them with juicefs, through its root half, and encrypts
-// the bytes before they leave it. A change is marked on its way until the machine says how it
+// Shared folders: one folder, the same on every remote that mounts it, at a path of that
+// remote's own, read-write or read-only. Their home is one VPS, where Redis keeps the names and
+// Garage the bytes; each remote mounts them with juicefs, through its root half, and encrypts
+// the bytes before they leave it. A change is marked on its way until the remote says how it
 // stands.
 const shared_folders_pane = {
     template: `
@@ -37,7 +37,7 @@ const shared_folders_pane = {
             </template>
             <p v-else class="bad">Setup failed on {{ home.title }}: {{ home.error }}</p>
             <div class="row-of sf-pick">
-                <select v-model="home_pick" aria-label="Machine">
+                <select v-model="home_pick" aria-label="Remote">
                     <option v-for="item of home_options" :key="item.value" :value="item.value" :disabled="item.disabled">{{ item.label }}</option>
                 </select>
                 <button type="button" class="primary" :disabled="((home_pick === '') || busy)" data-words="Set&nbsp;up Retry" @click="home_set">{{ (home === null) ? 'Set up' : 'Retry' }}</button>
@@ -52,7 +52,7 @@ const shared_folders_pane = {
         </template>
         <dl v-else class="facts">
             <div>
-                <dt>Storage machine</dt>
+                <dt>Storage remote</dt>
                 <dd class="row-of">
                     <span class="dot" :class="(home.online ? 'running' : 'failed')"/>
                     <button type="button" class="link" @click="$emit('remote', home.remote)">{{ home.title }}</button>
@@ -90,7 +90,7 @@ const shared_folders_pane = {
             <state-pill v-else-if="(column.key === 'state')" :tone="folder_pill(row).tone" :text="folder_pill(row).text"/>
         </template>
         <template #actions="{row: folder}">
-            <button type="button" :disabled="(tiles.length === folder.mounts.length)" :title="((tiles.length === folder.mounts.length) ? 'On all machines' : '')" @click="click_mount(folder)">Mount…</button>
+            <button type="button" :disabled="(tiles.length === folder.mounts.length)" :title="((tiles.length === folder.mounts.length) ? 'On all remotes' : '')" @click="click_mount(folder)">Mount…</button>
             <button type="button" class="danger" :disabled="(folder.mounts.length > 0)" :title="((folder.mounts.length > 0) ? 'Unmount first' : '')" @click="click_delete(folder)">Delete…</button>
         </template>
         <template #page="{row: folder}">
@@ -135,12 +135,12 @@ const shared_folders_pane = {
         folders: function () {
             return (this.view === null) ? [] : this.view.folders;
         },
-        // The machines a folder can be mounted on, as the forms' tiles
+        // The remotes a folder can be mounted on, as the forms' tiles
         tiles: function () {
             return (this.view === null) ? [] : shared_machine_tiles(this.view.machines, this.state);
         },
-        // A folder over how many machines have it, the machines it is mounted on, its state; on
-        // a phone the machines a line of their own
+        // A folder over how many remotes have it, the remotes it is mounted on, its state; on
+        // a phone the remotes a line of their own
         folder_columns: function () {
             return [
                 {key: 'name', label: 'Name'},
@@ -158,7 +158,7 @@ const shared_folders_pane = {
             return out;
         },
         home_options: function () {
-            const out = [{value: '', label: 'Select machine…', disabled: true}];
+            const out = [{value: '', label: 'Select remote…', disabled: true}];
             for (const item of this.view.machines) {
                 out.push({value: item.name, label: (item.home_why === null) ? item.title : `${item.title} — ${item.home_why}`, disabled: (item.home_why !== null)});
             }
@@ -173,7 +173,7 @@ const shared_folders_pane = {
         clearInterval(this.timer);
     },
     methods: {
-        // How it stands: `live` asks each machine now, false is what each said last, at once. With
+        // How it stands: `live` asks each remote now, false is what each said last, at once. With
         // no home yet nothing is open but the list, where the home is set up
         refresh: async function (live) {
             try {
@@ -264,8 +264,8 @@ const shared_folders_pane = {
             const tone = this.folder_tone(folder);
             return (tone === '') ? [] : `dt-${tone}`;
         },
-        // The line under its name: the first mount that is not plain mounted, its machine and why
-        // (or its state where it says no why), else how many machines have it; '' for none
+        // The line under its name: the first mount that is not plain mounted, its remote and why
+        // (or its state where it says no why), else how many remotes have it; '' for none
         folder_line: function (folder) {
             const wrong = folder.mounts.find(v => ['bad', 'busy'].includes(shared_mount_said(v).tone));
             if (wrong === undefined) {

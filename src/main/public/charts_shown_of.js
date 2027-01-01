@@ -1,4 +1,4 @@
-// History's charts as a machine's page gives them: the head's reading where History shows the
+// History's charts as a remote's page gives them: the head's reading where History shows the
 // head's range, its own reading otherwise, loading while the span picked is on its way. Each
 // chart's number is the newest point of the head's reading at every span, so the number at the
 // head is the one History says, and both move at the head's rate.

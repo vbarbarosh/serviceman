@@ -6,7 +6,7 @@ const LABELS_SHORT = {Memory: 'Mem'};
 
 // A page's head folded into one slim row, docked under serviceman's bar once the head has
 // scrolled away: its icon, its name, its state in a word, its facts as numbers, its tabs, and
-// what the page puts at its right end (a machine's charts switch). It stands right after the
+// what the page puts at its right end (a remote's charts switch). It stands right after the
 // head's card, in the page that scrolls: a mark there says when the head is gone, and the row
 // takes no room in the page, so nothing under it moves when it shows. Tabs that do not fit fold
 // into one button, the open tab's, whose menu has them all; a phone has no tabs in it, and what

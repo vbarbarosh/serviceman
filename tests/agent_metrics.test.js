@@ -18,7 +18,7 @@ const SERVERMON_DIR = path.join(process.env.SERVICEMAN_LOG_DIR, 'servermon');
 
 const MINUTE_MS = 60*1000;
 
-test('an hour is read as half-minute points, and the minutes the machine was off are a gap', function () {
+test('an hour is read as half-minute points, and the minutes the remote was off are a gap', function () {
     files_clear();
     const now = Date.now();
     const rows = [];
@@ -76,7 +76,7 @@ test('a line cut by a power loss is skipped, and a range nobody knows is refused
     assert.throws(() => agent_metrics_read({range: '1y'}), /no range is called "1y"/);
 });
 
-test('a machine that never wrote anything has an empty history, not an error', function () {
+test('a remote that never wrote anything has an empty history, not an error', function () {
     files_clear();
     assert.deepStrictEqual(agent_metrics_read({range: '30d'}).points, []);
 });
@@ -138,8 +138,8 @@ test('a mean counts only the samples that had the number', function () {
 });
 
 // The busiest card of each second; the half minute is their mean, over the seconds that said it. A
-// machine with no card, or whose servermon is from before them, has no number of it at all
-test('a machine with a video card has how busy it is in each point, and another has none', function () {
+// remote with no card, or whose servermon is from before them, has no number of it at all
+test('a remote with a video card has how busy it is in each point, and another has none', function () {
     servermon_clear();
     const now = Math.floor(Date.now()/1000)*1000;
     const cards = [

@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 // The services stopped by hand, by name: serviceman starts none of them again by itself, not at
-// a save of its definition, not when its machine dials in, not when serviceman starts, until it
+// a save of its definition, not when its remote dials in, not when serviceman starts, until it
 // is started by hand (Start, Restart, Update). Kept in held.json beside serviceman's other
 // state, so a restart keeps it. A service that starts at the first request still wakes on a
 // visit, as its policy says; one that is always up does not (is_held_off).

@@ -12,12 +12,12 @@ async function remote_services_wake(app, remote)
 {
     const held = services_held(app);
     for (const service of app.services) {
-        // By name or by a tag it carries: a machine that arrives brings back everything it
-        // may run, including services that named no machine of their own
+        // By name or by a tag it carries: a remote that arrives brings back everything it
+        // may run, including services that named no remote of their own
         if (remote_candidates(app, service).includes(remote) === false) {
             continue;
         }
-        // Its machine is back, which is a change: whatever serviceman gave up on is tried again
+        // Its remote is back, which is a change: whatever serviceman gave up on is tried again
         service_try_again(app, service);
         await service_probe(app, service);
         if ((service.policy.start !== 'always') || (service_phase(service) === 'running') || held.has(service.name)) {

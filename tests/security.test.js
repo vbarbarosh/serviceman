@@ -26,7 +26,7 @@ const KEYS = ['open', 'firewall', 'ssh', 'updates', 'auto', 'system', 'vulnerabi
 // The worst a VPS can be: a database Docker publishes past ufw, answering the knock from
 // outside; passwords over ssh, knocked on thousands of times a day; security updates waiting;
 // nothing installing them; a release whose support ended
-test('a machine open to harm is red where to mend it, orange where to look, and says which tab mends it', function () {
+test('a remote open to harm is red where to mend it, orange where to look, and says which tab mends it', function () {
     const seen = seen_of({
         rows: [
             row(22, 'tcp', {held: 'sshd · 812', knock: 'answered'}),
@@ -65,9 +65,9 @@ test('a machine open to harm is red where to mend it, orange where to look, and 
     assert.match(checks[5].detail, /Support ended: 2025-05-29\nExtended support \(Ubuntu Pro\): until 2030-04-02/);
 });
 
-test('a machine kept well is green, and a port meant to be open is no harm', function () {
+test('a remote kept well is green, and a port meant to be open is no harm', function () {
     const seen = seen_of({
-        rows: [row(22, 'tcp', {knock: 'answered'}), row(443, 'tcp', {knock: 'answered'}), row(80, 'tcp', {knock: 'answered'}), row(6379, 'tcp', {address: '127.0.0.1', reach: 'local', verdict: verdict('local', 'only this machine can reach it')})],
+        rows: [row(22, 'tcp', {knock: 'answered'}), row(443, 'tcp', {knock: 'answered'}), row(80, 'tcp', {knock: 'answered'}), row(6379, 'tcp', {address: '127.0.0.1', reach: 'local', verdict: verdict('local', 'only this remote can reach it')})],
         facts: facts({}),
     });
     const checks = security_checks(seen, {pending: 0, security: 0, reboot: false}, NOW);
@@ -110,7 +110,7 @@ test('what cannot be read is grey, and says why', function () {
     assert.deepStrictEqual([none[2].state, none[2].text], ['ok', 'no sshd']);
 });
 
-// A machine's answer is its agent's word, and an agent of another version's shape, or one gone
+// A remote's answer is its agent's word, and an agent of another version's shape, or one gone
 // hostile, may leave a part out or put something else in its place. Such a part is grey as one
 // that could not be asked is, says so, and nothing is guessed from it: not keys only, not on,
 // not supported. What the agent means by null (no apt, no /etc/os-release) stays its own word.
@@ -133,7 +133,7 @@ test('a part the answer lacks, or has as something else, is grey and says so, an
     assert.deepStrictEqual(empty.map(v => [v.state, v.text]), [['ok', 'none'], ['ok', 'on'], ['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown']]);
     assert.deepStrictEqual(security_checks(seen_of({facts: facts({ssh: null})}), null, NOW)[2].detail, unread('ssh'));
     const meant = security_checks(seen_of({facts: facts({auto_updates: null, os: null})}), null, NOW);
-    assert.deepStrictEqual([meant[4].text, meant[5].detail], ['no apt', 'No /etc/os-release'], 'null is the agent\'s word for a machine with none');
+    assert.deepStrictEqual([meant[4].text, meant[5].detail], ['no apt', 'No /etc/os-release'], 'null is the agent\'s word for a remote with none');
 
     // sshd read, yet no word on passwords; a release whose last day is no day
     const silent = security_checks(seen_of({facts: facts({ssh: {installed: true, read: 'files'}, os: {id: 'ubuntu', version: '24.04', name: 'Ubuntu 24.04', eol: 'soon'}})}), null, NOW);
@@ -175,9 +175,9 @@ test('a knock says answered where something listens, refused where nothing does'
     }
 });
 
-// The whole way: a machine with a root half dials in, Refresh looks at it, and the page's
+// The whole way: a remote with a root half dials in, Refresh looks at it, and the page's
 // status carries its six checks, Health a Security column beside the rest
-test('Refresh looks at every machine, and the status carries what it found', async function () {
+test('Refresh looks at every remote, and the status carries what it found', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-security-'));
     const socket = path.join(dir, 'root.sock');
     const ufw = path.join(__dirname, '..', 'modules', 'firewall', 'tests', 'fake_ufw.js');
@@ -197,7 +197,7 @@ test('Refresh looks at every machine, and the status carries what it found', asy
         const asked = await control(control_port, 'POST', '/api/v1/security/check');
         assert.deepStrictEqual([asked.status, asked.body.checking], [202, ['ui1']]);
         const again = await control(control_port, 'POST', '/api/v1/security/check');
-        assert.deepStrictEqual(again.body.checking, ['ui1'], 'a machine being looked at is not asked twice');
+        assert.deepStrictEqual(again.body.checking, ['ui1'], 'a remote being looked at is not asked twice');
         await wait_until(() => app.security.seen.has('ui1') && (app.security.running.size === 0), 60000);
 
         const security = (await control(control_port, 'GET', '/api/v1/security')).body;
@@ -211,7 +211,7 @@ test('Refresh looks at every machine, and the status carries what it found', asy
 
         const status = JSON.parse((await fetch_host({port: control_port, host: '127.0.0.1', path: '/api/v1/status'})).body);
         assert.deepStrictEqual(status.security.rows.map(v => v.remote), ['ui1']);
-        const machine = status.health.areas.find(v => v.key === 'machines').rows[0];
+        const machine = status.health.areas.find(v => v.key === 'remotes').rows[0];
         assert.strictEqual(machine.checks.find(v => v.key === 'security').label, 'Security');
     }
     finally {
@@ -234,11 +234,11 @@ test('Refresh looks at every machine, and the status carries what it found', asy
     }
 });
 
-// A machine whose agent answers the security check with something else than its facts: an
+// A remote whose agent answers the security check with something else than its facts: an
 // agent of another version's shape, or one gone hostile. serviceman kept that answer and made
-// the page's checks of it with every status asked, so one such machine cost every machine its
-// status, and went on costing it after the machine had left, until serviceman was restarted.
-test('a machine that answers the security check with something else is not read, and the status goes on for every machine', async function (t) {
+// the page's checks of it with every status asked, so one such remote cost every remote its
+// status, and went on costing it after the remote had left, until serviceman was restarted.
+test('a remote that answers the security check with something else is not read, and the status goes on for every remote', async function (t) {
     const running = await serviceman_start(t);
     const not_facts = 'Bad agent response: no security facts';
     const no_part = 'Bad agent response: no ssh';
@@ -259,7 +259,7 @@ test('a machine that answers the security check with something else is not read,
         const open = (await checks_looked(value)).find(v => v.key === 'open');
         assert.deepStrictEqual([open.state, open.text, open.detail], ['none', 'unknown', 'Bad agent response: no port list'], JSON.stringify(value));
     }
-    // The machine leaves: its last look stays, and so does everybody's status
+    // The remote leaves: its last look stays, and so does everybody's status
     socket.destroy();
     await wait_until(() => remote.state.phase === 'offline', 5000);
     const after = await answer_read(running, '/api/v1/status');
@@ -278,10 +278,10 @@ test('a machine that answers the security check with something else is not read,
     }
 });
 
-// A look the checks still cannot be made of, for a reason nobody foresaw, costs that machine its
+// A look the checks still cannot be made of, for a reason nobody foresaw, costs that remote its
 // row and nobody else anything. It is said once in the log, however often the status is asked,
 // and kept as a look that broke: the next look takes its place, not a restart.
-test('a look no checks can be made of costs that machine its row, and is said once in the log', async function (t) {
+test('a look no checks can be made of costs that remote its row, and is said once in the log', async function (t) {
     const running = await serviceman_start(t);
     const app = running.app;
     app.security.seen.set('vps1', seen_of({rows: null}));
@@ -306,7 +306,7 @@ test('a look no checks can be made of costs that machine its row, and is said on
     }
 });
 
-// A click mends what the machine's root half can: ssh's passwords off, asking first where
+// A click mends what the remote's root half can: ssh's passwords off, asking first where
 // someone came in only by password; passwords on again where the page's own file turned them
 // off; automatic updates on. An agent from before, or no root half, opens the tab instead.
 test('a check its root half can mend has a button, one it cannot opens the tab that mends it', function () {
@@ -335,9 +335,9 @@ test('a check its root half can mend has a button, one it cannot opens the tab t
     assert.match(rootless.find(v => v.key === 'ssh').detail, /\nNo root agent\nFix: /);
 });
 
-// The mend is refused for a mend it does not know and a machine it does not have; a machine
-// with no root half says so, the refusal is logged, and the machine is not left marked as mended
-test('a mend is refused for what it does not know, and a machine with no root half says why', async function () {
+// The mend is refused for a mend it does not know and a remote it does not have; a remote
+// with no root half says so, the refusal is logged, and the remote is not left marked as mended
+test('a mend is refused for what it does not know, and a remote with no root half says why', async function () {
     const config = config_from_json({listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: [{name: 'ui1', token: TOKEN}], services: []}, __dirname);
     const app = app_from_config(config);
     const servers = await server_start(app);
@@ -350,7 +350,7 @@ test('a mend is refused for what it does not know, and a machine with no root ha
         const unknown = await control(control_port, 'POST', '/api/v1/security/mend', {remote: 'ui1', mend: 'rm -rf /'});
         assert.deepStrictEqual([unknown.status, unknown.body.error], [400, 'mend is one of ssh_passwords_off, ssh_passwords_on, auto_updates_on']);
         const nobody = await control(control_port, 'POST', '/api/v1/security/mend', {remote: 'ghost', mend: 'ssh_passwords_off'});
-        assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'No machine named "ghost"']);
+        assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'No remote named "ghost"']);
         const rootless = await control(control_port, 'POST', '/api/v1/security/mend', {remote: 'ui1', mend: 'ssh_passwords_off'});
         assert.deepStrictEqual([rootless.status, rootless.body.error], [502, 'ui1: No root agent']);
         assert.strictEqual(app.security.mending.size, 0);
@@ -373,7 +373,7 @@ test('a mend is refused for what it does not know, and a machine with no root ha
     }
 });
 
-// A serviceman of two machines, vps1 and vps2, neither dialled in yet; closed with the test
+// A serviceman of two remotes, vps1 and vps2, neither dialled in yet; closed with the test
 async function serviceman_start(t)
 {
     const config = config_from_json({listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: [{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}], services: []}, __dirname);
@@ -434,7 +434,7 @@ function agent_fake(port, said)
     });
 }
 
-// What security_of_remote answers of a machine, with the given parts in place of the defaults:
+// What security_of_remote answers of a remote, with the given parts in place of the defaults:
 // one Ubuntu 24.04 VPS at 203.0.113.7 with ufw on, keys only and nothing knocked yet
 function seen_of(parts)
 {
@@ -465,7 +465,7 @@ function ssh(parts)
     return Object.assign({installed: true, read: 'sshd -T', error: null, password: false, kbd_interactive: false, use_pam: true, root_login: 'prohibit-password', ports: [22]}, parts);
 }
 
-// A row of the Firewall tab, as firewall_ports makes it, on every address of a public machine
+// A row of the Firewall tab, as firewall_ports makes it, on every address of a public remote
 function row(port, proto, parts)
 {
     const options = Object.assign({address: '0.0.0.0', reach: 'open', held: '', docker: null, verdict: verdict('open', 'let in'), knock: null}, parts);

@@ -105,7 +105,7 @@ function sizes_said(heard)
 // over itself, moving up by the rows it took at its width. Its bytes replayed into a terminal of
 // another width land wrong: rows above the frame are drawn over. The keeper drew every byte at
 // the size it was printed at, so a join is handed the screen as it stands.
-test('a join is handed the screen as it stands, drawn by the machine\'s keeper', async function (t) {
+test('a join is handed the screen as it stands, drawn by the remote\'s keeper', async function (t) {
     const dir = agent_dir(t);
     await agent_term_start('drawn', 80, 24, {}, dir);
     const first = await frames_drawn(t, 'drawn');
@@ -242,7 +242,7 @@ test('a kept terminal ends with its shell while a reader is behind, and that rea
     assert.match(behind.heard.slice(behind.heard.indexOf('end-42\r\n')), /logout|exit/, 'the shell\'s last words');
 });
 
-test('a machine shell and a web terminal close with their shell, though a job it left holds the pty on', async function (t) {
+test('a remote shell and a web terminal close with their shell, though a job it left holds the pty on', async function (t) {
     const shells = {
         machine: agent_machine_shell({cols: 80, rows: 24}),
         web: pty_spawn(['bash', '--norc', '--noprofile', '-i']),
@@ -288,7 +288,7 @@ test('a terminal opens in a folder with a json.py and a pty.py of its own, and n
 // A pane that reads slower than the program prints holds the terminal back (terminal_attach).
 // Held, it hands over no more and its program waits to print; let go, it goes on where it
 // stopped. A web terminal had no way to be held: the first pane that fell behind ended it.
-test('a machine shell and a web terminal held back print no more, their program waits, and they go on in order', async function (t) {
+test('a remote shell and a web terminal held back print no more, their program waits, and they go on in order', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'held-'));
     t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
     const shells = {

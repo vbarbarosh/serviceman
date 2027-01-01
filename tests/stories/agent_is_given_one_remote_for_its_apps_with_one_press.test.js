@@ -9,8 +9,8 @@ const {describe, it} = require('node:test');
 
 const PUBLIC = path.join(__dirname, '..', '..', 'src', 'main', 'public');
 
-// See agent_is_given_one_machine_for_its_apps_with_one_press.md.
-describe('Agent is given one machine for its apps with one press | stories', function () {
+// See agent_is_given_one_remote_for_its_apps_with_one_press.md.
+describe('Agent is given one remote for its apps with one press | stories', function () {
 
     it('puts up, updates and removes its own app there, and what is beside Create on the page is what serviceman lets through', async function (t) {
         const machine_token = crypto.randomBytes(16).toString('hex');
@@ -49,7 +49,7 @@ describe('Agent is given one machine for its apps with one press | stories', fun
         assert.strictEqual((await app_sent(rig, writer, 'diary', 'vps1', 'Dear diary, again')).status, 200);
         assert.strictEqual((await rig.visit('diary.localhost', '/')).body, 'Dear diary, again');
         assert.strictEqual((await asked(rig, writer, 'DELETE', '/api/v1/apps/diary')).status, 200);
-        const none = await asked(rig, await token_make(rig, 'None', 'No access', 'Machines'), 'GET', '/api/v1/apps');
+        const none = await asked(rig, await token_make(rig, 'None', 'No access', 'Remotes'), 'GET', '/api/v1/apps');
         assert.deepStrictEqual([none.status, none.body.error], [403, 'the token "None" may not list the apps']);
     });
 
@@ -83,7 +83,7 @@ async function asked(rig, token, method, url_path, body)
     return {status: answer.status, body: JSON.parse(answer.body)};
 }
 
-// An app of one program that says the text given, sent to a machine by the agent's one call
+// An app of one program that says the text given, sent to a remote by the agent's one call
 function app_sent(rig, token, name, machine, said)
 {
     const program = `#!/usr/bin/env node\nrequire('http').createServer((req, res) => res.end(${JSON.stringify(said)})).listen(Number(process.env.PORT), '0.0.0.0');\n`;

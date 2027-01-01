@@ -9,7 +9,7 @@ const FILE_MODE = 0o755;
 // user may write is never what root runs. An update replaces the session's file; before this
 // half steps aside for a new one, it takes that file as its own copy, when it is the host's:
 // signed with the key pinned beside the copy at install (bin/install-root). Without a source
-// there is nothing to take, as on a machine installed as root, where both halves run the one
+// there is nothing to take, as on a remote installed as root, where both halves run the one
 // file.
 //
 //     {refreshed, reason}
@@ -34,7 +34,7 @@ function agent_root_refresh(options)
         return {refreshed: false, reason: 'no host key is pinned beside the root copy: sudo bin/install-root pins it'};
     }
     if (agent_signed(text, signature, key) === false) {
-        return {refreshed: false, reason: `${source} is not signed by the host this machine was installed from`};
+        return {refreshed: false, reason: `${source} is not signed by the host this remote was installed from`};
     }
     fs.writeFileSync(`${own}.new`, text, {mode: FILE_MODE});
     fs.renameSync(`${own}.new`, own);

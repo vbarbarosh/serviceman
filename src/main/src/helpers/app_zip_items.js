@@ -1,6 +1,6 @@
 const zip_entries = require('./zip_entries');
 
-// The files go to the machine as a ustar tar, whose sizes are eleven octal digits
+// The files go to the remote as a ustar tar, whose sizes are eleven octal digits
 const TAR_FILE_LIMIT_BYTES = 0o77777777777;
 // What serviceman runs itself: it runs whatever mode the zip gives it, since a zip made where
 // the run bits were lost would leave the app unable to start (app_files_send.js does the same)
@@ -13,7 +13,7 @@ const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'do
 // (src/main/public/app_entries_read.js and app_data_apart.js): what is under its one top
 // folder when it has one, whether that is an app folder at all, and its data/ set apart, since
 // data/ is the running app's alone and a version's own never reaches it. What comes back goes
-// to the machine as one tar; what is wrong is thrown as a sentence with the zip's label in it.
+// to the remote as one tar; what is wrong is thrown as a sentence with the zip's label in it.
 // Every file is unpacked once here, to its last byte and kept nowhere, so a zip that breaks
 // halfway is refused before anything of it is sent; it is unpacked again as it is sent.
 //
@@ -119,7 +119,7 @@ function in_data(top, entry)
     return entry.name.slice(top.length).startsWith('data/');
 }
 
-// A name the machine's agent would refuse anyway, said here before anything is sent
+// A name the remote's agent would refuse anyway, said here before anything is sent
 function path_leaves(path)
 {
     return path.startsWith('/') || path.split('/').includes('..');

@@ -7,17 +7,17 @@ const remote_join = require('../helpers/remote_join');
 const remote_removed_of = require('../helpers/remote_removed_of');
 const remotes_claimed_read = require('../helpers/remotes_claimed_read');
 
-// A machine says which machine it is: its hostname, a container id, anything stable
+// A remote says which remote it is: its hostname, a container id, anything stable
 const RE_MACHINE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 // A tailnet name as MagicDNS gives it, laptop.tail1234.ts.net, and the longest a DNS name is
 const RE_TAILNET = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*$/;
 const TAILNET_LONGEST = 253;
 
 // GET /api/v1/remote (header:authorization, header:serviceman-machine, header:serviceman-tags, header:serviceman-tailnet)
-// The door an agent on another machine knocks on. serviceman never dials out: the agent
+// The door an agent on another remote knocks on. serviceman never dials out: the agent
 // dials in, so a box behind NAT or a firewall needs nothing open.
 //
-// The token says which remote is dialling — it is the one secret each machine holds, so the
+// The token says which remote is dialling — it is the one secret each remote holds, so the
 // agent needs no name and cannot claim one it has no token for.
 function handle_remote_upgrade(app, req, socket, head)
 {
@@ -38,20 +38,20 @@ async function link_join(app, req, socket, head)
     }
     const remote = found.remote;
     // One agent per token: a second one is refused rather than taking the link from the first,
-    // so a stolen token cannot push the real machine out. A link this end has not noticed is
+    // so a stolen token cannot push the real remote out. A link this end has not noticed is
     // dead keeps the door shut until tcp keepalive drops it.
     if (remote.state.socket !== null) {
         refuse(app, socket, 409, 'Conflict', `${remote.name} is already connected`, {remote: remote.name, from: socket.remoteAddress, reason: 'token_in_use'});
         return;
     }
-    // A machine that added itself is handed the token of its own the config holds for it, and
+    // A remote that added itself is handed the token of its own the config holds for it, and
     // dials with that from now on; once it has, the join token joins nothing under its name
     if (found.joined) {
         socket.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: serviceman\r\nserviceman-remote: ${remote.name}\r\nserviceman-token: ${remote.token}\r\nconnection: Upgrade\r\n\r\n`);
     }
     else {
         if ((remote.machine !== undefined) && (remote.machine !== null) && remote_claimed_mark(app, remote.name)) {
-            log_event(app, 'remote_claimed', {remote: remote.name, machine: remote.machine});
+            log_event(app, 'remote_claimed', {remote: remote.name, hostname: remote.machine});
         }
         socket.write(`HTTP/1.1 101 Switching Protocols\r\nupgrade: serviceman\r\nserviceman-remote: ${remote.name}\r\nconnection: Upgrade\r\n\r\n`);
     }
@@ -62,16 +62,16 @@ async function link_join(app, req, socket, head)
 }
 
 // Which remote this link belongs to: the one whose token it holds, or — when the config lets a
-// machine add itself — a new one it has just become, `joined` then. Anything else is turned
-// away, the join token for a machine that has dialled with its own token among it.
+// remote add itself — a new one it has just become, `joined` then. Anything else is turned
+// away, the join token for a remote that has dialled with its own token among it.
 async function remote_of(app, req, socket)
 {
     const known = remote_find_by_token(app, req.headers.authorization);
     if (known !== null) {
         return {remote: known, joined: false};
     }
-    // A machine this host took away while it was not looking. It is told so, in a word it can
-    // act on: its agent stops dialling and takes itself out of that machine's systemd, and
+    // A remote this host took away while it was not looking. It is told so, in a word it can
+    // act on: its agent stops dialling and takes itself out of that remote's systemd, and
     // deletes nothing there.
     const gone = remote_removed_of(app, req.headers.authorization);
     if (gone !== null) {
@@ -86,12 +86,12 @@ async function remote_of(app, req, socket)
     }
     const machine = String(req.headers['serviceman-machine'] || '').trim();
     if (RE_MACHINE.test(machine) === false) {
-        refuse(app, socket, 400, 'Bad Request', 'serviceman-machine header required', {from: socket.remoteAddress, reason: 'no_machine'});
+        refuse(app, socket, 400, 'Bad Request', 'serviceman-machine header required', {from: socket.remoteAddress, reason: 'no_hostname'});
         return null;
     }
     const before = app.remotes.find(v => v.machine === machine);
     if ((before !== undefined) && remotes_claimed_read(app).has(before.name)) {
-        refuse(app, socket, 403, 'Forbidden', `${machine} has already joined: use its own token`, {remote: before.name, machine, from: socket.remoteAddress, reason: 'joined_before'});
+        refuse(app, socket, 403, 'Forbidden', `${machine} has already joined: use its own token`, {remote: before.name, hostname: machine, from: socket.remoteAddress, reason: 'joined_before'});
         return null;
     }
     return {remote: await remote_join(app, machine, tags_claimed(req), socket.remoteAddress, tailnet_claimed(req)), joined: true};
@@ -105,7 +105,7 @@ function tailnet_claimed(req)
     return (RE_TAILNET.test(name) && (name.length <= TAILNET_LONGEST)) ? name : '';
 }
 
-// What the machine says it is. The config decides which of it is kept.
+// What the remote says it is. The config decides which of it is kept.
 function tags_claimed(req)
 {
     return String(req.headers['serviceman-tags'] || '').split(',').map(v => v.trim().toLowerCase()).filter(v => v !== '');

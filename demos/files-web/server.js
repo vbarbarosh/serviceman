@@ -37,15 +37,15 @@ const HOST_KEYS = [
 const KEY_HOURS = 8;
 const RE_PRIVATE_KEY = /^-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]+-----END [A-Z ]*PRIVATE KEY-----\s*$/;
 
-// terminal-web-ssh with the machine's files beside the terminal, for a developer to see how the
+// terminal-web-ssh with the remote's files beside the terminal, for a developer to see how the
 // files API is used: the page calls it at its real addresses, which this server passes through
 // to serviceman, and shows each request and its answer. The calls themselves are in
 // fs_client.mjs. The terminals and the key work as in terminal-web-ssh.
 //
 //     node demos/files-web/server.js
 //
-// Nothing has to be set: it finds serviceman, opens on its first machine, and says at start
-// what it settled on. PORT, URL and ?remote=<machine> choose otherwise. SERVICEMAN_TOKEN is
+// Nothing has to be set: it finds serviceman, opens on its first remote, and says at start
+// what it settled on. PORT, URL and ?remote=<name> choose otherwise. SERVICEMAN_TOKEN is
 // the token serviceman wants, which bin/owner-token prints; this server sends it on every
 // request there, and never the page's own cookie.
 cli(main);
@@ -67,7 +67,7 @@ async function main()
     console.log(`    page        http://127.0.0.1:${port}/    (${(process.env.PORT === undefined) ? 'PORT, 8092 by default' : 'PORT'})`);
     console.log(`    serviceman  ${target.url}    (${target.how})`);
     console.log(`    token       ${token_given() ? 'given' : 'none'}    (SERVICEMAN_TOKEN${token_given() ? '' : '; bin/owner-token prints the owner\'s'})`);
-    console.log(`    machine     ${(target.remote === null) ? 'none listed yet' : target.remote}    (${(target.remotes.length > 1) ? `the first of ${target.remotes.join(', ')}; ` : ''}?remote=<name> opens another)`);
+    console.log(`    remote     ${(target.remote === null) ? 'none listed yet' : target.remote}    (${(target.remotes.length > 1) ? `the first of ${target.remotes.join(', ')}; ` : ''}?remote=<name> opens another)`);
     if (target.answered === false) {
         console.log('    nothing answers there yet: the page waits for serviceman to start');
     }
@@ -93,7 +93,7 @@ async function serviceman_find()
     return Object.assign({url: SERVICEMAN_PLACES[0].url, how: `not found at ${SERVICEMAN_PLACES.map(v => v.url).join(' or ')}; URL= to name it`}, await serviceman_ask(SERVICEMAN_PLACES[0].url));
 }
 
-// Whether serviceman answers there, whether it refused the token, and the machines it knows
+// Whether serviceman answers there, whether it refused the token, and the remotes it knows
 async function serviceman_ask(url)
 {
     try {
@@ -111,8 +111,8 @@ async function serviceman_ask(url)
 }
 
 // GET  /                          the page
-// GET  /defaults                  the machine the page opens on when the address names none
-// GET  /terminals?remote=         the terminals kept on that machine
+// GET  /defaults                  the remote the page opens on when the address names none
+// GET  /terminals?remote=         the terminals kept on that remote
 // POST /end?remote=&name=         ends one
 // GET  /key                       whether a key is kept, and its kind
 // POST /key (body)                the private key the next terminals get; an empty body forgets it
@@ -214,7 +214,7 @@ function join(url, client, req)
     }
 }
 
-// A terminal made on the machine, and when a key is kept, set up before anyone joins: an
+// A terminal made on the remote, and when a key is kept, set up before anyone joins: an
 // ssh-agent of the terminal's own, then the key typed into it with the terminal's echo off, so it
 // is never on the screen, in the history a later page is shown, or in a file. `head -c` takes
 // exactly the key's bytes, whatever mode the terminal is in. The host keys of GitHub and
@@ -309,7 +309,7 @@ async function until(ok)
     const deadline = Date.now() + 10000;
     while (ok() === false) {
         if (Date.now() > deadline) {
-            throw new Error('the machine did not answer in time');
+            throw new Error('the remote did not answer in time');
         }
         await new Promise(v => setTimeout(v, 100));
     }

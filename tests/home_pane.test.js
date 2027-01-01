@@ -22,10 +22,10 @@ test('Home lists every page once, in the order of its groups, and says nothing w
     assert.strictEqual(said.map, '', 'a page with no count says none');
 });
 
-// The machines first, and right under them what runs on them
-test('the list of pages begins with Machines, and Services is under it', async function () {
+// The remotes first, and right under them what runs on them
+test('the list of pages begins with Remotes, and Services is under it', async function () {
     const {groups} = await home_of(state_of({}), {});
-    assert.deepStrictEqual(groups[0].items.map(v => v.name), ['Machines', 'Services', 'Databases', 'Boards']);
+    assert.deepStrictEqual(groups[0].items.map(v => v.name), ['Remotes', 'Services', 'Databases', 'Boards']);
 });
 
 // A name opens the service's page, an address opens the app
@@ -49,7 +49,7 @@ test('trouble comes first as Home opens, with its reason in place of the address
         remotes: [remote('laptop'), remote('server', {phase: 'offline', left_at: AT_10_20}), remote('vps1')],
     }));
     assert.deepStrictEqual(cards[0].cells.map(v => [v.name, v.tone, v.dot, v.line, v.url]), [
-        ['photos', 'bad', 'failed', 'machine offline since 10:20', ''],
+        ['photos', 'bad', 'failed', 'remote offline since 10:20', ''],
         ['zeta', 'bad', 'failed', 'exited with code 1', ''],
         ['atlas', '', 'running', 'atlas.localhost', 'http://atlas.localhost:3000/'],
         ['speech', 'warn', 'starting', 'loading the model, 62%', ''],
@@ -62,13 +62,13 @@ test('trouble comes first as Home opens, with its reason in place of the address
 });
 
 // An hour alone is read as an hour of today
-test('a machine gone before today says the day too, and so does a service on it', async function () {
+test('a remote gone before today says the day too, and so does a service on it', async function () {
     const state = state_of({services: [service('photos', {remotes: ['server']})], remotes: [remote('server', {phase: 'offline', left_at: AT_10_20})]});
     const {cards} = await home_of(Object.assign(state, {now: NOON_NEXT_DAY}));
-    assert.deepStrictEqual(cards.map(v => v.cells[0].line), ['machine offline since 20 Nov 10:20', 'Offline since 20 Nov 10:20']);
+    assert.deepStrictEqual(cards.map(v => v.cells[0].line), ['remote offline since 20 Nov 10:20', 'Offline since 20 Nov 10:20']);
 });
 
-// A machine is often away for a few seconds: a cell that went first with it, and came back after,
+// A remote is often away for a few seconds: a cell that went first with it, and came back after,
 // would move every other one under the pointer
 test('what breaks while Home is open turns red where it stands, and nothing moves', async function () {
     const services = [service('atlas'), service('photos', {remotes: ['server']}), service('zeta')];
@@ -79,8 +79,8 @@ test('what breaks while Home is open turns red where it stands, and nothing move
     assert.deepStrictEqual(later.map(v => v.cells.map(vv => [vv.name, vv.tone])), [[['atlas', ''], ['photos', 'bad'], ['zeta', 'bad'], ['new', '']], [['laptop', ''], ['server', 'bad']]], 'one made since comes last');
 });
 
-// A machine is red for what is wrong with itself; a service that failed on it is red in its own cell
-test('a machine on Home is red for its own checks, orange while it does not answer', async function () {
+// A remote is red for what is wrong with itself; a service that failed on it is red in its own cell
+test('a remote on Home is red for its own checks, orange while it does not answer', async function () {
     const {cards} = await home_of(state_of({
         remotes: [remote('laptop', {unanswered: {ms: 12000, heard_ms: 900, method: 'docker.list', carrying: null}}), remote('desktop'), remote('vps1', {title: null})],
         checks: {desktop: [{key: 'link', label: 'Link', state: 'ok', text: 'online'}, {key: 'disk', label: 'Disk', state: 'bad', text: '1.2 GB free'}], vps1: [{key: 'updates', label: 'Updates', state: 'warn', text: '14 waiting'}]},
@@ -90,11 +90,11 @@ test('a machine on Home is red for its own checks, orange while it does not answ
     assert.deepStrictEqual([cells.desktop.tone, cells.desktop.light, cells.desktop.line], ['bad', 'red', 'Disk: 1.2 GB free']);
     assert.deepStrictEqual([cells.laptop.tone, cells.laptop.light], ['warn', 'amber']);
     assert.match(cells.laptop.line, /^No response for 12s/);
-    assert.deepStrictEqual([cells.vps1.tone, cells.vps1.light, cells.vps1.line], ['', 'green', 'Debian 12'], 'a warning is Health\'s, and a machine with no title says its system');
+    assert.deepStrictEqual([cells.vps1.tone, cells.vps1.light, cells.vps1.line], ['', 'green', 'Debian 12'], 'a warning is Health\'s, and a remote with no title says its system');
 });
 
-// How full each machine is, seen with no click and with no wall of numbers
-test('a machine on Home shows how much of its CPU, memory and disk is taken, and says only a high one', async function () {
+// How full each remote is, seen with no click and with no wall of numbers
+test('a remote on Home shows how much of its CPU, memory and disk is taken, and says only a high one', async function () {
     const busy = {cpu_busy: 0.97, mem: {total: 8*GB, free: 1.2*GB}, disks: {count: 2, total: 100*GB, used: 40*GB}};
     const silent = {cpu_busy: null, load: null, mem: {total: 8*GB, free: null}};
     const {cards} = await home_of(state_of({
@@ -111,7 +111,7 @@ test('a machine on Home shows how much of its CPU, memory and disk is taken, and
     assert.deepStrictEqual(cards[0].cells[0].levels, [], 'a service has none');
 });
 
-// The line under a machine's name holds one thing at a time that wants a look
+// The line under a remote's name holds one thing at a time that wants a look
 test('a high level is said beside the title, two in its place, and trouble is said alone', async function () {
     const hot = {cpu_busy: 0.85};
     const full = {cpu_busy: 0.85, mem: {total: 8*GB, free: 0.4*GB}, disks: {count: 1, total: 100*GB, used: 82*GB}};
@@ -153,7 +153,7 @@ test('Health on Home says the problems of the bar, else what is red there, else 
 
 test('nothing yet: each card says so and makes the first', async function () {
     const {cards} = await home_of(state_of({}));
-    assert.deepStrictEqual(cards.map(v => [v.total, v.none, v.make, v.make_text]), [[0, 'No services', 'create', 'New service'], [0, 'No machines', 'remote_new', 'New machine']]);
+    assert.deepStrictEqual(cards.map(v => [v.total, v.none, v.make, v.make_text]), [[0, 'No services', 'create', 'New service'], [0, 'No remotes', 'remote_new', 'New remote']]);
 });
 
 // Its name under the apps' domain opens on every device of the tailnet; .localhost only here
@@ -184,9 +184,9 @@ test('what is wrong with a service, in a line; nothing for one that works, sleep
     assert.strictEqual(said('a', {phase: 'lost'}), 'lost');
     assert.strictEqual(said('a', {phase: 'stopped', gave_up: true, error: 'gave up'}), 'gave up');
     assert.strictEqual(said('a', {phase: 'stopped', error: 'no such image'}), 'no such image');
-    assert.strictEqual(said('a', {remotes: ['server'], phase: 'failed', error: 'exited'}), 'machine offline since 10:20', 'its machine is away: what it says of itself is old');
-    assert.strictEqual(said('a', {remotes: ['new']}), 'machine offline');
-    assert.strictEqual(said('a', {remotes: ['server', 'vps1']}), '', 'one of its machines is there');
+    assert.strictEqual(said('a', {remotes: ['server'], phase: 'failed', error: 'exited'}), 'remote offline since 10:20', 'its remote is away: what it says of itself is old');
+    assert.strictEqual(said('a', {remotes: ['new']}), 'remote offline');
+    assert.strictEqual(said('a', {remotes: ['server', 'vps1']}), '', 'one of its remotes is there');
     assert.strictEqual(said('a', {type: 'external', remotes: []}), '');
 });
 
@@ -210,7 +210,7 @@ async function home_of(state, tallies)
     };
 }
 
-// checks: what Health found on a machine, by its name
+// checks: what Health found on a remote, by its name
 function state_of({services = [], remotes = [], checks = {}})
 {
     return {
@@ -219,7 +219,7 @@ function state_of({services = [], remotes = [], checks = {}})
         apps: null,
         services,
         remotes,
-        health: {areas: [{key: 'machines', rows: remotes.map(v => ({remote: v.name, checks: (checks[v.name] === undefined) ? [] : checks[v.name]}))}, {key: 'services', rows: []}]},
+        health: {areas: [{key: 'remotes', rows: remotes.map(v => ({remote: v.name, checks: (checks[v.name] === undefined) ? [] : checks[v.name]}))}, {key: 'services', rows: []}]},
     };
 }
 

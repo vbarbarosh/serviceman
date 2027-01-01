@@ -17,7 +17,7 @@ const BODY_LIMIT_BYTES = 64*1024;
 // DELETE /api/v1/services/<name>/move
 // Ends one under way, which goes back; or puts away the word of how the last one ended
 // POST /api/v1/services/<name>/move/left {"machine": "laptop", "delete": true}
-// What it left on a machine it runs on no more: deleted there, or with `delete` false left there and
+// What it left on a remote it runs on no more: deleted there, or with `delete` false left there and
 // said no more
 //
 //     tail   '' or '/left'

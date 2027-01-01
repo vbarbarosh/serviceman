@@ -5,7 +5,7 @@ const test = require('node:test');
 
 const ANSWER = {at: 1761164000000, items: [{device: '/dev/sda1', type: 'ext4', mounts: ['/'], disk: true, total: 100*1024**3, used: 40*1024**3, free: 60*1024**3, inodes_total: 6553600, inodes_used: 400000, inodes_free: 6153600, encrypted: false, key_of: null}], commands: ['df -PkT', 'df -PiT']};
 
-// The module mounted at /disks of a server of its own, over a machine whose read is `read`
+// The module mounted at /disks of a server of its own, over a remote whose read is `read`
 async function serve(read)
 {
     let asked = 0;
@@ -40,7 +40,7 @@ async function fetch_json(url, method)
     return {status: answer.status, body: await answer.json()};
 }
 
-test('disks: GET is what the machine answered, read each time', async function () {
+test('disks: GET is what the remote answered, read each time', async function () {
     const running = await serve(() => ANSWER);
     try {
         assert.deepStrictEqual(await fetch_json(running.base, 'GET'), {status: 200, body: ANSWER});
@@ -73,7 +73,7 @@ test('disks: a read that fails says why, with its status or 502', async function
     }
 });
 
-test('disks: any other door or method is a 404, and the machine is not asked', async function () {
+test('disks: any other door or method is a 404, and the remote is not asked', async function () {
     const running = await serve(() => ANSWER);
     try {
         assert.deepStrictEqual(await fetch_json(`${running.base}/other`, 'GET'), {status: 404, body: {error: 'Not found: /other'}});

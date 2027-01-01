@@ -255,14 +255,14 @@ label {
 <body>
 <header>
     <h1>A whole tree</h1>
-    <select id="remote" aria-label="Machine"></select>
+    <select id="remote" aria-label="Remote"></select>
     <span class="right">
         <span id="note" class="bad"></span>
         <button type="button" id="theme" title="Light or dark"></button>
     </span>
 </header>
 <div class="bar">
-    <input id="path" spellcheck="false" autocomplete="off" placeholder="~ (the machine's home)" aria-label="Folder">
+    <input id="path" spellcheck="false" autocomplete="off" placeholder="~ (the remote's home)" aria-label="Folder">
     <input id="skip" spellcheck="false" autocomplete="off" value=".git,node_modules" placeholder="names to skip, a,b" aria-label="Names to skip, separated by commas">
     <label><input type="checkbox" id="hash"> sha256</label>
     <label title="Milliseconds between two events, up to 1000: for watching the list fill">delay <input type="number" id="delay" min="0" max="1000" step="10" value="0" aria-label="Milliseconds between events"> ms</label>
@@ -290,7 +290,7 @@ label {
 <script type="module">
 import fs_client from '/fs_client.mjs';
 
-// A whole tree of one machine's folder through serviceman's files API (fs_client.mjs): One JSON
+// A whole tree of one remote's folder through serviceman's files API (fs_client.mjs): One JSON
 // is files.tree, one array once the walk is over; As events is files.tree_events, the same
 // objects as they are read, a delay apart when one is set (for watching it fill). A list that
 // ends with {type: 'end'} is whole; one that ends with an error with no path stopped short.
@@ -339,7 +339,7 @@ async function remotes_load()
         note(said.refused);
     }
     else if (said.remotes.length === 0) {
-        note('serviceman lists no machines yet');
+        note('serviceman lists no remotes yet');
     }
     const asked = params.get('remote');
     const names = ((asked !== null) && (said.remotes.includes(asked) === false)) ? [asked, ...said.remotes] : said.remotes;
@@ -555,7 +555,7 @@ function status(text, bad)
     $('status').className = ((bad === true) ? 'bad' : '');
 }
 
-// The machine, the folder and the hash in the address, so a reload comes back to them
+// The remote, the folder and the hash in the address, so a reload comes back to them
 function address_set()
 {
     const next = new URLSearchParams();

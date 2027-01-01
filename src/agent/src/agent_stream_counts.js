@@ -1,6 +1,6 @@
 // What went through the streams this agent joins itself, by name, since serviceman was last
-// told: a forward or a mount whose two ends this agent holds, one on this machine and one on
-// this machine too or behind a peer's agent. serviceman carries none of their bytes, so it
+// told: a forward or a mount whose two ends this agent holds, one on this remote and one on
+// this remote too or behind a peer's agent. serviceman carries none of their bytes, so it
 // hears of them only from here, every few seconds (agent_serve). One counter for the forwards,
 // one for the mounts.
 //

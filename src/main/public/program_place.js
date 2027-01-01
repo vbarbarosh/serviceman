@@ -1,4 +1,4 @@
-// Where a program runs: the machine running it, else the first one its config names, and its
+// Where a program runs: the remote running it, else the first one its config names, and its
 // folder there, whole. A folder that is not absolute is under the agent's services folder, as
 // the agent reads it. `why` says what cannot be told yet, and remote is null then.
 function program_place(view, remotes)
@@ -10,14 +10,14 @@ function program_place(view, remotes)
     }
     const remote = remotes.find(v => v.name === name);
     if (remote === undefined) {
-        return {remote: null, folder: null, why: `Unknown machine: ${name}`};
+        return {remote: null, folder: null, why: `Unknown remote: ${name}`};
     }
     if ((view.folder !== null) && view.folder.startsWith('/')) {
         return {remote, folder: view.folder, why: null};
     }
     const services = (remote.machine === null) ? null : remote.machine.services;
     if (services === null) {
-        return {remote: null, folder: null, why: 'Machine not connected'};
+        return {remote: null, folder: null, why: 'Remote not connected'};
     }
     const root = services.replace(/\/+$/, '');
     const under = (view.folder === null) ? '' : view.folder.replace(/^(\.\/)+|\/+$/g, '');

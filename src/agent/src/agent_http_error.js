@@ -1,7 +1,7 @@
 const http = require('http');
 
 // An error a visitor sees: the standard status and its standard words, and nothing about why —
-// which machine, which service, what is switched off is written to this machine's log, not to
+// which remote, which service, what is switched off is written to this remote's log, not to
 // whoever knocked. An answer already begun cannot become another one: it is cut where it is.
 function agent_http_error(res, status)
 {

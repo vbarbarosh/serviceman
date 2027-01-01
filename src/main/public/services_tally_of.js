@@ -4,7 +4,7 @@ import service_trouble_said from './service_trouble_said.js';
 // Services' word beside its name on Home: how many there are, or, red, how many have an issue, as
 // Services counts them
 //
-//     remotes   the machines' views, as the status has them
+//     remotes   the remotes' views, as the status has them
 function services_tally_of(services, remotes)
 {
     // The time is for the words alone

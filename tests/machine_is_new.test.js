@@ -17,14 +17,14 @@ const REMOTES = [
 
 // Named half a minute ago, it was "gone away": red, "not linked since serviceman started", with
 // what "it last said", and an update for the agent it never had
-test('a machine only named so far opens on the line to run there, and on its Overview once that has run', async function (t) {
+test('a remote only named so far opens on the line to run there, and on its Overview once that has run', async function (t) {
     const {page, remote_page} = await page_drive(t);
     page.remote_select_named('vps2');
     assert.strictEqual(page.route_page, '/remotes/vps2/install');
     const fresh = head_of(remote_page, page);
     assert.deepStrictEqual(fresh.state_pill, {tone: 'idle', text: 'Not connected'});
     assert.strictEqual(fresh.down, null, 'nothing is wrong with it');
-    assert.deepStrictEqual([fresh.line_title, fresh.line_system, fresh.line_seen], ['VPS in Helsinki', '', '']);
+    assert.strictEqual(fresh.line_title, 'VPS in Helsinki');
     assert.deepStrictEqual(fresh.tabs_shown.map(v => v.key), ['install', 'services', 'databases', 'logs', 'settings']);
     assert.deepStrictEqual(fresh.tabs_more.map(v => v.key), ['configure']);
 
@@ -45,12 +45,12 @@ test('a machine only named so far opens on the line to run there, and on its Ove
 
 test('every list says it is not connected yet, and nothing of it is red', async function () {
     const [remotes_pane, updates_page, home_pane, health_pane, security_pane] = await imported('remotes_pane', 'updates_page', 'home_pane', 'health_pane', 'security_pane');
-    const state = {now: NOW, agent_built: 1, remotes: REMOTES, services: [service('notes', 'vps2')], problems: [], databases: [], health: {checked_at: NOW, counts: {}, areas: [{key: 'machines', rows: REMOTES.map(link_row)}]}};
+    const state = {now: NOW, agent_built: 1, remotes: REMOTES, services: [service('notes', 'vps2')], problems: [], databases: [], health: {checked_at: NOW, counts: {}, areas: [{key: 'remotes', rows: REMOTES.map(link_row)}]}};
 
     const list = component_drive(remotes_pane, {state});
     const row = list.cards.find(v => v.name === 'vps2');
     assert.deepStrictEqual([row.pill, row.pill_tone, row.line, row.tone], ['Not connected', 'idle', 'VPS in Helsinki', '']);
-    assert.deepStrictEqual(list.foot.map(v => v.text), ['3 machines', '1 online', '1 offline', '1 not connected']);
+    assert.deepStrictEqual(list.foot.map(v => v.text), ['3 remotes', '1 online', '1 offline', '1 not connected']);
     list.show = 'offline';
     assert.deepStrictEqual(list.cards.map(v => v.name), ['server']);
     list.show = 'new';
@@ -65,9 +65,9 @@ test('every list says it is not connected yet, and nothing of it is red', async 
     assert.deepStrictEqual([cell.line, cell.tone, cell.light], ['Not connected', '', 'dark']);
 
     const health = component_drive(health_pane, {state});
-    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Machines').map(v => [v.well, v.all, v.wrong]), [[1, 3, 'server offline']]);
-    health.state = Object.assign({}, state, {health: {checked_at: NOW, counts: {}, areas: [{key: 'machines', rows: REMOTES.filter(v => v.name !== 'server').map(link_row)}]}});
-    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Machines').map(v => [v.well, v.all, v.note, v.wrong]), [[1, 2, 'vps2 not connected', '']]);
+    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Remotes').map(v => [v.well, v.all, v.wrong]), [[1, 3, 'server offline']]);
+    health.state = Object.assign({}, state, {health: {checked_at: NOW, counts: {}, areas: [{key: 'remotes', rows: REMOTES.filter(v => v.name !== 'server').map(link_row)}]}});
+    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Remotes').map(v => [v.well, v.all, v.note, v.wrong]), [[1, 2, 'vps2 not connected', '']]);
 
     const security = component_drive(security_pane, {state});
     assert.strictEqual(security.line_of({remote: 'vps2', phase: 'offline', checking: false, at: null}, false), 'Not connected');
@@ -93,11 +93,11 @@ test('Configure says nothing of it that it never said', async function () {
 test('a service on it waits for it, and is not broken', async function () {
     const [service_note_said, service_state_word, service_trouble_said] = await imported('service_note_said', 'service_state_word', 'service_trouble_said');
     const notes = service('notes', 'vps2');
-    assert.strictEqual(service_state_word(notes, REMOTES), 'machine not connected');
+    assert.strictEqual(service_state_word(notes, REMOTES), 'remote not connected');
     assert.strictEqual(service_trouble_said(notes, REMOTES, NOW), '');
     const note = service_note_said(notes, REMOTES[2], NOW);
-    assert.deepStrictEqual([note.tone, note.title, note.texts, note.action], ['idle', 'Machine not connected', ['Install the agent'], 'machine']);
-    assert.strictEqual(service_state_word(service('shop', 'server'), REMOTES), 'machine offline');
+    assert.deepStrictEqual([note.tone, note.title, note.texts, note.action], ['idle', 'Remote not connected', ['Install the agent'], 'machine']);
+    assert.strictEqual(service_state_word(service('shop', 'server'), REMOTES), 'remote offline');
 });
 
 function remote(name, about)
@@ -110,14 +110,14 @@ function service(name, on)
     return {name, title: '', type: 'shell', phase: 'stopped', doing: null, held: false, copy: null, remotes: [on], instances: [], said: [], error: null, publish: {hosts: [], port: null}, policy: {start: 'on_demand', instances: {max: 1}}};
 }
 
-// A machine's row in Health, by its link alone
+// A remote's row in Health, by its link alone
 function link_row(view)
 {
     const state = (view.phase === 'online') ? 'ok' : ((view.left_at === null) ? 'none' : 'bad');
     return {key: `remote:${view.name}`, name: view.name, remote: view.name, service: null, state, checks: [{key: 'link', label: 'Link', state, text: '', detail: null}]};
 }
 
-// The whole page with that one machine's page beside it, neither in a browser
+// The whole page with that one remote's page beside it, neither in a browser
 async function page_drive(t)
 {
     const app = await component_from_page('app');

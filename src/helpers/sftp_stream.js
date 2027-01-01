@@ -69,7 +69,7 @@ const NAMES_PER_PACKET = 100;
 const ST_RDONLY = 0x1;
 // statvfs' answer to `df`, when the file system cannot be asked
 const NAME_MAX = 255;
-// What a user of the machine may make: the owner and the group read and write, the rest read
+// What a user of the remote may make: the owner and the group read and write, the rest read
 const UMASK_DIR = 0o755;
 const MESSAGES = {
     ENOENT: 'no such file',
@@ -86,8 +86,8 @@ const MESSAGES = {
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// One folder of this machine, served over SFTP to whoever is at the other end of the stream:
-// sshfs on another machine mounts it. The folder is the whole of what it sees: `/` there is the
+// One folder of this host, served over SFTP to whoever is at the other end of the stream:
+// sshfs on another remote mounts it. The folder is the whole of what it sees: `/` there is the
 // folder here, `..` stops at it, and a link that leads out of it is not followed, neither by a
 // path that goes through it nor once a file is open. `read_only` answers every change with
 // "permission denied". It answers the way a socket does, so a link's tunnel carries it.
@@ -286,7 +286,7 @@ async function request_answer(ctx, type, id, reader)
         send_status(ctx, id, FX.OK, '');
         return;
     case FXP.SYMLINK:
-        // A link made here could lead a program of this machine out of the folder
+        // A link made here could lead a program of this host out of the folder
         send_status(ctx, id, FX.OP_UNSUPPORTED, 'links are not made over this mount');
         return;
     case FXP.EXTENDED:
@@ -516,7 +516,7 @@ function virtual_of(name)
     return path.posix.resolve('/', name);
 }
 
-// The path of this machine a name stands for, inside the folder or refused. `follow` follows
+// The path of this host a name stands for, inside the folder or refused. `follow` follows
 // a link at its last part, as stat does; without it the last part is taken as it is, as lstat
 // and unlink take it. A link anywhere before the last part is followed, and must land inside.
 async function real_of(ctx, name, follow)
@@ -619,7 +619,7 @@ function send(ctx, type, parts)
     ctx.out.push(Buffer.concat([u32(body.length), body]));
 }
 
-// A system call's own message names the path on this machine, which the other end has no
+// A system call's own message names the path on this host, which the other end has no
 // business knowing: it is told the kind of failure alone
 function message_of(error)
 {

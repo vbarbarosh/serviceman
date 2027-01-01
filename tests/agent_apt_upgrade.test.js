@@ -7,7 +7,7 @@ const test = require('node:test');
 
 const ANSWERS = '-y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef';
 
-// A machine under a folder of its own, with an apt-get and a snap that write down what they were
+// A remote under a folder of its own, with an apt-get and a snap that write down what they were
 // asked, in the order asked, and end with the code `codes` gives each of them
 function machine_make(t, codes)
 {
@@ -23,7 +23,7 @@ function machine_make(t, codes)
     return {base, apt: tools['apt-get'], snap: tools.snap, asked: () => (fs.existsSync(asked) ? fs.readFileSync(asked, 'utf8').trim().split('\n') : [])};
 }
 
-// What a person types to bring a machine up to date: the lists, a full upgrade that answers
+// What a person types to bring a remote up to date: the lists, a full upgrade that answers
 // apt's questions, then the snaps; every line said as it comes
 test('Install fetches the lists, runs a full upgrade, then refreshes the snaps', async function (t) {
     const machine = machine_make(t);
@@ -35,7 +35,7 @@ test('Install fetches the lists, runs a full upgrade, then refreshes the snaps',
 });
 
 // A Debian, a container: no snap anywhere, so Install is apt alone and still goes well
-test('a machine with no snap is upgraded by apt alone', async function (t) {
+test('a remote with no snap is upgraded by apt alone', async function (t) {
     const machine = machine_make(t);
     const answer = await agent_apt({}, {apt: machine.apt, apt_root_dir: machine.base}, null);
     assert.deepStrictEqual([answer.ok, answer.code], [true, 0]);

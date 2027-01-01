@@ -77,7 +77,7 @@ test('a docker image moves with the paths it keeps and its named volume, and its
     assert.strictEqual((await rig.visit('box.localhost', '/')).status, 200);
 });
 
-// An image takes minutes on its way to the other machine, and its service is up and answers meanwhile.
+// An image takes minutes on its way to the other remote, and its service is up and answers meanwhile.
 // The move said nothing of how far it was, and one who ended it there waited for the whole image
 test('how far the image of a move is shows while the service runs, and a move ended there ends at once', async function (t) {
     const world = await world_start(t);
@@ -118,7 +118,7 @@ test('how far the image of a move is shows while the service runs, and a move en
     assert.deepStrictEqual(docker_of(vps1).pulled, ['example/slow-held'], 'it was fetched once');
 });
 
-// A picked database stays with its server. A program finds it through a forward on its new machine;
+// A picked database stays with its server. A program finds it through a forward on its new remote;
 // a container has a 127.0.0.1 of its own, where none listens, and would come up without its data
 test('a program moves away from its database and reaches it through a forward; a container does not move', async function (t) {
     const {rig} = await world_start(t);
@@ -142,7 +142,7 @@ test('a program moves away from its database and reaches it through a forward; a
 
 // compose tells its projects apart by their name alone, the folder's: up here would take the
 // containers of the one that runs there for its own
-test('a compose folder does not move to a machine where another project has its name', async function (t) {
+test('a compose folder does not move to a remote where another project has its name', async function (t) {
     const world = await world_start(t);
     const {rig, laptop, vps1} = world;
     const folder = path.join(laptop.dir, 'services', 'shop');
@@ -201,11 +201,11 @@ test('a volume of another\'s name is not written into', async function (t) {
 
 // A container of the stand-in is a process of this computer: with nobody to end it, it runs there
 // until the computer is restarted
-test('the containers of every machine end with the test that ran them', async function (t) {
+test('the containers of every remote end with the test that ran them', async function (t) {
     let until;
 
     const pids = [];
-    await t.test('a container on each machine', async function (t) {
+    await t.test('a container on each remote', async function (t) {
         const {rig, laptop, vps1} = await world_start(t);
         until = rig.until;
         for (const [name, remote, machine] of [['box', 'laptop', laptop], ['blog', 'vps1', vps1]]) {
@@ -232,7 +232,7 @@ async function world_start(t)
         const docker = path.join(rig.dir, `docker-${name}.json`);
         out[name] = Object.assign(rig.machine_start({token: TOKENS[name], env: {SERVICEMAN_TEST_STATE: docker}}), {docker});
     }
-    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both machines dial in');
+    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both remotes dial in');
     return out;
 }
 

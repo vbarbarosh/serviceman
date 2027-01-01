@@ -1,7 +1,7 @@
 const service_app_folder = require('./service_app_folder');
 
 // Everything the services keep, and where it is kept. There is no register apart from them: a
-// thing is kept because a service keeps it, and it is on the one machine that service runs on.
+// thing is kept because a service keeps it, and it is on the one remote that service runs on.
 // An app folder keeps its data/ without being told: a new version replaces all but it.
 function volumes_of_app(app)
 {

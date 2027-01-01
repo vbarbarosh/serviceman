@@ -34,7 +34,7 @@ test('a load test that could not run is refused, and says where', function () {
     const good = {name: 'hello', service: 'hello', remote: 'laptop', vus: 20, duration: '30s'};
     assert.throws(() => config_of([Object.assign({}, good, {name: 'Bad Name'})]), /load_tests\[0\]\.name/);
     assert.throws(() => config_of([Object.assign({}, good, {service: 'nobody'})]), /load_tests\[0\]\.service: no service named "nobody"/);
-    assert.throws(() => config_of([Object.assign({}, good, {remote: 'nowhere'})]), /load_tests\[0\]\.remote: no machine named "nowhere"/);
+    assert.throws(() => config_of([Object.assign({}, good, {remote: 'nowhere'})]), /load_tests\[0\]\.remote: no remote named "nowhere"/);
     assert.throws(() => config_of([Object.assign({}, good, {vus: 0})]), /load_tests\[0\]\.vus/);
     assert.throws(() => config_of([Object.assign({}, good, {duration: '2h'})]), /load_tests\[0\]\.duration/);
     assert.throws(() => config_of([Object.assign({}, good, {url: 'hello.localhost'})]), /load_tests\[0\]\.url/);

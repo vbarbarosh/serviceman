@@ -3,9 +3,9 @@ const path = require('path');
 
 const FILE = 'vulnerabilities.json';
 
-// What serviceman keeps of the CVEs that hit each machine, in the state folder, so a restart
+// What serviceman keeps of the CVEs that hit each remote, in the state folder, so a restart
 // does not call old ones new: when each was first found there, and since when a fix for it is
-// out; and when the CVEs of each machine were last seen (the problems bar closed on them).
+// out; and when the CVEs of each remote were last seen (the problems bar closed on them).
 //
 //     -> {found: {remote: {cve: {at, fix_at}}}, seen: {remote: at}}, read once and kept in app
 function vulnerabilities_kept(app)
@@ -35,7 +35,7 @@ vulnerabilities_kept.write = function (app) {
     fs.renameSync(`${file}.tmp`, file);
 };
 
-// One machine's last look: each CVE found keeps when it was first found, and since when its
+// One remote's last look: each CVE found keeps when it was first found, and since when its
 // fix is out (fix_out, restart), until a look no longer finds it
 vulnerabilities_kept.found = function (app, remote, items, now) {
     const kept = vulnerabilities_kept(app);
@@ -51,7 +51,7 @@ vulnerabilities_kept.found = function (app, remote, items, now) {
     return out;
 };
 
-// The problems bar closed on a machine's new CVEs: they are not new from now on
+// The problems bar closed on a remote's new CVEs: they are not new from now on
 vulnerabilities_kept.seen = function (app, remotes, now) {
     const kept = vulnerabilities_kept(app);
     for (const remote of remotes) {
@@ -60,7 +60,7 @@ vulnerabilities_kept.seen = function (app, remotes, now) {
     vulnerabilities_kept.write(app);
 };
 
-// A machine renamed: when its CVEs were found and seen goes with it
+// A remote renamed: when its CVEs were found and seen goes with it
 vulnerabilities_kept.rename = function (app, from, to) {
     const kept = vulnerabilities_kept(app);
     for (const part of [kept.found, kept.seen]) {

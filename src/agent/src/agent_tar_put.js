@@ -8,7 +8,7 @@ const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const path = require('path');
 const tar_parser = require('../../../modules/file_manager/server/tar_parser');
 
-// Many files the host is copying onto this machine as one tar, read as its bytes come. It
+// Many files the host is copying onto this remote as one tar, read as its bytes come. It
 // answers the way a socket does, so the tunnel carries it without knowing the difference, and
 // the one line it says back is what was written: {path, files, bytes}.
 //

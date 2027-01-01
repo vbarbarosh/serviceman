@@ -82,7 +82,7 @@ async function program_docker_start(app, remote, given, instance, secrets)
     return out;
 }
 
-// The one step that needs a path on the machine that runs docker, so the machine builds it
+// The one step that needs a path on the remote that runs docker, so the remote builds it
 function create(app, remote, service, instance, container, spec, secrets)
 {
     return remote_call(app, remote, 'program_docker_start', {

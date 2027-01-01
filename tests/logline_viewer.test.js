@@ -71,7 +71,7 @@ test('the page opens the viewer the config names, the control page\'s own withou
 
 // What nginx in front of Logline's own viewer does: the query as the read-only user, with no
 // credential and no header of the page's, its answer as ClickHouse gives it
-test('a query goes to ClickHouse on Logline\'s machine as log_ui, with nothing of the page\'s but the query, its parameters and the format', async function (t) {
+test('a query goes to ClickHouse on Logline\'s remote as log_ui, with nothing of the page\'s but the query, its parameters and the format', async function (t) {
     const rig = await logline_rig(t, {clickhouse: answer_rows});
     const got = await fetch_host({
         port: rig.port,
@@ -147,7 +147,7 @@ test('a query the page lets go of closes its way to ClickHouse, which stops it t
 });
 
 // What keeps the viewer from its lines is said in words, as the viewer shows what ClickHouse says
-test('Logline\'s machine away, ClickHouse not answering there, or no service logline: said in words', async function (t) {
+test('Logline\'s remote away, ClickHouse not answering there, or no service logline: said in words', async function (t) {
     const rig = await logline_rig(t, {clickhouse: answer_rows});
     await rig.clickhouse_stop();
     const down = await fetch_host({port: rig.port, method: 'POST', path: '/logline/viewer/clickhouse', body: SQL});

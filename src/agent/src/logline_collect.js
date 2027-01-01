@@ -2,7 +2,7 @@ const docker_api = require('./docker_api');
 const logline_follow = require('./logline_follow');
 const timers = require('timers/promises');
 
-// Every container a machine has, followed into the spool — the ones there when collection
+// Every container a remote has, followed into the spool — the ones there when collection
 // begins, stopped ones among them, and every one started after. Nothing a container wrote
 // after the floor is left behind:
 //
@@ -100,7 +100,7 @@ async function events_watch(run)
 }
 
 // Docker is asked every second while it does not answer. Why it does not is said once, and again
-// when that changes: a machine with no docker has none for good, and its log is for other things
+// when that changes: a remote with no docker has none for good, and its log is for other things
 // too.
 function docker_say(run, what, reason)
 {

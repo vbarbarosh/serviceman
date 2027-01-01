@@ -1,6 +1,6 @@
 const log_event = require('./log_event');
 
-// Something changed: a person asked, its machine came back, its definition was edited. Whatever
+// Something changed: a person asked, its remote came back, its definition was edited. Whatever
 // it was, the count starts again — this is the only way back from having given up.
 function service_try_again(app, service)
 {

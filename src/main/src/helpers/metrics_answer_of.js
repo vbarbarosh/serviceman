@@ -1,4 +1,4 @@
-// A machine's charts as its agent answered them, in the names this serviceman reads: {range,
+// A remote's charts as its agent answered them, in the names this serviceman reads: {range,
 // since, until, step_ms, points}, the ten minutes' with `after` too, the moment its points start
 // after (null: all ten minutes'). An agent from before since/until names the span {from, to},
 // and the ten minutes' `after` it names `since`: it is said again in the names of now. An agent

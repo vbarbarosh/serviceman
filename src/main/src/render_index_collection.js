@@ -12,7 +12,7 @@ const PHASE_MARK = {
     stopping: '🟠',
     failed: '🔴',
     stopped: '⚪',
-    // Somebody else's machine is out of reach: unknown, which is not the same as stopped
+    // Somebody else's computer is out of reach: unknown, which is not the same as stopped
     lost: '❔',
 };
 

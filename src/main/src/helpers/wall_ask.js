@@ -40,7 +40,7 @@ wall_ask.own = function (pathname) {
     return (pathname === '/auth') || pathname.startsWith('/auth/');
 };
 
-// A wall that cannot be reached at all — its machine's link is down — is a no like any other,
+// A wall that cannot be reached at all — its remote's link is down — is a no like any other,
 // said here rather than thrown: the pool opens its stream as the request is made
 function asked(instance, req, host)
 {
@@ -65,8 +65,8 @@ function ask_now(instance, req, host, resolve)
         headers: {
             host,
             cookie: (req.headers.cookie === undefined) ? '' : req.headers.cookie,
-            // A request through a machine's link has no address of its own: the wall is told
-            // the one that machine's front vouches for, as the machine's own door tells it
+            // A request through a remote's link has no address of its own: the wall is told
+            // the one that remote's front vouches for, as the remote's own door tells it
             'x-real-ip': client_address(req),
             'x-original-uri': `${scheme_of(req)}://${host}${req.url}`,
             'x-original-method': req.method,
@@ -87,7 +87,7 @@ function ask_now(instance, req, host, resolve)
 }
 
 // What the visitor spoke, for the address the wall sends them back to. Whatever stands in front
-// of that machine wrote it down; this host answers http and would say so of every visitor.
+// of that remote wrote it down; this host answers http and would say so of every visitor.
 function scheme_of(req)
 {
     const said = req.headers['x-forwarded-proto'];

@@ -1,4 +1,4 @@
-// The secrets of a service as its file on the machine has them, for the `secrets` command to read: a line
+// The secrets of a service as its file on the remote has them, for the `secrets` command to read: a line
 // each, the name, a tab and the value
 function secrets_text(secrets)
 {

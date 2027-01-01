@@ -18,7 +18,7 @@ const wall_ask = require('../helpers/wall_ask');
 const wall_route = require('../helpers/wall_route');
 
 // Websocket handshakes wake a sleeping service too, then hand the socket over. One that came
-// in through a machine's door is held to the door's rules as a request is: the service the
+// in through a remote's door is held to the door's rules as a request is: the service the
 // rule names, past the wall it names, and nothing else; one on an app's own port is that app's;
 // one at this host's own door is held to the wall its service stands behind.
 function handle_upgrade(app, req, socket, head)
@@ -45,13 +45,13 @@ async function socket_answer(app, req, socket, head)
     const own = app_port_route(app, req, host, pathname);
     const door = (own === null) ? door_inbound(app, req, host, pathname) : null;
     if ((door !== null) && (door.service === null)) {
-        // The visitor learns nothing of which machine this is or why: the log has that
+        // The visitor learns nothing of which remote this is or why: the log has that
         log_event(app, 'inbound_refused', Object.assign({remote: req.socket.tunnel_from, host, upgrade: String(req.headers.upgrade || '')}, door.off ? {off: true} : {}));
         socket.end('HTTP/1.1 404 Not Found\r\nconnection: close\r\ncontent-length: 0\r\n\r\n');
         return;
     }
     // A name under .localhost is this computer's own: asked from anywhere else it was typed by
-    // hand, and it is no name here. Through a machine's door it is that machine's own, a
+    // hand, and it is no name here. Through a remote's door it is that remote's own, a
     // board's on its loopback, and its rule has said what answers it, as for a request
     // (handle_request).
     if ((own === null) && (door === null) && is_localhost_name(host) && (localhost_name_allowed(app, req) === false)) {
@@ -95,7 +95,7 @@ async function socket_answer(app, req, socket, head)
             await service_wake(app, service);
         }
 
-        // Another definition may stand in its place by now: it moved to another machine meanwhile
+        // Another definition may stand in its place by now: it moved to another remote meanwhile
         awake = service_now(app, service);
         const deadline = (awake.policy.request_timeout_ms === null) ? null : Date.now() + awake.policy.request_timeout_ms;
         instance = await pool_acquire(app, awake, deadline, socket);
@@ -128,7 +128,7 @@ async function socket_answer(app, req, socket, head)
     proxy_upgrade(app, awake, instance, req, socket, head);
 }
 
-// Its route and its wall: as an app's own port or a machine's door gave them, and at this
+// Its route and its wall: as an app's own port or a remote's door gave them, and at this
 // host's own door as the name routes it, behind the wall its service stands behind
 function found_of(app, host, pathname, own, door)
 {

@@ -3,7 +3,7 @@ const tailscale_run = require('./tailscale_run');
 const tailscale_status_read = require('./tailscale_status_read');
 
 // Everything serviceman does with tailscale, as the Tailscale page shows it: tailscale's own
-// word on this machine now (`tailscale status --json`, asked when the page asks), the
+// word on this host now (`tailscale status --json`, asked when the page asks), the
 // certificate the apps' own ports answer https with (tailnet_cert_read), the names of the apps
 // serviceman answers on the tailnet (apps_dns_start), the way out to the tailnet
 // (tailnet_request), and the last calls to tailscale (tailscale_run).
@@ -11,7 +11,7 @@ const tailscale_status_read = require('./tailscale_status_read');
 //     here           false where there is no tailscale: serviceman runs outside its image
 //     error          why tailscale said nothing, null when it did
 //     state          tailscale's BackendState: Running, NeedsLogin, Stopped, ...
-//     login_link     where to sign this machine in, while tailscale waits for it
+//     login_link     where to sign this host in, while tailscale waits for it
 //     cert_domains   the names the tailnet gives a certificate for; none while HTTPS is off
 //     certificate    the one held or why there is none, off true while the tailnet gives none
 //                    (HTTPS off in its DNS settings) and none is asked for; its https_off,

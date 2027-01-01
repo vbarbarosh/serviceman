@@ -1,10 +1,10 @@
-// The most files said of one link; a machine sent a folder file by file has many at once
+// The most files said of one link; a remote sent a folder file by file has many at once
 const MOST = 3;
 
-// The files a machine's link carries now: what a call to it waits behind, since every frame
+// The files a remote's link carries now: what a call to it waits behind, since every frame
 // rides the one link in turn. {count, files}, files the MOST with the most bytes, each {way,
-// name, bytes, taken, still_ms}: way 'to' or 'from' the machine; bytes sent to it, or got from
-// it, so far; taken, of a file going to it, how much of it the machine said it wrote, null of
+// name, bytes, taken, still_ms}: way 'to' or 'from' the remote; bytes sent to it, or got from
+// it, so far; taken, of a file going to it, how much of it the remote said it wrote, null of
 // one coming from it; still_ms how long since its bytes last moved, since it opened when they
 // never did. A file whose `taken` stands while calls wait is one whose link carries nothing;
 // one whose `taken` grows is a link that is full.

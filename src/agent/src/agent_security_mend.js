@@ -92,7 +92,7 @@ async function ssh_passwords(base, off)
     return settings;
 }
 
-// sshd's own check of its files. It wants its privilege separation folder, which a machine whose
+// sshd's own check of its files. It wants its privilege separation folder, which a remote whose
 // ssh starts on its socket (Ubuntu 24.04) has only while ssh runs; systemd makes the same one.
 async function sshd_test(base, sshd)
 {
@@ -186,7 +186,7 @@ function first_line(answer)
     return (answer.stderr || answer.stdout).split('\n').map(v => v.trim()).find(v => v !== '') || `it ended with ${answer.code}`;
 }
 
-// The first of these files the machine has, under `base`; null for none
+// The first of these files the remote has, under `base`; null for none
 function found_of(base, files)
 {
     const file = files.map(v => path.join(base, v)).find(v => fs.existsSync(v));

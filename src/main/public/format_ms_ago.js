@@ -1,6 +1,6 @@
 // The age of a thing, said in its one biggest unit: a file from years back does not need its
 // minutes read out. format_ms is for the short ranges, where every part still matters.
-// A date ahead of now — a machine's clock standing ahead, a file dated forward on purpose —
+// A date ahead of now — a remote's clock standing ahead, a file dated forward on purpose —
 // is said as "in …" rather than clamped into the past.
 function format_ms_ago(ms)
 {

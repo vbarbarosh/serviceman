@@ -6,7 +6,7 @@ const FILE = 'agent_sign.key';
 const FILE_MODE = 0o600;
 
 // The key the host signs the agent file with: made once, kept in the state dir for the host
-// alone, and its public half given to every machine at install (SERVICEMAN_HOST_KEY), so an
+// alone, and its public half given to every remote at install (SERVICEMAN_HOST_KEY), so an
 // update over the link is taken only from this host. Read once and kept on the app.
 //
 //     {private_key, public_line}

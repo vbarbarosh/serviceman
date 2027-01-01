@@ -1,4 +1,4 @@
-// A machine's name on the tailnet, as its agent read it from Tailscale: '' for a machine never
+// A remote's name on the tailnet, as its agent read it from Tailscale: '' for a remote never
 // seen, one off a tailnet, or one whose agent is too old to say
 function tailnet_name_of(machine)
 {

@@ -48,7 +48,7 @@ function said_of(span, next, took)
     case 'failed':
         return joined([(starts === undefined) ? `failed, down ${took}` : `${starts} starts failed, down ${took}`, why]);
     case 'away':
-        return `${why || 'machine'} offline ${took}`;
+        return `${why || 'remote'} offline ${took}`;
     default:
         return joined([`serviceman down ${took}`, why]);
     }
@@ -64,7 +64,7 @@ function end_said({state, why})
     if (words !== undefined) {
         return ((why === '') || (why === 'by hand')) ? words : `${words}: ${why}`;
     }
-    return {running: 'started', starting: 'restarted', away: `${why || 'machine'} offline`, off: 'serviceman down'}[state] ?? '';
+    return {running: 'started', starting: 'restarted', away: `${why || 'remote'} offline`, off: 'serviceman down'}[state] ?? '';
 }
 
 function joined(parts)

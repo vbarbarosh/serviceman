@@ -11,7 +11,7 @@ services:
 #      - "127.0.0.1:4317:4317" # OTLP over gRPC
 #      - "127.0.0.1:4318:4318" # OTLP over HTTP
 #      - "127.0.0.1:8123:8123" # ClickHouse HTTP API and Play UI
-    # ClickHouse for lines, which runs on this machine's own network (below): this machine alone
+    # ClickHouse for lines, which runs on this host's own network (below): this host alone
     ports:
       - "127.0.0.1:8123:8123"
     volumes:
@@ -29,7 +29,7 @@ services:
       retries: 12
       start_period: 30s
     stop_grace_period: 30s
-    # Logline does not log itself: serviceman's agent on this machine, which follows every
+    # Logline does not log itself: serviceman's agent on this host, which follows every
     # container, leaves one labelled logline=off alone; the log-agent below leaves these out by
     # name. Without the labels the agent sent the line lines says about every INSERT back as
     # the next INSERT.
@@ -60,14 +60,14 @@ services:
     labels:
       logline: "off"
 
-  # The one door machines send their lines to: POST /lines, with a token bound to the address
-  # it was issued for. It runs on this machine's own network and listens on its tailnet address
+  # The one door hosts send their lines to: POST /lines, with a token bound to the address
+  # it was issued for. It runs on this host's own network and listens on its tailnet address
   # only, with nothing in front of it, so every caller arrives with its own address and its
   # token can be checked against it. Published through Docker instead, a Tailscale update here
-  # put Docker's rules behind Tailscale's, every machine arrived from Docker's own address, and
+  # put Docker's rules behind Tailscale's, every host arrived from Docker's own address, and
   # every token was refused (401) until Docker was restarted. The firewall has to let the port in
   # on the tailnet: sudo ufw allow in on tailscale0 to any port 3000 proto tcp.
-  # Until .env says TAILSCALE_IP it listens on this machine alone, and until it says ADMIN_TOKEN
+  # Until .env says TAILSCALE_IP it listens on this host alone, and until it says ADMIN_TOKEN
   # and ADMIN_IPS it issues no tokens; the rest of the stack runs either way.
   lines:
     build: ./lines

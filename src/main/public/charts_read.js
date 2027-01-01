@@ -1,9 +1,9 @@
-// A machine's charts for one range, as its page reads them for its head and History: serviceman's
-// answer, or what is shown kept where the machine is slow to answer (502) or serviceman does not
-// answer, with why; none, with why, where it has none to give (an agent before charts, a machine
+// A remote's charts for one range, as its page reads them for its head and History: serviceman's
+// answer, or what is shown kept where the remote is slow to answer (502) or serviceman does not
+// answer, with why; none, with why, where it has none to give (an agent before charts, a remote
 // away that was never read).
 //
-//     name     the machine: 'vps1'
+//     name     the remote: 'vps1'
 //     range    '10m', '1h', '24h', '7d', '30d'
 //     shown    the answer shown for that range, kept where no new one comes; null for none
 //     ->       {range: '10m', data: {since, until, step_ms, points, away} or null, error: null or why,

@@ -1,6 +1,6 @@
-// A machine's lines on their way to Logline, and what keeps them from it: Logline refusing
+// A remote's lines on their way to Logline, and what keeps them from it: Logline refusing
 // them, nothing sent for a while though lines wait, lines Logline will never take put aside on
-// the machine, or the store on the machine near its cap, past which collecting stops and what
+// the remote, or the store on the host near its cap, past which collecting stops and what
 // Docker drops in the meantime is lost.
 //
 //     status   remote.state.stats.logline, as the agent says it (agent_logline.status)
@@ -64,7 +64,7 @@ function problems_from_logline(remote, status, now)
     return out;
 }
 
-// Lines put aside on the machine. They hold nothing back while refused/ has room, nor once it is
+// Lines put aside on the remote. They hold nothing back while refused/ has room, nor once it is
 // full until Logline refuses one more line: only then does that line wait, with every line
 // behind it, and the card turns from a warning to a failure that says since when. An agent from
 // before the answer and the times leaves them out, and the card says what it can.
@@ -108,7 +108,7 @@ function refusal(answer)
 function fix_of(answer)
 {
     if (/not from an address this token was issued for/.test(answer)) {
-        return 'Restart Docker on the Logline machine';
+        return 'Restart Docker on the Logline remote';
     }
     if (/^401|^403/.test(answer)) {
         return 'New token required';

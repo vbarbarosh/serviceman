@@ -64,7 +64,7 @@ function view_from_service(service, now, seen)
         socket: ((service.type === 'external') && (service.upstream.socket !== undefined)) ? service.upstream.socket : null,
         // ...and as every card says it: data/sockets/va.sock for one of serviceman's own side
         socket_said: ((service.type === 'external') && (service.upstream.socket !== undefined)) ? upstream_said(service.upstream) : null,
-        // Where a program runs on its machine, as the config says it: a path under the agent's
+        // Where a program runs on its remote, as the config says it: a path under the agent's
         // services folder when it is not absolute, that folder itself when null. The page opens
         // its Files and its Shell there. null for anything but a program.
         folder: (service.type === 'shell') ? service.cwd : null,
@@ -78,7 +78,7 @@ function view_from_service(service, now, seen)
         // The store for each user it picked there, {server}, a CouchDB at /_couch; null for none
         store: (service.store === undefined) ? null : service.store,
         // Where it runs, which is how it reaches a database: in a container (a docker image, a
-        // program in an image) or on the machine itself; null for what serviceman does not start
+        // program in an image) or on the remote itself; null for what serviceman does not start
         runs_in: runs_in_of(service),
         // Work that the phase does not show, and the last of what it printed while doing it,
         // so that a page open on a slow install sees the install rather than a still picture
@@ -226,7 +226,7 @@ function copy_view(copy, at)
     return {title: copy.title, unit: copy.unit, state: 'going', files: copy.files, files_done: copy.files_done, failed: 0, bytes: copy.bytes, bytes_done: copy.bytes_done, ratio: (copy.ratio === undefined) ? null : copy.ratio, samples: copy.samples, left_ms, now: copy.now};
 }
 
-// container, machine, or null for a service serviceman does not start
+// container, remote, or null for a service serviceman does not start
 function runs_in_of(service)
 {
     if (service.type === 'docker') {

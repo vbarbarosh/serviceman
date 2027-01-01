@@ -1,6 +1,6 @@
 const http = require('http');
 
-// A stream another machine's agent asked for and does not get: a status, and why in words
+// A stream another remote's agent asked for and does not get: a status, and why in words
 function agent_stream_refuse(socket, status, reason)
 {
     const body = Buffer.from(reason);

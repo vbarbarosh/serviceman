@@ -77,7 +77,7 @@ const authwall_pane = {
             return [
                 {key: 'name', label: 'Authwall'},
                 {key: 'guards', label: 'Used by', fold: 2, phone: 'line'},
-                {key: 'machine', label: 'Machine', fold: 1, phone: 'row'},
+                {key: 'machine', label: 'Remote', fold: 1, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ];
         },
@@ -110,7 +110,7 @@ const authwall_pane = {
         },
     },
     methods: {
-        // A wall as its row: its team under its name, what it guards, the machine it runs on and
+        // A wall as its row: its team under its name, what it guards, the remote it runs on and
         // how it stands; a wall something asks and no service is called so, red, the reason under
         // its name; one that failed or does not answer, its edge red, its team still under its name
         row_of: function (item) {
@@ -126,7 +126,7 @@ const authwall_pane = {
             const pill_tone = (service.doing !== null) ? 'busy' : ({running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[dot] || 'idle');
             return {name: item.name, line, tone: '', edge: ((dot === 'failed') ? 'bad' : ''), guards, machines: this.machines_of(service), pill: word, pill_tone, service: true};
         },
-        // The machines a wall runs on, a link each where it is one of the remotes: [{name, title}]
+        // The remotes a wall runs on, a link each where it is one of the remotes: [{name, title}]
         machines_of: function (service) {
             if (service.type === 'files') {
                 return [{name: null, title: 'serviceman'}];
@@ -164,7 +164,7 @@ const authwall_pane = {
     },
 };
 
-// What a wall stands in front of: every app, services at every address, domains of machines;
+// What a wall stands in front of: every app, services at every address, domains of remotes;
 // all apps, 2 domains, or none
 function guards_text(item, every_app)
 {

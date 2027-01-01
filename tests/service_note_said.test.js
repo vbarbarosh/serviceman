@@ -103,7 +103,7 @@ test('on its Logs its lines stand under the note: it says the reason, not the li
     const starting = await said(program({phase: 'starting', publish: {port: 8080}, said: ['a', 'b']}, {starting_ms: 12000}), MACHINE, {lines_below: true});
     assert.deepStrictEqual([starting.texts, starting.lines, starting.action], [['Waiting for port 8080'], [], '']);
     const away = await said(program({phase: 'lost'}), {name: 'vps1', phase: 'offline', left_at: null}, {lines_below: true});
-    assert.strictEqual(away.action, 'machine', 'the way to its machine stays');
+    assert.strictEqual(away.action, 'machine', 'the way to its remote stays');
 });
 
 test('stopping badly over and over: how many times since when, the next try, how it ended', async function () {
@@ -116,9 +116,9 @@ test('stopping badly over and over: how many times since when, the next try, how
     assert.deepStrictEqual(clean.texts, ['Last: exit code 0 after 1ms'], 'a clean end is said by its code');
 });
 
-test('its machine away: since when, and the way to the machine', async function () {
+test('its remote away: since when, and the way to the remote', async function () {
     const note = await said(program({phase: 'lost'}), {name: 'vps1', phase: 'offline', left_at: new Date(2026, 10, 19, 13, 2).getTime()});
-    assert.strictEqual(note.title, 'Machine offline since 13:02');
+    assert.strictEqual(note.title, 'Remote offline since 13:02');
     assert.deepStrictEqual(note.texts, []);
     assert.strictEqual(note.action, 'machine');
 });

@@ -28,7 +28,7 @@ const WALL = {
 
 const USER = {username: 'ann', password: 'a-long-password', email: 'ann@example.com'};
 
-test('a wall for another team runs as the wall does: the same image, port, machines and settings', function () {
+test('a wall for another team runs as the wall does: the same image, port, remotes and settings', function () {
     const copy = wall_copy(WALL, {name: 'authwall-team-a', title: 'team A', user: USER}, 'localhost');
     assert.strictEqual(copy.name, 'authwall-team-a');
     assert.strictEqual(copy.title, 'team A');

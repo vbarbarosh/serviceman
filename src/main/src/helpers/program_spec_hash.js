@@ -2,8 +2,8 @@ const crypto = require('crypto');
 
 const HASH_LENGTH = 12;
 
-// What a program is started with, as its config says it: a new value means the start its machine
-// kept is of another definition. A machine's door starts a sleeping program again from that kept
+// What a program is started with, as its config says it: a new value means the start its remote
+// kept is of another definition. A remote's door starts a sleeping program again from that kept
 // start only while the two agree; otherwise serviceman starts it, from the config as it is now.
 function program_spec_hash(service)
 {

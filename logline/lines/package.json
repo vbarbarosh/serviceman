@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "private": true,
     "license": "MIT",
-    "description": "Logline's one door: machines POST their lines here, with a token bound to their address",
+    "description": "Logline's one door: hosts POST their lines here, with a token bound to their address",
     "main": "index.js",
     "scripts": {
         "start": "node index.js",

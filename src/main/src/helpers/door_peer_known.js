@@ -1,11 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-// Where each machine's agent listens for its peers, as it last said: {<remote>: {addresses,
-// port}}. Kept beside the secrets, so a serviceman that starts again still writes a machine that
+// Where each remote's agent listens for its peers, as it last said: {<remote>: {addresses,
+// port}}. Kept beside the secrets, so a serviceman that starts again still writes a remote that
 // has not dialled in yet into its peers' tables, instead of taking it out of them.
 //
-// `peer` given is what the machine says now, written down when it differs; left out, the one
+// `peer` given is what the remote says now, written down when it differs; left out, the one
 // last written is answered, or null.
 function door_peer_known(app, name, peer)
 {

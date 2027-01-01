@@ -21,7 +21,7 @@ import tokens_aside_said from './tokens_aside_said.js';
 // A new token's answers before any is given
 const TOKEN_NEW = {label: '', remotes: [], rights: [], folders: [], fence_with: [], services: [], apps_own: true};
 
-// How long the machines are not asked whether they can make a fence, for the next letter of a folder
+// How long the remotes are not asked whether they can make a fence, for the next letter of a folder
 const FENCE_WAIT_MS = 500;
 
 // How long Saved is said
@@ -93,15 +93,15 @@ const CARDS = `
         <div class="svc-set-right">
             <section class="card svc-set-card">
                 <div class="svc-set-head">
-                    <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${MACHINES_ICON}</svg>Machines</b>
+                    <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${MACHINES_ICON}</svg>Remotes</b>
                     <span v-if="fence_asking" class="svc-set-acts muted"><span class="spin"/>Checking…</span>
                 </div>
                 <div class="svc-set-rows">
-                    <div class="tk-machines" :class="{wrong: (wrongs.machines !== undefined)}" role="group" aria-label="Machines">
-                        <label class="check" title="New ones too"><input v-model="every" type="checkbox"> All machines</label>
+                    <div class="tk-machines" :class="{wrong: (wrongs.machines !== undefined)}" role="group" aria-label="Remotes">
+                        <label class="check" title="New ones too"><input v-model="every" type="checkbox"> All remotes</label>
                         <label v-for="name of remotes" :key="name" class="check" :class="{off: every}"><input v-model="remotes_chosen" type="checkbox" :value="name" :disabled="every"> <span>{{ name }}</span><b v-if="(fence_answers[name] !== undefined)" :class="((fence_answers[name].said === null) ? 'ok' : 'warn')" :title="(fence_answers[name].said || 'sandbox ready')">{{ (fence_answers[name].said === null) ? '✓' : '!' }}</b></label>
                     </div>
-                    <p v-if="(remotes.length === 0)" class="muted">No machines</p>
+                    <p v-if="(remotes.length === 0)" class="muted">No remotes</p>
                     <p v-if="(wrongs.machines !== undefined)" class="bad">{{ wrongs.machines }}</p>
                     <template v-for="row of fence_rows.filter(v => (v.said !== null))" :key="row.names">
                         <p class="svc-warn">{{ row.names }}: {{ row.said }}{{ (row.command === null) ? '' : '. Run once:' }}</p>
@@ -134,9 +134,9 @@ const CARDS = `
 // page, changed in place, the token staying the same.
 //
 //     token       the token changed, as GET /api/v1/tokens gives it; null for a new one
-//     remotes     the names of the machines there are
+//     remotes     the names of the remotes there are
 //     services    the app folders a versions right can be kept to
-//     services_on the machine each of them is on, by its name
+//     services_on the remote each of them is on, by its name
 //
 // Emits: made(answer), saved(answer): what the door answered; cancel, of a new one
 const token_form = {
@@ -180,11 +180,11 @@ const token_form = {
         <token-rights v-if="(mode === 'steps')" v-model:rights="rights_chosen" v-model:apps_own="apps_own" v-model:services_every="services_every" v-model:services_chosen="services_chosen" v-model:open="rights_open" :services="services"/>
     </template>
     <template #where>
-        <div class="sf-list" role="group" aria-label="Machines">
-            <label class="sf-li" :class="{on: every}"><input v-model="every" type="checkbox"><b>All machines</b><span class="muted">new ones too</span></label>
+        <div class="sf-list" role="group" aria-label="Remotes">
+            <label class="sf-li" :class="{on: every}"><input v-model="every" type="checkbox"><b>All remotes</b><span class="muted">new ones too</span></label>
             <label v-for="name of remotes" :key="name" class="sf-li" :class="{on: (every === false) && remotes_chosen.includes(name), off: every}"><input v-model="remotes_chosen" type="checkbox" :value="name" :disabled="every"><b>{{ name }}</b></label>
         </div>
-        <p v-if="(remotes.length === 0)" class="sf-hint">No machines</p>
+        <p v-if="(remotes.length === 0)" class="sf-hint">No remotes</p>
         <p v-if="fence_asking" class="sf-hint">Checking…</p>
         <template v-for="row of fence_rows" :key="row.names">
             <p class="sf-hint" :class="((row.said === null) ? 'ok' : 'warn')">{{ row.names }}: {{ (row.said === null) ? 'sandbox ready' : row.said }}{{ (row.command === null) ? '' : '. Run once:' }}</p>
@@ -230,7 +230,7 @@ ${CARDS}
             // The step a new one is at and how its form is shown
             step: 0,
             mode: 'steps',
-            // Whether each machine can make its fence, as it said when it was asked last;
+            // Whether each remote can make its fence, as it said when it was asked last;
             // `fence_asking` while they are asked
             fence_answers: {},
             fence_asking: false,
@@ -257,7 +257,7 @@ ${CARDS}
         versions_of_none: function () {
             return this.rights_chosen.includes('versions') && (this.services_every === false) && (this.services_chosen.length === 0);
         },
-        // Each machine not ticked that app folders ticked are on: a new version goes there
+        // Each remote not ticked that app folders ticked are on: a new version goes there
         machines_missing: function () {
             if (this.is_revoked || this.every || this.services_every || (this.rights_chosen.includes('versions') === false)) {
                 return [];
@@ -276,7 +276,7 @@ ${CARDS}
         files_chosen: function () {
             return this.rights_chosen.includes('files') || this.rights_chosen.includes('files_read');
         },
-        // Terminals kept within the same folders, by a fence of its machine's
+        // Terminals kept within the same folders, by a fence of its remote's
         fenced: function () {
             return this.rights_chosen.includes('terminals_fenced') && (this.rights_chosen.includes('terminals') === false);
         },
@@ -287,7 +287,7 @@ ${CARDS}
             }
             return this.fenced ? 'terminals' : '';
         },
-        // What its machines are asked of its fence, '' while there is nothing to ask
+        // What its remotes are asked of its fence, '' while there is nothing to ask
         fence_query: function () {
             const remotes = this.every ? this.remotes : this.remotes_chosen;
             if (this.is_revoked || (this.fenced === false) || (this.folders_list.length === 0) || (remotes.length === 0)) {
@@ -296,7 +296,7 @@ ${CARDS}
             const words = [].concat(remotes.map(v => ['remote', v]), this.folders_list.map(v => ['folder', v]), this.fence_with.map(v => ['with', v]));
             return new URLSearchParams(words).toString();
         },
-        // What its machines answered, those that said the same in one row
+        // What its remotes answered, those that said the same in one row
         fence_rows: function () {
             const rows = new Map();
             for (const [name, {said, command}] of Object.entries(this.fence_answers)) {
@@ -305,12 +305,12 @@ ${CARDS}
             }
             return Array.from(rows.values(), v => Object.assign(v, {names: v.names.join(', ')}));
         },
-        // Its label, its rights, its machines, then Review, which one page has beside it
+        // Its label, its rights, its remotes, then Review, which one page has beside it
         steps: function () {
             const out = [
                 {key: 'who', name: 'Label', answer: this.label},
                 {key: 'rights', name: 'Rights', answer: this.rights_text},
-                {key: 'where', name: 'Machines', answer: token_machines_said(this.form_item)},
+                {key: 'where', name: 'Remotes', answer: token_machines_said(this.form_item)},
             ];
             if (this.mode === 'steps') {
                 out.push({key: 'check', name: 'Review', says: 'Shown once after Create', answer: ''});
@@ -335,7 +335,7 @@ ${CARDS}
             return [
                 {key: 'who', step: 0, title: 'Label', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', values: [item.label].filter(v => (v !== ''))},
                 {key: 'rights', step: 1, title: 'Rights', icon: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>', values: token_sections_said(item)},
-                {key: 'where', step: 2, title: 'Machines', icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>', values: this.every ? ['all machines'] : item.remotes},
+                {key: 'where', step: 2, title: 'Remotes', icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>', values: this.every ? ['all remotes'] : item.remotes},
             ];
         },
         // What the open step wants before Next
@@ -382,13 +382,13 @@ ${CARDS}
                 out.versions = 'App folder required';
             }
 
-            // An app it makes runs on a machine, and with none it could make none
+            // An app it makes runs on a remote, and with none it could make none
             if (this.rights_chosen.includes('app_folders') && (this.every === false) && (this.remotes_chosen.length === 0)) {
-                out.machines = 'Machine required';
+                out.machines = 'Remote required';
             }
             return out;
         },
-        // What its machines want
+        // What its remotes want
         where_wanting: function () {
             return this.problems.machines || '';
         },
@@ -451,7 +451,7 @@ ${CARDS}
     },
     methods: {
         token_section_said,
-        // Whether its machines can make the fence, said beside each: a token is made all the same,
+        // Whether its remotes can make the fence, said beside each: a token is made all the same,
         // and one that cannot says why again when a terminal is asked for
         fence_ask: async function () {
             const query = this.fence_query;
@@ -654,7 +654,7 @@ ${CARDS}
     },
 };
 
-// A token as the form has it: what is typed and ticked, of the machines and the app folders that are there
+// A token as the form has it: what is typed and ticked, of the remotes and the app folders that are there
 function fields_from_token(token, remotes, services)
 {
     return {

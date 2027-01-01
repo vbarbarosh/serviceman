@@ -4,11 +4,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// How long the answer has to reach the host before the machine begins to go down: systemd stops
+// How long the answer has to reach the host before the remote begins to go down: systemd stops
 // the agent's own unit among the first, and an answer still in its socket would go with it
 const AFTER_MS = 1000;
-// What restarts the machine, the first of these it has: systemd's own word, then the older
-// shutdown, which on a systemd machine is the same reboot
+// What restarts the remote, the first of these it has: systemd's own word, then the older
+// shutdown, which on a systemd host is the same reboot
 const RESTARTS = [
     {file: '/usr/bin/systemctl', argv: ['reboot']},
     {file: '/bin/systemctl', argv: ['reboot']},
@@ -16,11 +16,11 @@ const RESTARTS = [
     {file: '/sbin/shutdown', argv: ['-r', 'now']},
 ];
 
-// The machine restarted, as root, as a person would with sudo reboot: every unit stopped as at a
+// The remote restarted, as root, as a person would with sudo reboot: every unit stopped as at a
 // shutdown, the kernel installed last booted. The answer goes first, for after this nobody is
-// here to give one; the restart a second on. A machine with neither program is refused before
+// here to give one; the restart a second on. A remote with neither program is refused before
 // anything happens. What fails after the answer is said in this half's log alone: the host sees
-// the machine still up, on the same boot, and says so.
+// the remote still up, on the same boot, and says so.
 //
 //     ->   {restarting: true, by: 'systemctl reboot', uptime_ms}
 //
@@ -37,16 +37,16 @@ async function agent_machine_restart(options, group)
     const by = `${path.basename(found.file)} ${found.argv.join(' ')}`;
     const run = (options.restart_run === undefined) ? spawn_run : options.restart_run;
     setTimeout(function () {
-        agent_say(group, 'machine_restart', {by});
+        agent_say(group, 'remote_restart', {by});
         run(file, found.argv, function (error) {
-            agent_say(group, 'machine_restart_error', {by, reason: error.message});
+            agent_say(group, 'remote_restart_error', {by, reason: error.message});
         });
     }, (options.restart_after_ms === undefined) ? AFTER_MS : options.restart_after_ms);
     return {restarting: true, by, uptime_ms: Math.round(os.uptime()*1000)};
 }
 
 // The program, watched for how it ends: systemctl asks systemd for the reboot and returns at
-// once with 0, the machine going down after. One that cannot start, or ends with another status,
+// once with 0, the remote going down after. One that cannot start, or ends with another status,
 // is an error, its last line the reason.
 function spawn_run(file, argv, failed)
 {

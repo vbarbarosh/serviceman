@@ -3,7 +3,7 @@ const remote_call = require('./remote_call');
 
 const TIMEOUT_MS = 60000;
 
-// What one docker command printed on a machine, whole, however long: docker_shell keeps the last
+// What one docker command printed on a remote, whole, however long: docker_shell keeps the last
 // lines of an answer, enough for a reason and not for the JSON of a big compose project. Quiet, for
 // what is only looked at. Throws with docker's own reason when it fails.
 //

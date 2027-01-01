@@ -10,7 +10,7 @@ const PLUGINS_DIR = '/var/www/html/plugins-enabled';
 const RE_ADMINER = /^(.*\/)?adminer(:[^/]*)?$/;
 
 // An Adminer given a database opens on it, logged in (src/main/adminer): the plugin put into its
-// container as it starts, through the machine's Engine API, where its index.php finds it at the
+// container as it starts, through the remote's Engine API, where its index.php finds it at the
 // next request. Answers whether it was one: an image of anything else is left as it is.
 async function adminer_login_put(app, remote, image, container)
 {

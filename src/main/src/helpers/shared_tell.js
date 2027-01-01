@@ -8,7 +8,7 @@ const shared_write = require('./shared_write');
 // Mounting is root's work over there, and the first mount fetches juicefs: minutes, not seconds
 const APPLY_TIMEOUT_MS = 600000;
 
-// Each connected machine that has shared folders mounted, or had, is told its table when it
+// Each connected remote that has shared folders mounted, or had, is told its table when it
 // differs from the last one it took: at its hello and after every change. What it answers is
 // kept for the page. What goes wrong is said once per reason, not per try.
 //
@@ -62,7 +62,7 @@ async function tell(app)
     }
 }
 
-// A machine given mounts is one to tell again when its last mount goes, and only until then
+// A remote given mounts is one to tell again when its last mount goes, and only until then
 function told_mark(app, name, has_mounts)
 {
     const shared = shared_read(app);

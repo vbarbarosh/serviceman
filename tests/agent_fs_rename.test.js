@@ -7,7 +7,7 @@ const test = require('node:test');
 
 // Rename and Move of the File Manager sent {from: …/draft.txt, to: …/report.txt}, the answer
 // was {}, and report.txt then held the draft: a file lost with no question and no undo. The
-// page may have read the folder a while ago, and is not the only one to ask, so the machine
+// page may have read the folder a while ago, and is not the only one to ask, so the remote
 // refuses where the rename is made.
 test('a name carried onto one that is taken is refused in a copy\'s words, whatever is there, and both stay as they were', async function (t) {
     const dir = dir_make(t);

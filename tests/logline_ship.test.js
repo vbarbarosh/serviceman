@@ -94,7 +94,7 @@ test('a batch Logline will never take is halved down to the line it refuses: tha
         assert.deepStrictEqual(logline.lines.filter(v => v.startsWith('line ')), lines.filter(v => v !== 'line 37'), `${status}: every other line, once and in order`);
         assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'refused')), ['38-38.json']);
         const kept = JSON.parse(fs.readFileSync(path.join(dir, 'refused', '38-38.json'), 'utf8'));
-        assert.deepStrictEqual([kept.answer, kept.batch.map(v => v.line)], [`${status} these lines will never be taken`, ['line 37']], 'the line and what Logline answered, for whoever owns the machine');
+        assert.deepStrictEqual([kept.answer, kept.batch.map(v => v.line)], [`${status} these lines will never be taken`, ['line 37']], 'the line and what Logline answered, for whoever owns the remote');
         assert.deepStrictEqual(ship.said, ['logline_batch_refused'], `${status}: said when it is put aside, not at every try`);
         assert.match(logline.lines.find(v => v.startsWith('[logline_batch_refused]')), new RegExp(`"lines":1,"reason":"${status} these lines will never be taken","kept":"refused/38-38\\.json"`));
     }));
@@ -143,7 +143,7 @@ test('refused/ keeps no more than its bound: at it the refused line waits in the
         assert.deepStrictEqual(ship.said, ['logline_ship_error'], 'said once that it waits');
         assert.strictEqual(fs.readdirSync(path.join(dir, 'refused')).length, 1000, 'no file more');
         assert.deepStrictEqual(logline.lines, [], 'and no line lost or sent out of turn: both wait in the spool');
-        // Whoever owns the machine makes room
+        // Whoever owns the remote makes room
         fs.rmSync(path.join(dir, 'refused', 'old-0.json'));
         await until(() => logline.lines.includes('behind it') && logline.lines.some(v => v.startsWith('[logline_ship_error]')));
     }

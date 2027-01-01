@@ -2,8 +2,8 @@ const http = require('http');
 const logline_remote = require('./logline_remote');
 const tunnel_open = require('./tunnel_open');
 
-// Where ClickHouse listens on Logline's machine, as Logline's compose file publishes it: that
-// machine's loopback alone (SERVICEMAN_LOGLINE_CLICKHOUSE_PORT, for a test that cannot take 8123)
+// Where ClickHouse listens on Logline's remote, as Logline's compose file publishes it: that
+// remote's loopback alone (SERVICEMAN_LOGLINE_CLICKHOUSE_PORT, for a test that cannot take 8123)
 const HOST = '127.0.0.1';
 const PORT = 8123;
 // The user Logline's own viewer asks with (logline/config/clickhouse.xml): no password, SELECT
@@ -17,10 +17,10 @@ const FORMAT = 'default_format';
 // How long an answer may stand still, as nginx's proxy_read_timeout in front of Logline's viewer
 const IDLE_MS = 60000;
 
-// One query sent to ClickHouse on Logline's machine, through the link its agent dialled, as
+// One query sent to ClickHouse on Logline's remote, through the link its agent dialled, as
 // Logline's own viewer sends it through its nginx: as the read-only user, with nothing of the
 // asker's but the query, its parameters and the format. ClickHouse is reached on that
-// machine's loopback; nothing on it is published for this.
+// remote's loopback; nothing on it is published for this.
 //
 //     search   URLSearchParams: param_<name> and default_format, nothing else
 //     sql      Buffer, the query
@@ -29,7 +29,7 @@ const IDLE_MS = 60000;
 //     out      the answer as it comes, an http.IncomingMessage, its status ClickHouse's own
 //
 // What keeps the query from ClickHouse is thrown in words, with the status to answer it with:
-// 400 for an address that carries anything else, 503 while Logline's machine is not found or
+// 400 for an address that carries anything else, 503 while Logline's remote is not found or
 // not connected, 502 when ClickHouse does not answer there, 504 when it stops answering.
 function logline_clickhouse(app, search, sql, signal)
 {

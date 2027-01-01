@@ -1,10 +1,10 @@
 import brought_said from './brought_said.js';
 
-// The forwards a program's card "Its port on another machine" writes, in the config file's
-// shape: one for each machine its port is brought to, from the one machine it runs on, then the
+// The forwards a program's card "Its port on another remote" writes, in the config file's
+// shape: one for each remote its port is brought to, from the one remote it runs on, then the
 // ones kept as written. An empty box is what it says it stands for (brought_said). A forward that
 // comes back as it was read is the file's own, `off` and anything written by hand with it; a new
-// one, or one brought to another machine now, is labelled after the program and the machine,
+// one, or one brought to another remote now, is labelled after the program and the remote,
 // `llm → laptop` (`llm → serviceman host` for serviceman's own), a number added when the label is
 // taken.
 //
@@ -37,7 +37,7 @@ function forwards_from_brought(brought, program)
     return out;
 }
 
-// A forward still brought to the machine it was keeps its label: the page, its counts and its
+// A forward still brought to the remote it was keeps its label: the page, its counts and its
 // logs know it by that
 function label_kept(target)
 {

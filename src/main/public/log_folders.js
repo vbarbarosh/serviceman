@@ -15,12 +15,12 @@ const COLUMNS = [
 ];
 const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>';
 
-// The folders a machine's agent reads besides its containers, while its logs are sent: a row
+// The folders a remote's agent reads besides its containers, while its logs are sent: a row
 // each, with the service its lines are about and whether it can be read. A click on a row goes to
-// the folder's own page, where it is changed; Add folder is a page too, both under the machine's
+// the folder's own page, where it is changed; Add folder is a page too, both under the remote's
 // Logs tab, /remotes/<name>/logs/folders.
 //
-//     view   the machine, as the status has it
+//     view   the remote, as the status has it
 const log_folders = {
     template: `
 <div class="log-folders">
@@ -64,7 +64,7 @@ const log_folders = {
                 return {path: item.path, service: item.service, service_now, state, why: state.why, link: logline_link(this.view.logline, 'service', service_now, [this.view.name])};
             }, this);
         },
-        // How many folders, and how many files in them the machine reads now
+        // How many folders, and how many files in them the remote reads now
         foot: function () {
             if (this.rows.length === 0) {
                 return null;
@@ -98,7 +98,7 @@ const log_folders = {
     },
 };
 
-// How a folder stands, as its machine last said: {tone, text, why}
+// How a folder stands, as its remote last said: {tone, text, why}
 function state_of(view, path)
 {
     if (view.logline.logs === 'off') {

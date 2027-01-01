@@ -5,13 +5,13 @@ const vulnerabilities_view = require('./vulnerabilities_view');
 // Worst first: what to mend, what to look at, what is fine, what has nothing to say
 const RANK = {bad: 0, warn: 1, ok: 2, none: 3};
 
-// The Security page: a row per machine, a column per check, worst first, the machines away
+// The Security page: a row per remote, a column per check, worst first, the remotes away
 // last. Built from the last look at each (security_check) and its updates as they are now,
 // so an upgrade shows at once rather than at the next look.
 //
-//     remotes   the machines' views, as the page gets them (view_from_remote)
+//     remotes   the remotes' views, as the page gets them (view_from_remote)
 //     out       {checking, rows: [{remote, name, phase, state, at, checking, mending, error, checks}],
-//                counts: {bad, warn}}: the checks to mend and to look at, every machine's
+//                counts: {bad, warn}}: the checks to mend and to look at, every remote's
 function security_view(app, remotes, now)
 {
     const rows = remotes.map(function (view) {
@@ -28,12 +28,12 @@ function security_view(app, remotes, now)
             out.error = seen.error;
             return out;
         }
-        // A machine away keeps its last look, said as old: nothing of it can be asked now
+        // A remote away keeps its last look, said as old: nothing of it can be asked now
         try {
             out.checks = security_checks(seen, (view.machine === null) ? null : view.machine.updates, now, vulnerabilities_view(app, view.name, seen.vulnerabilities));
         }
         catch (error) {
-            // A look no checks can be made of costs this machine its row, never every machine
+            // A look no checks can be made of costs this remote its row, never every remote
             // its status. It is kept from here on as a look that broke: said once in the log,
             // not again with every status asked, and gone with the next look, not with a restart.
             out.error = `Bad agent response: ${error.message}`;

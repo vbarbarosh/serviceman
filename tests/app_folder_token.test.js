@@ -7,7 +7,7 @@ const test = require('node:test');
 
 const {app_files, file} = app_folder_rig;
 
-test('a token kept to the apps it makes makes, lists, starts, stops and removes its own on its machine, and no other', async function (t) {
+test('a token kept to the apps it makes makes, lists, starts, stops and removes its own on its remote, and no other', async function (t) {
     const rig = await app_folder_rig(t, {}, ['vps1', 'vps2']);
     assert.strictEqual((await rig.put('owners', app_files('Of the owner'))).status, 201);
     const token = await rig.token_make('an agent');
@@ -50,7 +50,7 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
     assert.deepStrictEqual([rig.containers(), rig.config_kept().services.map(v => v.name)], [before, ['owners', 'notes', 'board']]);
     assert.ok(rig.app.log_lines.some(v => v.includes('[control_token_refused]') && v.includes('token="another agent"') && v.includes('may not stop notes')), 'the log says whose and why');
 
-    // Nor a machine it does not see, nor what else a service of its own can be asked
+    // Nor a remote it does not see, nor what else a service of its own can be asked
     assert.deepStrictEqual(await rig.put('far', app_files('Far'), {remote: 'vps2'}, token), {status: 403, body: {error: 'the token "an agent" may not see vps2', step: 'check', said: []}});
     for (const [method, asked] of [['POST', '/api/v1/services/notes/restart'], ['POST', '/api/v1/services/notes/update'], ['PUT', '/api/v1/services/notes'], ['DELETE', '/api/v1/services/notes'], ['GET', '/api/v1/apps/notes'], ['POST', '/api/v1/services/notes/move']]) {
         assert.deepStrictEqual(await rig.call(method, asked, undefined, token), {status: 403, body: {error: 'the token "an agent" has no right to this'}}, `${method} ${asked}`);
@@ -67,7 +67,7 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
     assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/notes', undefined, token), {status: 404, body: {error: 'No app named notes'}});
 });
 
-test('a token not kept to its apps has every app folder run in an image on the machines it sees, and nothing else', async function (t) {
+test('a token not kept to its apps has every app folder run in an image on the remotes it sees, and nothing else', async function (t) {
     const rig = await app_folder_rig(t, {services: [
         {name: 'db', type: 'docker', remote: 'vps1', image: 'demo/db', publish: {host: 'db.localhost', port: 8080}},
         {name: 'any', type: 'shell', remote: '#any', image: 'node:26-alpine', command: 'bin/run', cwd: '/srv/any', publish: {host: 'any.localhost', port: 8080}},
@@ -81,16 +81,16 @@ test('a token not kept to its apps has every app folder run in an image on the m
     async function names_of(asker) {
         return (await rig.call('GET', '/api/v1/apps', undefined, asker)).body.apps.map(v => v.name);
     }
-    assert.deepStrictEqual(await names_of(token), ['owners'], 'neither one on a machine it does not see, nor one that may run there');
+    assert.deepStrictEqual(await names_of(token), ['owners'], 'neither one on a remote it does not see, nor one that may run there');
     assert.deepStrictEqual(await names_of(undefined), ['any', 'both', 'chat', 'owners', 'far']);
 
     assert.strictEqual((await rig.put('owners', app_files('Of the operator'), {}, token)).status, 200);
     assert.deepStrictEqual(await rig.page_of('owners'), [200, 'Of the operator']);
     for (const name of ['far', 'any', 'both']) {
         const put = await rig.put(name, app_files('x'), {remote: ''}, token);
-        assert.deepStrictEqual([put.status, put.body.error], [403, `the token "an operator" may not send a new version of ${name}: it runs on a machine the token does not see`]);
+        assert.deepStrictEqual([put.status, put.body.error], [403, `the token "an operator" may not send a new version of ${name}: it runs on a remote the token does not see`]);
         for (const [method, asked, act] of [['POST', `/api/v1/services/${name}/start`, 'start'], ['POST', `/api/v1/services/${name}/stop`, 'stop'], ['DELETE', `/api/v1/apps/${name}`, 'remove']]) {
-            assert.deepStrictEqual(await rig.call(method, asked, undefined, token), {status: 403, body: {error: `the token "an operator" may not ${act} ${name}: it runs on a machine the token does not see`}});
+            assert.deepStrictEqual(await rig.call(method, asked, undefined, token), {status: 403, body: {error: `the token "an operator" may not ${act} ${name}: it runs on a remote the token does not see`}});
         }
     }
     for (const name of ['db', 'chat', 'bare']) {
@@ -100,12 +100,12 @@ test('a token not kept to its apps has every app folder run in an image on the m
     }
     assert.strictEqual((await rig.call('DELETE', '/api/v1/apps/owners', undefined, token)).status, 200);
 
-    // One of every machine sees them all, one that may run anywhere too
-    const everywhere = await rig.token_make('an operator of every machine', {apps_own: false, remotes: ['*']});
+    // One of every remote sees them all, one that may run anywhere too
+    const everywhere = await rig.token_make('an operator of every remote', {apps_own: false, remotes: ['*']});
     assert.deepStrictEqual(await names_of(everywhere), ['any', 'both', 'far']);
 
     // The two other rights may do nothing here: one lists the kinds it sends, and the read alone every kind, on the
-    // machines it sees. It has where an app is and how it stands, not what it is made of
+    // remotes it sees. It has where an app is and how it stands, not what it is made of
     const reader = await rig.token_make('a reader', {rights: ['apps_read'], apps_own: false, remotes: ['vps2']});
     const sender = await rig.token_make('a sender', {rights: ['apps'], apps_own: false, remotes: ['vps2']});
     assert.deepStrictEqual([await names_of(reader), await names_of(sender)], [['chat', 'far'], ['chat']]);
@@ -121,10 +121,10 @@ test('a token not kept to its apps has every app folder run in an image on the m
             await rig.call('POST', '/api/v1/services/far/start', undefined, asker),
             await rig.call('DELETE', '/api/v1/apps/chat', undefined, asker),
         ];
-        assert.deepStrictEqual(asked.map(v => [v.status, v.body.error]), ['make an app that runs on a machine', 'start or stop an app', 'remove an app'].map(v => [403, `the token "${label}" may not ${v}`]));
+        assert.deepStrictEqual(asked.map(v => [v.status, v.body.error]), ['make an app that runs on a remote', 'start or stop an app', 'remove an app'].map(v => [403, `the token "${label}" may not ${v}`]));
     }
-    const nowhere = await rig.token_make('an agent of no machine', {remotes: []});
-    assert.deepStrictEqual((await rig.put('mine', app_files('x'), {}, nowhere)).body.error, 'the token "an agent of no machine" may not see vps1');
+    const nowhere = await rig.token_make('an agent of no remote', {remotes: []});
+    assert.deepStrictEqual((await rig.put('mine', app_files('x'), {}, nowhere)).body.error, 'the token "an agent of no remote" may not see vps1');
 });
 
 test('a name whose secrets stayed when its service went is refused to a token, whose app would read them; the owner may use it again', async function (t) {

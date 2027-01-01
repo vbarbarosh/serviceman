@@ -3,10 +3,10 @@ const agent_peer_stream = require('./agent_peer_stream');
 const link_read = require('../../helpers/link_read');
 const link_send = require('../../helpers/link_send');
 
-// A step of a copy asked straight of the agent of the machine it is on (agent_peer_copy there),
-// read here as a file or a tar of this machine is: `open` once that agent opened the copy to this
+// A step of a copy asked straight of the agent of the remote it is on (agent_peer_copy there),
+// read here as a file or a tar of this remote is: `open` once that agent opened the copy to this
 // one, then `data` and `end`, or `error` with that disk's own words. What is wrong with the way
-// between the two machines, and not with the disk, is an error with a code of its own:
+// between the two remotes, and not with the disk, is an error with a code of its own:
 //
 //     EPEERAWAY   nobody answered where that agent listens
 //     EPEERLOST   it answered, and did not see the step through: `lies` when it sent more

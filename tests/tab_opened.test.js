@@ -6,9 +6,9 @@ const test = require('node:test');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// "server" pressed on Home opened its Settings, for the settings of another machine looked at an
+// "server" pressed on Home opened its Settings, for the settings of another remote looked at an
 // hour before
-test('a machine opens on its Overview, whichever tab of another was open last', async function (t) {
+test('a remote opens on its Overview, whichever tab of another was open last', async function (t) {
     const page = await page_drive(t);
     page.home_show();
     page.remote_select_named('laptop');
@@ -41,20 +41,20 @@ test('a service opens on its Overview too', async function (t) {
     }
 });
 
-test('found from another\'s page, a machine or a service opens on the tab that was open there', async function (t) {
+test('found from another\'s page, a remote or a service opens on the tab that was open there', async function (t) {
     const page = await page_drive(t);
     page.remote_select_named('laptop');
     page.remote_tab_pick('files');
     page.find_pick({kind: 'remote', name: 'server'});
     assert.strictEqual(page.route_page, '/remotes/server/files');
     page.find_pick({kind: 'service', name: 'notes'});
-    assert.strictEqual(page.route_page, '/services/notes', 'a machine\'s tab is not a service\'s');
+    assert.strictEqual(page.route_page, '/services/notes', 'a remote\'s tab is not a service\'s');
     page.tab_pick('logs');
     page.find_pick({kind: 'service', name: 'shop'});
     assert.strictEqual(page.route_page, '/services/shop/logs');
 });
 
-test('what leads to a tab opens it: a machine\'s disk, its lines, what mends a problem', async function (t) {
+test('what leads to a tab opens it: a remote\'s disk, its lines, what mends a problem', async function (t) {
     const page = await page_drive(t);
     for (const [method, given, address] of [
         ['remote_disks_show', 'server', '/remotes/server/disks'],
@@ -83,7 +83,7 @@ test('a form put away leaves the page under it as it was, and what a form made o
     page.remote_form_close();
     assert.strictEqual(page.route_page, '/remotes/server');
 
-    // Saved on its own page, a machine and a service stay where they were
+    // Saved on its own page, a remote and a service stay where they were
     page.remote_tab_pick('settings');
     await page.remote_saved('server');
     assert.strictEqual(page.route_page, '/remotes/server/settings');
@@ -100,7 +100,7 @@ test('a form put away leaves the page under it as it was, and what a form made o
     assert.strictEqual(page.route_page, '/services/shop');
 });
 
-// The page's own component, driven with no browser: two machines and two services of theirs
+// The page's own component, driven with no browser: two remotes and two services of theirs
 async function page_drive(t)
 {
     const app = await component_from_page('app');

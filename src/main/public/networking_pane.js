@@ -15,11 +15,11 @@ import under_page from './under_page.js';
 // A door, for a name's tile and the card that has none yet
 const DOOR_ICON = '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15" cy="12" r="1"/>';
 
-// Every machine's door, and what comes in through it.
+// Every remote's door, and what comes in through it.
 //
-// A machine's agent carries requests in as well as out: whatever connects to `http.sock` beside
+// A remote's agent carries requests in as well as out: whatever connects to `http.sock` beside
 // the agent is answered by serviceman, wherever serviceman runs. That door stands on a public
-// address — a web server on that machine in front of it — so what may be reached through it is
+// address — a web server on that remote in front of it — so what may be reached through it is
 // said here, on the host, and never over there.
 //
 // A rule is a name and the service that answers it. The name is not the service's own address:
@@ -65,9 +65,9 @@ const networking_pane = {
     <under-page :at="['new']" name="New domain">
         <door-form :state="state" @cancel="leave" @saved="made"/>
     </under-page>
-    <!-- Whether each machine has a door at all, and whether it holds the latest table -->
-    <data-table framed title="Machines" :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No machines">
-        <template #head_acts><a href="/docs/doors#open-a-machines-door">Docs</a></template>
+    <!-- Whether each remote has a door at all, and whether it holds the latest table -->
+    <data-table framed title="Remotes" :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No remotes">
+        <template #head_acts><a href="/docs/doors#open-a-remotes-door">Docs</a></template>
         <template #cell="{row, column}">
             <span v-if="(column.key === 'name')" class="dt-state"><span class="dot" :class="((row.phase === 'online') ? 'running' : '')"/><span class="name">{{ row.title || row.name }}</span></span>
             <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_said(row) }}</span>
@@ -90,7 +90,7 @@ const networking_pane = {
         rule_columns: function () {
             return [
                 {key: 'host', label: 'Name', wraps: true},
-                {key: 'machine', label: 'Machine', fold: 3},
+                {key: 'machine', label: 'Remote', fold: 3},
                 {key: 'service', label: 'Service', fold: 4},
                 {key: 'behind', label: 'Auth', fold: 2, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
@@ -98,7 +98,7 @@ const networking_pane = {
         },
         door_columns: function () {
             return [
-                {key: 'name', label: 'Machine', wraps: true},
+                {key: 'name', label: 'Remote', wraps: true},
                 {key: 'door', label: 'Socket', fold: 3},
                 {key: 'routes', label: 'Routing'},
                 {key: 'streams', label: 'Streams', fold: 2, hide: v => (v.streams === 0)},
@@ -112,7 +112,7 @@ const networking_pane = {
             return (this.state === null) ? [] : this.state.services;
         },
         // Every rule in the fleet as one list, because that is the question this page answers:
-        // which name, on which machine's front, is taken by what
+        // which name, on which remote's front, is taken by what
         rules: function () {
             const names = this.services.map(v => v.name);
             const written = [];

@@ -12,8 +12,8 @@ import state_folder_of from './state_folder_of.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
 
-// A folder of one machine, mounted on another: `from` is where the folder is, `to` where it
-// shows up, read-only or read-write. sshfs on `to` speaks SFTP over both machines' links,
+// A folder of one remote, mounted on another: `from` is where the folder is, `to` where it
+// shows up, read-only or read-write. sshfs on `to` speaks SFTP over both remotes' links,
 // through serviceman, to the folder, which shows it and nothing outside it. No ssh, no key.
 // The folder may be one of serviceman's own state dir, its data/.
 //
@@ -122,7 +122,7 @@ const mounts_section = {
             const words = {
                 mounted: 'mounted',
                 aside: 'disabled',
-                away: 'machine offline',
+                away: 'remote offline',
                 old: 'agent too old',
                 waiting: 'starting',
                 unmounted: 'not mounted',
@@ -200,7 +200,7 @@ const mounts_section = {
             page_under.rename(label);
             this.$emit('saved');
         },
-        // Set aside: unmounted on its machine, and put back later without retyping it
+        // Set aside: unmounted on its remote, and put back later without retyping it
         turn: async function (item, on) {
             await this.mounts_write(function (mounts) {
                 const found = mounts.find(v => v.label === item.label);

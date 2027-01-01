@@ -34,7 +34,7 @@ function agent_ufw(options, params)
     });
 }
 
-// What ufw is on this machine: as given, or with sudo in front of it where the agent is not
+// What ufw is on this remote: as given, or with sudo in front of it where the agent is not
 // root, so a sudoers line may name ufw and nothing else
 function ufw_command(options)
 {

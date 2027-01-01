@@ -2,7 +2,7 @@ const log_event = require('./log_event');
 const path = require('path');
 const remote_disk = require('./remote_disk');
 
-// The file an earlier start put a program's secrets in, on its machine (secrets_deliver), taken away
+// The file an earlier start put a program's secrets in, on its remote (secrets_deliver), taken away
 // now that it has none. Never while a container has it mounted: docker makes a folder where it finds
 // that file missing, and the container starts no more. One that cannot be taken away is a line in the
 // log, and does not keep the program down.

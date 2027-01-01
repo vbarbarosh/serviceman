@@ -1,7 +1,7 @@
 import disks from 'disks/disks.js';
 
-// The disks of one machine, through the Disks module: its API is this host's
-// /api/v1/remotes/<name>/disks, where the machine's agent runs df. A machine not seen yet, or
+// The disks of one remote, through the Disks module: its API is this host's
+// /api/v1/remotes/<name>/disks, where the remote's agent runs df. A remote not seen yet, or
 // one whose agent is older than the list, gets a note here instead.
 const remote_disks = {
     template: `
@@ -15,7 +15,7 @@ const remote_disks = {
 `,
     components: {disks},
     props: ['view'],
-    // folder: a folder or a file of the machine, to be seen in its Files
+    // folder: a folder or a file of the remote, to be seen in its Files
     emits: ['folder'],
     computed: {
         base: function () {

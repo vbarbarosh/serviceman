@@ -1,11 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-// Where linux says what a machine is made of, and the names of what is on PCI
+// Where linux says what a remote is made of, and the names of what is on PCI
 const RE_HARDWARE = /^\/(sys\/|run\/udev\/|usr\/share\/(misc|hwdata)\/pci\.ids|proc\/(asound|cpuinfo|device-tree|driver|meminfo|swaps)(\/|$))/;
 
-// Loaded before anything else (`node --require`), what an agent reads of its machine's hardware is the
-// machine laid out in the folder that SERVICEMAN_TEST_HARDWARE names (hardware_make), whatever the
+// Loaded before anything else (`node --require`), what an agent reads of its remote's hardware is the
+// remote laid out in the folder that SERVICEMAN_TEST_HARDWARE names (hardware_make), whatever the
 // computer the tests run on is
 if (process.env.SERVICEMAN_TEST_HARDWARE !== undefined) {
     for (const name of ['readFile', 'readdir', 'readlink', 'realpath']) {
@@ -17,7 +17,7 @@ if (process.env.SERVICEMAN_TEST_HARDWARE !== undefined) {
     }
 }
 
-// What an agent's process is given to be that machine
+// What an agent's process is given to be that remote
 function hardware_stand_in(dir)
 {
     return {NODE_OPTIONS: `--require ${__filename}`, SERVICEMAN_TEST_HARDWARE: dir};

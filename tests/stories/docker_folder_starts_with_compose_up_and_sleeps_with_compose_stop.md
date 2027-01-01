@@ -8,7 +8,7 @@ that folder, at `shop.localhost`, put to sleep after a quiet while. Later he ope
 
 ## Expected
 
-serviceman.json holds the shop's name, its machine, its folder and its address, nothing of
+serviceman.json holds the shop's name, its remote, its folder and its address, nothing of
 what runs. Adding it starts nothing. Finn's first visit runs `docker compose up -d` in the
 folder and is answered by his shop. With no visit for the quiet while, `docker compose stop`
 runs there and the container is stopped, kept; the next visit runs `docker compose up -d`

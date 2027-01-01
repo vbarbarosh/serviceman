@@ -1,7 +1,7 @@
 const format_duration_ms = require('../../helpers/format_duration_ms');
 
-// What the agent is doing, as a page somebody can read on the machine itself. It says the same
-// things the host's page says about this machine, for the times when the host is exactly what
+// What the agent is doing, as a page somebody can read on the remote itself. It says the same
+// things the host's page says about this remote, for the times when the host is exactly what
 // cannot be reached.
 function agent_status(status, at)
 {
@@ -9,7 +9,7 @@ function agent_status(status, at)
     const lines = [
         `serviceman-agent ${status.agent}${(status.built === null) ? '' : ` built ${status.built}`}`,
         `pid ${status.pid}, up ${format_duration_ms(now - status.started_at)}`,
-        `machine ${status.machine}`,
+        `remote ${status.machine}`,
         `host ${status.url}`,
         link_text(status, now),
         root_text(status),
@@ -28,7 +28,7 @@ function agent_status(status, at)
     return `${lines.join('\n')}\n`;
 }
 
-// Whether the machine has a root half, and where it answers. Asked at the same time as
+// Whether the remote has a root half, and where it answers. Asked at the same time as
 // everything else here, so it is what is true now — a root agent installed a minute ago shows
 // up without this one being restarted.
 function root_text(status)

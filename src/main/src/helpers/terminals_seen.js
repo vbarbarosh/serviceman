@@ -2,7 +2,7 @@ const control_tokens_read = require('./control_tokens_read');
 const token_fence = require('./token_fence');
 const token_uses_retired = require('./token_uses_retired');
 
-// A machine's kept terminals (term_list) as whoever asks sees them: a token whose terminals are
+// A remote's kept terminals (term_list) as whoever asks sees them: a token whose terminals are
 // fenced sees those of its own fence alone; one with the whole of them, all as they are; the owner,
 // with no token here, all too, each fenced one with the label of its token, `opened_with`
 async function terminals_seen(app, token, items)

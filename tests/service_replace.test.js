@@ -36,7 +36,7 @@ test('a new version whose bin/configure fails gives way to the one before, which
     assert.deepStrictEqual([service.phase, service.error, service.gave_up, service.doing], ['running', null, false, null]);
     assert.ok(rig.lines.some(v => /\[service_replace_back\] service=notes step=configure reason=/.test(v)));
 
-    // The same files, put right on the machine, are tried again as they lie there
+    // The same files, put right on the remote, are tried again as they lie there
     fs.writeFileSync(path.join(`${folder}.new`, 'bin', 'configure'), '#!/bin/sh\necho configured > configured.txt\n');
     const again = await rig.call('POST', '/api/v1/services/notes/replace');
     assert.strictEqual(again.status, 200, JSON.stringify(again.body));
@@ -334,7 +334,7 @@ test('a docker folder whose new compose file has a fault in it runs the version 
 });
 
 // What only the new compose file ran would stay there, stopped, and docker may start it again when
-// the machine does
+// the remote does
 test('what a docker folder ran from its new version alone is taken down, and the version before is up again', async function (t) {
     const world = await docker_world_start(t);
     const {rig, folder} = world;

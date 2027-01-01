@@ -28,7 +28,7 @@ const NEXT_TRY_MS = 60000;
 //     held         whether it was stopped by hand, and waits for its Start
 //
 //     out          [{since, until, state, why}], state running, starting, asleep, stopped, failed,
-//                  away (its machine), off (serviceman itself) or unknown (before the log
+//                  away (its remote), off (serviceman itself) or unknown (before the log
 //                  begins), why in words or ''. A program that ended over and over is one span,
 //                  failed, with `starts`, how many times it was started. One made later than
 //                  `since` has its first span then.
@@ -46,12 +46,12 @@ function service_uptime_spans(events, {name, since, until, known_since, rest, co
         }
         if (event.sender === 'serviceman_begin') {
             if (event.before_ms !== null) {
-                covers.push({since: event.before_ms, until: event.at, state: 'off', why: is_ended ? 'stopped' : 'killed, or machine down'});
+                covers.push({since: event.before_ms, until: event.at, state: 'off', why: is_ended ? 'stopped' : 'killed, or remote down'});
             }
             is_ended = false;
         }
         else if (event.sender === 'serviceman_slept') {
-            covers.push({since: Date.parse(event.since), until: event.at, state: 'off', why: 'machine asleep'});
+            covers.push({since: Date.parse(event.since), until: event.at, state: 'off', why: 'remote asleep'});
         }
         event_take(slots, event, rest);
     }
@@ -90,7 +90,7 @@ function own_events(events, name)
 //
 //     changes    what it was from when on, [{at, state, why}]; state is null while nothing says
 //                it, and what comes next does (copy_settle)
-//     remote     the machine it runs on, or null
+//     remote     the remote it runs on, or null
 //     stopping   why it is asked to stop, while it is; null else
 //     program    the group its program's lines are in, '' until the program of this start
 //                begins, null where that start is not known
@@ -201,7 +201,7 @@ function program_end_take(copy, event)
     }
 }
 
-// The line names the service and the machine that went, and no copy: those that ran there, or
+// The line names the service and the remote that went, and no copy: those that ran there, or
 // one that must have, where nothing was said of any yet
 function machine_lost(slots, event)
 {

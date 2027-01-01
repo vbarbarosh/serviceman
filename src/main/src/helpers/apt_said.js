@@ -2,7 +2,7 @@ const streams_of = require('./streams_of');
 
 const KEEP_LINES = 500;
 
-// One line an upgrade printed on that machine, kept for the page that asked for the upgrade.
+// One line an upgrade printed on that remote, kept for the page that asked for the upgrade.
 // The whole run is here — apt says a few hundred lines and a person reading it wants all of
 // them, not the last of them — and said in its stream as it comes, for the page reading it.
 function apt_said(app, remote, text)

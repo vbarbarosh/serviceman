@@ -4,10 +4,10 @@ import machine_tile from './machine_tile.js';
 import shared_mount_fields from './shared_mount_fields.js';
 import step_frame from './step_frame.js';
 
-// A new shared folder, step by step: its name, the first machine it is mounted on and where.
+// A new shared folder, step by step: its name, the first remote it is mounted on and where.
 //
-//     tiles         the machines there are, as shared_machine_tiles makes them
-//     home_title    what the machine that keeps the folders is called
+//     tiles         the remotes there are, as shared_machine_tiles makes them
+//     home_title    what the remote that keeps the folders is called
 //
 // Emits: made(note), once it is there; note is what was refused of its first mount, or '';
 // cancel
@@ -22,7 +22,7 @@ const shared_folder_form = {
         </div>
     </template>
     <template #where>
-        <div class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div class="machine-cards" role="radiogroup" aria-label="Remote">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="((item.away && (item.why === '')) ? 'offline' : item.why)" @click="remote = item.value"/>
             <button type="button" role="radio" class="machine-card" :class="{on: (remote === '')}" :aria-checked="(remote === '')" @click="remote = ''">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></span>
@@ -62,14 +62,14 @@ const shared_folder_form = {
         steps: function () {
             return [
                 {key: 'name', name: 'Name', answer: this.name},
-                {key: 'where', name: 'Machine', answer: (this.remote === '') ? 'not mounted' : this.remote},
+                {key: 'where', name: 'Remote', answer: (this.remote === '') ? 'not mounted' : this.remote},
                 {key: 'check', name: 'Review', answer: ''},
             ];
         },
         check_rows: function () {
             return [
                 {key: 'name', step: 0, title: 'Name', icon: form_icons.label, text: this.name || 'no name'},
-                {key: 'where', step: 1, title: 'Machine', icon: form_icons.machine, text: (this.remote === '') ? 'not mounted' : `${this.remote}, ${this.path}, ${this.access_words}`},
+                {key: 'where', step: 1, title: 'Remote', icon: form_icons.machine, text: (this.remote === '') ? 'not mounted' : `${this.remote}, ${this.path}, ${this.access_words}`},
             ];
         },
         // The same on one page, a value a line: [{key, name, icon, value, mono}]
@@ -77,7 +77,7 @@ const shared_folder_form = {
             const out = [
                 {key: 'name', name: 'Name', icon: form_icons.label, value: this.name || 'no name', mono: (this.name !== '')},
                 {key: 'storage', name: 'Storage', icon: form_icons.lock, value: `${this.home_title}, encrypted`, mono: false},
-                {key: 'machine', name: 'Machine', icon: form_icons.machine, value: this.remote || 'not mounted', mono: false},
+                {key: 'machine', name: 'Remote', icon: form_icons.machine, value: this.remote || 'not mounted', mono: false},
             ];
             if (this.remote !== '') {
                 out.push({key: 'path', name: 'Folder', icon: form_icons.folder, value: this.path || 'none', mono: (this.path !== '')});
@@ -107,7 +107,7 @@ const shared_folder_form = {
             }
             this.step = index;
         },
-        // The folder, then its first mount when a machine was picked; a mount refused leaves the
+        // The folder, then its first mount when a remote was picked; a mount refused leaves the
         // folder made, and is said over the list, to be mounted on its page
         create: async function () {
             if (this.step_ok.ok === false) {

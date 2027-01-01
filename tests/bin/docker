@@ -20,7 +20,7 @@ const HELD_MS = 20000;
 // Where a container sees the folder of its program, its line run there
 const INSIDE = '/app';
 
-// Where a container sees its secrets, the `secrets` command beside them on the machine (secrets_mounts)
+// Where a container sees its secrets, the `secrets` command beside them on the remote (secrets_mounts)
 const INSIDE_SECRETS = '/run/serviceman/secrets.tsv';
 
 // The file compose reads in a folder, of the names it looks for, in its order
@@ -61,7 +61,7 @@ async function main()
         return;
     }
     if (command === 'version') {
-        // The agent asks what docker is on its machine before anything else
+        // The agent asks what docker is on its remote before anything else
         console.log('28.0.0-fake');
         return;
     }
@@ -562,7 +562,7 @@ async function start(argv)
     });
 }
 
-// Whether a container is refused for a device the machine has not, or has no more, in podman's words. One
+// Whether a container is refused for a device the remote has not, or has no more, in podman's words. One
 // of NVIDIA's is what its file names, the library it mounts
 function device_refused(devices)
 {
@@ -934,7 +934,7 @@ function compose_value(text, key)
 }
 
 // docker says a container is stopped once it has ended. Its port still answers for some
-// milliseconds after the signal, longer on a busy machine, so this waits for the end too.
+// milliseconds after the signal, longer on a busy remote, so this waits for the end too.
 function kill_pid(pid)
 {
     if ((pid === null) || (pid === undefined)) {

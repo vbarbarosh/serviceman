@@ -2,12 +2,12 @@ import control_call from './control_call.js';
 import database_rows from './database_rows.js';
 import databases_table from './databases_table.js';
 
-// A machine's Databases tab: the databases on it, in the table the Databases page has, and
+// A remote's Databases tab: the databases on it, in the table the Databases page has, and
 // + New database here. A click on a row opens the database's page on Databases.
 const remote_databases = {
     template: `
 <article id="detail" class="list">
-    <!-- The kit's table card, as Services on a machine: its title and count, New database here
+    <!-- The kit's table card, as Services on a remote: its title and count, New database here
          at its right end; with none yet, what would be here and how to bring the first up -->
     <databases-table :rows="rows" :known="(answer !== null)" :trouble="trouble" title="Databases" :machine="false" empty_title="No databases" @again="load" @open="$emit('databases', {page: 'database', server: $event.server, database: $event.database})" @select="$emit('select', $event)">
         <template #head_acts><button type="button" class="link dt-head-act" :disabled="(view.phase !== 'online')" :title="((view.phase === 'online') ? '' : 'Offline')" @click="$emit('databases', {page: 'new', remote: view.name})"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Database</button></template>

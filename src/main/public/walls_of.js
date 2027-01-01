@@ -35,7 +35,7 @@ function walls_of(state)
     });
 }
 
-// Every rule of a machine's door that puts a wall in front of its name
+// Every rule of a remote's door that puts a wall in front of its name
 function rules_of(state)
 {
     const out = [];

@@ -54,7 +54,7 @@ test('a new version that failed says why on the app\'s own page, and is sent aga
     assert.match(service_page.template, /<pre v-if="\(version_new\.said\.length > 0\)" class="svc-note-lines">\{\{ version_new\.said\.join\('\\n'\) \}\}<\/pre>/);
 });
 
-// The browser's older request, as the page sends the files with it: the machine takes them all
+// The browser's older request, as the page sends the files with it: the remote takes them all
 function files_taken()
 {
     const out = {

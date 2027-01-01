@@ -2,9 +2,9 @@ const vulnerabilities_items = require('../../../../modules/vulnerabilities/serve
 const vulnerabilities_kept = require('./vulnerabilities_kept');
 const vulnerabilities_notes = require('./vulnerabilities_notes');
 
-// One machine's critical CVEs as the pages show them, from its last Security look: each with
+// One remote's critical CVEs as the pages show them, from its last Security look: each with
 // what it hits, what mends it, whether it is new (found after the problems bar was last closed
-// on this machine, or never closed), and what Ubuntu's own page adds (its stopgap, the version
+// on this remote, or never closed), and what Ubuntu's own page adds (its stopgap, the version
 // a fix waits in).
 //
 //     look   the look's vulnerabilities (vulnerabilities_of_remote), or undefined: none yet

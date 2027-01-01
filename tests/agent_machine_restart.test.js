@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-// A machine under a folder with these programs in it, each a script that writes down how it
+// A remote under a folder with these programs in it, each a script that writes down how it
 // was asked and ends with `code`, saying `said` on stderr
 function machine_make(t, files, code, said)
 {
@@ -51,7 +51,7 @@ test('a restart answers first, then asks systemctl to reboot', async function (t
 });
 
 // No systemctl: the older shutdown, which systemd also takes
-test('a machine with no systemctl is restarted by shutdown -r now', async function (t) {
+test('a remote with no systemctl is restarted by shutdown -r now', async function (t) {
     const machine = machine_make(t, ['/sbin/shutdown'], 0);
     const kept = run_kept();
     const answer = await agent_machine_restart({restart_root_dir: machine.base, restart_after_ms: 10, restart_run: kept.run}, 'g');
@@ -61,7 +61,7 @@ test('a machine with no systemctl is restarted by shutdown -r now', async functi
 });
 
 // Neither: refused before anything happens, and nothing runs later either
-test('a machine with neither program is refused, and nothing is run', async function (t) {
+test('a remote with neither program is refused, and nothing is run', async function (t) {
     const machine = machine_make(t, [], 0);
     const kept = run_kept();
     await assert.rejects(agent_machine_restart({restart_root_dir: machine.base, restart_after_ms: 10, restart_run: kept.run}, 'g'), {message: 'No systemctl or shutdown'});

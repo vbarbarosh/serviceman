@@ -4,7 +4,7 @@ authwall asks a visitor to sign in before a service answers them. serviceman ask
 address of every service that stands behind it, when that service names it. It is set up once,
 here, as a service called `authwall`; the tutorials after this one start with it there.
 
-**Before it starts:** a fresh serviceman and one machine, `laptop`, its agent dialled in, with
+**Before it starts:** a fresh serviceman and one remote, `laptop`, its agent dialled in, with
 docker; nothing called `authwall` yet.
 
 ## Flowchart

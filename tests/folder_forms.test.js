@@ -18,8 +18,8 @@ registerHooks({
     resolve: (spec, context, next) => next(spec.startsWith('file_manager/') ? path.join(__dirname, '..', 'modules', 'file_manager', 'ui', spec.slice(13)) : spec, context),
 });
 
-// A path of one machine typed by heart goes wrong in one letter
-test('every form that asks for a folder of a machine offers that machine\'s folders', async function () {
+// A path of one remote typed by heart goes wrong in one letter
+test('every form that asks for a folder of a remote offers that remote\'s folders', async function () {
     const app = {name: 'notes', type: 'shell', remotes: ['laptop'], runs_in: 'host', folders: [{path: '/srv/notes', env: 'FILES_DIR'}]};
     const service = {remotes: REMOTES, names: ['notes'], walls: [], tied: [], forward_labels: [], port: 3000, redir: null, stands: '', remote: null};
     for (const [file, props, data, asked] of [
@@ -35,16 +35,16 @@ test('every form that asks for a folder of a machine offers that machine\'s fold
     }
 });
 
-test('a folder of serviceman\'s own, on no machine, is written as before', async function () {
+test('a folder of serviceman\'s own, on no remote, is written as before', async function () {
     assert.deepStrictEqual(await folders_asked('mount_form.js', {mount: null, state: STATE}, {mode: 'page', fresh: fresh_of({from_remote: ':here', to_remote: 'laptop'})}), ['mnt-to laptop']);
 });
 
-// "is not there", "is a file": told in the form, where it is mended, not by the machine later
+// "is not there", "is a file": told in the form, where it is mended, not by the remote later
 test('a form says what is at the folder before it is sent, and only of the folder it has', async function () {
     const folder_found_said = await page_import('folder_found_said.js');
     for (const [is, why, none_says, said] of [
         ['dir', '', 'nothing is read', null],
-        ['', 'the machine is offline', 'nothing is read', null],
+        ['', 'the remote is offline', 'nothing is read', null],
         ['none', '', '', null],
         ['none', '', 'nothing is read', {text: 'Not found, nothing is read', tone: 'warn'}],
         ['file', '', '', {text: 'Not a folder', tone: 'bad'}],
@@ -79,7 +79,7 @@ test('the folder a mount has now is not said to be full of files, and another on
     const form = component_drive(await page_import('mount_form.js'), {mount, state: STATE});
     assert.strictEqual(form.to_own, '/home/user/Photos');
     form.fresh.to_remote = 'server';
-    assert.strictEqual(form.to_own, '', 'that path of another machine is not it');
+    assert.strictEqual(form.to_own, '', 'that path of another remote is not it');
     assert.strictEqual(component_drive(await page_import('mount_form.js'), {mount: null, state: STATE}).to_own, '');
 
     const shared = await page_import('shared_mount_form.js');
@@ -146,7 +146,7 @@ test('an app\'s folder is kept once, when it is no longer being written, and nev
     assert.strictEqual((await told('/srv/notes.txt', 'file')).tone, 'bad');
     assert.deepStrictEqual(written, []);
 
-    // Once while the machine looks, and not again when it has
+    // Once while the remote looks, and not again when it has
     await told('/srv/media', '');
     await told('/srv/media', 'dir');
     assert.deepStrictEqual(written, [[{path: '/srv/media', env: 'FILES_DIR'}]]);
@@ -174,7 +174,7 @@ test('a program\'s working directory says what comes of one that is not there', 
 });
 
 // The folder fields a form is drawn with, each by its id, or its label where it has none, and the
-// machine whose folders it offers
+// remote whose folders it offers
 async function folders_asked(file, props, data)
 {
     const out = [];

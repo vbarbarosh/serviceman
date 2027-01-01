@@ -1,6 +1,6 @@
 const net = require('net');
 
-// Whether a key may travel over the link this agent dialled: TLS, a socket file, this machine
+// Whether a key may travel over the link this agent dialled: TLS, a socket file, this remote
 // itself, or the tailnet (100.64.0.0/10, fd7a:115c:a1e0::/48 and its *.ts.net names), which
 // WireGuard encrypts. Plain http to anywhere else would show the key to every hop on the way.
 // `address` is where the link's socket went: a bare MagicDNS name, `http://serviceman:3001`,

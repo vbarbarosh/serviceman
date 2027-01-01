@@ -16,8 +16,8 @@ function config_of(boards)
     return config_from_json({remotes: [{name: 'laptop', token: 'a'.repeat(32)}, {name: 'vps1', token: 'b'.repeat(32)}], services: SERVICES, boards}, __dirname);
 }
 
-// A board names the machines it is on and the apps it shows, in order; 3000 unless a port is said
-test('a board is read with its machines, its apps in order and its port', function () {
+// A board names the remotes it is on and the apps it shows, in order; 3000 unless a port is said
+test('a board is read with its remotes, its apps in order and its port', function () {
     assert.deepStrictEqual(config_of(undefined).boards, []);
     assert.deepStrictEqual(config_of([{name: 'apps', machines: ['laptop'], apps: ['notes', 'mail_box']}]).boards, [
         {name: 'apps', machines: ['laptop'], apps: ['notes', 'mail_box'], port: 3000},
@@ -32,11 +32,11 @@ test('the config says what is wrong with a board', function () {
         [[{name: 'Apps'}], /boards\[0\]\.name: its name under \.localhost, lowercase letters, digits and hyphens/],
         [[{name: 'a_b'}], /boards\[0\]\.name/],
         [[{name: 'apps'}, {name: 'apps'}], /boards\[1\]\.name: "apps" is used twice/],
-        [[{name: 'apps', machines: 'laptop'}], /boards\[0\]\.machines: the machines it is published on/],
+        [[{name: 'apps', machines: 'laptop'}], /boards\[0\]\.machines: the remotes it is published on/],
         [[{name: 'apps', apps: ['notes', 'notes']}], /boards\[0\]\.apps: "notes" is there twice/],
         [[{name: 'apps', port: 0}], /boards\[0\]\.port: a port from 1 to 65535/],
         [[{name: 'apps', color: 'red'}], /boards\[0\]\.color: not a field of a board/],
-        [[{name: 'apps', machines: ['phone']}], /boards\[0\]\.machines: no machine named "phone"/],
+        [[{name: 'apps', machines: ['phone']}], /boards\[0\]\.machines: no remote named "phone"/],
         [[{name: 'apps', apps: ['wiki']}], /boards\[0\]\.apps: no service named "wiki"/],
         [[{name: 'notes', machines: ['laptop'], apps: ['notes']}], /on laptop, notes\.localhost is the board notes and the app notes at once/],
         [[{name: 'apps', machines: ['laptop']}, {name: 'notes', machines: ['laptop']}, {name: 'more', machines: ['laptop'], apps: ['notes']}], /boards\[2\]: on laptop, notes\.localhost is the board notes and the app notes/],
@@ -44,12 +44,12 @@ test('the config says what is wrong with a board', function () {
     for (const [boards, message] of cases) {
         assert.throws(() => config_of(boards), message, JSON.stringify(boards));
     }
-    // One app on two boards of one machine is the same name for the same app
+    // One app on two boards of one remote is the same name for the same app
     assert.strictEqual(config_of([{name: 'a', machines: ['laptop'], apps: ['notes']}, {name: 'b', machines: ['laptop'], apps: ['notes']}]).boards.length, 2);
 });
 
-// A machine's door gets its boards' names, and the ports to answer them on; another machine none
-test('a machine\'s table has its boards\' names and ports, and nothing of a board not on it', function () {
+// A remote's door gets its boards' names, and the ports to answer them on; another remote none
+test('a remote\'s table has its boards\' names and ports, and nothing of a board not on it', function () {
     const app = app_from_config(config_of([
         {name: 'apps', machines: ['laptop'], apps: ['mail_box', 'notes']},
         {name: 'work', machines: ['laptop'], apps: ['notes'], port: 4100},

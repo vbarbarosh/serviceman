@@ -18,8 +18,8 @@ const RE_FILE = /^(30s|5m)-(\d{4}-\d{2}-\d{2})\.jsonl$/;
 
 const state = {taken_at: null, bucket: null, rows: [], day: null, failing: false, busy: false};
 
-// The machine's numbers, written down on the machine every half minute whether serviceman is
-// there or not: a chart of the hours the link was down is a chart of what the machine did then.
+// The remote's numbers, written down on the remote every half minute whether serviceman is
+// there or not: a chart of the hours the link was down is a chart of what the remote did then.
 // They are servermon's lines of that half minute made into one, never measured here.
 // What is kept and how long: see agent_metrics_read.
 function agent_metrics(group)
@@ -42,7 +42,7 @@ async function sample_write(group)
     try {
         const sample = sample_take();
         // servermon wrote nothing since the last one: the chart has a gap there, as it has for
-        // the hours the machine was off
+        // the hours the remote was off
         if (sample === null) {
             return;
         }

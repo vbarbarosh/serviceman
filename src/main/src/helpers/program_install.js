@@ -9,7 +9,7 @@ const secrets_deliver = require('./secrets_deliver');
 const service_with_env_kept = require('./service_with_env_kept');
 
 // Ten minutes: a first install fetches a repo and everything under it, and that is a slow
-// thing on a small machine
+// thing on a small remote
 const INSTALL_TIMEOUT_MS = 600000;
 
 // The folder of a program, put in place before it is run. The mark inside it holds the line

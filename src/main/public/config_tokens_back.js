@@ -1,4 +1,4 @@
-// A "token" of the config's text, its key and its value as written: a machine's, the join's
+// A "token" of the config's text, its key and its value as written: a remote's, the join's
 const RE_TOKEN_FIELD = /("token"\s*:\s*)("(?:[^"\\]|\\.)*")/g;
 
 // The editor's text as it goes to serviceman: every token the editor drew as dots

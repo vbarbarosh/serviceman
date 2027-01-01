@@ -8,7 +8,7 @@ let trouble_from = null;
 // again, to the list as it was left.
 //
 //     at        the steps down from the list, as the address has them after the page's own:
-//               ['<id>'], ['new'], ['machines', '<name>'] on a page of several lists; [] on the
+//               ['<id>'], ['new'], ['remotes', '<name>'] on a page of several lists; [] on the
 //               list itself
 //     names     what each of them is called in the crumbs, by its address (key_of): one with no
 //               name is the word of a list between, or is still being read

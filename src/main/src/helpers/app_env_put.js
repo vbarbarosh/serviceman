@@ -61,7 +61,7 @@ async function app_env_put(app, name, changes)
     return service_env_names(app, service_now(app, service));
 }
 
-// The machine it runs on, there to take them, with nothing else under way on it
+// The remote it runs on, there to take them, with nothing else under way on it
 function taken_check(app, service)
 {
     if (service.type !== 'shell') {
@@ -119,7 +119,7 @@ function reason_said(service, text)
     return text.startsWith(`${service.name}: `) ? text.slice(service.name.length + 2) : text;
 }
 
-// Kept for its next start, which is serviceman's: a machine's door wakes no program that has changed since
+// Kept for its next start, which is serviceman's: a remote's door wakes no program that has changed since
 function store(app, service, changes)
 {
     service_env_kept.change(app, service, changes);

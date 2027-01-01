@@ -7,7 +7,7 @@ const test = require('node:test');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const KIND = {key: 'pid', find: 'a process', search: ['command'], tree: {id: 'pid', parent: 'ppid', open: 1}, sort: {key: 'cpu', down: true}, columns: [{key: 'command', label: 'Command'}, {key: 'cpu', label: 'CPU', sort: true}]};
 
-// A list read again every five seconds, as the processes are, on a machine that gives `answers` in
+// A list read again every five seconds, as the processes are, on a remote that gives `answers` in
 // turn, the last of them from then on; `takes` is how long an answer is on its way, `points` puts
 // the pointer over its rows or its tools, `hides` hides the browser tab or shows it
 async function list_open(t, answers, props)
@@ -108,7 +108,7 @@ test('a read asked for by hand is said, whatever is on its way', async function 
     assert.match(list.note, /^Updated /);
 });
 
-// A slow machine, or a phone far from its mast: the list takes a tenth of its time, not all of it
+// A slow remote, or a phone far from its mast: the list takes a tenth of its time, not all of it
 test('a list that takes long to come is read again nine times as long after', async function (t) {
     const {rig} = await list_open(t, [[[1, 0, 10]]]);
     rig.takes = 2000;
@@ -120,7 +120,7 @@ test('a list that takes long to come is read again nine times as long after', as
     assert.strictEqual(rig.asked, 3);
 });
 
-test('nothing is read for a browser tab out of sight, nor from a machine that is away', async function (t) {
+test('nothing is read for a browser tab out of sight, nor from a remote that is away', async function (t) {
     const {list, rig} = await list_open(t, [[[1, 0, 10]]]);
     await rig.hides(true);
     await rig.passes(60000);
@@ -177,7 +177,7 @@ test('the page of one that leaves the list stays, and says that it is gone', asy
     await rig.passes(5000);
     await rig.passes(5000);
     assert.deepStrictEqual([list.rows_all.map(v => [v.key, v.item.cpu]), list.note_said], [[['1', 9], ['2', 60]], 'It has ended.']);
-    assert.deepStrictEqual(rig.keys(), [1], 'the list itself is as the machine has it');
+    assert.deepStrictEqual(rig.keys(), [1], 'the list itself is as the remote has it');
 
     page_under.back_to(['1']);
     assert.strictEqual(list.note_said, '');
@@ -217,7 +217,7 @@ test('the words that the rows are held take no room as they come', function () {
     assert.match(css, /\n@media \(max-width: 600px\) \{\n(?: {4}\/\*[^*]*\*\/\n)? {4}\.list-right > \.rows-still \{\n {8}display: none;\n {4}\}\n/);
 });
 
-test('the processes of a machine are read again while they are looked at', async function () {
+test('the processes of a remote are read again while they are looked at', async function () {
     const text = fs.readFileSync(path.join(__dirname, '..', 'modules', 'processes', 'ui', 'processes.js'), 'utf8');
     assert.match(text, /\nconst READ_EVERY_MS = 5000;\n/);
     assert.match(text, /<items-view ref="list" live /);

@@ -4,7 +4,7 @@ import token_folders_named from './token_folders_named.js';
 import token_level_ticked from './token_level_ticked.js';
 import token_sections from './token_sections.js';
 
-// More machines than this are said by how many they are
+// More remotes than this are said by how many they are
 const NAMED = 3;
 
 // A folder and a label are said in no more letters than this: the bar stands over the page, and is to stay low
@@ -12,11 +12,11 @@ const LETTERS = 40;
 
 // What is changed on a token's page and not saved yet, a change each, for the bar that saves them: a section
 // by its level, was → now, or, from one choice of rights that is no level to another, by the rights; a folder,
-// a machine by its name. What a level takes with it, its folders, is not said twice.
+// a remote by its name. What a level takes with it, its folders, is not said twice.
 //
 //     was, now    the token as its page has it: the fields of token_form
 //
-//     ['Files Read → Write', 'folder ~/notes added', 'machine vps1 removed']
+//     ['Files Read → Write', 'folder ~/notes added', 'remote vps1 removed']
 function token_changes_said(was, now)
 {
     const out = token_sections.flatMap(v => section_changed(v, was, now));
@@ -27,10 +27,10 @@ function token_changes_said(was, now)
         out.push(...ticks_changed(was.fence_with, now.fence_with));
     }
     if (was.every || now.every) {
-        out.push(...pair_changed('machines', machines_text(was), machines_text(now)));
+        out.push(...pair_changed('remotes', machines_text(was), machines_text(now)));
     }
     else {
-        out.push(...texts_changed('machine', was.remotes_chosen, now.remotes_chosen));
+        out.push(...texts_changed('remote', was.remotes_chosen, now.remotes_chosen));
     }
     if (was.label !== now.label) {
         out.push(`label ${text_short(was.label)} → ${text_short(now.label) || 'none'}`);

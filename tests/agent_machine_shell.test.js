@@ -4,7 +4,7 @@ const test = require('node:test');
 
 // The pty holder is python under the shell: a size it cannot set must not end it, since the
 // shell, and whoever sits at it, would go with it
-test('a machine shell lives through a size no window has, and still answers what is typed', async function () {
+test('a remote shell lives through a size no window has, and still answers what is typed', async function () {
     const shell = agent_machine_shell({cols: 80, rows: 24});
     let heard = '';
     shell.on('data', v => heard += v.toString('utf8'));

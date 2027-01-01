@@ -359,7 +359,7 @@
     background: color-mix(in srgb, var(--idle) 40%, var(--panel));
 }
 
-/* What docker holds on the machine's disk, in the card over the table: the total and the images
+/* What docker holds on the remote's disk, in the card over the table: the total and the images
    no container uses, a bar across the card of its parts, each part's colour and figure */
 .dk-disk-sum {
     display: flex;

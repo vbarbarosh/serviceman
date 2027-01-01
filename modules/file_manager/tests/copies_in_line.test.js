@@ -141,7 +141,7 @@ function copy_going(name, over)
     return copy_of(name, Object.assign({size: 48*GB, files: 1280, files_done: 812, received: 31.2*GB, began_at: 0, ms: 341000, phase: 'copying', now: {label: `${name}/a.mov`, size: 2*GB, done: GB}}, over));
 }
 
-// The panel of the copies as a person reads it on the machine they come from: {title, rows, acts,
+// The panel of the copies as a person reads it on the remote they come from: {title, rows, acts,
 // crosses, line, text}, a row as its words in a line, its × by the name it is read out by, the line
 // that speaks for a panel out of view, null for none
 async function panel_read(items, data)

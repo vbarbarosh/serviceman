@@ -114,11 +114,11 @@ test('every category\'s table is the kit\'s table card', async function () {
     }
 });
 
-// A machine's tabs and every module's list are drawn as the other pages are: each list a table
+// A remote's tabs and every module's list are drawn as the other pages are: each list a table
 // card with a band of headers (items_view, or a module's own table marked dt-banded, or framed,
-// which has that band by itself), a machine's Databases the kit's framed card, a terminal a card
+// which has that band by itself), a remote's Databases the kit's framed card, a terminal a card
 // with its tabs as its head; a tab that drew a bare list would fall out of the kit, as Docker's did
-test('every module\'s list and a machine\'s tabs are the kit\'s cards', function () {
+test('every module\'s list and a remote\'s tabs are the kit\'s cards', function () {
     const MODULES = path.join(__dirname, '..', 'modules');
     const items_view = fs.readFileSync(path.join(PUBLIC, 'items_view.js'), 'utf8');
     assert.match(items_view, /<div class="items-view card list-card"[^>]*>/, 'a module\'s list is a card');
@@ -152,18 +152,18 @@ test('every module\'s list and a machine\'s tabs are the kit\'s cards', function
     }
 });
 
-// Shell is in a machine's head alone, no tab of it: hidden there, a phone had no way to a terminal
+// Shell is in a remote's head alone, no tab of it: hidden there, a phone had no way to a terminal
 test('a phone shows every button of a page\'s head', function () {
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     const hidden = css.split('}').filter(v => /\.item-acts[^{]*\{[^{]*display: none/.test(v)).map(v => v.trim());
     assert.deepStrictEqual(hidden, []);
 });
 
-// A machine's page shows six tabs in its head's foot, as drawn; the rest are under More ▾
-test('a machine\'s page shows six tabs, the rest under More', function () {
+// A remote's page shows six tabs in its head's foot, as drawn; the rest are under More ▾
+test('a remote\'s page shows six tabs, the rest under More', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const found = /const REMOTE_TABS = \[([\s\S]*?)\n\];/.exec(text);
-    assert.notStrictEqual(found, null, 'the machine\'s tabs are listed');
+    assert.notStrictEqual(found, null, 'the remote\'s tabs are listed');
     const main = found[1].split('\n').filter(v => v.includes('main: true')).map(v => /key: '([a-z]+)'/.exec(v)[1]);
     assert.deepStrictEqual(main, ['overview', 'services', 'databases', 'files', 'logs', 'settings']);
     assert.match(text, /class="item-card"/, 'its head is the kit\'s card');
@@ -204,17 +204,17 @@ test('a service that serviceman does not start has no Overview, and opens on Set
     assert.deepStrictEqual([service_tab_of(program, 'shell'), service_tab_of(image, 'shell'), service_tab_of(folder, 'overview'), service_tab_of(app, 'logs'), service_tab_of(folder, 'settings')], ['shell', 'overview', 'settings', 'logs', 'settings']);
 });
 
-// A machine's Overview shows what no other tab of its page shows: its services are its Services
+// A remote's Overview shows what no other tab of its page shows: its services are its Services
 // tab, the table there and Service in its head; its agent and its updates are Configure's
 // cards, the link's Test with them; its logs are its Logs tab
-test('a machine\'s Overview has no table of its services, nor a card one of its tabs has', async function () {
+test('a remote\'s Overview has no table of its services, nor a card one of its tabs has', async function () {
     const overview = (await import(path.join(PUBLIC, 'remote_overview.js'))).default;
     assert.doesNotMatch(overview.template, /<services-pane|<data-table/, 'no table of its services');
     assert.strictEqual(overview.components['services-pane'], undefined);
     for (const title of ['Agent', 'Updates', 'Logs']) {
         assert.doesNotMatch(overview.template, new RegExp(`<overview-card [^>]*title="${title}"`), `no ${title} card: a tab has it`);
     }
-    assert.match(overview.template, /<remote-machine v-if="\(view\.machine !== null\)" /, 'the machine\'s own card stays');
+    assert.match(overview.template, /<remote-machine v-if="\(view\.machine !== null\)" /, 'the remote\'s own card stays');
     const card = (await import(path.join(PUBLIC, 'overview_card.js'))).default;
     assert.deepStrictEqual(card.props, ['icon', 'title'], 'a card leads to no tab: the tab is the place');
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
@@ -252,12 +252,12 @@ function template_of(text, name)
     return found[1];
 }
 
-// A machine's and a service's page scroll as one, the crumbs and the head with them; right under
+// A remote's and a service's page scroll as one, the crumbs and the head with them; right under
 // its card the head folds into a slim row with the same tabs, which takes no room in the page. A
 // tab that fills the height (a terminal, a service's lines) keeps the page still where the screen
 // has room for both; Files scrolls with the page, a file open in it as tall as the screen under
 // the slim row.
-test('a machine\'s and a service\'s head fold into a slim row as the page scrolls', function () {
+test('a remote\'s and a service\'s head fold into a slim row as the page scrolls', function () {
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     const pages = {
@@ -363,7 +363,7 @@ test('the slim row docks once the head is gone, and folds tabs that do not fit',
 });
 
 // The slim row carries the head's one switch, the rate, and never History's span: scrolled away
-// or not, the machine's head reads at one rate and picks no span
+// or not, the remote's head reads at one rate and picks no span
 test('the slim row carries the head\'s rate, never History\'s span', function () {
     const page = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const slim = /<item-slim [^>]*>\n\s*(<[^\n]*)\n\s*<\/item-slim>/.exec(page);

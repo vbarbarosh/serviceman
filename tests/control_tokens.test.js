@@ -16,7 +16,7 @@ const test = require('node:test');
 const TOKEN = '0123456789abcdef0123456789abcdef';
 const TOKEN2 = 'fedcba9876543210fedcba9876543210';
 
-// Its line for a refusal had the id of the box a waiting page shows a machine's lines in, and its
+// Its line for a refusal had the id of the box a waiting page shows a remote's lines in, and its
 // frame with it: empty on the very first page, and grey, not red, around what was refused
 test('the sign-in page has no frame before it has something to say, and says a refusal in red', function () {
     const written = [];
@@ -40,7 +40,7 @@ test('the control door wants a token: none, or one nobody holds, gets the sign-i
     assert.strictEqual((await call(running, 'GET', '/api/v1/config', null, null)).status, 401);
     assert.strictEqual((await call(running, 'POST', '/api/v1/services/x/start', null, null)).status, 401);
     // The agent and its installer hold no secret and stay open; so do the host's signature of
-    // the agent and the public key that checks it, which is what a machine takes an update by
+    // the agent and the public key that checks it, which is what a remote takes an update by
     const agent = await call(running, 'GET', '/api/v1/agent.js', null, null);
     assert.strictEqual(agent.status, 200);
     const signature = await call(running, 'GET', '/api/v1/agent.js.sig', null, null);
@@ -78,10 +78,10 @@ test('the page signs in once with the owner\'s token and gets a cookie; an agent
     assert.match(signed_out.headers['set-cookie'][0], /^serviceman_token=; Path=\/; Max-Age=0;/);
 });
 
-test('an agent\'s token sees its machines alone, does only what it was given, and stops at once when revoked', async function (t) {
+test('an agent\'s token sees its remotes alone, does only what it was given, and stops at once when revoked', async function (t) {
     const running = await serviceman_start(t);
     const bad = await call(running, 'POST', '/api/v1/tokens', {label: 'x', remotes: ['nowhere'], rights: ['status']}, running.owner);
-    assert.deepStrictEqual([bad.status, JSON.parse(bad.body).error], [400, 'No machine named "nowhere"']);
+    assert.deepStrictEqual([bad.status, JSON.parse(bad.body).error], [400, 'No remote named "nowhere"']);
     assert.strictEqual((await call(running, 'POST', '/api/v1/tokens', {label: 'x', remotes: ['vps1'], rights: ['shell']}, running.owner)).status, 400);
     assert.strictEqual((await call(running, 'POST', '/api/v1/tokens', {label: '', remotes: ['vps1'], rights: ['status']}, running.owner)).status, 400);
     // A versions right kept to apps names app folders of the config; without that right the apps mean nothing
@@ -96,16 +96,16 @@ test('an agent\'s token sees its machines alone, does only what it was given, an
     assert.strictEqual(kept.includes(made.token), false, 'only a hash is kept');
     assert.strictEqual(fs.statSync(path.join(running.app.state_dir, 'control_tokens.json')).mode & 0o777, 0o600);
 
-    // The status is its own: its machine, its rights, nothing of the config
+    // The status is its own: its remote, its rights, nothing of the config
     const status = JSON.parse((await call(running, 'GET', '/api/v1/status', null, made.token)).body);
     assert.deepStrictEqual(Object.keys(status).sort(), ['now', 'remotes', 'services', 'started_at', 'token']);
     assert.deepStrictEqual(status.remotes.map(v => v.name), ['vps1']);
     assert.deepStrictEqual(status.token, {label: 'the notes agent', remotes: ['vps1'], rights: ['status', 'metrics'], folders: [], fence_with: [], services: [], apps_own: false, apps: []});
     assert.strictEqual(JSON.stringify(status).includes(TOKEN), false);
 
-    // A read of its machine goes on to the route; another machine, another read, any write is refused
+    // A read of its remote goes on to the route; another remote, another read, any write is refused
     const own = await call(running, 'GET', '/api/v1/remotes/vps1/metrics?range=1h', null, made.token);
-    assert.strictEqual([401, 403].includes(own.status), false, `its own machine goes on to the route: ${own.status} ${own.body}`);
+    assert.strictEqual([401, 403].includes(own.status), false, `its own remote goes on to the route: ${own.status} ${own.body}`);
     const other = await call(running, 'GET', '/api/v1/remotes/vps2/metrics', null, made.token);
     assert.deepStrictEqual([other.status, JSON.parse(other.body).error], [403, 'the token "the notes agent" may not see vps2']);
     const uptime = await call(running, 'GET', '/api/v1/remotes/vps1/uptime', null, made.token);
@@ -124,7 +124,7 @@ test('an agent\'s token sees its machines alone, does only what it was given, an
         const answer = await call(running, method, asked, null, made.token);
         assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [403, 'the token "the notes agent" has no right to this'], `${method} ${asked}`);
     }
-    for (const [method, asked, may_not] of [['POST', '/api/v1/services/x/start', 'start or stop an app'], ['POST', '/api/v1/services/x/stop', 'start or stop an app'], ['DELETE', '/api/v1/apps/x', 'remove an app'], ['PUT', '/api/v1/apps/x/folder', 'make an app that runs on a machine']]) {
+    for (const [method, asked, may_not] of [['POST', '/api/v1/services/x/start', 'start or stop an app'], ['POST', '/api/v1/services/x/stop', 'start or stop an app'], ['DELETE', '/api/v1/apps/x', 'remove an app'], ['PUT', '/api/v1/apps/x/folder', 'make an app that runs on a remote']]) {
         const answer = await call(running, method, asked, null, made.token);
         assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [403, `the token "the notes agent" may not ${may_not}`], `${method} ${asked}`);
     }
@@ -161,7 +161,7 @@ test('without SERVICEMAN_OWNER_TOKEN the owner\'s token is made once, kept in ow
     assert.strictEqual(control_owner_token(again), made);
 });
 
-test('a token is edited in place and goes on working; rotated, the old value is refused; every machine is every machine', async function (t) {
+test('a token is edited in place and goes on working; rotated, the old value is refused; every remote is every remote', async function (t) {
     const running = await serviceman_start(t);
     const made = await token_make(running, {label: 'planner', remotes: ['vps1'], rights: ['files'], folders: ['~/wrong']});
 
@@ -183,7 +183,7 @@ test('a token is edited in place and goes on working; rotated, the old value is 
     assert.strictEqual((await call(running, 'GET', '/api/v1/status', null, rotated.token)).status, 200);
     assert.deepStrictEqual([rotated.item.rights, rotated.item.folders], [['files', 'status'], ['~/planner', '~/notes']]);
 
-    // Every machine, those added later too
+    // Every remote, those added later too
     const every = await token_make(running, {label: 'all', remotes: ['*', 'vps1'], rights: ['status', 'metrics']});
     assert.deepStrictEqual(every.item.remotes, ['*']);
     assert.deepStrictEqual(JSON.parse((await call(running, 'GET', '/api/v1/status', null, every.token)).body).remotes.map(v => v.name), ['vps1', 'vps2']);
@@ -222,7 +222,7 @@ test('what a token holds open is cut the moment it is revoked or rotated, and ke
     assert.strictEqual(running.app.control_token_live.size, 0, 'nothing is kept once it is over');
 });
 
-test('a token with terminals uses the kept terminals of its machines and opens no other shell; the owner\'s opens any', async function (t) {
+test('a token with terminals uses the kept terminals of its remotes and opens no other shell; the owner\'s opens any', async function (t) {
     const running = await serviceman_start(t);
     const reader = await token_make(running, {label: 'an agent', remotes: ['vps1'], rights: ['status']});
     const terminals = await token_make(running, {label: 'the notes app', remotes: ['vps1'], rights: ['terminals']});
@@ -236,7 +236,7 @@ test('a token with terminals uses the kept terminals of its machines and opens n
     assert.match(await shell_answer(running, running.owner, '/api/v1/shell?remote=vps1'), /^HTTP\/1.1 101/);
     assert.strictEqual(running.app.log_lines.some(v => /\[shell_refused\] .*token="the notes app" reason="may not see vps2"/.test(v)), true);
 
-    // Its calls go on to the routes of its machine, the machine being away here; another's are refused
+    // Its calls go on to the routes of its remote, the remote being away here; another's are refused
     for (const [method, asked] of [['GET', '/api/v1/remotes/vps1/terminals'], ['POST', '/api/v1/remotes/vps1/terminals'], ['POST', '/api/v1/remotes/vps1/terminals/work/end'], ['POST', '/api/v1/remotes/vps1/terminals/work/signal']]) {
         const answer = await call(running, method, asked, {name: 'work', signal: 'SIGINT'}, terminals.token);
         assert.strictEqual([401, 403].includes(answer.status), false, `${method} ${asked}: ${answer.status} ${answer.body}`);
@@ -274,7 +274,7 @@ test('a terminal is joined once, through the stream its join answers, by whoever
         assert.strictEqual(refused.status, 403, asked);
     }
 
-    // The join is a command of the Terminal module, under the terminals right: the machine is
+    // The join is a command of the Terminal module, under the terminals right: the remote is
     // away here, which is the answer
     const joined = await call(running, 'POST', '/api/v1/remotes/vps1/terminals/work/join', null, notes.token);
     assert.deepStrictEqual([joined.status, JSON.parse(joined.body).error], [409, 'vps1 is offline']);
@@ -292,7 +292,7 @@ test('the modules say what they hold and do; a door none names is a 404, and a r
     assert.strictEqual(docker.base, '/api/v1/remotes/<name>/docker');
     assert.deepStrictEqual(docker.kinds.find(v => v.kind === 'containers').commands.map(v => v.command), ['start', 'stop', 'restart', 'remove']);
 
-    // A door no manifest names is answered here, before the machine is looked for
+    // A door no manifest names is answered here, before the remote is looked for
     const none = await call(running, 'POST', '/api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/kill', null, running.owner);
     assert.deepStrictEqual([none.status, JSON.parse(none.body).error], [404, 'Not found: /api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/kill']);
     const named = await call(running, 'POST', '/api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/stop', null, running.owner);

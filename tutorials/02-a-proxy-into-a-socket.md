@@ -6,7 +6,7 @@ file, says so until the program listens, then picks it up by itself. Behind auth
 program hears who signed in.
 
 **Before it starts:** a fresh serviceman with `authwall` as
-[00](00-authwall.md) leaves it (its user `demo`, password `demo-pass-1234`) and one machine, `laptop`; `chat`, a small program that listens on the
+[00](00-authwall.md) leaves it (its user `demo`, password `demo-pass-1234`) and one remote, `laptop`; `chat`, a small program that listens on the
 socket file it is given and answers "Hello, stranger", or "Hello, you" with the `X-Auth-User`
 serviceman passes it, in an element `#who`.
 
@@ -14,7 +14,7 @@ serviceman passes it, in an element `#who`.
 
 - `have`, a step: chat, a program with no port; New service
 - `kind`, a question: what kind? **App on a socket**; or a docker image (not shown)
-- `where`, a question: where is its socket? serviceman's `data/`; or on a machine (not shown)
+- `where`, a question: where is its socket? serviceman's `data/`; or on a remote (not shown)
 - `listens`, a question: is it listening yet? Yes, started; no: `bad`, 502 until it does
 - `wall`, a question: behind authwall? Yes, its Sign-in; no: `open`, hello, stranger
 - `signed`, a question: is the visitor signed in? No; yes: `straight`, straight in

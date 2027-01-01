@@ -12,7 +12,7 @@ test('a command line pasted into a shell runs the same argv again', function () 
     assert.strictEqual(printed, argv.slice(2).map(v => `${v}|`).join(''));
 });
 
-test('a machine tab carries the commands its agent ran', async function () {
+test('a remote tab carries the commands its agent ran', async function () {
     const procs = await agent_proc_list();
     assert.deepStrictEqual(procs.commands, ['ps -eo pid=,ppid=,user:32=,pcpu=,pmem=,rss=,etimes=,stat=,args=']);
     const disks = await agent_disk_list();

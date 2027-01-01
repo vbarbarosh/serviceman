@@ -13,12 +13,12 @@ import service_tab_allowed from './service_tab_allowed.js';
 import tailnet_name_of from './tailnet_name_of.js';
 
 // Ctrl K: one box that finds anything on the page by the words it carries, in any order — a
-// service by its name, address or image, a machine by its hostname, a folder by its path, a board
+// service by its name, address or image, a remote by its hostname, a folder by its path, a board
 // by its address or an app on it, a database by its name or its server's, a page by its name or
 // what is done on it — and says what kind of thing each hit is. Enter opens the page the hit
 // belongs to.
 const KINDS = [
-    {value: 'remote', label: 'Machines', title: 'Machines', one: 'machine'},
+    {value: 'remote', label: 'Remotes', title: 'Remotes', one: 'remote'},
     {value: 'service', label: 'Services', title: 'Services', one: 'service'},
     {value: 'board', label: 'Boards', title: 'Boards', one: 'board'},
     {value: 'database', label: 'Databases', title: 'Databases', one: 'database'},
@@ -31,7 +31,7 @@ const KINDS = [
 const PAGES = [
     {name: 'Updates', says: 'Packages, restarts', path: '/remotes/updates'},
     {name: 'New service', says: 'Image, command, files, external', path: '/services/new'},
-    {name: 'New machine', says: '', path: '/remotes/new'},
+    {name: 'New remote', says: '', path: '/remotes/new'},
     {name: 'New database', says: '', path: '/databases/new'},
     {name: 'New shared folder', says: '', path: '/shared-folders/new'},
     {name: 'New mount', says: '', path: '/mounts/new'},
@@ -43,7 +43,7 @@ const PAGES = [
     {name: 'New load test', says: 'k6', path: '/load-tests/new'},
 ];
 
-// What is done on a machine's page or a service's, for who types that and not its name
+// What is done on a remote's page or a service's, for who types that and not its name
 const WORDS_BY_TAB = {
     overview: 'charts cpu memory',
     data: 'databases folders variables given',
@@ -64,8 +64,8 @@ const WORDS_BY_TAB = {
 const PATH_BY_CATEGORY = {doors: '/networking'};
 
 // What else a category is asked for by: a card that opens a service is an app to who looks for it,
-// and the config calls a machine a remote and a domain of one a door
-const WORDS_BY_CATEGORY = {services: 'apps cards', remotes: 'remotes', doors: 'doors'};
+// and the config calls a domain of a remote a door
+const WORDS_BY_CATEGORY = {services: 'apps cards', doors: 'doors'};
 
 // Hits shown per kind while every kind is shown; picking the kind shows all of them
 const HITS_PER_KIND = 6;
@@ -106,8 +106,8 @@ const find_palette = {
     </div>
 </div>
 `,
-    // remote_tabs, service_tabs: the pages of a machine and of a service, [{key, label}]; a
-    // machine's with `online`, whether it has the page linked (true) or not (false) alone
+    // remote_tabs, service_tabs: the pages of a remote and of a service, [{key, label}]; a
+    // remote's with `online`, whether it has the page linked (true) or not (false) alone
     props: ['state', 'remote_tabs', 'service_tabs'],
     emits: ['close', 'pick'],
     data: function () {
@@ -152,7 +152,7 @@ const find_palette = {
                 }
             }
 
-            // A board, and each address it opens on its machines: where it is published is on its
+            // A board, and each address it opens on its remotes: where it is published is on its
             // own page
             for (const board of this.state.boards) {
                 const target = {kind: 'board', name: board.name};
@@ -180,7 +180,7 @@ const find_palette = {
             out.push(...this.pages);
             return out;
         },
-        // Every page there is: the categories', the forms', then each machine's and each service's
+        // Every page there is: the categories', the forms', then each remote's and each service's
         pages: function () {
             const out = CATEGORIES.map(v => page_item(v.name, v.says, PATH_BY_CATEGORY[v.key] || `/${v.key}`, [WORDS_BY_CATEGORY[v.key] || '']));
             for (const page of PAGES) {
@@ -335,7 +335,7 @@ const find_palette = {
         pick: function (hit) {
             this.$emit('pick', hit.target);
         },
-        // The databases as serviceman keeps them: no machine is asked
+        // The databases as serviceman keeps them: no remote is asked
         servers_load: async function () {
             try {
                 const loaded = await control_call('/api/v1/databases?live=0', 'GET');

@@ -49,7 +49,7 @@ function service_cards_laid(model, {lines, picked, beside})
     return [{key: 'left', cards: left}, {key: 'right', cards: right}, {key: 'rest', cards: rest}];
 }
 
-// How many rows of fields a card opens with. The addresses its machines answer at are a table as wide
+// How many rows of fields a card opens with. The addresses its remotes answer at are a table as wide
 // as the page, and the line for a script has one line: they stand under both sides whatever they hold
 function rows_of(id, model, {lines, picked})
 {

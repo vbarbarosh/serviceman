@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -779,35 +779,35 @@ uses it.</p>
 cloudflare) and send everything to serviceman with the <code>Host</code> header untouched. serviceman adds
 <code>x-forwarded-for</code>, <code>x-forwarded-proto</code> and <code>x-forwarded-host</code> for the service behind it.</p>
 <h2 id="docker"><a class="anchor" href="#docker" aria-hidden="true" tabindex="-1">#</a>Docker</h2>
-<p>serviceman itself never calls docker. The agent on each machine does — including the machine
-serviceman runs on, if it is to carry services — so it is the agent that needs an account in
+<p>serviceman itself never calls docker. The agent on each remote does — including the serviceman
+host, if it is to carry services — so it is the agent that needs an account in
 the <code>docker</code> group, or <code>DOCKER_HOST</code> pointing at a socket it may use.</p>
 <h3 id="serviceman-in-a-container-with-tailscale-inside"><a class="anchor" href="#serviceman-in-a-container-with-tailscale-inside" aria-hidden="true" tabindex="-1">#</a>serviceman in a container, with tailscale inside</h3>
-<p><code>Dockerfile</code> builds serviceman together with a tailscale agent, for a machine that should carry
+<p><code>Dockerfile</code> builds serviceman together with a tailscale agent, for a host that should carry
 neither. There is no docker command in the image: the containers of a service are started by
-the agent on the machine that is meant to carry them.</p>
+the agent on the remote that is meant to carry them.</p>
 <pre><code>bin/build            # docker build -t serviceman .
-bin/run              # the repo as the source, on the machine&#39;s own network, in front of you
+bin/run              # the repo as the source, on the host&#39;s own network, in front of you
 </code></pre>
 <p><code>bin/run</code> is the one to work with: <code>--rm</code>, no daemon, the image as <code>bin/build</code> built it, with
 this repo&#39;s <code>data/</code> mounted at <code>/app/data</code>, so its config and its logs stay between runs. The
 image holds node, tailscale, the packages and the source: change any of those and it wants
 <code>bin/build</code> again. <code>TS_AUTHKEY</code> is taken from your environment when it is set.
-<code>demos/docker-compose.yml</code> is the same image left running on a machine instead.</p>
+<code>demos/docker-compose.yml</code> is the same image left running on a host instead.</p>
 <p><strong>Which version runs</strong> is said after serviceman&#39;s name at the top of the page, as <code>v1.0.0</code>:
 the version in <code>package.json</code>, which <code>bin/release</code> raises
 (<a href="#a-newer-serviceman">A newer serviceman</a>).</p>
-<p><strong>The container keeps a network of its own.</strong> Two ports are published on the machine&#39;s
+<p><strong>The container keeps a network of its own.</strong> Two ports are published on the host&#39;s
 loopback and nothing else — 3000 for the services, 3001 for the control page — so nothing is
-open on the machine&#39;s public address. tailscaled joins the tailnet from inside and hands the
+open on the host&#39;s public address. tailscaled joins the tailnet from inside and hands the
 connections it receives to 127.0.0.1 <em>in the container</em>, so a tailnet peer reaches serviceman
-and nothing else on the machine. <code>--net host</code> would make that loopback the machine&#39;s own, and
-then any port on the machine would be a port on the tailnet.</p>
+and nothing else on the host. <code>--net host</code> would make that loopback the host&#39;s own, and
+then any port on the host would be a port on the tailnet.</p>
 <p><strong>Its config is <code>data/serviceman.json</code></strong>, on the volume beside the logs and the secrets.
 <code>bin/configure</code> writes a starting one when there is none, and a first run of the image does the
 same when it finds none, with the two things below set; the file belongs to whoever owns
 <code>data/</code>, not to root, and it is yours from then on. A path in it means what it means on the
-machine that carries the service: serviceman in here runs nothing itself.</p>
+remote that carries the service: serviceman in here runs nothing itself.</p>
 <p><strong>The tailnet is a way in, and a proxy is the way out.</strong> tailscaled runs in userspace mode, so
 nothing serviceman dials goes through it: from in here a tailnet address is not routed and a
 tailnet name does not resolve. tailscaled also runs a proxy on the container&#39;s own
@@ -817,38 +817,38 @@ Logline go that way, so Logline&#39;s address may be a tailnet IP or a <code>*.t
 serviceman does uses it.</p>
 <p><strong>Each build takes the newest tailscale.</strong> The binaries come from the <code>tailscale/tailscale:stable</code>
 image, and <code>bin/build</code> builds with <code>--pull</code>, so every build fetches the newest stable release,
-and the newest <code>node:26-alpine</code>, for the machine&#39;s own architecture.</p>
+and the newest <code>node:26-alpine</code>, for the host&#39;s own architecture.</p>
 <p>Four things follow from that network, and the image handles all four:</p>
 <p><strong>A published port does not arrive on the container&#39;s loopback.</strong> So both doors bind
 <code>0.0.0.0</code> inside, where docker forwards to. What may reach them is decided outside, by
-<code>-p 127.0.0.1:...</code> on the machine.</p>
+<code>-p 127.0.0.1:...</code> on the host.</p>
 <p><strong>The control page is <code>exposed</code>.</strong> A forwarded request is a stranger to serviceman, however
-local it was on the machine, and without <code>exposed</code> the control page answers 404 to strangers.
+local it was on the host, and without <code>exposed</code> the control page answers 404 to strangers.
 Its wall is the <code>127.0.0.1</code> in <code>-p 127.0.0.1:3001:3001</code>. Take <code>exposed</code> out of the config to
 have the control page over the tailnet only — those connections <em>do</em> arrive on the loopback in
 here, so they are let in.</p>
 <p><strong>A name under <code>.localhost</code> answers this computer only.</strong> A browser sends such a name to its own
 computer and nowhere else, so one that comes from the tailnet was typed by hand. In here the
-doors are the other way round from a machine&#39;s: the tailnet arrives on the container&#39;s loopback
+doors are the other way round from a remote&#39;s: the tailnet arrives on the container&#39;s loopback
 (the image sets <code>SERVICEMAN_LOOPBACK=tailnet</code>), and this computer through the published port,
-which <code>bin/run</code> binds to the machine&#39;s loopback and says so (<code>SERVICEMAN_PUBLISHED=loopback</code>). A
+which <code>bin/run</code> binds to the host&#39;s loopback and says so (<code>SERVICEMAN_PUBLISHED=loopback</code>). A
 tailnet device that asks for <code>va.localhost</code> gets the 404 of a name serviceman does not know; on
 the tailnet an app is reached at its name under the apps domain
 (<a href="config.html#an-app-sent-to-serviceman">on your tailnet</a>). A <code>docker run</code> of your own without
 <code>SERVICEMAN_PUBLISHED</code> answers a <code>.localhost</code> name to nobody, since serviceman cannot see where
-its port was published. A load test from a machine still reaches one: its requests bring the key
+its port was published. A load test from a remote still reaches one: its requests bring the key
 of their run. The control page has its own wall, its token, and stays as it is.</p>
-<p><strong>An agent on the machine reaches it through a socket, not a port.</strong> The socket is a file, and a
+<p><strong>An agent on the host reaches it through a socket, not a port.</strong> The socket is a file, and a
 file in the container is nowhere — so mount the folder it should live in and point
 <code>control.socket</code> at it:</p>
 <pre><code>docker run … -v $HOME/repos:/repos …            # added to the docker run in bin/run
 &quot;control&quot;: {&quot;socket&quot;: &quot;/repos/serviceman.sock&quot;, &quot;socket_mode&quot;: &quot;0666&quot;}
 </code></pre>
-<p>Then an agent anywhere on that machine — in another container with the same folder mounted, or
-on the machine itself — dials <code>--url unix:///…/serviceman.sock</code> and no port is opened for it.
+<p>Then an agent anywhere on that host — in another container with the same folder mounted, or
+on the host itself — dials <code>--url unix:///…/serviceman.sock</code> and no port is opened for it.
 The socket is made by root inside the container, so <code>0600</code> would refuse an agent running as
 anybody else; the folder above it is the real gate, and <code>~/repos</code> is not a folder strangers walk
-through. That agent is what carries the services of this machine — serviceman in here starts
+through. That agent is what carries the services of this host — serviceman in here starts
 nothing itself, so it needs no docker socket and no docker command.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -863,15 +863,15 @@ nothing itself, so it needs no docker socket and no docker command.</p>
 </tr>
 <tr>
 <td>a folder of yours</td>
-<td>Where the control socket lands, for agents on the machine</td>
+<td>Where the control socket lands, for agents on the host</td>
 </tr>
 <tr>
 <td><code>/var/lib/tailscale</code></td>
-<td>The tailscale identity of this machine. Keep it.</td>
+<td>The tailscale identity of this host. Keep it.</td>
 </tr>
 <tr>
 <td><code>/var/run/serviceman</code></td>
-<td>The control socket, for an agent on the machine itself</td>
+<td>The control socket, for an agent on the host itself</td>
 </tr>
 </tbody></table>
 </div>
@@ -892,7 +892,7 @@ nothing itself, so it needs no docker socket and no docker command.</p>
 </tr>
 <tr>
 <td><code>SERVICEMAN_PUBLISHED</code></td>
-<td><code>loopback</code>: the doors are published on the machine&#39;s loopback alone, so what comes through them is this computer. <code>bin/run</code> sets it.</td>
+<td><code>loopback</code>: the doors are published on the host&#39;s loopback alone, so what comes through them is this computer. <code>bin/run</code> sets it.</td>
 </tr>
 <tr>
 <td><code>TS_HOSTNAME</code></td>
@@ -917,7 +917,7 @@ a door on the loopback, a control page that is not <code>exposed</code>, a contr
 can open.</p>
 <p><strong>One thing worth deciding.</strong> The control page answers on the tailnet like everything else, so
 everyone on your tailnet can open it — <code>&quot;control&quot;: {&quot;port&quot;: null}</code> leaves it on its socket only.
-The services of the machine itself are the <strong>agent</strong>&#39;s to run: it needs only node and docker,
+The services of the host itself are the <strong>agent</strong>&#39;s to run: it needs only node and docker,
 and it dials the control socket in <code>/run/serviceman</code>.</p>
 <h2 id="systemd"><a class="anchor" href="#systemd" aria-hidden="true" tabindex="-1">#</a>systemd</h2>
 <pre><code>[Unit]
@@ -949,7 +949,7 @@ what a newer one has; with nothing printed, yours is the newest:</p>
 <code>sudo systemctl restart serviceman</code>.</li>
 </ol>
 <p><code>data/</code> stays as it is, with the config, the tokens and the logs. While serviceman is away, the
-machines&#39; own doors go on answering and what runs there goes on running; what comes in at
+remotes&#39; own doors go on answering and what runs there goes on running; what comes in at
 serviceman&#39;s own address answers again once it is back. An agent older than the one it brings
 fetches that one by itself as it dials in
 (<a href="remotes.html#newer-agents-find-their-way-over">Newer agents find their way over</a>).</p>
@@ -981,7 +981,7 @@ fetches that one by itself as it dials in
 <tr>
 <td>The control page, <code>control</code></td>
 <td><code>127.0.0.1</code></td>
-<td>This machine only, over either port.</td>
+<td>This host only, over either port.</td>
 </tr>
 <tr>
 <td>The remote link, <code>/api/v1/remote</code></td>
@@ -1004,11 +1004,11 @@ fetches that one by itself as it dials in
 <pre><code class="language-json">&quot;listen&quot;: {&quot;host&quot;: &quot;0.0.0.0&quot;, &quot;port&quot;: 8080}
 </code></pre>
 <p>The control page stays closed to the outside even then. It starts and stops services, edits
-the config, holds the remote tokens and <strong>opens a shell on every machine with an agent</strong>, so it
-answers the machine serviceman runs on and nobody else. Asked from anywhere else it is a 404,
+the config, holds the remote tokens and <strong>opens a shell on every remote with an agent</strong>, so it
+answers the serviceman host and nobody else. Asked from anywhere else it is a 404,
 over either port, exactly like an address no service claims.</p>
 <h3 id="a-token-for-every-caller"><a class="anchor" href="#a-token-for-every-caller" aria-hidden="true" tabindex="-1">#</a>A token for every caller</h3>
-<p>Even on this machine, and through the control socket, nothing gets in without a token:</p>
+<p>Even on this host, and through the control socket, nothing gets in without a token:</p>
 <ul>
 <li><strong>The owner&#39;s token</strong> may do everything. serviceman makes it the first time it starts and
 keeps it in <code>data/owner.token</code>, readable by you alone; <code>bin/owner-token</code> prints it.
@@ -1017,24 +1017,24 @@ asks for it once and keeps it in a cookie only its own requests carry: never sen
 service, and marked <code>Secure</code> when the page came over https; <strong>Sign out</strong> is
 <code>DELETE /api/v1/session</code>.</li>
 <li><strong>An agent&#39;s token</strong> is made on the page&#39;s <strong>Tokens</strong> tab, for an agent or a program: a
-label, the machines it sees, and its rights on them, given by section (the table below). A
+label, the remotes it sees, and its rights on them, given by section (the table below). A
 section stands at one of its levels, and the line beside it says what whoever holds the token
 may then do, the same words as on the token&#39;s own page; <strong>Read-only</strong> puts every section
 at Read and Terminals at None. <strong>Custom rights</strong>, closed at the end of the form, has them one by
 one, for a script, which goes by their names, and for less than a level gives: a section given a
 part of a level has none pressed, and its line says what that part is. A token keeps the rights it has
-until a level is pressed. The reads of its machines are <code>status</code>, <code>metrics</code>, <code>processes</code>, <code>ports</code>,
+until a level is pressed. The reads of its remotes are <code>status</code>, <code>metrics</code>, <code>processes</code>, <code>ports</code>,
 <code>disks</code>, <code>packages</code>, <code>containers</code> and <code>vulnerabilities</code>. <code>files_read</code> lists, reads, downloads
-and watches the files of its machines within <strong>its folders</strong> (<code>~/projects</code>, <code>~/notes</code>,
-the same on each, <code>~</code> that machine&#39;s home; the first is where it starts), and <code>files</code> writes
-them too, the file manager whole: the machine&#39;s agent resolves every path, links included,
+and watches the files of its remotes within <strong>its folders</strong> (<code>~/projects</code>, <code>~/notes</code>,
+the same on each, <code>~</code> that remote&#39;s home; the first is where it starts), and <code>files</code> writes
+them too, the file manager whole: the remote&#39;s agent resolves every path, links included,
 and refuses whatever lies outside them, so neither <code>../</code> nor a link that leads out gets past
 it. A folder not there yet lists empty and is made by the first write into it. Copies
-between machines stay the owner&#39;s. <code>terminals</code> lists, makes, joins, signals and ends the kept terminals of its
-machines, a shell on each of them that goes anywhere, so treat such a token like an ssh key
+between remotes stay the owner&#39;s. <code>terminals</code> lists, makes, joins, signals and ends the kept terminals of its
+remotes, a shell on each of them that goes anywhere, so treat such a token like an ssh key
 to them. <code>terminals_fenced</code> does the same with terminals of its own, each in a fence: it sees the
-token&#39;s folders and the machine&#39;s programs, and nothing else of it
-(<a href="#a-fenced-terminal">A fenced terminal</a>). <code>versions</code> sends a new version of an app folder on its machines, as a zip
+token&#39;s folders and the remote&#39;s programs, and nothing else of it
+(<a href="#a-fenced-terminal">A fenced terminal</a>). <code>versions</code> sends a new version of an app folder on its remotes, as a zip
 (<code>PUT /api/v1/services/&lt;name&gt;/zip</code>,
 <a href="config.html#a-new-version-of-an-app-folder">A new version of an app folder</a>): what it sends
 runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
@@ -1044,42 +1044,42 @@ service&#39;s page makes one for that service alone, <strong>Make a token for �
 beside it. <code>apps</code> sends an app of files, a new one or a new version
 (<code>PUT /api/v1/apps/&lt;name&gt;</code>, <a href="config.html#an-app-sent-to-serviceman">An app sent to serviceman</a>):
 a page served at an address of its own, which serviceman writes into the config for a name it
-has not seen; it touches no machine and no other kind of service. It adds an app on a socket
-too, on a machine it sees alone and at the socket named after the app, and lists the apps it
-may send to (<code>GET /api/v1/apps</code>); <code>apps_read</code> lists every app, those on its machines too, and
-sends none. <code>app_folders</code> makes small web apps on its machines and gives them their new versions
+has not seen; it touches no remote and no other kind of service. It adds an app on a socket
+too, on a remote it sees alone and at the socket named after the app, and lists the apps it
+may send to (<code>GET /api/v1/apps</code>); <code>apps_read</code> lists every app, those on its remotes too, and
+sends none. <code>app_folders</code> makes small web apps on its remotes and gives them their new versions
 (<code>PUT /api/v1/apps/&lt;name&gt;/folder</code>,
-<a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine in one call</a>), sets
+<a href="config.html#an-app-put-on-a-remote-in-one-call">An app put on a remote in one call</a>), sets
 <a href="config.html#the-variables-of-an-app">their variables</a>, whose values it cannot read back, lists them,
 and starts, stops and removes them. An app it makes runs in a container that sees the app&#39;s own
-folder and nothing else of the machine&#39;s disk, but what it sends is a program that runs there and
-reaches the network from there, and, where it asks for them and the machine keeps them open, the
+folder and nothing else of the remote&#39;s disk, but what it sends is a program that runs there and
+reaches the network from there, and, where it asks for them and the remote keeps them open, the
 processor&#39;s virtualization, <code>/dev/kvm</code>, and the video card
-(<a href="config.html#a-device-of-the-machine">a device of the machine</a>). Sent <code>beside</code> an app, a new one goes
+(<a href="config.html#a-device-of-the-remote">a device of the remote</a>). Sent <code>beside</code> an app, a new one goes
 on the <a href="config.html#app-boards">boards</a> that have that app, one the token need not see, and so answers
-at its name on the machines they are published on, which it need not see either; the answer names
+at its name on the remotes they are published on, which it need not see either; the answer names
 those boards. It reads and changes no board otherwise.
 <strong>Create</strong> in Apps gives both rights and keeps them to the apps the
 token makes: another&#39;s is refused, the owner&#39;s or another token&#39;s
 (<a href="mcp.html#the-token">Apps from a coding agent</a>). <strong>Write</strong> does not: every app of files is its to
-replace and every app folder on its machines its to update, and those run in an image its to start,
+replace and every app folder on its remotes its to update, and those run in an image its to start,
 stop and remove, yours among them. An app of files or on a socket is removed by you, whoever made it.
 <code>forwards</code> reads and writes the <a href="config.html#forwards">forwards</a>
-between its machines, both ends on them (<code>GET</code> and <code>PUT /api/v1/forwards</code>), and leaves every
+between its remotes, both ends on them (<code>GET</code> and <code>PUT /api/v1/forwards</code>), and leaves every
 other forward as it was: a way to whatever listens on their loopback and in their sockets, as
 <code>ssh -L</code> is, so it is a key to those; <code>forwards_read</code> reads them and writes none. It can be
 copied once, drawn as dots even then, and only its hash is kept, in
-<code>data/control_tokens.json</code>. It never touches a secret, another machine, the config but the
-forwards between its machines and the apps it makes, or a service but those it may send to, and
+<code>data/control_tokens.json</code>. It never touches a secret, another remote, the config but the
+forwards between its remotes and the apps it makes, or a service but those it may send to, and
 opens no other shell. A click on its row opens its page, with <a href="#what-each-token-did">what it did</a>.
-Its label, machines (<strong>All machines</strong>, those added later too, is one tick), rights, folders
+Its label, remotes (<strong>All remotes</strong>, those added later too, is one tick), rights, folders
 and apps are changed there in place, one <strong>Save</strong> for all of them, the token staying the same;
 <strong>Rotate…</strong> gives it a new value, copied once, the old one refused at once; <strong>Revoke…</strong> ends
 it. What a revoked or rotated token holds open is cut at once (an open shell, a folder watch,
 an upload half sent), and so is what an edit takes from it, an upload when <code>files</code> becomes
 <code>files_read</code> among them; the forwards it asked for are disabled when it is revoked or may no
 longer hold them, <code>forwards</code> made <code>forwards_read</code> among them, saying whose they were. Its
-kept terminals go on running on their machines, out of its reach.</li>
+kept terminals go on running on their remotes, out of its reach.</li>
 </ul>
 <p>The sections of <strong>Rights</strong> and the rights each level gives, as <code>POST /api/v1/tokens</code> and
 <code>PUT /api/v1/tokens/&lt;id&gt;</code> take them in <code>rights</code>; a script names the rights it wants, any of
@@ -1094,10 +1094,10 @@ them:</p>
 </tr>
 </thead>
 <tbody><tr>
-<td>Machines</td>
+<td>Remotes</td>
 <td><code>status</code>, <code>metrics</code>, <code>processes</code>, <code>ports</code>, <code>disks</code>, <code>packages</code>, <code>containers</code>, <code>vulnerabilities</code></td>
 <td></td>
-<td>none: what changes a machine stays the owner&#39;s</td>
+<td>none: what changes a remote stays the owner&#39;s</td>
 </tr>
 <tr>
 <td>Files</td>
@@ -1128,13 +1128,13 @@ them:</p>
 <p>A read alone is under the right that writes the same things, and that right holds it too: a
 token with <code>files</code>, <code>apps</code> or <code>forwards</code>, as every token made before the reads alone were,
 reads and writes as it did. The list of the apps is under two: with <code>apps</code> it has the apps of files
-and on a socket, with <code>app_folders</code> those on its machines, with <code>apps_read</code> all of them. A route
+and on a socket, with <code>app_folders</code> those on its remotes, with <code>apps_read</code> all of them. A route
 says the right it needs, and the right or rights it is under, in <code>control_route_right.js</code> and the
 modules&#39; manifests.</p>
 <p>A caller sends its token with every request:</p>
 <pre><code>curl --unix-socket data/serviceman.sock -H &quot;Authorization: Bearer $TOKEN&quot; http://localhost/api/v1/status
 </code></pre>
-<p>An agent&#39;s status is its own: its machines and what runs on them, nothing of the config. Every
+<p>An agent&#39;s status is its own: its remotes and what runs on them, nothing of the config. Every
 route says which right it needs in one table (<code>control_route_right.js</code>); a route that says
 none, one added later included, is the owner&#39;s alone. The agent file, serviceman-mcp&#39;s file
 (<a href="mcp.html">Apps from a coding agent</a>), the installer and an agent dialling in with its remote
@@ -1158,7 +1158,7 @@ and what is picked in the chart leave a part of it, and a click on a use says al
 The same command again within ten minutes is added to the row it has, <code>×1,440</code>, so a program that
 polls does not hide what it did besides.</p>
 <ul>
-<li><strong>Kept of each use:</strong> when, the request as it was sent and what it did in words (<code>Make the folder ~/notes/2026</code>), what was asked for in its body, the right and the machine, the answer with
+<li><strong>Kept of each use:</strong> when, the request as it was sent and what it did in words (<code>Make the folder ~/notes/2026</code>), what was asked for in its body, the right and the remote, the answer with
 the words of an error, how long it took, the bytes each way, the address it came from, the program
 that asked (its <code>User-Agent</code>), and the group its lines have in <a href="logs.html">serviceman&#39;s log</a>. What
 stays open, a terminal, a folder watched, a big file, is there while it lasts, and says why when
@@ -1202,7 +1202,7 @@ as it opens too, <code>&quot;open&quot;: true</code>, with the same <code>id</co
 </tr>
 <tr>
 <td><code>right</code>, <code>remote</code></td>
-<td>The right it needed and the machine it was for.</td>
+<td>The right it needed and the remote it was for.</td>
 </tr>
 <tr>
 <td><code>status</code>, <code>error</code></td>
@@ -1232,7 +1232,7 @@ as it opens too, <code>&quot;open&quot;: true</code>, with the same <code>id</co
 </div>
 <p>A history is the owner&#39;s to read: no token reads one, its own among them.</p>
 <h3 id="a-fenced-terminal"><a class="anchor" href="#a-fenced-terminal" aria-hidden="true" tabindex="-1">#</a>A fenced terminal</h3>
-<p>A token with <code>terminals</code> has a whole shell: whatever the machine&#39;s user can read and do, it can. One
+<p>A token with <code>terminals</code> has a whole shell: whatever the remote&#39;s user can read and do, it can. One
 with <code>terminals_fenced</code>, <strong>Sandboxed</strong> in the section Terminals, has a shell in a world of its own:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -1242,7 +1242,7 @@ with <code>terminals_fenced</code>, <strong>Sandboxed</strong> in the section Te
 </tr>
 </thead>
 <tbody><tr>
-<td>Its folders, to read and write, at the same path as on the machine</td>
+<td>Its folders, to read and write, at the same path as on the remote</td>
 <td>Any other file: the rest of the home, the other disks, <code>/opt</code>, <code>/srv</code>, <code>/var</code></td>
 </tr>
 <tr>
@@ -1251,7 +1251,7 @@ with <code>terminals_fenced</code>, <strong>Sandboxed</strong> in the section Te
 </tr>
 <tr>
 <td>The processes it started</td>
-<td>Any other process of the machine</td>
+<td>Any other process of the remote</td>
 </tr>
 <tr>
 <td>A home and a <code>/tmp</code> of its own, in memory, empty at each start</td>
@@ -1259,7 +1259,7 @@ with <code>terminals_fenced</code>, <strong>Sandboxed</strong> in the section Te
 </tr>
 <tr>
 <td>The internet, when <strong>internet</strong> is ticked, <code>&quot;fence_with&quot;: [&quot;internet&quot;]</code></td>
-<td>This machine&#39;s ports, those of the machines near it and of the tailnet</td>
+<td>This remote&#39;s ports, those of the hosts near it and of the tailnet</td>
 </tr>
 <tr>
 <td><code>~/ai-box/bin/run</code>, when it is ticked, <code>&quot;fence_with&quot;: [&quot;ai-box&quot;]</code></td>
@@ -1273,20 +1273,20 @@ hook in <code>.git</code>, a <code>package.json</code>. Look at what it changed 
 <p>Its folders are there already: one that is not is refused, with the <code>mkdir</code> that makes it. So is a
 whole home, since a fence around it would keep nothing apart. The token lists, joins, signals and ends
 the terminals of its own fence and no others, and what it does in them is recorded as below. On the
-machine&#39;s page they are among the rest, marked <strong>sandboxed</strong>, and say whose they are. Once the token&#39;s
+remote&#39;s page they are among the rest, marked <strong>sandboxed</strong>, and say whose they are. Once the token&#39;s
 folders or what is with them are changed, what it holds open is cut, and a terminal opened before that is
 refused to it until it is ended and opened again.</p>
-<p><strong>The machine makes the fence itself,</strong> with bubblewrap, and pasta brings the internet into it. The
-token&#39;s form asks each machine ticked whether it can, and where one cannot, it gives the command to run
+<p><strong>The remote makes the fence itself,</strong> with bubblewrap, and pasta brings the internet into it. The
+token&#39;s form asks each remote ticked whether it can, and where one cannot, it gives the command to run
 there once:</p>
 <pre><code>sudo apt-get update &amp;&amp; sudo apt-get install -y bubblewrap passt
 </code></pre>
 <p>From Ubuntu 24.04 on, a program may make no fence until a file of AppArmor&#39;s says so. Where there is
 none, the command writes it too: <code>/etc/apparmor.d/bwrap</code>, and in 24.04 <code>/etc/apparmor.d/pasta</code>, which
-newer versions bring with pasta. The machine&#39;s agent is one that knows of fences; an older one is
+newer versions bring with pasta. The remote&#39;s agent is one that knows of fences; an older one is
 asked for no such terminal, and its page says how it updates.</p>
 <p>Nothing in the fence asks serviceman for anything. It is one file in the agent&#39;s folder, written there
-the first time a machine is asked, and it runs by hand as well, and shows what whoever holds the token
+the first time a remote is asked, and it runs by hand as well, and shows what whoever holds the token
 sees:</p>
 <pre><code>python3 ~/serviceman-agent/fence.py ~/notes
 python3 ~/serviceman-agent/fence.py --internet ~/notes -- npm test
@@ -1298,14 +1298,14 @@ there too:</p>
 <pre><code>~/ai-box/bin/run claude
 AGENTDIR=~/notes/agent GIT=commit ~/ai-box/bin/run claude
 </code></pre>
-<p>It asks a program outside the fence, a door, for the box, and the door starts the machine&#39;s own
+<p>It asks a program outside the fence, a door, for the box, and the door starts the remote&#39;s own
 <code>~/ai-box/bin/run</code> with the same words at the same terminal:</p>
 <ul>
 <li><strong>On the fence&#39;s folders alone:</strong> the one it is entered in, and those <code>AGENTDIR</code>, <code>AGENTS</code>, <code>REPOS</code> and
 <code>SOCKETS</code> name. Your <code>~/repos</code> and <code>~/sockets</code> are not in the box, though ai-box puts them in yours.
 Before anything runs in it, the door asks the kernel what the box has mounted: one with a folder that is
 not the fence&#39;s, swapped for a link while the box was made, is removed.</li>
-<li><strong>With the internet, and no machine near:</strong> neither this machine&#39;s ports, nor those of the machines
+<li><strong>With the internet, and no host near:</strong> neither this remote&#39;s ports, nor those of the hosts
 near it and of the tailnet. The box has it with <strong>the internet</strong> ticked or not, or Claude in it could not
 answer.</li>
 <li><strong>With a Claude sign-in of its own.</strong> ai-box keeps the sign-in and the conversations of all its boxes in
@@ -1317,20 +1317,20 @@ fail: the pushes stay yours. Git runs for them in a fence of its own, since the 
 name programs to run, and the repository is the agent&#39;s to write.</li>
 <li><code>PROXY</code>, <code>TOR</code> and <code>GPU</code> are refused. When the terminal ends, its boxes end.</li>
 </ul>
-<p>ai-box has to be there and built, its folder in none of the token&#39;s, and the agent of the machine run as
+<p>ai-box has to be there and built, its folder in none of the token&#39;s, and the agent of the remote run as
 you, not as root: the form says what is missing, with the command. The door is a file beside <code>fence.py</code>,
 <code>ai_box_door.py</code>, and runs by hand with it:</p>
 <pre><code>python3 ~/serviceman-agent/fence.py --ai-box ~/serviceman-agent/ai-box/mine ~/notes
 </code></pre>
 <h3 id="the-terminals-a-token-joined"><a class="anchor" href="#the-terminals-a-token-joined" aria-hidden="true" tabindex="-1">#</a>The terminals a token joined</h3>
 <p>A token&#39;s shell does whatever is typed in it, so what it did there is recorded whole,
-by serviceman, as it passes through it: neither the machine nor whoever is in the terminal has a
+by serviceman, as it passes through it: neither the remote nor whoever is in the terminal has a
 hand in it. The page of the use that joined the terminal plays it: Play, the speed, a line to move
 along with a mark for each line entered, and those lines beside it, each a way to its moment. Waits
 longer than two seconds are cut to two, until that is unticked. One still open plays what there is
 so far. Your own terminals, joined with the owner&#39;s token, and shells in containers are not
 recorded.</p>
-<p><strong>On the machine serviceman itself runs on,</strong> a shell whose user can open <code>data/</code>, or run docker,
+<p><strong>On the serviceman host,</strong> a shell whose user can open <code>data/</code>, or run docker,
 reaches these files too: it could change them, and read the owner&#39;s token beside them. Give a token
 terminals there only when you would give it that, or fenced ones, in folders that do not hold <code>data/</code>.</p>
 <p><strong>Whatever the terminal showed is in the recording:</strong> a file printed in it, a key shown by <code>env</code>,
@@ -1375,7 +1375,7 @@ be seen, in a command among them, is.</p>
 what was shown and the terminal&#39;s sizes, each with its time. A new part is begun past 8 MB of
 it unpacked, and each plays by itself. What was shown is in it a second later, so it can be read
 while the terminal is open, and is there should serviceman be killed.</li>
-<li><code>commands.log</code>, a line for each line entered: the time in UTC, the machine, the terminal, and the
+<li><code>commands.log</code>, a line for each line entered: the time in UTC, the remote, the terminal, and the
 line after a <code>$</code>, or what is said of it after a <code>*</code>.</li>
 </ul>
 <p>Both are read without serviceman:</p>
@@ -1392,7 +1392,7 @@ under its History how much its own take. They go with the history of a revoked t
 after. When one cannot be written, its disk full, the terminal goes on: its use says <strong>not
 recorded</strong> and why, and so does <a href="logs.html">the log</a>.</p>
 <h2 id="the-control-api"><a class="anchor" href="#the-control-api" aria-hidden="true" tabindex="-1">#</a>The control API</h2>
-<p>Everything the control page does, it does through these. They all answer this machine only,
+<p>Everything the control page does, it does through these. They all answer this host only,
 they all want a token (above), and they all live under <code>/api/v1/</code> — on the control port, or on
 the control hostname over the service port.</p>
 <div class="table-wrap"><table>
@@ -1424,11 +1424,11 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/forwards</code></td>
-<td>The forwards, as the config file writes them, and where serviceman&#39;s own sockets come from; a token&#39;s, those of its machines.</td>
+<td>The forwards, as the config file writes them, and where serviceman&#39;s own sockets come from; a token&#39;s, those of its remotes.</td>
 </tr>
 <tr>
 <td><code>PUT /api/v1/forwards</code></td>
-<td>Write them back whole, and tell the machines.</td>
+<td>Write them back whole, and tell the remotes.</td>
 </tr>
 <tr>
 <td><code>POST /api/v1/services</code></td>
@@ -1468,11 +1468,11 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/apps</code></td>
-<td>The apps a caller may send to, or with <code>apps_read</code> see: <a href="config.html#an-app-sent-to-serviceman">of files, on a socket</a>, and <a href="config.html#an-app-put-on-a-machine-in-one-call">on a machine</a>.</td>
+<td>The apps a caller may send to, or with <code>apps_read</code> see: <a href="config.html#an-app-sent-to-serviceman">of files, on a socket</a>, and <a href="config.html#an-app-put-on-a-remote-in-one-call">on a remote</a>.</td>
 </tr>
 <tr>
 <td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=&amp;devices=&amp;beside=</code></td>
-<td><a href="config.html#an-app-put-on-a-machine-in-one-call">An app put on a machine</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>.</td>
+<td><a href="config.html#an-app-put-on-a-remote-in-one-call">An app put on a remote</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>.</td>
 </tr>
 <tr>
 <td><code>PUT /api/v1/apps/&lt;name&gt;/env</code></td>
@@ -1480,11 +1480,11 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>DELETE /api/v1/apps/&lt;name&gt;</code></td>
-<td>Take such an app away; its folder stays on its machine.</td>
+<td>Take such an app away; its folder stays on its remote.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/services/&lt;name&gt;/move?to=</code></td>
-<td>What <a href="config.html#moving-a-service-to-another-machine">moving it to another machine</a> would do; <code>folder</code> and <code>use</code> as below.</td>
+<td>What <a href="config.html#moving-a-service-to-another-remote">moving it to another remote</a> would do; <code>folder</code> and <code>use</code> as below.</td>
 </tr>
 <tr>
 <td><code>POST /api/v1/services/&lt;name&gt;/move</code></td>
@@ -1500,7 +1500,7 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/image-ports?image=&amp;remote=</code></td>
-<td>What ports an image says it exposes, asked of that machine&#39;s docker.</td>
+<td>What ports an image says it exposes, asked of that remote&#39;s docker.</td>
 </tr>
 <tr>
 <td><code>POST /api/v1/remotes</code></td>
@@ -1528,7 +1528,7 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/fence_check?remote=&amp;folder=&amp;with=</code></td>
-<td>Whether machines can make <a href="#a-fenced-terminal">a fence</a> around these folders; <code>with=internet</code> and <code>with=ai-box</code> ask for one with them. <code>remote</code> and <code>folder</code> come as many times as there are. It answers each by its name, <code>{&quot;laptop&quot;: {&quot;said&quot;: null, &quot;command&quot;: null}}</code>, or why not and the command that mends it.</td>
+<td>Whether remotes can make <a href="#a-fenced-terminal">a fence</a> around these folders; <code>with=internet</code> and <code>with=ai-box</code> ask for one with them. <code>remote</code> and <code>folder</code> come as many times as there are. It answers each by its name, <code>{&quot;laptop&quot;: {&quot;said&quot;: null, &quot;command&quot;: null}}</code>, or why not and the command that mends it.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/tokens/&lt;id&gt;/uses</code></td>
@@ -1562,10 +1562,10 @@ anyone who asks, <code>GET /api/v1/serviceman-mcp.js</code> hands out serviceman
 <h2 id="what-a-visitor-learns"><a class="anchor" href="#what-a-visitor-learns" aria-hidden="true" tabindex="-1">#</a>What a visitor learns</h2>
 <p>A visitor whose service is down gets a page that says it did not answer, and nothing else —
 no ports, no container names, no docker output, no remote names. The reason goes to the log
-and to callers from this machine. The one address a visitor may poll,
+and to callers from this host. The one address a visitor may poll,
 <code>/__serviceman__/status.json</code>, answers the phase and how far a start is, and of a failure the
 same short line as the page, with no output of the program; the reason and the output go to
-callers from this machine, as the page&#39;s do.</p>
+callers from this host, as the page&#39;s do.</p>
 
 <footer class="foot">This page is built from <a href="https://github.com/vbarbarosh/serviceman/blob/main/docs/deploy.md">its source on GitHub</a>. serviceman is MIT licensed.</footer>
 </main>

@@ -12,13 +12,13 @@ const DIAL_TIMEOUT_MS = parseInt(process.env.SERVICEMAN_DIAL_TIMEOUT_MS || '1500
 //
 // The token is the whole introduction: serviceman looks up the remote that holds it and says
 // which one it was in the answer, so this end knows the name it was given without being told.
-// A machine adding itself with the join token is handed a token of its own in the answer,
+// A remote adding itself with the join token is handed a token of its own in the answer,
 // `token_given`, to dial with from then on.
 //
 // The door is a host and a port, or a socket file — `unix:///run/serviceman.sock`. A socket file
 // is what an ssh forward hands you, so an agent can reach a serviceman that listens on nothing.
 //
-// `tailnet` is this machine on the tailnet (agent_tailnet), or null: a machine that joins is
+// `tailnet` is this remote on the tailnet (agent_tailnet), or null: a remote that joins is
 // named after its tailnet name, where it has one.
 function agent_connect(options, tailnet)
 {
@@ -32,8 +32,8 @@ function agent_connect(options, tailnet)
                 connection: 'Upgrade',
                 upgrade: 'serviceman',
                 authorization: `Bearer ${options.token}`,
-                // Only a machine adding itself with the join token is asked who it is and what
-                // it can do; a machine that holds its own token is already written down
+                // Only a remote adding itself with the join token is asked who it is and what
+                // it can do; a remote that holds its own token is already written down
                 'serviceman-machine': options.machine,
                 'serviceman-tags': options.tags.join(','),
                 'serviceman-tailnet': ((tailnet === null) || (tailnet === undefined) || (tailnet.name === null)) ? '' : tailnet.name,

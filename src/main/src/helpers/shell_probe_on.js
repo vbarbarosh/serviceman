@@ -1,6 +1,6 @@
 const remote_call = require('./remote_call');
 
-// Is the program already running on that machine? The agent knows, a restarted one too: it
+// Is the program already running on that remote? The agent knows, a restarted one too: it
 // wrote down what it started, and only a program that is gone is started again. false when it
 // is not; when it is, where it answers, or null for a program with no port, which runs all the
 // same.

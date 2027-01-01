@@ -21,8 +21,8 @@ test('a change is said by the label of its field, was and now', async function (
         [APP, {title: 'My notes'}, ['title none → My notes']],
         [APP, {cwd: '/srv/other'}, ['folder /srv/notes → /srv/other']],
         [APP, {image: 'node:26-alpine'}, ['image none → node:26-alpine']],
-        [APP, {places: [Object.assign({}, ON_VPS1, {text: 'laptop'})]}, ['machine Falkenstein → Laptop (offline)']],
-        [APP, {places: [ON_VPS1, {key: 1, text: 'laptop'}]}, ['machine Falkenstein → Falkenstein, Laptop (offline)']],
+        [APP, {places: [Object.assign({}, ON_VPS1, {text: 'laptop'})]}, ['remote Falkenstein → Laptop (offline)']],
+        [APP, {places: [ON_VPS1, {key: 1, text: 'laptop'}]}, ['remote Falkenstein → Falkenstein, Laptop (offline)']],
         [APP, {install: 'npm ci'}, ['install line added']],
         [APP, {stop_after_idle: '1h'}, ['sleep after 10m → 1h']],
         [APP, {never_request_timeout: true}, ['request timeout 60s → never']],
@@ -63,9 +63,9 @@ test('a variable and a secret are said by name, never by value', async function 
     }
 });
 
-test('its port on other machines is said by the machine', async function () {
+test('its port on other remotes is said by the remote', async function () {
     const target = {key: 'notes', remote: 'laptop', kind: 'socket', socket: '~/notes.sock', port: '', original: null};
-    for (const [remote, said] of [['laptop', 'Laptop (offline)'], [null, 'serviceman host'], ['', 'unknown machine']]) {
+    for (const [remote, said] of [['laptop', 'Laptop (offline)'], [null, 'serviceman host'], ['', 'unknown remote']]) {
         assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [Object.assign({}, target, {remote})], kept: []}}), [`forward to ${said} added`]);
     }
     const tied = [{label: 'notes', from: {remote: 'vps1', port: 8080}, to: {remote: 'laptop', socket: '~/notes.sock'}, service: 'notes'}];

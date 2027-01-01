@@ -9,7 +9,7 @@ const SOCKET_PATH_MAX = 107;
 
 // The forwards that show up on serviceman itself, `"to": {"here": true}`: serviceman listens for
 // them in place of an agent, on a socket file inside its state dir or on its own loopback, and
-// joins each connection to `from` the way a machine's is joined (forward_join). The config is
+// joins each connection to `from` the way a remote's is joined (forward_join). The config is
 // the list: one taken out, set aside or changed is closed and its file goes, a new one opens.
 // Called at the start, after the config changes, and on the minute, when one that could not
 // listen is tried again — a file another program held may be free by now.
@@ -108,7 +108,7 @@ async function listen(app, item, error_before)
 }
 
 // A connection to it: carried to `from` while the forward is still on and still here, else
-// closed at once, as it is while the machine the service is on is offline
+// closed at once, as it is while the remote the service is on is offline
 function connection(app, label, socket)
 {
     socket.on('error', function () {

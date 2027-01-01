@@ -12,24 +12,24 @@ import service_machine_of from './service_machine_of.js';
 import service_state_word from './service_state_word.js';
 import service_trouble_said from './service_trouble_said.js';
 
-// How many cells a card holds, ten rows of services and six of machines at four to a row: of a
+// How many cells a card holds, ten rows of services and six of remotes at four to a row: of a
 // larger fleet the rest is said in the card's foot, a click from its own page
 const SERVICES_MAX = 40;
 const REMOTES_MAX = 24;
 
-// A machine's three levels in the order its cell has them, the one its card's head says once
+// A remote's three levels in the order its cell has them, the one its card's head says once
 const LEVELS = [{key: 'cpu', label: 'CPU'}, {key: 'memory', label: 'Memory'}, {key: 'disk', label: 'Disk'}];
 // How many high ones a cell says in words beside its levels: a third has no room on the line
 const HIGH_MAX = 2;
 
 // Home, the first page: everything there is, by name, each a click away. On the left every page
 // in one list, with its count or the word of how it stands; on the right every service and every
-// machine, a cell each, a machine with how much of its CPU, memory and disk is taken as three
+// remote, a cell each, a remote with how much of its CPU, memory and disk is taken as three
 // thin levels: a wall of numbers tires the eye, so only a high one is said in words. A name
 // opens its page here, an address opens the app. What does not work is red, the reason in place
 // of its address: trouble is said once, where the thing itself is.
 // It comes first in its card as Home opens; what breaks while Home is open turns red where it
-// stands, for a machine is often away for a few seconds and nothing may move under the pointer.
+// stands, for a remote is often away for a few seconds and nothing may move under the pointer.
 const home_pane = {
     template: `
 <article id="detail" class="list home" aria-label="Home">
@@ -73,7 +73,7 @@ const home_pane = {
     components: {'machine-drawing': machine_drawing},
     emits: ['create', 'pick', 'remote', 'remote_new', 'select'],
     props: {
-        // The page's state: its services and its machines
+        // The page's state: its services and its remotes
         state: {type: Object, required: true},
         // What each page says on its right, {key: {text, state, title}}; state bad or warn colours it
         tallies: {type: Object, required: true},
@@ -104,9 +104,9 @@ const home_pane = {
             const remotes = {
                 open: 'remote',
                 make: 'remote_new',
-                make_text: 'New machine',
-                none: 'No machines',
-                none_says: 'Run the install command on a machine',
+                make_text: 'New remote',
+                none: 'No remotes',
+                none_says: 'Run the install command on a server',
             };
             return [
                 Object.assign(services, card_of('services', this.service_cells, this.services_order, SERVICES_MAX)),
@@ -159,7 +159,7 @@ const home_pane = {
             const named = machine_is_new(remote) ? remote_state_text(remote) : title;
             const light = (trouble !== '') ? 'red' : ((waiting !== '') ? 'amber' : 'green');
             const levels = this.levels_of(remote);
-            // The highest first; what is wrong with the machine has the line to itself
+            // The highest first; what is wrong with the remote has the line to itself
             const high = ((trouble !== '') || (waiting !== '')) ? [] : levels.filter(v => v.level !== '').sort((a, b) => (b.percent - a.percent)).slice(0, HIGH_MAX);
             return {
                 name: remote.name,
@@ -177,7 +177,7 @@ const home_pane = {
                 levels_said: levels.map(v => v.said).join('\n'),
             };
         },
-        // The three of a machine that is online, one it says no number for as an empty one; none
+        // The three of a remote that is online, one it says no number for as an empty one; none
         // while it is away, for its line says since when instead
         levels_of: function (remote) {
             if (remote.phase !== 'online') {

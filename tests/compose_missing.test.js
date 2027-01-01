@@ -14,7 +14,7 @@ const COMPOSE = `services:
 
 // Ubuntu's docker.io comes without the Compose plugin: docker then answers of a flag it does not
 // know, and none of its lines says what is missing, or what to do
-test('an app on a machine whose Docker has no Compose says what to install, on its page and to a visitor', async function (t) {
+test('an app on a remote whose Docker has no Compose says what to install, on its page and to a visitor', async function (t) {
     const service_note_said = (await import('../src/main/public/service_note_said.js')).default;
     const token = crypto.randomBytes(16).toString('hex');
     const rig = await story_rig(t, {

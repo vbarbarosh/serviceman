@@ -7,9 +7,9 @@ const path = require('path');
 const OS_RELEASE = ['/etc/os-release', '/usr/lib/os-release'];
 const DPKG_STATUS = '/var/lib/dpkg/status';
 
-// What a machine runs, for the CVEs that hit it: its system and release, the kernel running
+// What a remote runs, for the CVEs that hit it: its system and release, the kernel running
 // now, and the version of every package dpkg says is installed, read from dpkg's own file, no
-// program run. A machine with no dpkg says no packages, and the host says why it cannot tell.
+// program run. A remote with no dpkg says no packages, and the host says why it cannot tell.
 //
 //     -> {os: {id, version, name, codename} | null, kernel, packages: {name: version} | null}
 function agent_package_versions(options)

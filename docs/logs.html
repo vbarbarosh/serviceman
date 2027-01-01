@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li class="current"><a href="logs.html" aria-current="page">The log</a><ul class="toc"><li><a href="#what-a-value-looks-like">What a value looks like</a></li><li><a href="#how-long-it-took">How long it took</a></li><li><a href="#the-laws">The laws</a></li><li><a href="#one-sender-one-place">One sender, one place</a></li><li><a href="#traces">Traces</a></li><li><a href="#the-senders">The senders</a></li><li><a href="#what-is-never-written">What is never written</a></li><li><a href="#where-the-lines-go">Where the lines go</a></li></ul></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -917,7 +917,7 @@ tried is not:</p>
 [2026-08-21T10:55:23.155Z][cv6jqwrvnzwz][remote_refused] from=127.0.0.1 reason=unknown_token
 </code></pre>
 <p><strong>Going down.</strong> On Ctrl-C, or a signal like it, serviceman stops nothing it started: the
-first line names the programs it leaves running on their machines, and the containers are left
+first line names the programs it leaves running on their remotes, and the containers are left
 running too. The file is flushed before the process leaves, so the last lines are always there:</p>
 <pre><code>[2026-11-19T19:46:20.740Z][cmax6k0csq5n][serviceman_signal] signal=SIGINT programs_left=1:[&quot;llm&quot;]
 [2026-11-19T19:46:20.746Z][cmax6k0csq5n][serviceman_end_ok] signal=SIGINT took=0.006s containers=&quot;left running&quot; programs=&quot;left running&quot;
@@ -954,7 +954,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>remote_dropped</code></td>
-<td>A link the host let go on purpose — a changed or removed machine — after telling the agent; or reset at once because the way to the machine stood (<code>reason=&quot;the way to it stood&quot;</code>) or fell behind (<code>reason=&quot;the way to it fell behind&quot;</code>): a quick call <code>waited=</code> 30 s or more, the machine still heard, its <code>file=</code> <code>sent=</code> bytes it <code>taken=</code> only part of, <code>late=</code> of them sent 30 s ago and not taken yet, its bytes <code>still=</code> that long, 30 s or more when they stood.</td>
+<td>A link the host let go on purpose — a changed or removed remote — after telling the agent; or reset at once because the way to the remote stood (<code>reason=&quot;the way to it stood&quot;</code>) or fell behind (<code>reason=&quot;the way to it fell behind&quot;</code>): a quick call <code>waited=</code> 30 s or more, the remote still heard, its <code>file=</code> <code>sent=</code> bytes it <code>taken=</code> only part of, <code>late=</code> of them sent 30 s ago and not taken yet, its bytes <code>still=</code> that long, 30 s or more when they stood.</td>
 </tr>
 <tr>
 <td><code>serviceman_route</code></td>
@@ -974,7 +974,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>serviceman_closed</code></td>
-<td>The control page answers this machine only.</td>
+<td>The control page answers this host only.</td>
 </tr>
 <tr>
 <td><code>serviceman_exposed</code></td>
@@ -1002,7 +1002,7 @@ folder.</p>
 </tr>
 </tbody></table>
 </div>
-<p>The copies between machines that the serviceman before was stopped in go on by themselves
+<p>The copies between remotes that the serviceman before was stopped in go on by themselves
 (<a href="modules/file_manager.html#over-a-restart-of-the-server">Over a restart of the server</a>):</p>
 <div class="table-wrap"><table>
 <thead>
@@ -1133,7 +1133,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_start_retry</code></td>
-<td>A machine would not take it, so the next one is tried.</td>
+<td>A remote would not take it, so the next one is tried.</td>
 </tr>
 <tr>
 <td><code>service_start_slow</code></td>
@@ -1157,7 +1157,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_gone</code></td>
-<td>A copy was found gone, stopped by nobody here, and what showed it: a visitor it did not answer, or its machine back without it.</td>
+<td>A copy was found gone, stopped by nobody here, and what showed it: a visitor it did not answer, or its remote back without it.</td>
 </tr>
 <tr>
 <td><code>program_killed</code></td>
@@ -1181,7 +1181,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>secrets_file_remove_error</code></td>
-<td>The file of a program&#39;s secrets could not be taken off its machine once it had none; it was started all the same.</td>
+<td>The file of a program&#39;s secrets could not be taken off its remote once it had none; it was started all the same.</td>
 </tr>
 <tr>
 <td><code>service_gave_up</code></td>
@@ -1229,7 +1229,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_move_begin</code></td>
-<td>A service moves to another machine: <code>from=</code>, <code>to=</code> and how many bytes go.</td>
+<td>A service moves to another remote: <code>from=</code>, <code>to=</code> and how many bytes go.</td>
 </tr>
 <tr>
 <td><code>service_move_continued</code></td>
@@ -1237,7 +1237,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_move_end_ok</code></td>
-<td>It answers on its new machine, and how long it took.</td>
+<td>It answers on its new remote, and how long it took.</td>
 </tr>
 <tr>
 <td><code>service_move_back</code></td>
@@ -1245,7 +1245,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_move_back_error</code></td>
-<td>What of the way back failed: the config, or the machine it was on.</td>
+<td>What of the way back failed: the config, or the remote it was on.</td>
 </tr>
 <tr>
 <td><code>service_move_undo_error</code></td>
@@ -1257,11 +1257,11 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_move_tidy_error</code></td>
-<td>It moved, and something small of it stayed on the old machine: its secrets, its container&#39;s restart policy.</td>
+<td>It moved, and something small of it stayed on the old remote: its secrets, its container&#39;s restart policy.</td>
 </tr>
 <tr>
 <td><code>service_left_deleted</code></td>
-<td>What a move left on a machine was deleted there, asked by a person: <code>paths=</code>.</td>
+<td>What a move left on a remote was deleted there, asked by a person: <code>paths=</code>.</td>
 </tr>
 <tr>
 <td><code>service_zip_begin</code></td>
@@ -1269,11 +1269,11 @@ folder.</p>
 </tr>
 <tr>
 <td><code>service_zip_end_ok</code></td>
-<td>Its files went to the machine and the replace is done: how many, their bytes, and the files of its own <code>data/</code> left out.</td>
+<td>Its files went to the remote and the replace is done: how many, their bytes, and the files of its own <code>data/</code> left out.</td>
 </tr>
 <tr>
 <td><code>service_zip_end_error</code></td>
-<td>Why not: no app in the zip, a token that does not see the machine, or what the replace said.</td>
+<td>Why not: no app in the zip, a token that does not see the remote, or what the replace said.</td>
 </tr>
 <tr>
 <td><code>service_github_put</code></td>
@@ -1289,7 +1289,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>image_pull_begin</code></td>
-<td>An image is missing on a machine and is being fetched.</td>
+<td>An image is missing on a remote and is being fetched.</td>
 </tr>
 <tr>
 <td><code>image_pull_end_ok</code></td>
@@ -1305,7 +1305,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>docker_pull_no_pty</code></td>
-<td>That machine has no <code>script</code>, so the download shows no progress.</td>
+<td>That remote has no <code>script</code>, so the download shows no progress.</td>
 </tr>
 <tr>
 <td><code>docker_stdout</code></td>
@@ -1317,7 +1317,7 @@ folder.</p>
 </tr>
 <tr>
 <td><code>docker_run</code></td>
-<td>A container was created. <code>devices=</code> what of its machine it was given, where it was given any: <code>[&quot;/dev/dri/renderD128&quot;,&quot;/dev/kfd&quot;]</code> for a video card, <code>[&quot;nvidia.com/gpu=all&quot;]</code> for one of NVIDIA&#39;s, and nothing where it asked for one and there was none.</td>
+<td>A container was created. <code>devices=</code> what of its remote it was given, where it was given any: <code>[&quot;/dev/dri/renderD128&quot;,&quot;/dev/kfd&quot;]</code> for a video card, <code>[&quot;nvidia.com/gpu=all&quot;]</code> for one of NVIDIA&#39;s, and nothing where it asked for one and there was none.</td>
 </tr>
 <tr>
 <td><code>docker_start</code></td>
@@ -1378,12 +1378,12 @@ folder.</p>
 </tbody></table>
 </div>
 <h3 id="the-agent"><a class="anchor" href="#the-agent" aria-hidden="true" tabindex="-1">#</a>The agent</h3>
-<p>The agent on a remote machine writes the same shape of line, with a group for every attempt to
+<p>The agent on a remote writes the same shape of line, with a group for every attempt to
 reach the host — so one dial-in reads as one story on both ends. <code>SERVICEMAN_LOG_DIR</code> gives it
-daily files of its own — <code>logs/agent/20260823.txt</code> beside the agent, because a machine kept up
+daily files of its own — <code>logs/agent/20260823.txt</code> beside the agent, because a remote kept up
 by systemd has nobody watching its stdout; an agent before 1.20 wrote <code>logs/20260823.log</code>, and
 moves those days in there when it starts. <code>bin/status</code> beside it asks it what it is doing right now.</p>
-<pre><code>[2026-08-23T00:05:29.424Z][ce0b2bi6rr4b][agent_begin] agent=1.0.0 built=2026-08-22T23:04:46.633Z node=v24.14.1 machine=laptop url=http://serviceman:3001
+<pre><code>[2026-08-23T00:05:29.424Z][ce0b2bi6rr4b][agent_begin] agent=1.0.0 built=2026-08-22T23:04:46.633Z node=v24.14.1 hostname=laptop url=http://serviceman:3001
 [2026-08-23T00:05:29.426Z][cqylf7b4xvwt][agent_connect_begin] url=http://serviceman:3001
 [2026-08-23T00:05:29.431Z][cqylf7b4xvwt][agent_connect_end_ok] remote=laptop
 [2026-08-23T00:05:29.435Z][cqylf7b4xvwt][agent_call_ok] method=program_probe service=writer slot=1 running=false took=0.000s
@@ -1392,7 +1392,7 @@ moves those days in there when it starts. <code>bin/status</code> beside it asks
 [2026-08-23T00:05:41.412Z][cq2i4qoqyokf][agent_call_end_ok] method=program_install step=install took=9.005s
 </code></pre>
 <p><strong>An <code>_end</code> line begins with the time it took, and then only what is new.</strong> <code>0.160s</code>, and
-after it whatever the line that began the work did not already say. The method, the machine,
+after it whatever the line that began the work did not already say. The method, the remote,
 the command and the folder are one line up under the same uid; repeating them says nothing:</p>
 <pre><code>[c1a2f5fiub6u][agent_call_begin] remote=laptop method=docker argv=&quot;image inspect vbarbarosh/notes&quot;
 [c1a2f5fiub6u][agent_call_end_ok] 0.160s
@@ -1422,7 +1422,7 @@ minute, and they would bury the rest.</p>
 </thead>
 <tbody><tr>
 <td><code>agent_begin</code></td>
-<td>What this agent is: version, build, node, machine, host.</td>
+<td>What this agent is: version, build, node, hostname, host.</td>
 </tr>
 <tr>
 <td><code>agent_connect_begin</code></td>
@@ -1446,7 +1446,7 @@ minute, and they would bury the rest.</p>
 </tr>
 <tr>
 <td><code>agent_uninstall_ok</code></td>
-<td>The host said this machine was taken out of its config: the agent stops, and <code>bin/uninstall</code> takes it out of systemd. <code>dir=</code> is its folder, kept with everything in it; <code>token=</code> when the token it kept was set aside.</td>
+<td>The host said this remote was taken out of its config: the agent stops, and <code>bin/uninstall</code> takes it out of systemd. <code>dir=</code> is its folder, kept with everything in it; <code>token=</code> when the token it kept was set aside.</td>
 </tr>
 <tr>
 <td><code>agent_uninstall_refused</code></td>
@@ -1538,7 +1538,7 @@ minute, and they would bury the rest.</p>
 </tr>
 <tr>
 <td><code>peer_stream</code></td>
-<td>Another machine&#39;s agent asked this one for a forward or a mount, straight, by its name; <code>refused</code> and why when it is not one serviceman wrote here, or the token is not this machine&#39;s.</td>
+<td>Another remote&#39;s agent asked this one for a forward or a mount, straight, by its name; <code>refused</code> and why when it is not one serviceman wrote here, or the token is not this remote&#39;s.</td>
 </tr>
 <tr>
 <td><code>peer_stream_error</code></td>
@@ -1546,7 +1546,7 @@ minute, and they would bury the rest.</p>
 </tr>
 <tr>
 <td><code>peer_copy_refused</code></td>
-<td>Somebody asked this machine for a copy that is not open here, or with a secret that is not that copy&#39;s: its <code>id</code> as asked, and why.</td>
+<td>Somebody asked this remote for a copy that is not open here, or with a secret that is not that copy&#39;s: its <code>id</code> as asked, and why.</td>
 </tr>
 <tr>
 <td><code>peer_copy_ask_refused</code></td>
@@ -1554,7 +1554,7 @@ minute, and they would bury the rest.</p>
 </tr>
 <tr>
 <td><code>root_stuck</code></td>
-<td>The machine&#39;s root half took a ping and answered nothing in 5 s: its one thread has stopped. Every job asks it again first and fails at once while it stays so; <code>bin/status</code> says <code>root stuck</code>.</td>
+<td>The remote&#39;s root half took a ping and answered nothing in 5 s: its one thread has stopped. Every job asks it again first and fails at once while it stays so; <code>bin/status</code> says <code>root stuck</code>.</td>
 </tr>
 <tr>
 <td><code>root_back</code></td>
@@ -1562,7 +1562,7 @@ minute, and they would bury the rest.</p>
 </tr>
 </tbody></table>
 </div>
-<p>What an agent says about sending its machine&#39;s lines to Logline:</p>
+<p>What an agent says about sending its remote&#39;s lines to Logline:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1620,7 +1620,7 @@ minute, and they would bury the rest.</p>
 </tr>
 </tbody></table>
 </div>
-<p>What an agent says about keeping its machine&#39;s numbers for the charts:</p>
+<p>What an agent says about keeping its remote&#39;s numbers for the charts:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1646,7 +1646,7 @@ minute, and they would bury the rest.</p>
 </tr>
 </tbody></table>
 </div>
-<p>And about servermon, the machine&#39;s load every second (the <a href="remotes.html">remotes</a> page):</p>
+<p>And about servermon, the remote&#39;s load every second (the <a href="remotes.html">remotes</a> page):</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1664,19 +1664,19 @@ minute, and they would bury the rest.</p>
 </tr>
 </tbody></table>
 </div>
-<p><strong>Everything an agent says, the host says too.</strong> A line written on a machine is sent up its
+<p><strong>Everything an agent says, the host says too.</strong> A line written on a remote is sent up its
 link and written again here — <strong>keeping its uid</strong>, because that is what a uid is for: one group
 is one group, and one <code>grep</code> finds it in either file. On this end that group hangs under the
 link it came in on, and every line carries <code>remote=</code> to say whose words they are. The agent
-keeps its own copy, so a machine with no link still writes its log.</p>
-<p><strong>They are that machine&#39;s words, and written as no more than that.</strong> <code>remote=</code> is the machine
+keeps its own copy, so a remote with no link still writes its log.</p>
+<p><strong>They are that remote&#39;s words, and written as no more than that.</strong> <code>remote=</code> is the remote
 the link belongs to, whatever a line says of itself. A key that is not a word is left out, and
 the line goes without it. A line whose group or sender has another shape, whose sender is longer
 than 64 letters, or whose group is one this end made (the group its link hangs under and every
 group above it, up to the process) is not written. Each of these is said as <code>remote_link_error</code>,
 once a link for each reason (<code>log_line_remote</code>, <code>log_line_key</code>, <code>log_line_shape</code>,
-<code>log_line_group</code>), so a machine cannot fill the file with them either. So is a stream this
-host dropped or refused for what the machine did with it: <code>stream_past_window</code> (<code>unread=</code> the
+<code>log_line_group</code>), so a remote cannot fill the file with them either. So is a stream this
+host dropped or refused for what the remote did with it: <code>stream_past_window</code> (<code>unread=</code> the
 bytes sent and not read here, <code>window=</code> the room it had), <code>stream_room_unsent</code> (<code>room=</code> what it
 made room for, <code>on_its_way=</code> what it had been sent), <code>streams_most</code> (<code>open=</code> and <code>most=</code>, 1024)
 and <code>stream_before_hello</code>, each with <code>stream=</code> its number and
@@ -1693,11 +1693,11 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </thead>
 <tbody><tr>
 <td><code>remote_reserved</code></td>
-<td>The machine an instance will run on, chosen from its list.</td>
+<td>The remote an instance will run on, chosen from its list.</td>
 </tr>
 <tr>
 <td><code>remote_joined</code></td>
-<td>A machine added itself with the join token, and what it claimed.</td>
+<td>A remote added itself with the join token, and what it claimed.</td>
 </tr>
 <tr>
 <td><code>remote_claimed</code></td>
@@ -1705,11 +1705,11 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>remote_renamed</code></td>
-<td>A machine took a new name, <code>name=</code>, on its Settings, and what is kept under the old one went with it.</td>
+<td>A remote took a new name, <code>name=</code>, on its Settings, and what is kept under the old one went with it.</td>
 </tr>
 <tr>
 <td><code>remote_online</code></td>
-<td>An agent dialled in, and what its machine is.</td>
+<td>An agent dialled in, and what its remote is.</td>
 </tr>
 <tr>
 <td><code>remote_offline</code></td>
@@ -1725,7 +1725,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>remote_docker_found</code></td>
-<td>A machine whose hello found no docker has one now (a machine booting says hello before its daemon answers): <code>docker=</code> its version.</td>
+<td>A remote whose hello found no docker has one now (a remote booting says hello before its daemon answers): <code>docker=</code> its version.</td>
 </tr>
 <tr>
 <td><code>remote_docker_look_error</code></td>
@@ -1733,11 +1733,11 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>remote_gpu_look_error</code></td>
-<td>Asking it how its video card stands, right before an app that is given one starts there, failed, and why: the app starts with the card as the machine said it last.</td>
+<td>Asking it how its video card stands, right before an app that is given one starts there, failed, and why: the app starts with the card as the remote said it last.</td>
 </tr>
 <tr>
 <td><code>serviceman_here_error</code></td>
-<td>A machine that connected did not say whether serviceman itself runs there, and why: its next Security look says it.</td>
+<td>A remote that connected did not say whether serviceman itself runs there, and why: its next Security look says it.</td>
 </tr>
 <tr>
 <td><code>link_test_begin</code></td>
@@ -1757,7 +1757,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>remote_unanswered</code></td>
-<td>A call ran out of time while its link stayed up: the machine&#39;s calls wait in line. Said once. With a file on the link, <code>carrying=</code> files, the <code>file=</code> with the most bytes, its <code>way=</code> (to or from the machine), <code>sent=</code> and <code>taken=</code> (what the machine wrote) or <code>got=</code>, and <code>still=</code> since its bytes last moved.</td>
+<td>A call ran out of time while its link stayed up: the remote&#39;s calls wait in line. Said once. With a file on the link, <code>carrying=</code> files, the <code>file=</code> with the most bytes, its <code>way=</code> (to or from the remote), <code>sent=</code> and <code>taken=</code> (what the remote wrote) or <code>got=</code>, and <code>still=</code> since its bytes last moved.</td>
 </tr>
 <tr>
 <td><code>remote_answering</code></td>
@@ -1765,7 +1765,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>remote_refused</code></td>
-<td>A token no remote holds, one already in use, or the join token for a machine that joined before.</td>
+<td>A token no remote holds, one already in use, or the join token for a remote that joined before.</td>
 </tr>
 <tr>
 <td><code>remote_link_error</code></td>
@@ -1785,7 +1785,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>apt_begin</code></td>
-<td>Updates began to be installed on the machine.</td>
+<td>Updates began to be installed on the remote.</td>
 </tr>
 <tr>
 <td><code>apt_end_ok</code></td>
@@ -1797,7 +1797,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>apt_all_begin</code></td>
-<td>Install on N was pressed on Updates: <code>remotes=</code> the machines, <code>held=</code> the one serviceman runs on, which goes last.</td>
+<td>Install on N was pressed on Updates: <code>remotes=</code> the remotes, <code>held=</code> the one serviceman runs on, which goes last.</td>
 </tr>
 <tr>
 <td><code>apt_all_end</code></td>
@@ -1809,11 +1809,11 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>apt_cancel_error</code></td>
-<td>Cancel all could not reach a machine to stop its run.</td>
+<td>Cancel all could not reach a remote to stop its run.</td>
 </tr>
 </tbody></table>
 </div>
-<h3 id="copies-between-machines"><a class="anchor" href="#copies-between-machines" aria-hidden="true" tabindex="-1">#</a>Copies between machines</h3>
+<h3 id="copies-between-remotes"><a class="anchor" href="#copies-between-remotes" aria-hidden="true" tabindex="-1">#</a>Copies between remotes</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1823,7 +1823,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </thead>
 <tbody><tr>
 <td><code>transfer_begin</code></td>
-<td>A copy of a file or a folder had its turn: its <code>id=</code>, <code>from=</code> which machine and <code>path=</code>, <code>to=</code> which one and <code>dir=</code>.</td>
+<td>A copy of a file or a folder had its turn: its <code>id=</code>, <code>from=</code> which remote and <code>path=</code>, <code>to=</code> which one and <code>dir=</code>.</td>
 </tr>
 <tr>
 <td><code>transfer_asks</code></td>
@@ -1835,7 +1835,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>transfer_way</code></td>
-<td>How its bytes go now: <code>way=straight</code>, from one machine&#39;s agent to the other&#39;s, or <code>way=serviceman</code>, over the two links, and <code>why=</code> they do not go straight. Said when it changes.</td>
+<td>How its bytes go now: <code>way=straight</code>, from one remote&#39;s agent to the other&#39;s, or <code>way=serviceman</code>, over the two links, and <code>why=</code> they do not go straight. Said when it changes.</td>
 </tr>
 <tr>
 <td><code>transfer_stalled</code></td>
@@ -1869,7 +1869,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </thead>
 <tbody><tr>
 <td><code>forwards_told</code></td>
-<td>A machine was told the forwards it listens for; <code>failed=</code> names any that could not.</td>
+<td>A remote was told the forwards it listens for; <code>failed=</code> names any that could not.</td>
 </tr>
 <tr>
 <td><code>forwards_tell_error</code></td>
@@ -1915,7 +1915,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </thead>
 <tbody><tr>
 <td><code>mounts_told</code></td>
-<td>A machine was told the mounts it makes; <code>states=</code> where each one stands, said when one changed.</td>
+<td>A remote was told the mounts it makes; <code>states=</code> where each one stands, said when one changed.</td>
 </tr>
 <tr>
 <td><code>mounts_tell_error</code></td>
@@ -1923,15 +1923,15 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>mount_error</code></td>
-<td>A mount&#39;s sshfs dialled and its folder could not be reached, and why: the folder&#39;s machine offline, a folder that is not there; said once per reason in a row.</td>
+<td>A mount&#39;s sshfs dialled and its folder could not be reached, and why: the folder&#39;s remote offline, a folder that is not there; said once per reason in a row.</td>
 </tr>
 <tr>
 <td><code>root_mounts_keep_line</code></td>
-<td>On a machine: the root half&#39;s minute mounted or unmounted something.</td>
+<td>On a remote: the root half&#39;s minute mounted or unmounted something.</td>
 </tr>
 <tr>
 <td><code>root_mounts_keep_error</code></td>
-<td>On a machine: a mount failed, and why; said once per reason.</td>
+<td>On a remote: a mount failed, and why; said once per reason.</td>
 </tr>
 </tbody></table>
 </div>
@@ -1945,7 +1945,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </thead>
 <tbody><tr>
 <td><code>shared_home_begin</code></td>
-<td>The home began to be set up on a machine, at its tailnet address.</td>
+<td>The home began to be set up on a remote, at its tailnet address.</td>
 </tr>
 <tr>
 <td><code>shared_home_end_ok</code></td>
@@ -1953,7 +1953,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>shared_home_end_error</code></td>
-<td>Setting it up failed; <code>reason=</code> what the machine said.</td>
+<td>Setting it up failed; <code>reason=</code> what the remote said.</td>
 </tr>
 <tr>
 <td><code>shared_folder_created</code></td>
@@ -1965,15 +1965,15 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>shared_mount_set</code></td>
-<td>A folder was given a path and a mode on a machine.</td>
+<td>A folder was given a path and a mode on a remote.</td>
 </tr>
 <tr>
 <td><code>shared_mount_removed</code></td>
-<td>A folder was taken off a machine.</td>
+<td>A folder was taken off a remote.</td>
 </tr>
 <tr>
 <td><code>shared_told</code></td>
-<td>A machine was told its table of mounts; <code>mounted=</code> how many are.</td>
+<td>A remote was told its table of mounts; <code>mounted=</code> how many are.</td>
 </tr>
 <tr>
 <td><code>shared_tell_error</code></td>
@@ -1981,27 +1981,27 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>root_shared_keep_line</code></td>
-<td>On a machine: the root half&#39;s minute mounted, unmounted or started something.</td>
+<td>On a remote: the root half&#39;s minute mounted, unmounted or started something.</td>
 </tr>
 <tr>
 <td><code>root_shared_keep_error</code></td>
-<td>On a machine: a mount or the home failed, and why; said once per reason.</td>
+<td>On a remote: a mount or the home failed, and why; said once per reason.</td>
 </tr>
 <tr>
-<td><code>machine_restart</code></td>
-<td>On a machine: the root half is restarting it, the host answered first; <code>by=</code> with what.</td>
+<td><code>remote_restart</code></td>
+<td>On a remote: the root half is restarting it, the host answered first; <code>by=</code> with what.</td>
 </tr>
 <tr>
-<td><code>machine_restart_error</code></td>
-<td>On a machine: that command failed after the answer, and why; the host says the machine is still up.</td>
+<td><code>remote_restart_error</code></td>
+<td>On a remote: that command failed after the answer, and why; the host says the remote is still up.</td>
 </tr>
 <tr>
 <td><code>root_apt_lists_fetched</code></td>
-<td>On a machine: the root half fetched apt&#39;s package lists, older than 6 hours; <code>took_ms=</code>, <code>age_ms=</code> how old they were.</td>
+<td>On a remote: the root half fetched apt&#39;s package lists, older than 6 hours; <code>took_ms=</code>, <code>age_ms=</code> how old they were.</td>
 </tr>
 <tr>
 <td><code>root_apt_lists_error</code></td>
-<td>On a machine: that fetch failed; <code>code=</code> apt&#39;s, <code>reason=</code> its errors; said once per reason, tried again an hour on.</td>
+<td>On a remote: that fetch failed; <code>code=</code> apt&#39;s, <code>reason=</code> its errors; said once per reason, tried again an hour on.</td>
 </tr>
 </tbody></table>
 </div>
@@ -2015,15 +2015,15 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </thead>
 <tbody><tr>
 <td><code>database_up_begin</code></td>
-<td>A database server began to be brought up on a machine: its engine, version and sample.</td>
+<td>A database server began to be brought up on a remote: its engine, version and sample.</td>
 </tr>
 <tr>
 <td><code>database_up_end_ok</code></td>
-<td>It is up; <code>port=</code> its port on that machine&#39;s 127.0.0.1.</td>
+<td>It is up; <code>port=</code> its port on that remote&#39;s 127.0.0.1.</td>
 </tr>
 <tr>
 <td><code>database_up_end_error</code></td>
-<td>Bringing it up failed; <code>reason=</code> what failed: the machine, docker, MySQL or the sample.</td>
+<td>Bringing it up failed; <code>reason=</code> what failed: the remote, docker, MySQL or the sample.</td>
 </tr>
 <tr>
 <td><code>database_make</code></td>
@@ -2039,15 +2039,15 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>database_url_given</code></td>
-<td><strong>Copy URL</strong> asked for a database&#39;s URL, its password in it: <code>name=</code> the database, <code>remote=</code> the machine it is for. The URL is not written.</td>
+<td><strong>Copy URL</strong> asked for a database&#39;s URL, its password in it: <code>name=</code> the database, <code>remote=</code> the remote it is for. The URL is not written.</td>
 </tr>
 <tr>
 <td><code>database_forwards</code></td>
-<td>Where a server&#39;s port shows up on other machines was written: <code>forwards=</code> its forwards now, <code>removed=</code> those taken out.</td>
+<td>Where a server&#39;s port shows up on other remotes was written: <code>forwards=</code> its forwards now, <code>removed=</code> those taken out.</td>
 </tr>
 <tr>
 <td><code>database_port_moved</code></td>
-<td>Docker gave a server another port at a start (the machine or its docker restarted): <code>from=</code> the one it had, <code>to=</code> the new one.</td>
+<td>Docker gave a server another port at a start (the remote or its docker restarted): <code>from=</code> the one it had, <code>to=</code> the new one.</td>
 </tr>
 <tr>
 <td><code>database_forwards_follow</code></td>
@@ -2055,7 +2055,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>database_port_error</code></td>
-<td>Its port could not be read again, and why; tried again while its machine stays online.</td>
+<td>Its port could not be read again, and why; tried again while its remote stays online.</td>
 </tr>
 <tr>
 <td><code>database_forwards_error</code></td>
@@ -2067,7 +2067,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>database_root_error</code></td>
-<td>Root could not be held to its container, and why; tried again at the machine&#39;s next dial-in.</td>
+<td>Root could not be held to its container, and why; tried again at the remote&#39;s next dial-in.</td>
 </tr>
 <tr>
 <td><code>database_tls_made</code></td>
@@ -2079,7 +2079,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>database_firewall_error</code></td>
-<td>Its firewall could not be told, and why: ufw, or sudo for it, is not there, or the machine is away.</td>
+<td>Its firewall could not be told, and why: ufw, or sudo for it, is not there, or the remote is away.</td>
 </tr>
 <tr>
 <td><code>data_browser_read</code></td>
@@ -2117,7 +2117,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>logline_told</code></td>
-<td>A machine was told where its lines go, or that they go nowhere; <code>floor=</code> is from when.</td>
+<td>A remote was told where its lines go, or that they go nowhere; <code>floor=</code> is from when.</td>
 </tr>
 <tr>
 <td><code>logline_tell_error</code></td>
@@ -2141,7 +2141,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>logline_update_put</code></td>
-<td>The files that differed were put in Logline&#39;s folder on its machine; <code>files=</code> how many.</td>
+<td>The files that differed were put in Logline&#39;s folder on its remote; <code>files=</code> how many.</td>
 </tr>
 <tr>
 <td><code>logline_update_ok</code></td>
@@ -2149,7 +2149,7 @@ group says whose it is, and that group&#39;s <code>group_spawn</code> here names
 </tr>
 <tr>
 <td><code>logline_update_error</code></td>
-<td>The update stopped, and why: Logline&#39;s machine not found, a file not put, docker failing.</td>
+<td>The update stopped, and why: Logline&#39;s remote not found, a file not put, docker failing.</td>
 </tr>
 <tr>
 <td><code>logline_days_forgotten</code></td>
@@ -2181,23 +2181,23 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>problems_check_error</code></td>
-<td>A machine could not be looked at, and why; what was wrong there stays.</td>
+<td>A remote could not be looked at, and why; what was wrong there stays.</td>
 </tr>
 <tr>
 <td><code>security_checked</code></td>
-<td>The Security page looked at a machine: <code>ports=</code> it listens on, <code>knocked=</code> from outside, <code>answered=</code>, or <code>not_knocked=</code> why not.</td>
+<td>The Security page looked at a remote: <code>ports=</code> it listens on, <code>knocked=</code> from outside, <code>answered=</code>, or <code>not_knocked=</code> why not.</td>
 </tr>
 <tr>
 <td><code>security_check_error</code></td>
-<td>The look at a machine broke, and why; its row says the same.</td>
+<td>The look at a remote broke, and why; its row says the same.</td>
 </tr>
 <tr>
 <td><code>security_view_error</code></td>
-<td>No checks could be made of what a machine&#39;s look found, and why: said once, its row says the same until the next look, and the other machines keep theirs.</td>
+<td>No checks could be made of what a remote&#39;s look found, and why: said once, its row says the same until the next look, and the other remotes keep theirs.</td>
 </tr>
 <tr>
 <td><code>security_mended</code></td>
-<td>A click on the Security page mended a machine: <code>mend=</code> what (<code>ssh_passwords_off</code>, <code>ssh_passwords_on</code>, <code>auto_updates_on</code>).</td>
+<td>A click on the Security page mended a remote: <code>mend=</code> what (<code>ssh_passwords_off</code>, <code>ssh_passwords_on</code>, <code>auto_updates_on</code>).</td>
 </tr>
 <tr>
 <td><code>security_mend_error</code></td>
@@ -2205,34 +2205,34 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>device_opened</code></td>
-<td><strong>Enable</strong> on a machine&#39;s page opened a device of it to its apps: <code>device=</code> which (<code>/dev/kvm</code>, or <code>gpu</code>, its video card).</td>
+<td><strong>Enable</strong> on a remote&#39;s page opened a device of it to its apps: <code>device=</code> which (<code>/dev/kvm</code>, or <code>gpu</code>, its video card).</td>
 </tr>
 <tr>
 <td><code>device_open_error</code></td>
 <td>It did not, and why (no root half, what udev said); the page says the same.</td>
 </tr>
 <tr>
-<td><code>machine_restart_asked</code></td>
-<td>A machine was asked to restart from the page (a kernel card&#39;s or its Updates&#39; <strong>Restart</strong>).</td>
+<td><code>remote_restart_asked</code></td>
+<td>A remote was asked to restart from the page (a kernel card&#39;s or its Updates&#39; <strong>Restart</strong>).</td>
 </tr>
 <tr>
-<td><code>machine_restart_going</code></td>
+<td><code>remote_restart_going</code></td>
 <td>Its root half answered and is restarting it: <code>by=</code> with what (<code>systemctl reboot</code>, <code>shutdown -r now</code>).</td>
 </tr>
 <tr>
-<td><code>machine_restart_down</code></td>
+<td><code>remote_restart_down</code></td>
 <td>Its link went: it is down, and has ten minutes to dial in again.</td>
 </tr>
 <tr>
-<td><code>machine_restart_back</code></td>
+<td><code>remote_restart_back</code></td>
 <td>Its agent dialled in on a new boot: <code>down_ms=</code> how long it was away; a Security look follows at once.</td>
 </tr>
 <tr>
-<td><code>machine_restart_error</code></td>
-<td>The restart ended without the machine back, and why: refused, still up on the same boot three minutes on, or not back in ten.</td>
+<td><code>remote_restart_error</code></td>
+<td>The restart ended without the remote back, and why: refused, still up on the same boot three minutes on, or not back in ten.</td>
 </tr>
 <tr>
-<td><code>machine_restart_look_error</code></td>
+<td><code>remote_restart_look_error</code></td>
 <td>The look after it broke, and why; the restart is over all the same.</td>
 </tr>
 <tr>
@@ -2271,7 +2271,7 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>control_refused</code></td>
-<td>A caller that is not this machine was turned away.</td>
+<td>A caller that is not this host was turned away.</td>
 </tr>
 <tr>
 <td><code>control_cross_site_refused</code></td>
@@ -2291,11 +2291,11 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>control_token_made</code></td>
-<td>An agent&#39;s token was made: its label, machines, rights, folders, what its fence has besides them (<code>fence_with</code>) and apps, and whether it is kept to the apps it makes (<code>apps_own</code>).</td>
+<td>An agent&#39;s token was made: its label, remotes, rights, folders, what its fence has besides them (<code>fence_with</code>) and apps, and whether it is kept to the apps it makes (<code>apps_own</code>).</td>
 </tr>
 <tr>
 <td><code>control_token_changed</code></td>
-<td>Its label, machines, rights, folders, <code>fence_with</code>, apps or <code>apps_own</code> were changed; the token stayed.</td>
+<td>Its label, remotes, rights, folders, <code>fence_with</code>, apps or <code>apps_own</code> were changed; the token stayed.</td>
 </tr>
 <tr>
 <td><code>control_token_rotated</code></td>
@@ -2307,7 +2307,7 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>control_token_cut</code></td>
-<td>A connection a token held open was cut, as it was revoked, rotated or changed: the right it was let in with, the machine, and why.</td>
+<td>A connection a token held open was cut, as it was revoked, rotated or changed: the right it was let in with, the remote, and why.</td>
 </tr>
 <tr>
 <td><code>token_uses_error</code></td>
@@ -2355,7 +2355,7 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>app_folder_put</code></td>
-<td>An app was put on a machine by one call, a new one or its new version: its name, whether it was new, the machine, its files and bytes, and the <a href="config.html#app-boards">boards</a> it is on.</td>
+<td>An app was put on a remote by one call, a new one or its new version: its name, whether it was new, the remote, its files and bytes, and the <a href="config.html#app-boards">boards</a> it is on.</td>
 </tr>
 <tr>
 <td><code>service_gpu_given</code></td>
@@ -2371,7 +2371,7 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>board_app_left</code></td>
-<td>A new app sent <code>beside</code> another was left off a board that has that one, and why: its name is something else&#39;s on one of the board&#39;s machines.</td>
+<td>A new app sent <code>beside</code> another was left off a board that has that one, and why: its name is something else&#39;s on one of the board&#39;s remotes.</td>
 </tr>
 <tr>
 <td><code>app_folder_unmake_error</code></td>
@@ -2403,15 +2403,15 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>app_php_put</code></td>
-<td>A PHP file became an app on a machine: its name, the file, its bytes, the machine, and whether it is Adminer.</td>
+<td>A PHP file became an app on a remote: its name, the file, its bytes, the remote, and whether it is Adminer.</td>
 </tr>
 <tr>
 <td><code>app_file_browser_put</code></td>
-<td>A file browser was put on a machine: its name, the machine, its folder (<code>kept</code> or its path), its port and its files.</td>
+<td>A file browser was put on a remote: its name, the remote, its folder (<code>kept</code> or its path), its port and its files.</td>
 </tr>
 <tr>
 <td><code>php_image_begin</code></td>
-<td>serviceman&#39;s PHP image began to be made on a machine, for a PHP app&#39;s first start there.</td>
+<td>serviceman&#39;s PHP image began to be made on a remote, for a PHP app&#39;s first start there.</td>
 </tr>
 <tr>
 <td><code>php_image_end_ok</code></td>
@@ -2446,9 +2446,9 @@ wrong one somebody tried. Of a service&#39;s secret and of an app&#39;s variable
 <li><strong>No query values.</strong> <code>path=/report?token=***</code> keeps the shape of the request and drops what
 was in it, because a query can carry a visitor&#39;s password. <code>control_token_used</code> and
 <code>control_change</code> keep theirs: they are calls to serviceman&#39;s own API by the owner or a token
-let in, whose query is a folder or a machine (<code>path=/home/user/navplace</code>), never a secret.</li>
+let in, whose query is a folder or a remote (<code>path=/home/user/navplace</code>), never a secret.</li>
 <li><strong>No bodies and no headers.</strong> What a service and its visitor say to each other is theirs.
-<a href="deploy.html#what-each-token-did">A token&#39;s history</a>, which is no log and stays on this machine,
+<a href="deploy.html#what-each-token-did">A token&#39;s history</a>, which is no log and stays on this host,
 has what a call asked for in its body and the program that made it, with every secret left out.</li>
 <li><strong>No reads of the control page.</strong> It polls every second; only what it <em>changes</em> is written.
 A service&#39;s <strong>Logs</strong> tab, which reads its lines again every 3 seconds, writes none either,

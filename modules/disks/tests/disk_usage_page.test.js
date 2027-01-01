@@ -128,7 +128,7 @@ test('counted again, the disk itself is read again too', async function (t) {
     assert.deepStrictEqual([asked, tree.emitted], [['/'], [['again']]]);
 });
 
-// What a machine answers for one folder: folders and named files as [name, size, links]
+// What a remote answers for one folder: folders and named files as [name, size, links]
 function answer_of(folder, {folders = [], files = 0, named = [], rest = {count: 0, size: 0}, gone_size = 0, locked = []} = {})
 {
     const at = (folder === '/') ? '/' : `${folder}/`;
@@ -152,8 +152,8 @@ function answer_of(folder, {folders = [], files = 0, named = [], rest = {count: 
     };
 }
 
-// The tree of a disk mounted at / whose folders hold all it uses, on a machine that gives
-// `answers` by folder, with `opened` open in it: tree, the folders asked of the machine, and rows, each as it reads
+// The tree of a disk mounted at / whose folders hold all it uses, on a remote that gives
+// `answers` by folder, with `opened` open in it: tree, the folders asked of the remote, and rows, each as it reads
 async function tree_open(t, answers, opened, props)
 {
     const {default: disk_usage} = await import('../ui/disk_usage.js');

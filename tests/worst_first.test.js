@@ -5,7 +5,7 @@ const worst_first = require('../src/main/src/helpers/worst_first');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// A machine was off and a printer gave no answer, and the bar on every page spoke of updates that
+// A remote was off and a printer gave no answer, and the bar on every page spoke of updates that
 // had waited for a week: the oldest came first, not the worst
 test('what does not work now is the first problem said, then what works and wants mending', function () {
     const found = [

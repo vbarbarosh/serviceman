@@ -22,8 +22,8 @@ Every video is said in one voice, the same from one video to the next:
 | [01-a-static-site.md](01-a-static-site.md) | A zip of HTML given on **Services**, open at once, then behind authwall |
 | [02-a-proxy-into-a-socket.md](02-a-proxy-into-a-socket.md) | A program with no port, reached through a socket file, behind authwall |
 | [03-something-already-running.md](03-something-already-running.md) | A dashboard already on a port, given an address and a sign-in |
-| [04-an-app-folder-on-a-machine.md](04-an-app-folder-on-a-machine.md) | An app folder with `bin/run` on a machine, asleep until a visit |
-| [05-a-public-name-through-a-door.md](05-a-public-name-through-a-door.md) | A public name answered through a machine's door, behind authwall |
+| [04-an-app-folder-on-a-remote.md](04-an-app-folder-on-a-remote.md) | An app folder with `bin/run` on a remote, asleep until a visit |
+| [05-a-public-name-through-a-door.md](05-a-public-name-through-a-door.md) | A public name answered through a remote's door, behind authwall |
 | [06-three-walls-each-with-its-app.md](06-three-walls-each-with-its-app.md) | Three walls for three teams (Google only, users named, an open demo), an app behind each |
 | [07-a-website-online-with-a-sign-in.md](07-a-website-online-with-a-sign-in.md) | A website online, with a sign-in: an article, a video with a voice, a recap |
 
@@ -92,7 +92,7 @@ Beside it, the flowchart alone as a picture: every node the run reached, ticked.
 **Before handing it over,** watch it and listen to it: the cursor is seen at every click, every
 caption is whole and readable, each line is heard while its step is shown, the flowchart lights
 the step on screen, and nothing on the page shows a name, an address or a log line of anybody's
-own machines.
+own remotes.
 
 ## Changing one
 

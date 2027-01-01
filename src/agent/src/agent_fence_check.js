@@ -7,7 +7,7 @@ const os = require('os');
 // would hold it for ever
 const CHECK_TIMEOUT_MS = 10000;
 
-// Whether this machine can make the fence: {said: null}, or why not in words, and the command that
+// Whether this remote can make the fence: {said: null}, or why not in words, and the command that
 // mends it when there is one
 async function agent_fence_check(fence, ...asked)
 {

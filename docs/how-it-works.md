@@ -57,12 +57,12 @@ came up — is kept in `data/counters.json`, written every few seconds when it m
 more on the way out. A restart and an edit of the service carry on from those numbers, and a
 container found still running keeps its age. `SERVICEMAN_STATE_DIR` moves `data/`.
 
-Files and folders on their way from one machine to another (**Copy…** in Files) are kept in
+Files and folders on their way from one remote to another (**Copy…** in Files) are kept in
 `data/transfers/`, written after every step, so a restart carries them on: the one under way from
 the part it had reached, the ones in line after it, a paused list still paused
 ([Over a restart of the server](../modules/file_manager/README.md#over-a-restart-of-the-server)).
 
-**Shell** on the control page opens a terminal inside the running container: serviceman asks the docker socket on that machine, through the
+**Shell** on the control page opens a terminal inside the running container: serviceman asks the docker socket on that remote, through the
 agent's link, for an exec with a TTY and joins it to the pane. The shell lives as long as
 the pane; closing the pane ends it.
 
@@ -89,7 +89,7 @@ give the same host port to somebody else.
 
 When serviceman itself starts, it asks every agent that is dialled in what is already running
 and adopts it. Nothing is stopped and nothing is started twice. When serviceman is stopped,
-it stops nothing it started: the containers and the programs on the machines run on, each
+it stops nothing it started: the containers and the programs on the remotes run on, each
 program watched by its agent, and the next serviceman takes them back as their agents dial in.
 A program that ends while serviceman is away is not started again: its restart policy is
 serviceman's.
@@ -103,7 +103,7 @@ service with an open socket is never called idle.
 ## What serviceman does not do by itself
 
 serviceman removes little of its own accord. It stops containers and does not remove them, and
-by itself it touches no named volume, no network and no file of a machine. Two things it does
+by itself it touches no named volume, no network and no file of a remote. Two things it does
 remove, and both are written in the log: when the definition of a docker service changes, the
 old container is replaced at the next start by one made from the new definition; and when a
 program (a `shell` service) leaves the config, it is stopped, its `uninstall` line runs, and the
@@ -117,6 +117,6 @@ prunes images, volumes and networks, and the File Manager deletes files and fold
 A failed start leaves the service in `failed` with the docker error kept. The next request
 tries again, until `start_tries` starts have failed in a row (two by default): then serviceman
 gives up and answers every request from what it already knows, until you press Start, its
-machine comes back or its definition is edited ([Policy](config.md#policy)). If a running
+remote comes back or its definition is edited ([Policy](config.md#policy)). If a running
 service stops answering, serviceman reports 502, forgets the address and starts the service
 again at the next request.

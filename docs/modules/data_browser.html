@@ -729,7 +729,7 @@ img {
 <li><a href="../config.html">Config</a></li>
 <li><a href="../how-it-works.html">How it works</a></li>
 <li><a href="../logs.html">The log</a></li>
-<li><a href="../remotes.html">Machines</a></li>
+<li><a href="../remotes.html">Remotes</a></li>
 <li><a href="../shared-folders.html">Shared folders</a></li>
 <li><a href="../databases.html">Databases</a></li>
 <li><a href="../mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="../tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="../tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -797,8 +797,8 @@ the database. The host gives the way to run a script there, mounts the handler a
 and decides who may ask.</p>
 <p>serviceman is the first host: a database&#39;s page has Browse, which opens this component on it,
 and the scripts run inside its server&#39;s container, in that database, signed in as the user
-serviceman made for it, never root. A SQLite file has Browse in its machine&#39;s Files, and the
-machine&#39;s agent reads it itself. The owner alone may: the manifest names no right a token may be
+serviceman made for it, never root. A SQLite file has Browse in its remote&#39;s Files, and the
+remote&#39;s agent reads it itself. The owner alone may: the manifest names no right a token may be
 given. module-host has it too, on a SQLite file of its own computer, opened from its Files.</p>
 <h2 id="layout"><a class="anchor" href="#layout" aria-hidden="true" tabindex="-1">#</a>Layout</h2>
 <pre><code>server/data_browser_serve.js     the HTTP API, given an adapter
@@ -995,10 +995,10 @@ the change is committed (<code>SET CONSTRAINTS ALL IMMEDIATE</code>), so it is r
 A row another transaction holds is waited for 5 s, then said so (409), nothing changed.</li>
 </ul>
 <h2 id="a-sqlite-file"><a class="anchor" href="#a-sqlite-file" aria-hidden="true" tabindex="-1">#</a>A SQLite file</h2>
-<p>A SQLite file of a machine, <code>.sqlite</code>, <code>.sqlite3</code>, <code>.db</code> or any file whose first bytes are
+<p>A SQLite file of a remote, <code>.sqlite</code>, <code>.sqlite3</code>, <code>.db</code> or any file whose first bytes are
 SQLite&#39;s own, is a database of its own: Browse in the File Manager opens it here. Nothing runs it
-on the machine but the machine&#39;s agent, with its Node&#39;s own <code>node:sqlite</code>: nothing is installed
-there, and a machine whose Node is older than 22.16 says so (501), its Browse greyed.</p>
+on the remote but the remote&#39;s agent, with its Node&#39;s own <code>node:sqlite</code>: nothing is installed
+there, and a remote whose Node is older than 22.16 says so (501), its Browse greyed.</p>
 <p><code>run(ask)</code> gives the agent the statements of one ask, <code>{ms, steps: [{sql, params, skip, limit, bytes, ms}]}</code>, and the agent answers each with what it found (<code>{names, rows, more, cut, took_ms}</code>, the rows as JSON whose integers are their digits) or SQLite&#39;s refusal and its result
 code. The adapter writes the statements and reads the answers, as the others write a script and
 read what it printed.</p>
@@ -1009,7 +1009,7 @@ before then, not even a worker thread&#39;s <code>terminate</code>. The process 
 it, a thread of its own runs SQLite, and the process&#39;s own thread kills it the moment the
 agent&#39;s end of its stdin closes, or an answer cannot be written to the agent: an agent that
 is stopped or restarted takes its reader with it, whatever its statement is doing. (Ended as
-a process ends, it would wait for that thread, and so for its statement.) Eight files are read at once on a machine at most (503
+a process ends, it would wait for that thread, and so for its statement.) Eight files are read at once on a remote at most (503
 past them).</li>
 <li><strong>Tables.</strong> Its tables and views by name, SQLite&#39;s own (<code>sqlite_*</code>) left out, each with its
 rows, its size (its pages, as <code>dbstat</code> counts them) and its indexes. A table up to 64 MB is
@@ -1103,7 +1103,7 @@ key as a page answered it, and <code>was</code> the row&#39;s text as <code>GET 
 (<a href="#changing-a-row">Changing a row</a>). A document, and a row&#39;s <code>was</code>, are 4 MB each at most.</p>
 <p>A query that is wrong is answered 400 with what is wrong and where (<code>the filter: a comma or } was expected, at 14</code>), and so is one MongoDB refuses (<code>unknown operator: $foo</code>), PostgreSQL
 (<code>column &quot;nam&quot; does not exist</code>) or MySQL. A change of a view&#39;s rows, of a table no key names a
-row of, or of a SQLite file&#39;s is 405, saying why. A database not reached is 502, a machine away
+row of, or of a SQLite file&#39;s is 405, saying why. A database not reached is 502, a remote away
 409.</p>
 <p>A SQL engine&#39;s syntax error never quotes the text the page&#39;s statement puts around what was
 typed. One past the end of a part typed is said there: <code>syntax error at the end of the condition</code> (of the <code>ORDER BY</code>, of the columns, of the query), where PostgreSQL would say <code>at or near &quot;)&quot;</code> and MySQL <code>near &#39;) LIMIT 0&#39; at line 3</code>. One in it keeps the engine&#39;s words, a token

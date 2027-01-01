@@ -6,11 +6,11 @@ const SEGMENT_BYTES = 16*1024*1024;
 const SYNC_MS = 200;
 const READ_BYTES = 2*1024*1024;
 // Collection goes on again once the spool is this far under its cap, not the moment one batch
-// leaves: a machine at its cap would otherwise stop and start with every batch
+// leaves: a remote at its cap would otherwise stop and start with every batch
 const ROOM_AT = 0.9;
 const RE_SEGMENT = /^(\d{16})\.jsonl$/;
 
-// The lines on their way to Logline, on this machine's disk. A line counts as collected once it
+// The lines on their way to Logline, on this remote's disk. A line counts as collected once it
 // is synced here, and leaves only after Logline has said it has it.
 //
 //     segments   0000000000000001.jsonl …   one record a line, append-only, 16M each

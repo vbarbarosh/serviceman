@@ -18,7 +18,7 @@ const tunnel_window = require('../../helpers/tunnel_window');
 
 const LAST_ID = 0xffffffff;
 
-// The far end of a tunnelled stream: a real socket to something on this machine
+// The far end of a tunnelled stream: a real socket to something on this remote
 function agent_tunnel(state, kind, body, options)
 {
     const id = body.readUInt32BE(0);
@@ -66,7 +66,7 @@ function gone_done(body)
     }
 }
 
-// The far end is usually a socket; a target that says `shell` is a pty on this machine, and
+// The far end is usually a socket; a target that says `shell` is a pty on this remote, and
 // one that says `file` or `part` is a file, or a part of one, being written here, and `tar_put`
 // many files in one tar; `box_tar` and `box_put` are such a tar read or written as root, by docker.
 // Each of them answers the way a socket does, which is the whole of what a tunnelled stream asks
@@ -167,7 +167,7 @@ function target_socket(target, options)
         return agent_fs_tree(target.tree);
     }
     if (target.sftp !== undefined) {
-        // A folder of this machine, mounted on another (agent_mounts there): that one sees the
+        // A folder of this remote, mounted on another (agent_mounts there): that one sees the
         // folder and nothing outside it
         return sftp_stream(agent_path_expand(String(target.sftp.path)), {read_only: target.sftp.mode !== 'rw'});
     }
@@ -239,8 +239,8 @@ function bytes_body(bytes)
 }
 
 // A stream this end opens, which is one thing and no more: something knocked at the http
-// socket of this machine, and serviceman is being asked to answer it. The numbers are split so
-// both ends may open streams on one link — this machine takes the odd ones.
+// socket of this remote, and serviceman is being asked to answer it. The numbers are split so
+// both ends may open streams on one link — this remote takes the odd ones.
 agent_tunnel.open = function (state, socket, target) {
     const id = free_id(state);
     link_send_stream(state.link, 'o', id, Buffer.from(JSON.stringify(target)));

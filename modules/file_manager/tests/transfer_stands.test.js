@@ -24,7 +24,7 @@ node_module.registerHooks({
 // Its uploads ask the window before it closes, from the moment they are loaded
 globalThis.addEventListener = function () {};
 
-// One after the other, each waiting for the answer to the one before, 5000 links to a machine 40
+// One after the other, each waiting for the answer to the one before, 5000 links to a remote 40
 // ms away were more than three minutes with no byte moving, under the name of the folder made last
 test('a folder\'s links go many at a time, and the copy says which it is at and how many are made', async function (t) {
     const links = links_of(500);
@@ -152,7 +152,7 @@ for (const kind of ['tar', 'part']) {
     });
 }
 
-// The stream of the first disk stayed open with nobody to hear it: when that machine's link
+// The stream of the first disk stayed open with nobody to hear it: when that remote's link
 // dropped too, its error was in nobody's hands, and serviceman stopped
 test('a step the disk refuses leaves nothing open on the disk its bytes come from', async function (t) {
     for (const small_bytes of [1000, 1]) {
@@ -173,7 +173,7 @@ test('a step the disk refuses leaves nothing open on the disk its bytes come fro
 });
 
 // It said "Speed: 0B/s", the name of the folder made last and "Time left about 1m 22s", for
-// minutes: nothing told a copy at work from one that hangs, nor which machine to look at
+// minutes: nothing told a copy at work from one that hangs, nor which remote to look at
 test('a copy whose bytes stand says for how long, and which of the two disks it waits for', async function (t) {
     const source = new stream.PassThrough();
     const kit = disk_of_kit({files: {'a.txt': 'aaaa'}});

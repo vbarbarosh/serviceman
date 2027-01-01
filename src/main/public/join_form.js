@@ -14,13 +14,13 @@ const RE_WORD = /^[a-z0-9][a-z0-9_-]*$/;
 const WORD_RULE = 'a-z 0-9 - _';
 const JOIN_ICON = '<rect x="3" y="4" width="13" height="10" rx="1.5"/><path d="M7 19h5M9.5 14v5"/><path d="M19 15v6M16 18h6"/>';
 
-// Machines that join by themselves: one secret that lets a machine nobody has written down join
+// Remotes that join by themselves: one secret that lets a remote nobody has written down join
 // the fleet, and the tags it may claim when it does, all of it the config's `join` block. While
-// none may, it is let step by step; once they may, the command to run on such a machine, and what
+// none may, it is let step by step; once they may, the command to run on such a remote, and what
 // was picked, on one page, where Disable takes it back.
 //
 //     join            {token, tags_allowed, name_prefix} as the config has it, or null for off
-//     tailnet, port   where a new machine dials serviceman (agent_url_of)
+//     tailnet, port   where a new remote dials serviceman (agent_url_of)
 //
 // Emits: saved, once the config says it; close
 const join_form = {
@@ -32,7 +32,7 @@ const join_form = {
                 <h1 class="item-what dt-page-name"><name-cell :icon="JOIN_ICON" name="Join token"/></h1>
                 <state-pill tone="run" text="enabled"/>
                 <span class="item-acts">
-                    <span v-if="asking" class="dt-confirm">Disable? Joined machines stay <button type="button" class="danger" :disabled="busy" @click="click_let_none_join">Disable</button><button type="button" @click="asking = false">Cancel</button></span>
+                    <span v-if="asking" class="dt-confirm">Disable? Joined remotes stay <button type="button" class="danger" :disabled="busy" @click="click_let_none_join">Disable</button><button type="button" @click="asking = false">Cancel</button></span>
                     <button v-else type="button" class="danger" @click="asking = true">Disable…</button>
                 </span>
             </div>
@@ -69,7 +69,7 @@ const join_form = {
                 <p v-if="(prefix_said !== '')" id="join-prefix-says" class="sf-hint bad">{{ prefix_said }}</p>
                 <p v-else id="join-prefix-says" class="sf-hint"><code>box-17</code> → <code>{{ prefix_now }}box-17</code></p>
             </div>
-            <p v-if="(kept === null)" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Anyone with the token can add a machine and receive services</span></p>
+            <p v-if="(kept === null)" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Anyone with the token can add a remote and receive services</span></p>
         </template>
         <template #token>
             <div class="sf-field">
@@ -82,7 +82,7 @@ const join_form = {
                 </span>
                 <input id="join-token" v-model.trim="token" class="sf-mono" :class="{wrong: (token_said !== '')}" :type="(shown ? 'text' : 'password')" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="join-token-says" @keydown.enter.prevent="keydown_enter">
                 <p v-if="(token_said !== '')" id="join-token-says" class="sf-hint bad">{{ token_said }}</p>
-                <p v-else id="join-token-says" class="sf-hint">Anyone with the token can add a machine and receive services</p>
+                <p v-else id="join-token-says" class="sf-hint">Anyone with the token can add a remote and receive services</p>
             </div>
         </template>
         <template #summary>
@@ -104,7 +104,7 @@ const join_form = {
         return {
             DEFAULT_PREFIX,
             JOIN_ICON,
-            // The block as the config has it, null while no machine may join
+            // The block as the config has it, null while no remote may join
             kept: (join === null) ? null : {token: join.token, tags_allowed: join.tags_allowed || [], name_prefix: join.name_prefix || DEFAULT_PREFIX},
             tags: (join === null) ? '' : (join.tags_allowed || []).join(', '),
             prefix: (join === null) ? DEFAULT_PREFIX : join.name_prefix || DEFAULT_PREFIX,
@@ -179,7 +179,7 @@ const join_form = {
             const why = this.waits.find(v => (this.mode_now === 'page') || (v.key === key));
             return (why === undefined) ? {ok: true, why: ''} : {ok: false, why: why.text};
         },
-        // What is written down is what a machine meets: the command follows the config, not what
+        // What is written down is what a remote meets: the command follows the config, not what
         // is being typed
         command: function () {
             const tags = this.kept.tags_allowed.map(v => ` --tag ${v}`).join('');

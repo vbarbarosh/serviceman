@@ -6,7 +6,7 @@ import terminal from 'terminal/terminal.js';
 import under_page from '../../under_page.js';
 import unread_note from '../../unread_note.js';
 
-// Every container of one machine, each compose project together: what runs, from which
+// Every container of one remote, each compose project together: what runs, from which
 // image, on which ports, since when — and the few things done to it most often. A project is
 // updated the way it is by hand in its folder, its output shown as it comes. A click on a
 // container, an image, a volume or a network goes to its own page; a container's files, in the
@@ -267,7 +267,7 @@ const docker = {
 `,
     components: {'docker-users': docker_users, 'file-manager': file_manager, 'items-view': items_view, terminal, 'under-page': under_page, 'unread-note': unread_note},
     // base        where the API is: GET base/containers, POST base/containers/<id>/<action>…
-    // offline     true greys out everything that asks the machine
+    // offline     true greys out everything that asks the remote
     // theme       light or dark, for the File Manager's editor and the Terminal
     // files_base  container -> where the File Manager's API for its files is; none, no Files
     // shell_url   container -> the websocket of a shell in it; none, no Shell
@@ -479,7 +479,7 @@ const docker = {
         disk_max: function () {
             return Math.max(1, ...Array.from(this.disk_by_project.values()).map(v => v.total));
         },
-        // The machine's parts, in the colours of the bars
+        // The remote's parts, in the colours of the bars
         disk_totals: function () {
             if (this.disk === null) {
                 return [];
@@ -548,7 +548,7 @@ const docker = {
         },
     },
     watch: {
-        // A tab that failed while the machine was away is read again once it is back
+        // A tab that failed while the remote was away is read again once it is back
         offline: function (value) {
             if ((value === false) && this.bad) {
                 this.tabs_read();
@@ -616,7 +616,7 @@ const docker = {
                 await this.read();
             }
         },
-        // The steps run on the machine one after another; their output comes in as they print it
+        // The steps run on the remote one after another; their output comes in as they print it
         project_act: function (project, action) {
             return this.run_stream(`${project} · ${ACTION_LABELS[action]}`, `${this.base}/projects/${encodeURIComponent(project)}/${action}`);
         },
@@ -624,7 +624,7 @@ const docker = {
         pull: function (item) {
             return this.run_stream(`pull ${item.tags[0]}`, `${this.base}/images/${encodeURIComponent(bare_id(item.id))}/pull`);
         },
-        // A command on the machine whose answer is text written as it goes, shown as it comes
+        // A command on the remote whose answer is text written as it goes, shown as it comes
         // The answer is one JSON object a line: {text}, {progress}, {step, steps, name}, {end, said}
         // A long action, its lines read as it goes. A host that keeps streams answers where to
         // read them, and the action goes on there whatever this page does; one that does not
@@ -671,7 +671,7 @@ const docker = {
                 await this.run_over(run, (found.ended_at === null) ? Date.now() : found.ended_at);
             }
         },
-        // The run of this machine the host has to show, as it lists it, or null: it keeps one for
+        // The run of this remote the host has to show, as it lists it, or null: it keeps one for
         // a while after its end
         run_kept: async function () {
             if ((this.streams === undefined) || (this.streams === null)) {
@@ -844,7 +844,7 @@ const docker = {
             }
             await this.tab_read();
         },
-        // One thing at a time on the machine, so its page can say how far it is
+        // One thing at a time on the remote, so its page can say how far it is
         prune: function (asked) {
             this.pruning = '';
             const kind = asked.replace(/-all$/, '');
@@ -950,7 +950,7 @@ const docker = {
         },
         // How a volume's files are reached: through a running container that mounts it, at the
         // path it sees them under; or else through a helper container started to mount it. The
-        // folder on the machine is not used: a rootful docker keeps it where only root may look.
+        // folder on the remote is not used: a rootful docker keeps it where only root may look.
         volume_way: function (item) {
             if (this.files_able === false) {
                 return null;
@@ -1168,7 +1168,7 @@ const docker = {
 // Where a helper container sees the volume it was started for
 const HELPER_PATH = '/volume';
 
-// The tab last shown, kept for the page whichever machine it shows next, and for a reload
+// The tab last shown, kept for the page whichever remote it shows next, and for a reload
 const TAB_KEY = 'docker.tab';
 let tab_last = null;
 
@@ -1181,7 +1181,7 @@ const VIEWS = {files: 'Files', shell: 'Shell'};
 // The address of a long action's page, one of them at a time
 const RUN_AT = ['run'];
 
-// The four lists of a machine's docker, as the tabs show them
+// The four lists of a remote's docker, as the tabs show them
 const TABS = [
     {value: 'containers', label: 'Containers'},
     {value: 'images', label: 'Images'},

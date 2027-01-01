@@ -6,7 +6,7 @@ const path = require('path');
 const service_lines = require('../src/main/src/helpers/service_lines');
 const test = require('node:test');
 
-// A service's Logs tab reads its lines from ClickHouse on Logline's machine, through its agent,
+// A service's Logs tab reads its lines from ClickHouse on Logline's remote, through its agent,
 // as the viewer's own page does: what is asked goes as a parameter, never into the query
 test('a service\'s lines: the last ones oldest first, how many in all, what is asked a parameter', async function (t) {
     const viewer = await clickhouse_start(t, function (asked) {
@@ -31,7 +31,7 @@ test('a service\'s lines: the last ones oldest first, how many in all, what is a
         assert.strictEqual(asked.headers['x-clickhouse-user'], 'log_ui', 'Logline\'s read-only user, as its viewer asks');
         assert.strictEqual(asked.params.get('param_name'), 'notes');
         assert.strictEqual(asked.params.get('param_container'), 'serviceman-notes', 'lines from before the agent named the service');
-        assert.strictEqual(asked.params.get('param_remote_0'), 'vps1', 'from the machines it runs on alone');
+        assert.strictEqual(asked.params.get('param_remote_0'), 'vps1', 'from the remotes it runs on alone');
         assert.strictEqual(asked.params.get('param_find'), find);
         assert.strictEqual(asked.sql.includes(find), false, 'a find is never in the query');
         assert.match(asked.sql, /INTERVAL 1 DAY/);
@@ -102,7 +102,7 @@ test('the lines with some labels, and a line\'s surroundings, all asked as param
     assert.match(viewer.asked.find(v => v.sql.includes('Body AS line')).sql, /ORDER BY\s+abs\(toUnixTimestamp64Milli\(Timestamp\) - \{around:Int64\}\) ASC/, 'the nearest lines when there are more than it shows');
 });
 
-test('a service\'s lines with no find, on no machine: neither asked of Logline', async function (t) {
+test('a service\'s lines with no find, on no remote: neither asked of Logline', async function (t) {
     const viewer = await clickhouse_start(t, function () {
         return {status: 200, text: ''};
     });
@@ -181,7 +181,7 @@ test('the route: a service\'s lines, 404 for no service, 409 with Logline not se
     const found = await fetch_host({port: control, path: '/api/v1/services/notes/lines?find=error'});
     assert.strictEqual(found.status, 200, found.body);
     assert.deepStrictEqual(JSON.parse(found.body), {total: 1, label_sets: [{remote: 'vps1', service: 'notes', stream: 'stdout'}], lines: [{time_ms: 1700000000000, line: 'found error', stream: 'stdout', label_set: 0}]});
-    assert.strictEqual(viewer.asked[viewer.asked.length - 1].params.get('param_remote_0'), 'server', 'from the machine notes runs on');
+    assert.strictEqual(viewer.asked[viewer.asked.length - 1].params.get('param_remote_0'), 'server', 'from the remote notes runs on');
     const narrowed = await fetch_host({port: control, path: `/api/v1/services/notes/lines?label=${encodeURIComponent('stream:std:out')}&label=remote:vps1&around=1700000000000`});
     assert.strictEqual(narrowed.status, 200, narrowed.body);
     const narrowed_asked = viewer.asked[viewer.asked.length - 1].params;
@@ -238,7 +238,7 @@ function row_of(given)
     return Object.assign({severity: '', subject: '', group_uid: '', parent_group_uid: '', service: 'notes', resource: {remote: 'vps1'}}, given);
 }
 
-// serviceman with Logline on its machine, and a stand-in for ClickHouse there (logline_rig):
+// serviceman with Logline on its remote, and a stand-in for ClickHouse there (logline_rig):
 // each request kept as {method, path, params, headers, sql}, answered as `answer` says.
 // `logline` is the config's, set unless given. The lines and their count are asked for at once, and
 // the first refusal ends the call: both are answered once both are in, so none is still on its way

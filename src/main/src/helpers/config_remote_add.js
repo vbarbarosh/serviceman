@@ -5,7 +5,7 @@ const config_locked = require('./config_locked');
 const fs = require('fs');
 
 // Writes one more remote into the config file and applies it, the same way the control page
-// does — the file stays the one place a machine is written down, so a machine that added itself
+// does — the file stays the one place a remote is written down, so a remote that added itself
 // is as visible, as editable and as removable as one typed by hand.
 function config_remote_add(app, remote)
 {
@@ -19,7 +19,7 @@ async function remote_write(app, remote)
     }
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     if (json.remotes === undefined) {
-        // The machines come before what runs on them, so the file stays readable
+        // The remotes come before what runs on them, so the file stays readable
         const services = json.services;
         delete json.services;
         json.remotes = [];

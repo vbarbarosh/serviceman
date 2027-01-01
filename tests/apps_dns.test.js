@@ -28,10 +28,10 @@ function said(answer)
     return {id: answer.readUInt16BE(0), rcode: answer.readUInt16BE(2) & 0x0f, answers: count, address: (count === 0) ? null : Array.from(answer.subarray(answer.length - 4)).join('.')};
 }
 
-// Every name under the apps domain is this machine, the domain itself too; another type there is
+// Every name under the apps domain is this host, the domain itself too; another type there is
 // an empty answer, a name outside it is refused, and while the address is not known yet the
 // asker is told to try again
-test('the apps domain\'s names are answered with this machine\'s address, and nothing else is', function () {
+test('the apps domain\'s names are answered with this host\'s address, and nothing else is', function () {
     const answer = apps_dns_start.answer;
     assert.deepStrictEqual(said(answer(question('notes.apps.test', 1), 'apps.test', '100.64.0.20')), {id: 0x1234, rcode: 0, answers: 1, address: '100.64.0.20'});
     assert.deepStrictEqual(said(answer(question('Deep.Notes.Apps.Test', 1), 'apps.test', '100.64.0.20')), {id: 0x1234, rcode: 0, answers: 1, address: '100.64.0.20'}, 'names in any case, at any depth');

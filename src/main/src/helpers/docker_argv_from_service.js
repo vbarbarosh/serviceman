@@ -6,7 +6,7 @@ const PUBLISHED_AT = '127.0.0.1';
 
 // The 'docker run' command line for a service, without the docker binary itself: the agent
 // that runs it puts its own docker in front. Published on a port docker picks, on the loopback
-// of that machine — which is where the agent's tunnel reaches it.
+// of that remote — which is where the agent's tunnel reaches it.
 function docker_argv_from_service(service, slot, keep_root)
 {
     const out = ['run', '-d'];

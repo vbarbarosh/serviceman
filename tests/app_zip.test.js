@@ -7,7 +7,7 @@ const zlib = require('zlib');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// The page sends a zip dropped on the New service form to a machine as its files: it reads the
+// The page sends a zip dropped on the New service form to a remote as its files: it reads the
 // zip itself and writes them as one tar for the File Manager's upload, with the modes the zip
 // kept, so bin/run arrives able to run
 test('a zip read in the page comes out as a tar of the same files, with their modes', async function () {

@@ -31,7 +31,7 @@ const COUNTING_SHOWN_MS = 300;
 // The failed files Uploads keeps in view, the latest
 const COPY_FAILED_ROWS = 3;
 
-// The copies between machines in line that have a row before all of them are asked for
+// The copies between remotes in line that have a row before all of them are asked for
 const COPIES_SHOWN = 6;
 
 // The files a copy would write over that have a row before all of them are asked for
@@ -191,7 +191,7 @@ const file_manager = {
             </template>
             <template v-else-if="(mode === 'copy')">
                 <span>Copy {{ chosen_text }} to</span>
-                <select v-model="copy_disk" aria-label="Machine" @pointerdown="disk_pressed = true" @keydown="disk_pressed = false" @change="disk_picked">
+                <select v-model="copy_disk" aria-label="Remote" @pointerdown="disk_pressed = true" @keydown="disk_pressed = false" @change="disk_picked">
                     <option v-for="item of targets" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
                 <folder-field ref="ask" v-model="copy_dir" :base="copy_target.base" :where="copy_target.title" beside none_says="new folder" :lately="copy_lately" placeholder="folder" aria-label="Folder" @found="ask_found = $event" @lately="lately_take" @enter="copy_start" @escape="mode = ''"/>
@@ -497,7 +497,7 @@ const file_manager = {
             COPIES_SHOWN,
             copy_disk: '',
             copy_dir: '',
-            // The machine to copy to was picked with a press, not with the keys
+            // The remote to copy to was picked with a press, not with the keys
             disk_pressed: false,
             // What is at the folder a move or a copy is to go into, as its field found it; null
             // while none is asked for
@@ -510,7 +510,7 @@ const file_manager = {
         };
     },
     computed: {
-        // A folder is open and its machine is there: what is dropped or pasted has a place
+        // A folder is open and its remote is there: what is dropped or pasted has a place
         can_take: function () {
             return (this.path !== null) && (this.offline === false);
         },
@@ -530,11 +530,11 @@ const file_manager = {
         copy_here: function () {
             return (this.copy_disk === this.disk) && (this.copy_dir.replace(/(.)\/+$/, '$1') === this.path);
         },
-        // The machine a copy goes to; one forgotten since the question opened is not there
+        // The remote a copy goes to; one forgotten since the question opened is not there
         copy_target: function () {
             return this.targets.find(v => v.value === this.copy_disk) || {title: this.copy_disk, base: '', online: false};
         },
-        // The folders copied into lately, offered before any is written: those on machines still
+        // The folders copied into lately, offered before any is written: those on remotes still
         // there, and not the very folder shown
         copy_lately: function () {
             const out = [];
@@ -640,8 +640,8 @@ const file_manager = {
             }
             return Math.max(0, total.bytes - total.bytes_done)*total.ms/total.bytes_since;
         },
-        // How the bytes of the copy shown go to the other machine, and why not straight. A copy
-        // within one machine goes nowhere, and says nothing of it.
+        // How the bytes of the copy shown go to the other remote, and why not straight. A copy
+        // within one remote goes nowhere, and says nothing of it.
         transfer_facts: function () {
             const item = this.transfer_shown;
             if ((item === null) || (item.from.disk === item.to.disk)) {
@@ -966,7 +966,7 @@ const file_manager = {
         note_bad: function () {
             return (this.act_note !== '') ? this.act_bad : this.bad;
         },
-        // An action's note while the machine still works on it turns a ring
+        // An action's note while the remote still works on it turns a ring
         note_busy: function () {
             return (this.act_note !== '') && this.act_busy;
         },
@@ -1095,7 +1095,7 @@ const file_manager = {
                 this.go(start, true);
             }
         },
-        // A folder that failed while the machine was away is read again once it is back
+        // A folder that failed while the remote was away is read again once it is back
         offline: function (value) {
             if ((value === false) && this.bad && (this.open_file === null)) {
                 this.open((this.path === null) ? (this.start ? this.start : '') : this.path);
@@ -1476,7 +1476,7 @@ const file_manager = {
             }
         },
         // The text goes back the way a copied file goes in, over the one that is there. What was
-        // changed on the machine since it was read here is not written over without a word.
+        // changed on the remote since it was read here is not written over without a word.
         save: async function (overwrite) {
             if (this.saving || (this.editor === null)) {
                 return false;
@@ -1520,7 +1520,7 @@ const file_manager = {
                 this.saving = false;
             }
         },
-        // What the machine says about one file now, from a read of its folder
+        // What the remote says about one file now, from a read of its folder
         file_stat: async function (dir, name) {
             const answer = await fetch(`${this.base}?path=${encodeURIComponent(dir)}`, {cache: 'no-store'});
             if (answer.ok === false) {
@@ -1624,8 +1624,8 @@ const file_manager = {
             if (mode === 'move') {
                 this.move_to = this.path;
             }
-            // Each time on the first machine offered, the one shown, never the last one picked:
-            // a machine kept from a copy before is one nobody looks at the next time
+            // Each time on the first remote offered, the one shown, never the last one picked:
+            // a remote kept from a copy before is one nobody looks at the next time
             if (mode === 'copy') {
                 this.copy_dir = this.path;
                 this.copy_disk = this.targets[0].value;
@@ -1983,7 +1983,7 @@ const file_manager = {
             const why = await this.queue.folders_make(path, made);
             this.act_report((why === '') ? `${made.length} ${plural(made.length, 'folder', 'folders')} created` : why, (why !== ''));
         },
-        // One copy for each file or folder ticked, into the folder named on the machine picked, all
+        // One copy for each file or folder ticked, into the folder named on the remote picked, all
         // asked for at once: the host holds them together against the room there is, and runs them
         // one after another. What they would write over is asked first.
         copy_start: async function () {
@@ -2060,14 +2060,14 @@ const file_manager = {
                 await this.transfers_read();
             }
         },
-        // The machine picked with a press, its folders are the next to pick from. With the keys
+        // The remote picked with a press, its folders are the next to pick from. With the keys
         // each arrow picks another one, so they stay where they are.
         disk_picked: function () {
             if (this.disk_pressed) {
                 this.$refs.ask.focus();
             }
         },
-        // A folder copied into before: its machine and the folder, in one press
+        // A folder copied into before: its remote and the folder, in one press
         lately_take: function (item) {
             this.copy_disk = item.disk;
             this.copy_dir = item.path;
@@ -2126,7 +2126,7 @@ const file_manager = {
                 this.transfers_timer = setTimeout(this.transfers_read, TRANSFERS_POLL_MS);
             }
         },
-        // Pause and Resume are the host's: one copy goes at a time, for every machine
+        // Pause and Resume are the host's: one copy goes at a time, for every remote
         transfers_pause: async function () {
             this.transfers_paused = true;
             await fetch(`${this.transfers}/pause`, {method: 'POST'});
@@ -2329,7 +2329,7 @@ function folders_all(dirs)
 
 // The files that find room on the disk, in the order they go: its bytes, less a hundredth, since a
 // disk full to its last byte stops whatever else writes there, and its inodes, a folder one each. One
-// too big is passed over, and those after it that fit go, as in a copy between machines
+// too big is passed over, and those after it that fit go, as in a copy between remotes
 // (transfer_fit). A file takes whole blocks of a disk, and a folder one.
 function files_that_fit(files, room)
 {
@@ -2432,7 +2432,7 @@ function editor_changed(doc, original)
     return doc.toString() !== original;
 }
 
-// A copy between machines still to come: in line, under way, or paused halfway
+// A copy between remotes still to come: in line, under way, or paused halfway
 function transfer_going_of(item)
 {
     return ['waiting', 'copying', 'retrying', 'paused'].includes(item.phase);
@@ -2469,7 +2469,7 @@ function url_path(text)
 
 // The age of a thing, said in its one biggest unit: a file from years back does not need its
 // minutes read out. format_ms is for the short ranges, where every part still matters.
-// A date ahead of now — a machine's clock standing ahead, a file dated forward on purpose —
+// A date ahead of now — a remote's clock standing ahead, a file dated forward on purpose —
 // is said as "in …" rather than clamped into the past.
 function format_ms_ago(ms)
 {

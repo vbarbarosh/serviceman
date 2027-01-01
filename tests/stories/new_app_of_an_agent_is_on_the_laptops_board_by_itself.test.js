@@ -55,7 +55,7 @@ describe('New app of an agent is on the laptop\'s board by itself | stories', fu
 
 });
 
-// The agent's line, curl -T <name>.zip, `more` of its address after the machine and the image
+// The agent's line, curl -T <name>.zip, `more` of its address after the remote and the image
 async function zip_sent(rig, token, name, said, more)
 {
     const program = `#!/usr/bin/env node\nrequire('http').createServer((req, res) => res.end(${JSON.stringify(said)})).listen(Number(process.env.PORT), '0.0.0.0');\n`;

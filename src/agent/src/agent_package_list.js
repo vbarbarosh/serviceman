@@ -6,7 +6,7 @@ const package_list_from_dpkg = require('./package_list_from_dpkg');
 // dpkg-query reads the \t and \n itself, so the command copied from the page is one line
 const FORMAT = '${db:Status-Abbrev}\\t${Package}\\t${Architecture}\\t${Version}\\t${Installed-Size}\\t${Section}\\t${binary:Summary}\\n';
 
-// Every package dpkg has installed on this machine: which were asked for by name and which
+// Every package dpkg has installed on this remote: which were asked for by name and which
 // came along as something else's need, which are held, and which Install's full-upgrade would
 // move on. None of it needs root; the dry run reads the lists the last `apt-get update` left.
 async function agent_package_list(options)

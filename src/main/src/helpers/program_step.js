@@ -7,7 +7,7 @@ const secrets_deliver = require('./secrets_deliver');
 const service_with_env_kept = require('./service_with_env_kept');
 
 // A line the config gave for one moment of a program's life, run in the program's folder on
-// the machine that carries it. What it says goes to the log; a line that fails is the caller's
+// the remote that carries it. What it says goes to the log; a line that fails is the caller's
 // to make sense of, because a failed install is not a failed goodbye.
 async function program_step(app, remote, service, step, env)
 {

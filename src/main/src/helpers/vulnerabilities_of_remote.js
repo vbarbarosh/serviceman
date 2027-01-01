@@ -8,9 +8,9 @@ const vulnerabilities_notes = require('./vulnerabilities_notes');
 
 const READ_TIMEOUT_MS = 30000;
 
-// The critical CVEs that hit one machine, looked at with the rest of its Security look: what
+// The critical CVEs that hit one remote, looked at with the rest of its Security look: what
 // it runs, asked of its agent (its release, its kernel, its packages), against Ubuntu's list of
-// that release, read here once an hour if it changed. Nothing about the machine leaves
+// that release, read here once an hour if it changed. Nothing about the remote leaves
 // serviceman. One that cannot be judged says why: an agent from before, a system that is not
 // Ubuntu, a list that could not be read.
 //

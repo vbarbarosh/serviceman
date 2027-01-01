@@ -32,9 +32,9 @@ const NOBODY_PORT = 9;
 const TOKEN_LAPTOP = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const TOKEN_SERVER = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
-// The final shape of a door: the name reaches the agent of the machine it is on, that agent asks
-// the wall — on another machine here — and only a wall that was reached and said yes lets the
-// request on to the service, on that other machine as well. serviceman writes the tables and is
+// The final shape of a door: the name reaches the agent of the remote it is on, that agent asks
+// the wall — on another remote here — and only a wall that was reached and said yes lets the
+// request on to the service, on that other remote as well. serviceman writes the tables and is
 // in none of it: it is shut down halfway, and the door goes on as before.
 test('a door routes through the wall to the service itself, and goes on with serviceman down', async function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-doors-state-'));
@@ -80,7 +80,7 @@ test('a door routes through the wall to the service itself, and goes on with ser
     try {
         const laptop = running.app.remote_by_name.laptop;
         const server = running.app.remote_by_name.server;
-        // Both machines hold the tables written for them — laptop's naming server as its peer
+        // Both remotes hold the tables written for them — laptop's naming server as its peer
         await wait_until(() => (server.state.doors_peer !== null) && (laptop.state.doors_told !== null) && (laptop.state.doors_told === doors_table(running.app, laptop).version) && (server.state.doors_told === doors_table(running.app, server).version), 15000);
         assert.deepStrictEqual(Object.keys(doors_table(running.app, laptop).peers), ['server']);
 
@@ -120,7 +120,7 @@ test('a door routes through the wall to the service itself, and goes on with ser
         const before = echoed.length;
         await close_server(wall);
         const closed = await fetch_socket(door, 'echo.example.com', '/after', {cookie: 'session=good'});
-        // — and the visitor is told no more than that: which wall, and why, is the machine's log
+        // — and the visitor is told no more than that: which wall, and why, is the remote's log
         assert.strictEqual(closed.status, 502);
         assert.strictEqual(closed.body, '502 Bad Gateway\n');
         assert.strictEqual(echoed.length, before);
@@ -141,7 +141,7 @@ test('a door routes through the wall to the service itself, and goes on with ser
 });
 
 // A store for each user: /_couch on the app's own name is answered by the agent at the door of
-// the machine its CouchDB runs on. The wall says who the visitor is; the agent makes that user's
+// the remote its CouchDB runs on. The wall says who the visitor is; the agent makes that user's
 // database the first time, with that user alone as its member, and carries the request on to it
 // with the name signed by the CouchDB's secret. A name the visitor wrote is dropped, a path out
 // of the user's database is refused, and serviceman is in none of it.
@@ -224,11 +224,11 @@ test('a door answers /_couch with the signed-in user\'s own CouchDB database, ma
         const laptop = running.app.remote_by_name.laptop;
         await wait_until(() => (laptop.state.doors_told !== null) && (laptop.state.doors_told === doors_table(running.app, laptop).version) && fs.existsSync(door), 15000);
         // serviceman names the CouchDB only where the agent can answer for it: behind a wall,
-        // and on the machine it runs on
+        // and on the remote it runs on
         const names = doors_table(running.app, laptop).names;
         assert.deepStrictEqual(names['notes.example.com'].couch, {port: couch.address().port, secret: SECRET, admin: {user: 'admin', password: 'pw'}});
         assert.strictEqual(names['open.example.com'].couch, undefined, 'no wall, nobody to make a store for');
-        assert.strictEqual(names['far.example.com'].couch, undefined, 'its CouchDB is on another machine');
+        assert.strictEqual(names['far.example.com'].couch, undefined, 'its CouchDB is on another remote');
 
         // Not signed in: sent to sign in, and CouchDB never asked
         const refused = await fetch_socket(door, 'notes.example.com', '/_couch/note-1');
@@ -346,7 +346,7 @@ test('a door rule of * answers each name with the app whose address it is, the w
 // A board published on the laptop: its agent answers it on 127.0.0.1 and nowhere else, the
 // board at its name under .localhost, each app on it at its own, and any other name with a 404.
 // The board's page and an app serviceman serves itself go to serviceman over the link, one trip.
-test('a board published on a machine is answered on its loopback alone, its apps at their names', async function () {
+test('a board published on a remote is answered on its loopback alone, its apps at their names', async function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-board-state-'));
     process.env.SERVICEMAN_STATE_DIR = state_dir;
     for (const name of ['notes', 'mail']) {
@@ -392,7 +392,7 @@ test('a board published on a machine is answered on its loopback alone, its apps
         assert.strictEqual((await fetch_port(port, {host: `mail.localhost:${port}`})).status, 404, 'an app on no board here');
         assert.strictEqual((await fetch_port(port, {host: `serviceman.localhost:${port}`})).status, 404, 'never the control page');
 
-        // Nowhere but the loopback: the machine's other addresses take no connection
+        // Nowhere but the loopback: the remote's other addresses take no connection
         for (const address of addresses_not_loopback()) {
             assert.strictEqual(await connects(address, port), false, `${address}:${port} takes no connection`);
         }
@@ -509,7 +509,7 @@ test('a door wakes a sleeping program from the start its agent kept, and not aft
     }
 });
 
-// What is always up and was stopped by hand is off until its Start: a visit at its machine's door
+// What is always up and was stopped by hand is off until its Start: a visit at its remote's door
 // starts it no more than one at serviceman's own does, and is told the same.
 test('a door does not start what is always up and was stopped by hand, until its Start', async function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-doors-state-'));
@@ -554,7 +554,7 @@ test('a door does not start what is always up and was stopped by hand, until its
     }
 });
 
-// A far end that takes no connection — a machine asleep, or off the tailnet — is a 502 at once,
+// A far end that takes no connection — a remote asleep, or off the tailnet — is a 502 at once,
 // for a request and for a websocket, not a wait until the system gives up minutes later.
 // 192.0.2.1 is an address nothing answers on.
 test('a door answers 502 at once when the far end takes no connection', async function () {
@@ -609,7 +609,7 @@ test('a door answers 502 for an answer no HTTP has, and carries the next one as 
     }
 });
 
-// The peer port is reached by every device of the tailnet, and by anything on the machine, with
+// The peer port is reached by every device of the tailnet, and by anything on the remote, with
 // no token at all. The refusal is written to whoever sent the handshake, and that one may be
 // gone already: a reset right behind the handshake makes the write an error on a socket of the
 // agent's own.
@@ -633,7 +633,7 @@ test('a handshake that is reset on the peer port costs its socket alone, and the
 });
 
 // What answering one caller throws is that caller's 500, or its socket closed, and a line in the
-// machine's log. Here it is a service written with a port past 65535, which the config takes:
+// remote's log. Here it is a service written with a port past 65535, which the config takes:
 // node refuses to ask such an address at all, where an address nobody answers on is a 502.
 test('a service whose address cannot be asked is a 500 at the peer port and at the door, and the agent goes on', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-server-'));
@@ -660,12 +660,12 @@ test('a service whose address cannot be asked is a 500 at the peer port and at t
         assert.deepStrictEqual([peer.status, peer.body], [500, '500 Internal Server Error\n']);
         assert.strictEqual(await handshake_raw({port: peer_port, host: '127.0.0.1', target: '/', headers: asking}), 'closed');
 
-        // A visitor at this machine's own door, and a visitor's websocket
+        // A visitor at this remote's own door, and a visitor's websocket
         const visitor = await fetch_socket(door, 'echo.example.com', '/');
         assert.deepStrictEqual([visitor.status, visitor.body], [500, '500 Internal Server Error\n']);
         await assert.rejects(fetch_socket(door, 'echo.example.com', '/', {connection: 'upgrade', upgrade: 'websocket'}));
 
-        // Each is said in the machine's log, and the agent answers the next one
+        // Each is said in the remote's log, and the agent answers the next one
         await wait_until(() => ['peer_request_error', 'peer_upgrade_error', 'door_request_error', 'door_upgrade_error'].every(v => lines.join('').includes(`[${v}] `)), 2000);
         const after = await fetch_port(peer_port, {});
         assert.strictEqual(after.status, 403);
@@ -676,10 +676,10 @@ test('a service whose address cannot be asked is a 500 at the peer port and at t
     }
 });
 
-// A machine nobody is told to ask keeps no token of its own, and its peer port opens to no one:
-// a caller that sends the word null, or nothing, is not a machine of the fleet, and never reaches
+// A remote nobody is told to ask keeps no token of its own, and its peer port opens to no one:
+// a caller that sends the word null, or nothing, is not a remote of the fleet, and never reaches
 // a service that runs here past the wall in front of it
-test('a machine nobody asks lets no caller through its peer port, whatever token it sends', async function () {
+test('a remote nobody asks lets no caller through its peer port, whatever token it sends', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-door-server-'));
     const peer_port = await free_port();
     let reached = 0;
@@ -783,10 +783,10 @@ test('a visitor\'s x-auth-user reaches no service through a door, under either s
 });
 
 // What the door cannot route it hands to serviceman over the link, and serviceman asks the wall:
-// here the wall and the service run with serviceman, on no machine. A stream of a link has no
+// here the wall and the service run with serviceman, on no remote. A stream of a link has no
 // address of its own, and the wall is not told nothing for that: it is told what the front of
-// that machine wrote, by the same rule as the machine's own door, and the log says the same.
-test('serviceman tells the wall the address a machine\'s front wrote, for what the door hands it over the link', async function () {
+// that remote wrote, by the same rule as the remote's own door, and the log says the same.
+test('serviceman tells the wall the address a remote\'s front wrote, for what the door hands it over the link', async function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-doors-state-'));
     process.env.SERVICEMAN_STATE_DIR = state_dir;
     const told = [];
@@ -910,8 +910,8 @@ async function serviceman_start(json)
     };
 }
 
-// A machine's door with serviceman away: an agent that serves by the table it kept, a wall that
-// knows one cookie and a service, both on that machine. `told` has the x-real-ip the wall was
+// A remote's door with serviceman away: an agent that serves by the table it kept, a wall that
+// knows one cookie and a service, both on that remote. `told` has the x-real-ip the wall was
 // asked with, per ask; `said` has, per request and per handshake the service got, every header
 // a stack may read as x-auth-user or as the door's mark.
 async function door_alone()
@@ -1087,7 +1087,7 @@ function connects(host, port)
     });
 }
 
-// This machine's own addresses, the loopback left out
+// This remote's own addresses, the loopback left out
 function addresses_not_loopback()
 {
     return Object.values(os.networkInterfaces()).flat().filter(v => (v.internal === false) && (v.family === 'IPv4')).map(v => v.address);

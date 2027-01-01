@@ -9,7 +9,7 @@ const RE_FILE = /\.env$/;
 // The variables kept for a service, params.env_kept, handed to the one docker or podman command that
 // runs it, as a person would hand them: `docker run --env-file <file>`, a line NAME=value for each,
 // readable by nobody else and there for as long as that command runs. On docker's own line every
-// process of the machine could read them, and in its environment they would be docker's before they
+// process of the remote could read them, and in its environment they would be docker's before they
 // were the program's: a DOCKER_HOST among them would send it to another docker.
 //
 //     work   the command, called with the secrets it was given, params.secrets, and the file in them

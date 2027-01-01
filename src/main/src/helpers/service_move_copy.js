@@ -21,8 +21,8 @@ const queues = new Map();
 // By a queue of the move's own: a copy a person asked for before is not waited for. It keeps how far
 // it is beside the move, so a restart of serviceman goes on from there, as any copy does.
 //
-// A machine that goes away is waited for, and what came of a thing is carried on; whatever else goes
-// wrong ends the move, with the machine's own words.
+// A remote that goes away is waited for, and what came of a thing is carried on; whatever else goes
+// wrong ends the move, with the remote's own words.
 async function service_move_copy(app, move, service)
 {
     const queue = queue_of(app, move);

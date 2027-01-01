@@ -21,7 +21,7 @@ const VOLUME = 'shared';
 const BUCKET = 'shared';
 const SOURCE = `JuiceFS:${VOLUME}`;
 const FUSE_TYPE = 'fuse.juicefs';
-// The read cache each machine keeps, in MiB; juicefs also leaves a tenth of the disk free
+// The read cache each remote keeps, in MiB; juicefs also leaves a tenth of the disk free
 const CACHE_MIB = 10240;
 const READY_TRIES = 30;
 const READY_EVERY_MS = 1000;
@@ -30,9 +30,9 @@ const RE_SECRET = /^[A-Za-z0-9]{16,128}$/;
 // No shared folder goes over the system's own folders
 const PATHS_REFUSED = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib32', '/lib64', '/proc', '/run', '/sbin', '/sys', '/usr', '/var/lib/serviceman'];
 
-// Shared folders on one machine: the parts of one JuiceFS volume mounted where the host says,
-// read-write or read-only; and on the machine that is their home, the Redis that holds the
-// names and the Garage that holds the bytes, both encrypted before they leave a machine. Done
+// Shared folders on one remote: the parts of one JuiceFS volume mounted where the host says,
+// read-write or read-only; and on the remote that is their home, the Redis that holds the
+// names and the Garage that holds the bytes, both encrypted before they leave a remote. Done
 // by the root half. Secrets come in params and reach a command through its environment only.
 // A refusal is a value, {ok: false, status, error}, since only a message crosses the link.
 //
@@ -388,7 +388,7 @@ async function ready_wait(ctx, host, port, what)
     throw refusal(504, `No response from ${what} on ${host}:${port}: docker logs ${(what === 'Redis') ? CONTAINER_REDIS : CONTAINER_GARAGE}`);
 }
 
-// Made once: a volume already in Redis is the one every machine mounts, and is never made again
+// Made once: a volume already in Redis is the one every remote mounts, and is never made again
 async function volume_format(ctx, binary, home, meta)
 {
     const env = Object.assign(access_env(meta, home.secrets.passphrase), {ACCESS_KEY: home.secrets.access_key, SECRET_KEY: home.secrets.secret_key});

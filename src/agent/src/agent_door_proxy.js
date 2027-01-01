@@ -3,7 +3,7 @@ const http = require('http');
 
 // Headers that are about one connection and not the request: never carried to the next one
 const HOP = ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade'];
-// A far end that takes no connection in this time is away (a machine asleep, off the tailnet):
+// A far end that takes no connection in this time is away (a remote asleep, off the tailnet):
 // the visitor hears 502 now, not when the system gives up on it two minutes later
 const CONNECT_MS = 10000;
 

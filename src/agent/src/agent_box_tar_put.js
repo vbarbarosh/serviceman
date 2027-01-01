@@ -4,7 +4,7 @@ const agent_box_stream = require('./agent_box_stream');
 const agent_shell = require('./agent_shell');
 const tar_parser = require('../../../modules/file_manager/server/tar_parser');
 
-// What a tar of agent_box_tar_get becomes on this machine: a folder that is there already, or a
+// What a tar of agent_box_tar_get becomes on this remote: a folder that is there already, or a
 // docker volume, made when it is not there, with the labels it had, so compose takes it for its own.
 // Every name has the owner and the mode the tar gives it, the folder itself too. It answers the way
 // a socket does, and the one line it says back is what was written: {path, files, bytes}.

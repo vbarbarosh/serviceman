@@ -26,7 +26,7 @@ test('the lines of one start of a container are asked for by its age, and come i
     assert.deepStrictEqual(await none, []);
 });
 
-// A machine whose link keeps what is sent on it, and whose one call the test answers
+// A remote whose link keeps what is sent on it, and whose one call the test answers
 function remote_make()
 {
     const sent = [];

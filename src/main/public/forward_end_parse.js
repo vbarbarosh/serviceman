@@ -1,5 +1,5 @@
-// One end of a forward as a person types it: `3100` is a port on that machine's loopback,
-// `/run/app.sock` or `~/app.sock` a socket file, and `10.0.0.5:3100` an address that machine
+// One end of a forward as a person types it: `3100` is a port on that remote's loopback,
+// `/run/app.sock` or `~/app.sock` a socket file, and `10.0.0.5:3100` an address that remote
 // reaches. Answers with the end as the config holds it, or with what one looks like.
 function forward_end_parse(remote, text)
 {

@@ -1,19 +1,19 @@
 # firewall
 
-What one machine listens on and what its firewall, ufw, lets through, for a web page. First the
+What one remote listens on and what its firewall, ufw, lets through, for a web page. First the
 ports, each with how far its address reaches and what the firewall does to it, **Allow** or
 **Close** from its row; then ufw's rules, on or off, its defaults, **New rule** to add one on a
 page of its own, step by step, and **Delete** to take one out, with Undo. A change from a row
-shows at once, marked while the machine makes it.
+shows at once, marked while the remote makes it.
 
-It has two halves and knows nothing of where the machine is. The page half is a Vue component
+It has two halves and knows nothing of where the remote is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request
 handler that asks the host for two things: to **run ufw** with a list of words, as root, on the
-machine, and for the **ports** it listens on. The host gives those, mounts the handler at the
+remote, and for the **ports** it listens on. The host gives those, mounts the handler at the
 base, and decides who may ask.
 
 serviceman is the first host: its Remote page has a Firewall tab (which took in the Ports tab
-there was), ufw runs in the machine's root half, or with `sudo -n` where it has none, and the
+there was), ufw runs in the remote's root half, or with `sudo -n` where it has none, and the
 ports are the list its agent reads with `ss`.
 
 ## Layout
@@ -52,7 +52,7 @@ Every answer about the firewall that succeeds is the firewall as it is now:
 
 | Door | What it does |
 |---|---|
-| `GET <base>` | the firewall; `installed: false` on a machine without ufw |
+| `GET <base>` | the firewall; `installed: false` on a remote without ufw |
 | `GET <base>/rules` | the rules alone, as `{items}` |
 | `GET <base>/ports` | what the host's `ports()` answers: `{items: [{proto, address, port, state, users: [{name, pid}]}], commands}`; 501 without one |
 | `POST <base>/rules` `{action, direction, port, proto, from, comment}` | a rule from the form, added last |
@@ -74,14 +74,14 @@ Every answer about the firewall that succeeds is the firewall as it is now:
 
 ## What a port comes to
 
-`ui/firewall_ports.js` makes the rows the page shows, from the ports, the machine's own
+`ui/firewall_ports.js` makes the rows the page shows, from the ports, the remote's own
 addresses and the firewall:
 
 - **One row per port and holder:** v4 and v6 of one program are one row, as exposed as the most
   exposed of its addresses; the most exposed come first.
 - **How far its address reaches:** the internet (a public address, or every address of a
-  machine that has a public one), a network (private, link-local, the tailnet's
-  `100.64.0.0/10`, a multicast group or a broadcast), or this machine only (loopback).
+  remote that has a public one), a network (private, link-local, the tailnet's
+  `100.64.0.0/10`, a multicast group or a broadcast), or this remote only (loopback).
 - **What the firewall does:** the first rule for the port (its protocol or both, the port in
   its list or range, a rule for every port, ssh by name for 22) that holds for everyone decides,
   as ufw goes by the first match; rules for one source are said beside it; with none, the
@@ -116,8 +116,8 @@ The page half: the host serves `ui/` and maps it in its import map:
 
     <firewall base="/firewall" :offline="false" :addresses="['203.0.113.7']"/>
 
-`addresses` are the machine's own, for how far a port on every address reaches; without them
-such a port is taken for open to the internet. `stays` is what still reaches the machine once
+`addresses` are the remote's own, for how far a port on every address reaches; without them
+such a port is taken for open to the internet. `stays` is what still reaches the remote once
 the firewall closes ssh, said after the warning that it will (serviceman's agent dials out).
 
 The host page gives the colours, as `--panel`, `--line`, `--muted`, `--fg` and `--accent`, and
@@ -131,16 +131,16 @@ rule has a page of its own, a port's with a link to the rule for it.
 ## In serviceman
 
 - `src/main/src/routes/handle_control_request.js` sends `/api/v1/remotes/<name>/firewall…` to
-  `firewall_serve`, after its own refusals: no such machine, not connected, an agent from before
+  `firewall_serve`, after its own refusals: no such remote, not connected, an agent from before
   the firewall; its `ports()` is the agent's `port_list`, asked of the root half where there is
   one so every holder is named
 - the agent's `ufw` call (`src/agent/src/agent_ufw.js`) runs ufw with the words given, only its
   own subcommands (status, show, allow, deny, reject, limit, delete, insert, enable, disable),
-  with no shell between: in the root half where the machine has one, else as `sudo -n ufw`, so
+  with no shell between: in the root half where the remote has one, else as `sudo -n ufw`, so
   a sudoers line may name ufw and nothing else; `--ufw` (`SERVICEMAN_UFW`) names another ufw; a
   root half older than this says it is updating rather than falling back to sudo
 - `src/main/public/remote_firewall.js` is the Firewall tab, which wraps the component and gives
-  it the machine's addresses; an old `/remotes/<name>/ports` address opens it
+  it the remote's addresses; an old `/remotes/<name>/ports` address opens it
 
 ## Tests
 

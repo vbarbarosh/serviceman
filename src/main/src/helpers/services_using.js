@@ -2,7 +2,7 @@ const path = require('path');
 const remote_candidates = require('./remote_candidates');
 const service_move_things = require('./service_move_things');
 
-// The other services that may run on a machine and need some of these paths or docker volumes of
+// The other services that may run on a remote and need some of these paths or docker volumes of
 // it: one that runs in such a folder, or was given something in it. Read from the config, so one
 // that sleeps counts as one that runs.
 //

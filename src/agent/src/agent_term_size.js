@@ -1,7 +1,7 @@
 const fs = require('fs');
 const term_size_valid = require('../../helpers/term_size_valid');
 
-// The size of a terminal kept on this machine, {cols, rows}, by the file its holder takes it from,
+// The size of a terminal kept on this remote, {cols, rows}, by the file its holder takes it from,
 // `<base>.size`: written as the terminal starts and with each size it is given. Both null for one
 // started by an agent from before that, and not given a size since.
 function agent_term_size(base)

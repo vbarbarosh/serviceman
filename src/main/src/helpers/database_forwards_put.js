@@ -5,9 +5,9 @@ const fs = require('fs');
 
 // The forwards that are part of a database server made the ones that show up at `ends`, each
 // {to, tls, allow}: a forward's `to` ({remote, port}, {remote, socket}, {here: true, port}, or
-// its public port, {remote: <its machine>, port, host: '0.0.0.0'}), and for a public port
+// its public port, {remote: <its remote>, port, host: '0.0.0.0'}), and for a public port
 // whether it speaks TLS and who it lets in; or, `ends` null, where they show up now: each from
-// the server's machine and its port now, labelled `mongodb-1 → vps2` (`mongodb-1 → the
+// the server's remote and its port now, labelled `mongodb-1 → vps2` (`mongodb-1 → the
 // internet` for its public port), a number added when the label is taken. A forward still
 // showing up where it did keeps its label, which the page, its counts and its logs know it by,
 // and whether it is set aside.
@@ -72,7 +72,7 @@ function is_part(forward, name)
     return (forward !== null) && (typeof forward === 'object') && (forward.database === name);
 }
 
-// Where a forward shows up: the same machine, or serviceman itself, the same port or socket, and
+// Where a forward shows up: the same remote, or serviceman itself, the same port or socket, and
 // its loopback or every address
 function same_place(a, b)
 {

@@ -42,9 +42,9 @@ const ICONS = {
     shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
 };
 // An app's state word as its pill's tone
-const TONES = {running: 'run', served: 'run', answers: 'run', starting: 'busy', stopping: 'busy', failed: 'bad', lost: 'bad', 'machine offline': 'bad'};
+const TONES = {running: 'run', served: 'run', answers: 'run', starting: 'busy', stopping: 'busy', failed: 'bad', lost: 'bad', 'remote offline': 'bad'};
 
-// Databases: every database on the machines, a row each, in one table: its engine, its machine,
+// Databases: every database on the remotes, a row each, in one table: its engine, its remote,
 // its size, the apps given it, how it stands. Each lives in a database server serviceman runs
 // there, a container always up, its data in a folder kept for it there; a server with no
 // database yet, coming up or failed is a row of its own. + New database opens New database; a row
@@ -80,7 +80,7 @@ const databases_pane = {
                 </div>
             </div>
         </div>
-        <!-- How it stands when it is not simply up: coming up step by step, failed, its machine away -->
+        <!-- How it stands when it is not simply up: coming up step by step, failed, its remote away -->
         <div v-if="(open_server.phase === 'starting')" class="card db-steps" role="status">
             <div class="card-head"><h2><span class="spin"/>Starting</h2></div>
             <ol class="card-body">
@@ -90,12 +90,12 @@ const databases_pane = {
         <div v-else-if="(open_server.phase === 'failed')" class="item-note" role="status">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
             <span><b>Failed to start</b><span>{{ open_server.error || 'No error output' }}</span></span>
-            <button type="button" :disabled="(busy || (open_server.online === false))" :title="(open_server.online ? '' : 'Machine offline')" @click="again(open_server)">Start</button>
+            <button type="button" :disabled="(busy || (open_server.online === false))" :title="(open_server.online ? '' : 'Remote offline')" @click="again(open_server)">Start</button>
         </div>
         <div v-else-if="(open_server.online === false)" class="item-note" role="status">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
-            <span><b>Machine offline</b><span>Databases unavailable</span></span>
-            <button type="button" @click="$emit('remote', open_server.remote)">Open machine</button>
+            <span><b>Remote offline</b><span>Databases unavailable</span></span>
+            <button type="button" @click="$emit('remote', open_server.remote)">Open remote</button>
         </div>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
         <!-- A server with no database in it: one card, with its button -->
@@ -142,7 +142,7 @@ const databases_pane = {
                 </dl>
             </section>
         </div>
-        <!-- Its port on other machines and on the internet, and the URL with its password for
+        <!-- Its port on other remotes and on the internet, and the URL with its password for
              connecting by hand: a line each, how it stands in a pill, its buttons at its right
              (on a phone, a row of their own at its foot) -->
         <section v-if="(open_server.phase === 'up')" class="card db-reached">
@@ -184,8 +184,8 @@ const databases_pane = {
                     <p v-if="(public_port.firewall !== null)" class="muted db-fwd-said"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS.shield"/><span>{{ public_port.firewall }}</span></p>
                 </div>
                 <div v-if="(adding !== null)" class="db-fwd db-fwd-new">
-                    <select ref="adding_remote" v-model="adding.remote" aria-label="Machine">
-                        <option value="" disabled>Select machine…</option>
+                    <select ref="adding_remote" v-model="adding.remote" aria-label="Remote">
+                        <option value="" disabled>Select remote…</option>
                         <option v-for="item of forward_machines" :key="item.remote" :value="item.remote">{{ item.title }}{{ item.online ? '' : ' (offline)' }}</option>
                     </select>
                     <span class="db-fwd-at"><span class="muted">127.0.0.1:</span><input v-model.trim="adding.port" :placeholder="String(engine_port)" inputmode="numeric" spellcheck="false" autocomplete="off" aria-label="Port" @keydown.enter.prevent="forward_save"></span>
@@ -206,7 +206,7 @@ const databases_pane = {
                 </div>
                 <p v-if="(forward_note !== '')" class="bad">{{ forward_note }}</p>
                 <span v-if="((adding === null) && (opening === null))" class="db-fwd-adds">
-                    <button type="button" class="add" :disabled="(busy || (open_server.phase !== 'up') || (forward_machines.length === 0))" :title="forward_add_title" @click="forward_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Machine</button>
+                    <button type="button" class="add" :disabled="(busy || (open_server.phase !== 'up') || (forward_machines.length === 0))" :title="forward_add_title" @click="forward_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Remote</button>
                     <button v-if="((open_server.engine === 'mongodb') && (public_port === null))" type="button" class="add" :disabled="(busy || (open_server.phase !== 'up'))" :title="((open_server.phase === 'up') ? '' : 'Not running')" @click="public_open"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Public</button>
                 </span>
             </div>
@@ -274,7 +274,7 @@ const databases_pane = {
     // place: what is open, null for the table; {page: 'new', restore, given, remote} for New
     // database; {page: 'database', server, database} for a database's page, database '' for a
     // server with none
-    // state: the status the page reads, for each app's kind, machine and how it stands
+    // state: the status the page reads, for each app's kind, remote and how it stands
     props: {
         place: {type: Object, default: null},
         state: {type: Object, default: null},
@@ -282,10 +282,10 @@ const databases_pane = {
     emits: ['changed', 'machine', 'place', 'remote', 'select'],
     data: function () {
         // removing: Remove asked at the foot of a database's page, {what, typed, busy, error}: what,
-        // 'database' or 'server', with its name typed again; adding: a machine its port
+        // 'database' or 'server', with its name typed again; adding: a remote its port
         // is brought to, being picked, {remote, port}; opening: its public port being opened or
         // changed, {port, tls, allow}, allow as typed; forward_note what a write of them, or a
-        // Copy URL, said; copied: the machine whose URL Copy URL put on the clipboard last, PUBLIC
+        // Copy URL, said; copied: the remote whose URL Copy URL put on the clipboard last, PUBLIC
         // for its public port's; list_top: how far the table was scrolled when it was left
         return {PUBLIC, ICONS, DATABASE_ICON: database_rows.DATABASE_ICON, view: null, load_error: '', removing: null, adding: null, opening: null, forward_note: '', copied: '', busy: false, note: '', bad: false, timer: null, list_top: 0};
     },
@@ -348,7 +348,7 @@ const databases_pane = {
         // Why Browse cannot open it now; '' when it can
         browse_why: function () {
             if (this.open_server.online === false) {
-                return 'Machine offline';
+                return 'Remote offline';
             }
             return (this.open_server.phase === 'up') ? '' : 'Not running';
         },
@@ -362,7 +362,7 @@ const databases_pane = {
                 out.push(this.reached_fact);
                 return out;
             }
-            // Its machine away: the numbers as last read, dimmed, with when
+            // Its remote away: the numbers as last read, dimmed, with when
             const read = ((server.online === false) && (server.read_at !== null) && (server.read_at !== undefined)) ? `at ${clock_of(server.read_at)}` : '';
             const dim = (server.online === false);
             out.push({label: 'Size', icon: ICONS.size, value: (database === null) ? '—' : database_rows.size(database.bytes), small: read, share: null, dim, title: ''});
@@ -375,13 +375,13 @@ const databases_pane = {
         reached_fact: function () {
             const server = this.open_server;
             const others = [...new Set(this.machine_forwards.map(v => this.machine_title(v.to.remote)))];
-            const value = (others.length === 0) ? 'local' : `${others.length + 1} machines`;
+            const value = (others.length === 0) ? 'local' : `${others.length + 1} remotes`;
             const own = (server.port === null) ? [] : [`${server.title}: 127.0.0.1:${server.port}`];
             const brought = this.machine_forwards.map(v => `${this.machine_title(v.to.remote)}: ${this.end_text(v.to)}`);
             const opened = (this.public_port === null) ? [] : [`Public: ${this.public_address_text}:${this.public_port.to.port}`];
             return {label: 'Access', icon: ICONS.reached, value: (this.public_port === null) ? value : 'public', small: (server.port === null) ? '' : `127.0.0.1:${server.port}`, share: null, mono: true, title: own.concat(brought, opened).join('\n')};
         },
-        // The machines its port may be brought to: every one but its own, where it is already
+        // The remotes its port may be brought to: every one but its own, where it is already
         forward_machines: function () {
             return this.view.machines.filter(v => v.remote !== this.open_server.remote);
         },
@@ -389,9 +389,9 @@ const databases_pane = {
             if (this.open_server.phase !== 'up') {
                 return 'Not running';
             }
-            return (this.forward_machines.length === 0) ? 'No other machines' : '';
+            return (this.forward_machines.length === 0) ? 'No other remotes' : '';
         },
-        // The head's pill: how the server stands, its machine away above all
+        // The head's pill: how the server stands, its remote away above all
         head_pill: function () {
             const said = database_state(this.open_server);
             return {tone: {running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[said.dot] || 'idle', text: said.word};
@@ -411,7 +411,7 @@ const databases_pane = {
             const now = steps.findIndex(v => (v.split(' ')[0].toLowerCase() === word));
             return steps.map((v, i) => ({text: v, state: (i < now) ? 'done' : ((i === now) ? 'now' : 'next')}));
         },
-        // The apps given it, each with its kind, its machine and how it stands, as the status says
+        // The apps given it, each with its kind, its remote and how it stands, as the status says
         given_rows: function () {
             if (this.open_database === null) {
                 return [];
@@ -432,7 +432,7 @@ const databases_pane = {
                 }
                 const kind = service_kind(service);
                 const machine = ((service.remotes === undefined) || (service.remotes.length === 0)) ? 'serviceman' : service.remotes[0];
-                const word = offline ? 'machine offline' : service_state_word(service, remotes);
+                const word = offline ? 'remote offline' : service_state_word(service, remotes);
                 return Object.assign(row, {icon: kind.icon, line: `${kind.word} · ${machine}`, word, tone: (service_dot(service, remotes) === 'failed') ? 'bad' : (TONES[word] || 'idle')});
             });
         },
@@ -484,7 +484,7 @@ const databases_pane = {
                 return '';
             }
             if (this.open_server.online === false) {
-                return 'Machine offline';
+                return 'Remote offline';
             }
             return [this.given_empty.title, this.given_empty.text].filter(v => (v !== '')).join('. ');
         },
@@ -495,7 +495,7 @@ const databases_pane = {
             return ((this.open_database === null) || (this.open_database.user === null)) ? '' : this.open_database.user;
         },
         // How an app reaches it, a row each: its variables, its user and what it may do, its
-        // password, which the page never has, its URL from a container and from its machine (the
+        // password, which the page never has, its URL from a container and from its remote (the
         // password as dots, a break only after @ and before /<database>), its volume
         reach_rows: function () {
             const server = this.open_server;
@@ -521,7 +521,7 @@ const databases_pane = {
             if (engine !== undefined) {
                 out.push({label: 'Container URL', html: `<code>${url(`serviceman-db-${esc(server.name)}:${engine.port}`)}</code>`, dim: false});
             }
-            out.push({label: 'Machine URL', html: (server.port === null) ? 'not running' : `<code>${url(`127.0.0.1:${server.port}`)}</code>`, dim: (server.port === null)});
+            out.push({label: 'Remote URL', html: (server.port === null) ? 'not running' : `<code>${url(`127.0.0.1:${server.port}`)}</code>`, dim: (server.port === null)});
             out.push({label: 'Volume', html: `<code>serviceman-db-${esc(server.name)}</code>`, dim: false});
             if (DATA_PATHS[server.engine] !== undefined) {
                 out.push({label: 'Mount path', html: `<code>${DATA_PATHS[server.engine]}</code>`, dim: false});
@@ -557,7 +557,7 @@ const databases_pane = {
         },
         // Why it cannot be removed now, or null
         remove_away: function () {
-            return (this.open_server.online === false) ? 'Machine offline' : null;
+            return (this.open_server.online === false) ? 'Remote offline' : null;
         },
         // What goes with the server, a row each, as Delete asks. A CouchDB's stores are data of
         // the apps they are of, as its databases are
@@ -577,7 +577,7 @@ const databases_pane = {
             }
             return rows.concat(apps_left(apps));
         },
-        // Its port brought to other machines, and its public port, apart
+        // Its port brought to other remotes, and its public port, apart
         machine_forwards: function () {
             return this.open_server.forwards.filter(v => v.to.host === null);
         },
@@ -599,7 +599,7 @@ const databases_pane = {
         public_copy_title: function () {
             return this.public_copy_why || 'Includes the password';
         },
-        // Where it is reached at on its machine, the port it shows up at on others by default
+        // Where it is reached at on its remote, the port it shows up at on others by default
         engine_port: function () {
             const engine = this.view.engines.find(v => v.value === this.open_server.engine);
             return (engine === undefined) ? '' : engine.port;
@@ -674,7 +674,7 @@ const databases_pane = {
                 this.busy = false;
             }
         },
-        // New database, its engine, version and machine those of this server
+        // New database, its engine, version and remote those of this server
         new_in_it: function () {
             const server = this.open_server;
             this.$emit('place', {page: 'new', restore: {model: {engine: server.engine, version: server.version, remote: server.remote}, step: 0, mode: 'steps'}});
@@ -793,7 +793,7 @@ const databases_pane = {
             this.opening = null;
             this.forward_note = '';
         },
-        // Its forwards to other machines as they are, and its public port as typed: the port its
+        // Its forwards to other remotes as they are, and its public port as typed: the port its
         // engine listens on when none is, everyone let in when no address is
         public_save: async function () {
             if ((this.opening === null) || this.busy) {
@@ -810,7 +810,7 @@ const databases_pane = {
                 this.opening = null;
             }
         },
-        // Why Copy URL cannot give the URL a program on that machine reaches it at, or ''
+        // Why Copy URL cannot give the URL a program on that remote reaches it at, or ''
         copy_why: function (remote, forward) {
             if (this.open_server.phase !== 'up') {
                 return 'Not running';
@@ -888,7 +888,7 @@ const databases_pane = {
             const found = this.view.machines.find(v => v.remote === name);
             return (found === undefined) ? (name || 'serviceman host') : found.title;
         },
-        // A forward's end as its line shows it: a port on that machine's loopback, or a socket
+        // A forward's end as its line shows it: a port on that remote's loopback, or a socket
         end_text: function (to) {
             return (to.socket === null) ? `127.0.0.1:${to.port}` : to.socket;
         },

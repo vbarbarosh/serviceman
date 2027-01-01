@@ -5,7 +5,7 @@ const path = require('path');
 const stream = require('stream');
 
 // Names read before the walk lets the agent's other work in: each is a stat that does not wait
-// on the thread pool, which on a busy machine is what makes a walk slow
+// on the thread pool, which on a busy remote is what makes a walk slow
 const NAMES_AT_ONCE = 512;
 // Files read for their hash at once, across folders; and how many of them make one line batch.
 // A file up to the small size is read whole in one call, so a slice holds the agent's other
@@ -19,7 +19,7 @@ const HASHES_KEPT = 200000;
 // Every file's hash read so far, by its full path: {size, mtime_ms, ino, sha256}
 const hashes = new Map();
 
-// Every name under a folder of this machine, at any depth, read as the agent's own user. It
+// Every name under a folder of this remote, at any depth, read as the agent's own user. It
 // answers the way a socket does, in lines of JSON, so the tunnel carries a tree of any size,
 // held back by the link's own credit. A link is said as a link and never followed; the names
 // in `skip` are left out, wherever they are; a socket, a pipe or a device is `other`.
@@ -34,7 +34,7 @@ const hashes = new Map();
 //
 // `path` of a name is relative to the folder asked, with / between its parts. A file it could
 // not read for its hash has sha256 null and an error. An error says the reason, never the
-// machine's full path.
+// remote's full path.
 function agent_fs_tree(target)
 {
     const out = stream.Readable.from(lines(target), {objectMode: false});

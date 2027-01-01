@@ -5,10 +5,10 @@ const upstream_said = require('./upstream_said');
 const TIMEOUT_MS = 5000;
 
 // Every copy that is meant to be up, asked whether it answers, the way a visitor's request
-// reaches it: through its machine's link, at its upstream. Any answer at all is an answer; only
+// reaches it: through its remote's link, at its upstream. Any answer at all is an answer; only
 // a connection that is refused, dropped or never made is a problem. So is a service serviceman
-// stopped trying to start: it stays off until somebody does something. One on a machine that is
-// offline is left to that machine's own problem.
+// stopped trying to start: it stays off until somebody does something. One on a remote that is
+// offline is left to that remote's own problem.
 //
 //     out   {problems, seen}: seen [[key, {state, text, detail}]], every copy asked, as
 //           health_from_views reads it
@@ -33,7 +33,7 @@ async function problems_of_services(app)
 }
 
 // One serviceman stopped trying to start, with the reason of its last try; null while the
-// machine it ran on is offline
+// remote it ran on is offline
 function gave_up_problem(app, service)
 {
     const name = service.state.instances[0].remote;
@@ -71,8 +71,8 @@ function probe(service, instance)
             });
         }
         catch {
-            // No way to it at all: the link went between the look at the machine and now
-            resolve({problem: null, seen: [key, {state: 'none', text: 'unknown', detail: 'Machine offline'}]});
+            // No way to it at all: the link went between the look at the remote and now
+            resolve({problem: null, seen: [key, {state: 'none', text: 'unknown', detail: 'Remote offline'}]});
             return;
         }
         request.on('timeout', function () {

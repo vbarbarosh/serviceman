@@ -1,7 +1,7 @@
 const fs = require('fs');
 
 // A file made here takes the run bits it had where it came from, for whoever may read it: a
-// script stays runnable, and nothing more than this machine's own defaults is opened. `mode` is
+// script stays runnable, and nothing more than this remote's own defaults is opened. `mode` is
 // the file's mode there, as chmod takes it; without one the file is left as it was made.
 function agent_exec_bits(file, mode)
 {

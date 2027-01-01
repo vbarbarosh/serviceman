@@ -3,7 +3,7 @@ const http = require('http');
 const terminal_serve = require('../server/terminal_serve');
 const test = require('node:test');
 
-// The module mounted at /terminals of a server of its own, over a machine that keeps `kept`
+// The module mounted at /terminals of a server of its own, over a remote that keeps `kept`
 // terminals and writes down every call; `refuse(method, params)` throws for what its host
 // would not let through
 async function serve(kept, refuse)
@@ -40,7 +40,7 @@ async function fetch_json(url, method, body)
     return {status: answer.status, body: await answer.json()};
 }
 
-test('terminal: the list is the machine\'s, a new one takes its name or the first number free', async function () {
+test('terminal: the list is the remote\'s, a new one takes its name or the first number free', async function () {
     const running = await serve(['1', '2', 'work']);
     try {
         assert.deepStrictEqual(await fetch_json(running.base, 'GET'), {status: 200, body: {items: [{name: '1'}, {name: '2'}, {name: 'work'}]}});
@@ -90,7 +90,7 @@ test('terminal: one is ended for good, or only while nothing runs beside its she
     }
 });
 
-test('terminal: the host\'s refusals keep their status, a machine that fails is a 502, and any other door is a 404', async function () {
+test('terminal: the host\'s refusals keep their status, a remote that fails is a 502, and any other door is a 404', async function () {
     const running = await serve(['work'], function (method, params) {
         if ((method === 'term_create') && (params.cwd === '')) {
             throw Object.assign(new Error('cwd is the path of a folder'), {status: 400});

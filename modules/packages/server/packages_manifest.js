@@ -1,5 +1,5 @@
 // What the Packages module holds and does, for its host to route, check and show: one kind,
-// the packages of the machine, and installing what waits for all of them at once. The upgrade
+// the packages of the remote, and installing what waits for all of them at once. The upgrade
 // is a run of minutes: it answers a stream of its lines, is read back while it goes (run), and
 // is stopped. Its columns are how a page draws them (items_view): Package never folded,
 // Description first and Size last.

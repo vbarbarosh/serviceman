@@ -6,19 +6,19 @@ import state_pill from './state_pill.js';
 const FILE_ICON = '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><ellipse cx="12" cy="12.5" rx="3.5" ry="1.3"/><path d="M8.5 12.5v4c0 .7 1.6 1.3 3.5 1.3s3.5-.6 3.5-1.3v-4"/>';
 const FOLDER_ICON = '<path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>';
 
-// One SQLite file of a machine, browsed: the Data browser module on it, as a database's page has
-// it, headed with the file in place of a database: its machine, its path, its size. Its machine's
+// One SQLite file of a remote, browsed: the Data browser module on it, as a database's page has
+// it, headed with the file in place of a database: its remote, its path, its size. Its remote's
 // agent reads it, read only; the module's API is <api>/<file>/browse, the path one word of it.
 // The table open, and a row of it on its own page, are kept in the address, so a reload or a link
 // opens them again. module-host shows it too, on a file of its own computer.
 //
 // Props
-//     place   {page: 'file', remote, path, collection}: the machine's name, the file's path
-//     view    the machine as the status has it, {name, title, phase}; null while not known
+//     place   {page: 'file', remote, path, collection}: the remote's name, the file's path
+//     view    the remote as the status has it, {name, title, phase}; null while not known
 //     api     where the host mounts files' data: serviceman's /api/v1/remotes/<name>/sqlite
 //
-// Emits: place(place), another table; remote(name), its machine; folder(path), its folder in
-// the machine's Files
+// Emits: place(place), another table; remote(name), its remote; folder(path), its folder in
+// the remote's Files
 const sqlite_browse = {
     template: `
 <div class="db-browse">
@@ -93,7 +93,7 @@ const sqlite_browse = {
         this.refresh();
     },
     methods: {
-        // The file as its machine says it now: there, and how big, or why it is not read
+        // The file as its remote says it now: there, and how big, or why it is not read
         refresh: async function () {
             if (this.offline) {
                 return;
@@ -111,7 +111,7 @@ const sqlite_browse = {
                 this.refusal = '';
             }
             catch {
-                // Read again when its machine is back, or the page is opened again; the module
+                // Read again when its remote is back, or the page is opened again; the module
                 // says what it meets meanwhile
             }
             finally {

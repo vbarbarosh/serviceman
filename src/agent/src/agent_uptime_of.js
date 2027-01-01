@@ -8,7 +8,7 @@ const formats = {};
 
 // The last `days` days up to `until`, oldest first, in servermon's time zone, the one its day
 // files are named in: how long each was known (since servermon's first line, up to `until`), how
-// long of that the machine was down, and the stretches. A stretch still open at `until` (no line
+// long of that the remote was down, and the stretches. A stretch still open at `until` (no line
 // for longer than a gap) is down too, its why `silent`.
 function agent_uptime_of(days, until)
 {

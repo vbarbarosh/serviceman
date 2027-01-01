@@ -113,19 +113,19 @@ test('the note is drawn with the words as they are, its button off while it work
     assert.match(waits, /<p>laptop is offline<\/p>/);
     assert.match(waits, /<button type="button" class="primary" disabled data-words="Update Updating…">/);
 
-    // GitHub can be asked while the machine is away
+    // GitHub can be asked while the remote is away
     const unread = await said({state: 'unknown', last: null, trouble: {said: 'GitHub could not be reached', token: false}});
     assert.match(await drawn({note: unread, waits: 'laptop is offline'}), /<button type="button" class="" data-words="Retry Checking…">(?:<!--.*?-->)*Retry<\/button>/);
 });
 
-test('a new version waits for the machine its folder is on, and files serviceman keeps for none', async function () {
+test('a new version waits for the remote its folder is on, and files serviceman keeps for none', async function () {
     const service_version_waits = await page_import('service_version_waits.js');
     const remotes = [{name: 'laptop', phase: 'offline', serviceman_here: true}, {name: 'vps1', phase: 'online'}];
     const notes = {type: 'shell', remotes: ['laptop'], instances: [{remote: null}], socket: null};
     assert.strictEqual(service_version_waits(notes, remotes), 'laptop is offline');
     assert.strictEqual(service_version_waits(Object.assign({}, notes, {remotes: ['vps1']}), remotes), '');
     assert.strictEqual(service_version_waits(Object.assign({}, notes, {type: 'files', remotes: []}), remotes), '');
-    assert.strictEqual(service_version_waits(Object.assign({}, notes, {remotes: ['gone']}), remotes), '', 'a machine nobody knows is told on its own row');
+    assert.strictEqual(service_version_waits(Object.assign({}, notes, {remotes: ['gone']}), remotes), '', 'a remote nobody knows is told on its own row');
 });
 
 // The note of a service that stands so with its repository (service_github_news)

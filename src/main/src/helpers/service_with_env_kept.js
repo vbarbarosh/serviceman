@@ -1,12 +1,12 @@
 const remote_can = require('./remote_can');
 const service_env_kept = require('./service_env_kept');
 
-// A program as a machine is asked to run it, with the variables kept for it (service_env_kept): each
+// A program as a remote is asked to run it, with the variables kept for it (service_env_kept): each
 // goes over the one its config has under that name. A service that has none is given back as it is.
 //
-// In an image they stay apart from the rest, in env_kept: the machine hands them to docker in a file
+// In an image they stay apart from the rest, in env_kept: the remote hands them to docker in a file
 // of their own (agent_env_file), where the others are on docker's line, which every process there can
-// read. On the machine itself they are in env with the others: a program is given its environment by
+// read. On the remote itself they are in env with the others: a program is given its environment by
 // no line.
 //
 //     env_kept   {NAME: value}, by name; not there at all when it would be empty

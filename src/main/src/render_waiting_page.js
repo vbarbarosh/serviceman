@@ -52,7 +52,7 @@ function bar(ratio) {
     bar_el.firstElementChild.style.width = Math.max(2, Math.round(ratio * 100)) + '%';
 }
 
-// What the machine is saying while it works — the install line's own words, the program's
+// What the remote is saying while it works — the install line's own words, the program's
 // first breath. A slow start is a thing being done, not a thing being waited for.
 function said(lines) {
     if ((Array.isArray(lines) === false) || (lines.length === 0)) {

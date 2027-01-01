@@ -59,7 +59,7 @@ const LISTS = [
 test('a request that was refused, or got no answer, is said in words a person can act on', async function (t) {
     const control_call = await public_of('control_call');
     const cases = [
-        [refusal(400, {error: 'no machine named vps9'}), 'GET', 'no machine named vps9'],
+        [refusal(400, {error: 'no remote named vps9'}), 'GET', 'no remote named vps9'],
         [refusal(500, {}), 'GET', 'HTTP 500'],
         [proxy_page(502), 'GET', 'HTTP 502'],
         [proxy_page(200), 'GET', 'Bad response: not serviceman'],
@@ -127,7 +127,7 @@ test('the page of a thing on a list that could not be read says why, once it is 
     }
 });
 
-// Opened by its address, the form of a new token offers the machines and the apps the list came
+// Opened by its address, the form of a new token offers the remotes and the apps the list came
 // with: without them there is nothing to fill in
 test('New token and New shared folder say why they cannot be shown', async function (t) {
     const page_under = await public_of('page_under');
@@ -290,7 +290,7 @@ test('a service that could not be removed says why, and asks anew', async functi
 
 // It said "opening…" for ever, or that there were no terminals, with why in the row of tabs until
 // the list was read again
-test('a machine\'s Shell says why its terminals, or the one picked, could not be had', async function (t) {
+test('a remote\'s Shell says why its terminals, or the one picked, could not be had', async function (t) {
     const item = {file: 'remote_shell', props: {view: {name: 'vps1'}, theme: 'dark'}};
     const terminals = [{name: '1', created_at: 1, attached: 0}];
     const refused = {list: true, join: true};
@@ -322,7 +322,7 @@ test('a machine\'s Shell says why its terminals, or the one picked, could not be
     assert.deepStrictEqual([page.vm.url, page.vm.trouble], ['/api/v1/terminals/stream-1', '']);
 });
 
-test('a machine with no terminals says so, and only then', async function (t) {
+test('a remote with no terminals says so, and only then', async function (t) {
     const item = {file: 'remote_shell', props: {view: {name: 'vps1'}, theme: 'dark'}};
     for (const [answer, said, not] of [[new Promise(function () {}), 'Opening…', 'No terminals'], [refusal(200, {items: []}), 'No terminals', 'Opening…']]) {
         fetch_as(t, () => answer);

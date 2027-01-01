@@ -6,7 +6,7 @@ const service_env_names = require('./service_env_names');
 // send any number of calls
 const BYTES_MAX = 8192;
 
-// Throws why the variables of a call (app_env_read) cannot be given to an app on that machine
+// Throws why the variables of a call (app_env_read) cannot be given to an app on that remote
 function app_env_check(app, remote, service, changes)
 {
     if (Object.keys(changes).length === 0) {

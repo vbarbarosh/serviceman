@@ -36,7 +36,7 @@ test('a line that starts with its own time gives it up; one that does not is lef
         assert.notStrictEqual(stripped.time, null, given);
     }
     assert.strictEqual(logline_time_strip('2026-09-25T19:48:10.059Z [c7t0xb1m][x]').time, '2026-09-25T19:48:10.059000000Z');
-    assert.strictEqual(logline_time_strip('2026/09/25 22:47:45 [x][y]').time, `${new Date(2026, 8, 25, 22, 47, 45).toISOString().slice(0, 19)}.000000000Z`, 'local on this machine');
+    assert.strictEqual(logline_time_strip('2026/09/25 22:47:45 [x][y]').time, `${new Date(2026, 8, 25, 22, 47, 45).toISOString().slice(0, 19)}.000000000Z`, 'local on this remote');
     // Not a real time, not followed by a tag, or not at the start: the line stays whole
     for (const line of ['[2026/13/45 99:00:00][c7t0xb1m][x]', '2026/09/25 22:47:45 started', 'at 2026/09/25 22:47:45 [x][y]', 'GET / 200']) {
         assert.deepStrictEqual(logline_time_strip(line), {time: null, line}, line);

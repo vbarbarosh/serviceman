@@ -15,25 +15,25 @@ import restart_said from './restart_said.js';
 import service_kind from './service_kind.js';
 import state_pill from './state_pill.js';
 
-// The columns a table card shows of each kind, as drawn; a machine's other checks are on its
+// The columns a table card shows of each kind, as drawn; a remote's other checks are on its
 // row's page, and a kind not named here shows every check it has
-const SHOWN = {machines: ['Link', 'Agent', 'Disk'], services: ['State', 'Response']};
+const SHOWN = {remotes: ['Link', 'Agent', 'Disk'], services: ['State', 'Response']};
 
 // How a column is headed when its check's own label is not the drawn one
 const HEADS = {Link: 'Status', State: 'Status'};
 
-// The columns a state pill says, not a word: how a machine is linked, how a service stands
+// The columns a state pill says, not a word: how a remote is linked, how a service stands
 const PILLS = ['Link', 'State', 'Status'];
 
-// What a table's foot counts, one of it and more; Lines per machine counts its machines
-const COUNTED = {machines: ['# machine', '# machines'], services: ['# service', '# services'], lines: ['# machine', '# machines'], forwards: ['# forward', '# forwards']};
+// What a table's foot counts, one of it and more; Lines per remote counts its remotes
+const COUNTED = {remotes: ['# remote', '# remotes'], services: ['# service', '# services'], lines: ['# remote', '# remotes'], forwards: ['# forward', '# forwards']};
 
 // The tone of each state, as a pill draws it
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
 
 // How everything is: what is wrong first, as cards that say why and what mends it, then a table
 // per kind of thing, a row per thing and a column per check. A click on a row opens its page,
-// /health/machines/<name>: every check it has and what stands behind each. Nothing here is
+// /health/remotes/<name>: every check it has and what stands behind each. Nothing here is
 // changed by hand, it follows the checks.
 const health_pane = {
     template: `
@@ -74,7 +74,7 @@ const health_pane = {
         </div>
     </section>
     <restart-page v-if="(restart_of !== null)" :key="restart_of" :at="['restart', restart_of]" :remote="restart_of" :why="restart_why" :now="state.now"/>
-    <!-- Each kind as a table card, Machines and Services side by side; a row's page has every check -->
+    <!-- Each kind as a table card, Remotes and Services side by side; a row's page has every check -->
     <div class="health-tables">
         <div v-for="(stack, i) of stacks" :key="i" class="health-stack">
             <data-table v-for="area of stack" :id="('health-' + area.key)" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
@@ -98,7 +98,7 @@ const health_pane = {
                 </template>
                 <template #actions="{row}">
                     <button v-if="(row.service !== null)" type="button" @click="$emit('select', row.service)">Open service</button>
-                    <button v-else type="button" @click="$emit('remote', row.remote)">Open machine</button>
+                    <button v-else type="button" @click="$emit('remote', row.remote)">Open remote</button>
                 </template>
             </data-table>
         </div>
@@ -117,7 +117,7 @@ const health_pane = {
         problems: function () {
             return (this.state.problems === undefined) ? [] : this.state.problems;
         },
-        // The machine whose restart is asked about, /health/restart/<name>, or null
+        // The remote whose restart is asked about, /health/restart/<name>, or null
         restart_of: function () {
             return ((page_under.at.length === 2) && (page_under.at[0] === 'restart')) ? page_under.at[1] : null;
         },
@@ -126,7 +126,7 @@ const health_pane = {
             const found = this.problems.find(v => (v.mend === 'restart') && (v.remote === this.restart_of));
             return (found === undefined) ? null : found.cause;
         },
-        // The machine whose restart is under way, by name, or null: the others wait for it
+        // The remote whose restart is under way, by name, or null: the others wait for it
         restart_busy: function () {
             const found = (this.state.remotes || []).find(v => restart_said.underway(v.restart));
             return (found === undefined) ? null : found.name;
@@ -142,12 +142,12 @@ const health_pane = {
         stacks: function () {
             return [this.areas.filter((v, i) => (i % 2 === 0)), this.areas.filter((v, i) => (i % 2 === 1))];
         },
-        // The four tiles, as drawn: machines linked, services that answer, machines whose lines
+        // The four tiles, as drawn: remotes linked, services that answer, remotes whose lines
         // reach Logline, forwards that listen; how many are well of how many, and either that all
         // are, but for those only named so far, or what is wrong, in its table's words, and where
-        // that leads: one machine to its page, more to their table under it
+        // that leads: one remote to its page, more to their table under it
         tiles: function () {
-            const machines = this.rows_in('machines');
+            const machines = this.rows_in('remotes');
             const services = this.rows_in('services');
             const lines = this.rows_in('lines');
             const forwards = this.rows_in('forwards');
@@ -155,7 +155,7 @@ const health_pane = {
             const away = machines.filter(v => (this.is_new(v) === false) && v.checks.some(vv => (vv.key === 'link') && (vv.state !== 'ok')));
             const sending = lines.filter(v => v.state === 'ok');
             const logline_on = this.rows_in('logline').some(v => v.checks.some(vv => (vv.key === 'store') && (vv.state !== 'none')));
-            const linked = {icon: 'monitor', label: 'Machines', well: machines.length - away.length - fresh.length, all: machines.length, note: (machines.length === 0) ? 'none' : 'all connected', wrong: '', leads: null};
+            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length - fresh.length, all: machines.length, note: (machines.length === 0) ? 'none' : 'all connected', wrong: '', leads: null};
             if (fresh.length > 0) {
                 linked.note = `${(fresh.length === 1) ? fresh[0].name : fresh.length} not connected`;
             }
@@ -163,12 +163,12 @@ const health_pane = {
                 Object.assign(linked, {note: '', wrong: `${away[0].name} offline`, leads: {remote: away[0].remote}});
             }
             if (away.length > 1) {
-                Object.assign(linked, {note: '', wrong: `${away.length} offline`, leads: {table: 'machines'}});
+                Object.assign(linked, {note: '', wrong: `${away.length} offline`, leads: {table: 'remotes'}});
             }
             return [
                 linked,
                 Object.assign({icon: 'layers', label: 'Services'}, tile_of('services', services, (services.length === 0) ? 'none' : 'all respond')),
-                {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines sending' : 'not set up', wrong: '', leads: null},
+                {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'remotes sending' : 'not set up', wrong: '', leads: null},
                 Object.assign({icon: 'arrow', label: 'Forwards'}, tile_of('forwards', forwards, (forwards.length === 0) ? 'none' : 'all listening')),
             ];
         },
@@ -178,7 +178,7 @@ const health_pane = {
             if ((this.health === null) || (this.tally.state !== 'muted')) {
                 return this.tally;
             }
-            // Nothing set up: no machine, service or forward; Logline alone may say it is not
+            // Nothing set up: no remote, service or forward; Logline alone may say it is not
             if (this.health.areas.every(v => (v.key === 'logline') || (v.rows.length === 0))) {
                 return {state: 'muted', text: 'Nothing to check'};
             }
@@ -201,7 +201,7 @@ const health_pane = {
             const found = this.areas.find(v => v.key === key);
             return (found === undefined) ? [] : found.rows;
         },
-        // Whether a row of the machines is of one only named so far
+        // Whether a row of the remotes is of one only named so far
         is_new: function (row) {
             const found = (this.state.remotes || []).find(v => v.name === row.remote);
             return (found !== undefined) && machine_is_new(found);
@@ -216,7 +216,7 @@ const health_pane = {
         opens: function (item) {
             return (item.service !== null) || (item.remote !== null);
         },
-        // To its service, the container it is about, a tab of its machine, or the machine
+        // To its service, the container it is about, a tab of its remote, or the remote
         click_open: function (item) {
             if (item.service !== null) {
                 this.$emit('select', item.service);
@@ -243,7 +243,7 @@ const health_pane = {
                 this.checking = false;
             }
         },
-        // What a tile says is wrong: the one machine's page, or the table where they come first
+        // What a tile says is wrong: the one remote's page, or the table where they come first
         tile_open: function (tile) {
             if (tile.leads.remote !== undefined) {
                 this.$emit('remote', tile.leads.remote);
@@ -258,7 +258,7 @@ const health_pane = {
             return area.rows.map((v, i) => ({row: v, i})).sort((a, b) => ((rank[a.row.state] - rank[b.row.state]) || (a.i - b.i))).map(v => v.row);
         },
         // A row's step in its page's address: the key without the kind it begins with, the table's
-        // own (machines/vps1, not machines/remote:vps1)
+        // own (remotes/vps1, not remotes/remote:vps1)
         row_key: function (row) {
             return row.key.replace(/^[a-z]+:/, '');
         },
@@ -286,7 +286,7 @@ const health_pane = {
             const shown = SHOWN[key];
             return (shown === undefined) ? [] : row.checks.filter(v => shown.includes(v.label) === false);
         },
-        // A row's icon in its tile: a machine's drawing, a service's kind, a forward's arrow
+        // A row's icon in its tile: a remote's drawing, a service's kind, a forward's arrow
         icon_of: function (key, row) {
             if ((key === 'services') && (row.service !== null)) {
                 const found = this.state.services.find(v => v.name === row.service);
@@ -300,7 +300,7 @@ const health_pane = {
             }
             return machine_icon_of(this.state, row.remote);
         },
-        // A problem's machine's restart, as its card says it, or null
+        // A problem's remote's restart, as its card says it, or null
         restart_line: function (item) {
             const found = (item.remote === null) ? undefined : (this.state.remotes || []).find(v => v.name === item.remote);
             return (found === undefined) ? null : restart_said(found.restart, this.state.now);
@@ -309,16 +309,16 @@ const health_pane = {
             const line = this.restart_line(item);
             return (line !== null) && line.underway;
         },
-        // The line under a row's name: since when a machine is not linked, and nothing else
+        // The line under a row's name: since when a remote is not linked, and nothing else
         line_of: function (key, row) {
-            if ((key !== 'machines') || (row.remote === null)) {
+            if ((key !== 'remotes') || (row.remote === null)) {
                 return '';
             }
             const found = this.state.remotes.find(v => v.name === row.remote);
             if (found === undefined) {
                 return '';
             }
-            // The row's name is the machine's title already: the line is for a machine away alone
+            // The row's name is the remote's title already: the line is for a remote away alone
             if ((row.state === 'bad') && (found.phase !== 'online') && (found.left_at !== null) && (found.left_at !== undefined)) {
                 return `offline since ${clock_of(found.left_at)}`;
             }
@@ -336,8 +336,8 @@ const health_pane = {
             return TONES[state];
         },
         empty_text: function (key) {
-            if (key === 'machines') {
-                return 'No machines';
+            if (key === 'remotes') {
+                return 'No remotes';
             }
             if (key === 'services') {
                 return 'No services';
@@ -346,12 +346,12 @@ const health_pane = {
                 return 'No forwards';
             }
             if (key === 'lines') {
-                return 'No machine sends logs';
+                return 'No remote sends logs';
             }
             return 'No issues';
         },
         name_head: function (key) {
-            return {machines: 'Machine', services: 'Service', logline: 'Logline', lines: 'Machine', forwards: 'Forward'}[key] || '';
+            return {remotes: 'Remote', services: 'Service', logline: 'Logline', lines: 'Remote', forwards: 'Forward'}[key] || '';
         },
         // The area's columns: the thing's name, then every check's label in the order the rows
         // first name them; the last folds first on a narrow screen

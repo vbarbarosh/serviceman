@@ -7,7 +7,7 @@ const MB = 1024*KB;
 // The PCIe generation by how fast one lane of it is, in GT/s
 const PCIE_BY_SPEED = {2.5: '1.0', 5: '2.0', 8: '3.0', 16: '4.0', 32: '5.0', 64: '6.0'};
 
-// A machine's hardware, as its agent answers it (agent_hardware), in the blocks its Machine card shows and
+// A remote's hardware, as its agent answers it (agent_hardware), in the blocks its Hardware card shows and
 // its copied text says: [{title, facts: [{label, value, more, is_bad}], is_folded}]. `value` is what the
 // fact says, `more` a list of what matters less. What was not read makes no fact, and a block with none
 // is not there.
@@ -41,7 +41,7 @@ function processor_facts_of(cpu, board)
     const mhz_max = cpu.mhz_max ? `max ${ghz_said(cpu.mhz_max)}` : null;
     return [
         fact_of('Model', [cpu.model]),
-        cpu.is_virtual ? fact_of('Virtual machine', [maker_and(board.vendor, board.product) || 'yes']) : null,
+        cpu.is_virtual ? fact_of('VM', [maker_and(board.vendor, board.product) || 'yes']) : null,
         (cpu.sockets > 1) ? fact_of('Sockets', [cpu.sockets]) : null,
         fact_of('Cores', [cpu.cores, threads, kinds]),
         fact_of('Speed', [ghz_said(cpu.mhz), mhz_max]),
@@ -198,7 +198,7 @@ function fact_of(label, said)
     return (known.length === 0) ? null : {label, value: known[0], more: known.slice(1)};
 }
 
-// What a machine answers is its own word: a list that is none is an empty one
+// What a remote answers is its own word: a list that is none is an empty one
 function list_of(value)
 {
     return Array.isArray(value) ? value.filter(v => ((typeof v === 'object') && (v !== null))) : [];

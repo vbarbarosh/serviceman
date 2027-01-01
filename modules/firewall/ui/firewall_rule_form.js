@@ -20,16 +20,16 @@ const RE_PORTS = /^\d{1,5}([:,]\d{1,5})*$/;
 const RE_ADDRESS = /^([0-9.]{7,15}|[0-9a-fA-F:]{2,39})(\/\d{1,3})?$/;
 const COMMENT_MAX = 200;
 
-// A new rule of the machine's firewall, step by step: what it does, to which port, from where,
+// A new rule of the remote's firewall, step by step: what it does, to which port, from where,
 // and the ufw command it comes to, as a person would type it there.
 //
 //     base     where the module's API answers
 //     active   whether the firewall is on: a rule added while it is off waits for that
-//     ports    the ports the machine listens on, as firewall_ports lists them, for who holds the
+//     ports    the ports the remote listens on, as firewall_ports lists them, for who holds the
 //              one typed; [] while they are not known
-//     stays    what still reaches the machine once its ssh is closed, or ''
+//     stays    what still reaches the remote once its ssh is closed, or ''
 //
-// Emits: added(firewall, name), the firewall as the machine has it now and the rule's ports; cancel
+// Emits: added(firewall, name), the firewall as the remote has it now and the rule's ports; cancel
 const firewall_rule_form = {
     template: `
 <step-frame title="New rule" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Adding…" create_label="Add" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">

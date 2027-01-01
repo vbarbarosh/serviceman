@@ -89,7 +89,7 @@ function path_on_disk(root, asked)
 }
 
 // The root folder holds everything the folder disk is: it is never deleted or moved, as `rm -r /`
-// is refused on a machine; what is in it is
+// is refused on a remote; what is in it is
 function path_not_root(root, asked, done)
 {
     const full = path_on_disk(root, asked);

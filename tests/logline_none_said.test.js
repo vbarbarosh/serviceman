@@ -14,7 +14,7 @@ test('with no line in Logline, the Logs tab says why, and names only what would 
     }
     assert.strictEqual(said({}), 'No lines in Logline');
     assert.strictEqual(said({remotes: ['vps1', 'desktop']}), 'desktop: logs are off');
-    assert.strictEqual(said({type: 'shell', app_folder: 'services/shop', remotes: ['desktop']}), 'desktop: logs are off', 'an app folder writes its logs where the machine reads them');
-    assert.strictEqual(said({type: 'shell', remotes: ['desktop']}), 'No lines in Logline', 'what a plain program prints is not sent from its machine, on or off');
-    assert.strictEqual(said({remotes: ['gone']}), 'No lines in Logline', 'a machine no longer there');
+    assert.strictEqual(said({type: 'shell', app_folder: 'services/shop', remotes: ['desktop']}), 'desktop: logs are off', 'an app folder writes its logs where the remote reads them');
+    assert.strictEqual(said({type: 'shell', remotes: ['desktop']}), 'No lines in Logline', 'what a plain program prints is not sent from its remote, on or off');
+    assert.strictEqual(said({remotes: ['gone']}), 'No lines in Logline', 'a remote no longer there');
 });

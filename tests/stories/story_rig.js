@@ -18,7 +18,7 @@ const UNTIL_MS = 15000;
 // serviceman run as a person runs it, for one story: `node src/main/index.js serviceman.json`
 // from a folder of its own, the config `json` written there, its doors on ports the system
 // picks. It is asked as the page asks it, with the owner's token, and visited by hostname.
-// Each machine is an agent of this repository dialled in with its token, docker on it the
+// Each remote is an agent of this repository dialled in with its token, docker on it the
 // tests' stand-in (tests/bin/docker). Everything goes when the test ends: what runs is stopped
 // first, as Stop on the page does, then the agents with their servermons, and serviceman.
 //
@@ -33,7 +33,7 @@ async function story_rig(t, json)
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify(json, null, 4));
     fs.mkdirSync(path.join(dir, 'state'));
-    // The stand-in docker keeps its containers in this file, for every machine of the story
+    // The stand-in docker keeps its containers in this file, for every remote of the story
     process.env.SERVICEMAN_TEST_STATE = path.join(dir, 'docker.json');
     const lines = [];
     const machines = [];
@@ -80,7 +80,7 @@ async function story_rig(t, json)
         visit: function (host, url_path) {
             return fetch_host({port: doors.port, host, path: url_path, token: null});
         },
-        // The command Connect of New remote gives to run on a machine, written by the page's own
+        // The command Connect of New remote gives to run on a remote, written by the page's own
         // form with this serviceman's address and the remote's token
         //
         //     await rig.page_command('0c0f…a91b')
@@ -89,10 +89,10 @@ async function story_rig(t, json)
             const form = (await import(path.join(PUBLIC, 'remote_form.js'))).default;
             return form.computed.install_text.call({agent_url: `http://127.0.0.1:${doors.control_port}`, model: {token}});
         },
-        // A machine's agent dialled in with its token: `file` the agent fetched (this
+        // A remote's agent dialled in with its token: `file` the agent fetched (this
         // repository's own unless given), `dir` the folder it lives in (a new one unless given),
         // `argv` more of its arguments, `env` what is set for it (a log folder starts servermon),
-        // `docker: null` for an agent that is given no docker and finds what the machine has
+        // `docker: null` for an agent that is given no docker and finds what the remote has
         //
         //     rig.machine_start({token, file: '…/serviceman-agent/agent.js', dir: '…/serviceman-agent', env: {SERVICEMAN_LOG_DIR: 'logs'}})
         //     {process, dir, lines, ended}: dir the folder it runs in, lines what it said so
@@ -102,7 +102,7 @@ async function story_rig(t, json)
             machines.push(machine);
             return machine;
         },
-        // serviceman stopped, as a person closes the laptop it runs on: the machines and what
+        // serviceman stopped, as a person closes the laptop it runs on: the remotes and what
         // runs on them go on
         //
         //     await rig.serviceman_stop()
@@ -111,7 +111,7 @@ async function story_rig(t, json)
             await process_ended(serviceman);
         },
         // serviceman started again after serviceman_stop, on the same config and state, at the
-        // same ports, so the machines find it where it was. A door nobody came to before the
+        // same ports, so the remotes find it where it was. A door nobody came to before the
         // stop is given its port by the story (free_port): the system may hand one it picked to
         // another program meanwhile
         //
@@ -164,7 +164,7 @@ async function page_call(control_port, method, url_path, body)
 // The agent's docker is the stand-in, unless the story has it find its own, and it asks no
 // tailscale. It keeps no log folder, and so starts no servermon on the computer the tests run
 // on, unless its line gives it one in `env`; a relative one is in the folder it runs in, as on
-// a machine
+// a remote
 function machine_start(dir, control_port, options)
 {
     const agent_dir = (options.dir === undefined) ? fs.mkdtempSync(path.join(dir, 'machine-')) : options.dir;
@@ -188,7 +188,7 @@ function machine_start(dir, control_port, options)
     return {process: agent, dir: agent_dir, lines: said, docker_state, ended: process_ended(agent)};
 }
 
-// servermon outlives its agent, as it does on a machine: the one this machine's agent started,
+// servermon outlives its agent, as it does on a remote: the one this remote's agent started,
 // found as the agent finds it, by its command line `node <agent folder>/servermon.js`
 function servermon_kill(agent_dir)
 {

@@ -16,7 +16,7 @@ const NEWS_MINUTES_PUBLIC = 5;
 // card in Settings is told what is known, so that GitHub is asked once for the two of them.
 //
 //     view       the service, as the status has it
-//     remotes    the machines, as the status has them
+//     remotes    the remotes, as the status has them
 //     shown      whether the page is where any of it is said: GitHub is not asked elsewhere
 //     busy       its files are being replaced: how that goes is said in the note's place
 //

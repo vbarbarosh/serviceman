@@ -73,11 +73,11 @@ test('a problem says the tab that mends it, and the container it is about', func
     assert.deepStrictEqual(lines.map(v => [v.key, v.tab]), ['refused', 'aside', 'full', 'silent'].map(v => [`logline_${v}:vps1`, 'logs']));
 });
 
-test('Logline refusing a machine is a problem, and the 401 of another address says to restart Docker', function () {
+test('Logline refusing a remote is a problem, and the 401 of another address says to restart Docker', function () {
     const found = problems_from_logline('vps1', logline('401 not from an address this token was issued for', '2026-10-08T11:50:16Z', 690000, 250e6), NOW);
     assert.strictEqual(found.length, 1);
     assert.strictEqual(found[0].key, 'logline_refused:vps1');
-    assert.strictEqual(found[0].fix, 'Restart Docker on the Logline machine');
+    assert.strictEqual(found[0].fix, 'Restart Docker on the Logline remote');
     assert.strictEqual(found[0].cause, 'Logline: 401 not from an address this token was issued for');
     assert.strictEqual(found[0].since, Date.parse('2026-10-08T11:50:16Z'));
 });
@@ -95,7 +95,7 @@ test('a refusal of the lines themselves is not called a Logline that is down; a 
     }
 });
 
-test('lines put aside on a machine are a problem of their own for as long as they are there, and say when no more fit', function () {
+test('lines put aside on a remote are a problem of their own for as long as they are there, and say when no more fit', function () {
     const some = problems_from_logline('vps1', Object.assign(logline('ok', null, 0, 0), {aside: {files: 3, bytes: 4096, full: false}}), NOW);
     assert.deepStrictEqual(some.map(v => v.key), ['logline_aside:vps1'], 'while Logline takes every other line');
     assert.deepStrictEqual([some[0].subject, some[0].cause, some[0].fix], ['vps1: some logs refused', '3 files in logline/spool/refused', 'Send by hand or delete']);
@@ -105,14 +105,14 @@ test('lines put aside on a machine are a problem of their own for as long as the
     const full = problems_from_logline('vps1', Object.assign(logline('422 clickhouse 500: Code: 407. DB::Exception: Decimal math overflow', null, 40, 9000), {aside: {files: 1000, bytes: 300000, full: true}}), NOW);
     assert.deepStrictEqual(full.map(v => v.key), ['logline_refused:vps1', 'logline_aside:vps1']);
     assert.deepStrictEqual([full[1].subject, full[1].cause, full[1].fix], ['vps1: log sending blocked', '1,000 files in logline/spool/refused', 'Folder full: move or delete the files']);
-    // Nothing aside, an agent from before SM-287 that says nothing of it, a machine that does not collect
+    // Nothing aside, an agent from before SM-287 that says nothing of it, a remote that does not collect
     assert.deepStrictEqual(problems_from_logline('vps1', Object.assign(logline('ok', null, 0, 0), {aside: {files: 0, bytes: 0, full: false}}), NOW), []);
     assert.deepStrictEqual(problems_from_logline('vps1', Object.assign(logline('ok', null, 0, 0), {aside: null}), NOW), []);
     assert.deepStrictEqual(problems_from_logline('vps1', logline('ok', null, 0, 0), NOW), []);
     assert.deepStrictEqual(problems_from_logline('vps1', Object.assign(logline('ok', null, 0, 0), {collecting: false, aside: {files: 3, bytes: 4096, full: false}}), NOW), []);
 });
 
-// The card says what Logline answered and since when, and that the machine sends nothing only
+// The card says what Logline answered and since when, and that the remote sends nothing only
 // once a line really waits: full alone holds nothing back until Logline refuses one more
 test('lines put aside say why and since when, and are a failure only once a line waits for room', function () {
     const told = {answer: '400 [0].labels: expected an array of {name, value}', oldest_at: '2026-09-26T00:23:00.000Z', newest_at: '2026-09-26T00:27:00.000Z'};
@@ -142,7 +142,7 @@ test('lines put aside say why and since when, and are a failure only once a line
     assert.strictEqual(old[0].cause, '3 files in logline/spool/refused');
 });
 
-test('lines that wait while nothing went for ten minutes are a problem; a machine that sends is not', function () {
+test('lines that wait while nothing went for ten minutes are a problem; a remote that sends is not', function () {
     const silent = logline('ok', '2026-10-16T08:40:00Z', 10, 1000);
     silent.last_sent_at = '2026-10-16T08:45:00Z';
     const [found] = problems_from_logline('vps1', silent, NOW);
@@ -159,7 +159,7 @@ test('a store near its cap is a problem, and one at its cap says collecting has 
     assert.deepStrictEqual([full[0].subject, full[0].fix], ['vps1: log collection stopped', 'New lines may be lost']);
 });
 
-test('a machine that does not collect, or an agent that says nothing yet, has no Logline problem', function () {
+test('a remote that does not collect, or an agent that says nothing yet, has no Logline problem', function () {
     assert.deepStrictEqual(problems_from_logline('vps1', null, NOW), []);
     assert.deepStrictEqual(problems_from_logline('vps1', Object.assign(logline('500 down', null, 5, 10), {collecting: false}), NOW), []);
 });

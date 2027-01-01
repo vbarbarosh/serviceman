@@ -1,4 +1,4 @@
-// The pause after a reading is this many times as long as it took, or longer: a slow machine, or
+// The pause after a reading is this many times as long as it took, or longer: a slow remote, or
 // a slow link, is read for a tenth of the time
 const PAUSE_TIMES = 9;
 

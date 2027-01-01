@@ -72,7 +72,7 @@ test('each compose project\'s disk: image, written, volumes, logs and folder, th
     assert.deepStrictEqual(disk.containers['a'.repeat(64)], {written: 30*MB, log: 5*MB});
     assert.deepStrictEqual(disk.containers['e'.repeat(64)], {written: 0, log: null});
     assert.deepStrictEqual(disk.volumes, {shop_data: 700*MB, shop_cache: 50*MB, nfs_media: null});
-    // The machine's: images each layer once, as docker says it; unused as docker system df
+    // The remote's: images each layer once, as docker says it; unused as docker system df
     // reclaims it; the build cache without what it shares with images
     assert.deepStrictEqual(disk.totals, {images: 1500*MB, images_unused: (1500 - 820 - 320 - 4)*MB, written: 152*MB, volumes: 750*MB, logs: 8*MB, folders: 41*MB, build_cache: 200*MB});
     assert.deepStrictEqual(disk.missing, {logs: null, folders: 'Root only: /srv/blog'});

@@ -11,7 +11,7 @@ import under_page from '../../under_page.js';
 //
 // Props
 //     base        the module's API, as the host mounts it
-//     offline     the database's machine is away: nothing is changed
+//     offline     the database's remote is away: nothing is changed
 //     collection  the table or the collection it is of
 //     words       its engine's words (data_browser)
 //     row         {step, id, name, item, columns}: its step in the address, its key, undefined
@@ -88,7 +88,7 @@ const data_row = {
             return this.words.sql ? sql_text_of(new Map(columns.map(v => [v, item[v]])), true) : mongo_text_of(item, true);
         },
         away_said: function () {
-            return this.offline ? 'Machine offline' : null;
+            return this.offline ? 'Remote offline' : null;
         },
     },
     watch: {

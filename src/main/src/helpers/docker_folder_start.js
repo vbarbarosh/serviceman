@@ -4,7 +4,7 @@ const docker_folder_upstream = require('./docker_folder_upstream');
 const log_event = require('./log_event');
 const service_said = require('./service_said');
 
-// Starts a docker service kept as a folder on its machine with the line a person would type in
+// Starts a docker service kept as a folder on its remote with the line a person would type in
 // that folder, `docker compose up -d`: it makes the containers, starts the ones already there,
 // or makes them again when the compose file changed. The folder is taken as it is but for the
 // databases picked in its Data tab, written into it first: visitors reach the container that

@@ -1,4 +1,4 @@
-# Drawing app uses the video card where its machine has one
+# Drawing app uses the video card where its remote has one
 
 Inga's coding agent made her an app that draws a picture from a sentence. On a video card that takes
 seconds, on a processor minutes, and it does either: it looks for a card as it starts, and its page says
@@ -20,8 +20,8 @@ card out of the computer, the app starts all the same, and draws on the processo
 
 ## Why
 
-A card makes this app faster, not possible. Refused for want of one, it would be kept from every machine
+A card makes this app faster, not possible. Refused for want of one, it would be kept from every remote
 it runs on well enough, and a card taken out would take the app with it. So nothing fails for a card: the
-app uses what is there as it starts, its page says what that is, and the page of the machine says what is
+app uses what is there as it starts, its page says what that is, and the page of the remote says what is
 to be done for more. A version asks for what it has a use for by now, and is given it, but not over what a
 person took away by hand.

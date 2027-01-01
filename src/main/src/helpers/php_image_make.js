@@ -6,7 +6,7 @@ const service_said = require('./service_said');
 const tar_stream = require('./tar_stream');
 
 // serviceman's PHP: the official image with the drivers of the databases serviceman runs, made
-// on the machine that runs a PHP app, once, the first time one starts there
+// on the remote that runs a PHP app, once, the first time one starts there
 const IMAGE = 'serviceman-php:8.4';
 const DOCKERFILE = `FROM docker.io/library/php:8.4-cli
 RUN apt-get update \\
@@ -16,7 +16,7 @@ RUN apt-get update \\
 LABEL serviceman.image="php"
 `;
 
-// Made through the machine's Engine API from that Dockerfile, which pulls PHP and builds its
+// Made through the remote's Engine API from that Dockerfile, which pulls PHP and builds its
 // drivers: a minute or two, said on the page waiting for it. Answers whether it had to; a build
 // that fails throws what docker said, and the start fails with it.
 async function php_image_make(app, remote, service)

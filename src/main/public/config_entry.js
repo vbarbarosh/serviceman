@@ -1,6 +1,6 @@
 import config_read from './config_read.js';
 
-// A service or a machine as the config file has it now, with the whole config beside it; throws
+// A service or a remote as the config file has it now, with the whole config beside it; throws
 // what serviceman said when the config could not be read, or that it is gone from it.
 //
 //     await config_entry('services', 'notes')    // {entry: {name: 'notes', …}, config: {…}}

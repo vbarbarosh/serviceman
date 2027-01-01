@@ -11,19 +11,19 @@ const RE_DATABASE = /^[a-z][a-z0-9-]{0,39}$/;
 // How many addresses and networks a public port may let in
 const ALLOW_MAX = 50;
 
-// A port or a socket of one machine, brought to another, the way `ssh -L` brings one: `from` is
+// A port or a socket of one remote, brought to another, the way `ssh -L` brings one: `from` is
 // where the service is, `to` is where it shows up. Whatever connects at `to` is carried over
-// both machines' links, through serviceman, to `from`:
+// both remotes' links, through serviceman, to `from`:
 //
 //     "forwards": [
 //         {"label": "Loki on vps1", "from": {"remote": "vps1", "port": 3100}, "to": {"remote": "laptop", "socket": "~/repos/loki.sock"}}
 //     ]
 //
-// `from` is a port on its machine's loopback, or `host` with it for an address that machine
-// reaches, or a socket file. `to` listens on the loopback of its machine (a port) or on a socket
+// `from` is a port on its remote's loopback, or `host` with it for an address that remote
+// reaches, or a socket file. `to` listens on the loopback of its remote (a port) or on a socket
 // file only the agent's user may open. `~/` in a socket is the home of the user the agent runs as.
 //
-// `to` may be serviceman itself instead of a machine, `"here": true`: it listens then, on its own
+// `to` may be serviceman itself instead of a remote, `"here": true`: it listens then, on its own
 // loopback or on a socket file inside its state dir, written relative to it (forwards_here):
 //
 //     {"label": "loki", "from": {"remote": "vps1", "port": 3100}, "to": {"here": true, "socket": "sockets/loki.sock"}}
@@ -37,17 +37,17 @@ const ALLOW_MAX = 50;
 //
 // `service` is the service it is part of, when it is one: the program whose port it brings over,
 // written by the program's form. It goes with that service: renamed with it, taken out with it,
-// and its `from` moves with the machine the program runs on (service_rename_ties, the service
+// and its `from` moves with the remote the program runs on (service_rename_ties, the service
 // routes). A forward with no `service` is one of its own. Only the owner writes one (a token's
 // list is refused it, forward_token_refusal), and config_from_json checks the service is there.
 //
 // `database` is the database server it is part of, the same way: its port brought to another
-// machine, written by the database's page. serviceman keeps its `from` on the server's machine
+// remote, written by the database's page. serviceman keeps its `from` on the server's remote
 // and port, a port docker may change at a start, and takes it out with the server
 // (database_forwards_follow, handle_databases). The server is kept beside the config, not in it.
 //
-// A database server's public port is one more: its `to` on the server's own machine with
-// `host` 0.0.0.0, listening on every address the machine has, where every other forward listens
+// A database server's public port is one more: its `to` on the server's own remote with
+// `host` 0.0.0.0, listening on every address the remote has, where every other forward listens
 // on its loopback alone. `tls` true makes it speak TLS, with a certificate serviceman keeps beside
 // the server (database_public_tls); `allow` lets in those addresses and networks alone, [] for
 // everyone.
@@ -80,7 +80,7 @@ function forwards_from_json(json, label)
         const to = end_from_json(item.to, `${at}.to`, true);
         const database = database_from_json(item.database, `${at}.database`);
         public_check(to, from, database, `${at}.to`);
-        // Both ends on one machine is a forward its agent joins itself; one that would dial where
+        // Both ends on one remote is a forward its agent joins itself; one that would dial where
         // it listens would open one more connection for each it takes, without end
         if ((to.here === false) && (from.remote === to.remote) && end_loops(from, to)) {
             throw new Error(`${at}.from: where the forward listens itself, on ${to.remote}; each connection would reach itself`);
@@ -124,22 +124,22 @@ function service_from_json(json, label)
     return json;
 }
 
-// A public port: `to` listens on every address of its machine, `host` 0.0.0.0, and nowhere but
-// a database server's own machine, for its port alone; every other forward shows up on its
-// machine's loopback
+// A public port: `to` listens on every address of its remote, `host` 0.0.0.0, and nowhere but
+// a database server's own remote, for its port alone; every other forward shows up on its
+// remote's loopback
 function public_check(to, from, database, label)
 {
     if (to.host === null) {
         return;
     }
     if (database === null) {
-        throw new Error(`${label}.host: a forward shows up on its machine's loopback and nowhere else`);
+        throw new Error(`${label}.host: a forward shows up on its remote's loopback and nowhere else`);
     }
     if (to.host !== '0.0.0.0') {
-        throw new Error(`${label}.host: 0.0.0.0, every address of its machine, or left out for its loopback (got ${JSON.stringify(to.host)})`);
+        throw new Error(`${label}.host: 0.0.0.0, every address of its remote, or left out for its loopback (got ${JSON.stringify(to.host)})`);
     }
     if (to.here || (to.socket !== null) || (to.remote !== from.remote)) {
-        throw new Error(`${label}: a public port is a port on its server's own machine, ${from.remote}`);
+        throw new Error(`${label}: a public port is a port on its server's own remote, ${from.remote}`);
     }
 }
 
@@ -209,12 +209,12 @@ function database_from_json(json, label)
     return json;
 }
 
-// `here_allowed` is for `to`: a service is on a machine with an agent, and only where it shows
+// `here_allowed` is for `to`: a service is on a remote with an agent, and only where it shows
 // up may be serviceman itself
 function end_from_json(json, label, here_allowed)
 {
     if ((json === null) || (typeof json !== 'object') || Array.isArray(json)) {
-        throw new Error(`${label}: {"remote": "<a machine>", "port": 3100} or {"remote": "<a machine>", "socket": "~/app.sock"}`);
+        throw new Error(`${label}: {"remote": "<a remote>", "port": 3100} or {"remote": "<a remote>", "socket": "~/app.sock"}`);
     }
     for (const key of Object.keys(json)) {
         if (END_FIELDS.includes(key) === false) {
@@ -226,13 +226,13 @@ function end_from_json(json, label, here_allowed)
     }
     const here = (json.here === true);
     if (here && (here_allowed === false)) {
-        throw new Error(`${label}.here: the service is on a machine with an agent — serviceman itself may only be where a forward shows up, in "to"`);
+        throw new Error(`${label}.here: the service is on a remote with an agent — serviceman itself may only be where a forward shows up, in "to"`);
     }
     if (here && (json.remote !== undefined)) {
         throw new Error(`${label}: one of "here" or "remote", not both`);
     }
     if ((here === false) && ((typeof json.remote !== 'string') || (json.remote === ''))) {
-        throw new Error(`${label}.remote: the machine this end is on`);
+        throw new Error(`${label}.remote: the remote this end is on`);
     }
     if ((json.port === undefined) === (json.socket === undefined)) {
         throw new Error(`${label}: one of "port" or "socket"`);
@@ -247,7 +247,7 @@ function end_from_json(json, label, here_allowed)
         throw new Error(`${label}.socket: a path from / or ~/, of at most ${SOCKET_MAX} characters (got ${JSON.stringify(json.socket)})`);
     }
     if ((json.host !== undefined) && ((typeof json.host !== 'string') || (RE_HOST.test(json.host) === false))) {
-        throw new Error(`${label}.host: an address that machine reaches, such as 10.0.0.5 (got ${JSON.stringify(json.host)})`);
+        throw new Error(`${label}.host: an address that remote reaches, such as 10.0.0.5 (got ${JSON.stringify(json.host)})`);
     }
     return {
         remote: here ? null : json.remote,
@@ -258,7 +258,7 @@ function end_from_json(json, label, here_allowed)
     };
 }
 
-// Whether the far end of a forward on one machine is where it listens: the same socket file, or
+// Whether the far end of a forward on one remote is where it listens: the same socket file, or
 // the same port on its loopback
 function end_loops(from, to)
 {

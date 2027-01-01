@@ -30,7 +30,7 @@ const SSHD_CONFIG = [
     '\tPermitRootLogin yes',
     '\tPasswordAuthentication no',
 ].join('\n');
-// A cloud image's drop-in, 0600 on the machine
+// A cloud image's drop-in, 0600 on the remote
 const CLOUD_INIT = 'PasswordAuthentication yes\n';
 // A Match in a file of its own ends with that file
 const MATCHED = 'Match Address 10.0.0.0/8\n    PermitRootLogin yes\n';
@@ -222,7 +222,7 @@ test('the system is named by os-release, and its end by distro-info\'s list', fu
     assert.deepStrictEqual(distro_eol_from_csv('fedora', '41', 'version,codename,series\n'), {eol: null, eol_extended: null}, 'a system whose columns are not known');
 });
 
-// A wrong password, a user the machine has not, a client that offered what was not taken: each
+// A wrong password, a user the remote has not, a client that offered what was not taken: each
 // once. The close that follows a refusal, and pam's line for it, are not counted again.
 test('sshd\'s refused sign-ins are counted by the address they came from', function () {
     const counts = new Map();
@@ -251,7 +251,7 @@ test('whether apt installs updates by itself is the setting apt-config says, or 
     assert.strictEqual(apt_periodic_from_dump(APT_DUMP.split('\n').filter(v => v.includes('Unattended') === false).join('\n')), null);
 });
 
-test('docker\'s published ports are each binding with a port of the machine, at the address docker took', function () {
+test('docker\'s published ports are each binding with a port of the remote, at the address docker took', function () {
     assert.deepStrictEqual(docker_published_from_list(DOCKER_LIST), {
         ids: ['a'.repeat(64), 'b'.repeat(64)],
         published: [
@@ -263,7 +263,7 @@ test('docker\'s published ports are each binding with a port of the machine, at 
     assert.deepStrictEqual(docker_published_from_list([]), {ids: [], published: []});
 });
 
-// A machine laid out under a folder: the system and distro-info's list, sshd and its files, a
+// A remote laid out under a folder: the system and distro-info's list, sshd and its files, a
 // journalctl that says the hint a user who sees only its own lines gets (without -q), apt-config
 // and unattended-upgrades; docker on a socket of its own
 function machine_make(t)
@@ -366,7 +366,7 @@ test('a root half too old for the security call leaves the agent\'s user to read
 });
 
 // No root half at all, no sshd, no apt, no docker: each part says it has nothing, none fails
-test('a machine without sshd, apt or docker says so part by part', async function (t) {
+test('a remote without sshd, apt or docker says so part by part', async function (t) {
     const base = tree_make(t, {'/etc/os-release': {text: OS_DEBIAN}});
     const before = process.env.DOCKER_HOST;
     process.env.DOCKER_HOST = `unix://${path.join(base, 'no-docker.sock')}`;

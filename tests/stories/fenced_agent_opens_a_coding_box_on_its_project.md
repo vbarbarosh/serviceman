@@ -22,5 +22,5 @@ beside the others.
 ## Why
 
 podman, which makes the boxes, does not run in a fence, so the line in there only asks. A program of
-the machine's own outside opens the box, on a folder of the fence or not at all, and looks at what the
+the remote's own outside opens the box, on a folder of the fence or not at all, and looks at what the
 box has mounted before anything runs in it.

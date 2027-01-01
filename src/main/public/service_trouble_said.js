@@ -5,11 +5,11 @@ import service_silent from './service_silent.js';
 import service_state_word from './service_state_word.js';
 
 // What is wrong with a service, in a line under its name, '' when nothing is: it broke, it lost
-// its machine or its machine is offline, it gave up restarting, or it runs and does not answer.
-// Of one whose machine is offline, what it says of itself is old, so the machine's absence is
-// said instead; one that waits for a machine only named so far has nothing wrong with it.
+// its remote or its remote is offline, it gave up restarting, or it runs and does not answer.
+// Of one whose remote is offline, what it says of itself is old, so the remote's absence is
+// said instead; one that waits for a remote only named so far has nothing wrong with it.
 //
-//     remotes   the machines' views, as the status has them
+//     remotes   the remotes' views, as the status has them
 //     now       the time now, in ms: another day's is said with its day
 function service_trouble_said(service, remotes, now)
 {
@@ -23,7 +23,7 @@ function down_said(service, remotes, now)
         return '';
     }
     if (away !== null) {
-        return ((away.left_at === null) || (away.left_at === undefined)) ? 'machine offline' : `machine offline since ${clock_of(away.left_at, now)}`;
+        return ((away.left_at === null) || (away.left_at === undefined)) ? 'remote offline' : `remote offline since ${clock_of(away.left_at, now)}`;
     }
     if ((service.phase === 'failed') || (service.phase === 'lost') || (service.gave_up === true) || ((service.error !== null) && (service.phase !== 'running'))) {
         // Its reason opens with its name, for the log: here it stands right under that name
@@ -32,7 +32,7 @@ function down_said(service, remotes, now)
     return '';
 }
 
-// What the last look heard: which machine gave no answer, or how many copies of several
+// What the last look heard: which remote gave no answer, or how many copies of several
 function silence_said(service)
 {
     const silent = service_silent(service);

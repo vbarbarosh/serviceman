@@ -1,7 +1,7 @@
-// A stand-in for ufw, for an agent under test to run instead of the machine's own (SERVICEMAN_UFW):
+// A stand-in for ufw, for an agent under test to run instead of the remote's own (SERVICEMAN_UFW):
 // it keeps its rules in the file FAKE_UFW_STATE names, a rule a line as `ufw show added` lists it,
 // and answers status (active), show added, allow and delete the way ufw does. Nothing on the
-// machine is touched.
+// remote is touched.
 const fs = require('fs');
 
 const file = process.env.FAKE_UFW_STATE;

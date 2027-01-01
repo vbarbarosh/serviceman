@@ -16,7 +16,7 @@ const AGENT = path.join(__dirname, '..', 'src', 'agent', 'index.js');
 const TOKEN = '0123456789abcdef0123456789abcdef';
 
 test('an external service on a remote is reached through that remote\'s link, and nothing is started', async function (t) {
-    // What already runs on that machine, on its own loopback: a viewer, say
+    // What already runs on that remote, on its own loopback: a viewer, say
     const viewer = http.createServer(function (req, res) {
         res.end(`viewer saw ${req.url} for ${req.headers.host}`);
     });
@@ -45,7 +45,7 @@ test('an external service on a remote is reached through that remote\'s link, an
     const port = servers.server.address().port;
     const remote = app.remote_by_name.vps1;
 
-    // Its machine is away: the viewer answers on this very loopback, and still nothing is
+    // Its remote is away: the viewer answers on this very loopback, and still nothing is
     // passed to it, because the way to it is the link
     const away = await fetch_host({port, host: 'logline.test', path: '/'});
     assert.strictEqual(away.status, 502);
@@ -58,8 +58,8 @@ test('an external service on a remote is reached through that remote\'s link, an
     assert.strictEqual(there.body, 'viewer saw /search?q=x for logline.test');
     assert.strictEqual(app.service_by_name['logline-ui'].state.instances[0].phase, 'running', 'nothing to start, nothing lost');
 
-    // The viewer stops over there: the refusal names the machine, since its address is that
-    // machine's loopback and not this one's
+    // The viewer stops over there: the refusal names the remote, since its address is that
+    // remote's loopback and not this one's
     const viewer_port = viewer.address().port;
     viewer.close();
     viewer.closeAllConnections();
@@ -74,10 +74,10 @@ test('an external service on a remote is reached through that remote\'s link, an
     assert.strictEqual(app.service_by_name['logline-ui'].state.instances[0].phase, 'running');
     const offline = await fetch_host({port, host: 'logline.test', path: '/'});
     assert.strictEqual(offline.status, 502);
-    assert.strictEqual(offline.body.split('vps1').length - 1, 1, 'the machine is named once');
+    assert.strictEqual(offline.body.split('vps1').length - 1, 1, 'the remote is named once');
 });
 
-test('an external service names at most the one machine it is on', function () {
+test('an external service names at most the one remote it is on', function () {
     const base = {listen: {host: '127.0.0.1', port: 0}, remotes: [{name: 'vps1', token: TOKEN}]};
     assert.throws(() => config_from_json(Object.assign({}, base, {services: [{name: 'x', type: 'external', remotes: ['vps1'], publish: {host: 'x.test'}, upstream: '127.0.0.1:1'}]}), __dirname), /^Error: services\[0\]\.remote: an external service runs where it already runs/);
     assert.throws(() => config_from_json(Object.assign({}, base, {services: [{name: 'x', type: 'external', remote: '#gpu', publish: {host: 'x.test'}, upstream: '127.0.0.1:1'}]}), __dirname), /\.remote: an external service/);
@@ -101,10 +101,10 @@ async function until(ready)
 }
 
 // An app whose program listens on a socket file, added on Services: serviceman passes every request
-// into that file, on this host and on a machine of ours through its link, as a forward carries a
+// into that file, on this host and on a remote of ours through its link, as a forward carries a
 // connection. Its names are an app's; nothing is started, and nothing answers until the app
 // listens.
-test('an app on a socket file is reached in that file, here and on a machine', async function (t) {
+test('an app on a socket file is reached in that file, here and on a remote', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-socket-'));
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify({
@@ -151,7 +151,7 @@ test('an app on a socket file is reached in that file, here and on a machine', a
     assert.strictEqual(answered.status, 200);
     assert.strictEqual(answered.body, 'here saw /notes?x=1 for agency.localhost');
 
-    // On a machine: the same app moved there, its socket in that machine's home
+    // On a remote: the same app moved there, its socket in that remote's home
     const home = path.join(dir, 'home');
     fs.mkdirSync(home);
     const agent = child_process.spawn(process.execPath, [AGENT, '--url', `http://127.0.0.1:${control}`, '--token', TOKEN], {stdio: 'ignore', env: Object.assign({}, process.env, {HOME: home, SERVICEMAN_AGENT_DIR: path.join(dir, 'agent')})});
@@ -182,7 +182,7 @@ test('an app on a socket file is reached in that file, here and on a machine', a
     assert.strictEqual(JSON.parse(notes.body).service.socket_said, 'data/sockets/notes.sock');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).services[1], {name: 'notes', type: 'external', publish: {host: 'notes.localhost'}, socket: 'sockets/notes.sock'});
     assert.strictEqual((await fetch_host({port, host: 'notes.localhost', path: '/y'})).body, 'notes saw /y');
-    assert.strictEqual(view_from_service(app.service_by_name.agency).socket_said, '~/agency.sock', 'one on a machine is said as typed');
+    assert.strictEqual(view_from_service(app.service_by_name.agency).socket_said, '~/agency.sock', 'one on a remote is said as typed');
     // An absolute path inside the data folder, as one typed before this was taken, is said so too
     const whole = await put('whole', {socket: path.join(app.state_dir, 'sockets', 'notes.sock'), remote: ''});
     assert.strictEqual(whole.status, 201, whole.body);
@@ -191,7 +191,7 @@ test('an app on a socket file is reached in that file, here and on a machine', a
 
     const refused = [
         [await put('agency', {socket: 'agency.sock', remote: 'vps1'}), 400, 'socket: a path from / or ~/ (got "agency.sock")'],
-        [await put('agency', {socket: '~/a.sock', remote: 'vps9'}), 400, 'No machine named vps9'],
+        [await put('agency', {socket: '~/a.sock', remote: 'vps9'}), 400, 'No remote named vps9'],
         [await put('Bad.Name', {socket: '~/a.sock'}), 400, 'Invalid name Bad.Name: only a-z, 0-9, - and _'],
     ];
     for (const [answer, status, said] of refused) {

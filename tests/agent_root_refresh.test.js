@@ -31,7 +31,7 @@ test('the root half takes the session\'s agent file as its copy when the host si
         // No key pinned: not taken, and the reason says what pins it
         assert.match(agent_root_refresh({root_source: source}).reason, /install-root pins it/);
         fs.writeFileSync(path.join(path.dirname(own), 'host.pub'), `${key.public_line}\n`);
-        // Signed by the host this machine knows: taken, with the run bits
+        // Signed by the host this remote knows: taken, with the run bits
         assert.deepStrictEqual(agent_root_refresh({root_source: source}), {refreshed: true});
         assert.strictEqual(fs.readFileSync(own, 'utf8'), 'modules["agent/index"] = 1; // the new one\n');
         assert.strictEqual(fs.statSync(own).mode & 0o777, 0o755);

@@ -57,7 +57,7 @@ test('variables that are wrong are refused by either call, before anything is to
     assert.strictEqual(rig.app.log_lines.some(v => v.includes(SECRET)), false);
 });
 
-test('an app that cannot take its variables now says why: busy, its machine away, an older agent, a name a database fills, or no program at all', async function (t) {
+test('an app that cannot take its variables now says why: busy, its remote away, an older agent, a name a database fills, or no program at all', async function (t) {
     const rig = await app_folder_rig(t, {services: [
         {name: 'db', type: 'docker', remote: 'vps1', image: 'demo/db', publish: {host: 'db.localhost', port: 8080}},
         {name: 'away', type: 'shell', remote: 'vps2', image: 'node:26-alpine', command: 'bin/run', cwd: '/srv/away', publish: {host: 'away.localhost', port: 8080}},
@@ -120,7 +120,7 @@ test('a token gives the apps it made their variables, and no other app; its hist
     assert.strictEqual((await rig.call('GET', '/api/v1/secrets', undefined, token)).status, 403);
     assert.strictEqual((await rig.call('POST', '/api/v1/secrets', {service: 'notes', name: 'APP_KEY', value: 'x', env: true}, token)).status, 403);
 
-    // One not kept to its own has those of the machines it sees
+    // One not kept to its own has those of the remotes it sees
     assert.deepStrictEqual(await rig.call('PUT', '/api/v1/apps/owners/env', {OWNERS: null}, operator), {status: 200, body: {env: []}});
 
     const id = rig.tokens_kept()[0].id;

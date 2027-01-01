@@ -23,7 +23,7 @@ function url_of(codename)
 
 // The critical CVEs of one Ubuntu release (noble, jammy), as Canonical's CVE file says them,
 // kept in a folder of the host's: read again once an hour if Canonical changed it since, and
-// kept as it was when the read fails. Nothing about the machines is sent: the file is asked for
+// kept as it was when the read fails. Nothing about the remotes is sent: the file is asked for
 // whole.
 //
 //     options = {dir, codename, now, fetch, unpack}
@@ -116,7 +116,7 @@ async function lines_read(stream)
     return out;
 }
 
-// bunzip2 over the file, the first of them this machine has; one that fails says why
+// bunzip2 over the file, the first of them this host has; one that fails says why
 function unpack(file)
 {
     const out = new stream.PassThrough();

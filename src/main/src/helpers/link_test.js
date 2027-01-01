@@ -10,20 +10,20 @@ const IDLE_PINGS = 5;
 // A ping waits as long as the link makes it: a way that stands is what the test is for
 const PING_TIMEOUT_MS = 120000;
 const COUNTERS_TIMEOUT_MS = 10000;
-// The most the machine is asked to send back, whatever the link could carry in the spell
+// The most the remote is asked to send back, whatever the link could carry in the spell
 const POUR_BYTES_MOST = 512*1024*1024;
-// What the machine's answer about the bytes it swallowed may still take once the last are sent
+// What the remote's answer about the bytes it swallowed may still take once the last are sent
 const END_TIMEOUT_MS = 120000;
 const PIECE = Buffer.alloc(64*1024);
 
-// A machine's link, measured the way a file uses it: bytes sent to the machine for a spell as
+// A remote's link, measured the way a file uses it: bytes sent to the remote for a spell as
 // fast as it takes them, then bytes from it, a quick call asked every SAMPLE_MS all the while,
 // as the page asks while a file goes. Before and after, the counters of both ends for what
 // their networks dropped and sent again. {idle_ms, down, up, here, there}: idle_ms the round
 // trips with nothing else on the link; down and up {bytes, ms, samples, pings, stood_ms}, the
 // bytes taken over time as [ms, bytes], each call as [ms asked, ms it took], and the longest
 // stretch the bytes did not move; here and there {before, after}, net_counters_read's for
-// serviceman and the machine.
+// serviceman and the remote.
 async function link_test(app, remote, options)
 {
     const spell_ms = ((options !== undefined) && (options.spell_ms !== undefined)) ? options.spell_ms : SPELL_MS;
@@ -93,7 +93,7 @@ async function way(app, remote, spell_ms, run)
     return {bytes: counted.bytes, ms, samples, pings, stood_ms: stood_most(samples)};
 }
 
-// To the machine: zeros as fast as it takes them, for the spell; counted as the machine says it
+// To the remote: zeros as fast as it takes them, for the spell; counted as the remote says it
 // took them, which is what has crossed the link
 async function down_run(remote, spell_ms, counted)
 {
@@ -140,7 +140,7 @@ async function down_run(remote, spell_ms, counted)
     stream.destroy();
 }
 
-// From the machine: what it sends for the spell, counted as it arrives
+// From the remote: what it sends for the spell, counted as it arrives
 async function up_run(remote, spell_ms, counted)
 {
     const stream = tunnel_open(remote, {pour: {ms: spell_ms, bytes: POUR_BYTES_MOST}});
@@ -176,7 +176,7 @@ function stood_most(samples)
 
 // The test in a few numbers, for the log line and the page: the round trip with nothing on the
 // link; each way's speed, the longest a call waited on it and the longest its bytes stood; what
-// each end's network dropped and sent again meanwhile (null where a machine does not say)
+// each end's network dropped and sent again meanwhile (null where a remote does not say)
 link_test.summary = function (result) {
     return {
         idle_ms: median(result.idle_ms),

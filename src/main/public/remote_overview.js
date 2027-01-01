@@ -7,11 +7,11 @@ import to_clipboard from './to_clipboard.js';
 // How long the Copy button says it copied
 const COPIED_MS = 1500;
 
-// A remote's Overview tab: what no other tab of its page shows. Its history, the machine as a
+// A remote's Overview tab: what no other tab of its page shows. Its history, the remote as a
 // card, and the raw state folded away at the end; its name, its state, its CPU, memory and disk
 // and its uptime are the page's head. What a tab of its own shows is not said here
 // again: its services are the Services tab, its agent and its updates Configure, its logs Logs.
-// It is drawn again with every beat of the machine.
+// It is drawn again with every beat of the remote.
 const remote_overview = {
     template: `
 <article id="detail" class="ov-pane">
@@ -35,7 +35,7 @@ const remote_overview = {
     props: ['view', 'charts'],
     emits: ['range', 'tab'],
     data: function () {
-        // The raw state stays open while the pane is drawn again with every beat of the machine
+        // The raw state stays open while the pane is drawn again with every beat of the remote
         return {raw_open: false, copied: false, copied_timer: null};
     },
     computed: {
@@ -43,7 +43,7 @@ const remote_overview = {
         unanswered_said: function () {
             return remote_unanswered_said(this.view);
         },
-        // The numbers come from servermon on that machine: when they cannot, it says why, above them
+        // The numbers come from servermon on that remote: when they cannot, it says why, above them
         servermon_text: function () {
             const machine = this.view.machine;
             if ((this.view.phase !== 'online') || (machine === null) || (machine.servermon === null)) {
@@ -66,7 +66,7 @@ const remote_overview = {
         raw_toggle: function () {
             this.raw_open = (this.raw_open === false);
         },
-        // The text is taken when the button is pressed, so it is what the machine said last
+        // The text is taken when the button is pressed, so it is what the remote said last
         raw_copy: async function () {
             this.copied = await to_clipboard(this.raw);
             clearTimeout(this.copied_timer);

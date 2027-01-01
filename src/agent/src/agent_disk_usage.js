@@ -22,10 +22,10 @@ const KEPT_IDLE_MS = 60*60*1000;
 // The counts, running and kept, by the folder each counts
 const counts = new Map();
 
-// What takes the space in one folder of this machine, on its own disk alone (`du -x`): the
+// What takes the space in one folder of this remote, on its own disk alone (`du -x`): the
 // folders in it with their sizes, biggest first, what lies in the folder itself, and the
 // folders that could not be read, whose size is then in no folder here. Only names and sizes:
-// nothing is read out of a file. It is counted as root where this machine has the agent's
+// nothing is read out of a file. It is counted as root where this remote has the agent's
 // root half, which reads every folder, and as the agent's own user where it has none. With
 // extras, what docker and the journal say they keep, and where docker keeps it, which a count
 // as a user often cannot see into. A folder asked for again while it is counted joins that
@@ -543,7 +543,7 @@ async function du_rooted(folder, options, deleted, hear)
 // counted already (the folder's own subvolume bound again) is left out: it would count twice.
 // Shallowest first.
 //
-// Another disk is told by the mount table alone, and its folder never asked: one a machine
+// Another disk is told by the mount table alone, and its folder never asked: one a remote
 // shares is mounted by an sshfs this very agent serves, and its thread, waiting for that folder's
 // stat, would wait for itself.
 //

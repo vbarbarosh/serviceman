@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -758,15 +758,15 @@ img {
 <main class="main">
 <h1 id="what-serviceman-is"><a class="anchor" href="#what-serviceman-is" aria-hidden="true" tabindex="-1">#</a>What serviceman is</h1>
 <p>A UI for all your servers: watch them, browse their files, run docker images and programs on them.</p>
-<p>serviceman sets up the machines you give it, and their agents serve. Each machine, the box
+<p>serviceman sets up the remotes you give it, and their agents serve. Each remote, the box
 beside serviceman or a VPS across the world, runs an agent that dials serviceman and is told
 what to run there and which names its door answers. The agent answers those names itself: it
 starts the service behind a name at its first request, asks the wall in front of it, and has it
 stopped again when nobody visits. A box that would run twenty idle containers runs the two
 people actually use.</p>
 <p>serviceman runs no docker and no program of its own: it holds the config, the control page and
-the tables it writes for the machines&#39; doors. The machines&#39; agents reach each other directly,
-so no request waits on one place, and there can be as many machines as you like. A few things
+the tables it writes for the remotes&#39; doors. The remotes&#39; agents reach each other directly,
+so no request waits on one place, and there can be as many remotes as you like. A few things
 still come through serviceman&#39;s own door (<a href="#what-a-request-meets">What a request meets</a>).</p>
 <p>Nothing else changes for the visitor. The address works, the page opens. Whether the
 service was already up, or was started three seconds ago for this very request, is
@@ -787,7 +787,7 @@ the agent&#39;s business.</p>
 </tr>
 <tr>
 <td><code>shell</code></td>
-<td>A program on a machine of yours</td>
+<td>A program on a remote of yours</td>
 <td>The agent runs it and keeps it alive, stopped with its group</td>
 </tr>
 <tr>
@@ -802,22 +802,22 @@ the agent&#39;s business.</p>
 </tr>
 </tbody></table>
 </div>
-<p>A <code>docker</code> and a <code>shell</code> service name the machine they run on — one, a list, or a <code>#tag</code> —
-and that machine runs the agent. See <a href="remotes.html">Machines</a>.</p>
+<p>A <code>docker</code> and a <code>shell</code> service name the remote they run on — one, a list, or a <code>#tag</code> —
+and that remote runs the agent. See <a href="remotes.html">Remotes</a>.</p>
 <p>The control door also serves <code>/navplace</code>: every service that has an address, as a NavPlace
 collection, for the desktop app or a page of your own to draw.</p>
 <p>Containers are stopped, not removed, unless you remove one on the Docker tab. A definition
 that changes replaces its container at the next start. Containers that already run when serviceman boots are adopted, not started
 twice.</p>
 <h2 id="what-a-request-meets"><a class="anchor" href="#what-a-request-meets" aria-hidden="true" tabindex="-1">#</a>What a request meets</h2>
-<p>serviceman sets up; the machines serve. A name that comes in at a machine&#39;s door is answered by
-that machine&#39;s agent, by the table serviceman wrote for it and the agent keeps on its disk:
+<p>serviceman sets up; the remotes serve. A name that comes in at a remote&#39;s door is answered by
+that remote&#39;s agent, by the table serviceman wrote for it and the agent keeps on its disk:
 serviceman is in no step of it, and the door goes on with serviceman away. The agent asks the
 wall in front of the service, wakes it when it is asleep, waits for it to answer (up to a
-minute), and carries the request straight to it, or straight to the agent of the machine it
+minute), and carries the request straight to it, or straight to the agent of the remote it
 runs on; it tells serviceman afterwards that the service ran.</p>
 <p>serviceman&#39;s own door answers what still comes through it: a name at serviceman&#39;s own address,
-a folder of files, an app on a socket file, a name a machine&#39;s table does not have, and a door
+a folder of files, an app on a socket file, a name a remote&#39;s table does not have, and a door
 rule of <code>*</code>, whose app serviceman looks up. There:</p>
 <ol>
 <li>serviceman reads the <code>Host</code> header and the path, and finds the service. The exact
@@ -866,15 +866,15 @@ its whole way: who opens it, whether it does, and where it is set.</p>
 </tr>
 <tr>
 <td>anyone</td>
-<td>its own DNS, to serviceman or to a machine&#39;s door</td>
-<td>its DNS leads to that machine&#39;s address</td>
+<td>its own DNS, to serviceman or to a remote&#39;s door</td>
+<td>its DNS leads to that remote&#39;s address</td>
 </tr>
 </tbody></table>
 </div>
 <p>A name is looked up as this computer&#39;s DNS answers it, every 30 seconds while the page is open.
 ✗ is what was measured not to work (no DNS answer, another program on the port, <code>apps.dns</code> not
 set), said under it; ? is a DNS answer that leads elsewhere, said with both addresses: a cloud
-machine&#39;s public address is often on none of its own interfaces, so serviceman does not call it
+server&#39;s public address is often on none of its own interfaces, so serviceman does not call it
 broken. <strong>Settings</strong> opens where the name is written: the service&#39;s <strong>Settings</strong>, the settings of
 every app on <strong>Services</strong>, the config at its <code>apps</code> domain, or <strong>Domains</strong>.</p>
 <h2 id="policy"><a class="anchor" href="#policy" aria-hidden="true" tabindex="-1">#</a>Policy</h2>
@@ -929,7 +929,7 @@ the service itself stays up.</p>
 service, its state, its addresses, its policy and its instances, and it does the work:</p>
 <ul>
 <li><strong>New service</strong> — one step a screen, or all of them on one page: what it is, where it
-comes from, the machine, its address and who may open it, then Review. The name and the port
+comes from, the remote, its address and who may open it, then Review. The name and the port
 come from the image when left empty, and an address with a path strips its prefix. The rest
 — storage, lifecycle, instances — stays on serviceman&#39;s defaults until changed on Review.</li>
 <li><strong>The service page</strong> — its state on top. Its <strong>Settings</strong> have every field in its place: its
@@ -939,29 +939,29 @@ that was changed at once; <strong>Cancel</strong> takes it back.</li>
 <li><strong>Logs</strong> — what the service writes, from Logline; the visits to it, for a folder of files or
 an app already running.</li>
 <li><strong>Files</strong>, <strong>Shell</strong> — where the service lives. A program&#39;s are its folder on the
-machine that runs it: that machine&#39;s file manager opened there, and a terminal opened there,
-named after the service and kept running on the machine as its other terminals are. A docker
+remote that runs it: that remote&#39;s file manager opened there, and a terminal opened there,
+named after the service and kept running on the remote as its other terminals are. A docker
 service&#39;s are inside its running container, <code>docker exec</code> in a pane, one container at a time.
 <code>control.shell: false</code> takes the shells away.</li>
 <li><strong>Home</strong> — the first page, at <code>/</code>: everything there is, by name. On the left every page in one
 list, with its count or the word of how it stands (<code>2 failed</code>, <code>2 warnings</code>), red or orange
 when it wants a look, and the page you came from marked. On the right every service and every
-machine, a cell each: a service is its letter in a colour of its own with the light of its
-state, its name and its address; a machine is drawn as what it is, a server, a laptop or a home
+remote, a cell each: a service is its letter in a colour of its own with the light of its
+state, its name and its address; a remote is drawn as what it is, a server, a laptop or a home
 computer, as its Settings&#39; <strong>Icon</strong> says, with one light: green when all is well, amber
 while it does not answer, red when something is wrong with it, dark while it is away. A blue
 dashed ring turns around the light while work goes on there: a service starting, stopping or
 pulling, apt installing, a Docker long action, a mend. Three thin levels stand at the end of its
 cell: how much of its CPU, memory and disk is taken, orange from 80% and red from 92%, as on
-<strong>Machines</strong>. A high one is said in words beside them (<code>Memory 81%</code>), and the pointer
+<strong>Remotes</strong>. A high one is said in words beside them (<code>Memory 81%</code>), and the pointer
 on the levels says all three numbers. A name opens its page here, an address opens the app in a
 tab of its own. What does not work is red, with the reason in place of its address, and comes
 first in its card as Home opens; what breaks while it is open turns red where it stands, and
-nothing moves. Past 40 services or 24 machines the card&#39;s foot says how many more there are and
+nothing moves. Past 40 services or 24 remotes the card&#39;s foot says how many more there are and
 opens the whole list. The name in the header brings Home back from anywhere. On a phone the
 pages come first, two to a row.</li>
 <li><strong>Services</strong> — every service, one row each: its name over its title, or over what is wrong in
-red, its kind, its machine, its address and its state. A filter and the state chips narrow it.
+red, its kind, its remote, its address and its state. A filter and the state chips narrow it.
 It is at <code>/services</code>.</li>
 <li><strong>Every list</strong> — a table in a card: the find box and the chips on top, a row for each thing
 with a red or orange edge when it needs you, <strong>⋯</strong> at its end, a menu of what can be done to
@@ -978,19 +978,19 @@ with a picture, the text of <a href="sections.html">Sections</a>; then every lon
 read on the page. The list stands on the left, the open one marked, and a topic&#39;s button opens
 its section. It is at <code>/docs</code>, a topic at <code>/docs/tokens</code> say, a longer doc at
 <code>/docs/reference/config</code>, and a part of either at its own <code>#…</code>.</li>
-<li><strong>The crumbs</strong> — on top of every page, where you are: <code>Home › Machines › vps1 › Settings</code>. The
+<li><strong>The crumbs</strong> — on top of every page, where you are: <code>Home › Remotes › vps1 › Settings</code>. The
 first two are buttons, with no menu: the category opens its list, and <strong>Home</strong> the first page
 (its icon alone on a phone). Every other crumb goes back up to it; the address follows them,
 so a reload or a link lands on the same place.</li>
 <li><strong>Map</strong> — all of it as one picture, in a card that counts its addresses, services and
-machines: every address to the service that answers it, every service to the machine it runs
-on (a solid line where it runs now, a dashed one where it may), and every machine to Logline
+remotes: every address to the service that answers it, every service to the remote it runs
+on (a solid line where it runs now, a dashed one where it may), and every remote to Logline
 where it sends its logs. Pointing at anything lights up what it is joined to; clicking opens
 it. On a phone the columns stand one under the other, without the lines. It is at <code>/map</code>.</li>
 <li><strong>Ctrl K</strong> — finds anything by the words it carries, in any order: a service, a board, a
-machine, a database, an address, a folder. An address pasted whole finds what answers it. It
+remote, a database, an address, a folder. An address pasted whole finds what answers it. It
 finds pages too: <code>firewall laptop</code> is the Firewall of <code>laptop</code>, <code>new token</code> the form of one.
-A machine or a service opens on its <strong>Overview</strong>; found from the page of another, it opens on
+A remote or a service opens on its <strong>Overview</strong>; found from the page of another, it opens on
 the tab that was open there, so the two can be compared.</li>
 <li><strong>The pencil</strong> — the config file in a code editor, for the edge cases the form leaves
 out.</li>
@@ -1015,16 +1015,16 @@ the file off.</p>
 <li>Not a TLS terminator. Put caddy or nginx in front and keep the <code>Host</code> header.</li>
 <li>Not a container builder. Images are pulled and run, never built.</li>
 <li>Not a scheduler. A service runs where you put it: the remote you name by hand, or the
-first online machine of the list you wrote. Nothing is placed for you, and nothing moves
+first online remote of the list you wrote. Nothing is placed for you, and nothing moves
 on its own.</li>
 <li>Not a runner. serviceman itself starts no container and no program: the agent on the
-machine does, and serviceman asks it over the link.</li>
+remote does, and serviceman asks it over the link.</li>
 </ul>
 <h2 id="the-shape-of-the-code"><a class="anchor" href="#the-shape-of-the-code" aria-hidden="true" tabindex="-1">#</a>The shape of the code</h2>
 <p>Plain CommonJS, one exported function per file, no framework. <code>node src/main</code> reads the
 config, opens the doors and starts the reaper. The control page is Vue 3 and the Ace
 editor, both vendored into <code>src/main/public/vendor/</code> — no build step, edit and refresh.</p>
-<pre><code>src/agent/        the agent that runs on every machine that carries services, bundled into one file — `node src/agent`
+<pre><code>src/agent/        the agent that runs on every remote that carries services, bundled into one file — `node src/agent`
 src/helpers/      generic common helpers, one function each
 src/main/         serviceman itself: both doors, :3000 and :3001 — `node src/main`
 src/main/public/  the control page, no build

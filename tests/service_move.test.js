@@ -9,7 +9,7 @@ const test = require('node:test');
 const TOKENS = {laptop: 'a'.repeat(32), vps1: 'b'.repeat(32)};
 const MB = 1024*1024;
 
-// Answers with the machine it runs on, by its agent's folder, and with what its data/ holds
+// Answers with the remote it runs on, by its agent's folder, and with what its data/ holds
 const SERVER = `
 const fs = require('fs');
 require('http').createServer(function (req, res) {
@@ -17,7 +17,7 @@ require('http').createServer(function (req, res) {
 }).listen(Number(process.env.PORT), '127.0.0.1');
 `;
 
-// A program that needs what the other machine lacks: found out only by starting it there
+// A program that needs what the other remote lacks: found out only by starting it there
 test('a move whose service does not start there goes back: it answers where it was, and nothing of it is left there', async function (t) {
     const world = await world_start(t);
     const {rig, laptop, vps1, folder} = world;
@@ -41,7 +41,7 @@ test('a move whose service does not start there goes back: it answers where it w
     assert.strictEqual((await notes_of(rig)).move.ended, null);
 });
 
-// The machine copied to stops answering in the middle: the copy waits for it, the person does not
+// The remote copied to stops answering in the middle: the copy waits for it, the person does not
 test('a move is stopped by hand while its files go, and the service is up where it was', async function (t) {
     const world = await world_start(t);
     const {rig, laptop, vps1, folder} = world;
@@ -116,7 +116,7 @@ test('what stands in the way of a move is said before anything is touched', asyn
         return (await rig.call('GET', `/api/v1/services/notes/move?${query}`)).body.stops;
     }
     assert.deepStrictEqual(await stops('to=laptop'), ['Already on laptop']);
-    assert.deepStrictEqual(await stops('to=vps9'), ['No machine named vps9']);
+    assert.deepStrictEqual(await stops('to=vps9'), ['No remote named vps9']);
     assert.deepStrictEqual(await stops('to=vps1&folder=apps/notes'), ['Not an absolute path: apps/notes']);
 
     // Somebody's own folder of that name: never written into, and used as it is only when asked to
@@ -149,7 +149,7 @@ test('a move ends where it began when a file of it cannot be read', async functi
     assert.strictEqual(await visit(world), `${laptop.dir} hers`);
 });
 
-test('one stopped by hand stays stopped on its new machine, and one that stores in the agent\'s folder has it there', async function (t) {
+test('one stopped by hand stays stopped on its new remote, and one that stores in the agent\'s folder has it there', async function (t) {
     const world = await world_start(t, {folders: [{path: null}], env: {NOTES: 'set below'}});
     const {rig, laptop, vps1, folder} = world;
 
@@ -168,7 +168,7 @@ test('one stopped by hand stays stopped on its new machine, and one that stores 
 });
 
 // Its port, brought to the VPS, is there by itself once it runs there; the others come along
-test('the forwards that are part of a service come from its new machine, and one that would reach itself is let go', async function (t) {
+test('the forwards that are part of a service come from its new remote, and one that would reach itself is let go', async function (t) {
     const world = await world_start(t);
     const {rig} = world;
     const port = world.service.publish.port;
@@ -181,7 +181,7 @@ test('the forwards that are part of a service come from its new machine, and one
 });
 
 // Its setup there takes a while and fails. Whoever came meanwhile waited for the service as the
-// config had it then, on a machine it is on no more
+// config had it then, on a remote it is on no more
 test('a visitor who comes while a move sets it up there is answered where it was, once that fails', async function (t) {
     const world = await world_start(t);
     const {rig, laptop, folder} = world;
@@ -194,7 +194,7 @@ test('a visitor who comes while a move sets it up there is answered where it was
     assert.match((await notes_of(rig)).move.ended.reason, /^notes: bin\/configure failed: no compiler here$/);
 });
 
-// What bin/configure made on the old machine may not run on this one: half of it done is not done
+// What bin/configure made on the old remote may not run on this one: half of it done is not done
 test('a move whose setup there was cut by a restart of serviceman sets it up again', async function (t) {
     const world = await world_start(t);
     const {rig, vps1, folder} = world;
@@ -262,7 +262,7 @@ test('a config broken by hand on the disk is mended by a save, as before there w
     assert.deepStrictEqual([saved.status, fs.readFileSync(rig.config_path, 'utf8')], [200, good], JSON.stringify(saved.body));
 });
 
-// What it left is deleted because nothing needs it there. Put back on that machine by hand, in its
+// What it left is deleted because nothing needs it there. Put back on that remote by hand, in its
 // Settings, it runs from those files again; and another service may have run from them all along
 test('what a move left is not deleted while anything runs from it', async function (t) {
     const world = await world_start(t);
@@ -298,7 +298,7 @@ async function world_start(t, more)
     const rig = await story_rig(t, json);
     const laptop = rig.machine_start({token: TOKENS.laptop});
     const vps1 = rig.machine_start({token: TOKENS.vps1});
-    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both machines dial in');
+    await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both remotes dial in');
     const folder = path.join(laptop.dir, 'services', 'notes');
     fs.mkdirSync(path.join(folder, 'bin'), {recursive: true});
     fs.mkdirSync(path.join(folder, 'data'));

@@ -8,7 +8,7 @@ const path = require('path');
 const KEEPER_WAIT_MS = 3000;
 const KEEPER_POLL_MS = 50;
 
-// The socket of the keeper of this machine's screens (agent_term_keeper), started when none
+// The socket of the keeper of this remote's screens (agent_term_keeper), started when none
 // answers on it: detached, as the holders are, so a restart of the agent leaves it running.
 // Null when it does not come up: a holder goes on without one, and its joins are handed the
 // history as printed. It is started from the agent's own file: the one file it runs as, or its

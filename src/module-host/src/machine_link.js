@@ -13,9 +13,9 @@ const TUNNEL_KINDS = ['d', 'e', 'x', 'r'];
 // How long a link that dropped waits before it is joined again
 const AGAIN_MS = 1000;
 
-// This computer as serviceman sees a machine: the ServiceMan agent's own code, run in this
+// This computer as serviceman sees a remote: the ServiceMan agent's own code, run in this
 // process and joined to it by a socket file of its own. Every module is then answered through
-// the same calls, streams and helpers serviceman uses for a machine whose agent dialled in —
+// the same calls, streams and helpers serviceman uses for a remote whose agent dialled in —
 // remote_call, remote_disk, tunnel_open — and the work is done here by the code that does it
 // there, with no copy of either.
 //
@@ -91,7 +91,7 @@ function agent_dial(file)
     });
 }
 
-// This end: what serviceman does with a link an agent dialled, as much of it as a machine with
+// This end: what serviceman does with a link an agent dialled, as much of it as a remote with
 // no services needs — the hello, the beat answered, the answers to calls, and the streams
 function link_join(app, remote, socket)
 {

@@ -3,12 +3,12 @@ const agent_token_read = require('./agent_token_read');
 const fs = require('fs');
 const path = require('path');
 
-// The token this machine kept, set aside when it is the one the host has just refused as
-// "removed": the host has no machine for it any more, and an agent started again in this folder
+// The token this remote kept, set aside when it is the one the host has just refused as
+// "removed": the host has no remote for it any more, and an agent started again in this folder
 // would dial with it first and be told the same. It is renamed, not deleted, so the next start
-// dials with the token the agent is started with: the join token joins the machine again, the
+// dials with the token the agent is started with: the join token joins the remote again, the
 // token of a new entry takes it. Answers with the name it has now, or null when the token
-// refused is not one this machine kept.
+// refused is not one this remote kept.
 function agent_token_set_aside(token)
 {
     if (agent_token_read() !== token) {

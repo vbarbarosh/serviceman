@@ -5,12 +5,12 @@ const remote_addresses = require('./remote_addresses');
 const tls_cert_make = require('./tls_cert_make');
 
 // The certificate a database server's public port speaks TLS with: its own authority's, for
-// every address its machine is reached at (remote_addresses), kept beside its passwords in
-// data/databases.json. Made the first time it is asked for, and again when the machine is
+// every address its remote is reached at (remote_addresses), kept beside its passwords in
+// data/databases.json. Made the first time it is asked for, and again when the remote is
 // reached at an address the certificate does not name: a client then takes the new authority's
 // file, said in the log as database_tls_made.
 //
-// Answers {cert, key} for the agent that listens, or null for a server not there or a machine
+// Answers {cert, key} for the agent that listens, or null for a server not there or a remote
 // whose addresses are not known yet.
 function database_public_tls(app, name)
 {
@@ -26,7 +26,7 @@ function database_public_tls(app, name)
         return {cert: kept.cert, key: kept.key};
     }
     const named = (kept === undefined) ? at : [...new Set(kept.at.concat(at))];
-    // A machine whose addresses are not known yet: nothing to name
+    // A remote whose addresses are not known yet: nothing to name
     if (named.length === 0) {
         return null;
     }

@@ -35,10 +35,10 @@ test('Logline\'s files are its compose file, config, viewer and lines server, no
     assert.ok(paths.every(v => (v.startsWith('lines/tests/') === false) && (v.endsWith('.test.js') === false) && (v.includes('node_modules') === false)), paths.join(' '));
 });
 
-// The machine hashes Logline's folder and says a line for each file. A line that is no JSON
+// The remote hashes Logline's folder and says a line for each file. A line that is no JSON
 // object fails the comparison; read with a bare JSON.parse inside the stream's listener, where
 // nothing catches, it ended serviceman.
-test('a machine\'s line about Logline\'s folder that is no JSON object fails the comparison', async function (t) {
+test('a remote\'s line about Logline\'s folder that is no JSON object fails the comparison', async function (t) {
     const tunnel_open_path = require.resolve('../src/main/src/helpers/tunnel_open');
     const compare_path = require.resolve('../src/main/src/helpers/logline_compare');
     const kept = [require.cache[tunnel_open_path], require.cache[compare_path]];
@@ -58,10 +58,10 @@ test('a machine\'s line about Logline\'s folder that is no JSON object fails the
     }
 });
 
-test('Update Logline puts what differs on its machine, builds, and starts again what mounts a changed file', async function (t) {
+test('Update Logline puts what differs on its remote, builds, and starts again what mounts a changed file', async function (t) {
     const world = await world_make(t);
     // Logline there as it ran this morning: the compose file the same, the viewer's proxy older,
-    // the viewer's script missing, and the machine's own .env
+    // the viewer's script missing, and the remote's own .env
     const there = world.there;
     fs.mkdirSync(path.join(there, 'config'), {recursive: true});
     fs.copyFileSync(path.join(logline_files.dir, 'docker-compose.yml'), path.join(there, 'docker-compose.yml'));
@@ -82,7 +82,7 @@ test('Update Logline puts what differs on its machine, builds, and starts again 
     for (const item of logline_files()) {
         assert.strictEqual(fs.readFileSync(path.join(there, item.path), 'utf8'), fs.readFileSync(item.abs, 'utf8'), item.path);
     }
-    assert.strictEqual(fs.readFileSync(path.join(there, '.env'), 'utf8'), 'TAILSCALE_IP=100.64.0.20\n', 'the machine\'s .env stays');
+    assert.strictEqual(fs.readFileSync(path.join(there, '.env'), 'utf8'), 'TAILSCALE_IP=100.64.0.20\n', 'the remote\'s .env stays');
     const asked = world.docker_asked();
     assert.strictEqual(asked.length, 2);
     assert.deepStrictEqual(asked[0], ['compose', '-p', PROJECT, '-f', path.join(there, 'docker-compose.yml'), 'up', '-d', '--build']);
@@ -95,7 +95,7 @@ test('Update Logline puts what differs on its machine, builds, and starts again 
     assert.strictEqual(world.docker_asked().length, 2);
 });
 
-test('Logline\'s machine not found is said in words', async function (t) {
+test('Logline\'s remote not found is said in words', async function (t) {
     const world = await world_make(t, {services: []});
     await assert.rejects(logline_place(world.app), /^Error: No service named logline$/);
 });

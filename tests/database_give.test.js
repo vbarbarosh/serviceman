@@ -6,7 +6,7 @@ const {nextTick} = require('vue');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
-// The apps a database can be given to, each with its reason when it cannot be: one on its machine
+// The apps a database can be given to, each with its reason when it cannot be: one on its remote
 // reaches it, one on another only as a program there, with the port brought to it
 test('the apps that reach a database are there to tick, the others say why not', async function (t) {
     const server = server_make();
@@ -56,11 +56,11 @@ test('what is ticked is what Add gives it to', async function (t) {
     await nextTick();
     assert.deepStrictEqual([page.vm.picked, page.vm.can_give], [[], false]);
 
-    // Its machine away: what is ticked stays, and waits
+    // Its remote away: what is ticked stays, and waits
     page.props.database = database;
     page.props.server = server_make({online: false});
     await nextTick();
-    assert.deepStrictEqual([page.vm.picked, page.vm.can_give, page.vm.said], [['thumbs'], false, 'Machine offline']);
+    assert.deepStrictEqual([page.vm.picked, page.vm.can_give, page.vm.said], [['thumbs'], false, 'Remote offline']);
 });
 
 test('with nobody to give it to, it says how that is', async function (t) {
@@ -129,7 +129,7 @@ function server_make(changes)
     }, changes);
 }
 
-// An app as the status says it: a program on a machine, a container, a page, an address running
+// An app as the status says it: a program on a remote, a container, a page, an address running
 function service(name, type, machine, runs_in)
 {
     return {name, type, remotes: [machine], runs_in, app_folder: null, socket: null};

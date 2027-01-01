@@ -34,8 +34,8 @@ const ENGINE_SAYS = {
     mongodb: 'JSON documents',
 };
 
-// New database, step by step: the engine, its version and what it starts with; the machine its
-// data stays on; the apps given it; Review, with the database's name. A database lives in a server of its engine: one already up on that machine, or one
+// New database, step by step: the engine, its version and what it starts with; the remote its
+// data stays on; the apps given it; Review, with the database's name. A database lives in a server of its engine: one already up on that remote, or one
 // Create brings up there first, said step by step as it comes up. A CouchDB is its server, given
 // as its admin; a sample comes in a new server, under its own name. Each app ticked gets it at
 // its next start, as its Data tab would give it.
@@ -75,11 +75,11 @@ const database_new = {
         <p v-else-if="(m.engine === 'couchdb')" class="sf-hint">Apps get admin rights</p>
     </template>
     <template #machine>
-        <div class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div class="machine-cards" role="radiogroup" aria-label="Remote">
             <machine-tile v-for="item of machine_cards" :key="item.value" :item="item" :on="(item.value === m.remote)" :disabled="item.disabled" :title="item.why" @click="m.remote = item.value"/>
             <button type="button" class="machine-card mc-add" :class="{alone: (machine_cards.length === 0)}" :disabled="busy" @click="machine_add">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                <b>Add machine</b>
+                <b>Add remote</b>
             </button>
         </div>
         <p v-if="(m.remote !== '')" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/><span>{{ server_says }}</span></p>
@@ -138,9 +138,9 @@ const database_new = {
     props: {
         // What GET /api/v1/databases answers: {engines, machines, servers}
         view: {type: Object, required: true},
-        // What the form held when Add machine left it, the machine made since picked; or null
+        // What the form held when Add remote left it, the remote made since picked; or null
         restore: {type: Object, default: null},
-        // The apps ticked when it opens, and their machine: New database from an app's Data tab
+        // The apps ticked when it opens, and their remote: New database from an app's Data tab
         given: {type: Array, default: () => []},
         remote: {type: String, default: ''},
     },
@@ -158,7 +158,7 @@ const database_new = {
             m,
             step: (this.restore === null) ? 0 : this.restore.step,
             mode: (this.restore === null) ? 'steps' : this.restore.mode,
-            // The services and the machines as the status says them, for the cards
+            // The services and the remotes as the status says them, for the cards
             state: null,
             busy: false,
             said: '',
@@ -191,7 +191,7 @@ const database_new = {
         remote_title: function () {
             return this.machine_title(this.m.remote);
         },
-        // The server it goes in: one of its engine and version up on that machine, unless a
+        // The server it goes in: one of its engine and version up on that remote, unless a
         // sample asks for one of its own
         server: function () {
             if (this.m.sample !== '') {
@@ -217,7 +217,7 @@ const database_new = {
         steps: function () {
             return [
                 {key: 'engine', name: 'Engine', answer: this.engine_text},
-                {key: 'machine', name: 'Machine', answer: this.m.remote},
+                {key: 'machine', name: 'Remote', answer: this.m.remote},
                 {key: 'given', name: 'Used by', answer: (this.m.given.length === 0) ? 'none' : this.m.given.join(', ')},
                 {key: 'check', name: (this.mode === 'steps') ? 'Review' : 'Name', answer: (this.name_problem === '') ? this.database_name : ''},
             ];
@@ -245,7 +245,7 @@ const database_new = {
                 return {ok: false, why: this.name_problem};
             }
             if (((key === 'machine') || (key === 'all')) && (this.m.remote === '')) {
-                return {ok: false, why: 'Machine with Docker required'};
+                return {ok: false, why: 'Remote with Docker required'};
             }
             const card = this.machine_cards.find(v => v.value === this.m.remote);
             if (((key === 'machine') || (key === 'all')) && (card !== undefined) && card.disabled) {
@@ -253,7 +253,7 @@ const database_new = {
             }
             return {ok: true, why: ''};
         },
-        // Each machine with what it has free and runs; one that is offline or has no docker its
+        // Each remote with what it has free and runs; one that is offline or has no docker its
         // agent reaches is shown, and says why it cannot be picked
         machine_cards: function () {
             const remotes = (this.state === null) ? [] : this.state.remotes;
@@ -276,7 +276,7 @@ const database_new = {
             return (this.state === null) ? {} : Object.fromEntries(this.state.remotes.map(v => [v.name, v.kind]));
         },
         // Every service, those that can be given it first: a container or a program on that
-        // machine. One elsewhere does not reach this machine's servers, and one serviceman does
+        // remote. One elsewhere does not reach this remote's servers, and one serviceman does
         // not start reads no variables: both are shown, and say why.
         app_cards: function () {
             const services = (this.state === null) ? [] : this.state.services;
@@ -292,7 +292,7 @@ const database_new = {
                     why = 'external';
                 }
                 else if (machine !== this.m.remote) {
-                    why = 'another machine';
+                    why = 'another remote';
                 }
                 cards.push({name: service.name, title: service.name, icon: kind.icon, line: `${kind.word} · ${machine || 'serviceman'}`, disabled: (why !== ''), why});
             }
@@ -316,7 +316,7 @@ const database_new = {
             const keys = this.steps.map(v => v.key);
             return [
                 {key: 'engine', step: keys.indexOf('engine'), title: 'Engine', icon: DATABASE_ICON, values: (this.m.sample === '') ? [this.engine_text] : [this.engine_text, this.sample_item.label]},
-                {key: 'machine', step: keys.indexOf('machine'), title: 'Machine', icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, values: [this.m.remote || 'none']},
+                {key: 'machine', step: keys.indexOf('machine'), title: 'Remote', icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, values: [this.m.remote || 'none']},
                 {key: 'given', step: keys.indexOf('given'), title: 'Used by', icon: BOX_ICON, values: (this.m.given.length === 0) ? ['none'] : this.m.given},
             ];
         },
@@ -326,7 +326,7 @@ const database_new = {
                 {name: 'Name', icon: NAME_ICON, values: [this.database_name || 'no name']},
                 {name: 'Engine', icon: DATABASE_ICON, values: [this.engine_text]},
                 {name: 'Data', icon: DATABASE_ICON, values: [this.sample_item.label || 'empty']},
-                {name: 'Machine', icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, values: [this.m.remote || 'none']},
+                {name: 'Remote', icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, values: [this.m.remote || 'none']},
                 {name: 'Server', icon: SERVER_ICON, values: [(this.server === null) ? `${this.server_name} (new)` : this.server.name]},
                 {name: 'Used by', icon: BOX_ICON, values: (this.m.given.length === 0) ? ['none'] : this.m.given},
             ];
@@ -345,7 +345,7 @@ const database_new = {
         },
     },
     watch: {
-        // An app on another machine cannot keep it
+        // An app on another remote cannot keep it
         'm.remote': function () {
             const free = this.app_cards.filter(v => v.disabled === false).map(v => v.name);
             this.m.given = this.m.given.filter(v => free.includes(v));
@@ -377,7 +377,7 @@ const database_new = {
                 }
             });
         },
-        // New machine, and back here with every answer kept and the machine made picked
+        // New remote, and back here with every answer kept and the remote made picked
         machine_add: function () {
             this.$emit('machine', {kind: 'database', model: JSON.parse(JSON.stringify(this.m)), step: this.steps.findIndex(v => v.key === 'machine'), mode: this.mode});
         },
@@ -411,7 +411,7 @@ const database_new = {
                 this.busy = false;
             }
         },
-        // A server of its engine on that machine, waited for while it says each step
+        // A server of its engine on that remote, waited for while it says each step
         server_up: async function () {
             const name = this.server_name;
             this.said = `${name}: starting`;

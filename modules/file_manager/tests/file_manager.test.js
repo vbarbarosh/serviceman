@@ -68,7 +68,7 @@ test('a folder opened from the list starts at its top, and the same folder read 
     assert.deepStrictEqual([vm3.path, shown.brought], ['/a/deep', 0]);
 });
 
-// A new folder and a delete reach the disk on a machine's Files, where serviceman passes the
+// A new folder and a delete reach the disk on a remote's Files, where serviceman passes the
 // component its acts on files: the changes it makes are not one of those acts
 test('a new folder and a delete reach the disk, with the acts on files passed in', async function (t) {
     globalThis.addEventListener = function () {};
@@ -138,7 +138,7 @@ test('what a copy brought shows in the folder it landed in, or under', async fun
     assert.strictEqual(await lists_after(1, 'laptop', '/a'), 1);
     assert.strictEqual(await lists_after(2, 'laptop', '/a/new'), 1, 'its folder is new in the one shown');
     assert.strictEqual(await lists_after(3, 'laptop', '/ab'), 0, 'another folder');
-    assert.strictEqual(await lists_after(4, 'server', '/a'), 0, 'another machine');
+    assert.strictEqual(await lists_after(4, 'server', '/a'), 0, 'another remote');
 });
 
 // A README is opened to be read: it is drawn, and the editor is made once its text is asked for.

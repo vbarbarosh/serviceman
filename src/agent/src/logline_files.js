@@ -156,7 +156,7 @@ function file_read(ctx, dir, file, key, start)
 {
     const kept = ctx.spool.cursor(key);
     // Where it stood, and never before where this collection began with it: a cursor from an
-    // earlier time the machine was switched on does not bring back what was written while off
+    // earlier time the remote was switched on does not bring back what was written while off
     let offset = Math.max(start, (kept === null) ? 0 : parseInt(kept.at, 10));
     if (file.stat.size < offset) {
         ctx.say('logline_file_truncated', {file: file.path, was: offset, now: file.stat.size, then: 'read from its start'});

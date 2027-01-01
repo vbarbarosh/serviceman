@@ -19,7 +19,7 @@ test('a mount that reaches past its folder or over the system\'s own is refused'
         [{from: {here: true, path: '../secret'}}, /never through \.\./],
         [{from: {here: true, path: '/etc'}}, /inside serviceman's state dir/],
         [{from: {remote: 'laptop', path: '/'}}, /whole disk/],
-        [{from: {remote: 'vps1', path: '~/x'}}, /another machine than its own/],
+        [{from: {remote: 'vps1', path: '~/x'}}, /another remote than its own/],
         [{to: {remote: 'vps1', path: '/etc/photos'}}, /under \/etc/],
         [{to: {remote: 'vps1', path: '/mnt'}}, /one level deeper/],
         [{to: {remote: 'vps1', path: '/mnt/../etc/x'}}, /a full path/],

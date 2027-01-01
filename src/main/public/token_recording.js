@@ -164,7 +164,7 @@ const token_recording = {
         },
     },
     watch: {
-        // One that was only just joined is recorded once its machine answered
+        // One that was only just joined is recorded once its remote answered
         is_recorded: function () {
             this.read();
         },

@@ -26,7 +26,7 @@ const files_app = {
             start: path_asked(),
             // Each Back or Forward opens the folder of the address afresh
             opened: 0,
-            // The folder the app shows and the machine it is on, once the app says so
+            // The folder the app shows and the remote it is on, once the app says so
             where: '',
         };
     },

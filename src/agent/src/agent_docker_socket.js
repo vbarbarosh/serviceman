@@ -1,7 +1,7 @@
 const agent_engine_read = require('./agent_engine_read');
 const agent_shell = require('./agent_shell');
 
-// Where this machine's docker engine answers. DOCKER_HOST when it names a socket; otherwise
+// Where this remote's docker engine answers. DOCKER_HOST when it names a socket; otherwise
 // what the docker command itself uses — a rootless docker or a context lives elsewhere, and
 // podman has a place of its own — and the usual place when the command does not say.
 async function agent_docker_socket(options)

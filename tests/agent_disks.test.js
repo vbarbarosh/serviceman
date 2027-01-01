@@ -94,7 +94,7 @@ test('a df that cannot count inodes still gives the space', function () {
     assert.strictEqual(items[0].inodes_total, null);
 });
 
-// A dead sshfs makes df end with 1 though it printed every other mount: the machine's Disks tab
+// A dead sshfs makes df end with 1 though it printed every other mount: the remote's Disks tab
 // lists those, and leaves out the one it could not read
 test('one mount df cannot read leaves out that one, not the whole list', async function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'df-'));

@@ -11,11 +11,11 @@ const service_moves = require('./service_moves');
 const TOKEN_LISTS = ['services', 'apps'];
 
 // What else carries a service's name, moved to its new one. In the config about to be written:
-// the machines' door rules that answer for it, or put it in front of another as its wall, the
+// the remotes' door rules that answer for it, or put it in front of another as its wall, the
 // services it stands in front of as their own wall, the wall in front of every app, and the boards it
 // is on. Once that config is found good: its secrets and the variables kept for it, the tokens whose
 // new versions are kept to it, the token that made it, which goes on sending its new versions under
-// the new name, what is known of its moves to other machines (service_moves), and the commit it
+// the new name, what is known of its moves to other remotes (service_moves), and the commit it
 // runs (service_commits).
 // Before, a rename of a service a door answered for was refused (the rule named a service nobody
 // had), and its secrets and tokens stayed under a name nobody had, read by no program.

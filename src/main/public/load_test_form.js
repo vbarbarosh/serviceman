@@ -10,11 +10,11 @@ const ICONS = {
     limit: '<path d="M5 12l5 5 9-10"/>',
 };
 
-// A load test: which service, how many users for how long and from which machine, when it
+// A load test: which service, how many users for how long and from which remote, when it
 // passes, its name: a new one's, step by step, or one there is, changed.
 //
 //     test     the test changed, as the status has it; null for a new one
-//     state    the status: the services, the machines, the tests there are
+//     state    the status: the services, the remotes, the tests there are
 //     call     (method, url, body) => what it was refused for, '' when it was done
 //
 // Emits: saved(name), once it is written; cancel
@@ -47,11 +47,11 @@ const load_test_form = {
                 <input v-model.number="duration_secs" type="range" min="5" max="600" step="5" aria-label="Duration, in seconds">
             </div>
         </div>
-        <h3 class="sf-sub">Machine</h3>
-        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine k6 runs on">
+        <h3 class="sf-sub">Remote</h3>
+        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The remote k6 runs on">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === form.remote)" @click="form.remote = item.value"/>
         </div>
-        <p v-else class="sf-hint warn">No machines</p>
+        <p v-else class="sf-hint warn">No remotes</p>
     </template>
     <template #passes>
         <div class="sf-row">
@@ -128,7 +128,7 @@ const load_test_form = {
                 {name: 'Target', icon: ICONS.target, value: (form.url === '') ? form.service : form.url},
                 {name: 'Users', icon: ICONS.users, value: form.vus},
                 {name: 'Duration', icon: ICONS.clock, value: form.duration},
-                {name: 'Machine', icon: MACHINE_ICONS.server, value: form.remote || 'none'},
+                {name: 'Remote', icon: MACHINE_ICONS.server, value: form.remote || 'none'},
                 {name: 'p95', icon: ICONS.limit, value: `< ${form.p95_ms} ms`},
                 {name: 'Errors', icon: ICONS.limit, value: `< ${form.errors_pct}%`},
             ];
@@ -142,7 +142,7 @@ const load_test_form = {
                 return {ok: false, why: 'Service required'};
             }
             if ((is_page || (key === 'load')) && ((form.remote === '') || (Number(form.vus) < 1) || (form.duration === ''))) {
-                return {ok: false, why: 'Users, duration and machine required'};
+                return {ok: false, why: 'Users, duration and remote required'};
             }
             if ((is_page || (key === 'passes')) && ((Number(form.p95_ms) < 1) || (form.errors_pct === ''))) {
                 return {ok: false, why: 'Both values required'};
@@ -152,7 +152,7 @@ const load_test_form = {
         service_options: function () {
             return this.state.services.map(v => ({value: v.name, label: v.name}));
         },
-        // Each machine k6 may run from
+        // Each remote k6 may run from
         tiles: function () {
             return machine_tiles(this.state, false);
         },
@@ -213,7 +213,7 @@ const load_test_form = {
 };
 
 // What the form starts from: the test there is, or a new one of the first service, from a
-// machine that is online
+// remote that is online
 function form_from(test, state)
 {
     if (test !== null) {

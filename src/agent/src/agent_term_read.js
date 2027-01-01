@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 // The note of the terminal `name`, or null when no holder is running it. A holder that died
-// without tidying up (the machine rebooted) leaves its files, and its pid may be someone
+// without tidying up (the remote rebooted) leaves its files, and its pid may be someone
 // else's by now: only a process whose command line names this terminal's files counts.
 function agent_term_read(name)
 {

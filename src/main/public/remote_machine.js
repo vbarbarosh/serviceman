@@ -12,15 +12,14 @@ import to_clipboard from './to_clipboard.js';
 // How long the button says that it copied
 const SAID_MS = 1500;
 
-// The Machine card of a remote's Overview: the machine in blocks, System first, as its beats say it, then
+// The Hardware card of a remote's Overview: the remote in blocks, System first, as its beats say it, then
 // its hardware, and a button that copies all of it as text. The hardware is asked of its agent when the
-// card opens and when the machine comes back, and comes in under System. While the machine is away its last
-// answer stays. Given a key by its machine, so another machine's card starts afresh, and an answer that
+// card opens and when the remote comes back, and comes in under System. While the remote is away its last
+// answer stays. Given a key by its remote, so another remote's card starts afresh, and an answer that
 // comes late is nobody's.
 const remote_machine = {
     template: `
-<overview-card icon="monitor" title="Machine">
-    <template #aside>{{ view.machine.hostname }}</template>
+<overview-card icon="monitor" title="Hardware">
     <template #action>
         <button type="button" @click="click_copy"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg><span data-words="Copy Copied Failed">{{ ((said === '') ? 'Copy' : said) }}</span></button>
     </template>
@@ -61,7 +60,7 @@ const remote_machine = {
         old_title: function () {
             return `Agent ${this.view.agent_version || 'outdated'}`;
         },
-        // Its hardware can be read: false turning true is a machine back, or its agent updated
+        // Its hardware can be read: false turning true is a remote back, or its agent updated
         is_able: function () {
             return this.is_online && (this.is_old === false);
         },
@@ -90,7 +89,7 @@ const remote_machine = {
                 this.loading = false;
             }
         },
-        // The text is made when the button is pressed, so it has what the machine said last
+        // The text is made when the button is pressed, so it has what the remote said last
         click_copy: async function () {
             const devices = ['/dev/kvm', 'gpu'].map(v => device_fact_of(this.view.machine, v)).filter(v => (v !== null));
             const system = {title: this.system.title, facts: this.system.facts.concat(devices)};

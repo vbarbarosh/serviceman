@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 
-// What one machine is told: where the names are, the passphrase, and its own mounts. A machine
-// with none is told nothing secret. The version is the table's own mark, so a machine told the
+// What one remote is told: where the names are, the passphrase, and its own mounts. A remote
+// with none is told nothing secret. The version is the table's own mark, so a remote told the
 // same table twice is told once.
 //
 //     {version, meta: {address, port, password}, passphrase, mounts: [{folder, path, mode}]}

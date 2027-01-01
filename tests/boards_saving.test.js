@@ -29,9 +29,9 @@ test('Boards: a refusal takes the page back to what serviceman has, and says why
     pane.vm.board_change('home', 'apps', ['mail']);
     pane.vm.board_change('home', 'machines', ['vps1']);
     await pane.answer(200, {ok: true});
-    await pane.answer(400, {error: 'No machine named vps1'});
+    await pane.answer(400, {error: 'No remote named vps1'});
     assert.deepStrictEqual([pane.apps(), pane.vm.boards[0].machines], [['mail'], []]);
-    assert.deepStrictEqual(pane.vm.said, {text: 'Save failed', tone: 'bad', why: 'No machine named vps1', board: 'home', part: 'machines'});
+    assert.deepStrictEqual(pane.vm.said, {text: 'Save failed', tone: 'bad', why: 'No remote named vps1', board: 'home', part: 'machines'});
     pane.vm.board_change('home', 'apps', []);
     await pane.answer(null);
     assert.deepStrictEqual([pane.apps(), pane.vm.said.why, pane.vm.busy], [['mail'], 'No response', false]);

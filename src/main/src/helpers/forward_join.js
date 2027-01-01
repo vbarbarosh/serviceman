@@ -3,12 +3,12 @@ const log_event = require('./log_event');
 const tunnel_open = require('./tunnel_open');
 const tunnel_stream = require('./tunnel_stream');
 
-// Something connected to a forward's `to` on the machine that carried it here: a stream to its
+// Something connected to a forward's `to` on the remote that carried it here: a stream to its
 // `from`, where the service is, is opened, and the two are joined, byte for byte, until either
 // end closes. A stream that cannot be joined is refused at once with the reason, and the
 // connection over there closes.
 //
-// Only the forward's own `to` machine may open it, and only while the forward is on: a machine
+// Only the forward's own `to` remote may open it, and only while the forward is on: a remote
 // that names somebody else's forward is asking this host to dial for it.
 function forward_join(app, remote, id, label)
 {
@@ -34,9 +34,9 @@ function forward_join(app, remote, id, label)
     }
 }
 
-// The far half of every forward, wherever its `to` listens — on a machine or on serviceman
+// The far half of every forward, wherever its `to` listens — on a remote or on serviceman
 // itself (forwards_here): a stream to `from` is opened, the near one is made by `near_make`,
-// and the two are joined and counted. Throws, with the near one never made, while the machine
+// and the two are joined and counted. Throws, with the near one never made, while the remote
 // the service is on is offline; the reason is kept for the page.
 function forward_carry(app, forward, near_make)
 {

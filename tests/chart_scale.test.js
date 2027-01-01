@@ -90,7 +90,7 @@ test('a chart\'s round times are the clock\'s, as many as fit', async function (
     assert.deepStrictEqual(month.map(v => v.said), [2, 9, 16, 23].map(v => day_of(Date.UTC(2026, 10, v))));
 });
 
-// The start of the last 24 hours says its day, so a machine away since 08:50 reads from
+// The start of the last 24 hours says its day, so a remote away since 08:50 reads from
 // 25 Nov 08:50 to 08:50, not from 08:50 to 08:50; an hour today says its time alone, an hour of
 // another day its day too; a week, days alone
 test('a chart\'s start says its day where it crosses one', async function () {
@@ -113,7 +113,7 @@ test('a chart\'s start says its day where it crosses one', async function () {
 });
 
 // History draws each chart against its scale: the top and the middle said on their lines,
-// Memory's and All disks' the machine's whole and its half, and as many round times under it as
+// Memory's and All disks' the remote's whole and its half, and as many round times under it as
 // its width has room for
 test('History says each chart\'s top and middle, and the times its width has room for', async function () {
     const remote_charts = await module_of('remote_charts');

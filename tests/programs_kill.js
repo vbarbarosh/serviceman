@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 // The programs an agent wrote down in its folder are killed, each with its whole process group.
-// A program outlives the agent that started it, as on a machine, and one a door woke with
+// A program outlives the agent that started it, as on a remote, and one a door woke with
 // serviceman away is stopped by nobody else: a test leaves none behind.
 function programs_kill(agent_dir)
 {

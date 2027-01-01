@@ -24,12 +24,13 @@ import service_trouble_said from './service_trouble_said.js';
 import state_pill from './state_pill.js';
 import storage_get from './storage_get.js';
 import storage_set from './storage_set.js';
+import title_line_of from './title_line_of.js';
 
 // Where this browser keeps which way the services are shown, cards or table
 const VIEW_KEY = 'serviceman.services_view';
 
 // Every service, in the kit's table card: as cards to open them (service_cells), or as a table to look
-// after them, one row each: its name over its title or what is wrong, its kind, its machine, its
+// after them, one row each: its name over its title or what is wrong, its kind, its remote, its
 // address, its state as a pill; a click on a row opens its page. The find box and the state chips
 // narrow either. What makes a new one the shortest way stands over them (service_drop), and what holds
 // for every app at once is a button of the head's (apps_every).
@@ -89,8 +90,8 @@ const services_pane = {
 </component>
 `,
     components: {'apps-every': apps_every, 'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'service-cells': service_cells, 'service-drop': service_drop, 'state-pill': state_pill},
-    // remote: the one machine the list is narrowed to, or null for all of them; embedded: the
-    // table card alone, on that machine's page, titled with it and with Service in its band
+    // remote: the one remote the list is narrowed to, or null for all of them; embedded: the
+    // table card alone, on that remote's page, titled with it and with Service in its band
     // every: it opens with the settings of every app shown
     props: {
         state: {type: Object, default: null},
@@ -117,7 +118,7 @@ const services_pane = {
             const found = this.remotes.find(v => v.name === this.remote);
             return (found === undefined) ? null : {name: found.name, title: found.title || found.name, tags: found.tags, serviceman_here: found.serviceman_here};
         },
-        // What the machine carries, the way its card counts it
+        // What the remote carries, the way its card counts it
         services_here: function () {
             const place = this.place;
             if (place === null) {
@@ -135,18 +136,18 @@ const services_pane = {
             ];
         },
         // The table's columns, each that may fold with when, the address last; on a phone the
-        // kind and the machine share a line, the address one of its own
+        // kind and the remote share a line, the address one of its own
         columns: function () {
-            // On a machine's own page, every row is on it: no Machine column
+            // On a remote's own page, every row is on it: no Remote column
             return [
                 {key: 'name', label: 'Name'},
                 {key: 'what', label: 'Type', fold: 1},
-                {key: 'machine', label: 'Machine', fold: 2},
+                {key: 'machine', label: 'Remote', fold: 2},
                 {key: 'address', label: 'Address', fold: 3, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ].filter(v => (this.embedded === false) || (v.key !== 'machine'));
         },
-        // The footer: how many, how many run, sleep, and need a look, of the machine's or all
+        // The footer: how many, how many run, sleep, and need a look, of the remote's or all
         foot: function () {
             const services = this.services_here;
             const out = [{text: `${services.length} ${(services.length === 1) ? 'service' : 'services'}`, tone: ''}];
@@ -164,7 +165,7 @@ const services_pane = {
             }
             return out;
         },
-        // A machine's own page has its table alone
+        // A remote's own page has its table alone
         as_cards: function () {
             return (this.embedded === false) && (this.view_as !== 'table');
         },
@@ -194,13 +195,13 @@ const services_pane = {
         is_http_said: function () {
             return (this.https_off !== null) && this.services.some(v => (app_tailnet_url(this.state, v.name) !== ''));
         },
-        // The page of every app, as this computer opens it; null on a machine's own page
+        // The page of every app, as this computer opens it; null on a remote's own page
         page_link: function () {
             return (this.embedded || (this.state === null)) ? null : (apps_page_links(this.state)[0] || null);
         },
     },
     methods: {
-        // What a service is found by: its title or its name, its kind and its machines, the address it
+        // What a service is found by: its title or its name, its kind and its remotes, the address it
         // opens at; and, last, its other addresses and its image
         words_of: function (service) {
             const {host} = service_address(service, this.state);
@@ -234,7 +235,7 @@ const services_pane = {
                 icon: kind.icon,
                 what: kind.word,
                 machine,
-                // The same on a card, by the machine's name
+                // The same on a card, by the remote's name
                 on: service_machine_of(service, this.remotes) || machine,
                 tone,
                 line: trouble || this.line_of(service, tone),
@@ -255,10 +256,7 @@ const services_pane = {
             if ((tone === 'warn') && (service.progress_text !== null) && (service.progress_text !== '')) {
                 return service.progress_text;
             }
-            if ((service.title !== '') && (service.title !== null) && (service.title !== service.name)) {
-                return service.title;
-            }
-            return this.detail_of(service);
+            return title_line_of(service) || this.detail_of(service);
         },
         // One short line about now: how many run, or when it goes to sleep
         detail_of: function (service) {
@@ -276,13 +274,13 @@ const services_pane = {
             }
             return '';
         },
-        // The machines a program's port is brought to by the forwards that are part of it
+        // The remotes a program's port is brought to by the forwards that are part of it
         brought_to: function (service) {
             const forwards = (this.state.forwards === undefined) ? [] : this.state.forwards.filter(v => v.service === service.name);
             return Array.from(new Set(forwards.map(v => (v.to.here ? 'serviceman host' : this.remote_title(v.to.remote)))));
         },
-        // The machine it is on by its title; a tag as written; serviceman host for what it keeps itself,
-        // on none of these machines; a dash for an address that runs somewhere else
+        // The remote it is on by its title; a tag as written; serviceman host for what it keeps itself,
+        // on none of these remotes; a dash for an address that runs somewhere else
         machine_text: function (service) {
             const name = service_machine_of(service, this.remotes);
             if ((name === '') && (service.remotes.length === 0)) {

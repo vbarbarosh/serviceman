@@ -2,7 +2,7 @@ import service_uptime from './service_uptime.js';
 
 // A service's Overview: when it ran (service_uptime), which no other tab of its page shows. What it
 // prints is its Logs'; what runs and its addresses are its Settings'; how long it is up and its
-// machine's numbers are in the head above it; its failed starts, and its last lines while it starts
+// remote's numbers are in the head above it; its failed starts, and its last lines while it starts
 // or once it failed, are in the note there. Only what serviceman drives, a program or an image, has
 // an Overview (service_tab_allowed).
 //

@@ -22,25 +22,25 @@ const services_using = require('./services_using');
 
 // du of a big folder on a slow disk is minutes
 const SIZE_TIMEOUT_MS = 600000;
-// How many ports after its engine's own are tried for a database brought to a machine that has that
+// How many ports after its engine's own are tried for a database brought to a remote that has that
 // one taken
 const PORTS_TRIED = 50;
-// How many paths of its lines are looked for on the other machine
+// How many paths of its lines are looked for on the other remote
 const WORDS_LOOKED = 20;
-// A file system whose files are on another machine
+// A file system whose files are on another remote
 const RE_AWAY_TYPE = /^(nfs4?|cifs|smb3|9p|ceph|afs|fuse\..+)$/;
 // A path in a line of the config: what starts one, and what it runs up to
 const RE_PATHS = /(?:^|[\s"'=:,;(])(\/[^\s"':,;()]+)/g;
 
-// What moving a service to another machine would do, asked of both as they are now, with nothing
+// What moving a service to another remote would do, asked of both as they are now, with nothing
 // changed on either: what goes, from where to where and how much it is, what of it stays, what is
 // worth knowing before, and what stands in the way. The page shows it, and the move itself is made
 // from one worked out anew (service_move).
 //
 //     asked = {to, folder, use}
-//     to      the machine's name
-//     folder  its folder there, from /, or left out for the same place in that machine's own folders
-//     use     what is on that machine already and is to be used as it is, its paths there: its folder,
+//     to      the remote's name
+//     folder  its folder there, from /, or left out for the same place in that remote's own folders
+//     use     what is on that remote already and is to be used as it is, its paths there: its folder,
 //             or a path it was given. Never by itself: it may be older than what stays behind
 //
 //     {service, from, to, folder: {from, to, there}, things, stays, warns, stops, bytes, paths,
@@ -88,11 +88,11 @@ async function service_move_plan(app, service, asked)
     return out;
 }
 
-// '' when both machines can do their part, or the reason one cannot
+// '' when both remotes can do their part, or the reason one cannot
 function machines_refuse(from, to, out)
 {
     if (to === undefined) {
-        return `No machine named ${out.to}`;
+        return `No remote named ${out.to}`;
     }
     if (from === to) {
         return `Already on ${out.to}`;
@@ -111,7 +111,7 @@ function machines_refuse(from, to, out)
     return '';
 }
 
-// Whether that machine cannot run a container, the reasons in stops
+// Whether that remote cannot run a container, the reasons in stops
 async function docker_refuse(app, to, service, out)
 {
     try {
@@ -128,7 +128,7 @@ async function docker_refuse(app, to, service, out)
     return false;
 }
 
-// The folders of each machine that stand for the same: where its agent installs, where it lives,
+// The folders of each remote that stand for the same: where its agent installs, where it lives,
 // and its user's home, the narrowest first
 async function homes_of(app, from, to)
 {
@@ -155,7 +155,7 @@ function path_there(full, pairs)
     return (found === undefined) ? full : path.posix.join(found[1], path.posix.relative(found[0], full));
 }
 
-// Its folder there: the one asked for, or the same place in that machine's folders. compose names
+// Its folder there: the one asked for, or the same place in that remote's folders. compose names
 // what it makes after the folder, its volumes above all, so a compose folder keeps its last name.
 function folder_put(out, service, asked, homes)
 {
@@ -220,8 +220,8 @@ async function thing_put(app, from, to, out, thing, asked, homes)
     }
 }
 
-// What is mounted in a folder that goes: a copy goes into it. A disk of the machine holds what is
-// the service's own; a folder of another machine is not its to carry about, whatever its size.
+// What is mounted in a folder that goes: a copy goes into it. A disk of the remote holds what is
+// the service's own; a folder of another remote is not its to carry about, whatever its size.
 async function mounts_check(app, from, out, thing)
 {
     if ((thing.path === undefined) || (thing.file === true) || (thing.bring === false)) {
@@ -251,7 +251,7 @@ async function project_check(app, to, out)
 }
 
 // How much a thing is, null when nobody can say: what goes as root is counted as root, the rest as
-// the machine counts its disks, less the folders of it that go apart
+// the remote counts its disks, less the folders of it that go apart
 async function size_of(app, remote, thing)
 {
     const disk = remote_disk(app, remote);
@@ -268,7 +268,7 @@ async function size_of(app, remote, thing)
     return Math.max(0, bytes);
 }
 
-// The ports of that machine something listens on, by port: who. Two agents of one computer share its
+// The ports of that remote something listens on, by port: who. Two agents of one computer share its
 // ports, and there the one it has now is its own.
 async function ports_taken(app, from, to, plan)
 {
@@ -286,7 +286,7 @@ async function ports_taken(app, from, to, plan)
     return out;
 }
 
-// The databases it picked stay with their servers. A program finds one on another machine at a
+// The databases it picked stay with their servers. A program finds one on another remote at a
 // forward's port on its own (database_url), so one is made where none is; a container has a
 // 127.0.0.1 of its own, where no forward listens.
 function databases_put(app, service, out, inside, taken)
@@ -318,7 +318,7 @@ function label_free(label, labels)
     return [label].concat(Array.from({length: labels.length + 1}, (v, i) => `${label} ${i + 2}`)).find(v => (labels.includes(v) === false));
 }
 
-// Whether that machine has the room for all that goes, on the disk each part goes to
+// Whether that remote has the room for all that goes, on the disk each part goes to
 async function room_check(app, to, out)
 {
     const going = out.things.filter(v => v.bring && (v.bytes !== null));
@@ -369,7 +369,7 @@ function warns_put(app, service, from, to, out)
     }
 }
 
-// The paths its own lines name that are here and not there, a program of the machine or a folder
+// The paths its own lines name that are here and not there, a program of the remote or a folder
 // beside its own: nothing copies them, and it may need them
 async function words_check(app, service, from, to, out)
 {

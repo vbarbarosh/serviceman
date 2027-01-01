@@ -2,7 +2,7 @@
 // let in
 //
 //     rule    the rule, as the module's answer names it: {command}
-//     busy    the machine works, or is away: Undo waits
+//     busy    the remote works, or is away: Undo waits
 //
 // Emits: undo, close
 const firewall_undo = {

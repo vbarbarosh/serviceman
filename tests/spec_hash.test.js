@@ -9,7 +9,7 @@ const IN_IMAGE = {type: 'shell', image: 'node:26-alpine', port: 8080, env: {MODE
 const ON_MACHINE = {type: 'shell', image: null, command: 'bin/run', argv: undefined, cwd: '/srv/notes', port: 8090, env: {MODE: 'plain'}, databases: [], folders: []};
 
 // A container whose hash changed is destroyed at its next start, and a program whose hash changed is
-// not woken by its machine's door: a new version of serviceman changes none of them by itself
+// not woken by its remote's door: a new version of serviceman changes none of them by itself
 test('the definition of a service that has no variables kept has the hash it always had', function () {
     assert.deepStrictEqual([docker_spec_hash(DOCKER), docker_spec_hash(IN_IMAGE), program_spec_hash(ON_MACHINE)], ['006e2400ffca', 'f90366e848a6', '5ecffbb709b9']);
 });
@@ -20,8 +20,8 @@ test('a program given a device has another container, and no other container is 
     assert.notStrictEqual(docker_spec_hash({...IN_IMAGE, devices: ['/dev/kvm']}), docker_spec_hash(IN_IMAGE));
 });
 
-// The same definition, and the nodes its machine has open: where there is none it is the container it is
-// without asking for one, so asking on a machine with no card makes nothing anew
+// The same definition, and the nodes its remote has open: where there is none it is the container it is
+// without asking for one, so asking on a remote with no card makes nothing anew
 test('a program that asks for the video card has a container of its own for each card it may find', function () {
     function spec_of(devices, gpu_nodes) {
         const remote = {name: 'vps1', state: {resources: {can: [], gpu_nodes}}};

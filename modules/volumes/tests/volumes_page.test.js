@@ -20,7 +20,7 @@ node_module.registerHooks({
     },
 });
 
-test('a size the machine refused comes back in its box, with what was said', async function (t) {
+test('a size the remote refused comes back in its box, with what was said', async function (t) {
     const {page, item, focused} = await volumes_of();
     const asked = answers_given(t, [[409, {error: 'only 31 GB free'}], [200, {size: 40}]]);
     await page.grow_show(item);
@@ -28,7 +28,7 @@ test('a size the machine refused comes back in its box, with what was said', asy
 
     page.grow_size = '400G';
     const growing = page.grow(item);
-    assert.deepStrictEqual([page.grow_key, page.pending['vps1/notes']], [null, 'growing to 400G…'], 'its form is away while the machine works');
+    assert.deepStrictEqual([page.grow_key, page.pending['vps1/notes']], [null, 'growing to 400G…'], 'its form is away while the remote works');
     await growing;
     assert.deepStrictEqual([page.grow_key, page.grow_size, page.said['vps1/notes'].error], ['vps1/notes', '400G', 'only 31 GB free']);
 
@@ -71,7 +71,7 @@ test('a refusal leaves the form of another volume, opened meanwhile, alone', asy
     assert.deepStrictEqual([page.grow_key, page.grow_size, page.said['vps1/notes'].error], ['vps1/letters', '9G', 'no']);
 });
 
-// The list of a machine's two volumes, nothing asked of it yet; `focused` has each box the keys
+// The list of a remote's two volumes, nothing asked of it yet; `focused` has each box the keys
 // were given to, in order
 async function volumes_of()
 {
@@ -84,7 +84,7 @@ async function volumes_of()
     return {page, item: page.items[0], focused};
 }
 
-// What the machine answers to each call, [status, body], in the place of fetch till the test
+// What the remote answers to each call, [status, body], in the place of fetch till the test
 // ends; what was asked is the array given back, [url, body] each, in order
 function answers_given(t, answers)
 {

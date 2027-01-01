@@ -6,14 +6,14 @@ import under_page from './under_page.js';
 // How many containers of a kind are named, the rest counted
 const NAMES_SHOWN = 5;
 
-// The page that asks before a machine is restarted, a step under the page it is asked from: why,
+// The page that asks before a remote is restarted, a step under the page it is asked from: why,
 // what comes back by itself and what does not, what ends, whether serviceman itself goes with
-// it, and what happens after. What it says is what serviceman reads of the machine as the page
+// it, and what happens after. What it says is what serviceman reads of the remote as the page
 // opens (GET /api/v1/remotes/<name>/restart); a part it could not read says so. Restart now asks
 // for the restart and leads back, to where it is followed.
 //
 //     at        the steps to it: ['restart', '<name>']
-//     remote    the machine's name
+//     remote    the remote's name
 //     why       what wants it restarted, or null while nothing there does
 //     now       ms, the page's clock
 const restart_page = {
@@ -58,7 +58,7 @@ const restart_page = {
         now: {type: Number, required: true},
     },
     data: function () {
-        // facts: what serviceman read of the machine, null until it answers; refused: why a
+        // facts: what serviceman read of the remote, null until it answers; refused: why a
         // restart cannot be asked now, as the facts or the ask said, or null
         return {facts: null, refused: null, asking: false};
     },
@@ -143,7 +143,7 @@ const restart_page = {
         click_cancel: function () {
             this.leave();
         },
-        // Out of this page, not of one gone to while the machine was being asked
+        // Out of this page, not of one gone to while the remote was being asked
         leave: function () {
             if (page_under.is_open(this.at)) {
                 page_under.leave();

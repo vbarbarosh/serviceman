@@ -22,7 +22,7 @@ function cves_of(text)
     return reader.end();
 }
 
-// A machine on 24.04 as its agent says it: the kernel running, and the packages installed
+// A remote on 24.04 as its agent says it: the kernel running, and the packages installed
 const PACKAGES = {'php8.3-cli': '8.3.6-0ubuntu0.24.04.12', 'libfoo1': '1.0-1', 'gstreamer1.0-plugins-bad': '1.24.2-1ubuntu4', 'openssl': '3.0.13-0ubuntu3', 'bash': '5.2.21-2ubuntu4'};
 
 test('versions compare as dpkg compares them: the epoch, then letters and digits in turn, a tilde first', function () {
@@ -37,7 +37,7 @@ test('versions compare as dpkg compares them: the epoch, then letters and digits
     }
 });
 
-test('only the critical CVEs are kept, each with the tree of what it asks of the machine', function () {
+test('only the critical CVEs are kept, each with the tree of what it asks of the remote', function () {
     const found = cves_of(oval_fixture());
     assert.strictEqual(found.generated, '2026-11-06T11:09:56');
     assert.deepStrictEqual(found.cves.map(v => v.id), ['CVE-2026-0002', 'CVE-2026-0001', 'CVE-2026-0003', 'CVE-2026-0004', 'CVE-2026-0005'], 'newest first; the high one and the one of an unknown test are left out');
@@ -50,7 +50,7 @@ test('only the critical CVEs are kept, each with the tree of what it asks of the
     assert.strictEqual(found.cves.find(v => v.id === 'CVE-2026-0005').score, null, 'a CVE with no score says none');
 });
 
-test('a machine is hit where a package is under the fix or has none, and the kernel running is', function () {
+test('a remote is hit where a package is under the fix or has none, and the kernel running is', function () {
     const cves = cves_of(oval_fixture()).cves;
     const hit = vulnerabilities_match(cves, {kernel: '6.8.0-147-generic', packages: PACKAGES});
     const by = Object.fromEntries(hit.map(v => [v.id, v.state]));

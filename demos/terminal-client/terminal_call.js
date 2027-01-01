@@ -1,4 +1,4 @@
-// The calls on a machine's kept terminals that are not a socket: make one, signal one, end one.
+// The calls on a remote's kept terminals that are not a socket: make one, signal one, end one.
 // Each answers the JSON serviceman answers, or throws its error with the answer's `status`.
 // `token` is the owner's, sent as Authorization: Bearer; without one serviceman answers 401.
 //

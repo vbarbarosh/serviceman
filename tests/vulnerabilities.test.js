@@ -48,10 +48,10 @@ test('the agent says what is installed from dpkg\'s own file, and the kernel run
 });
 
 // The whole way, on this computer's own agent: its look holds what it runs against a list of
-// Ubuntu's, the Security page's column and the machine's tab say what was found, Health has a
+// Ubuntu's, the Security page's column and the remote's tab say what was found, Health has a
 // problem for the new ones and one for the fix that is out, and closing the bar on them makes
 // them seen for every page
-test('a machine\'s CVEs are found by its look, shown in its column and tab, and are problems until seen or mended', async function (t) {
+test('a remote\'s CVEs are found by its look, shown in its column and tab, and are problems until seen or mended', async function (t) {
     const here = agent_package_versions({});
     if ((here.os === null) || (here.os.id !== 'ubuntu') || (here.packages === null) || (here.packages.bash === undefined)) {
         t.skip('this computer is no Ubuntu with bash: the agent here has nothing to hold against a list');
@@ -97,7 +97,7 @@ test('a machine\'s CVEs are found by its look, shown in its column and tab, and 
         assert.match(column.detail, /^CVE-2026-0001 \(bash, 9\.8, new\): fixed in bash .*, installed .*$/m);
         assert.match(column.detail, /Ubuntu CVE list: \w+, 2026-11-06 11:09 UTC\nKernel: /);
 
-        // The machine's tab, through the module's API
+        // The remote's tab, through the module's API
         const tab = await control(control_port, 'GET', '/api/v1/remotes/vu1/vulnerabilities');
         assert.strictEqual(tab.status, 200);
         assert.deepStrictEqual(tab.body.items.map(v => [v.id, v.what, v.new]), [['CVE-2026-0001', 'bash', true], ['CVE-2026-0002', 'kernel', true]]);
@@ -152,8 +152,8 @@ test('a machine\'s CVEs are found by its look, shown in its column and tab, and 
     }
 });
 
-// A machine that is not Ubuntu, or whose agent is from before, is said so in grey
-test('a machine that cannot be judged is grey in the column, and says why', function () {
+// A remote that is not Ubuntu, or whose agent is from before, is said so in grey
+test('a remote that cannot be judged is grey in the column, and says why', function () {
     const security_checks = require('../src/main/src/helpers/security_checks');
     function cves(reason) {
         return {at: 1, reason, codename: null, kernel: null, list: null, counts: {fix_out: 0, restart: 0, pro: 0, no_fix: 0, new: 0}, items: null};

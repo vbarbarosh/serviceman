@@ -723,13 +723,13 @@ img {
 <h2>Docs</h2>
 <ul>
 <li><a href="overview.html">Overview</a></li>
-<li class="current"><a href="sections.html" aria-current="page">Sections</a><ul class="toc"><li><a href="#machines">Machines</a></li><li><a href="#services">Services</a></li><li><a href="#databases">Databases</a></li><li><a href="#boards">Boards</a></li><li><a href="#storage">Storage</a></li><li><a href="#shared-folders">Shared folders</a></li><li><a href="#mounts">Mounts</a></li><li><a href="#forwards">Forwards</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#domains">Domains</a></li><li><a href="#tailscale">Tailscale</a></li><li><a href="#authwall">Authwall</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#health">Health</a></li><li><a href="#security">Security</a></li><li><a href="#logline">Logline</a></li><li><a href="#load-tests">Load tests</a></li><li><a href="#map">Map</a></li><li><a href="#config">Config</a></li></ul></li>
+<li class="current"><a href="sections.html" aria-current="page">Sections</a><ul class="toc"><li><a href="#remotes">Remotes</a></li><li><a href="#services">Services</a></li><li><a href="#databases">Databases</a></li><li><a href="#boards">Boards</a></li><li><a href="#storage">Storage</a></li><li><a href="#shared-folders">Shared folders</a></li><li><a href="#mounts">Mounts</a></li><li><a href="#forwards">Forwards</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#domains">Domains</a></li><li><a href="#tailscale">Tailscale</a></li><li><a href="#authwall">Authwall</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#health">Health</a></li><li><a href="#security">Security</a></li><li><a href="#logline">Logline</a></li><li><a href="#load-tests">Load tests</a></li><li><a href="#map">Map</a></li><li><a href="#config">Config</a></li></ul></li>
 <li><a href="philosophy.html">Philosophy</a></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -760,10 +760,10 @@ img {
 <p>What each section of the control page is, how it works and how to use it: a topic for each, in the
 order <strong>Home</strong> lists them. The book beside a section&#39;s name opens its topic, and <strong>Documentation</strong>,
 at the foot of Home&#39;s list, has them all.</p>
-<h2 id="machines"><a class="anchor" href="#machines" aria-hidden="true" tabindex="-1">#</a>Machines</h2>
+<h2 id="remotes"><a class="anchor" href="#remotes" aria-hidden="true" tabindex="-1">#</a>Remotes</h2>
 <p>What serviceman runs things on: a laptop, a box at home, a VPS. A small program on each, the agent,
-dials serviceman and does what it is told. The config calls a machine a remote, under <code>remotes</code>.</p>
-<p><span class="picture"><svg role="img" aria-label="The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186" font-family="system-ui, sans-serif" font-size="14">
+dials serviceman and does what it is told.</p>
+<p><span class="picture"><svg role="img" aria-label="The agent of each remote dials out to serviceman, so no remote opens a port. Orders, files and numbers ride that one link both ways." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="185" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="100" y="63" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">laptop</text>
@@ -787,39 +787,39 @@ dials serviceman and does what it is told. The config calls a machine a remote, 
 </svg></span></p>
 <h3 id="how-it-works"><a class="anchor" href="#how-it-works" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>The agent dials out, so the machine opens no port, needs no public address and holds no key of
+<li>The agent dials out, so the remote opens no port, needs no public address and holds no key of
 yours.</li>
 <li>Orders, logs, files and terminals all ride that one link. A file or a folder copied from one
-machine to another in <strong>Files</strong> goes straight between the two where they reach each other.</li>
-<li>When the link drops, everything on the machine goes on running. The agent dials again after a
+remote to another in <strong>Files</strong> goes straight between the two where they reach each other.</li>
+<li>When the link drops, everything on the remote goes on running. The agent dials again after a
 second, then less and less often, down to once in 30 seconds, and what runs is taken over as it is.</li>
 </ul>
 <h3 id="add-one"><a class="anchor" href="#add-one" aria-hidden="true" tabindex="-1">#</a>Add one</h3>
 <ol>
-<li>Press <strong>Machine</strong> and give it a name. That makes its token.</li>
-<li>Copy the lines shown and run them on the machine. The page says when it is connected.</li>
+<li>Press <strong>Remote</strong> and give it a name. That makes its token.</li>
+<li>Copy the lines shown and run them on the remote. The page says when it is connected.</li>
 <li><strong>Add service</strong>, or leave that for later.</li>
 </ol>
 <h3 id="good-to-know"><a class="anchor" href="#good-to-know" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>One token is for one machine. Keep it as you keep an ssh key.</li>
+<li>One token is for one remote. Keep it as you keep an ssh key.</li>
 <li>Mounts, shared folders, encrypted volumes and a restart from here need the agent&#39;s root half:
 <code>sudo bin/install-root</code> in the agent&#39;s folder, once.</li>
-<li><strong>Updates</strong> says what apt has waiting on each machine and installs it on all you tick.</li>
-<li>A machine&#39;s <strong>Settings</strong> has <strong>Icon</strong>: a server, a laptop or a home computer, its icon on
+<li><strong>Updates</strong> says what apt has waiting on each remote and installs it on all you tick.</li>
+<li>A remote&#39;s <strong>Settings</strong> has <strong>Icon</strong>: a server, a laptop or a home computer, its icon on
 every page.</li>
 <li>A restart of the agent touches nothing it started.</li>
 </ul>
 <h3 id="read-more"><a class="anchor" href="#read-more" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
-<li>In full: <a href="remotes.html">Machines</a>, <a href="remotes.html#its-updates">Its updates</a>,
+<li>In full: <a href="remotes.html">Remotes</a>, <a href="remotes.html#its-updates">Its updates</a>,
 <a href="remotes.html#when-something-is-wrong">When something is wrong</a>.</li>
 <li>See also: <a href="#domains">Domains</a>, <a href="#health">Health</a>, <a href="#security">Security</a>.</li>
 </ul>
 <h2 id="services"><a class="anchor" href="#services" aria-hidden="true" tabindex="-1">#</a>Services</h2>
 <p>A service is one thing that answers at an address: a docker image, a program, a folder of files, or
 something that runs already. It starts when somebody asks for its address and stops when nobody
-does, so a machine carries only what is used now. The page shows each as a card that opens it, or
+does, so a remote carries only what is used now. The page shows each as a card that opens it, or
 all of them as a table, and a page of yours is online once you drop it there.</p>
 <p><span class="picture"><svg role="img" aria-label="A sleeping service takes no CPU and no memory. The first request starts it, a page says so until it answers, and it sleeps again once nobody has asked for a while." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 172" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="171" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
@@ -852,17 +852,17 @@ into the real one by itself.</li>
 container is stopped, not removed.</li>
 <li>What runs already when serviceman starts is taken over, not started twice.</li>
 <li>Every minute one that runs is asked the way a visitor asks it. With no answer it is red on every
-page, and so is one whose machine is away; its own page says why, and what to do.</li>
+page, and so is one whose remote is away; its own page says why, and what to do.</li>
 </ul>
 <h3 id="make-one"><a class="anchor" href="#make-one" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
 <li>Press <strong>New service</strong> and pick what it is.</li>
-<li>Say its image, its folder or its command, and the machine it runs on.</li>
+<li>Say its image, its folder or its command, and the remote it runs on.</li>
 <li>Give it an address. The form says who may open it there.</li>
 <li><strong>Review</strong> shows all of it before anything is made. <strong>Create</strong> makes it.</li>
 </ol>
 <h3 id="put-a-page-online"><a class="anchor" href="#put-a-page-online" aria-hidden="true" tabindex="-1">#</a>Put a page online</h3>
-<p><span class="picture"><svg role="img" aria-label="A page dropped here is served by serviceman, and a .php file is run by a machine you pick. Both answer at an address of their own at once." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="A page dropped here is served by serviceman, and a .php file is run by a remote you pick. Both answer at an address of their own at once." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="24" width="170" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="105" y="50" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A page</text>
@@ -874,7 +874,7 @@ page, and so is one whose machine is away; its own page says why, and what to do
     <text x="342" y="50" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
     <text x="342" y="68" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">serves its files</text>
     <rect x="262" y="124" width="160" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
-    <text x="342" y="150" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A machine</text>
+    <text x="342" y="150" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A remote</text>
     <text x="342" y="168" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">runs it in PHP</text>
     <rect x="494" y="64" width="166" height="80" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
     <text x="577" y="91" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">An address</text>
@@ -895,13 +895,13 @@ page, and so is one whose machine is away; its own page says why, and what to do
 <li>Drop it on the card at the top, or click the card and pick it. A <code>.zip</code> with <code>index.html</code> at its
 top, a folder or one <code>.html</code> page is served by serviceman itself. Nothing runs, so it answers at
 once.</li>
-<li>One <code>.php</code> file runs in a PHP container on a machine you pick.</li>
+<li>One <code>.php</code> file runs in a PHP container on a remote you pick.</li>
 <li>It is named after the file, and its name becomes its address: <code>My Notes.zip</code> answers at
 <code>my-notes.localhost</code> on the computer serviceman runs on, and at <code>my-notes.apps.example.com</code> too
 once the config has a domain for apps. The card answers with the link that opens it.</li>
 <li><strong>GitHub</strong> does the same with a repository that has pages ready to open, a private one with a
 token. <strong>Socket</strong> adds a program that listens on a socket file, and <strong>File browser</strong>
-opens a folder of a machine.</li>
+opens a folder of a remote.</li>
 <li>A new version goes on the page&#39;s own card: drop it there, or press <strong>Upload…</strong>. It is swapped
 in whole, so a visitor meets the old one or the new one. An app folder keeps its <code>data/</code>, and one
 whose new version does not start is back on the old one by itself.</li>
@@ -916,23 +916,23 @@ files and its data. In the <strong>Table</strong> a click on its row does.</li>
 <li>Every service has <strong>Logs</strong>. A program&#39;s and an image&#39;s are the lines it prints, from Logline. A page,
 a folder of files and something that runs already print none here, so theirs are the visits: who
 asked for what, how it was answered, and what was not found.</li>
-<li>The machine a service is on stands on its card, in its row and under its name on its page, where a
-click opens that machine. A page or a folder of files is on the machine serviceman itself runs on:
+<li>The remote a service is on stands on its card, in its row and under its name on its page, where a
+click opens that remote. A page or a folder of files is on the serviceman host:
 serviceman keeps it there and serves it.</li>
 <li>A change to what a service runs waits for its next start: <strong>Save</strong>, or <strong>Save and restart</strong> to have
 it now.</li>
 <li>After <strong>Stop</strong>, a service that starts on demand still wakes at its next visit. One that is always
-up stays stopped until you press <strong>Start</strong>: neither a <strong>Save</strong> nor its machine coming back starts it.</li>
+up stays stopped until you press <strong>Start</strong>: neither a <strong>Save</strong> nor its remote coming back starts it.</li>
 <li>After two failed starts in a row serviceman stops trying and says why. <strong>Start</strong>, a change to its
-settings, or its machine coming back lets it try again.</li>
+settings, or its remote coming back lets it try again.</li>
 <li><strong>Settings</strong>, at the top, has what holds for every app, which is a page, an app folder or a program
 on a socket: the wall in front of them all, their ports on your tailnet, and the address of a page
 that lists them, to keep open in a browser.</li>
 <li>A script or a coding agent sends an app with one call and a token.</li>
 <li><strong>Remove…</strong> takes a service out of serviceman. A container goes on running. A program stops, and
 if serviceman made its folder, for an install line, that folder is deleted with everything in it:
-the page says so and asks. What it keeps in <strong>Storage</strong> stays. While its machine is offline,
-nothing is stopped or deleted there: for that, remove it once the machine is back.</li>
+the page says so and asks. What it keeps in <strong>Storage</strong> stays. While its remote is offline,
+nothing is stopped or deleted there: for that, remove it once the remote is back.</li>
 </ul>
 <h3 id="read-more-1"><a class="anchor" href="#read-more-1" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -946,9 +946,9 @@ nothing is stopped or deleted there: for that, remove it once the machine is bac
 <a href="#secrets">Secrets</a>, <a href="#tokens">Tokens</a>.</li>
 </ul>
 <h2 id="databases"><a class="anchor" href="#databases" aria-hidden="true" tabindex="-1">#</a>Databases</h2>
-<p>A database for an app at a click: PostgreSQL, MySQL, MongoDB or CouchDB, in docker on a machine of
+<p>A database for an app at a click: PostgreSQL, MySQL, MongoDB or CouchDB, in docker on a remote of
 yours, empty or filled with a sample.</p>
-<p><span class="picture"><svg role="img" aria-label="On one machine, an app reaches its database as a user of its own; the server is a container and keeps its data in a volume. Nothing outside the machine reaches it until you say so." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="On one remote, an app reaches its database as a user of its own; the server is a container and keeps its data in a volume. Nothing outside the remote reaches it until you say so." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="20" width="640" height="134" rx="8" fill="none" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="34" y="41" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">vps1</text>
@@ -970,32 +970,32 @@ yours, empty or filled with a sample.</p>
 </svg></span></p>
 <h3 id="how-it-works-2"><a class="anchor" href="#how-it-works-2" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>A new database goes into a server of its engine that is up on that machine. With none there, one is
+<li>A new database goes into a server of its engine that is up on that remote. With none there, one is
 brought up first. A sample gets a server of its own.</li>
 <li>Each database has a user of its own, with rights on that database alone and a password serviceman
 makes.</li>
 <li>An app given a database finds it in <code>DATABASE_URL</code> at its next start. A MongoDB is in
 <code>MONGODB_URL</code>, a CouchDB in <code>COUCHDB_URL</code>.</li>
-<li>The server is always up. Its port is on the machine&#39;s own <code>127.0.0.1</code>, so nothing outside reaches
+<li>The server is always up. Its port is on the remote&#39;s own <code>127.0.0.1</code>, so nothing outside reaches
 it.</li>
 </ul>
 <h3 id="make-one-1"><a class="anchor" href="#make-one-1" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
 <li>Press <strong>Database</strong> and pick the engine, and what it starts with.</li>
-<li>Pick the machine, then the apps that get it, or none yet.</li>
+<li>Pick the remote, then the apps that get it, or none yet.</li>
 <li><strong>Review</strong> shows all of it. <strong>Create</strong> says each step as it takes it.</li>
 </ol>
 <h3 id="good-to-know-2"><a class="anchor" href="#good-to-know-2" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li><strong>Browse</strong> opens the data. <strong>App</strong>, under <strong>Used by</strong>, hands it to one more app.</li>
-<li>Under <strong>Access</strong>, <strong>Machine</strong> brings the database to another machine, where it answers on
+<li>Under <strong>Access</strong>, <strong>Remote</strong> brings the database to another remote, where it answers on
 <code>127.0.0.1</code>. A MongoDB alone may be opened to the internet too, by <strong>Public</strong>.</li>
 <li>Passwords stay in <code>data/databases.json</code>, never in the config. <strong>Copy URL</strong> copies an address with
 the password in it.</li>
 <li><strong>Delete…</strong> at the foot of a database takes that one alone. Under it, its server has a
 <strong>Delete…</strong> of its own, which takes every database in it. Each asks for the name of what goes. No
 backup of it is kept.</li>
-<li>A SQLite file is opened from a machine&#39;s <strong>Files</strong>, to read.</li>
+<li>A SQLite file is opened from a remote&#39;s <strong>Files</strong>, to read.</li>
 </ul>
 <h3 id="read-more-2"><a class="anchor" href="#read-more-2" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1003,10 +1003,10 @@ backup of it is kept.</li>
 <li>See also: <a href="#services">Services</a>, <a href="#forwards">Forwards</a>, <a href="#storage">Storage</a>.</li>
 </ul>
 <h2 id="boards"><a class="anchor" href="#boards" aria-hidden="true" tabindex="-1">#</a>Boards</h2>
-<p>A page with the apps you pick, on the machine you sit at. Its agent answers there, at
+<p>A page with the apps you pick, on the remote you sit at. Its agent answers there, at
 <code>apps.localhost:3000</code>, and a browser trusts that address as its own computer: the microphone, the
 camera and the clipboard work with no certificate.</p>
-<p><span class="picture"><svg role="img" aria-label="Your browser asks the agent of its own machine, on 127.0.0.1 alone. The agent goes straight to the app: on this machine, or over the tailnet to the agent of another." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 226" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="Your browser asks the agent of its own remote, on 127.0.0.1 alone. The agent goes straight to the app: on this remote, or over the tailnet to the agent of another." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 226" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="225" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="20" width="428" height="186" rx="8" fill="none" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="34" y="41" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">laptop</text>
@@ -1036,7 +1036,7 @@ camera and the clipboard work with no certificate.</p>
 <ul>
 <li>The agent listens on <code>127.0.0.1</code> alone. Nobody else on the network reaches the board.</li>
 <li>Each app has an address there, <code>notes.localhost:3000</code>, wherever it runs. The agent goes straight to
-it, over the tailnet when it is on another machine.</li>
+it, over the tailnet when it is on another remote.</li>
 <li>An app behind a wall asks its wall there as well.</li>
 </ul>
 <h3 id="make-one-2"><a class="anchor" href="#make-one-2" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
@@ -1044,28 +1044,28 @@ it, over the tailnet when it is on another machine.</li>
 <li>Press <strong>New board</strong>. It is made at once, and its page opens.</li>
 <li>Drag apps from <strong>All apps</strong> to <strong>Board</strong>, or press the <strong>+</strong> of one to put it last. Drag them there
 to change the order.</li>
-<li>In the same way put each machine it is for under <strong>Published on</strong>; or tick it under <strong>Boards</strong> in
-that machine&#39;s <strong>Settings</strong>.</li>
-<li>On that machine press its address in the list, or open it there: <code>http://apps.localhost:3000/</code>.
+<li>In the same way put each remote it is for under <strong>Published on</strong>; or tick it under <strong>Boards</strong> in
+that remote&#39;s <strong>Settings</strong>.</li>
+<li>On that remote press its address in the list, or open it there: <code>http://apps.localhost:3000/</code>.
 Its <strong>Name</strong> is that address, and may be changed.</li>
 </ol>
 <h3 id="good-to-know-3"><a class="anchor" href="#good-to-know-3" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>Each change is saved at once. A board on no machine is a draft.</li>
-<li>Its address opens in a browser of the machines it is published on, and nowhere else: each of them
+<li>Each change is saved at once. A board on no remote is a draft.</li>
+<li>Its address opens in a browser of the remotes it is published on, and nowhere else: each of them
 has its own.</li>
-<li>It needs agent 1.40 or newer on that machine.</li>
-<li><strong>Remove…</strong> takes the board away from every machine it is on. The apps stay.</li>
+<li>It needs agent 1.40 or newer on that remote.</li>
+<li><strong>Remove…</strong> takes the board away from every remote it is on. The apps stay.</li>
 </ul>
 <h3 id="read-more-3"><a class="anchor" href="#read-more-3" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#app-boards">App boards</a>.</li>
-<li>See also: <a href="#services">Services</a>, <a href="#machines">Machines</a>.</li>
+<li>See also: <a href="#services">Services</a>, <a href="#remotes">Remotes</a>.</li>
 </ul>
 <h2 id="storage"><a class="anchor" href="#storage" aria-hidden="true" tabindex="-1">#</a>Storage</h2>
-<p>What services keep, and the machine each folder is on. A container is made again at every change of
+<p>What services keep, and the remote each folder is on. A container is made again at every change of
 its settings; what it wrote into a kept folder stays.</p>
-<p><span class="picture"><svg role="img" aria-label="A folder inside the container and a folder of the machine are the same files. The container is made again; the folder stays." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="A folder inside the container and a folder of the remote are the same files. The container is made again; the folder stays." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="20" width="640" height="134" rx="8" fill="none" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="34" y="41" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">vps1</text>
@@ -1073,7 +1073,7 @@ its settings; what it wrote into a kept folder stays.</p>
     <text x="154" y="88" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">shop, in its container</text>
     <text x="154" y="106" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">/app/data</text>
     <rect x="396" y="56" width="240" height="72" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
-    <text x="516" y="88" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A folder of the machine</text>
+    <text x="516" y="88" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A folder of the remote</text>
     <text x="516" y="106" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12.5" fill="var(--muted, #5f6773)">data/shop/app-data</text>
     <path d="M271 92L389 92" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
     <path d="M396 92L388 96.5L388 87.5z" fill="var(--muted, #5f6773)"/>
@@ -1084,10 +1084,10 @@ its settings; what it wrote into a kept folder stays.</p>
 <h3 id="how-it-works-4"><a class="anchor" href="#how-it-works-4" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
 <li>A service names the folder it keeps by its path inside, <code>/app/data</code> say. serviceman keeps it on the
-machine, in the agent&#39;s own folder, under <code>data/</code> and the service&#39;s name.</li>
+remote, in the agent&#39;s own folder, under <code>data/</code> and the service&#39;s name.</li>
 <li>What it writes anywhere else goes when the container is made again. A program that names no image
 runs in no container: its files stay in its folder, which its Settings names.</li>
-<li>A service that keeps something runs on one machine, named: its folder does not travel.</li>
+<li>A service that keeps something runs on one remote, named: its folder does not travel.</li>
 </ul>
 <h3 id="keep-a-folder"><a class="anchor" href="#keep-a-folder" aria-hidden="true" tabindex="-1">#</a>Keep a folder</h3>
 <ol>
@@ -1097,9 +1097,9 @@ runs in no container: its files stay in its folder, which its Settings names.</l
 </ol>
 <h3 id="encrypted-volumes"><a class="anchor" href="#encrypted-volumes" aria-hidden="true" tabindex="-1">#</a>Encrypted volumes</h3>
 <ul>
-<li>A volume is one file on a machine&#39;s disk, opened at a folder there. A stolen disk shows random
+<li>A volume is one file on a remote&#39;s disk, opened at a folder there. A stolen disk shows random
 bytes and a size.</li>
-<li><strong>New volume</strong> makes one: its machine, its name and folder, its size and passphrase.</li>
+<li><strong>New volume</strong> makes one: its remote, its name and folder, its size and passphrase.</li>
 <li>It takes only the room that is written to it, grows later with <strong>Grow</strong>, and copies in the files the
 folder has. The unencrypted copy stays beside it until you delete it.</li>
 <li>After a reboot it is closed: <strong>Open…</strong> asks for the passphrase again. serviceman keeps it nowhere,
@@ -1113,9 +1113,9 @@ so without it the volume stays closed for good.</li>
 <li>See also: <a href="#shared-folders">Shared folders</a>, <a href="#mounts">Mounts</a>.</li>
 </ul>
 <h2 id="shared-folders"><a class="anchor" href="#shared-folders" aria-hidden="true" tabindex="-1">#</a>Shared folders</h2>
-<p>One folder on several machines, at a path of each one&#39;s own. A file written on one is there when
+<p>One folder on several remotes, at a path of each one&#39;s own. A file written on one is there when
 another opens it.</p>
-<p><span class="picture"><svg role="img" aria-label="The home of the folders is one machine: Redis keeps the names, Garage keeps the bytes. Each machine mounts the folder at its own path, and encrypts the bytes before they leave it." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 244" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="The home of the folders is one remote: Redis keeps the names, Garage keeps the bytes. Each remote mounts the folder at its own path, and encrypts the bytes before they leave it." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 244" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="243" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="230" y="20" width="220" height="84" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
     <text x="340" y="49" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">The home, on vps1</text>
@@ -1146,16 +1146,16 @@ another opens it.</p>
 </svg></span></p>
 <h3 id="how-it-works-5"><a class="anchor" href="#how-it-works-5" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>The folders live on one machine, their home. Two containers there keep them: Redis the names and
+<li>The folders live on one remote, their home. Two containers there keep them: Redis the names and
 sizes, Garage the bytes.</li>
-<li>Each machine encrypts the bytes before they leave it. The names and sizes are not encrypted.</li>
-<li>A machine that reboots mounts its folders again by itself.</li>
+<li>Each remote encrypts the bytes before they leave it. The names and sizes are not encrypted.</li>
+<li>A remote that reboots mounts its folders again by itself.</li>
 </ul>
 <h3 id="make-one-3"><a class="anchor" href="#make-one-3" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
-<li>The first time, under <strong>Set up storage</strong>, pick a machine with docker, the agent&#39;s root half and a
+<li>The first time, under <strong>Set up storage</strong>, pick a remote with docker, the agent&#39;s root half and a
 tailnet address, and press <strong>Set up</strong>. It takes a few minutes.</li>
-<li>Press <strong>New shared folder</strong>: its name, the first machine and the path there. After <strong>Review</strong>,
+<li>Press <strong>New shared folder</strong>: its name, the first remote and the path there. After <strong>Review</strong>,
 <strong>Create</strong> makes it.</li>
 <li><strong>Mount…</strong> puts it on one more, to read and write, or to read only.</li>
 </ol>
@@ -1163,9 +1163,9 @@ tailnet address, and press <strong>Set up</strong>. It takes a few minutes.</li>
 <ul>
 <li>The home holds the only copy: the files are as safe as its disk.</li>
 <li>While the home is away the folders mounted already go on, and no new one is made.</li>
-<li>A machine that is offline sees an empty folder.</li>
+<li>A remote that is offline sees an empty folder.</li>
 <li>A database does not go in it. It wants a disk of its own.</li>
-<li><strong>Delete…</strong> works once no machine mounts the folder. Its files stay in the trash for a day.</li>
+<li><strong>Delete…</strong> works once no remote mounts the folder. Its files stay in the trash for a day.</li>
 </ul>
 <h3 id="read-more-5"><a class="anchor" href="#read-more-5" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1173,7 +1173,7 @@ tailnet address, and press <strong>Set up</strong>. It takes a few minutes.</li>
 <li>See also: <a href="#mounts">Mounts</a>, <a href="#storage">Storage</a>.</li>
 </ul>
 <h2 id="mounts"><a class="anchor" href="#mounts" aria-hidden="true" tabindex="-1">#</a>Mounts</h2>
-<p>A folder of one machine, seen on another: the laptop&#39;s pictures at a path of a VPS. The files stay
+<p>A folder of one remote, seen on another: the laptop&#39;s pictures at a path of a VPS. The files stay
 where they are.</p>
 <p><span class="picture"><svg role="img" aria-label="The laptop's folder shows up on vps1 at a path of its own. The two agents talk to each other, with no ssh and no key, and vps1 sees that folder and nothing else." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 194" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="193" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
@@ -1199,21 +1199,21 @@ where they are.</p>
 <li>The two agents talk straight to each other over the tailnet, with no ssh and no key.</li>
 <li>When they cannot reach each other it goes through serviceman, slower. The row says which way it
 goes, and why.</li>
-<li>The far machine sees that folder and nothing outside it, to read only or to read and write.</li>
+<li>The far remote sees that folder and nothing outside it, to read only or to read and write.</li>
 </ul>
 <h3 id="make-one-4"><a class="anchor" href="#make-one-4" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
 <li>Press <strong>New mount</strong>.</li>
-<li><strong>From</strong> is the machine the folder is on, and the folder.</li>
-<li><strong>To</strong> is the machine that sees it, the path there, and the mode.</li>
+<li><strong>From</strong> is the remote the folder is on, and the folder.</li>
+<li><strong>To</strong> is the remote that sees it, the path there, and the mode.</li>
 <li><strong>Review</strong> shows all of it, and <strong>Mount</strong> makes it.</li>
 </ol>
 <h3 id="good-to-know-5"><a class="anchor" href="#good-to-know-5" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>The folder may be serviceman&#39;s own <code>data/</code> too: under <strong>From</strong>, pick <strong>serviceman host</strong>.</li>
-<li>The machine that mounts needs the agent&#39;s root half. sshfs is installed there when it is missing.</li>
+<li>The remote that mounts needs the agent&#39;s root half. sshfs is installed there when it is missing.</li>
 <li>The path there must be empty, or not there yet.</li>
-<li>While the machine with the files is away, the folder answers nothing.</li>
+<li>While the remote with the files is away, the folder answers nothing.</li>
 <li>root over there reads all that the mount shows: mount the part that is needed, not the whole.</li>
 <li><strong>Disable</strong> takes a mount off and keeps it written down, <strong>Enable</strong> mounts it again. <strong>Remove…</strong>
 takes it away. The files stay where they are.</li>
@@ -1221,11 +1221,11 @@ takes it away. The files stay where they are.</li>
 <h3 id="read-more-6"><a class="anchor" href="#read-more-6" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="mounts.html">Mounts</a>.</li>
-<li>See also: <a href="#shared-folders">Shared folders</a>, one folder on many machines, and
+<li>See also: <a href="#shared-folders">Shared folders</a>, one folder on many remotes, and
 <a href="#forwards">Forwards</a>, the same for a port.</li>
 </ul>
 <h2 id="forwards"><a class="anchor" href="#forwards" aria-hidden="true" tabindex="-1">#</a>Forwards</h2>
-<p>A port or a socket file of one machine, brought to another, as <code>ssh -L</code> brings one: a log server on a
+<p>A port or a socket file of one remote, brought to another, as <code>ssh -L</code> brings one: a log server on a
 VPS answers at <code>127.0.0.1</code> on your laptop.</p>
 <p><span class="picture"><svg role="img" aria-label="A program on the laptop opens 127.0.0.1:3100. The laptop's agent listens there and hands the connection to the agent of vps1, which joins it to Loki." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 194" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="193" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
@@ -1247,22 +1247,22 @@ VPS answers at <code>127.0.0.1</code> on your laptop.</p>
 </svg></span></p>
 <h3 id="how-it-works-7"><a class="anchor" href="#how-it-works-7" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>The agent of one machine listens, on a port of its <code>127.0.0.1</code> or on a socket file only its own user
+<li>The agent of one remote listens, on a port of its <code>127.0.0.1</code> or on a socket file only its own user
 may open.</li>
-<li>Each connection goes straight to the agent of the other machine, over the tailnet, and on to the
+<li>Each connection goes straight to the agent of the other remote, over the tailnet, and on to the
 service there. There is no ssh and no key.</li>
 <li>When the two cannot reach each other it goes through serviceman, and the row says so.</li>
 </ul>
 <h3 id="make-one-5"><a class="anchor" href="#make-one-5" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
 <li>Press <strong>New forward</strong>.</li>
-<li><strong>From</strong> is where the service is: the machine, and its port or socket file.</li>
-<li><strong>To</strong> is where it shows up: the machine, and the port or socket file there.</li>
+<li><strong>From</strong> is where the service is: the remote, and its port or socket file.</li>
+<li><strong>To</strong> is where it shows up: the remote, and the port or socket file there.</li>
 <li><strong>Review</strong> shows all of it, and <strong>Add</strong> makes it.</li>
 </ol>
 <h3 id="good-to-know-6"><a class="anchor" href="#good-to-know-6" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>Both ends may be one machine: that gives an app of yours a <code>localhost</code> address there. Its agent
+<li>Both ends may be one remote: that gives an app of yours a <code>localhost</code> address there. Its agent
 joins the two itself, and nothing goes through serviceman.</li>
 <li>serviceman itself may be where it shows up, with no agent: pick <strong>serviceman host</strong>. In docker, a port
 there is inside serviceman&#39;s container, and a socket file in <code>data/</code> is what the computer sees.</li>
@@ -1272,7 +1272,7 @@ there is inside serviceman&#39;s container, and a socket file in <code>data/</co
 <h3 id="read-more-7"><a class="anchor" href="#read-more-7" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full:
-<a href="remotes.html#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a>.</li>
+<a href="remotes.html#a-port-or-a-socket-from-one-remote-to-another">A port or a socket from one remote to another</a>.</li>
 <li>See also: <a href="#mounts">Mounts</a>, <a href="#databases">Databases</a>.</li>
 </ul>
 <h2 id="addresses"><a class="anchor" href="#addresses" aria-hidden="true" tabindex="-1">#</a>Addresses</h2>
@@ -1316,7 +1316,7 @@ with the reason under it, and orange is one that serviceman cannot tell.</li>
 config.</li>
 <li><strong>Auth</strong> says the wall in front of it. A domain&#39;s page changes it.</li>
 <li>The chips leave the ones that need a look: <strong>Unreachable</strong>, <strong>With auth</strong>.</li>
-<li><strong>Domains</strong> opens the names machines answer.</li>
+<li><strong>Domains</strong> opens the names remotes answer.</li>
 </ul>
 <h3 id="read-more-8"><a class="anchor" href="#read-more-8" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1325,10 +1325,10 @@ config.</li>
 <li>See also: <a href="#domains">Domains</a>, <a href="#authwall">Authwall</a>, <a href="#tailscale">Tailscale</a>.</li>
 </ul>
 <h2 id="domains"><a class="anchor" href="#domains" aria-hidden="true" tabindex="-1">#</a>Domains</h2>
-<p>The names machines with a public address answer for your services. Each goes through the machine&#39;s
+<p>The names remotes with a public address answer for your services. Each goes through the remote&#39;s
 door: its web server hands each request
-to the agent beside it, and the agent carries it to the service, there or on another machine.</p>
-<p><span class="picture"><svg role="img" aria-label="A visitor reaches vps1, where nginx hands the request to the door. The door carries it to a service there, or over the tailnet to another machine. serviceman writes the door's table and is in none of the traffic." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 290" font-family="system-ui, sans-serif" font-size="14">
+to the agent beside it, and the agent carries it to the service, there or on another remote.</p>
+<p><span class="picture"><svg role="img" aria-label="A visitor reaches vps1, where nginx hands the request to the door. The door carries it to a service there, or over the tailnet to another remote. serviceman writes the door's table and is in none of the traffic." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 290" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="289" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="330" y="16" width="162" height="50" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="411" y="37" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
@@ -1370,23 +1370,23 @@ to the agent beside it, and the agent carries it to the service, there or on ano
 <li>For each name, the door asks the wall in front of it, wakes the service when it sleeps, and carries
 the request straight to it.</li>
 <li>serviceman writes the table of names and is in none of the traffic. With serviceman down, the doors
-go on answering for what runs on the machines.</li>
-<li>A machine has no door until one is asked for, and it answers the names it was given and no other.
+go on answering for what runs on the remotes.</li>
+<li>A remote has no door until one is asked for, and it answers the names it was given and no other.
 The control page is never one of them.</li>
 </ul>
-<h3 id="open-a-machines-door"><a class="anchor" href="#open-a-machines-door" aria-hidden="true" tabindex="-1">#</a>Open a machine&#39;s door</h3>
+<h3 id="open-a-remotes-door"><a class="anchor" href="#open-a-remotes-door" aria-hidden="true" tabindex="-1">#</a>Open a remote&#39;s door</h3>
 <ol>
-<li><p>In the agent&#39;s folder on that machine, add this line to <code>env</code>, then run <code>bin/restart</code>:</p>
+<li><p>In the agent&#39;s folder on that remote, add this line to <code>env</code>, then run <code>bin/restart</code>:</p>
 <pre><code>SERVICEMAN_HTTP_SOCKET_MODE=0660
 </code></pre>
 </li>
 <li><p>The door is the file <code>http.sock</code> beside the agent. Put the web server&#39;s user in that file&#39;s group
 and point the server at the file, with the <code>Host</code> header kept as it came: the door goes by that
-name. <a href="remotes.html#a-machine-that-takes-the-traffic">The lines for nginx</a> are there to copy.</p>
+name. <a href="remotes.html#a-remote-that-takes-the-traffic">The lines for nginx</a> are there to copy.</p>
 </li>
-<li><p>Point the name&#39;s DNS at the machine.</p>
+<li><p>Point the name&#39;s DNS at the remote.</p>
 </li>
-<li><p>Press <strong>New domain</strong>: the name and the machine, the service that answers it, the wall in front.</p>
+<li><p>Press <strong>New domain</strong>: the name and the remote, the service that answers it, the wall in front.</p>
 </li>
 </ol>
 <h3 id="good-to-know-7"><a class="anchor" href="#good-to-know-7" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
@@ -1396,18 +1396,18 @@ name. <a href="remotes.html#a-machine-that-takes-the-traffic">The lines for ngin
 whose own address it is: one rule for every app.</li>
 <li><strong>Auth</strong> is a wall. A wall that cannot be asked lets nobody through.</li>
 <li><strong>Disable</strong> keeps a name and stops answering it. <strong>Enable</strong> brings it back.</li>
-<li><strong>Machines</strong>, at the foot of the page, says whether each one&#39;s door is open and holds the latest
+<li><strong>Remotes</strong>, at the foot of the page, says whether each one&#39;s door is open and holds the latest
 table. An agent from before doors routed by themselves sends each request to serviceman: with it
 down, those requests fail.</li>
 </ul>
 <h3 id="read-more-9"><a class="anchor" href="#read-more-9" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
-<li>In full: <a href="remotes.html#a-machine-that-takes-the-traffic">A machine that takes the traffic</a>,
+<li>In full: <a href="remotes.html#a-remote-that-takes-the-traffic">A remote that takes the traffic</a>,
 <a href="remotes.html#a-wall-in-front-of-a-name">A wall in front of a name</a>.</li>
 <li>See also: <a href="#addresses">Addresses</a>, <a href="#authwall">Authwall</a>.</li>
 </ul>
 <h2 id="tailscale"><a class="anchor" href="#tailscale" aria-hidden="true" tabindex="-1">#</a>Tailscale</h2>
-<p>serviceman as a machine of your own tailnet: your phone and your laptop open it and its apps from
+<p>serviceman as a device of your own tailnet: your phone and your laptop open it and its apps from
 anywhere, and nobody else does.</p>
 <p><span class="picture"><svg role="img" aria-label="Your phone and laptop reach serviceman by its name on the tailnet, and each app at a port of its own." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="187" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
@@ -1438,7 +1438,7 @@ anywhere, and nobody else does.</p>
 </svg></span></p>
 <h3 id="how-it-works-10"><a class="anchor" href="#how-it-works-10" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>Tailscale runs inside serviceman&#39;s docker image, so the machine under it needs none.</li>
+<li>Tailscale runs inside serviceman&#39;s docker image, so the host under it needs none.</li>
 <li>serviceman has one name on the tailnet, <code>serviceman.tail1234.ts.net</code>, and each app a port of its own
 there: 3400, 3401 and so on.</li>
 <li>It is a way in, and a proxy is the way out: serviceman reaches Logline through it.</li>
@@ -1562,7 +1562,7 @@ config, and one kept here never comes back to the page.</p>
 own.</li>
 <li>A secret made on a service&#39;s own page is private to it. Two services may both hold a <code>token</code>, and
 they are not the same one.</li>
-<li>At each start a service&#39;s secrets are put on its machine, for the agent&#39;s user alone.</li>
+<li>At each start a service&#39;s secrets are put on its remote, for the agent&#39;s user alone.</li>
 </ul>
 <h3 id="add-one-1"><a class="anchor" href="#add-one-1" aria-hidden="true" tabindex="-1">#</a>Add one</h3>
 <ol>
@@ -1593,20 +1593,20 @@ has it.</li>
 <li>See also: <a href="#services">Services</a>, <a href="#tokens">Tokens</a>.</li>
 </ul>
 <h2 id="tokens"><a class="anchor" href="#tokens" aria-hidden="true" tabindex="-1">#</a>Tokens</h2>
-<p>A token lets a program use serviceman in your place, with less than you can do: the machines you
+<p>A token lets a program use serviceman in your place, with less than you can do: the remotes you
 name, the rights you give, and nothing else.</p>
-<p><span class="picture"><svg role="img" aria-label="An agent asks with its token. serviceman looks whether the machine and the right are the token's: both, and it is done; else it is refused and nothing is touched." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="An agent asks with its token. serviceman looks whether the remote and the right are the token's: both, and it is done; else it is refused and nothing is touched." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="187" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="64" width="150" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="95" y="90" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A coding agent</text>
     <text x="95" y="108" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">with its token</text>
     <rect x="248" y="42" width="170" height="104" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
     <text x="333" y="81" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
-    <text x="333" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its machines?</text>
+    <text x="333" y="99" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its remotes?</text>
     <text x="333" y="117" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">one of its rights?</text>
     <rect x="510" y="24" width="150" height="56" rx="6" fill="var(--run-soft, #e3f3ea)" stroke="var(--run-edge, #8fcfae)"/>
     <text x="585" y="48" text-anchor="middle" font-weight="600" fill="var(--run, #1a7f4b)">Done</text>
-    <text x="585" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on that machine</text>
+    <text x="585" y="66" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">on that remote</text>
     <rect x="510" y="108" width="150" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
     <text x="585" y="132" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">Refused</text>
     <text x="585" y="150" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nothing is touched</text>
@@ -1623,11 +1623,11 @@ name, the rights you give, and nothing else.</p>
 <h3 id="how-it-works-13"><a class="anchor" href="#how-it-works-13" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
 <li>The program sends its token with every request, as <code>Authorization: Bearer &lt;token&gt;</code>.</li>
-<li>A request passes when the machine is one of the token&#39;s and the right is one it has. Anything else
+<li>A request passes when the remote is one of the token&#39;s and the right is one it has. Anything else
 is refused.</li>
 <li>Every use is kept in the token&#39;s history, the refused ones too: when, the command, the answer, how
 long it took and where it came from.</li>
-<li>No token reaches a secret, another machine or the config, but for the forwards and the apps its
+<li>No token reaches a secret, another remote or the config, but for the forwards and the apps its
 rights let it write.</li>
 </ul>
 <h3 id="make-one-6"><a class="anchor" href="#make-one-6" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
@@ -1636,15 +1636,15 @@ rights let it write.</li>
 <li><strong>Rights</strong>: press a level in each section it is to use, and read beside it what it may then do. For an
 agent that puts up its own apps, <strong>Create</strong> in <strong>Apps</strong>. Files and sandboxed terminals ask for
 their folders.</li>
-<li><strong>Machines</strong>: tick them.</li>
+<li><strong>Remotes</strong>: tick them.</li>
 <li><strong>Review</strong>, then <strong>Create</strong>. Copy it now: it is shown once, and only its hash is kept.</li>
 </ol>
 <h3 id="good-to-know-11"><a class="anchor" href="#good-to-know-11" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li><strong>Write</strong> in <strong>Terminals</strong> is a whole shell on each of those machines. Keep such a token as you keep
+<li><strong>Write</strong> in <strong>Terminals</strong> is a whole shell on each of those remotes. Keep such a token as you keep
 an ssh key.</li>
-<li><strong>Sandboxed</strong> in <strong>Terminals</strong> is a shell that sees the folders you name and the machine&#39;s programs,
-and nothing else of it. The form says at once whether each machine is ready for it. The internet and
+<li><strong>Sandboxed</strong> in <strong>Terminals</strong> is a shell that sees the folders you name and the remote&#39;s programs,
+and nothing else of it. The form says at once whether each remote is ready for it. The internet and
 <code>~/ai-box/bin/run</code>, for coding agents in boxes on those folders, are ticks of their own.</li>
 <li>A click on its row opens its page: what it may do, and its <strong>History</strong>, a bar a day and a row a
 use. A click on a use says all there is of it.</li>
@@ -1661,17 +1661,17 @@ history stays under <strong>Revoked</strong> for 90 days.</li>
 <a href="deploy.html#a-fenced-terminal">A fenced terminal</a>,
 <a href="deploy.html#what-each-token-did">What each token did</a>,
 <a href="deploy.html#the-control-api">The control API</a>, <a href="mcp.html">Apps from a coding agent</a>.</li>
-<li>See also: <a href="#secrets">Secrets</a>, <a href="#machines">Machines</a>.</li>
+<li>See also: <a href="#secrets">Secrets</a>, <a href="#remotes">Remotes</a>.</li>
 </ul>
 <h2 id="health"><a class="anchor" href="#health" aria-hidden="true" tabindex="-1">#</a>Health</h2>
 <p>What is wrong now, and what mends it. With nothing wrong, there is nothing here to read.</p>
-<p><span class="picture"><svg role="img" aria-label="serviceman looks at the machines, services, logs and forwards every minute. What is wrong twice in a row gets a card here and a red bar on top of every page." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="serviceman looks at the remotes, services, logs and forwards every minute. What is wrong twice in a row gets a card here and a red bar on top of every page." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="207" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="222" y="70" width="166" height="66" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
     <text x="305" y="99" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman looks</text>
     <text x="305" y="117" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">every minute</text>
     <rect x="20" y="20" width="120" height="34" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
-    <text x="80" y="42" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Machines</text>
+    <text x="80" y="42" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Remotes</text>
     <path d="M222 103L181 103L181 37L147 37" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
     <path d="M140 37L148 32.5L148 41.5z" fill="var(--muted, #5f6773)"/>
     <rect x="20" y="64" width="120" height="34" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
@@ -1699,8 +1699,8 @@ history stays under <strong>Revoked</strong> for 90 days.</li>
 </svg></span></p>
 <h3 id="how-it-works-14"><a class="anchor" href="#how-it-works-14" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>Every minute serviceman looks at each machine, each service as a visitor would ask it, each
-machine&#39;s logs on their way to Logline, and each forward.</li>
+<li>Every minute serviceman looks at each remote, each service as a visitor would ask it, each
+remote&#39;s logs on their way to Logline, and each forward.</li>
 <li>A service serviceman stopped trying to start is a problem too, with the reason of its last try.</li>
 <li>A problem shows once it is seen twice in a row, so a short blink is not one. It goes by itself once
 it is mended.</li>
@@ -1708,7 +1708,7 @@ it is mended.</li>
 <h3 id="mend-one"><a class="anchor" href="#mend-one" aria-hidden="true" tabindex="-1">#</a>Mend one</h3>
 <ol>
 <li>A card says where the problem is, since when, and why.</li>
-<li>Its button does what helps, or opens the page that does: <strong>Restart…</strong> for a machine that waits for
+<li>Its button does what helps, or opens the page that does: <strong>Restart…</strong> for a remote that waits for
 one, <strong>Upgrade…</strong> for an old agent, <strong>Open</strong> for the rest.</li>
 <li><strong>Check</strong> looks again at once.</li>
 </ol>
@@ -1716,19 +1716,19 @@ one, <strong>Upgrade…</strong> for an old agent, <strong>Open</strong> for the
 <ul>
 <li>A red bar on top of every page says there is a problem. Its × hides it until there is a new one.</li>
 <li>Nothing is sent to you: the page and the bar are the only place that says so.</li>
-<li>The tiles count what is well: <strong>Machines</strong>, <strong>Services</strong>, <strong>Logs</strong>, <strong>Forwards</strong>. A press on one
+<li>The tiles count what is well: <strong>Remotes</strong>, <strong>Services</strong>, <strong>Logs</strong>, <strong>Forwards</strong>. A press on one
 leaves its checks alone.</li>
 </ul>
 <h3 id="read-more-14"><a class="anchor" href="#read-more-14" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="remotes.html#when-something-is-wrong">When something is wrong</a>,
 <a href="logs.html#problems">Problems, in the log</a>.</li>
-<li>See also: <a href="#security">Security</a>, <a href="#machines">Machines</a>, <a href="#logline">Logline</a>.</li>
+<li>See also: <a href="#security">Security</a>, <a href="#remotes">Remotes</a>, <a href="#logline">Logline</a>.</li>
 </ul>
 <h2 id="security"><a class="anchor" href="#security" aria-hidden="true" tabindex="-1">#</a>Security</h2>
-<p>How each machine stands towards the internet: what it leaves open, how ssh lets people in, and
+<p>How each remote stands towards the internet: what it leaves open, how ssh lets people in, and
 whether it is up to date.</p>
-<p><span class="picture"><svg role="img" aria-label="serviceman knocks on the machine's ports from outside, and the machine's agent reads its firewall, ssh, updates, release and known holes. Each check is to mend, to look at, or fine." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="serviceman knocks on the remote's ports from outside, and the remote's agent reads its firewall, ssh, updates, release and known holes. Each check is to mend, to look at, or fine." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="195" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="66" width="150" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="95" y="92" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
@@ -1756,11 +1756,11 @@ whether it is up to date.</p>
 </svg></span></p>
 <h3 id="how-it-works-15"><a class="anchor" href="#how-it-works-15" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>serviceman knocks on every tcp port a machine listens on, from outside. A port that answers is open,
+<li>serviceman knocks on every tcp port a remote listens on, from outside. A port that answers is open,
 whatever the firewall there says.</li>
-<li>The machine&#39;s agent reads the rest: the firewall, ssh&#39;s settings, the updates waiting, how long the
+<li>The remote&#39;s agent reads the rest: the firewall, ssh&#39;s settings, the updates waiting, how long the
 release is supported, and the critical vulnerabilities on Ubuntu&#39;s own list.</li>
-<li>Each machine is looked over once an hour, when it connects, and on <strong>Check</strong>.</li>
+<li>Each remote is looked over once an hour, when it connects, and on <strong>Check</strong>.</li>
 </ul>
 <h3 id="mend-one-1"><a class="anchor" href="#mend-one-1" aria-hidden="true" tabindex="-1">#</a>Mend one</h3>
 <ol>
@@ -1773,24 +1773,24 @@ themselves. The other checks open the tab that mends them.</li>
 <ul>
 <li>Those two buttons need the agent&#39;s root half. Without it the check says how to do it by hand.</li>
 <li><strong>Disable passwords</strong> writes one file of ssh&#39;s own settings, has <code>sshd -t</code> check it, and reloads ssh;
-refused there, the file is taken out again. Keys go on working, so have one on the machine first.</li>
+refused there, the file is taken out again. Keys go on working, so have one on the remote first.</li>
 <li><strong>Enable</strong> installs <code>unattended-upgrades</code> and switches it on, for security updates alone.</li>
-<li>A machine that is away keeps its last look, faded.</li>
-<li>The machine serviceman runs on is not knocked: a knock from there does not come from outside.</li>
+<li>A remote that is away keeps its last look, faded.</li>
+<li>The serviceman host is not knocked: a knock from there does not come from outside.</li>
 </ul>
 <h3 id="read-more-15"><a class="anchor" href="#read-more-15" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="remotes.html#its-security">Its security</a>,
 <a href="remotes.html#its-ports-and-its-firewall">Its ports and its firewall</a>,
 <a href="remotes.html#its-vulnerabilities">Its vulnerabilities</a>.</li>
-<li>See also: <a href="#health">Health</a>, <a href="#machines">Machines</a>.</li>
+<li>See also: <a href="#health">Health</a>, <a href="#remotes">Remotes</a>.</li>
 </ul>
 <h2 id="logline"><a class="anchor" href="#logline" aria-hidden="true" tabindex="-1">#</a>Logline</h2>
-<p>The logs of every machine in one place, to search and to keep, a machine that is gone included.</p>
-<p><span class="picture"><svg role="img" aria-label="Each machine keeps the lines of its containers and folders on its own disk until Logline takes them. The viewer reads them there." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196" font-family="system-ui, sans-serif" font-size="14">
+<p>The logs of every remote in one place, to search and to keep, a remote that is gone included.</p>
+<p><span class="picture"><svg role="img" aria-label="Each remote keeps the lines of its containers and folders on its own disk until Logline takes them. The viewer reads them there." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="195" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="20" width="334" height="156" rx="8" fill="none" stroke="var(--line-strong, #b7bfc8)"/>
-    <text x="34" y="41" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">each machine</text>
+    <text x="34" y="41" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">each remote</text>
     <rect x="40" y="52" width="130" height="44" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="105" y="79" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">Containers</text>
     <rect x="40" y="112" width="130" height="44" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
@@ -1815,35 +1815,35 @@ refused there, the file is taken out again. Keys go on working, so have one on t
 </svg></span></p>
 <h3 id="how-it-works-16"><a class="anchor" href="#how-it-works-16" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li>A machine&#39;s agent follows all its containers, and the folders you add, and writes their lines to its
+<li>A remote&#39;s agent follows all its containers, and the folders you add, and writes their lines to its
 own disk first.</li>
-<li>It sends them every ten seconds, or every thousand lines. A line leaves the machine only once
+<li>It sends them every ten seconds, or every thousand lines. A line leaves the remote only once
 Logline has it.</li>
-<li>While Logline is away the lines wait on the machine, up to 1 GB or a tenth of its disk.</li>
+<li>While Logline is away the lines wait on the remote, up to 1 GB or a tenth of its disk.</li>
 </ul>
 <h3 id="set-it-up-1"><a class="anchor" href="#set-it-up-1" aria-hidden="true" tabindex="-1">#</a>Set it up</h3>
 <ol>
-<li>Start Logline once by hand on one of your machines: it is a compose project of its own.</li>
+<li>Start Logline once by hand on one of your remotes: it is a compose project of its own.</li>
 <li>Press <strong>Set up</strong>: its address, its admin token, and its viewer.</li>
-<li>Press <strong>On</strong> on the <strong>Logs</strong> tab of each machine.</li>
+<li>Press <strong>On</strong> on the <strong>Logs</strong> tab of each remote.</li>
 <li><strong>Open Logline ↗</strong> shows the lines.</li>
 </ol>
 <h3 id="good-to-know-14"><a class="anchor" href="#good-to-know-14" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>Lines from before a machine was switched on, or written while it is off, are not sent.</li>
+<li>Lines from before a remote was switched on, or written while it is off, are not sent.</li>
 <li>A container labelled <code>logline=off</code> is left alone.</li>
 <li><strong>Disk usage</strong> says what each day takes, and <strong>Delete older than</strong> drops the days before.</li>
-<li><strong>Disconnect…</strong> stops every machine from sending until Logline is set again. The lines written
+<li><strong>Disconnect…</strong> stops every remote from sending until Logline is set again. The lines written
 meanwhile are never sent; what Logline has stays.</li>
 </ul>
 <h3 id="read-more-16"><a class="anchor" href="#read-more-16" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#logline">Logline, in the config</a>, <a href="logs.html">The log</a>.</li>
-<li>See also: <a href="#health">Health</a>, <a href="#machines">Machines</a>.</li>
+<li>See also: <a href="#health">Health</a>, <a href="#remotes">Remotes</a>.</li>
 </ul>
 <h2 id="load-tests"><a class="anchor" href="#load-tests" aria-hidden="true" tabindex="-1">#</a>Load tests</h2>
 <p>Many visitors at once, to see how a service holds: how fast it answers, and how often it fails.</p>
-<p><span class="picture"><svg role="img" aria-label="k6 on a machine sends users at a service, which is woken first. The test passes when most answers are fast enough and few fail." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
+<p><span class="picture"><svg role="img" aria-label="k6 on a remote sends users at a service, which is woken first. The test passes when most answers are fast enough and few fail." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 188" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="187" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="58" width="170" height="72" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
     <text x="105" y="90" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">k6, on laptop</text>
@@ -1867,14 +1867,14 @@ meanwhile are never sent; what Logline has stays.</li>
 </svg></span></p>
 <h3 id="how-it-works-17"><a class="anchor" href="#how-it-works-17" aria-hidden="true" tabindex="-1">#</a>How it works</h3>
 <ul>
-<li><a href="https://k6.io/">k6</a> runs once, as a container on the machine you pick, and is removed afterwards.</li>
+<li><a href="https://k6.io/">k6</a> runs once, as a container on the remote you pick, and is removed afterwards.</li>
 <li>A sleeping service is woken first, so its start does not count as a slow answer.</li>
 <li>Each user asks again as soon as it is answered, until the time is over.</li>
 </ul>
 <h3 id="run-one"><a class="anchor" href="#run-one" aria-hidden="true" tabindex="-1">#</a>Run one</h3>
 <ol>
 <li>Press <strong>New test</strong>. <strong>Target</strong> is the service and its URL; left empty, the service&#39;s own.</li>
-<li><strong>Load</strong>: how many users, for how long, and the machine they come from.</li>
+<li><strong>Load</strong>: how many users, for how long, and the remote they come from.</li>
 <li><strong>Thresholds</strong>: <strong>p95</strong>, the time 95% of the answers must come within, and how many may fail.</li>
 <li><strong>Review</strong> gives it a name, and <strong>Create</strong> keeps it. <strong>Run</strong> starts it, and <strong>Stop</strong> ends it
 early.</li>
@@ -1882,19 +1882,19 @@ early.</li>
 <h3 id="good-to-know-15"><a class="anchor" href="#good-to-know-15" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>The last 20 runs of each test are kept, each with what it measured.</li>
-<li>A name under <code>.localhost</code> is reached from any machine with serviceman on a tailnet, else only
+<li>A name under <code>.localhost</code> is reached from any remote with serviceman on a tailnet, else only
 from the one serviceman runs on.</li>
-<li>Start small: a test is real traffic for the service and for its machine.</li>
+<li>Start small: a test is real traffic for the service and for its remote.</li>
 </ul>
 <h3 id="read-more-17"><a class="anchor" href="#read-more-17" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#load-tests">Load tests</a>.</li>
-<li>See also: <a href="#services">Services</a>, <a href="#machines">Machines</a>.</li>
+<li>See also: <a href="#services">Services</a>, <a href="#remotes">Remotes</a>.</li>
 </ul>
 <h2 id="map"><a class="anchor" href="#map" aria-hidden="true" tabindex="-1">#</a>Map</h2>
-<p>How everything hangs together: each address, the service that answers it, the machine that runs it,
-and where that machine sends its logs.</p>
-<p><span class="picture"><svg role="img" aria-label="Lines join addresses to services, services to machines and machines to Logline. A solid line is where a service runs now, a dashed one where it may." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 236" font-family="system-ui, sans-serif" font-size="14">
+<p>How everything hangs together: each address, the service that answers it, the remote that runs it,
+and where that remote sends its logs.</p>
+<p><span class="picture"><svg role="img" aria-label="Lines join addresses to services, services to remotes and remotes to Logline. A solid line is where a service runs now, a dashed one where it may." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 236" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="235" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <text x="95" y="32" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">Addresses</text>
     <text x="285" y="32" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--muted, #5f6773)">Services</text>
@@ -1936,11 +1936,11 @@ and where that machine sends its logs.</p>
 <ul>
 <li>It is drawn from what is set and what runs now, so it is never out of date.</li>
 <li>A solid line is where a service runs now. A dashed one is where it may run.</li>
-<li>A red dot is something that failed, or a machine that is away.</li>
+<li>A red dot is something that failed, or a remote that is away.</li>
 </ul>
 <h3 id="use-it-1"><a class="anchor" href="#use-it-1" aria-hidden="true" tabindex="-1">#</a>Use it</h3>
 <ul>
-<li>Point at anything to light up what it is joined to: what a machine carries, or what one address
+<li>Point at anything to light up what it is joined to: what a remote carries, or what one address
 depends on.</li>
 <li>Click anything to open its page.</li>
 <li>On a phone the columns stand one under the other, without the lines.</li>

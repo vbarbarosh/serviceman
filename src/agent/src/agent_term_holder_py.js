@@ -1,7 +1,7 @@
-// The process that keeps a terminal alive on the machine: it forks the shell under a pty,
+// The process that keeps a terminal alive on the remote: it forks the shell under a pty,
 // listens on a socket file, and outlives whoever started it — the page, serviceman, the agent.
 // It keeps the last HISTORY bytes the shell printed. Every byte and every size goes to the
-// machine's keeper too (agent_term_keeper, the socket SERVICEMAN_TERM_KEEPER names), which keeps
+// remote's keeper too (agent_term_keeper, the socket SERVICEMAN_TERM_KEEPER names), which keeps
 // the screen as it stands: one who joins is handed that screen and the lines above it, then the
 // live bytes. Without a keeper, or one that does not answer in time, a join is handed the
 // history as printed, so the page's own terminal scrolls back through it; the questions programs
@@ -25,7 +25,7 @@ const agent_term_holder_py = `
 import fcntl, json, os, pty, re, select, signal, socket, struct, sys, termios, time
 
 HISTORY = 1 << 20
-# The keeper of the machine's screens, and how long a join waits for its screen
+# The keeper of the remote's screens, and how long a join waits for its screen
 KEEPER = os.environ.pop('SERVICEMAN_TERM_KEEPER', '')
 KEEPER_WAIT = 2
 # How long a reader that was behind when the shell ended may take nothing before it is left

@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 
 // Whether an agent file is the host's own: its signature, made with the host's key when it was
-// served, checked against the public key this machine was given when the agent was installed.
+// served, checked against the public key this remote was given when the agent was installed.
 // The key travels as one line, the PEM in base64, since an env file holds lines.
 function agent_signed(text, signature, key_line)
 {

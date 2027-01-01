@@ -4,7 +4,7 @@ const path = require('path');
 const LABEL_PROJECT = 'com.docker.compose.project';
 const LABEL_DIR = 'com.docker.compose.project.working_dir';
 
-// What a machine's docker holds on its disk, added up for each compose project: docker's own
+// What a remote's docker holds on its disk, added up for each compose project: docker's own
 // count (its /system/df) of each image, of what each container wrote over its image (the
 // container's own overlay layer) and of each volume; and what docker does not count, each
 // container's folder under docker's root (its log, its settings) and each project's own
@@ -14,7 +14,7 @@ const LABEL_DIR = 'com.docker.compose.project.working_dir';
 // whole: the layers it shares with other images too, as `docker images` says its size. Its old
 // images are the other versions of those images' repositories that no container runs (an
 // earlier pull, a tag it no longer names), each as much as removing it frees. An image or a
-// volume two projects use is counted in both, and said to be shared; the machine's totals count
+// volume two projects use is counted in both, and said to be shared; the remote's totals count
 // each once.
 //
 //     df          the Engine API's /system/df

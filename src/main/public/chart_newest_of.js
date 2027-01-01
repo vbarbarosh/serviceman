@@ -3,12 +3,12 @@
 // and a half of a range of longer steps, the gap that breaks a chart's line
 const SILENT_MS = 5000;
 
-// The newest point of a machine's charts that says a value: the point its head's number and
+// The newest point of a remote's charts that says a value: the point its head's number and
 // History's are both said from, so the head says the number History's line ends on. Null where
 // no point says it, or where the newest that does is too old to be now (servermon stopped): a
-// number from minutes before is never said as the machine's now.
+// number from minutes before is never said as the remote's now.
 //
-//     data    an answer of the machine's: {until, step_ms, points: [{at, cpu, mem, …}]}; null or
+//     data    an answer of the remote's: {until, step_ms, points: [{at, cpu, mem, …}]}; null or
 //             undefined for none
 //     has     (point) -> whether the point says the value: v => (share_of(v.cpu, 1) !== null)
 //     ->      the point: {at, cpu, mem, …}, or null

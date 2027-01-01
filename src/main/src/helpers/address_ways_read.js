@@ -44,7 +44,7 @@ function ports_of(app)
     return out;
 }
 
-// Where a machine is: the addresses its agent said, its tailnet address among them, and the
+// Where a remote is: the addresses its agent said, its tailnet address among them, and the
 // one its link came from unless that is serviceman's own loopback (tailscale hands the tailnet
 // in there); null while it has said nothing since serviceman started
 function addresses_of(remote)

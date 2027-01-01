@@ -10,10 +10,10 @@ const shared_read = require('./shared_read');
 const shared_write = require('./shared_write');
 const vulnerabilities_kept = require('./vulnerabilities_kept');
 
-// What the state folder keeps under a machine's name, moved to its new one: what it is drawn
+// What the state folder keeps under a remote's name, moved to its new one: what it is drawn
 // as, when its CVEs were found and seen, the tokens that see it, the databases and the shared
-// folders on it, how its link stood last, and that it joined already. A machine that takes the
-// old name later finds none of it there. Nothing is moved in the config: a machine that is named
+// folders on it, how its link stood last, and that it joined already. A remote that takes the
+// old name later finds none of it there. Nothing is moved in the config: a remote that is named
 // elsewhere in it keeps its name until it no longer is.
 //
 //     before  the old name; after the new one
@@ -26,10 +26,10 @@ function remote_rename_ties(app, before, after)
     const shared = shared_read(app);
     const tokens = control_tokens_read(app);
 
-    // Undefined for a machine from before that was kept: its agent has dialled in all the same
+    // Undefined for a remote from before that was kept: its agent has dialled in all the same
     const stood = remote_linked_known(app, before);
 
-    // The items kept as on this machine, now under its new name; false when none is on it
+    // The items kept as on this remote, now under its new name; false when none is on it
     function items_move(items) {
         const found = items.filter(v => (v !== null) && (v.remote === before));
         for (const item of found) {
@@ -58,7 +58,7 @@ function remote_rename_ties(app, before, after)
         databases_write(app, databases);
     }
 
-    // told as well: a machine whose last mount went while it was away is still to be told so
+    // told as well: a remote whose last mount went while it was away is still to be told so
     if (items_move(shared.mounts.concat(shared.home)) || shared.told.includes(before)) {
         shared.told = names_move(shared.told);
         shared_write(app, shared);

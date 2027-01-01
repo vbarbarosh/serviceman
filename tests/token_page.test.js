@@ -16,7 +16,7 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const REMOTES = {laptop: 'cccccccccccccccccccccccccccccccc', desktop: 'dddddddddddddddddddddddddddddddd', vps1: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'};
 const AGENT = {label: 'the notes agent', remotes: ['laptop', 'desktop'], rights: ['files_read'], folders: ['~/notes']};
 
-test('a level, a folder and a machine changed on a token\'s page are said in its bar, put back by Cancel and written by one Save', async function (t) {
+test('a level, a folder and a remote changed on a token\'s page are said in its bar, put back by Cancel and written by one Save', async function (t) {
     const running = await serviceman_start(t);
     const item = await token_make(running, AGENT);
     const page = await page_of(t, running, item);
@@ -25,7 +25,7 @@ test('a level, a folder and a machine changed on a token\'s page are said in its
     level_press(page.vm, 'Files', 'write');
     page.vm.folder_set(1, '~/wiki');
     page.vm.remotes_chosen = ['laptop'];
-    const changes = ['Files Read → Write', 'folder ~/wiki added', 'machine desktop removed'];
+    const changes = ['Files Read → Write', 'folder ~/wiki added', 'remote desktop removed'];
     assert.deepStrictEqual(page.vm.changes, changes.filter(v => (v !== 'folder ~/wiki added')), 'there is one field yet');
     page.vm.folders = '~/notes\n';
     page.vm.folder_set(1, '~/wiki');
@@ -80,9 +80,9 @@ test('Save with something wrong writes nothing and marks what to put right; one 
     assert.deepStrictEqual(page.vm.wrongs, {}, 'nothing is wrong again until the next Save');
 });
 
-// A machine takes its name off the tokens as it goes; one that went before it did so stands on them until the
-// config changes next, and serviceman takes no machine it does not know: every Save of such a token was refused
-test('a machine that is gone is no change, and the next Save leaves it out', async function (t) {
+// A remote takes its name off the tokens as it goes; one that went before it did so stands on them until the
+// config changes next, and serviceman takes no remote it does not know: every Save of such a token was refused
+test('a remote that is gone is no change, and the next Save leaves it out', async function (t) {
     const running = await serviceman_start(t);
     const item = await token_make(running, AGENT);
     const page = await page_of(t, running, item, {remotes: ['laptop', 'vps2']});
@@ -132,7 +132,7 @@ test('a revoked token\'s page is there to be read: nothing in it can be pressed 
     assert.deepStrictEqual([page.vm.is_revoked, page.vm.label, page.vm.changes], [true, 'the notes agent', []]);
     const opened = component_live(token_form, Object.assign({token: revoked}, props));
     t.after(opened.close);
-    assert.deepStrictEqual([opened.vm.fenced, opened.vm.fence_query], [true, ''], 'and its machines are asked nothing');
+    assert.deepStrictEqual([opened.vm.fenced, opened.vm.fence_query], [true, ''], 'and its remotes are asked nothing');
 });
 
 test('the head of a token\'s page says since when it is there, and a row of the list only when it was used', async function () {
@@ -156,7 +156,7 @@ test('the bar of a token\'s page stands at the foot of the window, and its field
     assert.match(styles, /\n    \.tk-page \{\n        --svc-bar: 142px;\n    \}/, 'as an app\'s Settings on a phone');
 });
 
-// Forty machines, a path and a name with no space in them ran out of their card
+// Forty remotes, a path and a name with no space in them ran out of their card
 test('the cards of a token keep to their width whatever is in them', function () {
     const styles = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     assert.match(styles, /\n\.svc-set-rows \{\n    display: grid;\n    grid-template-columns: minmax\(0, 1fr\);\n/);
@@ -201,7 +201,7 @@ async function module_of(name)
     return (await import(path.join(PUBLIC, `${name}.js`))).default;
 }
 
-// serviceman with three machines, none dialled in; stopped when the test ends
+// serviceman with three remotes, none dialled in; stopped when the test ends
 async function serviceman_start(t)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-token-page-'));

@@ -1,6 +1,6 @@
 const log_words_read = require('./log_words_read');
 
-// Who writes that a service starts, runs or stops, that its machine went, that serviceman itself
+// Who writes that a service starts, runs or stops, that its remote went, that serviceman itself
 // came, went or slept, and that a service was made, changed, renamed or removed
 const SENDERS = [
     'config_change',

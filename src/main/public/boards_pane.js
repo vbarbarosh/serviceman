@@ -19,17 +19,17 @@ import state_pill from './state_pill.js';
 const PORT_DEFAULT = 3000;
 // How many app names a board's row gives before "+N"
 const NAMED_MAX = 3;
-// What a machine's cell says beside its name, by its dot (remote_dot): nothing while it answers
+// What a remote's cell says beside its name, by its dot (remote_dot): nothing while it answers
 const SAYS_BY_DOT = {
     failed: {says: 'offline', tone: 'bad'},
     starting: {says: 'no response', tone: 'warn'},
     running: {says: '', tone: ''},
 };
 
-// The app boards: a page of apps put together by dragging, published on machines. Every app is
+// The app boards: a page of apps put together by dragging, published on remotes. Every app is
 // a cell in the palette; dragged onto a board's row it is on that board. A board's own page has
-// its apps and its machines, each beside every one there is, and its name (board_page). A machine
-// put there publishes it: that machine's agent answers it on 127.0.0.1 alone, the board at its
+// its apps and its remotes, each beside every one there is, and its name (board_page). A remote
+// put there publishes it: that remote's agent answers it on 127.0.0.1 alone, the board at its
 // name under .localhost and each app on it at its own. Each change is saved at once, the whole
 // list written back (PUT /api/v1/boards); the page shows it before the answer, and takes it back
 // with the reason when serviceman refuses it.
@@ -70,7 +70,7 @@ export default {
             </template>
             <template #actions="{row, ask}">
                 <a v-if="(row.url !== null)" class="button board-opens" :href="row.url" :title="row.address_title" target="_blank" rel="noopener">Open ↗</a>
-                <button type="button" class="danger" :disabled="busy" @click="ask(('Remove ' + row.name + ' from all machines?'), 'Remove', () => board_remove(row.board))">Remove…</button>
+                <button type="button" class="danger" :disabled="busy" @click="ask(('Remove ' + row.name + ' from all remotes?'), 'Remove', () => board_remove(row.board))">Remove…</button>
             </template>
         </data-table>
     </div>
@@ -102,7 +102,7 @@ export default {
             return [
                 {key: 'name', label: 'Board', wraps: true},
                 {key: 'apps', label: 'Apps', fold: 2},
-                {key: 'machines', label: 'Machines', fold: 3, phone: 'row'},
+                {key: 'machines', label: 'Remotes', fold: 3, phone: 'row'},
                 {key: 'address', label: 'Address', fold: 1, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ];
@@ -125,7 +125,7 @@ export default {
                 {value: 'needs', label: 'Issues', dot: 'failed', count: rows.filter(v => v.kind === 'needs').length},
             ];
         },
-        // The footer: how many boards, apps on them, and on a machine that is away
+        // The footer: how many boards, apps on them, and on a remote that is away
         foot: function () {
             const rows = this.rows_all;
             const apps = rows.reduce((sum, v) => sum + v.board.apps.length, 0);
@@ -174,12 +174,12 @@ export default {
                 line = (left.length === 0) ? `${away[0].name} offline` : `offline since ${clock_of(left[0])}`;
                 tone = 'bad';
                 kind = 'needs';
-                pill = {tone: 'bad', text: 'machine offline'};
+                pill = {tone: 'bad', text: 'remote offline'};
             }
             const apps_said = plural(board.apps.length, '# app', '# apps');
 
             // A browser elsewhere is told where its address opens before it is pressed: nothing
-            // answers there but the agents of these machines, each on its own 127.0.0.1
+            // answers there but the agents of these remotes, each on its own 127.0.0.1
             const url = (board.machines.length === 0) ? null : `http://${board_host(board, board.name)}/`;
             const address_title = `Only on ${board.machines.join(', ')}`;
             return {name: board.name, board, line, tone, kind, pill, apps_said, url, address_title};
@@ -281,7 +281,7 @@ export default {
         board_remove: function (board) {
             this.save(this.boards.filter(v => v.name !== board.name), null, `${board.name} removed`);
         },
-        // A board's apps or its machines, in the order its page has them now
+        // A board's apps or its remotes, in the order its page has them now
         board_change: function (name, part, names) {
             this.save(this.boards.map(v => (v.name === name) ? Object.assign({}, v, {[part]: names}) : v), {board: name, part}, 'Saved');
         },

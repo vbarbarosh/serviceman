@@ -32,7 +32,7 @@ function service_changes_said(was, now, said)
 
     // An address and a socket file are one thing said two ways: the file is the one that counts
     out.push(...pair_changed('upstream', was.socket || was.upstream, now.socket || now.upstream));
-    out.push(...pair_changed('machine', places_text(was.places, said.place), places_text(now.places, said.place)));
+    out.push(...pair_changed('remote', places_text(was.places, said.place), places_text(now.places, said.place)));
     out.push(...pair_changed('init', init_text(was.init), init_text(now.init)));
     out.push(...pair_changed('pre-pull', prepull_text(was.prepull), prepull_text(now.prepull)));
     out.push(...devices_changed(was.devices, now.devices));
@@ -109,7 +109,7 @@ function value_of(row)
     return `${row.value}${row.copy_from || ''}`;
 }
 
-// Its port on other machines, each by the machine
+// Its port on other remotes, each by the remote
 function targets_changed(was, now, place)
 {
     const out = pair_changed('port forwards', was.port, now.port);
@@ -133,7 +133,7 @@ function target_name(target, place)
     if (target.remote === null) {
         return 'serviceman host';
     }
-    return (target.remote === '') ? 'unknown machine' : place(target.remote);
+    return (target.remote === '') ? 'unknown remote' : place(target.remote);
 }
 
 function places_text(places, place)

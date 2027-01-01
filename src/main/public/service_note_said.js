@@ -8,11 +8,11 @@ import service_trouble_said from './service_trouble_said.js';
 const LINES_SHOWN = 3;
 
 // What the note under a service's head says of how it stands, or null when the head says it
-// all: on its way up, stopped by a person, failed, restarting over and over, its machine away, or
+// all: on its way up, stopped by a person, failed, restarting over and over, its remote away, or
 // up with no answer. A title, and a value a line under it; Start and Stop stay in the head.
 //
 //     view      the service as the status has it
-//     machine   the machine it runs on as the status has it ({name, phase, left_at,
+//     remote   the remote it runs on as the status has it ({name, phase, left_at,
 //               linked_once}), or null
 //     now       the time now, in ms
 //     lines_below    true where its lines stand right under the note, on its Logs: they are not
@@ -28,7 +28,7 @@ const LINES_SHOWN = 3;
 // failed: none when it listens there, or when nothing says.
 //
 // tone is acc, idle, bad or busy; icon clock, stop, bad, again or away; lines the newest it
-// printed; progress null when nothing says how far; action logs, machine or ''
+// printed; progress null when nothing says how far; action logs, remote or ''
 function service_note_said(view, machine, now, {lines_below = false, fields_below = false} = {})
 {
     // A program runs as one copy: the first says how it went
@@ -36,11 +36,11 @@ function service_note_said(view, machine, now, {lines_below = false, fields_belo
     const lines = lines_below ? [] : view.said.slice(-LINES_SHOWN);
     const to_logs = lines_below ? '' : 'logs';
     if ((machine !== null) && machine_is_new(machine)) {
-        return note_of({tone: 'idle', icon: 'away', title: 'Machine not connected', texts: ['Install the agent'], action: 'machine'});
+        return note_of({tone: 'idle', icon: 'away', title: 'Remote not connected', texts: ['Install the agent'], action: 'machine'});
     }
     if ((machine !== null) && (machine.phase !== 'online')) {
         const since = ((machine.left_at === null) || (machine.left_at === undefined)) ? '' : ` since ${clock_of(machine.left_at, now)}`;
-        return note_of({tone: 'busy', icon: 'away', title: `Machine offline${since}`, action: 'machine'});
+        return note_of({tone: 'busy', icon: 'away', title: `Remote offline${since}`, action: 'machine'});
     }
     const silent = service_silent(view);
     if ((silent.length > 0) && (view.doing === null)) {

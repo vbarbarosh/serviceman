@@ -21,7 +21,7 @@ test('a category page has no crumb after the first', async function () {
 });
 
 // An item on its first tab is where you are: its name, not a link
-test('a machine on its Overview is its name alone, the last crumb', async function () {
+test('a remote on its Overview is its name alone, the last crumb', async function () {
     const page_crumbs = await page_crumbs_of();
     assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'overview'}), [{label: 'vps1', to: null}]);
 });
@@ -41,9 +41,9 @@ test('a tab of an item is a crumb after its name, the name a way back to its Ove
     assert.deepStrictEqual(page_crumbs({page: 'service', name: 'my-site', title: 'My site', tab: 'data'}).map(v => v.label), ['My site', 'Data']);
 });
 
-// Remotes ▾ › vps1 › Files › shop.db: a SQLite file browsed is under its machine's Files, which
+// Remotes ▾ › vps1 › Files › shop.db: a SQLite file browsed is under its remote's Files, which
 // goes back to its folder
-test('a SQLite file browsed is a crumb after its machine\'s Files', async function () {
+test('a SQLite file browsed is a crumb after its remote\'s Files', async function () {
     const page_crumbs = await page_crumbs_of();
     assert.deepStrictEqual(page_crumbs({page: 'remote', name: 'vps1', title: '', tab: 'files', file: 'shop.db'}), [
         {label: 'vps1', to: {page: 'remote', name: 'vps1', tab: 'overview'}},
@@ -62,7 +62,7 @@ test('a tab no tab bar has is left out, the item its last crumb', async function
 test('a form is one crumb after its category', async function () {
     const page_crumbs = await page_crumbs_of();
     assert.deepStrictEqual(page_crumbs({page: 'new-service', name: '', title: '', tab: ''}), [{label: 'New service', to: null}]);
-    assert.deepStrictEqual(page_crumbs({page: 'new-remote', name: '', title: '', tab: ''}), [{label: 'New machine', to: null}]);
+    assert.deepStrictEqual(page_crumbs({page: 'new-remote', name: '', title: '', tab: ''}), [{label: 'New remote', to: null}]);
     assert.deepStrictEqual(page_crumbs({page: 'new-database', name: '', title: '', tab: ''}), [{label: 'New database', to: null}]);
 });
 
@@ -78,7 +78,7 @@ test('a database is one crumb, its name, or its server\'s when it has none', asy
 test('the categories: seven in the menu, each with its name, words, icon and group', async function () {
     const {default: categories, HOME} = await categories_of();
     const menu = categories.filter(v => v.menu > 0).sort((a, b) => a.menu - b.menu).map(v => v.name);
-    assert.deepStrictEqual(menu, ['Services', 'Databases', 'Machines', 'Addresses', 'Shared folders', 'Secrets', 'Tokens']);
+    assert.deepStrictEqual(menu, ['Services', 'Databases', 'Remotes', 'Addresses', 'Shared folders', 'Secrets', 'Tokens']);
     assert.strictEqual(new Set(categories.map(v => v.key)).size, categories.length, 'no key twice');
     for (const item of [...categories, HOME]) {
         assert.match(item.key, /^[a-z-]+$/);
@@ -96,9 +96,9 @@ test('a thing open under a category\'s list is a crumb of its own, where you are
     assert.deepStrictEqual(under_crumbs([], under_of({}, [])), [], 'and none on the list itself');
 });
 
-// Home › Machines › vps1 › Docker › web › Files: each step leads back to where it says, and the
+// Home › Remotes › vps1 › Docker › web › Files: each step leads back to where it says, and the
 // word of a list in the address (containers) is no crumb
-test('a page under a thing leads back to it, to its list and to its machine', async function () {
+test('a page under a thing leads back to it, to its list and to its remote', async function () {
     const under_crumbs = await under_crumbs_of();
     const trail = [{label: 'vps1', to: {page: 'remote', name: 'vps1', tab: 'overview'}}, {label: 'Docker', to: null}];
     const under = under_of({'containers/web': 'web', 'containers/web/files': 'Files'}, ['containers', 'web', 'files']);

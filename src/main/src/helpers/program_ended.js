@@ -7,7 +7,7 @@ const FIRST_RESTART_MS = 1000;
 const LONGEST_RESTART_MS = 30000;
 const SETTLED_MS = 30000;
 
-// A program stopped by itself on its machine, and the agent said so. The instance is marked for
+// A program stopped by itself on its remote, and the agent said so. The instance is marked for
 // what it is now, and the restart policy decides what follows — a program that was asked to
 // stop is simply stopped, and nothing follows.
 //

@@ -75,12 +75,12 @@ const load_tests_pane = {
     },
     computed: {
         // The test over when it last ran, its target, where it runs from, its load, what its last
-        // run measured and how it went; on a phone the target and the machine share a line
+        // run measured and how it went; on a phone the target and the remote share a line
         test_columns: function () {
             return [
                 {key: 'name', label: 'Test'},
                 {key: 'service', label: 'Target', fold: 3},
-                {key: 'remote', label: 'Machine', fold: 1},
+                {key: 'remote', label: 'Remote', fold: 1},
                 {key: 'load', label: 'Load', fold: 2, phone: 'hide'},
                 {key: 'p95', label: 'p95', fold: 5, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
                 {key: 'rps', label: 'Req/s', fold: 4, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},

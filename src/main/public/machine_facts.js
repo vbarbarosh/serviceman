@@ -1,8 +1,8 @@
 import machine_shares from './machine_shares.js';
 import size_short from './size_short.js';
 
-// A machine's CPU, Memory and Disk as the facts of a head that is not its own, each with its bar
-// and the machine's name: the whole machine's, not one program's; CPU as a share, Memory and Disk
+// A remote's CPU, Memory and Disk as the facts of a head that is not its own, each with its bar
+// and the remote's name: the whole remote's, not one program's; CPU as a share, Memory and Disk
 // as the size taken, of how much; none it says no number for, and none while it is away
 //
 //     remote    a remote of the status: {name, phase, machine: {cpu_busy, mem, disk}}

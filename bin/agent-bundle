@@ -10,5 +10,5 @@ scriptname=`basename $script`
 
 cd $scriptdir/..
 
-# Writes the agent as one file, for a machine that has node and nothing else
+# Writes the agent as one file, for a remote that has node and nothing else
 exec src/agent/bin/build "$@"

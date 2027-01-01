@@ -1,8 +1,8 @@
 import packages from 'packages/packages.js';
 
-// The packages of one machine, through the Packages module: its API is this host's
-// /api/v1/remotes/<name>/packages, where the machine's agent runs dpkg and a dry-run upgrade. A
-// machine not seen yet, or one whose agent is older than the list, gets a note here instead.
+// The packages of one remote, through the Packages module: its API is this host's
+// /api/v1/remotes/<name>/packages, where the remote's agent runs dpkg and a dry-run upgrade. A
+// remote not seen yet, or one whose agent is older than the list, gets a note here instead.
 const remote_packages = {
     template: `
 <article v-if="(view.machine === null)" id="detail" class="list">

@@ -6,7 +6,7 @@ const shared_path = require('./shared_path');
 //   home     null, or {remote, address, redis_port, s3_port, secrets, phase, error, at}
 //   folders  [{name, created}]
 //   mounts   [{folder, remote, path, mode}], mode rw or ro
-//   told     the machines given a table with mounts, so one whose last mount went is told so
+//   told     the remotes given a table with mounts, so one whose last mount went is told so
 function shared_read(app)
 {
     let text;

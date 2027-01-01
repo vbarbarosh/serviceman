@@ -8,8 +8,8 @@ const TAIL_BYTES = 64*1024;
 // What a second of servermon takes, with room: how far back a read for `since` starts
 const SECOND_BYTES = 1024;
 
-// servermon's last lines, oldest first, each with its time as `at` in ms: what the machine did
-// lately, read from servermon's file and not from the machine. [] while there is none.
+// servermon's last lines, oldest first, each with its time as `at` in ms: what the remote did
+// lately, read from servermon's file and not from the remote. [] while there is none.
 // With `since` (ms), the lines reach back to it at least: the end of the file is read further
 // until it does, and the day before's file too when today's began after it (a read at midnight).
 function agent_servermon_lines(since = null)

@@ -4,7 +4,7 @@ import CATEGORIES, {HOME} from './categories.js';
 // are buttons, Home and the category, each opening its page at once, the category's list from
 // the list itself too; no menu. Every other crumb but the last goes back up to it. On Home its
 // button is the only crumb, its icon in the accent; on a phone it is its icon alone, and so is
-// the category's over a thing of a machine's, so the trail keeps one line.
+// the category's over a thing of a remote's, so the trail keeps one line.
 const crumbs_bar = {
     template: `
 <div class="crumbs-bar" role="navigation" aria-label="Where you are">

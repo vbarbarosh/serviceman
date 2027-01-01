@@ -2,7 +2,7 @@ const EventEmitter = require('events');
 const agent_fs_path = require('./agent_fs_path');
 const fs = require('fs');
 
-// A file of this machine the host is reading — the whole of it, or the byte range a player
+// A file of this remote the host is reading — the whole of it, or the byte range a player
 // asked to seek to. It answers the way a socket does, so the tunnel carries it out without
 // knowing the difference — and the tunnel's own credit holds a fast disk back from a slow link.
 function agent_file_get(target)

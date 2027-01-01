@@ -5,7 +5,7 @@ const child_process = require('child_process');
 const os = require('os');
 
 // Node alone cannot open a pty, and a terminal without one is not a terminal — no prompt
-// colors, no vim, no ctrl-c. Every machine this runs on has python3, whose pty module forks
+// colors, no vim, no ctrl-c. Every remote this runs on has python3, whose pty module forks
 // the shell under a real one. Fd 3 carries the resizes, because the bytes on stdin are the
 // person typing and nothing else. It is started with -I, which imports nothing from the folder it
 // starts in: a pty.py in the home would run in its place.
@@ -76,7 +76,7 @@ while True:
 os.close(fd)
 `;
 
-// A terminal on this machine, as the user the agent runs as. It answers like the socket a
+// A terminal on this remote, as the user the agent runs as. It answers like the socket a
 // tunnelled stream usually is, so the tunnel carries it without knowing the difference.
 // `term` names a terminal kept running here (agent_term_join), in `fence` when it is given:
 // closing this one leaves it running. Without it, the shell ends when the terminal closes.

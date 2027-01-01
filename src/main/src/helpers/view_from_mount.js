@@ -2,8 +2,8 @@ const mount_join = require('./mount_join');
 const remote_can = require('./remote_can');
 const stream_peer = require('./stream_peer');
 
-// One mount as the page shows it: the two ends, where it stands on the machine it is mounted on,
-// as that machine last said, what stands in its way now, and what went through it
+// One mount as the page shows it: the two ends, where it stands on the remote it is mounted on,
+// as that remote last said, what stands in its way now, and what went through it
 function view_from_mount(app, mount)
 {
     const to = app.remote_by_name[mount.to.remote];
@@ -16,7 +16,7 @@ function view_from_mount(app, mount)
         // A word the page shows on the mount's line, and in full what keeps it from working
         state: now.state,
         problem: now.problem,
-        // How sshfs reaches the folder: 'straight', to the agent of the folder's machine, or
+        // How sshfs reaches the folder: 'straight', to the agent of the folder's remote, or
         // 'serviceman', through serviceman's links (mounts_tell); and why, when it could go
         // straight and its agent's last connection did not, the peer not answering
         way: ((counts.peer_away === null) && straight) ? 'straight' : 'serviceman',
@@ -42,7 +42,7 @@ function said_of(mount, to)
 }
 
 // The one thing that keeps it from working, in full, or null for none, and a word for it: first
-// the machine it is mounted on, then what that machine said, then the folder's own machine
+// the remote it is mounted on, then what that remote said, then the folder's own remote
 function now_of(mount, from, to, said)
 {
     if (mount.off) {
@@ -54,14 +54,14 @@ function now_of(mount, from, to, said)
     if (remote_can(to, 'mounts') === false) {
         return {state: 'old', problem: `Agent on ${mount.to.remote} is outdated`};
     }
-    // A machine away has not said what it can: it is not called old for that
+    // A remote away has not said what it can: it is not called old for that
     if ((from !== null) && (from.state.resources !== null) && (remote_can(from, 'mounts') === false)) {
         return {state: 'old', problem: `Agent on ${mount.from.remote} is outdated`};
     }
     if (said === undefined) {
         return {state: 'waiting', problem: (to.state.mounts_error === null) ? `Waiting for ${mount.to.remote}` : `${mount.to.remote}: ${to.state.mounts_error}`};
     }
-    // In the machine's own words, which are about itself: the page names it
+    // In the remote's own words, which are about itself: the page names it
     if (said.state !== 'mounted') {
         return {state: said.state, problem: (said.error === undefined) ? null : `${mount.to.remote}: ${said.error}`};
     }

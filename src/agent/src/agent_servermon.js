@@ -11,11 +11,11 @@ const CHECK_MS = 60*1000;
 // A servermon that has written nothing for this long is stuck, and is started again
 const SILENT_MS = 30*1000;
 
-// servermon, the machine's load every second into logs/servermon/, a file a day: written beside
+// servermon, the remote's load every second into logs/servermon/, a file a day: written beside
 // the agent as servermon.js and kept running by it. Checked when the agent starts and every
 // minute: one that is gone, runs an older text or has gone silent is started again. It runs
 // detached, so a restart of the agent leaves it running; the agent finds it again by its
-// command line, `node <agent folder>/servermon.js`. A machine whose agent keeps no log folder
+// command line, `node <agent folder>/servermon.js`. A remote whose agent keeps no log folder
 // has none.
 function agent_servermon(status, group)
 {

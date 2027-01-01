@@ -5,7 +5,7 @@
 //   stop       it is about to be stopped, for any reason. `SERVICEMAN_REASON` says which
 //   uninstall  the service is gone from the config — take the folder with it
 //
-// Every line is run in the program's folder, through `/bin/sh -c`, on the machine that carries
+// Every line is run in the program's folder, through `/bin/sh -c`, on the remote that carries
 // the program. What is not written here does not happen: no line is invented for a service.
 const STEPS = ['install', 'update', 'stop', 'uninstall'];
 

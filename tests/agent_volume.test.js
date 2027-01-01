@@ -10,7 +10,7 @@ const test = require('node:test');
 const KEY = 'k3y-0f-the-client-32-bytes-long!';
 const GB = 1024**3;
 
-// A machine as far as agent_volume asks it: files, folders, mounts and the commands it ran
+// A remote as far as agent_volume asks it: files, folders, mounts and the commands it ran
 function fake_machine(over)
 {
     const machine = {
@@ -109,7 +109,7 @@ function ask(machine, params)
     return agent_volume({volumes_dir: '/var/lib/serviceman/volumes'}, params, undefined, machine.system);
 }
 
-// A machine whose folders are real ones, in a temp folder, for what agent_volume does to a
+// A remote whose folders are real ones, in a temp folder, for what agent_volume does to a
 // target with a link in it: the folder work is agent_volume_system's own, the commands, the
 // devices and the mount table are stand-ins. `outside` stands in for /usr/local: a folder that
 // is not the owner's. A mount lands where its path leads, as the kernel's does.
@@ -294,7 +294,7 @@ test('a link the owner made on purpose is refused all the same, and a home that 
 
 test('a home reached through a link of the system\'s own: the volume is made and mounted at its real folder', async function (t) {
     const machine = real_machine(t);
-    // /home -> /data/home, as on a machine whose homes are on another disk
+    // /home -> /data/home, as on a remote whose homes are on another disk
     fs.renameSync(path.join(machine.root, 'home'), path.join(machine.root, 'data-home'));
     fs.symlinkSync(path.join(machine.root, 'data-home'), path.join(machine.root, 'home'));
     const real = path.join(machine.root, 'data-home', 'user', 'projects');
@@ -461,7 +461,7 @@ test('grow while open: the file, the loop device, the mapping and ext4, with no 
     assert.deepStrictEqual([closed.status, closed.error], [409, 'Volume projects is closed: open it first']);
 });
 
-test('a key travels only over TLS, a socket file, this machine or the tailnet', function () {
+test('a key travels only over TLS, a socket file, this remote or the tailnet', function () {
     const cases = [
         ['https://serviceman.example.com', true],
         ['unix:///run/serviceman.sock', true],

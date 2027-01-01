@@ -7,7 +7,7 @@ know what else the agent did, and whether it kept to what it was given.
 ## Expected
 
 She opens **Tokens** and presses the agent's row. Its **History** has everything it did, the newest
-first, in words and as it was asked: the folder it made, the file it wrote, when, on which machine,
+first, in words and as it was asked: the folder it made, the file it wrote, when, on which remote,
 how it was answered, how long it took and which program asked. **Refused** leaves what it tried past
 its rights, each with the reason: a file outside `~/notes`, the secrets. Neither the token nor the
 text it wrote is in it.

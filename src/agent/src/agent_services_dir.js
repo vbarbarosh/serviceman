@@ -1,7 +1,7 @@
 const agent_dir = require('./agent_dir');
 const path = require('path');
 
-// Where everything the host asks this machine to install goes: one folder under the agent, so
+// Where everything the host asks this remote to install goes: one folder under the agent, so
 // that taking the agent away takes its work with it and nothing is left anywhere else.
 function agent_services_dir()
 {

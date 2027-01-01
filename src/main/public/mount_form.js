@@ -19,13 +19,13 @@ const mount_form = {
     <template #from>
         <div class="sf-end" :class="{on: (mode_now === 'steps')}">
             <div class="sf-field">
-                <label for="mnt-from-machine">Machine</label>
+                <label for="mnt-from-machine">Remote</label>
                 <select id="mnt-from-machine" ref="first" v-model="fresh.from_remote">
-                    <option value="">Select machine…</option>
+                    <option value="">Select remote…</option>
                     <option :value="here_value">serviceman host: {{ state_folder }}/</option>
                     <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
-                <p v-if="(machine_options.length === 0)" class="sf-hint warn">No machines</p>
+                <p v-if="(machine_options.length === 0)" class="sf-hint warn">No remotes</p>
             </div>
             <div class="sf-field">
                 <label for="mnt-from">Folder</label>
@@ -39,16 +39,16 @@ const mount_form = {
         <div :class="{'sf-flow': (mode_now === 'steps')}">
             <template v-if="(mode_now === 'steps')">
             <div class="sf-end">
-                <div class="sf-field"><span class="sf-label">Machine</span><span class="sf-end-value words">{{ from_title }}</span></div>
+                <div class="sf-field"><span class="sf-label">Remote</span><span class="sf-end-value words">{{ from_title }}</span></div>
                 <div class="sf-field"><span class="sf-label">Folder</span><span class="sf-end-value">{{ fresh.from || '—' }}</span></div>
             </div>
             <span class="sf-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></span>
             </template>
             <div class="sf-end" :class="{on: (mode_now === 'steps')}">
                 <div class="sf-field">
-                    <label for="mnt-to-machine">Machine</label>
+                    <label for="mnt-to-machine">Remote</label>
                     <select id="mnt-to-machine" v-model="fresh.to_remote">
-                        <option value="">Select machine…</option>
+                        <option value="">Select remote…</option>
                         <option v-for="item of machine_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                     </select>
                 </div>
@@ -111,14 +111,14 @@ const mount_form = {
         state_folder: function () {
             return state_folder_of(this.state);
         },
-        // The machine the folder is on, as the next step says it back
+        // The remote the folder is on, as the next step says it back
         from_title: function () {
             if (this.fresh.from_remote === HERE) {
                 return 'serviceman host';
             }
             return (this.fresh.from_remote === '') ? '—' : this.title_of(this.fresh.from_remote);
         },
-        // Where the mount changed is now, '' for a new one and once another machine is picked
+        // Where the mount changed is now, '' for a new one and once another remote is picked
         to_own: function () {
             return ((this.mount !== null) && (this.mount.to.remote === this.fresh.to_remote)) ? this.mount.to.path : '';
         },
@@ -159,7 +159,7 @@ const mount_form = {
         to_says: function () {
             const text = this.fresh.to;
             if ((this.fresh.to_remote !== '') && (this.fresh.to_remote === this.fresh.from_remote)) {
-                return {text: 'Same machine as From', bad: true};
+                return {text: 'Same remote as From', bad: true};
             }
             if (text === '') {
                 return {text: 'Must be empty', bad: false};
@@ -191,10 +191,10 @@ const mount_form = {
             const key = this.steps[Math.min(this.step, this.steps.length - 1)].key;
             const is_page = (this.mode_now === 'page');
             if ((is_page || (key === 'from')) && ((this.fresh.from_remote === '') || (this.fresh.from === '') || this.from_says.bad)) {
-                return {ok: false, why: this.from_says.bad ? this.from_says.text : ((this.fresh.from_remote === '') ? 'Machine required' : 'Folder required')};
+                return {ok: false, why: this.from_says.bad ? this.from_says.text : ((this.fresh.from_remote === '') ? 'Remote required' : 'Folder required')};
             }
             if ((is_page || (key === 'to')) && ((this.fresh.to_remote === '') || (this.fresh.to === '') || this.to_says.bad)) {
-                return {ok: false, why: this.to_says.bad ? this.to_says.text : ((this.fresh.to_remote === '') ? 'Machine required' : 'Folder required')};
+                return {ok: false, why: this.to_says.bad ? this.to_says.text : ((this.fresh.to_remote === '') ? 'Remote required' : 'Folder required')};
             }
             return {ok: true, why: ''};
         },
@@ -300,8 +300,8 @@ const mount_form = {
     },
 };
 
-// The picker's value for serviceman itself: machines are named in words, and the empty value
-// is "a machine…"
+// The picker's value for serviceman itself: remotes are named in words, and the empty value
+// is "a remote…"
 const HERE = ':here';
 
 // What the form starts from: nothing, or the mount as it is typed

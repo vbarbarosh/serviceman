@@ -27,17 +27,17 @@ A browser sends that cookie from any page of the same site, a service on a neigh
 hostname or on another port, so the websocket also asks which page opens it: a handshake whose
 `Origin` is not the host and port it was sent to is answered 403, however its token came. A
 program names no `Origin` and is not asked. A proxy in front has to pass `Host` on as the
-browser sent it; serviceman and a machine's door do.
+browser sent it; serviceman and a remote's door do.
 
 The token is one word, and an address on the open internet is tried all day: publish the
-terminal behind a wall, a machine's door rule with `auth`, or on a tailnet, and keep the token
+terminal behind a wall, a remote's door rule with `auth`, or on a tailnet, and keep the token
 besides.
 
 ## Run
 
     WEB_TERMINAL_TOKEN=wt_… PORT=3000 node src/web-terminal/index.js
 
-It needs `python3` (the pty) and `tmux` on the machine, and the vendored xterm and Vue in
+It needs `python3` (the pty) and `tmux` on the remote, and the vendored xterm and Vue in
 `src/main/public/vendor` (`bin/vendor`).
 
 ## As an Ubuntu image
@@ -62,7 +62,7 @@ as a secret of the service on the Secrets page, under the name `WEB_TERMINAL_TOK
 }
 ```
 
-A door rule that answers `term.example.com` on a machine's public side names a wall:
+A door rule that answers `term.example.com` on a remote's public side names a wall:
 `{"service": "term", "auth": "authwall"}`.
 
 An open terminal is a request in flight, so the service is not idle while a page is attached.

@@ -22,7 +22,7 @@ const timers = require('timers/promises');
 const TOKEN = 'cccccccccccccccccccccccccccccccc';
 
 const GB = 1024*1024*1024;
-// The least a machine says it is for its hello to be taken, and the least of what moves on it:
+// The least a remote says it is for its hello to be taken, and the least of what moves on it:
 // the parts every reader takes as given. An agent says more.
 const RESOURCES = {hostname: 'laptop', platform: 'Linux 6.8.0', arch: 'x64', node: 'v24.0.0', cpu: {count: 4, model: 'cpu'}, mem: {total: 8*GB}, disk: {path: '/', total: 100*GB, free: 50*GB}, docker: null};
 const STATS = {uptime_ms: 60000, load: 0.5, mem_free: 4*GB, disk_free: 50*GB};
@@ -137,9 +137,9 @@ const STATS_ODD = [
     ['doors_seen', {site: 'now'}, 'doors_seen.*'],
 ];
 
-// A machine is told its forwards, its doors and its shared folders at its hello and on the
-// minute, by calls nobody waits for. What they read is what the machine said of itself, and a
-// machine says what it will: read wrongly there, one frame ended serviceman.
+// A remote is told its forwards, its doors and its shared folders at its hello and on the
+// minute, by calls nobody waits for. What they read is what the remote said of itself, and a
+// remote says what it will: read wrongly there, one frame ended serviceman.
 test('a hello whose `can` is no list stops no telling', async function () {
     const app = app_made();
     const remote = app.remote_by_name.laptop;
@@ -150,7 +150,7 @@ test('a hello whose `can` is no list stops no telling', async function () {
         await doors_tell(app);
         await shared_tell(app);
     }
-    assert.strictEqual(remote.state.forwards_told, null, 'a machine that names no list is told nothing');
+    assert.strictEqual(remote.state.forwards_told, null, 'a remote that names no list is told nothing');
 });
 
 test('a kept answer of another shape is a line in the log, not the end of the process', async function () {
@@ -158,7 +158,7 @@ test('a kept answer of another shape is a line in the log, not the end of the pr
     const remote = app.remote_by_name.laptop;
     remote.state.phase = 'online';
     remote.state.resources = {can: ['forwards']};
-    // What a machine once answered forwards_set with, kept as it came
+    // What a remote once answered forwards_set with, kept as it came
     remote.state.forwards_said = {x: null};
     await forwards_tell(app);
     assert.strictEqual(app.log_lines.some(v => /\[forwards_tell_error\] reason=/.test(v)), true);
@@ -171,9 +171,9 @@ test('a kept table of shared folders that does not read is a line in the log, no
     assert.strictEqual(app.log_lines.some(v => /\[shared_tell_error\] reason=/.test(v)), true);
 });
 
-// What a machine says of itself is kept, and the status reads it for as long as serviceman runs.
+// What a remote says of itself is kept, and the status reads it for as long as serviceman runs.
 // Kept as it came, a hello with resources {} left GET /api/v1/status answering 500, for every
-// machine and with that one long gone.
+// remote and with that one long gone.
 test('a hello of another shape is refused, and the status goes on answering', async function (t) {
     const running = await serviceman_start(t);
     const remote = running.app.remote_by_name.laptop;
@@ -183,7 +183,7 @@ test('a hello of another shape is refused, and the status goes on answering', as
         link_send_message(machine, {type: 'hello', agent: '1.33.7', resources: said_with(RESOURCES, where, value), stats: STATS});
         await wait_until(() => machine.destroyed && (remote.state.socket === null));
         const view = (await status_read(running, title)).remotes[0];
-        assert.deepStrictEqual([view.phase, view.agent_version, view.machine, view.doors], ['offline', null, null, null], `${title}: its machine is shown as one that has said nothing`);
+        assert.deepStrictEqual([view.phase, view.agent_version, view.machine, view.doors], ['offline', null, null, null], `${title}: its remote is shown as one that has said nothing`);
         assert.deepStrictEqual([remote.state.resources, remote.state.stats], [null, null], `${title}: nothing of it is kept`);
         assert.strictEqual(link_errors(running).pop(), `remote=laptop reason=hello_shape part=${part_named('resources', where, named)} then="refused, and its link closed"`, title);
     }
@@ -198,7 +198,7 @@ test('a hello of another shape is refused, and the status goes on answering', as
     await wait_until(() => flood.destroyed && (remote.state.socket === null));
     assert.strictEqual(link_errors(running).length, before + 1);
     // An honest hello is taken as it always was. An odd one after it is refused the same, and
-    // its machine, away now, is shown with what it last said.
+    // its remote, away now, is shown with what it last said.
     const machine = await machine_dial(running);
     link_send_message(machine, {type: 'hello', agent: '1.33.7', resources: RESOURCES, stats: STATS});
     await wait_until(() => remote.state.phase === 'online');
@@ -213,7 +213,7 @@ test('a hello of another shape is refused, and the status goes on answering', as
 test('stats of another shape are left out and said once a link, and the status goes on answering', async function (t) {
     const running = await serviceman_start(t);
     const remote = running.app.remote_by_name.laptop;
-    // A hello with no stats in it: the machine is online, and none of its numbers is known
+    // A hello with no stats in it: the remote is online, and none of its numbers is known
     const machine = await machine_dial(running);
     link_send_message(machine, {type: 'hello', agent: '1.33.7', resources: RESOURCES});
     await wait_until(() => remote.state.phase === 'online');
@@ -230,7 +230,7 @@ test('stats of another shape are left out and said once a link, and the status g
         await wait_until(() => remote.state.stats === null);
         const view = (await status_read(running, title)).remotes[0];
         assert.strictEqual(view.phase, 'online', `${title}: its link stays`);
-        assert.deepStrictEqual(view.machine, bare, `${title}: its machine is shown as one that has said no stats yet`);
+        assert.deepStrictEqual(view.machine, bare, `${title}: its remote is shown as one that has said no stats yet`);
     }
     // 1e999 is JSON too, and no number a page can show
     link_send_message(machine, {type: 'stats', stats: STATS});
@@ -248,10 +248,10 @@ test('stats of another shape are left out and said once a link, and the status g
     assert.deepStrictEqual([view.machine.mem.free, view.machine.load, view.machine.gpu_busy, view.machine.uptime_ms, view.machine.can], [4*GB, 0.5, 0.42, 60000, ['apt']], 'good stats are kept again');
 });
 
-// A machine booting says hello before its docker daemon answers: while it has no docker it is
+// A remote booting says hello before its docker daemon answers: while it has no docker it is
 // asked what it is again a minute after the last look, and its docker is shown once it answers;
 // found, it is asked no more
-test('a machine whose hello found no docker is asked again a minute later, and its docker shown', async function (t) {
+test('a remote whose hello found no docker is asked again a minute later, and its docker shown', async function (t) {
     t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2026, 11, 11, 14, 36, 19)});
     const running = await serviceman_start(t);
     const remote = running.app.remote_by_name.laptop;
@@ -286,8 +286,8 @@ test('a machine whose hello found no docker is asked again a minute later, and i
 });
 
 // A docker told to take CDI files, or a newer one in its place, is seen by an agent that asks it again:
-// it does so to say what the machine is, and not with each beat
-test('a machine whose docker keeps its NVIDIA card from the apps is asked again a minute later, until it does not', async function (t) {
+// it does so to say what the remote is, and not with each beat
+test('a remote whose docker keeps its NVIDIA card from the apps is asked again a minute later, until it does not', async function (t) {
     t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2026, 11, 11, 14, 36, 19)});
     const running = await serviceman_start(t);
     const remote = running.app.remote_by_name.laptop;
@@ -309,7 +309,7 @@ test('a machine whose docker keeps its NVIDIA card from the apps is asked again 
     assert.ok(running.lines.every(v => (v.includes('remote_docker_found') === false)), 'its docker was there all along');
 });
 
-// An upgrade asks the machine its stats once more at its end, and kept that answer as it came
+// An upgrade asks the remote its stats once more at its end, and kept that answer as it came
 test('the stats an upgrade asks for at its end are kept as a heartbeat\'s are: of that shape, or not at all', async function (t) {
     const running = await serviceman_start(t);
     const remote = running.app.remote_by_name.laptop;
@@ -324,7 +324,7 @@ test('the stats an upgrade asks for at its end are kept as a heartbeat\'s are: o
     assert.deepStrictEqual(remote.state.stats, STATS, 'the stats it said before stay');
 });
 
-// The same serviceman with its doors open, on ports of its own, for a machine to dial and its
+// The same serviceman with its doors open, on ports of its own, for a remote to dial and its
 // status to be asked. `lines` is every line it writes, taken from stdout: its own list keeps
 // the last 300.
 async function serviceman_start(t)
@@ -349,7 +349,7 @@ async function serviceman_start(t)
     return {app, lines, control_port: servers.control.address().port};
 }
 
-// The machine played by hand: it dials in with its token, to say on its link exactly what a
+// The remote played by hand: it dials in with its token, to say on its link exactly what a
 // test wants said. What it is asked it refuses, unless `answer` says otherwise: given the
 // method, it answers the reply's {ok, value} or {ok, error}. Answers its end of the link.
 function machine_dial(running, answer)
@@ -373,7 +373,7 @@ function machine_dial(running, answer)
     });
 }
 
-// A copy of what a machine says, with one part of it said otherwise: `where` is the part's path
+// A copy of what a remote says, with one part of it said otherwise: `where` is the part's path
 // in it, '' the whole of it; a part that is undefined is left out
 function said_with(said, where, value)
 {
@@ -402,14 +402,14 @@ function link_errors(running)
     return running.lines.filter(v => v.includes('[remote_link_error] ')).map(v => v.replace(/^.*\[remote_link_error\] /, ''));
 }
 
-// Stats said by the machine with its uptime at `uptime_ms`, and taken in
+// Stats said by the remote with its uptime at `uptime_ms`, and taken in
 async function stats_sent(machine, remote, uptime_ms)
 {
     link_send_message(machine, {type: 'stats', stats: said_with(STATS, 'uptime_ms', uptime_ms)});
     await wait_until(() => (remote.state.stats !== null) && (remote.state.stats.uptime_ms === uptime_ms));
 }
 
-// The status as the control page reads it, after something a machine said. Where serviceman
+// The status as the control page reads it, after something a remote said. Where serviceman
 // broke on it, the test fails on what serviceman's log says of that.
 async function status_read(running, after)
 {
@@ -432,7 +432,7 @@ async function wait_until(ready)
     }
 }
 
-// A serviceman that listens nowhere, with one machine and a state folder of its own; `doors`
+// A serviceman that listens nowhere, with one remote and a state folder of its own; `doors`
 // are the config's listen and control, for one that listens
 function app_made(doors)
 {

@@ -18,7 +18,7 @@ test('a test says the longest its bytes stood', function () {
     assert.strictEqual(link_test.stood_most([[0, 0], [250, 10], [500, 20], [750, 20]]), 250, 'it stood at the end');
 });
 
-// A link of 1 MB/s toward the machine and 2 MB/s back, measured as it is: each way at its
+// A link of 1 MB/s toward the remote and 2 MB/s back, measured as it is: each way at its
 // speed, a quick call waiting on the bytes ahead of it while a way is full, and a call with
 // the link idle as quick as the link
 test('a link test measures each way, and the calls while it is full', async function (t) {
@@ -31,15 +31,15 @@ test('a link test measures each way, and the calls while it is full', async func
     assert.ok(result.down.pings.length >= 2, 'calls asked while the way is full');
     assert.ok(summary.down_wait_ms > 500, `a call waits behind the bytes ahead of it: ${summary.down_wait_ms}`);
     assert.ok(summary.down_stood_ms < 1000, `a way that moves does not stand: ${summary.down_stood_ms}`);
-    assert.strictEqual(typeof summary.resends_here, 'number', 'this machine says what it sent again');
+    assert.strictEqual(typeof summary.resends_here, 'number', 'this remote says what it sent again');
     assert.strictEqual(typeof summary.resends_there, 'number', 'and so does the agent');
     assert.ok(result.down.samples.length > 8, 'its bytes counted every 250 ms');
 });
 
-// The way to the machine stands 1.5 s mid-test: the test says so. Its bytes are counted every
+// The way to the remote stands 1.5 s mid-test: the test says so. Its bytes are counted every
 // 250 ms, so a stand of 1.5 s reads as 1250 or 1500, give or take a timer's few ms either way:
 // the bound sits between two counts, where 1250 itself was missed by 1249 now and then
-test('a link test says how long the way to the machine stood', async function (t) {
+test('a link test says how long the way to the remote stood', async function (t) {
     const running = await link_proxy_rig(t, {agent_update: false, down: 1024*1024, up: 4*1024*1024});
     const remote = running.app.remote_by_name.vps1;
     const testing = link_test(running.app, remote, {spell_ms: 4000});
@@ -62,7 +62,7 @@ test('a link that drops while the test sends its bytes fails the test, and servi
     const running = await link_proxy_rig(t, {agent_update: false, down: 8*1024*1024, up: 8*1024*1024});
     const remote = running.app.remote_by_name.vps1;
     const result = link_test(running.app, remote, {spell_ms: 4000});
-    // Past the idle calls, into the spell that writes toward the machine
+    // Past the idle calls, into the spell that writes toward the remote
     await timers.setTimeout(2500);
     remote.state.socket.destroy();
     await assert.rejects(result, /^Error: vps1 disconnected$/);

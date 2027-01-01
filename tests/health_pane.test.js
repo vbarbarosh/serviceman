@@ -36,25 +36,25 @@ test('how many are wrong has one answer: Health says what Home and the bar say',
 test('a tile says what is wrong in its table\'s words, and leads to it', async function () {
     const [health_pane] = await imported('health_pane');
     function tiles(machines, services, forwards) {
-        const areas = [{key: 'machines', rows: machines}, {key: 'services', rows: services}, {key: 'lines', rows: []}, {key: 'forwards', rows: forwards}];
+        const areas = [{key: 'remotes', rows: machines}, {key: 'services', rows: services}, {key: 'lines', rows: []}, {key: 'forwards', rows: forwards}];
         const pane = component_drive(health_pane, {state: {problems: [], remotes: [], health: {checked_at: NOW, counts: {}, areas}}});
         return pane.tiles.filter(v => (v.label !== 'Logs')).map(v => [v.label, v.note, v.wrong, v.leads]);
     }
     assert.deepStrictEqual(tiles([row('vps1', 'ok')], [row('git', 'ok')], []), [
-        ['Machines', 'all connected', '', null],
+        ['Remotes', 'all connected', '', null],
         ['Services', 'all respond', '', null],
         ['Forwards', 'none', '', null],
     ]);
     assert.deepStrictEqual(tiles([], [], []).map(v => v[1]), ['none', 'none', 'none'], 'not "0/0 all connected"');
     assert.deepStrictEqual(tiles([row('vps1', 'ok'), row('vps2', 'none')], [row('git', 'bad'), row('wiki', 'ok')], [row('5432', 'bad'), row('8123', 'bad')]), [
-        ['Machines', '', 'vps2 offline', {remote: 'vps2'}],
+        ['Remotes', '', 'vps2 offline', {remote: 'vps2'}],
         ['Services', '', '1 failed', {table: 'services'}],
         ['Forwards', '', '2 failed', {table: 'forwards'}],
     ]);
-    assert.deepStrictEqual(tiles([row('vps1', 'bad'), row('vps2', 'none')], [], [])[0], ['Machines', '', '2 offline', {table: 'machines'}], 'as many as Home says');
+    assert.deepStrictEqual(tiles([row('vps1', 'bad'), row('vps2', 'none')], [], [])[0], ['Remotes', '', '2 offline', {table: 'remotes'}], 'as many as Home says');
 });
 
-// A fix that is out sent the reader to its machine's Overview, where nothing says a word of updates
+// A fix that is out sent the reader to its remote's Overview, where nothing says a word of updates
 test('a card\'s link opens the page that mends the problem, and one that a click mends has its button', async function () {
     const [health_pane] = await imported('health_pane');
     const cards = [

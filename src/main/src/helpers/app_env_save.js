@@ -8,7 +8,7 @@ const service_try_again = require('./service_try_again');
 
 // One of the variables kept for a program, typed over on its page, or taken away with null, which
 // one gone already is too. Nothing is restarted for it (app_env_put does that): what runs goes on with
-// the one before, and the next start has it. So has one kept while its machine is away.
+// the one before, and the next start has it. So has one kept while its remote is away.
 //
 // Throws, with a status, what is wrong with the value, and for a name that is not kept for it.
 async function app_env_save(app, service, name, value)

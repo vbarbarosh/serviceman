@@ -2,10 +2,10 @@ const agent_logline_path = require('./agent_logline_path');
 const agent_logline_read = require('./agent_logline_read');
 const file_write_synced = require('./file_write_synced');
 
-// serviceman says where this machine's lines go — {endpoint, token, logs: "all", dirs} — or
+// serviceman says where this remote's lines go — {endpoint, token, logs: "all", dirs} — or
 // that they go nowhere, {logs: "off"}. `dirs` are the folders whose files are read besides the
 // containers: [{path, service}]. It is on disk before anything acts on it: after a restart the
-// agent starts from this file, so a machine whose serviceman is away still ships to the
+// agent starts from this file, so a remote whose serviceman is away still ships to the
 // endpoint it last heard of.
 //
 // The floor is the moment collection was switched on. Every line from it on is kept; a telling
@@ -26,7 +26,7 @@ function agent_logline_set(params)
         dirs: ((logs === 'all') && Array.isArray(params.dirs)) ? params.dirs.map(dir_of) : [],
     };
     if (JSON.stringify(settings) !== JSON.stringify(was)) {
-        // Mode 600: the token lets this machine write to the log
+        // Mode 600: the token lets this remote write to the log
         file_write_synced(agent_logline_path('settings.json'), `${JSON.stringify(settings, null, 4)}\n`);
     }
     return {logs: settings.logs, floor: settings.floor};

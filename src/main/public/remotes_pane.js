@@ -14,20 +14,20 @@ import remote_unanswered_said from './remote_unanswered_said.js';
 import state_pill from './state_pill.js';
 import tailnet_name_of from './tailnet_name_of.js';
 
-// Every machine, a row each, in one table: what it is, how full its memory and disks are, what
+// Every remote, a row each, in one table: what it is, how full its memory and disks are, what
 // it carries, and how it stands, with an update tag when its agent is behind. A click on a row
-// opens the machine; what is wrong with one is said under its name. Tags and letting machines
-// join are not shown, for now: a machine keeps its tags, and a service still asks for them.
+// opens the remote; what is wrong with one is said under its name. Tags and letting remotes
+// join are not shown, for now: a remote keeps its tags, and a service still asks for them.
 const remotes_pane = {
     template: `
 <article id="detail" class="list">
     <page-head category="remotes" :count="remotes.length">
         <template #acts>
             <button type="button" @click="$emit('updates')">Updates</button>
-            <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Machine</button>
+            <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Remote</button>
         </template>
     </page-head>
-    <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No machines">
+    <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No remotes">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
             <span class="dt-chips">
@@ -38,7 +38,7 @@ const remotes_pane = {
                 </button>
             </span>
         </template>
-        <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Machine</button></template>
+        <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Remote</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <span v-else-if="((column.key === 'system') && (row.system !== ''))">{{ row.system }}</span>
@@ -49,7 +49,7 @@ const remotes_pane = {
                 <span v-else>{{ bar_of(row, column.key).percent }}%</span>
             </span>
             <span v-else-if="((column.key === 'cpu') || (column.key === 'memory') || (column.key === 'disk'))" class="muted dt-none">—</span>
-            <!-- Its services open their own list, holding only what this machine carries -->
+            <!-- Its services open their own list, holding only what this remote carries -->
             <template v-else-if="(column.key === 'services')">
                 <button v-if="(row.services > 0)" type="button" class="link" @click="$emit('services', row.name)">{{ row.services }}</button>
                 <span v-else class="muted">0</span>
@@ -85,13 +85,13 @@ const remotes_pane = {
                 {value: 'update', label: 'Update', phase: 'stopping', count: this.remotes.filter(v => this.update_waits(v)).length},
             ].filter(v => (v.value !== 'new') || (fresh > 0) || (this.show === 'new'));
         },
-        // The footer: how many machines, online, offline, not connected yet, and with an update
+        // The footer: how many remotes, online, offline, not connected yet, and with an update
         // waiting
         foot: function () {
             const all = this.remotes.length;
             const {online, offline, fresh} = this.counts;
             const update = this.remotes.filter(v => this.update_waits(v)).length;
-            const out = [{text: `${all} ${(all === 1) ? 'machine' : 'machines'}`, tone: ''}, {text: `${online} online`, tone: ''}];
+            const out = [{text: `${all} ${(all === 1) ? 'remote' : 'remotes'}`, tone: ''}, {text: `${online} online`, tone: ''}];
             if (offline > 0) {
                 out.push({text: `${offline} offline`, tone: 'bad'});
             }
@@ -103,7 +103,7 @@ const remotes_pane = {
             }
             return out;
         },
-        // The machines the chips and the filter leave
+        // The remotes the chips and the filter leave
         shown: function () {
             const wanted = this.filter.toLowerCase();
             const show = this.show;
@@ -205,7 +205,7 @@ const remotes_pane = {
             }
             return {line: title, tone: '', pill, pill_tone};
         },
-        // An online machine whose agent is behind the one this host serves: its update waits
+        // An online remote whose agent is behind the one this host serves: its update waits
         update_waits: function (remote) {
             return (remote.phase === 'online') && (agent_current(remote, this.state.agent_built) === false);
         },

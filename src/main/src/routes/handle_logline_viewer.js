@@ -28,7 +28,7 @@ const VIEWER_CSP = 'script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' https:
 //                                            default_format: ClickHouse's answer as it comes
 //
 // True when the request was one of these. The owner's alone, as every route no right names:
-// the viewer reads every machine's lines, and a token's machines would not keep it to its own.
+// the viewer reads every remote's lines, and a token's remotes would not keep it to its own.
 async function handle_logline_viewer(app, req, res, url)
 {
     if (url.pathname === BASE.slice(0, -1)) {
@@ -61,7 +61,7 @@ async function handle_logline_viewer(app, req, res, url)
     return true;
 }
 
-// One query, sent on to ClickHouse on Logline's machine (logline_clickhouse) and its answer
+// One query, sent on to ClickHouse on Logline's remote (logline_clickhouse) and its answer
 // streamed back. A page that lets go of it, a range picked again, closes the way to ClickHouse,
 // and ClickHouse stops the query. What keeps it from ClickHouse is said in words, as text, the
 // way the viewer shows what ClickHouse says.

@@ -3,7 +3,7 @@ const logline_tokens_path = require('./logline_tokens_path');
 const path = require('path');
 
 // The tokens, written so a crash never leaves half a file: synced, renamed over the old one,
-// mode 600. Each of them lets a machine write to the log.
+// mode 600. Each of them lets a remote write to the log.
 function logline_tokens_write(app)
 {
     const file = logline_tokens_path(app);

@@ -15,7 +15,7 @@ const object_from_line = require('../../helpers/object_from_line');
 // How much of an id the log says: whoever reaches the peer port writes it as they like
 const ID_CHARS = 16;
 
-// A step of a copy read from this machine by the agent of the machine it goes to, at /copy/<id>
+// A step of a copy read from this remote by the agent of the remote it goes to, at /copy/<id>
 // of the peer port: opened to whoever has that copy's own secret (agent_copy_grant), and for what
 // was granted alone. Answered 101, then in the frames of a link:
 //

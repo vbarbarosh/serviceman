@@ -1,4 +1,4 @@
-// The critical CVEs of one machine, under whatever base the host mounts it at. The host gives
+// The critical CVEs of one remote, under whatever base the host mounts it at. The host gives
 // `read()`, which answers {at, reason, codename, kernel, list, items, commands}: one item a CVE,
 // {id, score, published, description, url, state, what, fix, new, found_at, fix_at, stopgap,
 // pending}, as its last look found them (vulnerabilities_match, and the host's notes of what

@@ -53,7 +53,7 @@ async function agent_hardware_cpu(base)
         cores_fast: (small === null) ? null : count_of(online.filter(v => is_listed(fast, v.number)).map(v => v.siblings)),
         cores_small: (small === null) ? null : count_of(online.filter(v => is_listed(small, v.number)).map(v => v.siblings)),
 
-        // A virtual machine is not told the two speeds, and says the one it was given
+        // A VM is not told the two speeds, and says the one it was given
         mhz: mhz || ((mhz_max === 0) ? Math.round(Number(said_of(text, 'cpu MHz'))) : 0) || null,
         mhz_max: mhz_max || null,
         l1: cache_sum(cpus, 1),

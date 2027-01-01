@@ -60,7 +60,7 @@ describe('Program told the wrong port says the right one and a press takes it | 
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function status_of(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;

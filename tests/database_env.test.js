@@ -32,8 +32,8 @@ test('a service\'s databases are read from the config, DATABASE_URL unless named
 });
 
 // What the app finds at its start: its own user's URL, by the server's name in a container, on
-// 127.0.0.1 at its port on the machine; a pick that cannot be reached stops the start, saying why
-test('a picked database is its own user\'s URL, by name in a container, by port on the machine', function (t) {
+// 127.0.0.1 at its port on the remote; a pick that cannot be reached stops the start, saying why
+test('a picked database is its own user\'s URL, by name in a container, by port on the remote', function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'database-env-'));
     t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
     const app = {state_dir: dir, config: {forwards: []}};
@@ -61,10 +61,10 @@ test('a picked database is its own user\'s URL, by name in a container, by port 
     assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), {message: 'Database missing: shop on mysql-1'});
 });
 
-// A server on another machine is reached by a program there at the port its forward listens on:
+// A server on another remote is reached by a program there at the port its forward listens on:
 // the first that listens on a port, one set aside only when no other does; a container there
 // has a 127.0.0.1 of its own, and its start stops saying so
-test('a database of another machine is reached through its forward, by a program there alone', function (t) {
+test('a database of another remote is reached through its forward, by a program there alone', function (t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'database-env-'));
     t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
     function forward(label, to, off) {
@@ -90,7 +90,7 @@ test('a database of another machine is reached through its forward, by a program
     assert.throws(() => database_env(app, {name: 'phone'}, shop, false), /^Error: No forward of mongodb-1 to phone$/, 'a forward of something else');
 });
 
-// The folders an app picked, as its config keeps them: kept for it, or a full path of its machine
+// The folders an app picked, as its config keeps them: kept for it, or a full path of its remote
 // that is none of the system's own; a variable a database of it fills is refused
 test('a service\'s folders are read from the config, FILES_DIR unless named; a wrong one is refused', function () {
     function folders_of(folders, databases) {
@@ -107,8 +107,8 @@ test('a service\'s folders are read from the config, FILES_DIR unless named; a w
 });
 
 // At its start: mounted in a container, /data/files then /data/files-2, the kept one the
-// agent's; on the machine, each its own path, the kept one made in the agent's data/ now
-test('a picked folder is mounted in a container, and its own path on the machine', async function () {
+// agent's; on the remote, each its own path, the kept one made in the agent's data/ now
+test('a picked folder is mounted in a container, and its own path on the remote', async function () {
     const service = {name: 'files', folders: [{path: null, env: 'FILES_DIR'}, {path: '/srv/photos', env: 'PHOTOS'}]};
     const inside = folder_env_inside(service);
     assert.deepStrictEqual(inside.env, {FILES_DIR: '/data/files', PHOTOS: '/data/files-2'});
@@ -125,7 +125,7 @@ test('a picked folder is mounted in a container, and its own path on the machine
     assert.deepStrictEqual([folder_env_inside({name: 'web'}), await folder_env({}, remote, {name: 'web'})], [{env: {}, volumes: []}, {}], 'a service with no folders');
 });
 
-// folder_env on the machine, its agent's dir_create caught here
+// folder_env on the remote, its agent's dir_create caught here
 async function folder_env_with(app, remote, service, made)
 {
     const remote_call_path = require.resolve('../src/main/src/helpers/remote_call');
@@ -157,7 +157,7 @@ test('a program\'s container is made on the network it is given, and on none unl
 });
 
 // Only Adminer's own image is given the login; anything else is left as it is, with nothing asked
-// of its machine
+// of its remote
 test('the login goes into Adminer\'s image alone', async function () {
     for (const image of ['nginx', 'myadminer', 'adminer-dark', 'adminer/x:1']) {
         assert.strictEqual(await adminer_login_put(null, null, image, 'serviceman-x'), false, image);

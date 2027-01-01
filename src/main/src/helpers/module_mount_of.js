@@ -11,9 +11,9 @@ const terminal_manifest = require('../../../../modules/terminal/server/terminal_
 const volumes_manifest = require('../../../../modules/volumes/server/volumes_manifest');
 const vulnerabilities_manifest = require('../../../../modules/vulnerabilities/server/vulnerabilities_manifest');
 
-// Where serviceman mounts each module's API: a machine's at /api/v1/remotes/<name>/<mount>, a
+// Where serviceman mounts each module's API: a remote's at /api/v1/remotes/<name>/<mount>, a
 // SQLite file's data on it at /api/v1/remotes/<name>/sqlite/<file>/browse, its path one word, a
-// database's data at /api/v1/databases/<server>/<database>/browse, the copies between machines
+// database's data at /api/v1/databases/<server>/<database>/browse, the copies between remotes
 // once, at /api/v1/transfers. What each one holds and does is its
 // manifest, by which every request to it is routed (module_route) and every right a token may
 // have of it is found (control_route_right).
@@ -33,7 +33,7 @@ const MODULE_MOUNTS = mounts_with_re([
 ]);
 
 // The mount a path is under, {mount, remote, params, tail}: params the words of its base, the
-// machine's <name> among them as remote, null for one of no machine; null when it is under none
+// remote's <name> among them as remote, null for one of no remote; null when it is under none
 function module_mount_of(pathname)
 {
     for (const mount of MODULE_MOUNTS) {

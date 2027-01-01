@@ -5,7 +5,7 @@ const path = require('path');
 const program_install_here = require('../../helpers/program_install_here');
 
 // The host asks this before it asks for the program to run. A folder written as a relative
-// path is this machine's to place, and it places it under the agent's own services folder.
+// path is this remote's to place, and it places it under the agent's own services folder.
 async function agent_program_install(options, params, say)
 {
     const engine = (typeof params.image === 'string') ? await agent_engine_read(options) : undefined;

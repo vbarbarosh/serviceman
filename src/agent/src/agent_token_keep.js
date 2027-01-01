@@ -5,7 +5,7 @@ const path = require('path');
 
 const FILE_MODE = 0o600;
 
-// The token the host handed this machine, written beside the agent for the agent's user alone
+// The token the host handed this remote, written beside the agent for the agent's user alone
 function agent_token_keep(token)
 {
     const file = path.join(agent_dir(), agent_token_read.FILE);

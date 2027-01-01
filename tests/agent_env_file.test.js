@@ -21,7 +21,7 @@ function agent_folder(t)
     return path.join(agent_dir, 'secrets');
 }
 
-test('the variables kept for an app are in a file of the machine\'s own user while the command that takes them runs, and in none after', async function (t) {
+test('the variables kept for an app are in a file of the remote\'s own user while the command that takes them runs, and in none after', async function (t) {
     const dir = agent_folder(t);
     const env_kept = {APP_TOKEN: 'a "b" \'c\' $HOME \\n #1 ', APP_URL: 'https://example.com/?a=1&b=2', EMPTY: ''};
     let seen = null;

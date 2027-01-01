@@ -1,4 +1,4 @@
-// A machine's uptime as its agent answered it, in the names this serviceman reads: each day's
+// A remote's uptime as its agent answered it, in the names this serviceman reads: each day's
 // stretches {since, until, why}. An agent from before since/until names a stretch {from, to,
 // why}: it is said again in the names of now; a day or a stretch already so is kept as it is.
 function uptime_answer_of(answer)

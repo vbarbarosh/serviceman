@@ -70,7 +70,7 @@ test('a program that ends by itself takes its note with it', async function () {
 
 // What a program prints is read from its files by a timer. A look that cannot read one, a disk
 // gone read-only or the file taken away between two looks, threw from that timer, where
-// nothing catches: the agent ended, and the machine's link with it.
+// nothing catches: the agent ended, and the remote's link with it.
 test('a file of a program that cannot be read is said once and tried again, and the agent goes on', async function () {
     await within_agent_dir(async function () {
         const said = [];

@@ -216,7 +216,7 @@ test('GitHub is asked where the page says how it stands: a program\'s note where
     }
     assert.deepStrictEqual(shown, {shell: ['overview', 'settings', 'files', 'data'], files: ['settings']});
     Object.assign(page, {view: Object.assign({move: {going: {to: 'vps1'}}}, NOTES), tab: 'overview'});
-    assert.strictEqual(page.github_shown, false, 'on its way to another machine its page says that alone');
+    assert.strictEqual(page.github_shown, false, 'on its way to another remote its page says that alone');
 });
 
 test('its card stands among those of Settings, the page can lead to it, and what is typed in it is saved with the rest', async function (t) {

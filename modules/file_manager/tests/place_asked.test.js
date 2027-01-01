@@ -22,14 +22,14 @@ node_module.registerHooks({
 // Its uploads ask the window before it closes, from the moment they are loaded
 globalThis.addEventListener = function () {};
 
-const LAPTOP = {value: 'laptop', label: 'Laptop (this machine)', title: 'Laptop', base: '/laptop/fs', online: true};
+const LAPTOP = {value: 'laptop', label: 'Laptop (this remote)', title: 'Laptop', base: '/laptop/fs', online: true};
 const SERVER = {value: 'server', label: 'Home server', title: 'Home server', base: '/server/fs', online: true};
 const VPS = {value: 'vps1', label: 'VPS (offline)', title: 'VPS', base: '/vps1/fs', online: false};
 
-test('the folder is asked for on the machine picked, and one that is not there is said', async function (t) {
+test('the folder is asked for on the remote picked, and one that is not there is said', async function (t) {
     const {page, asked} = await page_open(t);
     page.mode_open('copy');
-    assert.deepStrictEqual([page.copy_target.base, page.copy_dir], ['/laptop/fs', '/home/user'], 'this machine and this folder first');
+    assert.deepStrictEqual([page.copy_target.base, page.copy_dir], ['/laptop/fs', '/home/user'], 'this remote and this folder first');
     page.copy_disk = 'server';
     assert.strictEqual(page.copy_target.base, '/server/fs');
     page.copy_dir = '/srv/new';
@@ -69,7 +69,7 @@ test('the folders copied into lately are offered next time, the newest first, fi
     page.mode_open('copy');
     assert.strictEqual(page.copy_lately[0].path, '/srv/3', 'not the folder shown, which is offered already');
     page.targets = [LAPTOP];
-    assert.deepStrictEqual(page.copy_lately, [], 'nor one on a machine that is there no more');
+    assert.deepStrictEqual(page.copy_lately, [], 'nor one on a remote that is there no more');
 });
 
 test('with no room to keep them, or with something else kept there, there are none', async function (t) {
@@ -83,10 +83,10 @@ test('with no room to keep them, or with something else kept there, there are no
     assert.strictEqual(storage.get('serviceman.file_manager.lately'), '[{"disk":"server","dir":"/srv/1"}]');
 });
 
-test('a machine that is away is said, and the copy to it goes all the same', async function (t) {
+test('a remote that is away is said, and the copy to it goes all the same', async function (t) {
     const {page} = await page_open(t);
     page.mode_open('copy');
-    Object.assign(page, {copy_disk: 'vps1', ask_found: {path: '/home/user', is: '', why: 'the machine is offline'}});
+    Object.assign(page, {copy_disk: 'vps1', ask_found: {path: '/home/user', is: '', why: 'the remote is offline'}});
     assert.deepStrictEqual([page.note_shown, page.ask_refusal], ['Queued until VPS is online', '']);
 });
 

@@ -69,7 +69,7 @@ socat \
 
 The application can then use `http://127.0.0.1:8123/clickhouse`.
 
-`mode=666` is convenient for an isolated development machine. Prefer
+`mode=666` is convenient for an isolated development host. Prefer
 `mode=660` with a shared group when other local users are untrusted. The
 `log_ui` account is read-only and is granted `SELECT` only on
 `default.otel_logs`.

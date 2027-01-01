@@ -7,11 +7,11 @@ const DAY_MS = 86400000;
 // Nov 15, 2026, 00:00 UTC
 const NOV_15 = Date.UTC(2026, 10, 15);
 
-// A machine's uptime in its head, by its own computed parts: what it says over its dots while it
+// A remote's uptime in its head, by its own computed parts: what it says over its dots while it
 // is read, for an agent too old, for an answer refused, for days servermon never counted, for days
 // all up and for days with a stretch down; and the day it went, red while it is away, the share
 // as its agent counted it
-test('the uptime in a machine\'s head says its days, its share and how long it was down', async function () {
+test('the uptime in a remote\'s head says its days, its share and how long it was down', async function () {
     const remote_uptime = (await import(path.join(PUBLIC, 'remote_uptime.js'))).default;
 
     assert.deepStrictEqual(words_of(remote_uptime, {loading: true}), ['Uptime', '—', 'Loading…']);
@@ -36,7 +36,7 @@ test('the uptime in a machine\'s head says its days, its share and how long it w
 });
 
 // Why each stretch was down, in the box under its day; an older agent says one word, stopped, of a
-// machine that slept, one that was overloaded and a servermon that ended
+// remote that slept, one that was overloaded and a servermon that ended
 test('a stretch says why no line was written in it', async function () {
     const remote_uptime = (await import(path.join(PUBLIC, 'remote_uptime.js'))).default;
     const said = {

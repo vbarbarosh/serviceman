@@ -38,9 +38,9 @@ const READY = {
 // Where a CouchDB reads the settings serviceman lays in, before it starts
 const COUCHDB_LOCAL = '/opt/couchdb/etc/local.d';
 
-// Brings a database server up on its machine, saying each step in its `said`: the image
+// Brings a database server up on its remote, saying each step in its `said`: the image
 // pulled, the network and the volume made, the container made and started, then filled with
-// its sample, whose database gets a user of its own. The container restarts with the machine's
+// its sample, whose database gets a user of its own. The container restarts with the remote's
 // docker, on its own: a restart of serviceman or of the agent touches nothing of it. A step
 // that fails leaves the server failed, with the reason; it may be brought up again.
 async function database_up(app, name)
@@ -84,7 +84,7 @@ async function database_up(app, name)
     catch (error) {
         log_event(app, 'database_port_error', {database: name, reason: error.message});
     }
-    // A CouchDB up or down changes the door of its machine: an app's store for each user is
+    // A CouchDB up or down changes the door of its remote: an app's store for each user is
     // answered there only while it is up (doors_table)
     doors_tell(app);
 }

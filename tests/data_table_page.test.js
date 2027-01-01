@@ -5,7 +5,7 @@ const test = require('node:test');
 const {Comment, h} = require('vue');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
-const COLUMNS = [{key: 'name', label: 'Name'}, {key: 'machine', label: 'Machine'}, {key: 'said', label: 'Said', hide: v => (v.said === '')}, {key: 'state', label: 'State', phone: 'state'}];
+const COLUMNS = [{key: 'name', label: 'Name'}, {key: 'machine', label: 'Remote'}, {key: 'said', label: 'Said', hide: v => (v.said === '')}, {key: 'state', label: 'State', phone: 'state'}];
 const ROWS = [{name: 'loki', machine: 'vps1', said: '', state: 'listening'}, {name: 'new', machine: 'laptop', said: 'set aside', state: 'off'}];
 
 test.beforeEach(async function () {
@@ -27,7 +27,7 @@ test('a row opens the page of its thing, all its columns on it', async function 
     assert.strictEqual(table.row_now, ROWS[0]);
     assert.strictEqual(table.name_said(ROWS[0]), 'loki');
     assert.strictEqual(table.state_of(ROWS[0]).key, 'state', 'said beside its name');
-    assert.deepStrictEqual(table.columns_page.map(v => v.label), ['Machine'], 'Said has nothing to say of it');
+    assert.deepStrictEqual(table.columns_page.map(v => v.label), ['Remote'], 'Said has nothing to say of it');
 
     // A link or a button in the row is its own
     page_under.back_to([]);
@@ -57,7 +57,7 @@ test('the page of a thing the find box leaves out is open all the same', async f
     assert.strictEqual(table.missing, null);
 });
 
-// Two lists on one page, a machine's ports and its rules: each has what is open under its word
+// Two lists on one page, a remote's ports and its rules: each has what is open under its word
 test('a list among others on its page has only what is under its own word', async function () {
     const page_under = await page_under_of();
     page_under.back_to(['rules', 'loki']);

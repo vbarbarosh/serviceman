@@ -21,7 +21,7 @@ test('what a head says of a thing is told apart by dots, its title first', funct
     assert.ok(line.indexOf('view.title') < line.indexOf('kind.word'), line);
 });
 
-// A machine named with one long word took the whole row of chips, and a path pushed the page past
+// A remote named with one long word took the whole row of chips, and a path pushed the page past
 // the edge of a phone
 test('a long name in a chip is cut with …, and a long word breaks inside a card on a phone', function () {
     const styles = text_of('src/main/public/serviceman.css');
@@ -34,7 +34,7 @@ test('a long name in a chip is cut with …, and a long word breaks inside a car
 
 // A border round the 4 px of each dot made it touch the next, and the days before servermon came
 // were a chain of empty rings
-test('a machine\'s uptime is dots with room between them, a day not counted a grey one', function () {
+test('a remote\'s uptime is dots with room between them, a day not counted a grey one', function () {
     const styles = text_of('src/main/public/serviceman.css');
     const dot = styles.match(/\n\.item-uptime-day::before \{\n([^}]*)\}/)[1];
     assert.match(dot, /\n    width: 4px;\n    height: 4px;\n/);
@@ -70,7 +70,7 @@ test('where a finger points, the top of the page takes what is over and under it
 });
 
 // "Services on server" stood under a head that says Home server, beside "Databases on Home server"
-test('a machine\'s services are listed under its title', async function () {
+test('a remote\'s services are listed under its title', async function () {
     const services_pane = (await import(path.join(PUBLIC, 'services_pane.js'))).default;
     const props = {state: {services: [], remotes: [{name: 'server', title: 'Home server', tags: []}, {name: 'vps1', title: '', tags: []}]}, remotes: [], embedded: true};
     const pane = component_drive(services_pane, Object.assign({remote: 'server'}, props));

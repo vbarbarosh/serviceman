@@ -40,7 +40,7 @@
         <lines>
             <password></password>
             <networks>
-                <!-- lines runs on the machine's own network and comes in by 127.0.0.1:8123 -->
+                <!-- lines runs on the host's own network and comes in by 127.0.0.1:8123 -->
                 <ip>127.0.0.1</ip>
                 <ip>::1</ip>
                 <ip>10.0.0.0/8</ip>

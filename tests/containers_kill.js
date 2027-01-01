@@ -4,7 +4,7 @@ const fs = require('fs');
 // each, noted in the file SERVICEMAN_TEST_STATE names: every one of them is stopped, so that a
 // test leaves none behind
 //
-//     file   the file of a machine that has a stand-in of its own; left out, the test's
+//     file   the file of a remote that has a stand-in of its own; left out, the test's
 function containers_kill(file)
 {
     let state;

@@ -1,9 +1,9 @@
 const KEEP_RUNNING = ['always', 'unless-stopped', 'on-failure'];
 
-// The containers of one machine Docker was meant to keep running and does not (one someone
+// The containers of one remote Docker was meant to keep running and does not (one someone
 // stopped is not among them, however its program ended), and the running ones that will not
-// start again: a file they mount is gone from the machine, and they live on only on what they
-// hold open until Docker or the machine restarts. serviceman's own containers are left to
+// start again: a file they mount is gone from the remote, and they live on only on what they
+// hold open until Docker or the remote restarts. serviceman's own containers are left to
 // their service pages.
 //
 //     list      GET /containers/json?all=1

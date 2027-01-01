@@ -12,7 +12,7 @@ const HELD_DIR = '/proc/self/fd';
 const HELD_FIRST = 3;
 const HELD_FLAGS = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
 
-// What agent_volume asks of the machine, in one place, so its tests can give another. The
+// What agent_volume asks of the remote, in one place, so its tests can give another. The
 // folders in `held` are opened first, each as itself (folder_open), and the command gets them
 // open, in place of their paths in its argv: what it mounts on or copies into is the folder
 // that was looked at, whatever its path names by then.
@@ -119,7 +119,7 @@ async function room_of(dir)
     return {used: (stat.blocks - stat.bfree)*stat.bsize, free: stat.bavail*stat.bsize};
 }
 
-// Whether the device is mounted at the folder, as this machine's own mount table says
+// Whether the device is mounted at the folder, as this remote's own mount table says
 async function mounted(target, device)
 {
     return mounts_read('/proc/self/mountinfo').some(v => (v.point === target) && (v.source === device));
@@ -264,7 +264,7 @@ async function image_grow(file, size)
     fs.truncateSync(file, size);
 }
 
-// A user of this machine: {name, uid, gid, home}, or null
+// A user of this remote: {name, uid, gid, home}, or null
 async function user_of(name)
 {
     const answer = await run(['getent', 'passwd', name]);

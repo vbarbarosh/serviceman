@@ -6,7 +6,7 @@ const program_install_here = require('../../helpers/program_install_here');
 const text_mark = require('../../helpers/text_mark');
 
 // Whether serviceman's own start of a program would find nothing to bring here first: its secrets on this
-// machine are the ones it has now (agent_secrets_put), and its folder is as its install line leaves it
+// remote are the ones it has now (agent_secrets_put), and its folder is as its install line leaves it
 // (agent_program_install). A door wakes one only then: what changed while it slept is serviceman's to bring.
 //
 //     where  the program in the door table (doors_table), its `ready` {secrets, cwd, mark}: the mark of its

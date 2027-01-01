@@ -2,11 +2,11 @@ const card_make = require('./card_make');
 const fs = require('fs');
 const path = require('path');
 
-// The driver this machine runs, where a test names none
+// The driver this remote runs, where a test names none
 const VERSION = '550.54.14';
 
 // The same folder as card_make's with an NVIDIA card in it, its driver running and NVIDIA's toolkit
-// installed: what linux says of the card, what the driver and the toolkit put on the machine, and the
+// installed: what linux says of the card, what the driver and the toolkit put on the remote, and the
 // toolkit's file
 //
 //     cards   the other cards, as card_make has them

@@ -46,7 +46,7 @@ async function start_after_stop(app, service, instance)
         await service.state.hold_promise;
     }
 
-    // The work gave it another definition, a move its new machine: that one is started, and nothing
+    // The work gave it another definition, a move its new remote: that one is started, and nothing
     // of this one, which would come up where it was before
     const now = service_now(app, service);
     if (now !== service) {
@@ -55,7 +55,7 @@ async function start_after_stop(app, service, instance)
     }
     if (service_gave_up(service)) {
         // Nothing has changed since it last failed, so this would be the same work and the same
-        // end. What clears it: a person asking, its machine coming back, its definition edited.
+        // end. What clears it: a person asking, its remote coming back, its definition edited.
         throw new Error(service.state.last_error);
     }
     const time0 = Date.now();
@@ -78,11 +78,11 @@ async function start_after_stop(app, service, instance)
     instance.pid = null;
     instance.last_error = null;
     service.state.last_error = null;
-    // A machine is reserved before anything is started, and a machine that will not take it is
+    // A remote is reserved before anything is started, and a remote that will not take it is
     // crossed off and the next one tried — that is what a list of remotes is for
     const refused = [];
     for (;;) {
-        // What a program printed as it ended on the machine tried before is not of this one
+        // What a program printed as it ended on the remote tried before is not of this one
         instance.ended_said = null;
         try {
             const remote = remote_reserve(app, service, instance, refused);
@@ -155,7 +155,7 @@ async function stop_again(app, service, instance)
     await instance_stop(app, service, instance, 'stopped during start');
 }
 
-// Another machine is only worth trying while one is left that has not said no
+// Another remote is only worth trying while one is left that has not said no
 function more_to_try(app, service, refused, instance)
 {
     return remote_candidates(app, service).some(v => (v.name !== instance.remote) && (refused.includes(v.name) === false));

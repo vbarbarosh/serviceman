@@ -1,7 +1,7 @@
 const EventEmitter = require('events');
 const ws = require('ws');
 
-// Joins the terminal `name` on the machine `remote`, the same one the Shell tab shows: made
+// Joins the terminal `name` on the remote `remote`, the same one the Shell tab shows: made
 // when it is not running, left running when the socket closes. What the terminal prints comes
 // as `data` (a Buffer, escapes and all, for xterm or a real tty to draw); `note` is the line
 // serviceman says first; `close` is the terminal gone or the socket closed. `token` is the

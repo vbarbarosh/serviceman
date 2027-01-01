@@ -59,7 +59,7 @@ test('a file that finds the disk full is sent again, and lands once there is roo
     assert.strictEqual(queue.copies[0].phase, 'ok');
 });
 
-// The page's uploads to a folder of this computer, as the agent of a machine writes them, behind
+// The page's uploads to a folder of this computer, as the agent of a remote writes them, behind
 // the File Manager's own doors
 async function uploads_make(t)
 {

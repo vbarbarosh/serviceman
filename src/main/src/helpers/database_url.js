@@ -1,16 +1,16 @@
 const database_engines = require('./database_engines');
 
-// A database's URL as its own user reaches it from a machine: by its container's name on the
-// databases' network from a container of the server's machine (inside), at its port on
-// 127.0.0.1 from a program there, and from a program on another machine at the port the
+// A database's URL as its own user reaches it from a remote: by its container's name on the
+// databases' network from a container of the server's remote (inside), at its port on
+// 127.0.0.1 from a program there, and from a program on another remote at the port the
 // server's forward listens on there (database_forwards_put). A CouchDB is given as its admin,
 // with no database in its URL. Throws why it is not reached so: the server not up, no user
-// serviceman made, its port not brought to that machine, its forward there set aside, or a
+// serviceman made, its port not brought to that remote, its forward there set aside, or a
 // container there, which has a 127.0.0.1 of its own.
 //
 //     server    {name, engine, remote, port, phase, users} as databases_read keeps it
 //     database  the database's name, its user's key in `users`
-//     remote    the name of the machine it is reached from
+//     remote    the name of the remote it is reached from
 //
 //     database_url(app, server, 'orders', 'vps2', false)  // mongodb://orders:<password>@127.0.0.1:27017/orders
 function database_url(app, server, database, remote, inside)
@@ -30,7 +30,7 @@ function database_url(app, server, database, remote, inside)
     return `${engine.scheme}://${user.user}:${user.password}@${host}/${database}`;
 }
 
-// Where it is reached from that machine, host:port
+// Where it is reached from that remote, host:port
 function host_of(app, server, remote, inside, engine)
 {
     if (server.remote === remote) {

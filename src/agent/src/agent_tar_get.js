@@ -6,7 +6,7 @@ const {spawn} = require('child_process');
 // What a chosen name may be: a name of the folder itself, nothing that walks out of it
 const RE_NAME = /^[^/\\]+$/;
 
-// Several names of one folder, answered as one tar the machine writes on the way out. tar
+// Several names of one folder, answered as one tar the remote writes on the way out. tar
 // itself walks what it is given, so a chosen folder comes whole. With `paths`, a name may be a
 // path under the folder, `a/b/c.txt`, and never one that walks out of it.
 //

@@ -5,8 +5,8 @@ const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const service_app_folder = require('./service_app_folder');
 
-// Tells a connected machine where its lines go and with what token — or that they go nowhere.
-// The machine writes the answer down before acting on it, so it keeps sending to the last
+// Tells a connected remote where its lines go and with what token — or that they go nowhere.
+// The remote writes the answer down before acting on it, so it keeps sending to the last
 // endpoint it heard of while this host is away. Told once per link, and again when the answer
 // changes; one telling at a time.
 function logline_tell(app, remote)
@@ -59,7 +59,7 @@ async function answer_make(app, remote)
     const resources = remote.state.resources;
     const ips = ((resources === null) || (Array.isArray(resources.addresses) === false)) ? [] : resources.addresses;
     if (ips.length === 0) {
-        throw new Error('No address of the machine');
+        throw new Error('No address of the remote');
     }
     const kept = await logline_token(app, remote.name, ips);
     remote.state.logline_ips = kept.ips;
@@ -68,7 +68,7 @@ async function answer_make(app, remote)
     return {endpoint: logline.endpoint, token: kept.token, logs: 'all', dirs: dirs.concat(app_log_dirs(app, remote))};
 }
 
-// Every app folder on that machine writes its logs to data/logs, its lines under its own name.
+// Every app folder on that remote writes its logs to data/logs, its lines under its own name.
 // The folder may not be made yet, and that is no error: optional.
 function app_log_dirs(app, remote)
 {

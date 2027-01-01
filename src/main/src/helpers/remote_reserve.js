@@ -1,7 +1,7 @@
 const log_event = require('./log_event');
 const remote_candidates = require('./remote_candidates');
 
-// Picks the machine this instance will run on, and writes it down before anything starts, so
+// Picks the remote this instance will run on, and writes it down before anything starts, so
 // everything that follows — the container, the logs, the shell, the stop — asks the same one.
 // The service lists where it may run, in the order it prefers; the first one that is online
 // takes it. Nothing is moved afterwards: an instance lives where it was reserved.
@@ -11,7 +11,7 @@ function remote_reserve(app, service, instance, refused)
     const waiting = [];
     const candidates = remote_candidates(app, service);
     if (candidates.length === 0) {
-        throw new Error(`${service.name}: no machine for ${service.remotes.join(', ')}`);
+        throw new Error(`${service.name}: no remote for ${service.remotes.join(', ')}`);
     }
     for (const remote of candidates) {
         if (skip.includes(remote.name)) {
@@ -34,7 +34,7 @@ function remote_reserve(app, service, instance, refused)
     if (waiting.length > 0) {
         throw new Error(`${service.name}: ${said(waiting)} offline`);
     }
-    throw new Error(`${service.name}: failed on every machine`);
+    throw new Error(`${service.name}: failed on every remote`);
 }
 
 function said(names)

@@ -1,5 +1,5 @@
-// Everything running on one machine, under whatever base the host mounts it at. The host
-// gives `read()`, which asks the machine and answers {at, items, commands, cpu_window_ms}: one
+// Everything running on one remote, under whatever base the host mounts it at. The host
+// gives `read()`, which asks the remote and answers {at, items, commands, cpu_window_ms}: one
 // item a process, {pid, ppid, user, cpu, mem, rss, elapsed_ms, state, command}. It is read
 // when asked and kept nowhere.
 //

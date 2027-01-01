@@ -36,15 +36,15 @@ let asked = 0;
 require('http').createServer((q, s) => s.end(String(++asked))).listen(Number(process.env.PORT), '0.0.0.0');
 `;
 
-test('a visit at a machine\'s door finds a program in an image as it is now, whatever changed while it slept, at another machine\'s door too', async function (t) {
+test('a visit at a remote\'s door finds a program in an image as it is now, whatever changed while it slept, at another remote\'s door too', async function (t) {
     await changes_walked(t, program('notes'));
 });
 
-test('so does one of a program on the machine itself', async function (t) {
+test('so does one of a program on the remote itself', async function (t) {
     await changes_walked(t, program('notes', {image: undefined, publish: {host: 'notes.localhost', port: await free_port()}}));
 });
 
-test('a container is woken by its machine\'s door while it is what its service is now, and made anew by serviceman when it is not', async function (t) {
+test('a container is woken by its remote\'s door while it is what its service is now, and made anew by serviceman when it is not', async function (t) {
     const site = {name: 'site', type: 'docker', remotes: ['vps1'], image: 'demo/site', env: {EDITION: 'first'}, publish: {host: 'site.localhost', port: 8080}};
     const rig = await doors_rig(t, [site]);
     assert.strictEqual((await visit(rig, 'vps2', 'site'))[0], 200, 'never started, and asked of vps1 by vps2');
@@ -66,15 +66,15 @@ test('a container is woken by its machine\'s door while it is what its service i
     assert.deepStrictEqual(rig.containers()['serviceman-site'].env, {EDITION: 'second'});
 });
 
-// Nothing of its definition changed: what its container is made of did, on the machine. The door is told
+// Nothing of its definition changed: what its container is made of did, on the remote. The door is told
 // with the beat that says so
-test('a program whose machine has another video card than before is not woken in the container it had', async function (t) {
+test('a program whose remote has another video card than before is not woken in the container it had', async function (t) {
     const card = card_make(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-card-')), {});
     t.after(() => fs.rmSync(card, {recursive: true, force: true}));
     const rig = await doors_rig(t, [program('notes', {devices: ['gpu']})], Object.assign({SERVICEMAN_STATS_MS: '200'}, kvm_stand_in('/nowhere/kvm', card)));
     for (const [cards, devices] of [[{}, []], [{renderD128: {driver: 'amdgpu', mode: 0o660}}, ['/dev/dri/renderD128']], [{}, []]]) {
         card_make(card, cards);
-        await rig.until(() => (Object.keys(rig.app.remote_by_name.vps1.state.resources.gpu_nodes).length === devices.length), 'the machine says so');
+        await rig.until(() => (Object.keys(rig.app.remote_by_name.vps1.state.resources.gpu_nodes).length === devices.length), 'the remote says so');
         await doors_told(rig);
         assert.deepStrictEqual(await visit(rig, 'vps1', 'notes'), [200, 'first, no secrets here']);
         assert.deepStrictEqual(rig.containers()['serviceman-notes'].devices, devices);
@@ -84,7 +84,7 @@ test('a program whose machine has another video card than before is not woken in
         const container = made(rig, 'notes');
         const adopted = adopted_last(rig);
         assert.deepStrictEqual(await visit(rig, 'vps1', 'notes'), [200, 'first, no secrets here']);
-        await rig.until(() => adopted_last(rig) !== adopted, 'woken by the machine');
+        await rig.until(() => adopted_last(rig) !== adopted, 'woken by the remote');
         assert.strictEqual(made(rig, 'notes'), container);
         await asleep(rig, 'notes');
     }
@@ -106,7 +106,7 @@ test('a program whose install line changed while it slept has its folder brought
     assert.strictEqual(fs.readFileSync(path.join(rig.folder_of('notes'), 'lines'), 'utf8'), 'one\ntwo\n');
 });
 
-test('with serviceman away a machine\'s door wakes what is as it was left, and nothing that has changed since', async function (t) {
+test('with serviceman away a remote\'s door wakes what is as it was left, and nothing that has changed since', async function (t) {
     const rig = await doors_rig(t, [program('same'), program('changed')]);
     for (const name of ['same', 'changed']) {
         assert.deepStrictEqual(await visit(rig, 'vps1', name), [200, 'first, no secrets here']);
@@ -139,7 +139,7 @@ test('the waiting page of a start asks serviceman how it stands through the door
     assert.deepStrictEqual(await visit(rig, 'vps1', 'notes'), [200, '3500, no secrets here']);
 });
 
-test('a request a machine hands on for another machine\'s door is held to that door\'s rule, and to the names that lead to that machine', function () {
+test('a request a remote hands on for another remote\'s door is held to that door\'s rule, and to the names that lead to that remote', function () {
     function service(name, remote) {
         return {name, type: 'external', remote, publish: {host: `${name}.internal`}, upstream: '127.0.0.1:8080'};
     }
@@ -177,12 +177,12 @@ test('a request a machine hands on for another machine\'s door is held to that d
     assert.strictEqual(reached('notes.example.net', '/', false), null);
 });
 
-test('visitors who come while a machine\'s door wakes a service wait for that one start, whatever serviceman hears of it meanwhile', async function (t) {
+test('visitors who come while a remote\'s door wakes a service wait for that one start, whatever serviceman hears of it meanwhile', async function (t) {
     const rig = await doors_rig(t, [program('notes', {env: {EDITION: '1500'}})]);
     await visit(rig, 'vps1', 'notes');
     await asleep(rig, 'notes');
 
-    // The machine says every few seconds which names its door was asked for: serviceman finds the container
+    // The remote says every few seconds which names its door was asked for: serviceman finds the container
     // that runs, and takes it for one that answers
     const first = visit(rig, 'vps1', 'notes');
     await rig.until(() => rig.containers()['serviceman-notes'].running, 'the door wakes it');
@@ -191,7 +191,7 @@ test('visitors who come while a machine\'s door wakes a service wait for that on
     assert.deepStrictEqual([await first].concat(others), Array(3).fill([200, '1500, no secrets here']));
 });
 
-test('a service started and stopped has its machine\'s door ask nothing of the others there', async function (t) {
+test('a service started and stopped has its remote\'s door ask nothing of the others there', async function (t) {
     const rig = await doors_rig(t, [program('notes'), program('other')]);
     fs.writeFileSync(path.join(rig.folder_of('notes'), 'bin/run'), COUNTER, {mode: 0o755});
     await visit(rig, 'vps1', 'notes');
@@ -201,8 +201,8 @@ test('a service started and stopped has its machine\'s door ask nothing of the o
     assert.deepStrictEqual(await visit(rig, 'vps1', 'notes'), [200, String(Number(before) + 1)]);
 });
 
-// One program slept through each change there is, and is visited after it at another machine's door or at its
-// own machine's: the visit is answered by the program as it is now, and by the same one while nothing changed
+// One program slept through each change there is, and is visited after it at another remote's door or at its
+// own remote's: the visit is answered by the program as it is now, and by the same one while nothing changed
 async function changes_walked(t, service)
 {
     const rig = await doors_rig(t, [service]);
@@ -226,10 +226,10 @@ async function changes_walked(t, service)
         assert.deepStrictEqual(await visit(rig, change.door, 'notes'), [200, change.wanted], said);
         await asleep(rig, 'notes');
 
-        // Nothing changed: the machine wakes it by itself, and serviceman hears of it
+        // Nothing changed: the remote wakes it by itself, and serviceman hears of it
         const adopted = adopted_last(rig);
         assert.deepStrictEqual(await visit(rig, change.door, 'notes'), [200, change.wanted], `${said}, again`);
-        await rig.until(() => adopted_last(rig) !== adopted, `${said}, woken by the machine`);
+        await rig.until(() => adopted_last(rig) !== adopted, `${said}, woken by the remote`);
         await asleep(rig, 'notes');
     }
 
@@ -266,7 +266,7 @@ function door_of(rig, machine)
     return path.join(rig.dir, machine, 'http.sock');
 }
 
-// Each machine holds the table that is written for it now
+// Each remote holds the table that is written for it now
 async function doors_told(rig)
 {
     await rig.until(() => rig.app.remotes.every(v => (v.state.doors_told === doors_table(rig.app, v).version)), 'the doors are told');
@@ -283,7 +283,7 @@ function door_fetch(rig, machine, name, asked, headers)
     return fetch_host({socket: door_of(rig, machine), host: `${name}.example.${(machine === 'vps1') ? 'com' : 'net'}`, path: asked, token: null, headers});
 }
 
-// What a visitor gets at a machine's door: [200, 'first, one']
+// What a visitor gets at a remote's door: [200, 'first, one']
 async function visit(rig, machine, name)
 {
     const answer = await door_fetch(rig, machine, name, '/');
@@ -326,7 +326,7 @@ async function definition_save(rig, service)
     await doors_told(rig);
 }
 
-// The last line of the log that says a machine woke it, with its time
+// The last line of the log that says a remote woke it, with its time
 function adopted_last(rig)
 {
     return rig.app.log_lines.findLast(v => v.includes('[service_adopt_ok] service=notes'));

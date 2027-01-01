@@ -102,20 +102,20 @@ async function run(app, test, test_run)
     }
     const remote = app.remote_by_name[test.remote];
     if (remote === undefined) {
-        throw new Error(`No machine named ${test.remote}`);
+        throw new Error(`No remote named ${test.remote}`);
     }
     if (test_run.phase === 'stopping') {
         throw new Error('Stopped');
     }
     // A .localhost name is serviceman's: from a remote it is reached where serviceman is on the
-    // tailnet. A serviceman with no tailnet is reached only from the remote on its own machine.
+    // tailnet. A serviceman with no tailnet is reached only from the remote on its own host.
     let ip = null;
     if (is_localhost_url(test_run.url)) {
         const tailnet = await tailnet_ip_read();
         ip = (tailnet === null) ? '127.0.0.1' : tailnet;
         test_run.via = (tailnet === null) ? 'loopback' : `tailnet, ${tailnet}`;
     }
-    // Its machine is no .localhost name's own, so its requests bring this run's key to be
+    // Its remote is no .localhost name's own, so its requests bring this run's key to be
     // answered there, held only while k6 runs (localhost_name_allowed)
     const key = (ip === null) ? null : crypto.randomBytes(24).toString('hex');
     test_run.phase = 'running';

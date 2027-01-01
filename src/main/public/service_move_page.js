@@ -24,27 +24,27 @@ const ICONS = {
     back: '<path d="M9 7l-5 5 5 5M4 12h11a5 5 0 0 1 0 10"/>',
 };
 
-// Move to another machine, a level under a service's page: which machine, its folder there where it
-// names one, and what goes, looked at on both machines before anything is touched, each thing with
+// Move to another remote, a level under a service's page: which remote, its folder there where it
+// names one, and what goes, looked at on both remotes before anything is touched, each thing with
 // where it goes and how much it is; what does not go, what is worth knowing and what stands in the
 // way are said under them. Move begins it and leads back to the service's page, whose note says how
 // far it is (service_move_notes).
 //
 //     view      the service as the status has it
 //     state     the status
-//     machine   the machine to begin with, '' for none picked
+//     remote   the remote to begin with, '' for none picked
 //
-// Emits: begun, the move is under way; machine, there is no other machine yet: to add one
+// Emits: begun, the move is under way; remote, there is no other remote yet: to add one
 const service_move_page = {
     template: `
 <under-page :at="AT" name="Move" :lost="(none_said !== '')" :trouble="none_said" @open="open">
     <step-frame :title="('Move ' + view.name)" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_move" :busy="busy" busy_label="Starting…" create_label="Move" summary_title="Summary" @cancel="click_cancel" @create="click_move">
         <template #machine>
-            <div class="machine-cards mv-machines" role="radiogroup" aria-label="Machine">
+            <div class="machine-cards mv-machines" role="radiogroup" aria-label="Remote">
                 <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === to)" :disabled="((item.why !== '') || busy)" :title="item.why" @click="machine_pick(item.value)"/>
                 <button v-if="(tiles.length < 2)" type="button" class="machine-card mc-add" @click="$emit('machine')">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <b>Add machine</b>
+                    <b>Add remote</b>
                 </button>
             </div>
         </template>
@@ -54,7 +54,7 @@ const service_move_page = {
             </div>
         </template>
         <template #goes>
-            <p v-if="(to === '')" class="sf-hint">Pick a machine</p>
+            <p v-if="(to === '')" class="sf-hint">Pick a remote</p>
             <p v-else-if="(trouble !== '')" class="sf-hint bad" role="alert"><span class="value-line">{{ trouble }}</span><button type="button" class="link" @click="look">Retry</button></p>
             <p v-else-if="looking" class="sf-hint" role="status"><span class="spin"/>Checking…</p>
             <div v-if="((plan !== null) && (rows.length > 0))" class="check-rows mv-rows" :class="{old: looking}">
@@ -90,7 +90,7 @@ const service_move_page = {
     },
     emits: ['begun', 'machine'],
     data: function () {
-        // to: the machine picked; folder: its folder there as the field has it; use: the paths there
+        // to: the remote picked; folder: its folder there as the field has it; use: the paths there
         // that are used as they are; plan: what serviceman says the move does, null until it did;
         // trouble: why it could not look; asked: how many times it was asked, the last one counts
         return {AT, ICONS, to: '', folder: '', use: [], plan: null, looking: false, trouble: '', asked: 0, busy: false, error: ''};
@@ -103,10 +103,10 @@ const service_move_page = {
         none_said: function () {
             const {type, remotes, move} = this.view;
             if ((type === 'files') || (type === 'external')) {
-                return 'Not on a machine';
+                return 'Not on a remote';
             }
             if ((remotes.length !== 1) || remotes[0].startsWith('#')) {
-                return 'Runs on several machines';
+                return 'Runs on several remotes';
             }
             return (move.going === null) ? '' : `Already moving to ${move.going.to}`;
         },
@@ -116,15 +116,15 @@ const service_move_page = {
         files_base: function () {
             return (this.to === '') ? '' : `/api/v1/remotes/${encodeURIComponent(this.to)}/fs`;
         },
-        // The machine it is on first, then the others
+        // The remote it is on first, then the others
         tiles: function () {
             const tiles = machine_tiles(this.state, true).map(v => Object.assign(v, {why: v.away ? `${v.value} is offline` : ''}));
-            const here = tiles.filter(v => (v.value === this.from)).map(v => Object.assign(v, {lines: ['current'], meter: null, why: 'Current machine'}));
+            const here = tiles.filter(v => (v.value === this.from)).map(v => Object.assign(v, {lines: ['current'], meter: null, why: 'Current remote'}));
             return here.concat(tiles.filter(v => (v.value !== this.from)));
         },
         steps: function () {
             const is_known = (this.plan !== null) && (this.looking === false) && (this.trouble === '');
-            const out = [{key: 'machine', name: 'Machine', says: '', answer: this.to}];
+            const out = [{key: 'machine', name: 'Remote', says: '', answer: this.to}];
             if ((this.plan !== null) && (this.plan.folder !== null) && this.plan.folder.named) {
                 out.push({key: 'folder', name: 'Folder', says: '', answer: is_known ? this.plan.folder.to : ''});
             }
@@ -139,7 +139,7 @@ const service_move_page = {
         },
         note: function () {
             if (this.to === '') {
-                return 'Pick a machine';
+                return 'Pick a remote';
             }
             if (this.looking || (this.plan === null)) {
                 return '';
@@ -155,7 +155,7 @@ const service_move_page = {
             const said = [['stops', stops], ['stays', stays], ['warns', warns]].flatMap(v => v[1].map(vv => ({kind: v[0], text: vv})));
             return things.map(v => thing_row(v, this.plan)).concat(said.map(v => row_make({key: `${v.kind} ${v.text}`, kind: v.kind, title: capital(v.text)})));
         },
-        // How much goes, once that is known: none, where all of it is on that machine already
+        // How much goes, once that is known: none, where all of it is on that remote already
         goes_said: function () {
             const what = (this.plan === null) ? 'Files and settings' : ((this.plan.bytes > 0) ? `${format_bytes(this.plan.bytes)} and settings` : 'Settings only');
             return (this.to === '') ? what : `${what} → ${this.to}`;

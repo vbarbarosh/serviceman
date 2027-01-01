@@ -452,7 +452,7 @@ test('the counts are written whole a minute after the last time at the soonest, 
     assert.deepStrictEqual([Object.keys(counts.hours), counts.used_at], [all.slice(1), uses.counts.used_at]);
 });
 
-test('how a use went: a path outside the token\'s folders is a refusal, though a machine says it', function () {
+test('how a use went: a path outside the token\'s folders is a refusal, though a remote says it', function () {
     let outside = '';
     try {
         agent_fs_path('/etc/shadow', ['~/notes']);

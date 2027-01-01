@@ -7,10 +7,10 @@ const uptime_answer_of = require('./uptime_answer_of');
 const READ_TIMEOUT_MS = 15000;
 // The policies Docker starts a container again by when its daemon starts, as after a restart
 const BACK = ['always', 'unless-stopped'];
-// The days of uptime looked back over for the machine's last restart
+// The days of uptime looked back over for the remote's last restart
 const UPTIME_DAYS = 90;
 
-// What a restart of one machine would touch, for the page that asks before it: whether
+// What a restart of one remote would touch, for the page that asks before it: whether
 // serviceman itself runs there; its running containers, by what starts each again; its kept
 // terminals, which end; and how long its last restart kept it away, as its agent's uptime
 // counts it. A part that cannot be read is null, and `errors` says why; none holds up the rest.

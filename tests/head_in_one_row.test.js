@@ -17,13 +17,13 @@ function brief_rules()
     return found[1];
 }
 
-// A machine's head is 505 px tall on a phone, its buttons, its charts and a month of dots, and it
+// A remote's head is 505 px tall on a phone, its buttons, its charts and a month of dots, and it
 // stood over every tab: who pressed Files saw no file
 test('a phone has the whole head on the tab a page opens on, and one row of it on the others', function () {
     assert.deepStrictEqual(page.match(/<div [^>]*class="item-card"[^>]*>/g), [
         '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tabs_shown[0].key)}">',
         '<div ref="head" class="item-card" :class="{\'item-brief\': (tab_now !== tab_first)}">',
-    ], 'a machine\'s and a service\'s');
+    ], 'a remote\'s and a service\'s');
     const rules = brief_rules();
     const hidden = /((?: {4}\.item-brief [^\n]+,\n)+ {4}[^\n]+) \{\n {8}display: none;\n {4}\}/.exec(rules);
     assert.notStrictEqual(hidden, null, 'what the row leaves out');
@@ -41,8 +41,8 @@ test('a phone has the whole head on the tab a page opens on, and one row of it o
 });
 
 // What stops, starts and restarts a service is on every tab, its icon alone: its words are what a
-// reader of the page is told. Beside ⋯ a machine has Service, only a plus for an icon, which
-// over a list of files says another thing: it is in the menu, in words. While the machine is away
+// reader of the page is told. Beside ⋯ a remote has Service, only a plus for an icon, which
+// over a list of files says another thing: it is in the menu, in words. While the remote is away
 // Install is there, with Shell's icon; it is a tab of the row
 test('the head in one row keeps its buttons, or has them in its menu', function () {
     const rules = brief_rules();
@@ -105,5 +105,5 @@ test('a tab under a head of another height opens at the page\'s top', async func
     assert.strictEqual(globalThis.document.scrollingElement.scrollTop, 0);
 
     const calls = page.match(/\n {8}tab_now: function \(\) \{\n {12}page_at_top\(this\.\$refs\.head, this\.\$nextTick\(\)\);\n {8}\},\n/g);
-    assert.strictEqual((calls || []).length, 2, 'a machine\'s page and a service\'s');
+    assert.strictEqual((calls || []).length, 2, 'a remote\'s page and a service\'s');
 });

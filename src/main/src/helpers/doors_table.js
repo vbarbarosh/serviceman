@@ -13,24 +13,24 @@ const service_with_env_kept = require('./service_with_env_kept');
 const services_held = require('./services_held');
 const stream_peer = require('./stream_peer');
 
-// What one machine's door routes by, written here and kept on that machine, so it goes on
+// What one remote's door routes by, written here and kept on that remote, so it goes on
 // routing when serviceman is away:
 //
 // - names: the names its door answers, each with the service behind it, the wall in front of
 //   it (the service's own, or the rule's) and whether it is on; and, for an app that picked a
-//   store for each user on a CouchDB of this machine, that CouchDB (couch_of);
-// - services: where each of those runs, and where each service of this machine runs that
-//   another machine's door names — so its agent can answer its peers; of one on this machine, what
+//   store for each user on a CouchDB of this remote, that CouchDB (couch_of);
+// - services: where each of those runs, and where each service of this remote runs that
+//   another remote's door names — so its agent can answer its peers; of one on this remote, what
 //   has to be here for the door to wake it by itself (door_wake_terms);
-// - peers: how to reach the other machines' agents, and the token each asks with;
+// - peers: how to reach the other remotes' agents, and the token each asks with;
 // - token: the one its own peers ask it with;
 // - streams: the forwards and the mounts its peers may open on it, straight, and where each
-//   leads, {forwards: {label: dial}, mounts: {label: {path, mode}}}; only on a machine one
+//   leads, {forwards: {label: dial}, mounts: {label: {path, mode}}}; only on a remote one
 //   such is from;
 // - local: where a board published on it is answered, {ports}, on 127.0.0.1 and nowhere else;
-//   only on a machine a board is on.
+//   only on a remote a board is on.
 //
-// The version is the table's own fingerprint: the machine says which one it serves, and it is
+// The version is the table's own fingerprint: the remote says which one it serves, and it is
 // sent again only when that differs.
 function doors_table(app, remote)
 {
@@ -50,7 +50,7 @@ function doors_table(app, remote)
             wanted.add(rule.wall);
         }
     }
-    // Services of this machine that another machine's door reaches: its peers ask for them
+    // Services of this remote that another remote's door reaches: its peers ask for them
     let asked = false;
     for (const other of app.remotes) {
         if (other === remote) {
@@ -75,8 +75,8 @@ function doors_table(app, remote)
             services[name] = place_of(app, remote, service);
         }
     }
-    // Only the peers this machine's door reaches a service on, and a token only where one is
-    // asked with: a machine nobody reaches has none
+    // Only the peers this remote's door reaches a service on, and a token only where one is
+    // asked with: a remote nobody reaches has none
     const peers = {};
     for (const other of app.remotes) {
         // What it said at its hello, or — away since serviceman started — what it said before
@@ -100,8 +100,8 @@ function doors_table(app, remote)
     return Object.assign({version}, table);
 }
 
-// The forwards whose service is on this machine and the mounts of its folders, each shown up on
-// another machine whose agent comes here for it straight (stream_peer): what it may be asked to
+// The forwards whose service is on this remote and the mounts of its folders, each shown up on
+// another remote whose agent comes here for it straight (stream_peer): what it may be asked to
 // open, by name, and nothing else. null for none.
 function streams_of(app, remote)
 {
@@ -123,10 +123,10 @@ function streams_of(app, remote)
     return {forwards, mounts};
 }
 
-// The store for each user a name's app picked, as this machine's agent answers it at /_couch:
+// The store for each user a name's app picked, as this remote's agent answers it at /_couch:
 // {port, secret, admin}, the CouchDB's port on 127.0.0.1 here, the secret it trusts a signed name
 // by and its admin, who makes each user's database. Only for a CouchDB that is up on this very
-// machine, and a name with a wall to say who the user is; null otherwise, and /_couch goes to
+// remote, and a name with a wall to say who the user is; null otherwise, and /_couch goes to
 // the app as any other path.
 function couch_of(servers, remote, service, rule)
 {
@@ -156,9 +156,9 @@ function rule_of(app, rule)
     return {service, wall: (own === null) ? said : own, off: (rule.off === true)};
 }
 
-// Where a service runs and how its machine reaches it: the machine a running copy is on, or the
+// Where a service runs and how its remote reaches it: the remote a running copy is on, or the
 // first it may run on; a container by its name and the port inside, a program by its port, an
-// address serviceman does not start by the address. A service with no machine — one this host
+// address serviceman does not start by the address. A service with no remote — one this host
 // answers itself — is null there, and a door hands its requests to serviceman.
 function place_of(app, remote, service)
 {
@@ -171,7 +171,7 @@ function place_of(app, remote, service)
     }
 
     // Its folder is being worked on, a new version put in it or the whole of it copied to another
-    // machine (service_hold): a door that woke it would run it in what is half there. serviceman
+    // remote (service_hold): a door that woke it would run it in what is half there. serviceman
     // keeps its visitors waiting until the work is over
     if ((service.state.hold_promise !== null) && (service.state.hold_promise !== undefined)) {
         return {service: service.name, machine: null, kind: 'held'};
@@ -200,7 +200,7 @@ function place_of(app, remote, service)
         return Object.assign({service: service.name, machine, kind: 'docker', container: docker_container_name(service, 1), port: service.port}, (machine === remote.name) ? door_wake_terms(app, remote, service) : {});
     }
     // A program by its port, and by what it is started with: a door that finds it asleep starts
-    // it again from the start its machine kept, while that start is of this definition
+    // it again from the start its remote kept, while that start is of this definition
     return Object.assign({service: service.name, machine, kind: 'program', port: service.port, spec: program_spec_hash(service_with_env_kept(app, null, service))}, (machine === remote.name) ? door_wake_terms(app, remote, service) : {});
 }
 

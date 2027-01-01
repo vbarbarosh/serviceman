@@ -4,18 +4,18 @@ import page_under from '../../page_under.js';
 import under_page from '../../under_page.js';
 import volume_form from './volume_form.js';
 
-// The encrypted volumes of several machines in one list: each one's file, the folder it opens
+// The encrypted volumes of several remotes in one list: each one's file, the folder it opens
 // at, open or closed, and how full. Close and Grow from its row or its own page, Open with a
-// passphrase, Delete on a closed one with Undo for a few seconds before the machine is asked;
+// passphrase, Delete on a closed one with Undo for a few seconds before the remote is asked;
 // New volume, a page of its own (volume_form), makes one with a passphrase a person types, kept
 // nowhere. Visual Agents makes and opens its own with keys it holds. A change shows at once,
-// marked while the machine makes it. The host page gives the API of each machine, the colours
+// marked while the remote makes it. The host page gives the API of each remote, the colours
 // and its usual classes: card, icon-button, dt-head-act, dot, muted, bad, primary, link; its
 // list is the page's items-view, drawn as the manifest's columns say, imported from the page
 // beside it.
 const UNDO_SECONDS = 10;
-// The machine each volume is on, beside the manifest's columns: the list is of several machines
-const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'Machine', fold: 2}];
+// The remote each volume is on, beside the manifest's columns: the list is of several remotes
+const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'Remote', fold: 2}];
 // A lock, the empty card's picture: the inside of a 24x24 svg
 const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
 const STATES = {
@@ -25,7 +25,7 @@ const STATES = {
     missing: {text: 'Missing', note: 'file not found'},
 };
 
-// How a process holds a volume, where the machine says it in more than a word or two
+// How a process holds a volume, where the remote says it in more than a word or two
 const HOW_WORDS = {'a container holds it': 'container'};
 
 const volumes = {
@@ -76,7 +76,7 @@ const volumes = {
                 <button type="button" class="danger" :disabled="row.offline" @click="delete_start(row)">Delete</button>
             </template>
         </template>
-        <!-- Under a volume: the form that grows or opens it, and what the machine said -->
+        <!-- Under a volume: the form that grows or opens it, and what the remote said -->
         <template #below="{item: row}">
             <form v-if="(grow_key === row.key)" class="vol-ask" @submit.prevent="grow(row)" @keydown.esc="grow_hide">
                 <label for="vol-size">New size, now {{ bytes_text(row.size) }}</label>
@@ -116,7 +116,7 @@ const volumes = {
                 </div>
             </template>
         </template>
-        <!-- How many there are, and each machine whose volumes are not among them -->
+        <!-- How many there are, and each remote whose volumes are not among them -->
         <template #foot="{items: volumes}">
             <span v-if="(volumes.length > 0)">{{ volumes_text(volumes) }}</span>
             <span v-for="note of notes" :key="note.machine" class="vol-note" :class="{bad: note.bad}"><b>{{ note.title }}</b> {{ note.text }}</span>
@@ -126,7 +126,7 @@ const volumes = {
 `,
     components: {'items-view': items_view, 'under-page': under_page, 'volume-form': volume_form},
     props: {
-        // [{name, title, base, offline, user, tile}]: each machine, the base of its volumes API,
+        // [{name, title, base, offline, user, tile}]: each remote, the base of its volumes API,
         // the user its agent runs as, who owns a volume made here, and how a form's tile draws
         // it (machine_tile), where the page has more to say of it than its name
         machines: {type: Array, required: true},
@@ -139,7 +139,7 @@ const volumes = {
             items: [],
             notes: [],
             reading: false,
-            // A row while the machine works on it: key → what is being done
+            // A row while the remote works on it: key → what is being done
             pending: {},
             // A row's refusal: key → {error, users}
             said: {},
@@ -151,13 +151,13 @@ const volumes = {
             open_key: null,
             open_passphrase: '',
             open_shown: false,
-            // What New volume asked for and the machine refused, for its form to come back as it
+            // What New volume asked for and the remote refused, for its form to come back as it
             // was: {model, said}
             refused: null,
         };
     },
     computed: {
-        // Every machine as New volume asks about it: one offline, with no root agent or without
+        // Every remote as New volume asks about it: one offline, with no root agent or without
         // cryptsetup says so, as its line under the list does
         machines_new: function () {
             return this.machines.map(function (machine) {
@@ -167,13 +167,13 @@ const volumes = {
                 return Object.assign({}, machine, {why, tile: (machine.tile === undefined) ? tile : machine.tile});
             }, this);
         },
-        // Why the volume the address names cannot be shown: its machine did not answer
+        // Why the volume the address names cannot be shown: its remote did not answer
         trouble: function () {
             const step = (page_under.at[0] === 'volumes') ? page_under.at[1] : undefined;
             const note = (step === undefined) ? undefined : this.notes.find(v => step.endsWith(`@${v.machine}`));
             return (note === undefined) ? '' : `${note.title}: ${note.text}`;
         },
-        // A key leaves this page only over https or to this machine's loopback, as the server
+        // A key leaves this page only over https or to this host's loopback, as the server
         // takes it
         key_safe_here: function () {
             const host = location.hostname;
@@ -233,7 +233,7 @@ const volumes = {
         grow_hide: function () {
             this.grow_key = null;
         },
-        // A size the machine refused comes back in its box, to be typed right, unless another
+        // A size the remote refused comes back in its box, to be typed right, unless another
         // volume is asked about by then; so does a passphrase below
         grow: async function (item) {
             const size = this.grow_size;
@@ -264,7 +264,7 @@ const volumes = {
                 this.open_passphrase = key;
             }
         },
-        // notes@vps1: two machines may each have one called notes
+        // notes@vps1: two remotes may each have one called notes
         step_of: function (item) {
             return `${item.name}@${item.machine}`;
         },
@@ -276,8 +276,8 @@ const volumes = {
             this.refused = null;
             page_under.leave();
         },
-        // The row shows at once, marked while the machine makes it; a refusal brings the form
-        // back as it was, with what the machine said, unless another page was opened since: then
+        // The row shows at once, marked while the remote makes it; a refusal brings the form
+        // back as it was, with what the remote said, unless another page was opened since: then
         // it is said over the list
         new_make: async function (model) {
             const machine = this.machines.find(v => v.name === model.machine);
@@ -315,7 +315,7 @@ const volumes = {
                 delete this.pending[item.key];
             }
         },
-        // The row goes at once, and its page back to the list; the machine is asked once the Undo
+        // The row goes at once, and its page back to the list; the remote is asked once the Undo
         // has had its seconds
         delete_start: function (item) {
             if (page_under.holds(['volumes', this.step_of(item)])) {
@@ -352,7 +352,7 @@ const volumes = {
         delete_forget: function (entry) {
             this.deleting = this.deleting.filter(v => v !== entry);
         },
-        // A refusal brings the row back where it was, with what the machine said
+        // A refusal brings the row back where it was, with what the remote said
         delete_send: async function (entry, keepalive) {
             const item = entry.item;
             entry.phase = 'sending';

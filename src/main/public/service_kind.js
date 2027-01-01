@@ -13,7 +13,7 @@ const KINDS = {
 };
 
 // What a service is, {word, icon}: a docker image, a folder docker compose runs, an app folder or
-// a program on a machine, a folder of files serviceman serves, an app on a socket file, or an
+// a program on a remote, a folder of files serviceman serves, an app on a socket file, or an
 // address already running
 function service_kind(service)
 {

@@ -21,7 +21,7 @@ const WAY_TONES = {ok: 'run', bad: 'bad', unsure: 'warn', none: '', checking: ''
 const SET_IN_WORDS = {settings: 'Settings', every: 'Services', config: 'Config', doors: 'Domains'};
 
 // Every name a request can arrive on, one row each, and the service that answers it — through
-// serviceman's own door, an app's own port, or the door of a machine — with its whole way: who
+// serviceman's own door, an app's own port, or the door of a remote — with its whole way: who
 // opens it, whether it works as far as serviceman can tell and why not, and where it is set.
 // The doors themselves are set up on their own page, behind the button at the top.
 const addresses_pane = {
@@ -77,7 +77,7 @@ const addresses_pane = {
 </article>
 `,
     components: {'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'state-pill': state_pill},
-    // remote: the one machine whose door names the list is narrowed to, or null for every address
+    // remote: the one remote whose door names the list is narrowed to, or null for every address
     props: ['state', 'remote'],
     emits: ['config', 'create', 'doors', 'every', 'only', 'select', 'settings'],
     data: function () {
@@ -211,7 +211,7 @@ const addresses_pane = {
         },
     },
     methods: {
-        // Its step in the page's address: the address itself, a door's with the machine it is at,
+        // Its step in the page's address: the address itself, a door's with the remote it is at,
         // as Domains has it
         row_step: function (row) {
             return (row.kind === 'door') ? `${row.address}@${row.remote}` : row.address;

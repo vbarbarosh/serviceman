@@ -3,7 +3,7 @@ const assert = require('assert');
 const os = require('os');
 const test = require('node:test');
 
-// How long some task waited, in percent of the last 10 seconds, on a machine in each state
+// How long some task waited, in percent of the last 10 seconds, on a remote in each state
 const CALM = {cpu: 3.15, memory: 0, io: 1.36};
 const NO_CPU = {cpu: 95.15, memory: 0, io: 40.17};
 const NO_DISK = {cpu: 12.5, memory: 0, io: 97.8};
@@ -17,10 +17,10 @@ test('a gap is said by what the lines on both sides of it tell', function () {
         ['disk', 'the disk stood still', {wait: CALM}, {wait: NO_DISK}],
         ['disk', 'and servermon, silent for long, was started again', {wait: CALM}, {wait: NO_DISK, cpu: null, started: 'silent'}],
         ['cpu', 'more to count than there are CPUs', {wait: CALM}, {wait: NO_CPU}],
-        ['slept', 'the machine slept', {slept: 40}, {slept: 80}],
+        ['slept', 'the remote slept', {slept: 40}, {slept: 80}],
         ['slept', 'and was busy when it fell asleep', {wait: NO_CPU, slept: 0}, {wait: NO_CPU, slept: 40}],
         ['servermon', 'servermon ended', {}, {cpu: null, started: 'gone'}],
-        ['servermon', 'on a machine whose CPU and disk are always busy', {wait: NO_CPU}, {wait: NO_DISK, cpu: null, started: 'gone'}],
+        ['servermon', 'on a remote whose CPU and disk are always busy', {wait: NO_CPU}, {wait: NO_DISK, cpu: null, started: 'gone'}],
         ['servermon', 'servermon was stuck by itself', {}, {cpu: null, started: 'silent'}],
         ['servermon', 'servermon ended on a kernel without /proc/pressure', {wait: null}, {wait: null, cpu: null, started: 'gone'}],
         [null, 'a kernel without /proc/pressure cannot say it was overloaded', {wait: null}, {wait: null, cpu: null, started: 'silent'}],
@@ -32,8 +32,8 @@ test('a gap is said by what the lines on both sides of it tell', function () {
     assert.strictEqual(agent_uptime_why_from_lines('{"time":"2026-10-18T10:00:00+03:00","bo', line_of(50, {})), null, 'a line cut short by the power going');
 });
 
-// Lines from before servermon said how long the machine has slept
-test('without the time slept a machine that has slept is not told from a servermon that stopped', function (t) {
+// Lines from before servermon said how long the remote has slept
+test('without the time slept a remote that has slept is not told from a servermon that stopped', function (t) {
     const before = line_of(0, {slept: undefined});
     const after = line_of(50, {slept: undefined, wait: NO_MEMORY});
 
@@ -52,7 +52,7 @@ test('without the time slept a machine that has slept is not told from a serverm
     assert.strictEqual(agent_uptime_why_from_lines(before, after), 'stopped', 'they are from a boot before this one');
 });
 
-// servermon's line `at` seconds after 10:00, on a calm machine but for `facts`
+// servermon's line `at` seconds after 10:00, on a calm remote but for `facts`
 function line_of(at, facts)
 {
     const time = new Date(Date.parse('2026-10-18T10:00:00Z') + at*1000).toISOString().slice(0, 19);

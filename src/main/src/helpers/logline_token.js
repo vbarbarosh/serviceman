@@ -4,7 +4,7 @@ const logline_tokens_read = require('./logline_tokens_read');
 const logline_tokens_write = require('./logline_tokens_write');
 
 // The token a remote sends its lines with — {endpoint, ips, token, issued_at} — bound by Logline
-// to the machine's addresses. The one kept is used while the endpoint and the addresses are what
+// to the remote's addresses. The one kept is used while the endpoint and the addresses are what
 // they were when it was issued; otherwise Logline is asked again, and its answer replaces it.
 async function logline_token(app, name, ips)
 {

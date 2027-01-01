@@ -2,19 +2,19 @@ import agent_url_of from './agent_url_of.js';
 import config_entry from './config_entry.js';
 import snippet from './snippet.js';
 
-// What the one command does, said under it; the other ways to put the agent on a machine, a tab each
+// What the one command does, said under it; the other ways to put the agent on a remote, a tab each
 const INSTALL_FACTS = ['Node required', 'Starts on boot (systemd)'];
 const INSTALL_WAYS = [{key: 'node', label: 'Without Node'}, {key: 'hand', label: 'Manual'}, {key: 'docker', label: 'Docker'}, {key: 'file', label: 'Download'}];
-// A machine with no node cannot run the agent, and the whole of node it needs is one file.
+// A remote with no node cannot run the agent, and the whole of node it needs is one file.
 // The archive is unpacked as it arrives and only bin/node is kept, in ~/bin; the install line
-// prints the same command when it finds no node. a is the machine's own processor, as node names
+// prints the same command when it finds no node. a is the remote's own processor, as node names
 // it. Node 24, as agent_install_sh.js says why.
 const NODE_TEXT = 'mkdir -p ~/bin && v=v24.24.0 a=$(uname -m | sed "s/x86_64/x64/; s/aarch64/arm64/") && curl -fsSL https://nodejs.org/dist/$v/node-$v-linux-$a.tar.xz | tar -xJ -C ~/bin --strip-components=2 node-$v-linux-$a/bin/node';
 const IMAGE_TEXT = 'docker build -f Dockerfile.agent -t serviceman-agent https://github.com/vbarbarosh/serviceman.git';
 
-// The one command that puts the agent on the machine, written with the address this page was
+// The one command that puts the agent on the remote, written with the address this page was
 // opened on and the token from the config, in a card of its own: where it dials, its root half,
-// the command and what it does. The other ways, for a machine where it cannot run (no node, by
+// the command and what it does. The other ways, for a remote where it cannot run (no node, by
 // hand, docker, the file alone), in a second card, a tab each, one shown at a time, its steps
 // numbered, each with its own command: a way is whole by itself and sends nobody to another.
 // Every field and command fills its card's width, a command wrapping inside its block.
@@ -65,7 +65,7 @@ const remote_install = {
         </ol>
         <ol v-else class="ins-steps">
             <li><p><b>Download the agent</b></p><a class="button" href="/api/v1/agent.js" download><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>serviceman-agent.js</a></li>
-            <li><p><b>Copy to the machine</b></p><snip :text="take_text" prompt/></li>
+            <li><p><b>Copy to the remote</b></p><snip :text="take_text" prompt/></li>
             <li><p><b>Run</b></p><snip :text="run_text" :secret="token" prompt/></li>
         </ol>
     </section>
@@ -89,8 +89,8 @@ const remote_install = {
         },
         // The ways in that the config gives an agent: a port, a socket file, or the two of them.
         //
-        // What is filled in is serviceman's own tailnet name, which every machine on the tailnet
-        // reaches, or with none what this page was opened on. A machine off the tailnet may
+        // What is filled in is serviceman's own tailnet name, which every remote on the tailnet
+        // reaches, or with none what this page was opened on. A remote off the tailnet may
         // reach this one by another name entirely, so it can be typed.
         doors: function () {
             const out = [];
@@ -109,7 +109,7 @@ const remote_install = {
                     label: 'Socket',
                     socket: this.control.socket,
                     mark: this.control.socket,
-                    hint: 'Path on the machine',
+                    hint: 'Path on the remote',
                 });
             }
             return out;
@@ -150,7 +150,7 @@ const remote_install = {
             return `mkdir -p ~/serviceman-agent && ${fetched} -o ~/serviceman-agent/agent.js`;
         },
         // With a log folder beside it, as the command gives one: servermon runs only where the
-        // agent keeps one, and without it the machine shows no numbers
+        // agent keeps one, and without it the remote shows no numbers
         run_text: function () {
             return `SERVICEMAN_LOG_DIR=~/serviceman-agent/logs node ~/serviceman-agent/agent.js --url ${this.door_url} --token ${this.token_text}`;
         },
@@ -182,7 +182,7 @@ const remote_install = {
     methods: {
         // Picking a door puts what this end knows about it in the field: the address for the
         // port, the path for the socket file. It is a starting point, and it is meant to be
-        // edited — the machine over there may reach this one by a different name entirely.
+        // edited — the remote over there may reach this one by a different name entirely.
         door_pick: function (door) {
             this.door_key = door.key;
             this.typed = door.mark;

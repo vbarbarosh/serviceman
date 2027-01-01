@@ -15,13 +15,13 @@ const RE_FILE = /\.(json|yaml)$/;
 const FILE_BYTES_MAX = 1024*1024;
 
 // Lines of it, in YAML, or in JSON with each on a line of its own: the cards it is for, all of them
-// under one name, each thing of the machine it gives, and /dev/null among its mounts
+// under one name, each thing of the remote it gives, and /dev/null among its mounts
 const RE_KIND = /^ *"?kind"?: *["']?nvidia\.com\/gpu["']?,? *$/m;
 const RE_ALL = /^[ -]*"?name"?: *["']?all["']?,? *$/m;
 const RE_GIVEN = /^[ -]*"?(?:hostPath|path)"?: *["']?(\/[^"'\n]+?)["']?,? *$/gm;
 const RE_VOID = /^[ -]*"?hostPath"?: *["']?\/dev\/null["']?,? *$/m;
 
-// What the NVIDIA card of this machine lacks to be given to a program in a container: '' for nothing,
+// What the NVIDIA card of this remote lacks to be given to a program in a container: '' for nothing,
 // null where there is no such card. A container gets it by the file NVIDIA's Container Toolkit writes
 // for docker and podman, which lists the card's nodes and the driver's libraries (CDI), so it is that
 // file that is looked at. The card itself is not asked: it may sleep.
@@ -32,8 +32,8 @@ const RE_VOID = /^[ -]*"?hostPath"?: *["']?\/dev\/null["']?,? *$/m;
 //                 one the toolkit's 1.20.2 wrote, and a container made by it would not start
 //     'cdi'       a docker told to read it: it can, and is told not to
 //
-//     engine   {cdi_dirs, rootless}, of this machine: agent_resources
-//     base     a folder that stands for the root of the machine
+//     engine   {cdi_dirs, rootless}, of this remote: agent_resources
+//     base     a folder that stands for the root of the remote
 function nvidia_lacks(engine, base = '')
 {
     if (has_card(base) === false) {
@@ -115,7 +115,7 @@ function text_read(file)
 }
 
 // Libraries have the driver's version in their names. An update puts others in their place while the
-// driver from before it runs on, until the machine is restarted: so both are looked at
+// driver from before it runs on, until the remote is restarted: so both are looked at
 function is_of_driver(base, text)
 {
     let version;

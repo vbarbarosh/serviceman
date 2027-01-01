@@ -9,7 +9,7 @@ const RE_LINE = /^(\S+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s*(.*)$/;
 const RE_USER = /\("([^"]+)",pid=(\d+)/g;
 const SS_ARGV = ['ss', '-tulpn'];
 
-// Every port this machine is listening on: tcp and udp, v4 and v6, numbers rather than the
+// Every port this remote is listening on: tcp and udp, v4 and v6, numbers rather than the
 // names in /etc/services. A socket another user owns is listed either way — its process is
 // named only where the agent may look, which is its own sockets, or all of them when it is
 // root.

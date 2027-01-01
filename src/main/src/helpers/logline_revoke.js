@@ -4,7 +4,7 @@ const logline_tokens_read = require('./logline_tokens_read');
 const logline_tokens_write = require('./logline_tokens_write');
 
 // A remote taken out of the config has its token taken back from Logline. One that cannot be
-// taken back now — Logline is away — is marked, and the next sweep tries again: a machine that
+// taken back now — Logline is away — is marked, and the next sweep tries again: a remote that
 // is gone from the config must not go on writing to the log.
 async function logline_revoke(app, name)
 {

@@ -67,7 +67,7 @@ describe('Docker folder starts with compose up and sleeps with compose stop | st
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function service_status(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;

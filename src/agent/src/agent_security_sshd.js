@@ -20,10 +20,10 @@ const JOURNALCTL = ['/usr/bin/journalctl', '/bin/journalctl'];
 
 // What sshd goes by and the sign-ins it refused in the last day. As root (the root half): sshd's
 // own word for what it runs with, `sshd -T`, its files where it cannot say (it will not without
-// /run/sshd, which a machine whose ssh starts on its socket has only while ssh runs), and its
+// /run/sshd, which a remote whose ssh starts on its socket has only while ssh runs), and its
 // whole journal. As the agent's own user: its files where they may be read, and the journal
 // where it shows this user more than its own lines; what cannot be read says why, ending with
-// `how.why`. Nothing is changed. A machine without sshd has nothing to say of either.
+// `how.why`. Nothing is changed. A remote without sshd has nothing to say of either.
 //
 // Where ssh takes passwords, also who signed in over the last 30 days and how, by key or by
 // password: what turning passwords off would leave out. And whether the Security page's own
@@ -55,7 +55,7 @@ async function ssh_read(base, sshd, how)
     return sshd_config_from_files(base, how.root ? 'even as root' : how.why);
 }
 
-// sshd's lines of the last day, counted as they come: a busy machine's day of knocks is too
+// sshd's lines of the last day, counted as they come: a busy remote's day of knocks is too
 // many lines to hold. As the agent's user, journalctl says on stderr when it shows only this
 // user's own lines, a hint -q would hide.
 async function failures_read(base, how)
@@ -120,7 +120,7 @@ async function sign_ins_read(base, how)
     return sign_in_accepted.users(counts, DAYS);
 }
 
-// The first of these files the machine has, under `base`; null for none
+// The first of these files the remote has, under `base`; null for none
 function found_of(base, files)
 {
     const file = files.map(v => path.join(base, v)).find(v => fs.existsSync(v));

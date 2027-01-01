@@ -17,7 +17,7 @@ const ASK_MS = 10000;
 const made = new Set();
 
 // A store for each user: /_couch on an app's own address, answered by the agent at the door of
-// the machine its CouchDB runs on, once the wall in front of the app said who the visitor is.
+// the remote its CouchDB runs on, once the wall in front of the app said who the visitor is.
 // The user's own database is made the first time, with that user alone as its member, and the
 // request goes on to CouchDB on 127.0.0.1 with the name signed by the secret CouchDB trusts, at
 // that database alone: /_couch/notes-1 is /userdb-<hex of the name>/notes-1. serviceman is in

@@ -4,11 +4,11 @@ import format_ms from './format_ms.js';
 // The phases a restart is not over in
 const UNDERWAY = ['asking', 'going', 'down', 'back'];
 
-// Where a machine's restart stands, as a card says it under the problem it mends: `text` the
+// Where a remote's restart stands, as a card says it under the problem it mends: `text` the
 // words, `tone` '' (under way, with a spinner), 'ok' or 'bad', `underway` whether it is not over.
 // Null where no restart was asked since serviceman started.
 //
-//     restart  the machine's restart, as the status has it (machine_restart), or null
+//     restart  the remote's restart, as the status has it (machine_restart), or null
 //     now      ms, the page's clock
 function restart_said(restart, now)
 {

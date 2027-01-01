@@ -9,14 +9,14 @@ const program_docker_argv = require('../../helpers/program_docker_argv');
 const shell_stream = require('../../helpers/shell_stream');
 
 // Starts the container a shell service runs in. The host knows the service; this end knows
-// where its folder is, and a bind mount is a path on the machine that runs docker.
+// where its folder is, and a bind mount is a path on the remote that runs docker.
 async function agent_program_docker_start(options, params, say)
 {
     const has_folder = (params.cwd !== null) && (params.cwd !== undefined);
     const dir = path.resolve(agent_services_dir(), has_folder ? params.cwd : '.');
 
     // One with no folder of its own has the services folder, this agent's to make, as on the
-    // machine itself (agent_program_start)
+    // remote itself (agent_program_start)
     if (has_folder === false) {
         fs.mkdirSync(dir, {recursive: true});
     }

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
-// A stand-in for a rootless podman, 4.9.3 as Ubuntu 24.04 has it, on a machine whose
+// A stand-in for a rootless podman, 4.9.3 as Ubuntu 24.04 has it, on a remote whose
 // registries.conf names no registry. What podman does otherwise than docker is here, in its own
 // words; the containers are the docker stand-in's beside it, kept in the same file.
 //
 // Every command line goes to <SERVICEMAN_TEST_STATE>.podman as it came, a JSON list a line. What
 // carries the network of a container it starts goes to <SERVICEMAN_TEST_STATE>.helpers, a line for
 // each: the first slirp4netns on its PATH, or none.
-// <SERVICEMAN_TEST_STATE>.no-init is a machine without catatonit.
+// <SERVICEMAN_TEST_STATE>.no-init is a remote without catatonit.
 const child_process = require('child_process');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const fs = require('fs');
@@ -84,7 +84,7 @@ function image_of(argv)
     return argv[at];
 }
 
-// Whether the user in the container is the one the folder is of: the machine's own by keep-id, or
+// Whether the user in the container is the one the folder is of: the remote's own by keep-id, or
 // the container's root without it
 function is_folder_own(argv)
 {

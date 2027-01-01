@@ -13,17 +13,17 @@ const socket_place = require('./socket_place');
 
 const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 
-// An app reached through a socket file: its program, on a machine or on serviceman's side,
+// An app reached through a socket file: its program, on a remote or on serviceman's side,
 // listens on that file, and serviceman answers the app's names by passing every request into
 // it. No files and no port: serviceman starts nothing, it is the app's own to run. A new name
 // becomes an external service at the names an app of files gets (app_files_put.hosts); a name
-// that is such an app already takes its new socket or machine, its names as they are.
+// that is such an app already takes its new socket or remote, its names as they are.
 //
-//     given   {socket, remote}: the path, from / or ~/, and the machine it is on; '' or null
+//     given   {socket, remote}: the path, from / or ~/, and the remote it is on; '' or null
 //             for serviceman's own side, where a path may be inside its state folder too
 //             (socket_place)
 //     token   the control token the call came with, undefined for the owner: a token puts an
-//             app on a machine it sees alone, at the socket named after the app
+//             app on a remote it sees alone, at the socket named after the app
 //             (app_socket_token_refusal); one kept to the apps it makes puts a new name, which
 //             goes on its list, and its own names alone (app_token_refusal)
 //
@@ -48,7 +48,7 @@ async function app_socket_put(app, name, given, token)
         throw failure(400, 'socket required');
     }
     if ((remote !== null) && (app.remote_by_name[remote] === undefined)) {
-        throw failure(400, `No machine named ${remote}`);
+        throw failure(400, `No remote named ${remote}`);
     }
     const kept = app_socket_token_refusal(app, token, name, socket, remote);
     if (kept !== null) {
@@ -71,7 +71,7 @@ async function app_socket_put(app, name, given, token)
     return Object.assign({service, made: (before === undefined)}, app_address_of(app, service));
 }
 
-// The app in the config file, new or with its socket and machine changed, applied the way a Save
+// The app in the config file, new or with its socket and remote changed, applied the way a Save
 // applies one. True when it was new to the file.
 async function config_put(app, name, socket, remote)
 {

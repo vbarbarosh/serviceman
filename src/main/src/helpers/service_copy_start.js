@@ -5,7 +5,7 @@ const SAMPLE_SPAN_MS = 3000;
 const SAMPLES_MAX = 400;
 
 // Bytes going somewhere for a service, kept on it for the page, which draws it as every copy is
-// drawn (copy_progress): a new version sent to its machine, an image coming down. The work fills
+// drawn (copy_progress): a new version sent to its remote, an image coming down. The work fills
 // the copy as it goes; this samples its speed. Answers with the function that ends it, which
 // takes the copy off the service.
 //

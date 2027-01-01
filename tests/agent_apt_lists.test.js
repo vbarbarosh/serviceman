@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-// A machine's apt under a folder of its own: an apt-get that writes down what it was asked and
+// A remote's apt under a folder of its own: an apt-get that writes down what it was asked and
 // takes `wait` seconds over each run, and fails an update where `fail` says. Its first two words
 // are written whole or not at all: Cancel's SIGINT waits until the line is down, so a run stopped
 // at its start leaves no half of one (a cut in a pipe, stopped mid-way, left an empty line)
@@ -31,7 +31,7 @@ function mtime_set(file, ms)
 }
 
 // The lists' age is the newer of apt's stamp of a fetch that went well and the lists' folder,
-// whichever the machine has; neither is none
+// whichever the remote has; neither is none
 test('the lists were fetched when apt\'s stamp or their folder last says so', function (t) {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-apt-lists-'));
     t.after(() => fs.rmSync(base, {recursive: true, force: true}));

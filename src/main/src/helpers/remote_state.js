@@ -17,42 +17,42 @@ function remote_state(stood)
         // take: an agent that says it started and comes back as itself is stuck, whatever it says
         update_asked_build: null,
         update_not_taken: 0,
-        // The groups this machine has already told us about, so each one is announced once
+        // The groups this remote has already told us about, so each one is announced once
         groups: new Set(),
         // Why a line it sent, its hello or its stats could not be kept as they came, each
         // reason said once a link (remote_attach): {reason: true}
         lines_refused: {},
         connected_at: null,
         left_at: (typeof stood === 'number') ? stood : null,
-        // Whether its agent ever dialled in: a machine only named so far is not one that went
+        // Whether its agent ever dialled in: a remote only named so far is not one that went
         linked_once: (stood !== 'never'),
         // The last time anything at all came in on this link — a beat, an answer, a line of
-        // output. A machine that is talking is a machine nobody has to ask about.
+        // output. A remote that is talking is a remote nobody has to ask about.
         heard_at: null,
-        // What the machine said it was doing when it went, when it said anything — and what
+        // What the remote said it was doing when it went, when it said anything — and what
         // this end concluded when it said nothing
         leaving: null,
         gone_reason: null,
-        // Whether this end has already said the machine went quiet, so it says it once
+        // Whether this end has already said the remote went quiet, so it says it once
         quiet_said: false,
         // Since when a call it was sent has gone unanswered past its wait, while its link stays
         // up; null while it answers (remote_call)
         unanswered_since: null,
         unanswered_method: null,
-        // The tags the machine says of itself, for as long as it is connected
+        // The tags the remote says of itself, for as long as it is connected
         declared: [],
         // What it says it is (its hello) and what moves on it (its stats): its own word, kept
         // only when of the shape its readers take it to be (remote_said_refusal), null
-        // otherwise. Both stay when its link goes: a machine away is shown with what it last
+        // otherwise. Both stay when its link goes: a remote away is shown with what it last
         // said.
         resources: null,
         stats: null,
-        // Whether serviceman's own container runs there, once the machine said so (serviceman_here)
+        // Whether serviceman's own container runs there, once the remote said so (serviceman_here)
         serviceman_here: false,
-        // The upgrade running on that machine, if one is: its lines as they arrive, and how it
+        // The upgrade running on that remote, if one is: its lines as they arrive, and how it
         // ended. Asked for by hand, cancelled by hand, kept until the next one is asked for.
         apt: {phase: 'idle', lines: [], started_at: null, ended_at: null, error: null, containers: null},
-        // A restart asked from the page, followed until the machine is back (machine_restart)
+        // A restart asked from the page, followed until the remote is back (machine_restart)
         restart: null,
         restart_timer: null,
         // What it was last told about Logline on this link, the moment its collection began
@@ -61,7 +61,7 @@ function remote_state(stood)
         logline_told: null,
         logline_floor: null,
         // The door table it said it serves, where its peers reach it, and why the last telling
-        // failed. The peer stays when the link goes: a machine away is still somebody's peer.
+        // failed. The peer stays when the link goes: a remote away is still somebody's peer.
         doors_told: null,
         doors_wanted: null,
         doors_sending: null,
@@ -100,7 +100,7 @@ function remote_state(stood)
         calls: {},
         next_call_id: 0,
         streams: {},
-        // How many of them the machine opened: no more than tunnel_inbound takes at once
+        // How many of them the remote opened: no more than tunnel_inbound takes at once
         streams_in: 0,
         next_stream_id: 0,
         // The files its containers mount that its agent may not open, asked once a link

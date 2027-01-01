@@ -8,12 +8,12 @@ const STATES = {
     not_empty: {label: 'not empty', tone: 'bad'},
     taken: {label: 'path taken', tone: 'bad'},
     cannot: {label: 'cannot mount', tone: 'bad'},
-    gone: {label: 'machine not found', tone: 'bad'},
+    gone: {label: 'remote not found', tone: 'bad'},
     error: {label: 'failed', tone: 'bad'},
 };
 
-// How a shared folder stands on one machine: {label, tone, why}. why is what a state that is not
-// plain mounted has to say, what holds it or why it was refused, as the machine said it; ''
+// How a shared folder stands on one remote: {label, tone, why}. why is what a state that is not
+// plain mounted has to say, what holds it or why it was refused, as the remote said it; ''
 // when there is nothing to add
 function shared_mount_said(mount)
 {

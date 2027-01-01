@@ -106,7 +106,7 @@ test('a stream sends its window unread and no more; a wide one also waits for th
     shell.destroy();
 });
 
-// A machine sent 400 MB into the 4 MB of room a file's stream gave it, and made room for a
+// A remote sent 400 MB into the 4 MB of room a file's stream gave it, and made room for a
 // gigabyte of a visitor's bytes it never read (2026-11-09), and this host kept all of it: this
 // end counts what the far one sends and the room it makes, and takes its word for neither
 test('a stream sent more than its window and a piece unread is dropped, and so is one given room for bytes it was never sent', async function () {
@@ -165,7 +165,7 @@ test('a stream sent more than its window and a piece unread is dropped, and so i
     assert.deepStrictEqual(sending.frames.filter(v => v.kind === 'x').map(v => [v.id, v.said.code]), [[6, 'EWINDOW']]);
 });
 
-// The same machine made room in steps, never for more than it had been sent, and read nothing:
+// The same remote made room in steps, never for more than it had been sent, and read nothing:
 // the 300 MB stood in the queue of this host's own link all the same. Bytes the link has not
 // taken were read by nobody.
 test('room made for bytes still in this host\'s queue is room once the link has taken them', async function () {
@@ -208,8 +208,8 @@ function link_kept()
     return out;
 }
 
-// A file to a machine 2026-11-04: its 4 MB on their way held every call behind them for minutes
-// once the way to the machine slowed. Its window is about a second of the pace the far end takes
+// A file to a remote 2026-11-04: its 4 MB on their way held every call behind them for minutes
+// once the way to the remote slowed. Its window is about a second of the pace the far end takes
 // its bytes at: megabytes on a fast link, the default window on a slow one, 4 MB at most.
 test('a wide stream keeps about a second of its pace on its way, 4 MB at most', async function () {
     const socket = link_fake();

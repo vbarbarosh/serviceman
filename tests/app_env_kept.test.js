@@ -123,7 +123,7 @@ test('a kept variable is typed over or taken away on the app\'s page, where noth
     assert.strictEqual(rig.app.log_lines.some(v => v.includes('three.example.com')), false);
 });
 
-test('a program on the machine itself is given its variables by the owner the same way, in its environment and on no line', async function (t) {
+test('a program on the remote itself is given its variables by the owner the same way, in its environment and on no line', async function (t) {
     const port = await free_port();
     const rig = await app_folder_rig(t, {services: [
         {name: 'tool', type: 'shell', remote: 'vps1', command: `node -e "require('http').createServer((req, res) => res.end(JSON.stringify([process.env.APP_TOKEN, process.env.MODE]))).listen(${port}, '127.0.0.1')"`, env: {MODE: 'plain'}, policy: {start: 'on_demand'}, publish: {host: 'tool.localhost', port}},
@@ -136,7 +136,7 @@ test('a program on the machine itself is given its variables by the owner the sa
     assert.strictEqual(rig.app.log_lines.some(v => v.includes(TOKEN)), false);
 });
 
-test('an app whose machine went back to an older agent does not start without its variables: it says why', async function (t) {
+test('an app whose remote went back to an older agent does not start without its variables: it says why', async function (t) {
     const rig = await app_folder_rig(t);
     await rig.put('notes', env_files(['APP_TOKEN']), {}, undefined, {APP_TOKEN: TOKEN});
     await rig.call('POST', '/api/v1/services/notes/stop');

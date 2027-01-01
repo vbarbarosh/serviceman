@@ -14,5 +14,5 @@ and stops nothing.
 
 ## Why
 
-A tag is no version: a machine that has an image by that name never asks again. A docker
+A tag is no version: a remote that has an image by that name never asks again. A docker
 service kept as a folder is pulled as a person pulls it there, with the lines they would type.

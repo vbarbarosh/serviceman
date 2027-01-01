@@ -1,4 +1,4 @@
-// serviceman's files API for one machine, one function a door, for a page or a node program
+// serviceman's files API for one remote, one function a door, for a page or a node program
 // to copy: fetch and nothing else. Every call answers with the API's own JSON and throws with
 // its {error} when the answer is not ok. `log` hears each request and its answer, for showing.
 //
@@ -15,7 +15,7 @@ export default function fs_client(options)
     const log = ((options.log === undefined) ? log_nothing : options.log);
     return {
         // {path, items: [{name, kind: 'dir' or 'file', size, mtime_ms}]}; null is the
-        // machine's starting folder
+        // remote's starting folder
         list: function (path) {
             return call('GET', ((path === null) ? '' : `?path=${encodeURIComponent(path)}`));
         },

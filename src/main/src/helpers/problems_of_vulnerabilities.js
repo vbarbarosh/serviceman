@@ -3,14 +3,14 @@ const vulnerabilities_view = require('./vulnerabilities_view');
 // How many CVEs a problem names before it counts the rest
 const NAMED = 3;
 
-// What a machine's critical CVEs make a problem of, as its last Security look found them: ones
+// What a remote's critical CVEs make a problem of, as its last Security look found them: ones
 // whose fix is out and not in use, until a look finds them mended; and new ones with no fix
-// (found since the problems bar was last closed on this machine), until that bar is closed on
+// (found since the problems bar was last closed on this remote), until that bar is closed on
 // them. A new one whose fix is out is said once, as the fix. One with no fix that was seen
 // already is no problem: the Security page keeps it, orange.
 //
 //     out   [{key, kind, remote, tab, subject, cause, fix, since, mend}]; mend is 'restart' where a
-//           restart of the machine mends it, 'upgrade' where its updates do, null otherwise; tab
+//           restart of the remote mends it, 'upgrade' where its updates do, null otherwise; tab
 //           the one of its page that does
 function problems_of_vulnerabilities(app, remote)
 {

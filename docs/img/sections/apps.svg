@@ -10,7 +10,7 @@
     <text x="342" y="50" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">serviceman</text>
     <text x="342" y="68" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">serves its files</text>
     <rect x="262" y="124" width="160" height="60" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
-    <text x="342" y="150" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A machine</text>
+    <text x="342" y="150" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">A remote</text>
     <text x="342" y="168" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">runs it in PHP</text>
     <rect x="494" y="64" width="166" height="80" rx="6" fill="var(--sel, #e8f1fe)" stroke="var(--accent, #2f6fed)"/>
     <text x="577" y="91" text-anchor="middle" font-weight="600" fill="var(--fg, #1b1d21)">An address</text>

@@ -1,5 +1,5 @@
-// The address the other machines reach a home at: its tailnet IPv4 address, which WireGuard
-// encrypts, and nothing public. null when the machine says it has none.
+// The address the other remotes reach a home at: its tailnet IPv4 address, which WireGuard
+// encrypts, and nothing public. null when the remote says it has none.
 function shared_home_address(remote)
 {
     const resources = remote.state.resources;

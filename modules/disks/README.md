@@ -1,23 +1,23 @@
 # disks
 
-The disks of one machine, for a web page: every filesystem it has mounted, the room each has
+The disks of one remote, for a web page: every filesystem it has mounted, the room each has
 and the files it may still hold, side by side, since a disk out of inodes refuses new files with
 space to spare. A bar turns amber at three quarters and red at nine tenths. The disks come
 first; tmpfs, overlay and loop mounts show on a chip. A device mounted in several places names
 them all, and an encrypted one says so.
 
-It has two halves and knows nothing of where the machine is. The page half is a Vue component
+It has two halves and knows nothing of where the remote is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request
 handler that asks the host to **read** the list. The host gives the read, mounts the handler at
 the base, and decides who may ask.
 
-serviceman is the first host: its Disks tab of a machine is this component, and the read is `df`
-run over there by the machine's agent. **Disk usage**, on the list, and **Usage**, on a disk's row,
+serviceman is the first host: its Disks tab of a remote is this component, and the read is `df`
+run over there by the remote's agent. **Disk usage**, on the list, and **Usage**, on a disk's row,
 counts that disk's folders and shows them biggest first, each with its share; a click on a folder
-opens the folders inside it, from the same count: the machine keeps what its one walk found in
+opens the folders inside it, from the same count: the remote keeps what its one walk found in
 every folder, for an hour after it was last asked for, and **Refresh** walks the disk anew. Above them it says what the count cannot see: the
 folders the agent could not read, files deleted but still held open, the space in no folder
-counted, and what docker and the system journal keep. A machine's Overview leads there from its Disk card.
+counted, and what docker and the system journal keep. A remote's Overview leads there from its Disk card.
 
 What fills a disk is often one file, so the biggest files of a folder stand among its folders by
 name, the smaller ones as one row, and in a host that has Files a row leads there: a file to its
@@ -62,14 +62,14 @@ Under the base the host mounts it at — serviceman's is `/api/v1/remotes/<name>
   {count, size}, files_gone, gone, locked: [path]}`: the folders in that folder with their sizes,
   biggest first, counted on its own disk alone (`du -x` over there), `files` what lies in the
   folder itself, `unread` the folders that could not be read, whose size is then in no folder;
-  `rooted` is true when the machine counted it as root, which reads every folder. `type` is
+  `rooted` is true when the remote counted it as root, which reads every folder. `type` is
   the filesystem's, `parts` the places in the folder where the same disk is mounted again on
   its own (a btrfs subvolume), counted apart and added in. `deleted` is `{size, programs: [{pid,
   name, size}]}`, files deleted but still open on that disk, for a folder a disk is mounted at
   (`null` for any other, and absent from an older agent). With `extras=1`, `extras` is
   `{docker: [{what, size}], docker_root, docker_driver, journal}`, what docker and the journal
   say they keep, the folder docker keeps it in and how, `null` where they cannot say. With
-  `kept`, a count the machine keeps will do, of the folder or of one above it on the same disk,
+  `kept`, a count the remote keeps will do, of the folder or of one above it on the same disk,
   and `age_ms` says how long ago it was made (0 while it runs); a folder below 16 MiB is kept
   as its size alone, and counted on its own when asked. Without, it is counted now.
 - The files lying in the folder are read as it is answered: `files_named` those that take a
@@ -105,12 +105,12 @@ The page half: the host serves `ui/` and maps it in its import map:
 
     <disks base="/disks" :offline="false" :connected_at="1761164000000" :files_at="files_at" @folder="files_open"/>
 
-`files_at` is for a host that has the machine's files beside its disks: a function from the path
+`files_at` is for a host that has the remote's files beside its disks: a function from the path
 of a folder or a file to the address it is shown at. `folder` is emitted with that path when a
 row is clicked, for the host to go there without loading its page anew. Without `files_at` the
 files are named all the same, and no row leads anywhere.
 
-`connected_at` changes each time the machine dials back in, and a read that failed while it was
+`connected_at` changes each time the remote dials back in, and a read that failed while it was
 away is read again then. `offline` greys Refresh.
 
 The host page gives the colours and the classes the component shares with it: `list-tools`,
@@ -122,7 +122,7 @@ takes its space is counted.
 ## In serviceman
 
 - `src/main/src/routes/handle_control_request.js` sends `/api/v1/remotes/<name>/disks…` to
-  `disks_serve`, after its own refusals: no such machine, not connected, an agent from before
+  `disks_serve`, after its own refusals: no such remote, not connected, an agent from before
   the disk list; its `read()` is the agent's `disk_list`
 - the agent's `disk_list` (`src/agent/src/agent_disk_list.js`) runs `df -PkT` and `df -PiT` as
   the agent's own user; a df that cannot count inodes still gives the room
@@ -130,7 +130,7 @@ takes its space is counted.
   files by name are read in `src/agent/src/agent_disk_files.js`, by its root half where its own
   user may not open the folder
 - `src/main/public/remote_disks.js` is the Disks tab, which wraps the component and says why
-  there is no list for a machine not seen yet or an agent older than it; its `files_at` is
+  there is no list for a remote not seen yet or an agent older than it; its `files_at` is
   `/remotes/<name>/files?path=<path>`
 
 ## Tests

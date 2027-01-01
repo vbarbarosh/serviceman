@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 
-// Where a full path leads on this machine, for what the root half does to it as root: a folder
+// Where a full path leads on this remote, for what the root half does to it as root: a folder
 // mounted on, made, handed over, moved aside. A link in a folder its owner may write makes the
-// path name any folder of the machine, so no link is followed below `base`: the first one
+// path name any folder of the remote, so no link is followed below `base`: the first one
 // found is the answer, for a refusal that names it. `base` is the part the system itself
 // names, a home out of passwd, or / for none: the links in it are the system's own and are
 // followed, so a home kept on another disk (/home -> /data/home) is its real folder. What is
@@ -40,7 +40,7 @@ function agent_path_real(given, base)
 }
 
 // Where a link leads: null for what is there and is no link, undefined for what is not there.
-// One question to the machine, so the answer is of one moment.
+// One question to the remote, so the answer is of one moment.
 function link_read(file)
 {
     try {

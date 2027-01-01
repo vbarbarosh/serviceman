@@ -63,7 +63,7 @@ describe('Program on the laptop answers on its name and Stop ends it | stories',
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function status_of(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;

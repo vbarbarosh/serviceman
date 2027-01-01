@@ -1,6 +1,6 @@
 import machine_card from './machine_card.js';
 
-// Every machine there is as a form's tile (machine_tile), from the status. disk true says how
+// Every remote there is as a form's tile (machine_tile), from the status. disk true says how
 // much of its disk is free, for what keeps files there, in place of how many services it runs
 function machine_tiles(state, disk)
 {

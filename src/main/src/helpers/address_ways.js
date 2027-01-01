@@ -90,7 +90,7 @@ function way_to_serviceman(facts, name)
     return {who: who_of(first), found: `DNS: ${first}`, check: 'unsure', why: `DNS: ${list_of(looked.addresses)}; ${where}`};
 }
 
-// A name a machine's door answers: found by its DNS, which has to lead to that machine
+// A name a remote's door answers: found by its DNS, which has to lead to that remote
 function way_to_door(facts, remote, name)
 {
     const title = remote.title || remote.name;
@@ -106,7 +106,7 @@ function way_to_door(facts, remote, name)
         return {who: who_of(mine[0]), found: `DNS: ${mine[0]}, ${title}`, check: 'ok', why: ''};
     }
     const first = looked.addresses[0];
-    // A cloud machine's public address is often on no interface of its own (a NAT in front):
+    // A cloud server's public address is often on no interface of its own (a NAT in front):
     // a name that leads elsewhere is said, not called broken
     const has = (remote.addresses === null) ? `Addresses of ${title} unknown` : `${title} has ${(remote.addresses.length === 0) ? 'no address' : list_of(remote.addresses)}`;
     return {who: who_of(first), found: `DNS: ${first}`, check: 'unsure', why: `DNS: ${list_of(looked.addresses)}; ${has}`};

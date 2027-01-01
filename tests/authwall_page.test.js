@@ -8,7 +8,7 @@ const {nextTick} = require('vue');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
 // Authwall is one table of its walls: each a row with its team under its name, what it guards,
-// the machine it runs on and how it stands; nothing else under the head
+// the remote it runs on and how it stands; nothing else under the head
 test('Authwall: a row per wall, what it guards, where it runs, how it stands', async function () {
     const page = await page_of({
         apps: {auth: 'authwall'},
@@ -26,11 +26,11 @@ test('Authwall: a row per wall, what it guards, where it runs, how it stands', a
     ]);
     assert.deepStrictEqual(page.rows.map(v => v.edge), ['', '', 'bad']);
     assert.deepStrictEqual(page.foot.map(v => v.text), ['3 authwalls']);
-    assert.deepStrictEqual(page.columns.map(v => v.label), ['Authwall', 'Used by', 'Machine', 'Status']);
+    assert.deepStrictEqual(page.columns.map(v => v.label), ['Authwall', 'Used by', 'Remote', 'Status']);
     assert.strictEqual(page.base, 'authwall', 'a wall for another team is a copy of authwall');
 });
 
-test('Authwall: a failed wall, one starting, one on two machines, one asked by an app alone', async function () {
+test('Authwall: a failed wall, one starting, one on two remotes, one asked by an app alone', async function () {
     const page = await page_of({
         apps: null,
         services: [

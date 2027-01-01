@@ -2,12 +2,12 @@ const RE_LINE_BREAK = /[\x00-\x1f\x7f]/;
 const LABEL_MAX = 100;
 const PATH_MAX = 200;
 const MODES = ['ro', 'rw'];
-// No mount goes over the system's own folders (agent_mounts says the same on the machine)
+// No mount goes over the system's own folders (agent_mounts says the same on the remote)
 const PATHS_REFUSED = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib32', '/lib64', '/proc', '/run', '/sbin', '/sys', '/usr', '/var/lib/serviceman'];
 
-// A folder of one machine, mounted on another, as Forwards bring a port: `from` is where the
+// A folder of one remote, mounted on another, as Forwards bring a port: `from` is where the
 // folder is, `to` where it shows up, read-only (`ro`) or read-write (`rw`). sshfs on `to`
-// speaks SFTP over both machines' links, through serviceman, to the folder on `from`, which
+// speaks SFTP over both remotes' links, through serviceman, to the folder on `from`, which
 // shows it and nothing outside it (sftp_stream):
 //
 //     "mounts": [
@@ -19,7 +19,7 @@ const PATHS_REFUSED = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib32', '/lib6
 //
 //     {"label": "serviceman's data", "from": {"here": true, "path": "."}, "to": {"remote": "vps1", "path": "/mnt/serviceman"}, "mode": "ro"}
 //
-// `to` is always a machine with the agent's root half, which mounts it. `off` sets it aside:
+// `to` is always a remote with the agent's root half, which mounts it. `off` sets it aside:
 // written down, and not mounted.
 function mounts_from_json(json, label)
 {
@@ -61,7 +61,7 @@ function mounts_from_json(json, label)
             throw new Error(`${at}.to.path: ${JSON.stringify(taken.label)} is mounted at ${taken.to.path} on ${to.remote}; two mounts never share a path, nor sit one inside the other`);
         }
         if ((from.remote !== null) && (from.remote === to.remote)) {
-            throw new Error(`${at}: a folder is mounted on another machine than its own`);
+            throw new Error(`${at}: a folder is mounted on another remote than its own`);
         }
         out.push({label: item.label, from, to, mode, off: item.off === true});
     }
@@ -71,7 +71,7 @@ function mounts_from_json(json, label)
 function from_from_json(json, label)
 {
     if ((json === null) || (typeof json !== 'object') || Array.isArray(json)) {
-        throw new Error(`${label}: {"remote": "<a machine>", "path": "~/folder"} or {"here": true, "path": "."}`);
+        throw new Error(`${label}: {"remote": "<a remote>", "path": "~/folder"} or {"here": true, "path": "."}`);
     }
     for (const key of Object.keys(json)) {
         if (['remote', 'here', 'path'].includes(key) === false) {
@@ -91,7 +91,7 @@ function from_from_json(json, label)
         return {remote: null, here: true, path: json.path};
     }
     if ((typeof json.remote !== 'string') || (json.remote === '')) {
-        throw new Error(`${label}.remote: the machine the folder is on`);
+        throw new Error(`${label}.remote: the remote the folder is on`);
     }
     if ((typeof json.path !== 'string') || ((json.path.startsWith('/') || json.path.startsWith('~/') || (json.path === '~')) === false) || (json.path.length > PATH_MAX) || RE_LINE_BREAK.test(json.path)) {
         throw new Error(`${label}.path: a folder from / or ~/, of at most ${PATH_MAX} characters (got ${JSON.stringify(json.path)})`);
@@ -105,7 +105,7 @@ function from_from_json(json, label)
 function to_from_json(json, label)
 {
     if ((json === null) || (typeof json !== 'object') || Array.isArray(json)) {
-        throw new Error(`${label}: {"remote": "<a machine>", "path": "/mnt/folder"}`);
+        throw new Error(`${label}: {"remote": "<a remote>", "path": "/mnt/folder"}`);
     }
     for (const key of Object.keys(json)) {
         if (['remote', 'path'].includes(key) === false) {
@@ -113,7 +113,7 @@ function to_from_json(json, label)
         }
     }
     if ((typeof json.remote !== 'string') || (json.remote === '')) {
-        throw new Error(`${label}.remote: the machine the folder is mounted on`);
+        throw new Error(`${label}.remote: the remote the folder is mounted on`);
     }
     const value = json.path;
     if ((typeof value !== 'string') || (value.startsWith('/') === false) || (value.length > PATH_MAX) || RE_LINE_BREAK.test(value) || value.endsWith('/') || value.split('/').some((v, i) => (i > 0) && ((v === '') || (v === '.') || (v === '..')))) {

@@ -4,7 +4,7 @@ const remote_can = require('./remote_can');
 
 const TIMEOUT_MS = 20000;
 
-// Whether one machine's firewall is on, from one `ufw status`: on with its rules counted, off,
+// Whether one remote's firewall is on, from one `ufw status`: on with its rules counted, off,
 // not there, or not to be asked (an agent from before the firewall, a sudo that wants a
 // password). Off is said, not counted as broken: a laptop behind a router may want it so.
 //

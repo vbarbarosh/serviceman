@@ -12,8 +12,8 @@ const CONFIGURE_TIMEOUT_MS = 600000;
 // How many of the last lines of a step that failed go with its error
 const SAID_LINES = 40;
 
-// An app folder made ready to run on its machine: once a new version is in it (service_replace), and
-// once it came from another machine (service_move), whose own builds may not run on this one.
+// An app folder made ready to run on its remote: once a new version is in it (service_replace), and
+// once it came from another remote (service_move), whose own builds may not run on this one.
 //
 // The install line when the app has one, which marks the folder as installed: the line the
 // New service form gives an app folder runs bin/configure, then bin/build, for those it holds.

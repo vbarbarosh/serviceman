@@ -1,5 +1,5 @@
 // What the Volumes module holds and does, for its host to route, check and show: one kind, the
-// encrypted volumes of the machine, made, opened, closed, grown and deleted. Its columns are how
+// encrypted volumes of the remote, made, opened, closed, grown and deleted. Its columns are how
 // a page draws them (items_view), the first to fold the lowest.
 const volumes_manifest = {
     module: 'volumes',

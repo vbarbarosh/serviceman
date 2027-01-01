@@ -16,10 +16,10 @@ const OS_RELEASE = ['/etc/os-release', '/usr/lib/os-release'];
 const ROOT_NONE = 'no root agent';
 const ROOT_OLD = 'root agent is outdated, updates in 30s';
 
-// What this machine shows of how safe it is, for serviceman's Security page: the system and
+// What this remote shows of how safe it is, for serviceman's Security page: the system and
 // when its updates end, whether apt installs updates by itself, what Docker publishes and on
 // which addresses, sshd's settings and the sign-ins it refused in the last day. sshd's files
-// and its journal are root's to read: the root half reads them where the machine has one
+// and its journal are root's to read: the root half reads them where the remote has one
 // (`root`), the agent's own user what it may where it has none. Every part is read, never
 // changed, and one that cannot be read says why rather than failing the rest.
 //
@@ -48,8 +48,8 @@ async function sshd_read(options)
     }
 }
 
-// The system and when its updates end, as distro-info lists it on the machine itself: a
-// release the machine's list is too old to know has no end said
+// The system and when its updates end, as distro-info lists it on the remote itself: a
+// release the remote's list is too old to know has no end said
 function os_read(base)
 {
     const file = OS_RELEASE.map(v => path.join(base, v)).find(v => fs.existsSync(v));
@@ -81,7 +81,7 @@ async function auto_updates_read(base)
     return {installed, on: installed && (setting !== null) && (setting !== '0'), setting};
 }
 
-// The running containers and the ports they publish; null on a machine with no docker
+// The running containers and the ports they publish; null on a remote with no docker
 async function docker_read(options)
 {
     let socket;

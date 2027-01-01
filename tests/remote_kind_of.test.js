@@ -12,9 +12,9 @@ const test = require('node:test');
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
 
-// What a machine is drawn as is kept in the state folder and comes back in the status; what is no
-// kind, and a machine the config has not, are refused
-test('a machine drawn as a laptop stays so, on every page; nonsense is refused', async function (t) {
+// What a remote is drawn as is kept in the state folder and comes back in the status; what is no
+// kind, and a remote the config has not, are refused
+test('a remote drawn as a laptop stays so, on every page; nonsense is refused', async function (t) {
     const app = app_made(t);
     const port = await control_port(t, app);
     assert.deepStrictEqual(await call(port, 'PUT', '/api/v1/remotes/vps1/kind', {kind: 'laptop'}), {status: 200, body: {name: 'vps1', kind: 'laptop'}});
@@ -28,17 +28,17 @@ test('a machine drawn as a laptop stays so, on every page; nonsense is refused',
     assert.deepStrictEqual(refused.map(v => [v.status, v.body.error]), [
         [400, 'kind is one of server, laptop, home'],
         [400, 'kind is one of server, laptop, home'],
-        [404, 'No machine named "ghost"'],
+        [404, 'No remote named "ghost"'],
     ]);
 
-    // The status says it of every machine of the config, a server until set
+    // The status says it of every remote of the config, a server until set
     const {remotes} = (await call(port, 'GET', '/api/v1/status')).body;
     assert.deepStrictEqual(remotes.map(v => [v.name, v.kind, v.work]), [['vps1', 'laptop', false], ['vps2', 'server', false]]);
 });
 
 // An earlier version kept them in canvas.json: they are taken from there until one is set again,
 // and are in one file at any time
-test('what the machines were drawn as before is kept', function (t) {
+test('what the remotes were drawn as before is kept', function (t) {
     const app = app_made(t);
     const file = path.join(app.state_dir, 'canvas.json');
     fs.writeFileSync(file, JSON.stringify({machines: {vps1: {x: 120, y: -40, kind: 'laptop'}, vps2: {x: 0, y: 0}}}));
@@ -52,7 +52,7 @@ test('what the machines were drawn as before is kept', function (t) {
     assert.deepStrictEqual([remote_kind_of(app, 'vps1'), remote_kind_of(app, 'vps2')], ['laptop', 'home']);
 });
 
-test('a file of kinds that does not read is every machine a server, and a line in the log', function (t) {
+test('a file of kinds that does not read is every remote a server, and a line in the log', function (t) {
     for (const [name, text] of [['remote_kinds.json', '{"vps1": "lap'], ['canvas.json', '{"machines": null}']]) {
         const app = app_made(t);
         fs.writeFileSync(path.join(app.state_dir, name), text);
@@ -61,8 +61,8 @@ test('a file of kinds that does not read is every machine a server, and a line i
     }
 });
 
-// A service counts on the machine its copy runs on, or where it may run while none has started
-test('a machine is at work: a copy starting there, a pull, apt, a Docker long action, a mend', function () {
+// A service counts on the remote its copy runs on, or where it may run while none has started
+test('a remote is at work: a copy starting there, a pull, apt, a Docker long action, a mend', function () {
     const docker = {kind: 'lines', ended_at: null, base: '/api/v1/remotes/vps1/docker'};
     const at_work = [
         {services: [service('vps1', 'starting', null)]},
@@ -120,7 +120,7 @@ function is_busy({services = [], streams = [], mending = [], state = {}})
     return remote_is_busy(app, {name: 'vps1', state: Object.assign({phase: 'online', apt: null}, state)}, services);
 }
 
-// A service that may run on vps1, with one copy: on that machine, or placed nowhere yet
+// A service that may run on vps1, with one copy: on that remote, or placed nowhere yet
 function service(remote, phase, doing)
 {
     return {name: 'blog', remotes: ['vps1'], doing, instances: [{slot: 0, remote, phase}]};

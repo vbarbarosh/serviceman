@@ -93,7 +93,7 @@ test('the File Manager app, unpacked from its zip, works on a folder of this com
     for (const [status, outcome] of refused) {
         assert.strictEqual(status, 502);
         assert.match(outcome.error, /EACCES: ".*" is outside the root folder$/);
-        assert.ok(outcome.error.includes(dir) === false, `the machine's path is not said: ${outcome.error}`);
+        assert.ok(outcome.error.includes(dir) === false, `the remote's path is not said: ${outcome.error}`);
     }
     assert.deepStrictEqual(fs.readdirSync(outside), ['secret.txt']);
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['file-manager.zip', 'files', 'outside', 'tmp', 'unpacked']);

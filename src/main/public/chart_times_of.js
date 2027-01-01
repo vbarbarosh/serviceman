@@ -12,9 +12,9 @@ const EDGE_SHARE = 0.1;
 // (18:00, 26 Nov, 06:00), as many as there is room for, each at its place across the chart. The
 // start says its day where the chart crosses one (24h, or ten minutes of another day), so a
 // start and an end of the same hour never read alike; a week or a month says days alone. The
-// end is "now", or when the machine went.
+// end is "now", or when the remote went.
 //
-//     data     the machine's answer: {range: '24h', since, until, away}, since and until in ms
+//     data     the remote's answer: {range: '24h', since, until, away}, since and until in ms
 //     most     how many round times there is room for between the ends: 1 or more
 //     now      the time now, in ms: a time of another day than now's says its day
 //     ->       {start: '25 Nov 12:02', end: 'now', ticks: [{at, share: 0.25, said: '18:00'}, …]}

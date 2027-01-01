@@ -23,7 +23,7 @@ test('a form left goes back to its list, and out of the way of Back', async func
     assert.deepStrictEqual(page_under.at, [], 'left twice, still the list');
 });
 
-// A folder's machine: out of it is the folder, whose name is in the crumbs; a machine's port is
+// A folder's remote: out of it is the folder, whose name is in the crumbs; a remote's port is
 // under the word of its list, which is no page, so out of it is the whole Firewall
 test('out of a page is the one before it that has a name, never the word of a list', async function () {
     const page_under = await page_under_of();

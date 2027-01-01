@@ -5,9 +5,9 @@ const WHOLE_MINOR_BY_MAJOR = {22: 16, 23: 11};
 const WHOLE_MAJOR = 24;
 
 // Why the Node of `version`, as process.version says it, cannot read a SQLite file, in words;
-// null when it can. node:sqlite is Node's own, so nothing is installed on a machine for it: a
-// machine whose Node is older is told which one has it. The agent asks it of its own Node, and
-// serviceman of a machine's, as its agent said it.
+// null when it can. node:sqlite is Node's own, so nothing is installed on a remote for it: a
+// remote whose Node is older is told which one has it. The agent asks it of its own Node, and
+// serviceman of a remote's, as its agent said it.
 //
 //     node_sqlite_refusal_of('v20.11.0')   // 'Node v20.11.0 has no SQLite, 22.16 required'
 //     node_sqlite_refusal_of('v22.16.0')   // null

@@ -6,10 +6,10 @@ const remote_uptime_read = require('./remote_uptime_read');
 // The days of uptime the page shows
 const UPTIME_DAYS = 30;
 
-// Every machine online has its last ten minutes, its last hour and its uptime of 30 days read by
+// Every remote online has its last ten minutes, its last hour and its uptime of 30 days read by
 // serviceman itself and kept, as a page's read keeps them: one that goes away shows the minutes
 // before it went and its days, in its head and in History, though no page had it open then. A
-// machine still answering the last read is not asked again; an agent from before the ten minutes
+// remote still answering the last read is not asked again; an agent from before the ten minutes
 // is asked for its hour alone, one from before charts or uptime for neither. The answer is done
 // once every read asked now is in; none throws.
 function remotes_metrics_keep(app)

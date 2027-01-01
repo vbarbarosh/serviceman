@@ -21,7 +21,7 @@ function headers_forwarded(req, keep_upgrade)
         out[name] = req.headers[name];
     }
     const before = req.headers['x-forwarded-for'];
-    // What this hop adds is the address it was reached from. A connection through a machine's
+    // What this hop adds is the address it was reached from. A connection through a remote's
     // link was reached from nowhere: the chain already in the header is the whole of it.
     const address = (req.socket.tunnel_from === undefined) ? req.socket.remoteAddress || '' : '';
     out['x-forwarded-for'] = [before, address].filter(v => (v !== undefined) && (v !== '')).join(', ');
@@ -39,8 +39,8 @@ function cookie_without(header, name)
 }
 
 // What the visitor spoke. This host answers http, so a request that reached it directly is
-// http whatever it claims; one that came through a machine's link was taken by something in
-// front of that machine, and only that thing knows whether the visitor spoke https.
+// http whatever it claims; one that came through a remote's link was taken by something in
+// front of that remote, and only that thing knows whether the visitor spoke https.
 function proto_of(req)
 {
     if ((req.socket.tunnel_from !== undefined) && (req.headers['x-forwarded-proto'] !== undefined)) {

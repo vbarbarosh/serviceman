@@ -1,4 +1,4 @@
-// Where shared folders keep what they need on a machine: the juicefs program, the table of
+// Where shared folders keep what they need on a remote: the juicefs program, the table of
 // mounts, the read cache and, on their home, the Redis and the Garage. Root's alone, outside the
 // agent's own folder, which an uninstall tells its owner to remove with rm -rf.
 function agent_shared_dir(options)

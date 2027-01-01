@@ -45,7 +45,7 @@ test('nothing outside the folder is reached: not by .., not through a link, not 
     assert.strictEqual((await client.ask(17, [str('/out-link')])).code, FX_PERMISSION_DENIED);
     assert.strictEqual((await client.write_file('/out-link', 'changed')).code, FX_PERMISSION_DENIED);
     assert.strictEqual((await client.write_file('/out-dir/new.txt', 'made')).code, FX_PERMISSION_DENIED);
-    // A link made over the mount could lead a program of this machine out of the folder
+    // A link made over the mount could lead a program of this host out of the folder
     assert.strictEqual((await client.ask(20, [str('/etc/passwd'), str('/made-link')])).code, FX_OP_UNSUPPORTED);
     assert.strictEqual(fs.readFileSync(path.join(base, 'secret.txt'), 'utf8'), 'outside\n');
     assert.deepStrictEqual(fs.readdirSync(base).sort(), ['data', 'secret.txt']);

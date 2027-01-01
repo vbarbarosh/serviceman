@@ -1,4 +1,4 @@
-// The Machine card as text, to paste into a chat or a bug report: every block and every fact of it,
+// The Hardware card as text, to paste into a chat or a bug report: every block and every fact of it,
 // those folded on the page too
 //
 //     machine_text_of('laptop', new Date(), [{title: 'System', facts: [{label: 'Kernel', value: 'linux', more: ['x64']}]}])

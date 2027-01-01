@@ -54,7 +54,7 @@ test('the rest is copied without the names that are there themselves, and all of
     assert.deepStrictEqual(asked.slice(3).map(v => [v.ask, v.from.dir, v.from.names, v.to.dir, v.there]), [['', '/home/user', ['notes.txt', 'trip'], '/srv', 'over']], 'asked for at once, so that they are weighed together');
 });
 
-test('with nothing of it there the copy goes with no question, and a machine that cannot be asked says why', async function (t) {
+test('with nothing of it there the copy goes with no question, and a remote that cannot be asked says why', async function (t) {
     const free = await page_open(t, {there: {files: null, there: 0, newer: 0, same: 0, taken: [], names: []}});
     await copy_press(free.page, ['trip']);
     assert.deepStrictEqual(free.asked.map(v => v.ask), ['/there', '']);
@@ -65,7 +65,7 @@ test('with nothing of it there the copy goes with no question, and a machine tha
     assert.deepStrictEqual([away.page.act_note, away.page.act_bad, away.page.mode, away.page.acting], ['server is offline', true, 'copy', false]);
 });
 
-// The question opens on the folder shown, on the machine shown
+// The question opens on the folder shown, on the remote shown
 test('the folder the names stand in is no place to copy them to', async function (t) {
     const {page, asked} = await page_open(t, {there: TWO_THERE});
     for (const dir of ['/home/user', '/home/user/']) {
@@ -74,7 +74,7 @@ test('the folder the names stand in is no place to copy them to', async function
     assert.deepStrictEqual([page.copy_here, asked], [true, []]);
     const done = copy_press(page, ['trip'], {disk: 'laptop', dir: '/home/user/trips'});
     await settled();
-    assert.deepStrictEqual([page.copy_here, asked.length], [false, 1], 'another folder of the same machine is one');
+    assert.deepStrictEqual([page.copy_here, asked.length], [false, 1], 'another folder of the same remote is one');
     page.there_answer('');
     await done;
 });
@@ -143,7 +143,7 @@ test('Delete says what goes with what is ticked: a folder takes all it holds', a
 });
 
 // A desktop app puts what is deleted on its computer in the trash there. The same page then shows a
-// folder of a machine, where nothing brings it back
+// folder of a remote, where nothing brings it back
 test('Delete says where what is ticked goes, while the host names a place', async function () {
     const file_manager = (await import('../ui/file_manager.js')).default;
     const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, deletes_to: 'the trash of this computer'});
@@ -174,7 +174,7 @@ test('Delete says where what is ticked goes, while the host names a place', asyn
 
 // The list of the laptop's /home/user, and what it asked of the copies: {page, asked}
 //
-//     there      the answer to what is there already; null for a machine that cannot be reached
+//     there      the answer to what is there already; null for a remote that cannot be reached
 //     folders    the answers of the folder read before an upload, by their queries
 async function page_open(t, {there, folders})
 {
@@ -194,7 +194,7 @@ async function page_open(t, {there, folders})
         }
         return (there === null) ? {ok: false, status: 502, json: async () => ({error: 'server is offline'})} : answer_of(there);
     });
-    const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, transfers: '/api/v1/transfers', disk: 'laptop', targets: [{value: 'laptop', label: 'Laptop (this machine)'}, {value: 'server', label: 'Server'}]});
+    const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, transfers: '/api/v1/transfers', disk: 'laptop', targets: [{value: 'laptop', label: 'Laptop (this remote)'}, {value: 'server', label: 'Server'}]});
     page.path = '/home/user';
     page.$nextTick = function () {};
     return {page, asked};
@@ -205,7 +205,7 @@ function answer_of(value)
     return {ok: true, status: 200, json: async () => value};
 }
 
-// The names ticked, the machine and the folder picked, and Copy pressed
+// The names ticked, the remote and the folder picked, and Copy pressed
 function copy_press(page, names, to = {disk: 'server', dir: '/srv'})
 {
     page.chosen = Object.fromEntries(names.map(v => [v, true]));

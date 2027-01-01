@@ -2,8 +2,8 @@ const logline_revoke = require('./logline_revoke');
 const logline_tell = require('./logline_tell');
 const logline_tokens_read = require('./logline_tokens_read');
 
-// Every connected machine told what it should know, and every token that could not be taken
-// back tried again. Run after every config change and once a minute; a machine already told
+// Every connected remote told what it should know, and every token that could not be taken
+// back tried again. Run after every config change and once a minute; a remote already told
 // the same thing is not asked again.
 async function logline_sweep(app)
 {

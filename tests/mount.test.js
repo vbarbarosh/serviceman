@@ -133,8 +133,8 @@ test('a mount whose peer does not answer goes through serviceman, and the page s
     assert.match(view.way_why, /ECONNREFUSED/);
 });
 
-// serviceman's own data/, mounted read-write on a machine: serviceman serves its state dir itself
-test('serviceman\'s own state dir is mounted on a machine, read-write, and nothing above it', async function (t) {
+// serviceman's own data/, mounted read-write on a remote: serviceman serves its state dir itself
+test('serviceman\'s own state dir is mounted on a remote, read-write, and nothing above it', async function (t) {
     const base = dir_make(t);
     const state_dir = path.join(base, 'data');
     fs.mkdirSync(state_dir);
@@ -153,8 +153,8 @@ test('serviceman\'s own state dir is mounted on a machine, read-write, and nothi
     assert.strictEqual(fs.readFileSync(path.join(state_dir, 'note.txt'), 'utf8'), 'hello');
 });
 
-// A machine that names a mount that is not its own is asking for a folder that is not its to see
-test('only the machine a mount is on may open it, and only while it is on', async function (t) {
+// A remote that names a mount that is not its own is asking for a folder that is not its to see
+test('only the remote a mount is on may open it, and only while it is on', async function (t) {
     const base = dir_make(t);
     const running = await serviceman_start(t, [
         {label: 'photos', from: {remote: 'laptop', path: base}, to: {remote: 'vps1', path: '/mnt/photos'}, mode: 'ro'},
@@ -175,9 +175,9 @@ test('only the machine a mount is on may open it, and only while it is on', asyn
     assert.deepStrictEqual(frames.map(v => `${v.kind} ${v.id} ${v.said.code}`), ['x 1 EBADTARGET', 'x 3 EBADTARGET', 'x 5 EBADTARGET']);
 });
 
-// The row is shown on serviceman's page, where "this machine" reads as serviceman's own: it
-// names the machine, and the command that gives it a root half with its whole path
-test('a machine with no root half: its row names it and the command that gives it one', async function (t) {
+// The row is shown on serviceman's page, where "this host" reads as serviceman's own: it
+// names the remote, and the command that gives it a root half with its whole path
+test('a remote with no root half: its row names it and the command that gives it one', async function (t) {
     const base = dir_make(t);
     const running = await serviceman_start(t, [
         {label: 'photos', from: {remote: 'laptop', path: base}, to: {remote: 'vps1', path: '/mnt/photos'}, mode: 'ro'},
@@ -190,7 +190,7 @@ test('a machine with no root half: its row names it and the command that gives i
 });
 
 // An update restarts the root half, and for the seconds systemd takes to start the new one its
-// socket answers nothing. A mount asked then waits for the new one and is mounted: the machine
+// socket answers nothing. A mount asked then waits for the new one and is mounted: the remote
 // has a root half, and is never told it has none.
 test('a mount asked while the agent restarts its root half waits for the new one', async function (t) {
     const base = dir_make(t);
@@ -246,7 +246,7 @@ async function serviceman_start(t, mounts, state_dir)
     return {app, control_port: servers.control.address().port};
 }
 
-// Two machines, each an agent with a folder of its own; vps1's root half is `root_file`, and
+// Two remotes, each an agent with a folder of its own; vps1's root half is `root_file`, and
 // `envs` what each agent is started with besides, the laptop's first
 function agents_start(t, running, base, root_file, envs)
 {

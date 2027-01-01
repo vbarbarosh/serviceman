@@ -1,18 +1,18 @@
 import format_bytes from './format_bytes.js';
 import format_ms from './format_ms.js';
 
-// How many of the paths left on a machine a note names, the rest counted
+// How many of the paths left on a remote a note names, the rest counted
 const PATHS_SHOWN = 3;
 // The lines a setup or a start there printed that a note shows, the newest
 const LINES_SHOWN = 3;
 // The reason of a move a person ended, as serviceman writes it (service_move)
 const STOPPED = 'it was stopped by hand';
 
-// What the notes under a service's head say of its moves to other machines: the one it is on, how
-// the last one ended, and what one left on a machine it does not run on. [] for nothing.
+// What the notes under a service's head say of its moves to other remotes: the one it is on, how
+// the last one ended, and what one left on a remote it does not run on. [] for nothing.
 //
 //     view      the service as the status has it, `move` as service_move_view makes it
-//     remotes   the machines' views, as the status has them
+//     remotes   the remotes' views, as the status has them
 //
 //     [{kind: 'going', tone: 'acc', icon: 'going', title: 'Moving to vps1',
 //       steps: [{text: 'Pull image', state: 'done', said: '', waits: '', copy: null, lines: []},
@@ -23,7 +23,7 @@ const STOPPED = 'it was stopped by hand';
 //       paths: ['/srv/notes'], paths_more: 0}]
 //
 // kind is going, back (on its way back), failed, moved (there, with nothing left behind) or left;
-// machine the one something is left on, '' for the other kinds; icon a kind's, its own but where
+// remote the one something is left on, '' for the other kinds; icon a kind's, its own but where
 // what was left is the news that it moved; tone as service_note_said has it. Of a step, said is how
 // long it has taken, waits what it waits for, copy what is on its way there, as the page draws every
 // copy, and lines what it printed there.
@@ -148,7 +148,7 @@ function note_make({texts = [], ...note})
     return Object.assign({icon: note.kind, machine: '', can_delete: false, steps: [], paths: [], paths_more: 0, lines: []}, note, {texts: texts.filter(v => (v !== ''))});
 }
 
-// A reason as a line of its own; one that begins with the name of a machine keeps it as it is
+// A reason as a line of its own; one that begins with the name of a remote keeps it as it is
 function reason_said(reason, {from, to})
 {
     const is_name = [from, to].some(v => reason.startsWith(`${v} `));

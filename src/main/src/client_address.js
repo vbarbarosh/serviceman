@@ -1,7 +1,7 @@
 const net = require('net');
 
-// Who asked, as an address. A connection that came in through a machine's link has none of its
-// own: whatever stands in front of that machine is the only thing that saw the visitor, and
+// Who asked, as an address. A connection that came in through a remote's link has none of its
+// own: whatever stands in front of that remote is the only thing that saw the visitor, and
 // what it vouches for is the whole of what there is. A front adds the address it saw to the end
 // of x-forwarded-for, after whatever the visitor wrote there: the last one is the front's word,
 // and the ones before it are the visitor's to write. A front that writes x-real-ip alone says

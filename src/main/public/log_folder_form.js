@@ -9,11 +9,11 @@ import step_frame from './step_frame.js';
 // A service's name, as the config takes it
 const RE_SERVICE = /^[a-z0-9][a-z0-9_.-]*$/i;
 
-// A folder the machine's agent reads besides its containers: which one, or which of its files, and
+// A folder the remote's agent reads besides its containers: which one, or which of its files, and
 // the service their lines are about; a new one's, step by step, or one there is, changed on its
 // own page.
 //
-//     remote   the machine's name
+//     remote   the remote's name
 //     dirs     the folders it reads now, [{path, service}], as the status has them
 //     folder   the one of them changed; null for a new one
 //

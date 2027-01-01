@@ -50,9 +50,9 @@ const token_uses_close = require('./src/helpers/token_uses_close');
 const token_uses_sweep = require('./src/helpers/token_uses_sweep');
 
 const UPDATE_INTERVAL_MS = 60000;
-// Every machine's last ten minutes and hour, read and kept for when it goes away
+// Every remote's last ten minutes and hour, read and kept for when it goes away
 const METRICS_KEEP_INTERVAL_MS = 30000;
-// How often the quiet ones are looked at. A machine that is talking costs nothing here, so
+// How often the quiet ones are looked at. A remote that is talking costs nothing here, so
 // this can be often enough to matter without being a poll.
 const MEASURE_INTERVAL_MS = 10000;
 const REAP_INTERVAL_MS = 5000;
@@ -62,11 +62,11 @@ const COUNTERS_INTERVAL_MS = 5000;
 // since bytes move all the time a forward is busy
 const FORWARDS_SAMPLE_INTERVAL_MS = 1000;
 const FORWARD_TOTALS_INTERVAL_MS = 30000;
-// How soon a machine hears about Logline again after the telling failed — Logline away, a
+// How soon a remote hears about Logline again after the telling failed — Logline away, a
 // token that could not be issued — and a token that could not be taken back is tried again
 const LOGLINE_INTERVAL_MS = 60000;
 // How often everything is looked at for what is wrong, and how soon after the start the first
-// look is: by then the machines that are up have dialled in
+// look is: by then the remotes that are up have dialled in
 const PROBLEMS_INTERVAL_MS = 60000;
 const PROBLEMS_FIRST_MS = 15000;
 // How often the histories of tokens revoked long ago are looked for, to be dropped
@@ -117,10 +117,10 @@ async function main()
         }
         forward_totals_apply(app, forward_totals_read(app));
 
-        // The copies between machines the last one was stopped in go on by themselves
+        // The copies between remotes the last one was stopped in go on by themselves
         handle_control_request.transfers_of(app);
 
-        // And so do the services on their way to another machine, before anything is started
+        // And so do the services on their way to another remote, before anything is started
         service_move.resume(app);
         // The forwards that show up on serviceman itself listen as soon as it does, and so does
         // each app's own port
@@ -150,11 +150,11 @@ async function main()
         setInterval(function () {
             forward_totals_save(app);
         }, FORWARD_TOTALS_INTERVAL_MS);
-        // A machine that has been connected for a week hears about a newer agent too
+        // A remote that has been connected for a week hears about a newer agent too
         setInterval(function () {
             remotes_update(app);
         }, UPDATE_INTERVAL_MS);
-        // The minutes before a machine went are kept, whether a page read them or not
+        // The minutes before a remote went are kept, whether a page read them or not
         setInterval(function () {
             remotes_metrics_keep(app);
         }, METRICS_KEEP_INTERVAL_MS);
@@ -167,15 +167,15 @@ async function main()
             // A mount whose sshfs died, or whose path is free since, is mounted again, and the
             // page hears where each one stands
             mounts_tell(app);
-            // A forward that could not listen is tried again, on a machine or here
+            // A forward that could not listen is tried again, on a remote or here
             forwards_tell(app);
             forwards_here(app);
             // An app's port another program held may be free by now
             app_ports_here(app);
-            // And a table of shared folders a machine did not take, once its root half can
+            // And a table of shared folders a remote did not take, once its root half can
             shared_tell(app);
         }, LOGLINE_INTERVAL_MS);
-        // Its own tailnet name at once, for a machine added in the first minute, and its
+        // Its own tailnet name at once, for a remote added in the first minute, and its
         // address, for the page of apps a device of the tailnet types it as
         tailnet_name_read();
         tailnet_ip_read();
@@ -258,7 +258,7 @@ function announce(app, servers)
     }
 }
 
-// A service may ask for a kind of machine that nothing answers yet — a machine that declares
+// A service may ask for a kind of remote that nothing answers yet — a remote that declares
 // the tag has not connected, or never will because the tag is a typo. Both look the same to
 // serviceman, and both are worth one line at the start.
 function announce_tags(app)
@@ -286,7 +286,7 @@ function announce_reach(app)
         return;
     }
     if (open_to_all(app.config.control.bind) || open_to_all(app.config.listen.host)) {
-        log_event(app, 'serviceman_closed', {control: 'this machine only'});
+        log_event(app, 'serviceman_closed', {control: 'this host only'});
     }
 }
 

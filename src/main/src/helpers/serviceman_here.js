@@ -1,11 +1,11 @@
 const log_event = require('./log_event');
 const remote_containers_running = require('./remote_containers_running');
 
-// Whether serviceman itself runs on this machine: its own container is among the ones running
-// there, as the machine said when it connected (serviceman_here.ask) or at its last Security look.
-// What serviceman keeps itself is on that machine, and the pages say so by its name. The Updates
-// page says so before Install is pressed, since that machine goes last, alone; Install itself asks
-// the machines again (own_remote). False before either, and where serviceman runs outside docker.
+// Whether serviceman itself runs on this remote: its own container is among the ones running
+// there, as the remote said when it connected (serviceman_here.ask) or at its last Security look.
+// What serviceman keeps itself is on that remote, and the pages say so by its name. The Updates
+// page says so before Install is pressed, since that remote goes last, alone; Install itself asks
+// the remotes again (own_remote). False before either, and where serviceman runs outside docker.
 //
 //     app       {own_container, security: {seen}}
 //     remote    {name, state: {serviceman_here}}
@@ -23,7 +23,7 @@ function serviceman_here(app, remote)
     return (docker !== null) && (docker !== undefined) && Array.isArray(docker.ids) && docker.ids.includes(app.own_container);
 }
 
-// A machine that connects is asked at once: after a start of serviceman the first Security look at
+// A remote that connects is asked at once: after a start of serviceman the first Security look at
 // it takes a minute or more. A yes holds for as long as serviceman runs, so no other is asked then.
 serviceman_here.ask = async function (app, remote) {
     if ((app.own_container === null) || (remote.state.resources.docker === null) || app.remotes.some(v => v.state.serviceman_here)) {

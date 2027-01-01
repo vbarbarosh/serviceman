@@ -25,7 +25,7 @@ const version = (process.argv[2] === 'minor') ? \`\${major}.\${minor + 1}.0\` : 
 fs.writeFileSync(file, JSON.stringify({version, sources: 'now'}, null, 4) + '\\n');
 `;
 
-// git and npm as the release finds them, without this machine's own git settings, and without
+// git and npm as the release finds them, without this host's own git settings, and without
 // the mark that tells a `node --test` it is the child of another
 const ENV = Object.assign(Object.fromEntries(Object.entries(process.env).filter(v => v[0] !== 'NODE_TEST_CONTEXT')), {
     GIT_AUTHOR_NAME: 'Scratch',
@@ -70,12 +70,12 @@ test('a release runs the linter and the three suites, and one that fails leaves 
     }
 });
 
-test('a release pushes the branch it is made on and its own tag, and nothing else this machine holds', function (t) {
+test('a release pushes the branch it is made on and its own tag, and nothing else this host holds', function (t) {
     const scratch = scratch_make(t);
     const ran = release(scratch, ['patch'], {});
     assert.strictEqual(ran.status, 0, ran.stderr);
     assert.deepStrictEqual(checks_ran(scratch), ['lint', 'suite', 'modules', 'logline']);
-    // The branch `wip` and the tag `kept-here` are this machine's own, and stay on it
+    // The branch `wip` and the tag `kept-here` are this host's own, and stay on it
     assert.deepStrictEqual(refs_of(scratch.origin), ['refs/heads/main', 'refs/tags/v0.0.2']);
     assert.strictEqual(git(scratch.origin, ['log', '-1', '--format=%s', 'main']), 'release: v0.0.2');
     assert.strictEqual(git(scratch.origin, ['rev-parse', 'main']), git(scratch.origin, ['rev-parse', 'v0.0.2']));
@@ -100,7 +100,7 @@ test('a release raises the agent\'s version only when the agent changed since it
     }
 });
 
-// A repository with the real bin/release in it, the stand-ins it runs, and what a machine holds
+// A repository with the real bin/release in it, the stand-ins it runs, and what a remote holds
 // beside a release: a branch of work in progress and a tag of its own. Its origin has `main`.
 function scratch_make(t, more)
 {

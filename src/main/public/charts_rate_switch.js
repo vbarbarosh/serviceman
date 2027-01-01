@@ -1,7 +1,7 @@
 import CHARTS_RATES from './charts_rates.js';
 import charts_range_of from './charts_range_of.js';
 
-// How often a machine's head reads its numbers again, at its head's top right and at its slim
+// How often a remote's head reads its numbers again, at its head's top right and at its slim
 // row's end, the same switch in both: its CPU, Memory and Disk, their small charts of the last
 // ten minutes, and History while it shows those ten minutes, all of one reading. History's longer
 // spans are read every half minute whatever is picked here. An agent from before the ten minutes

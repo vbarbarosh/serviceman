@@ -2,9 +2,9 @@ const forward_join = require('./forward_join');
 
 const COUNT_KEYS = ['open', 'total', 'bytes_sent', 'bytes_back'];
 
-// What a machine's agent says went through the forwards it joins itself (forwards_tell told it
-// the far end: on the same machine, or a peer's agent): added to the counts the page shows, the
-// same counts forward_join keeps for the ones serviceman carries. A machine counts the forwards
+// What a remote's agent says went through the forwards it joins itself (forwards_tell told it
+// the far end: on the same remote, or a peer's agent): added to the counts the page shows, the
+// same counts forward_join keeps for the ones serviceman carries. A remote counts the forwards
 // that show up on it and no others; what cannot be read is left out.
 //
 //     counts   {label: {open, total, bytes_sent, bytes_back, failed, away}}: the connections open
@@ -35,7 +35,7 @@ function forwards_counts_apply(app, remote, counts)
         if ((said.away === null) || (typeof said.away === 'string')) {
             held.peer_away = said.away;
         }
-        // The reason is the service's, on the machine it is on
+        // The reason is the service's, on the remote it is on
         if (typeof said.failed === 'string') {
             forward_join.failed(app, held, label, `${forward.from.remote}: ${said.failed}`);
         }

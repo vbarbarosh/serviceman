@@ -59,7 +59,7 @@ test('a read alone is under the right that reads and writes the same, and opens 
     }
 });
 
-test('a token with a read alone reads the forwards of its machines and writes none; one with the forwards right does both, as before', async function (t) {
+test('a token with a read alone reads the forwards of its remotes and writes none; one with the forwards right does both, as before', async function (t) {
     const owners = [
         {label: 'loki', from: {remote: 'vps1', port: 3100}, to: {remote: 'laptop', socket: '~/repos/loki.sock'}},
         {label: 'db on vps2', from: {remote: 'vps2', port: 5432}, to: {remote: 'laptop', port: 5432}},
@@ -70,7 +70,7 @@ test('a token with a read alone reads the forwards of its machines and writes no
 
     const read = await call(running, 'GET', '/api/v1/forwards', null, looker.token);
     assert.strictEqual(read.status, 200, read.body);
-    assert.deepStrictEqual(JSON.parse(read.body).forwards, [owners[0]], 'those between its machines alone');
+    assert.deepStrictEqual(JSON.parse(read.body).forwards, [owners[0]], 'those between its remotes alone');
     const write = await call(running, 'PUT', '/api/v1/forwards', {forwards: []}, looker.token);
     assert.deepStrictEqual([write.status, JSON.parse(write.body).error], [403, 'the token "a looker" may not write the forwards']);
     assert.deepStrictEqual(config_kept(running).forwards, owners, 'and the file is as it was');
@@ -110,8 +110,8 @@ test('a token with a read alone lists the apps and sends none; one with the apps
     assert.deepStrictEqual(JSON.parse((await call(running, 'GET', '/api/v1/apps', null, sender.token)).body).apps.map(v => v.name), ['wiki', 'notes']);
 });
 
-// The files of a machine not connected: a request the token may make goes on to the route and
-// hears the machine is away; one it may not is a 403 that says so
+// The files of a remote not connected: a request the token may make goes on to the route and
+// hears the remote is away; one it may not is a 403 that says so
 test('a token with a read alone is let in to read the files, refused every write, and kept within its folders as the files right is', async function (t) {
     const running = await serviceman_start(t, {});
     const none = await call(running, 'POST', '/api/v1/tokens', {label: 'no folder', remotes: ['vps1'], rights: ['files_read']}, running.owner);
@@ -140,7 +140,7 @@ test('the page\'s sections hold every right once, each read opens reads alone, a
     const named = token_sections.flatMap(v => v.rights);
     assert.deepStrictEqual(named.slice().sort(), control_route_right.RIGHTS.slice().sort(), 'every right serviceman has, each in one section');
     assert.strictEqual(new Set(named).size, named.length);
-    assert.deepStrictEqual(token_sections.map(v => [v.label, v.levels.map(vv => vv.label).join(' ')]), [['Machines', 'None Read'], ['Files', 'None Read Write'], ['Terminals', 'None Sandboxed Write'], ['Apps', 'None Read Create Write'], ['Forwards', 'None Read Write']]);
+    assert.deepStrictEqual(token_sections.map(v => [v.label, v.levels.map(vv => vv.label).join(' ')]), [['Remotes', 'None Read'], ['Files', 'None Read Write'], ['Terminals', 'None Sandboxed Write'], ['Apps', 'None Read Create Write'], ['Forwards', 'None Read Write']]);
     for (const section of token_sections) {
         assert.deepStrictEqual(section.levels.flatMap(v => v.rights).filter(v => (section.rights.includes(v) === false)), [], section.label);
         for (const right of section.levels.filter(v => (v.value === 'read')).flatMap(v => v.rights)) {
@@ -183,7 +183,7 @@ test('the page\'s sections hold every right once, each read opens reads alone, a
     assert.throws(() => token_section_set([], terminals, 'read'), /Terminals cannot be set to read/);
 });
 
-// "Apps", "Apps on its machines" and "New versions" could not be told apart, nor what "fine" was
+// "Apps", "Apps on its remotes" and "New versions" could not be told apart, nor what "fine" was
 test('each level says in a few words what whoever holds the token may then do, and a part of one says it in words of its own', async function () {
     const {token_sections, token_section_said} = await page_modules();
     function said(value, more) {
@@ -192,9 +192,9 @@ test('each level says in a few words what whoever holds the token may then do, a
     const levels = [
         ['machines', 'No access', 'Read-only'],
         ['files', 'No access', 'Read-only: ~/notes, /srv/data', 'Read-write: ~/notes, /srv/data'],
-        ['terminals', 'No access', 'Sandboxed: ~/notes, /srv/data, programs, no network', 'Full shell: full control of the machine'],
+        ['terminals', 'No access', 'Sandboxed: ~/notes, /srv/data, programs, no network', 'Full shell: full control of the remote'],
         ['apps', 'No access', 'Read-only: names, addresses', 'Read-write: own apps', 'Read-write: all pages, sockets, app folders'],
-        ['forwards', 'No access', 'Read-only', 'Read-write: between its machines'],
+        ['forwards', 'No access', 'Read-only', 'Read-write: between its remotes'],
     ];
     for (const [value, ...words] of levels) {
         const {levels: given} = token_sections.find(v => (v.value === value));
@@ -231,7 +231,7 @@ test('a token\'s row in the list says each section it has rights in in a few wor
     function brief(more) {
         return token_sections_said(token_kept(more)).map(v => text_of(v.brief));
     }
-    assert.deepStrictEqual(brief({rights: ['files_read', 'status'], folders: ['~/notes', '/srv/data']}), ['machines: status', 'files read in ~/notes, /srv/data']);
+    assert.deepStrictEqual(brief({rights: ['files_read', 'status'], folders: ['~/notes', '/srv/data']}), ['remotes: status', 'files read in ~/notes, /srv/data']);
     assert.deepStrictEqual(brief({rights: ['terminals', 'forwards_read', 'apps_read']}), ['terminals write', 'apps read', 'forwards read']);
     assert.deepStrictEqual([[], ['internet'], ['ai-box'], ['internet', 'ai-box']].map(v => brief({rights: ['terminals_fenced'], folders: ['~/notes', '/srv/data'], fence_with: v})), [
         ['terminals sandboxed in ~/notes, /srv/data'],
@@ -280,14 +280,14 @@ test('the form\'s Read-only sets each section to read and Terminals to none; a r
     assert.deepStrictEqual(form.sections.flatMap(v => v.rights).filter(v => (ticks.said_of(v) === '')), [], 'every right is said in words');
 });
 
-// An app it makes runs on a machine: with none ticked, every call of the token would be refused
-test('one press, Create, gives an agent apps of its own, which want a machine; Write gives it every app', async function () {
+// An app it makes runs on a remote: with none ticked, every call of the token would be refused
+test('one press, Create, gives an agent apps of its own, which want a remote; Write gives it every app', async function () {
     const {token_form} = await page_modules();
     const form = component_drive(token_form, {remotes: ['vps1', 'vps2'], services: ['shop']});
     form.label = 'an agent';
     press(form, 'Apps', 'Create');
     assert.deepStrictEqual([form.rights_chosen, form.form_item.apps_own], [['apps', 'app_folders'], true]);
-    const wanting = 'Machine required';
+    const wanting = 'Remote required';
     const oks = ['rights', 'where', 'check'].map(function (key) {
         form.step = form.steps.findIndex(v => (v.key === key));
         return form.step_ok;
@@ -302,7 +302,7 @@ test('one press, Create, gives an agent apps of its own, which want a machine; W
     assert.strictEqual(form.ready, true);
     form.every = false;
     form.rights_chosen = ['apps'];
-    assert.strictEqual(form.ready, true, 'a page is served by serviceman, on no machine');
+    assert.strictEqual(form.ready, true, 'a page is served by serviceman, on no remote');
 
     press(form, 'Apps', 'Write');
     assert.deepStrictEqual([form.form_item.rights, form.form_item.apps_own, form.form_item.services], [['apps', 'app_folders', 'versions'], false, []]);
@@ -317,18 +317,18 @@ test('the form draws a section\'s levels and its words, the same beside Create, 
     const answers = {label: 'the deploys', remotes_chosen: ['vps1'], rights_chosen: ['status', 'files', 'terminals', 'apps'], folders: '~/notes', apps_own: true};
     const html = await drawn(begun(token_form, Object.assign({mode: 'page'}, answers)), {});
     assert.deepStrictEqual(levels_drawn(html), [
-        ['Machines', 'None Read'], ['Files', 'None Read Write*'], ['Terminals', 'None Sandboxed Write*'], ['Apps', 'None Read Create Write'], ['Forwards', 'None* Read Write'],
+        ['Remotes', 'None Read'], ['Files', 'None Read Write*'], ['Terminals', 'None Sandboxed Write*'], ['Apps', 'None Read Create Write'], ['Forwards', 'None* Read Write'],
     ], 'a part of a level presses none');
     const lines = await drawn(token_lines, {token: token_kept({rights: answers.rights_chosen, folders: ['~/notes'], apps_own: true, apps: null})});
     assert.ok(html.includes(lines), 'beside Create');
-    assert.strictEqual(text_drawn(lines), 'Machines Read-only: status Files Read-write: ~/notes Terminals Full shell: full control of the machine Apps Read-write: own pages, sockets');
+    assert.strictEqual(text_drawn(lines), 'Remotes Read-only: status Files Read-write: ~/notes Terminals Full shell: full control of the remote Apps Read-write: own pages, sockets');
     for (const words of ['Read-only: status', 'Read-write: own pages, sockets', 'No access']) {
         assert.ok(html.includes(words), words);
     }
     assert.match(html, /title="Read-write: own apps"[^>]*>Create</, 'a level says what it gives before it is pressed');
     assert.match(html, /<details class="card tk-rights">.*Custom rights.*<\/details>/s);
-    assert.ok(html.indexOf('Custom rights') > html.indexOf('All machines'), 'at the end of the page');
-    assert.doesNotMatch(html, /own apps only|\bfine\b|Remotes/);
+    assert.ok(html.indexOf('Custom rights') > html.indexOf('All remotes'), 'at the end of the page');
+    assert.doesNotMatch(html, /own apps only|\bfine\b/);
 });
 
 // The token's own page has the same levels, and says of a choice that is none of them what it holds
@@ -336,7 +336,7 @@ test('a token\'s page has the level of each section pressed, or Custom and what 
     const {token_form} = await page_modules();
     const html = await drawn(token_form, {token: token_kept({rights: ['status', 'files', 'terminals', 'apps'], folders: ['~/notes', '~/wiki'], apps_own: true, apps: ['board', 'the wiki']})});
     assert.deepStrictEqual(levels_drawn(html), [
-        ['Machines', 'None Read Custom*'], ['Files', 'None Read Write*'], ['Terminals', 'None Sandboxed Write*'], ['Apps', 'None Read Create Write Custom*'], ['Forwards', 'None* Read Write'],
+        ['Remotes', 'None Read Custom*'], ['Files', 'None Read Write*'], ['Terminals', 'None Sandboxed Write*'], ['Apps', 'None Read Create Write Custom*'], ['Forwards', 'None* Read Write'],
     ]);
     assert.deepStrictEqual([...html.matchAll(/tk-some">([^<]*)</g)].map(v => v[1]), ['status', 'own pages, sockets']);
     for (const [level, words] of [['Create', 'Read-write: own apps'], ['None', 'No access']]) {
@@ -347,7 +347,7 @@ test('a token\'s page has the level of each section pressed, or Custom and what 
     assert.deepStrictEqual([...html.matchAll(/<a href="([^"]*)">([^<]*)</g)].map(v => [v[1], v[2]]), [['/services/board', 'board'], ['/services/the%20wiki', 'the wiki']], 'the apps it made lead to their pages');
     assert.match(html, /<details class="card tk-rights">.*Custom rights.*<\/details>/s);
     assert.ok(html.indexOf('Custom rights') > html.indexOf('aria-label="Forwards"'), 'after the sections');
-    assert.doesNotMatch(html, /svc-set-bar|own apps only|Remotes/, 'nothing is changed yet');
+    assert.doesNotMatch(html, /svc-set-bar|own apps only/, 'nothing is changed yet');
 });
 
 // None ticked was every app folder: a token meant for one app was a key to all of them
@@ -410,12 +410,12 @@ test('a token changed says at each field what it still wants once Save is presse
     assert.deepStrictEqual(await said_of({rights: ['files']}, true), [['Folder required'], ['input']]);
     assert.deepStrictEqual(await said_of({rights: ['terminals_fenced']}, true), [['Folder required'], ['input']]);
     assert.deepStrictEqual(await said_of({rights: []}, true), [['No rights selected'], ['span']]);
-    assert.deepStrictEqual(await said_of({rights: ['app_folders'], remotes: []}, true), [['Machine required'], ['div']]);
+    assert.deepStrictEqual(await said_of({rights: ['app_folders'], remotes: []}, true), [['Remote required'], ['div']]);
     assert.deepStrictEqual(await said_of({label: '', rights: ['terminals_fenced'], folders: ['~/notes', '/home']}, true), [['Whole home not allowed', 'Label required'], ['input', 'input']], 'the folder that is a home, and not the other');
 });
 
-// A new version goes to the machine its app is on, which the token has to see as well
-test('a machine not ticked that an app folder ticked is on is said, for its new versions would be refused', async function (t) {
+// A new version goes to the remote its app is on, which the token has to see as well
+test('a remote not ticked that an app folder ticked is on is said, for its new versions would be refused', async function (t) {
     const token_form = (await import('../src/main/public/token_form.js')).default;
     const form = component_drive(token_form, {remotes: ['laptop', 'vps1', 'vps2'], services: ['shop', 'wiki', 'blog'], services_on: {shop: 'vps1', wiki: 'vps1', blog: 'laptop'}, token: token_kept({remotes: ['laptop'], services: ['shop', 'blog']})});
     assert.deepStrictEqual(form.machines_missing, ['Deploys refused: vps1 not selected (shop)']);
@@ -428,12 +428,12 @@ test('a machine not ticked that an app folder ticked is on is said, for its new 
     assert.deepStrictEqual(form.machines_missing, []);
     form.every = false;
     form.services_every = true;
-    assert.deepStrictEqual(form.machines_missing, [], 'every app folder of the machines ticked');
+    assert.deepStrictEqual(form.machines_missing, [], 'every app folder of the remotes ticked');
     form.services_every = false;
     form.rights_chosen = ['status'];
     assert.deepStrictEqual(form.machines_missing, []);
 
-    // The machine of each comes with the tokens
+    // The remote of each comes with the tokens
     const running = await serviceman_start(t, {services: [{name: 'shop', type: 'shell', command: 'bin/run', cwd: '/srv/shop', remotes: ['vps1'], publish: {host: 'shop.localhost', port: 8080}}]});
     const listed = JSON.parse((await call(running, 'GET', '/api/v1/tokens', null, running.owner)).body);
     assert.deepStrictEqual([listed.services, listed.services_on], [['shop'], {shop: 'vps1'}]);
@@ -466,7 +466,7 @@ function begun(component, answers)
 // The levels of each section as they are drawn, the one pressed with a star: [['Files', 'None Read* Write']]
 function levels_drawn(html)
 {
-    return [...html.matchAll(/aria-label="(Machines|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*(<button.*?)<\/span>/g)].map(function ([, section, buttons]) {
+    return [...html.matchAll(/aria-label="(Remotes|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*(<button.*?)<\/span>/g)].map(function ([, section, buttons]) {
         return [section, [...buttons.matchAll(/<button([^>]*)>(\w+)</g)].map(v => `${v[2]}${/aria-(?:pressed|checked)="true"/.test(v[1]) ? '*' : ''}${/ disabled/.test(v[1]) ? '!' : ''}`).join(' ')];
     });
 }
@@ -499,7 +499,7 @@ function token_kept(over)
     return Object.assign({id: 't1', label: 'the deploys', remotes: ['vps1'], rights: ['versions'], folders: [], fence_with: [], services: [], apps_own: false, apps: []}, over);
 }
 
-// serviceman from a config file in a folder of its own, with three machines; stopped when the test ends
+// serviceman from a config file in a folder of its own, with three remotes; stopped when the test ends
 async function serviceman_start(t, config)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-read-rights-'));

@@ -27,10 +27,10 @@ const AGENT = path.join(__dirname, '..', 'src', 'agent', 'index.js');
 const TOKENS = {server: 'cccccccccccccccccccccccccccccccc', laptop: 'dddddddddddddddddddddddddddddddd'};
 const MB = 1024*1024;
 
-// The person's case: 80 GB between two machines went through serviceman, each byte read and
+// The person's case: 80 GB between two remotes went through serviceman, each byte read and
 // written once more by it. Straight, its links carry what is asked and how far it got, and the
 // bytes go from one agent to the other.
-test('a file and a folder go straight from one machine\'s agent to the other\'s, and next to nothing through serviceman', async function (t) {
+test('a file and a folder go straight from one remote\'s agent to the other\'s, and next to nothing through serviceman', async function (t) {
     const rig = await rig_start(t);
     const film = crypto.randomBytes(100*MB);
     fs.mkdirSync(path.join(rig.dir, 'a'));
@@ -97,9 +97,9 @@ test('a copy that goes straight says the file on its way and how far it is, and 
     await wait_until(() => item_of(rig, next.body.id).phase === 'ok');
 });
 
-// A machine whose agent listens where nobody answers, its peer port off or the laptop off the
+// A remote whose agent listens where nobody answers, its peer port off or the laptop off the
 // tailnet; and an agent from before. The copy goes through serviceman at once, no try failed.
-test('a copy whose machines do not reach each other goes through serviceman at once and says why; so does one of an older agent', async function (t) {
+test('a copy whose remotes do not reach each other goes through serviceman at once and says why; so does one of an older agent', async function (t) {
     const rig = await rig_start(t);
     const film = crypto.randomBytes(40*MB);
     fs.mkdirSync(path.join(rig.dir, 'a'));
@@ -147,7 +147,7 @@ test('a copy whose machines do not reach each other goes through serviceman at o
 
 // The way between the two breaks halfway: the copy goes on through serviceman from where the
 // disk says it stands, never from the start, and straight again a few parts later
-test('a copy that loses the other machine halfway goes on through serviceman from where it stood, and straight again once it answers', async function (t) {
+test('a copy that loses the other remote halfway goes on through serviceman from where it stood, and straight again once it answers', async function (t) {
     const rig = await rig_start(t);
     const film = crypto.randomBytes(200*MB);
     fs.mkdirSync(path.join(rig.dir, 'a'));
@@ -174,14 +174,14 @@ test('a copy that loses the other machine halfway goes on through serviceman fro
     assert.strictEqual(phases.has('retrying'), false);
     assert.ok(least > stood - 32*MB, `carried on from ${stood}, never lower than ${least}`);
     assert.ok(ways.some(v => /^serviceman the way from server to laptop broke: /.test(v)), ways.join(' | '));
-    assert.strictEqual(ways[ways.length - 1], 'straight ', 'the machine answers again');
+    assert.strictEqual(ways[ways.length - 1], 'straight ', 'the remote answers again');
     const through = links_bytes(rig) - passed;
     assert.ok((through > 20*MB) && (through < 2*70*MB), `one part of it went through serviceman: ${through}`);
 });
 
 // The same in the middle of a tar of small files: it goes again whole, and the file it was in
 // leaves nothing beside itself
-test('a folder that loses the other machine in the middle of a tar arrives whole, and no part of a file stays', async function (t) {
+test('a folder that loses the other remote in the middle of a tar arrives whole, and no part of a file stays', async function (t) {
     const rig = await rig_start(t);
     const from = path.join(rig.dir, 'a', 'songs');
     fs.mkdirSync(from, {recursive: true});
@@ -200,9 +200,9 @@ test('a folder that loses the other machine in the middle of a tar arrives whole
     assert.strictEqual(child_process.spawnSync('diff', ['-r', from, path.join(rig.dir, 'b', 'songs')]).status, 0);
 });
 
-// The machine copied from dials serviceman anew: what it had opened ended with its link, and is
+// The remote copied from dials serviceman anew: what it had opened ended with its link, and is
 // opened again, with another secret, by the try that comes after
-test('a copy whose machine loses its link to serviceman goes on straight once it is back, from where it stood', async function (t) {
+test('a copy whose remote loses its link to serviceman goes on straight once it is back, from where it stood', async function (t) {
     const rig = await rig_start(t);
     const film = crypto.randomBytes(120*MB);
     fs.mkdirSync(path.join(rig.dir, 'a'));
@@ -225,7 +225,7 @@ test('a copy whose machine loses its link to serviceman goes on straight once it
     assert.ok(proxy.carried() < 150*MB, `carried on from where it stood: ${proxy.carried()}`);
 });
 
-// Pause and Cancel end the bytes between the two machines at once, and what the one copied from
+// Pause and Cancel end the bytes between the two remotes at once, and what the one copied from
 // was told to open is shut with them
 test('a copy that goes straight is paused, carried on and cancelled: its part goes, and nothing stays open for it', async function (t) {
     const rig = await rig_start(t);
@@ -258,9 +258,9 @@ test('a copy that goes straight is paused, carried on and cancelled: its part go
     assert.deepStrictEqual(Object.keys(rig.laptop.state.streams), []);
 });
 
-// The machine copied to has every byte of a part, and its answer does not come: nothing is left
+// The remote copied to has every byte of a part, and its answer does not come: nothing is left
 // to stop on the way in, and the copy still stands or goes at a word of the person
-test('a straight copy whose machine took every byte and does not say so is paused and cancelled at once, and the part it has is carried on from', async function (t) {
+test('a straight copy whose remote took every byte and does not say so is paused and cancelled at once, and the part it has is carried on from', async function (t) {
     let link = null;
     const rig = await rig_start(t, async function (port) {
         link = await link_start(t, port);
@@ -299,9 +299,9 @@ test('a straight copy whose machine took every byte and does not say so is pause
     link.release();
 });
 
-// The same with nobody there to press anything: the stall cuts it, the machine lets go of the
+// The same with nobody there to press anything: the stall cuts it, the remote lets go of the
 // part, and the next try goes on from what is in
-test('a straight copy whose machine took every byte and does not say so is cut once it stood long enough, and goes on through serviceman', async function (t) {
+test('a straight copy whose remote took every byte and does not say so is cut once it stood long enough, and goes on through serviceman', async function (t) {
     let link = null;
     const rig = await rig_start(t, async function (port) {
         link = await link_start(t, port);
@@ -333,15 +333,15 @@ test('a straight copy whose machine took every byte and does not say so is cut o
 
 // Whatever the far end did last, the cut of a step (a stall, Pause, Cancel) ends it here at once
 // and says so there; one the far end let go of without a word is over too, and never waited on
-test('a straight step is over at once when it is cut, and when its machine ends it without an answer', async function (t) {
+test('a straight step is over at once when it is cut, and when its remote ends it without an answer', async function (t) {
     const cut = new Error('Stalled for 30s');
     const moved = JSON.stringify({read: 100, taken: 100, now: null});
     const cases = [
         {name: 'nothing came', far: [], cut, said: /^Stalled for 30s$/},
         {name: 'every byte is taken and the answer does not come', far: [['d', `${moved}\n`]], cut, said: /^Stalled for 30s$/},
         {name: 'the answer stops in the middle of its line', far: [['d', `${moved}\n{"said":{"rec`]], cut, said: /^Stalled for 30s$/},
-        {name: 'the far end is done and never answered', far: [['d', `${moved}\n`], ['e', '']], said: /^No response from the machine$/},
-        {name: 'the far end is gone without a word', far: [['x', '{}']], said: /^No response from the machine$/},
+        {name: 'the far end is done and never answered', far: [['d', `${moved}\n`], ['e', '']], said: /^No response from the remote$/},
+        {name: 'the far end is gone without a word', far: [['x', '{}']], said: /^No response from the remote$/},
         {name: 'the far end is gone with one', far: [['x', '{"code":"ENOSPC","message":"no space left"}']], said: /^no space left$/},
         {name: 'the stream is let go of here without a word', far: [], drop: true, said: /^Copy interrupted$/},
     ];
@@ -373,7 +373,7 @@ test('a straight step is over at once when it is cut, and when its machine ends 
     }
 });
 
-// What a machine is told a copy may read is that folder or that file, for as long as the copy
+// What a remote is told a copy may read is that folder or that file, for as long as the copy
 // goes, and for its own secret: a peer's port is reached by every device of the tailnet
 test('a copy\'s grant opens the folder or the file copied and nothing else, to its own secret alone, and ends with the copy and with the link', async function (t) {
     const rig = await rig_start(t);
@@ -392,14 +392,14 @@ test('a copy\'s grant opens the folder or the file copied and nothing else, to i
     await grant(one, secret, photos);
     await grant(other, secret2, path.join(rig.dir, 'a', 'key'));
 
-    // Nobody without the copy's own secret: none, a wrong one, another copy's, the machine's own
+    // Nobody without the copy's own secret: none, a wrong one, another copy's, the remote's own
     for (const given of ['', 'a'.repeat(63), 'c'.repeat(64), secret2, 'undefined', 'null', door_token(rig.app, 'server')]) {
         assert.strictEqual((await stream_ask(rig.peer, `/copy/${one}`, given)).status, 403, given);
     }
     assert.strictEqual((await stream_ask(rig.peer, '/copy/constructor', secret)).status, 403);
     assert.strictEqual((await stream_ask(rig.peer, `/copy/${one}/..`, secret)).status, 403);
 
-    // Each refusal is a line in the log, which comes over the machine's link, behind the answer
+    // Each refusal is a line in the log, which comes over the remote's link, behind the answer
     await wait_until(() => rig.app.log_lines.filter(v => v.includes('[peer_copy_refused]')).length === 9);
 
     // Its folder, and nothing outside it, whatever the name says
@@ -432,7 +432,7 @@ test('a copy\'s grant opens the folder or the file copied and nothing else, to i
     rig.server.state.socket.destroy();
     await wait_until(async () => (await stream_ask(rig.peer, `/copy/${other}`, secret2)).status === 403);
 
-    // No secret is ever in a log, of serviceman's or of a machine's
+    // No secret is ever in a log, of serviceman's or of a remote's
     const said = rig.app.log_lines.concat(rig.said.server, rig.said.laptop).join('\n');
     assert.match(said, /method=copy_grant id=1111111111111111 path=/);
     assert.strictEqual(said.includes(secret) || said.includes(secret2), false);
@@ -466,7 +466,7 @@ test('a grant that ends shuts the stream open under it, and one that is not a co
     assert.strictEqual(agent_copy_grant.of(id), null);
 });
 
-// The machine copied to keeps a straight copy within the folder it makes, as one through
+// The remote copied to keeps a straight copy within the folder it makes, as one through
 // serviceman; and what a disk itself refuses ends or skips as it did
 test('a straight copy is kept within the folder it makes, and a file that cannot be read is left out as before', async function (t) {
     const rig = await rig_start(t);
@@ -490,9 +490,9 @@ test('a straight copy is kept within the folder it makes, and a file that cannot
     assert.deepStrictEqual([none.phase, /ENOENT/.test(none.said)], ['error', true]);
 });
 
-// A machine copied from that says more than it was asked for fills no disk: the other takes the
+// A remote copied from that says more than it was asked for fills no disk: the other takes the
 // part it asked and no more
-test('a machine that sends more than the part asked of it is not listened to further, and the copy goes on through serviceman', async function (t) {
+test('a remote that sends more than the part asked of it is not listened to further, and the copy goes on through serviceman', async function (t) {
     const rig = await rig_start(t);
     const film = crypto.randomBytes(2*MB);
     fs.mkdirSync(path.join(rig.dir, 'a'));
@@ -524,9 +524,9 @@ test('a machine that sends more than the part asked of it is not listened to fur
     assert.strictEqual(Buffer.compare(fs.readFileSync(path.join(rig.dir, 'b', 'film.bin')), film), 0, 'what it said is not in the file');
 });
 
-// Both ends on one machine, a folder copied beside itself: its agent reads its own disk, and
+// Both ends on one remote, a folder copied beside itself: its agent reads its own disk, and
 // the bytes go over no link and no network
-test('a copy within one machine is read and written by its agent alone, its peer port off or not', async function (t) {
+test('a copy within one remote is read and written by its agent alone, its peer port off or not', async function (t) {
     const rig = await rig_start(t);
     const from = path.join(rig.dir, 'a', 'proj');
     fs.mkdirSync(path.join(from, 'empty'), {recursive: true});
@@ -542,7 +542,7 @@ test('a copy within one machine is read and written by its agent alone, its peer
     assert.ok(through < MB, `${through} bytes went through serviceman`);
 });
 
-// serviceman in this process with two machines, each an agent of this repository that listens
+// serviceman in this process with two remotes, each an agent of this repository that listens
 // for its peers on 127.0.0.1 at a port of its own, as on the tailnet each listens at its own
 // address. All of it goes when the test ends.
 // `port_of`, for a test that stands between laptop's agent and serviceman: the port the agent
@@ -592,7 +592,7 @@ async function rig_start(t, port_of)
     return {dir, app, control_port, server, laptop, peer: server.state.doors_peer, said};
 }
 
-// A way between the two machines that a test slows and cuts: what listens where server's agent
+// A way between the two remotes that a test slows and cuts: what listens where server's agent
 // said it does, and passes the bytes on at `bytes_per_s`
 async function proxy_start(t, rig, bytes_per_s)
 {
@@ -634,7 +634,7 @@ async function proxy_start(t, rig, bytes_per_s)
     return {cut, carried: () => carried, open: () => sockets.size};
 }
 
-// The link of a machine that a test holds one way: what the agent says waits here from hold() to
+// The link of a remote that a test holds one way: what the agent says waits here from hold() to
 // release(), and what serviceman says goes on to it
 async function link_start(t, port)
 {
@@ -680,7 +680,7 @@ async function link_start(t, port)
     };
 }
 
-// A machine that is a test's own hand: a link whose far end writes down the frames that come,
+// A remote that is a test's own hand: a link whose far end writes down the frames that come,
 // {kind, text}, and sends what it is told on the stream they came of
 async function far_start(t)
 {
@@ -768,7 +768,7 @@ async function stream_ask(peer, url_path, secret)
     return {status: opened.status};
 }
 
-// One thing of a granted copy asked by hand, as another machine's agent asks it: its bytes, or
+// One thing of a granted copy asked by hand, as another remote's agent asks it: its bytes, or
 // the error it was answered with
 async function copy_ask(peer, id, secret, ask)
 {

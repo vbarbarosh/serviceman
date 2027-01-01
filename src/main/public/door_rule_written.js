@@ -1,7 +1,7 @@
 // The rule of a door that answers a name, as it is written there: the name's own, or else the
 // first pattern it is under, as the door itself picks it (inbound_rule); null for none.
 //
-//     inbound    the machine's rules, by the name or the pattern each is written for
+//     inbound    the remote's rules, by the name or the pattern each is written for
 //     host       a whole name: shop.example.com
 function door_rule_written(inbound, host)
 {

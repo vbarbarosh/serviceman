@@ -19,7 +19,7 @@ const TOKEN = '0123456789abcdef0123456789abcdef';
 // Every agent this file spawns keeps its state here — never beside its own file in src/
 process.env.SERVICEMAN_AGENT_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-'));
 
-test('a request through the link reaches a server on the machine of the remote', async function () {
+test('a request through the link reaches a server on   remote', async function () {
     const far = await far_server();
     const link = await link_open();
     const agent = tunnel_agent(link.remote);
@@ -152,7 +152,7 @@ async function link_open()
     };
 }
 
-// The little server that stands for everything running on the other machine
+// The little server that stands for everything running on the other remote
 function far_server()
 {
     let connections = 0;

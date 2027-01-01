@@ -3,7 +3,7 @@ const fs_grant_read = require('./fs_grant_read');
 
 const COOKIE = 'serviceman_fs';
 
-// The grant a request to a machine's file address brings for this path, among the cookies it
+// The grant a request to a remote's file address brings for this path, among the cookies it
 // was given when its files were opened from the File Manager; null when none opens the path.
 // A browser keeps one cookie for each folder opened, and sends those whose folder holds the path.
 function fs_grant_of(app, req, remote_name, asked)

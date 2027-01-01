@@ -6,7 +6,7 @@ const log_event = require('./log_event');
 
 // A MongoDB brought up before its root was held to its container, held now (database_root_hold),
 // once: it is kept as `root_held`, which a server brought up since has from the start. A server
-// of another engine, one not up, or one whose machine is away is not asked.
+// of another engine, one not up, or one whose remote is away is not asked.
 async function database_root_held(app, name)
 {
     const server = databases_read(app).servers.find(v => v.name === name);

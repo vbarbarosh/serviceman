@@ -13,8 +13,8 @@ const STREAM_UPGRADE = 'serviceman-stream';
 // {'100.64.0.20:7303': {until_ms, reason}}
 const away = {};
 
-// A stream to another machine's agent, straight over the tailnet, for a forward or a mount of
-// this machine whose far end is there: asked with the token serviceman gave that machine, it is
+// A stream to another remote's agent, straight over the tailnet, for a forward or a mount of
+// this remote whose far end is there: asked with the token serviceman gave that remote, it is
 // joined there to the service or the folder (agent_peer_serve), and is a socket here once that
 // end is open. Its addresses are tried in turn. A step of a copy from there is asked with the
 // copy's own secret (agent_copy_ask).

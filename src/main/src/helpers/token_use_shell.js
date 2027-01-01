@@ -5,7 +5,7 @@ const token_use_begin = require('./token_use_begin');
 // is kept beside (terminal_record_begin). Whoever opens it says so in `use`, its `status` 101, or
 // its `error`.
 //
-//     about   {term, remote, refused}: the terminal and its machine, null when not known, and
+//     about   {term, remote, refused}: the terminal and its remote, null when not known, and
 //             why it was refused, or null
 function token_use_shell(app, token, req, socket, about)
 {

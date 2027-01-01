@@ -2,7 +2,7 @@ const assert_remote_valid = require('./assert_remote_valid');
 
 const RE_TAG = /^[a-z0-9][a-z0-9_-]*$/;
 
-// The machines that carry services; each waits for its own agent to dial in
+// The remotes that carry services; each waits for its own agent to dial in
 function remotes_from_json(json, label)
 {
     const out = [];
@@ -27,23 +27,23 @@ function remotes_from_json(json, label)
         if (out.some(v => v.name === remote.name)) {
             throw new Error(`${label}[${i}].name: ${JSON.stringify(remote.name)} is used twice`);
         }
-        // An agent says who it is by its token alone, so two machines sharing one could not be
+        // An agent says who it is by its token alone, so two remotes sharing one could not be
         // told apart — and either could read the other's orders
         const twin = out.find(v => v.token === remote.token);
         if (twin !== undefined) {
-            throw new Error(`${label}[${i}].token: the same token is on remote ${JSON.stringify(twin.name)} — a token is what names the machine, so each needs its own (openssl rand -hex 32)`);
+            throw new Error(`${label}[${i}].token: the same token is on remote ${JSON.stringify(twin.name)} — a token is what names the remote, so each needs its own (openssl rand -hex 32)`);
         }
         out.push(remote);
     }
     return out;
 }
 
-// What this machine's own door serves: a name, and the service that answers it. The requests
-// come in through the agent from whatever stands in front of that machine, and each name says
+// What this remote's own door serves: a name, and the service that answers it. The requests
+// come in through the agent from whatever stands in front of that remote, and each name says
 // which service takes it — so a service keeps the address it already has, and a door adds one
 // rather than renaming anything.
 //
-// Nothing by default: a door with no names on it serves none, and a machine gains that power
+// Nothing by default: a door with no names on it serves none, and a remote gains that power
 // only when somebody writes it down here.
 function inbound_from_json(json, label)
 {
@@ -87,8 +87,8 @@ function rule_from_json(json, label)
     return {service: json.service, off: json.off === true, auth: (json.auth === undefined) ? null : json.auth};
 }
 
-// Whether this machine sends the output of its containers to Logline: "all" of them, or none.
-// None until somebody says so — a machine's logs leave it only when that is written down here.
+// Whether this remote sends the output of its containers to Logline: "all" of them, or none.
+// None until somebody says so — a remote's logs leave it only when that is written down here.
 function logs_from_json(json, label)
 {
     if (json === undefined) {
@@ -100,7 +100,7 @@ function logs_from_json(json, label)
     return json;
 }
 
-// The folders on this machine whose files go to Logline besides its containers' output:
+// The folders on this remote whose files go to Logline besides its containers' output:
 // [{"path": "/var/log/nginx/*.log", "service": "nginx"}]. A path is a folder — every file in it —
 // or a folder and a pattern for the files; ~/ is the home of whoever runs the agent. `service`
 // names what the lines are about; without it, the folder's own name does.
@@ -116,7 +116,7 @@ function log_dirs_from_json(json, label)
     for (let i = 0; i < json.length; i++) {
         const item = (typeof json[i] === 'string') ? {path: json[i]} : json[i];
         if ((item === null) || (typeof item !== 'object') || (typeof item.path !== 'string') || (/^(\/|~\/)/.test(item.path) === false)) {
-            throw new Error(`${label}[${i}].path: a folder on that machine, from / or ~/ (got ${JSON.stringify(((item === null) || (typeof item !== 'object')) ? item : item.path)})`);
+            throw new Error(`${label}[${i}].path: a folder on that remote, from / or ~/ (got ${JSON.stringify(((item === null) || (typeof item !== 'object')) ? item : item.path)})`);
         }
         if ((item.service !== undefined) && ((typeof item.service !== 'string') || (/^[a-z0-9][a-z0-9_.-]*$/i.test(item.service) === false))) {
             throw new Error(`${label}[${i}].service: a name, letters, digits, - . and _ (got ${JSON.stringify(item.service)})`);
@@ -129,8 +129,8 @@ function log_dirs_from_json(json, label)
     return out;
 }
 
-// What a machine is, in words a service can ask for: gpu, eu, big-disk. They are facts about
-// the machine, written here by whoever runs serviceman — never claimed by the machine itself.
+// What a remote is, in words a service can ask for: gpu, eu, big-disk. They are facts about
+// the remote, written here by whoever runs serviceman — never claimed by the remote itself.
 function tags_from_json(json, label)
 {
     if (json === undefined) {

@@ -1,8 +1,8 @@
 const apt_run = require('./apt_run');
 const log_event = require('./log_event');
 
-// Installs what is waiting on several machines at once, each its own apt, as Install them does
-// for one. The machine serviceman itself runs on waits until the others end, alone: an upgrade
+// Installs what is waiting on several remotes at once, each its own apt, as Install them does
+// for one. The serviceman host waits until the others end, alone: an upgrade
 // of Docker there restarts serviceman in the middle of it, and the runs of the others would go
 // with it. The answer is the end of every run.
 async function apt_all_run(app, remotes, held)

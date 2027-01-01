@@ -131,6 +131,7 @@ import storage_set from './storage_set.js';
 import tab_ink from './tab_ink.js';
 import tailnet_link from './tailnet_link.js';
 import tailscale_pane from './tailscale_pane.js';
+import title_line_of from './title_line_of.js';
 import to_clipboard from './to_clipboard.js';
 import tokens_form from './tokens_form.js';
 import under_crumbs from './under_crumbs.js';
@@ -270,7 +271,7 @@ const service_logs = {
 </article>
 `,
     // theme: dark or light, the page's own; kept for the page's call, the rows follow the page
-    // remotes: the machines' views, as the status has them
+    // remotes: the remotes' views, as the status has them
     props: ['view', 'logline', 'remotes', 'theme'],
     data: function () {
         // rows: null until Logline first answers; at_end: whether the list is scrolled to its
@@ -719,7 +720,7 @@ const config_editor = {
     },
 };
 
-// A machine's own upkeep — its agent, its updates, its screen — and nothing moves by itself:
+// A remote's own upkeep — its agent, its updates, its screen — and nothing moves by itself:
 // every change is a press on this page
 const remote_configure = {
     template: `
@@ -804,7 +805,7 @@ const remote_configure = {
                     <p v-for="name of apt.containers.started" :key="name" class="muted">{{ name }} restarted</p>
                 </template>
                 <template v-if="sudo_wanted">
-                    <p class="muted">Needs the root agent, which gives this page root on the machine</p>
+                    <p class="muted">Needs the root agent, which gives this page root on the remote</p>
                     <snip :text="root_install_text"/>
                 </template>
                 <pre v-if="(apt.lines.length > 0)" class="tail" ref="apt_tail">{{ apt.lines.join('\\n') }}</pre>
@@ -881,12 +882,12 @@ const remote_configure = {
         offline: function () {
             return this.view.phase !== 'online';
         },
-        // Whether this machine runs something other than what the host serves. An agent from
+        // Whether this remote runs something other than what the host serves. An agent from
         // before the build was written in says nothing, and that is behind by definition.
         behind: function () {
             return this.known && (this.served !== null) && (this.view.agent_built !== this.served);
         },
-        // A machine that has never dialled in has said nothing about itself, which is not the
+        // A remote that has never dialled in has said nothing about itself, which is not the
         // same as an agent too old to do a thing
         known: function () {
             return this.view.machine !== null;
@@ -899,7 +900,7 @@ const remote_configure = {
             const machine = this.view.machine;
             return (machine !== null) && (machine.can !== null) && machine.can.includes('apt');
         },
-        // The failure with one known answer: the tool gnome trusts is not on the machine
+        // The failure with one known answer: the tool gnome trusts is not on the remote
         shot_wants_gnome: function () {
             return /gnome-screenshot: [^·]*ENOENT/.test(this.shot_tried.join(' '));
         },
@@ -909,19 +910,19 @@ const remote_configure = {
             const said = this.shot_tried.join(' ');
             return (this.shot_wants_gnome === false) && /gnome-screenshot: (ended|wrote nothing)/.test(said);
         },
-        // The one failure that is not the machine's fault and not apt's: sudo had nobody to
-        // ask. It is fixed once, on that machine, with the line below.
+        // The one failure that is not the remote's fault and not apt's: sudo had nobody to
+        // ask. It is fixed once, on that remote, with the line below.
         sudo_wanted: function () {
             const said = `${this.apt.error || ''} ${this.apt.lines.join(' ')}`;
             return (this.apt.phase === 'error') && /sudo:.*(password|no tty|askpass)/i.test(said);
         },
-        // The one command that gives a machine its root half, run on that machine
+        // The one command that gives a remote its root half, run on that remote
         root_install_text: function () {
             const machine = this.view.machine;
             const dir = ((machine === null) || !machine.dir) ? '~/serviceman-agent' : machine.dir;
             return `sudo ${dir}/bin/install-root`;
         },
-        // What the machine last said is waiting; an agent from before the field says nothing
+        // What the remote last said is waiting; an agent from before the field says nothing
         updates: function () {
             return (this.view.machine === null) ? null : this.view.machine.updates;
         },
@@ -997,7 +998,7 @@ const remote_configure = {
         click_restart: function () {
             page_under.open(['restart'], `Restart ${this.view.name}`);
         },
-        // The machine's restart, as its card says it, or null
+        // The remote's restart, as its card says it, or null
         restart_line: function () {
             return restart_said((this.view.restart === undefined) ? null : this.view.restart, Date.now());
         },
@@ -1035,7 +1036,7 @@ const remote_configure = {
         },
         // The run outlives the request that started it. The page reads where it stands, and
         // while it runs follows its stream, line by line as apt says them, reading it once more
-        // when it ends. One waiting for its turn among several machines has no stream yet: it is
+        // when it ends. One waiting for its turn among several remotes has no stream yet: it is
         // asked about every second until it starts.
         apt_read: async function () {
             clearTimeout(this.apt_timer);
@@ -1160,7 +1161,7 @@ const remote_configure = {
             }
             this.apt = Object.assign(run, {phase: 'error', lines: [], containers: null, error: 'Not started: serviceman was down. Retry'});
         },
-        // The machine's run as serviceman has it now; throws while serviceman is away
+        // The remote's run as serviceman has it now; throws while serviceman is away
         apt_run_read: function () {
             return control_call(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/packages/upgrade`, 'GET');
         },
@@ -1222,8 +1223,8 @@ const remote_configure = {
     },
 };
 
-// One machine's files, through the File Manager module: its API is this host's
-// /api/v1/remotes/<name>/fs, and the agent on that machine does the reading and the writing
+// One remote's files, through the File Manager module: its API is this host's
+// /api/v1/remotes/<name>/fs, and the agent on that remote does the reading and the writing
 const remote_files = {
     template: `
 <article v-if="(known === false)" id="detail" class="list fm">
@@ -1241,8 +1242,8 @@ const remote_files = {
     props: ['view', 'remotes', 'control', 'theme', 'start'],
     emits: ['browse', 'path'],
     computed: {
-        // Browse on a SQLite file, its data read by this machine's agent; greyed, saying why, on
-        // a machine whose agent reads none
+        // Browse on a SQLite file, its data read by this remote's agent; greyed, saying why, on
+        // a remote whose agent reads none
         acts: function () {
             const machine = this.view.machine;
             if ((machine !== null) && (machine.can !== null) && machine.can.includes('sqlite_read')) {
@@ -1251,12 +1252,12 @@ const remote_files = {
             const node = ((machine === null) || !machine.node) ? 'Node' : `Node ${machine.node}`;
             return [Object.assign({}, sqlite_file_act, {refusal: `Needs Node 22.16+, has ${node}`})];
         },
-        // The machines a file can be copied to: this one first, said so, since a copy within one
-        // machine is the copy most often meant; then the others, and one that is not connected
+        // The remotes a file can be copied to: this one first, said so, since a copy within one
+        // remote is the copy most often meant; then the others, and one that is not connected
         // now takes the copy when it is back
         targets: function () {
             const here = this.view.title || this.view.name;
-            const out = [{value: this.view.name, label: `${here} (this machine)`, title: here, base: this.base, online: this.offline === false}];
+            const out = [{value: this.view.name, label: `${here} (this remote)`, title: here, base: this.base, online: this.offline === false}];
             for (const item of ((this.remotes === undefined) ? [] : this.remotes)) {
                 if (item.name !== this.view.name) {
                     const title = item.title || item.name;
@@ -1283,10 +1284,10 @@ const remote_files = {
             const machine = this.view.machine;
             return ((machine === null) || !machine.user) ? 'the agent user' : machine.user;
         },
-        // A file opens in a tab at <base>/open/<path>, which sends the tab on to its machine's
+        // A file opens in a tab at <base>/open/<path>, which sends the tab on to its remote's
         // own name — phone.fs.<control host> — with a grant for that file's folder. There the
         // whole path is the address, so a page finds its style.css one name over, and reads
-        // nothing beyond its folder. A machine whose name cannot be a label, or a control page
+        // nothing beyond its folder. A remote whose name cannot be a label, or a control page
         // with no name or opened by its address rather than its name (the grant's cookie is
         // kept from a page of another site), opens through the API.
         open_base: function () {
@@ -1306,14 +1307,14 @@ const remote_files = {
     },
 };
 
-// Everything this host wrote about one machine, and everything that machine said itself
-// Where one machine's container output goes, and how it is going: switched here, and every
-// number the machine says about its sending. Logline keeps the lines; this page keeps none.
+// Everything this host wrote about one remote, and everything that remote said itself
+// Where one remote's container output goes, and how it is going: switched here, and every
+// number the remote says about its sending. Logline keeps the lines; this page keeps none.
 const remote_logline = {
     template: `
 <article id="detail" class="logline">
     <!-- How it stands, as the card's head: its pill, what that means, and at the right end this
-         machine's lines in Logline, and Off or On; what it sends and since when under it -->
+         remote's lines in Logline, and Off or On; what it sends and since when under it -->
     <div class="card">
         <div class="card-head ll-head">
             <state-pill :tone="state_tone_of(stage.pill)" :text="stage.text"/>
@@ -1448,7 +1449,7 @@ const remote_logline = {
                 this.$emit('logline');
                 return;
             }
-            // This machine's lines, not every machine's: the tab is about this one
+            // This remote's lines, not every remote's: the tab is about this one
             window.open(logline_link({viewer}, 'remote', this.view.name), '_blank', 'noopener');
         },
         clock_of,
@@ -1471,7 +1472,7 @@ function thousands_text(count)
     return count.toLocaleString('en-US');
 }
 
-// The tab a machine's page shows for the one picked: its Overview where it does not have that
+// The tab a remote's page shows for the one picked: its Overview where it does not have that
 // one, and Install where nothing is known of it yet to show there
 function remote_tab_of(view, picked)
 {
@@ -1481,8 +1482,8 @@ function remote_tab_of(view, picked)
     return machine_is_new(view) ? 'install' : 'overview';
 }
 
-// Which tabs a remote can show: a machine that is away has nothing to open, one only named so
-// far no Overview, and an online machine needs no install command
+// Which tabs a remote can show: a remote that is away has nothing to open, one only named so
+// far no Overview, and an online remote needs no install command
 function remote_tab_allowed(view, tab)
 {
     if (tab === 'overview') {
@@ -1498,9 +1499,9 @@ function remote_tab_allowed(view, tab)
 }
 
 // One remote as one page, the way a service is one: tabs above, the pick kept by the app so
-// it follows from machine to machine
-// A machine's tabs: the six its card shows (main), and the rest under More ▾; online true for
-// those its agent must answer, false for Install, which is for a machine not linked
+// it follows from remote to remote
+// A remote's tabs: the six its card shows (main), and the rest under More ▾; online true for
+// those its agent must answer, false for Install, which is for a remote not linked
 const REMOTE_TABS = [
     {key: 'overview', label: 'Overview', main: true, icon: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'},
     {key: 'services', label: 'Services', main: true, icon: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>'},
@@ -1524,18 +1525,18 @@ const REMOTE_TABS = [
 // list does, its head folding into the slim row
 const REMOTE_TABS_FILLING = ['shell'];
 
-// How often a machine's charts are read again for 1h and longer, whatever the rate picked: they
+// How often a remote's charts are read again for 1h and longer, whatever the rate picked: they
 // gain a point every half minute, from its agent's half-minute lines, so a read between two
 // finds the same points; and each read has the agent read and average up to a month of its
 // files. The rate picked is for the ten minutes alone, servermon's line a second.
 const CHARTS_EVERY_MS = 30000;
-// A machine's charts before the first is read
+// A remote's charts before the first is read
 const CHARTS_NONE = {range: null, data: undefined, error: null, old: false};
 
 const remote_page = {
     template: `
 <div id="page" :class="{fills}">
-    <!-- The kit's item head: what it is and how it stands, what is done to the whole machine,
+    <!-- The kit's item head: what it is and how it stands, what is done to the whole remote,
          and its tabs in the card's foot; the way back up is in the crumbs above -->
     <div ref="head" class="item-card" :class="{'item-brief': (tab_now !== tabs_shown[0].key)}">
         <div class="item-top">
@@ -1547,8 +1548,6 @@ const remote_page = {
                     <agent-pill v-if="(agent_now === false)" :current="agent_now"/>
                 </div>
                 <div v-if="(line_title !== '')" class="item-line"><span>{{ line_title }}</span></div>
-                <div v-if="(line_system !== '')" class="item-line"><span>{{ line_system }}</span></div>
-                <div v-if="(line_seen !== '')" class="item-line"><span>{{ line_seen }}</span></div>
             </div>
             <!-- Its CPU, memory and disk, where its Overview's tiles said them; away, the last;
                  then its uptime, a dot a day for the last 30 -->
@@ -1563,7 +1562,7 @@ const remote_page = {
                     <button v-if="(view.phase === 'online')" type="button" class="primary" @click="$emit('create', view.name)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service</button>
                     <button v-else type="button" :class="{on: (tab_now === 'install')}" @click="$emit('tab', 'install')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Install agent</button>
                     <span class="item-menu-wrap">
-                        <button type="button" class="item-dots" aria-label="More for this machine" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
+                        <button type="button" class="item-dots" aria-label="More for this remote" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                         <span v-if="menu_open" class="item-menu" role="menu">
                             <button type="button" role="menuitem" :class="{'item-brief-row': (view.phase === 'online')}" @click="menu_pick(() => $emit('create', view.name))">New service</button>
                             <button type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'settings'))">Settings</button>
@@ -1606,7 +1605,7 @@ const remote_page = {
         <button type="button" @click="check_copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg><span data-words="Copy Copied">{{ copied ? 'Copied' : 'Copy' }}</span></button>
     </div>
     <!-- Walking between tabs keeps each pane as it stands: the folder a file manager is in,
-         a form half filled, a shell mid-session. Another machine is another page, so its
+         a form half filled, a shell mid-session. Another remote is another page, so its
          panes start fresh. -->
     <keep-alive :max="10">
     <remote-overview v-if="(tab_now === 'overview')" :view="view" :charts="charts_shown" @range="charts_range_pick" @tab="$emit('tab', $event)"/>
@@ -1639,13 +1638,13 @@ const remote_page = {
     data: function () {
         // menu_open: its ⋯; more_open: the tabs under More ▾; copied: the note's Copy, said a moment;
         // charts_range, charts_rate: the span History shows and how often the head reads, as this
-        // browser keeps them for every machine. head_charts: the head's reading, its last ten
+        // browser keeps them for every remote. head_charts: the head's reading, its last ten
         // minutes at that rate, whose newest point is its numbers and History's too;
         // history_charts: History's span where it is not the head's, read every half minute.
         // Each {range: the range read, data: the answer, undefined before the first, null for
         // none, error: why none or why not new, old: an agent from before charts}. original: its
         // entry in the config, null until read, with original_trouble: why it could not be, or '';
-        // named_by: what in the config names this machine, and boards: its app boards, read with
+        // named_by: what in the config names this remote, and boards: its app boards, read with
         // its entry for Settings.
         const kept = charts_kept();
         return {original: null, original_trouble: '', named_by: [], boards: [], edit_key: 0, databases_count: null, menu_open: false, more_open: false, copied: false, charts_range: kept.range, charts_rate: kept.rate, head_charts: CHARTS_NONE, history_charts: CHARTS_NONE};
@@ -1696,26 +1695,12 @@ const remote_page = {
             const machine = this.view.machine;
             return (machine !== null) && Array.isArray(machine.can) && machine.can.includes('metrics');
         },
-        // The lines under its name, each a line of its own, so neither breaks in another place as
-        // the numbers beside them tick: its title (its address, most often), its system with its
-        // cores, and its agent or when it was last seen
+        // Its title alone under its name: its system is in its card below, and its agent has a
+        // pill when it is outdated
         line_title: function () {
-            return (this.view.title && (this.view.title !== this.view.name)) ? this.view.title : '';
+            return title_line_of(this.view);
         },
-        line_system: function () {
-            const machine = this.view.machine;
-            const cores = ((machine === null) || (machine.cpu === undefined) || (machine.cpu === null)) ? '' : `${machine.cpu.count} ${(machine.cpu.count === 1) ? 'core' : 'cores'}`;
-            const what = (machine === null) ? [] : [machine.os || machine.platform || '', cores];
-            return what.filter(v => (v !== '')).join(', ');
-        },
-        // Its agent while it is linked, or when it was last seen; '' for one that never was
-        line_seen: function () {
-            if (this.view.phase === 'online') {
-                return ((this.view.agent_version === null) || (this.view.agent_version === undefined)) ? '' : `agent ${this.view.agent_version}`;
-            }
-            return (this.view.left_at === null) ? '' : `last seen ${clock_of(this.view.left_at)}`;
-        },
-        // Every tab of a machine this one has, each with its count where it has one
+        // Every tab of a remote this one has, each with its count where it has one
         tabs_all: function () {
             const counts = {services: this.services.length, databases: this.databases_count};
             return remote_tabs_of(this.view, REMOTE_TABS).map(v => Object.assign({}, v, {count: (counts[v.key] === undefined) ? null : counts[v.key]}));
@@ -1783,7 +1768,7 @@ const remote_page = {
                 }
             },
         },
-        // A machine that comes back is charted at once, and one that goes is read once more for
+        // A remote that comes back is charted at once, and one that goes is read once more for
         // what serviceman kept of it
         'view.phase': function () {
             this.refresh_head();
@@ -1802,7 +1787,7 @@ const remote_page = {
         charts_rate: function () {
             this.refresh_head();
         },
-        // How many databases it holds, for its tab, read as kept: the machine is asked only for
+        // How many databases it holds, for its tab, read as kept: the remote is asked only for
         // a server never read; and its charts, for its head and History
         'view.name': {
             immediate: true,
@@ -1865,10 +1850,10 @@ const remote_page = {
         // The head's reading: its ten minutes at the rate picked, its numbers and its small charts,
         // and History's while it shows the ten minutes; an agent from before them, its hour every
         // CHARTS_EVERY_MS. Once a tick, the next counted from when this one began; only the newest
-        // ask lands, so none lands over another machine's. A machine away is read once: serviceman
+        // ask lands, so none lands over another remote's. A remote away is read once: serviceman
         // answers what it kept, which stays so until it is back, and its phase moving reads it
-        // again. A machine slow to answer (502), or serviceman not answering, keeps what is shown,
-        // with why beside History; an agent too old for charts, or a machine never read while it
+        // again. A remote slow to answer (502), or serviceman not answering, keeps what is shown,
+        // with why beside History; an agent too old for charts, or a remote never read while it
         // is away, has none.
         refresh_head: async function () {
             clearTimeout(this.head_timer);
@@ -1910,8 +1895,8 @@ const remote_page = {
             }
             this.history_timer = setTimeout(() => this.refresh_history(), Math.max(0, CHARTS_EVERY_MS - (Date.now() - time0)));
         },
-        // The span picked in History's head, and the rate at the machine's head: each kept in this
-        // browser for every machine
+        // The span picked in History's head, and the rate at the remote's head: each kept in this
+        // browser for every remote
         charts_range_pick: function (range) {
             this.charts_range = range;
             storage_set('serviceman.charts_range', range);
@@ -1972,7 +1957,7 @@ const remote_page = {
     },
 };
 
-// A service's files: a program's are its working directory on its machine, that machine's file
+// A service's files: a program's are its working directory on its remote, that remote's file
 // manager opened there under a line that says so; a docker service's are inside its container,
 // found by the name serviceman gave it
 const service_files = {
@@ -1988,7 +1973,7 @@ const service_files = {
 `,
     components: {'file-manager': file_manager, 'remote-files': remote_files},
     props: ['view', 'remotes', 'control', 'theme'],
-    // browse: a SQLite file of its machine's, its Browse clicked
+    // browse: a SQLite file of its remote's, its Browse clicked
     emits: ['browse'],
     data: function () {
         return {container_id: null, error: null};
@@ -1997,12 +1982,12 @@ const service_files = {
         place: function () {
             return program_place(this.view, this.remotes);
         },
-        // The user the program runs as on its machine: the agent's own; '' while it is not known
+        // The user the program runs as on its remote: the agent's own; '' while it is not known
         agent_user: function () {
             const machine = this.place.remote.machine;
             return ((machine === null) || (machine === undefined) || (typeof machine.user !== 'string')) ? '' : machine.user;
         },
-        // The first copy running, and the machine it runs on
+        // The first copy running, and the remote it runs on
         running: function () {
             return this.view.instances.find(v => (v.phase === 'running') && (v.container !== null) && (v.remote !== null)) || null;
         },
@@ -2022,7 +2007,7 @@ const service_files = {
         },
     },
     methods: {
-        // The machine's engine knows the container by its id, which the status does not carry
+        // The remote's engine knows the container by its id, which the status does not carry
         container_find: async function () {
             this.container_id = null;
             this.error = null;
@@ -2069,7 +2054,7 @@ const SERVICE_TABS = [
 
 // The tabs whose pane takes the height left under the head and scrolls inside itself, its lines
 // and a terminal: the page stays still for them, its head on top; on a phone or in a small window
-// it scrolls on them too, as a machine's does. Files scrolls with the page, as a machine's does
+// it scrolls on them too, as a remote's does. Files scrolls with the page, as a remote's does
 const SERVICE_TABS_FILLING = ['logs', 'shell'];
 
 // No files taken anew by a service, from GitHub or from this computer: {service, busy, said, error}
@@ -2090,7 +2075,7 @@ const service_page = {
                     <h1>{{ view.name }}</h1>
                     <state-pill :tone="state_pill.tone" :text="state_pill.text"/>
                 </div>
-                <div v-if="(view.title && (view.title !== view.name))" class="item-line"><span>{{ view.title }}</span></div>
+                <div v-if="(line_title !== '')" class="item-line"><span>{{ line_title }}</span></div>
                 <div class="item-line">
                     <span>{{ kind.word }}</span>
                     <button v-if="(machine !== null)" type="button" class="link" :title="machine_title" @click="$emit('remote', machine.name)">{{ machine.name }}</button>
@@ -2105,7 +2090,7 @@ const service_page = {
                 <div v-if="(view.auth !== null)" class="item-line"><span>auth: {{ view.auth }}</span></div>
             </div>
             <!-- What its tiles said, in the head's empty part: its requests, its copies, its
-                 machine's bars; on a phone, a row under the buttons -->
+                 remote's bars; on a phone, a row under the buttons -->
             <item-facts v-if="(head_facts.length > 0)" :facts="head_facts"/>
             <div class="item-acts">
                 <template v-if="(acts === 'running')">
@@ -2161,7 +2146,7 @@ const service_page = {
     </div>
     <!-- Scrolled away, the head folds into a slim row: its name, its state, its numbers, its tabs -->
     <item-slim v-if="(fills === false)" :icon="kind.icon" :name="view.name" :state="state_pill" :facts="head_facts" :tabs="tabs" :tab="tab_now" @tab="$emit('tab', $event)"/>
-    <!-- Its move to another machine: how far it is, how it ended, and what it left behind -->
+    <!-- Its move to another remote: how far it is, how it ended, and what it left behind -->
     <service-move-notes :view="view" :remotes="remotes" @again="move_open" @changed="$emit('changed')"/>
     <service-move-page v-if="driven" :key="('move-' + view.name)" :view="view" :state="state" :machine="move_to" @begun="$emit('changed')" @machine="$emit('machine')"/>
     <!-- Fetching it again empties the folder serviceman made for it: asked first, in the place of
@@ -2177,7 +2162,7 @@ const service_page = {
             <button type="button" @click="fetch_asking = false">Cancel</button>
         </div>
     </div>
-    <!-- How it stands, when that wants a word: why, and the way to its logs or its machine -->
+    <!-- How it stands, when that wants a word: why, and the way to its logs or its remote -->
     <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="(tab_now === 'logs')" :fields_below="(tab_now === 'settings')" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
     <!-- What waits for a person in its repository on GitHub: newer commits, with the press that
          takes the last one -->
@@ -2208,7 +2193,7 @@ const service_page = {
     <keep-alive :max="10">
     <service-overview v-if="(tab_now === 'overview')" :view="view"/>
     <!-- Its settings, changed where they stand and saved together; among its cards of one line the
-         names machines' doors answer for it, its repository, and a new version from a script -->
+         names remotes' doors answer for it, its repository, and a new version from a script -->
     <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="form_key" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @renaming="rename_begun" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">
         <template #doors><service-doors :view="view" :state="state" @door="$emit('door', $event)"/></template>
         <template v-if="takes_github" #github="{asked, take, tried}">
@@ -2241,7 +2226,7 @@ const service_page = {
         // menu_open: its ⋯; fetch_asking: Reinstall was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name', 'github' or 'remove'), ''
         // for nothing, as once they opened there; renewed: how the files taken anew here last went,
-        // and of which service; move_to: the machine its Move page opens with, '' for none
+        // and of which service; move_to: the remote its Move page opens with, '' for none
         // github: what is known of its repository, {news, is_looking}, as service_github tells it;
         // github_before: the address of the one let go here, offered to connect again, or ''
         // form_key: the form of Settings, another for each service opened; renaming: the new name on
@@ -2277,7 +2262,7 @@ const service_page = {
         address: function () {
             return service_address(this.view, this.state);
         },
-        // Its machine is away: it waits for it
+        // Its remote is away: it waits for it
         machine_away: function () {
             if ((this.driven === false) || (this.place === null)) {
                 return false;
@@ -2285,7 +2270,7 @@ const service_page = {
             const found = this.remotes.find(v => v.name === this.place.name);
             return (found !== undefined) && (found.phase !== 'online');
         },
-        // The machine it runs on as the status has it, for the note under the head; null for none
+        // The remote it runs on as the status has it, for the note under the head; null for none
         machine_now: function () {
             return (this.place === null) ? null : (this.remotes.find(v => v.name === this.place.name) || null);
         },
@@ -2295,8 +2280,8 @@ const service_page = {
             return (first !== null) && (first.restarts > 0) && ((first.next_try_ms !== null) || (this.view.phase === 'starting'));
         },
         // What its Overview's tiles said, in its head: the requests a service with an address
-        // served, its copies when it may have several, and the bars of the machine it runs on,
-        // the whole machine's. Its time up is in its pill, its failed starts in its note.
+        // served, its copies when it may have several, and the bars of the remote it runs on,
+        // the whole remote's. Its time up is in its pill, its failed starts in its note.
         head_facts: function () {
             const view = this.view;
             const out = [];
@@ -2307,7 +2292,7 @@ const service_page = {
             if (this.driven && (view.policy.instances.max > 1)) {
                 out.push({label: 'Instances', value: `${view.instances_running} of ${view.policy.instances.max}`, small: '', share: null, title: 'running / max'});
             }
-            // The machine a copy runs on, or the first it may run on while none does
+            // The remote a copy runs on, or the first it may run on while none does
             const on = view.instances.find(v => (typeof v.remote === 'string') && (v.remote !== ''));
             const name = (on !== undefined) ? on.remote : ((this.place === null) ? null : this.place.name);
             if (this.driven && (name !== null)) {
@@ -2316,7 +2301,7 @@ const service_page = {
             return out;
         },
         // How it stands, once, with its time: running · up 58s, stopped, failed, restarting ·
-        // 3rd time; no answer, machine offline
+        // 3rd time; no answer, remote offline
         state_pill: function () {
             const word = service_state_word(this.view, this.remotes);
             if (this.machine_away) {
@@ -2336,7 +2321,7 @@ const service_page = {
             return {tone, text: word + up};
         },
         // What the head offers by how it stands: running, Stop and Restart; on its way, Stop;
-        // stopped or failed, Start; its machine away, on its way to another, or nothing to start,
+        // stopped or failed, Start; its remote away, on its way to another, or nothing to start,
         // only ⋯
         acts: function () {
             if ((this.driven === false) || this.machine_away || this.moving) {
@@ -2350,12 +2335,12 @@ const service_page = {
             }
             return 'stopped';
         },
-        // On its way to another machine: its note says how far, and has the one button there is
+        // On its way to another remote: its note says how far, and has the one button there is
         moving: function () {
             return (this.view.move !== undefined) && (this.view.move.going !== null);
         },
         // How it stands, for what a card's Save does to it: up (running or on its way), stopped,
-        // asleep (it starts at a visit), failed, away (its machine), served (nothing to start)
+        // asleep (it starts at a visit), failed, away (its remote), served (nothing to start)
         stands: function () {
             if (this.driven === false) {
                 return 'served';
@@ -2389,17 +2374,20 @@ const service_page = {
         driven: function () {
             return (this.view.type !== 'external') && (this.view.type !== 'files');
         },
+        line_title: function () {
+            return title_line_of(this.view);
+        },
         // Whether it has files and a shell to open: Files and Shell show when they do
         inside: function () {
             return service_tab_allowed(this.view, 'files');
         },
-        // The machine it is on, beside its kind; null when no machine's name says it
+        // The remote it is on, beside its kind; null when no remote's name says it
         machine: function () {
             const name = service_machine_of(this.view, this.remotes);
             return this.remotes.find(v => v.name === name) || null;
         },
-        // Where it is then: the tags a start picks its machine by, the address it answers at, or
-        // serviceman's own machine, not known to be one of these
+        // Where it is then: the tags a start picks its remote by, the address it answers at, or
+        // the serviceman host, not known to be one of these
         machines_said: function () {
             if (this.view.remotes.length > 0) {
                 return this.view.remotes;
@@ -2410,7 +2398,7 @@ const service_page = {
         machine_title: function () {
             return (this.view.remotes.length === 0) ? 'serviceman host' : null;
         },
-        // The machine it waits for when that one is away; null for what serviceman keeps itself
+        // The remote it waits for when that one is away; null for what serviceman keeps itself
         place: function () {
             return (this.view.remotes.length === 0) ? null : this.machine;
         },
@@ -2513,7 +2501,7 @@ const service_page = {
                 this.renewed = Object.assign({}, RENEWED_NONE, {service: name, error: error.message});
             }
         },
-        // Move to another machine, a level under its page, with that machine picked, '' for none
+        // Move to another remote, a level under its page, with that remote picked, '' for none
         move_open: function (machine) {
             this.move_to = machine;
             this.$emit('tab', 'overview');
@@ -2580,7 +2568,7 @@ const service_page = {
         },
         // The new files go beside the folder, to <folder>.new, and serviceman puts them in its
         // place; what a try before left there goes first, so the new version is these files alone.
-        // The service, its folder and its machine are taken once: the page may walk to another
+        // The service, its folder and its remote are taken once: the page may walk to another
         // service meanwhile.
         version_replace: async function () {
             const zip = this.version_new;
@@ -2679,7 +2667,7 @@ function step_written(step)
 }
 
 // What the address says you are looking at. Service and remote names are [a-z0-9_-], so the
-// only thing between the parts is the separator itself. ?remote= narrows a list to one machine.
+// only thing between the parts is the separator itself. ?remote= narrows a list to one remote.
 // under is what is open under the page's list, as page_under has it: ['<id>'] at /tokens/<id>,
 // ['<pid>'] at /remotes/<name>/processes/<pid>, ['id=7', 'edit'] at
 // /databases/<server>/<database>/browse/id=7/edit.
@@ -2705,7 +2693,7 @@ function route_from_path(pathname, search)
     return {kind: parts[0], name: '', tab: '', item: '', remote, under: parts.slice(1)};
 }
 
-// What is open under a service's, a machine's or a database's page, from the parts of its address
+// What is open under a service's, a remote's or a database's page, from the parts of its address
 function under_from_parts(parts)
 {
     // The data browsed has a list of its own, its rows' pages under it
@@ -2714,7 +2702,7 @@ function under_from_parts(parts)
         return parts.slice(4);
     }
 
-    // Updates is a page with no tabs, and Move to another machine is under a service's page itself
+    // Updates is a page with no tabs, and Move to another remote is under a service's page itself
     if (((parts[0] === 'remotes') && (parts[1] === 'updates')) || ((parts[0] === 'services') && (parts[2] === 'move'))) {
         return parts.slice(2);
     }
@@ -2816,7 +2804,7 @@ const app = {
     components: {'addresses-pane': addresses_pane, 'boards-pane': boards_pane, 'authwall-pane': authwall_pane, 'config-editor': config_editor, 'crumbs-bar': crumbs_bar, 'docs-pane': docs_pane, 'find-palette': find_palette, 'forwards-section': forwards_section, 'health-pane': health_pane, 'home-pane': home_pane, 'mounts-section': mounts_section, 'join-form': join_form, 'load-tests-pane': load_tests_pane, 'logline-pane': logline_pane, 'map-pane': map_pane, 'networking-pane': networking_pane, 'remote-form': remote_form, 'remote-page': remote_page, 'remotes-pane': remotes_pane, 'secrets-form': secrets_form, 'security-pane': security_pane, 'service-form': service_form, 'service-page': service_page, 'services-pane': services_pane, 'shared-folders-pane': shared_folders_pane, 'sqlite-browse': sqlite_browse, 'database-browse': database_browse, 'databases-pane': databases_pane, 'tailscale-pane': tailscale_pane, 'tokens-form': tokens_form, 'under-room': under_room, 'unread-note': unread_note, 'updates-page': updates_page, 'volumes-pane': volumes_pane},
     data: function () {
         return {
-            // A machine's pages, its Shell too, which its head opens and not a tab; and a service's
+            // A remote's pages, its Shell too, which its head opens and not a tab; and a service's
             REMOTE_PAGES: REMOTE_TABS.concat([{key: 'shell', label: 'Shell', online: true}]),
             SERVICE_TABS,
             state: null,
@@ -2838,7 +2826,7 @@ const app = {
             // The text the config editor puts its cursor on as it opens, '' for the top
             editor_seek: '',
             form_open: false,
-            // A new service's form as Add machine left it, taken up again once New remote is
+            // A new service's form as Add remote left it, taken up again once New remote is
             // done; and what the form is opened with then
             form_stash: null,
             form_restore: null,
@@ -2848,20 +2836,20 @@ const app = {
             remote_form_open: false,
             // The tab of the remote page, kept the same way service_tab is
             remote_tab: 'overview',
-            // The folder each machine's File Manager shows, by machine: in the address, so a reload
+            // The folder each remote's File Manager shows, by remote: in the address, so a reload
             // and a link come back to it
             remote_files_paths: {},
-            // A SQLite file of the machine open, browsed in place of its page: {page: 'file',
+            // A SQLite file of the remote open, browsed in place of its page: {page: 'file',
             // remote, path, collection}; null for none
             sqlite_place: null,
-            // The terminal last open in each machine's Shell tab, by machine; and the one last open
-            // on any, which another machine opens too when it has one of that name
+            // The terminal last open in each remote's Shell tab, by remote; and the one last open
+            // on any, which another remote opens too when it has one of that name
             remote_terminals: {},
             terminal_last: null,
             // The next address replaces the current one in the history instead of adding a step
             route_replace: false,
-            // Bumped on every machine opened, so the pane is built again and its fields
-            // start from what serviceman knows — even when the same machine is picked twice
+            // Bumped on every remote opened, so the pane is built again and its fields
+            // start from what serviceman knows — even when the same remote is picked twice
             remote_key: 0,
             // The same, for the two forms: opening one twice must not show what the last one
             // was left holding
@@ -2891,7 +2879,7 @@ const app = {
             mounts_open: false,
             boards_open: false,
             remotes_open: false,
-            // Updates, the page under Machines (/remotes/updates)
+            // Updates, the page under Remotes (/remotes/updates)
             updates_open: false,
             addresses_open: false,
             map_open: false,
@@ -2900,7 +2888,7 @@ const app = {
             // The category Home was opened from, marked in its list of pages
             home_from: '',
             tokens_count: '',
-            // The one machine Services, Storage or Addresses is narrowed to, from its card
+            // The one remote Services, Storage or Addresses is narrowed to, from its card
             list_remote: null,
             // Services opens with the settings of every app shown
             services_every: false,
@@ -2918,7 +2906,7 @@ const app = {
             // The first address the page writes replaces the one it was opened on, so landing
             // on / and being sent to the first service is not a step to go back through
             routed: false,
-            // Where a machine's page was scrolled as a thing of its list opened, and its address:
+            // Where a remote's page was scrolled as a thing of its list opened, and its address:
             // {page, top}, to come back to
             list_left: null,
             // Whether the name the address asked for has been looked for in what serviceman
@@ -2970,7 +2958,7 @@ const app = {
             const count = this.state.services.length;
             const items = [`${count} ${plural(count, 'service', 'services')}`, `${running} up`];
             if (this.state.remotes.length > 1) {
-                items.push(`${this.state.remotes.filter(v => v.phase === 'online').length}/${this.state.remotes.length} machines`);
+                items.push(`${this.state.remotes.filter(v => v.phase === 'online').length}/${this.state.remotes.length} remotes`);
             }
             items.push(`uptime ${format_ms(this.state.now - this.state.started_at)}`);
             return items.join(' · ');
@@ -2981,7 +2969,7 @@ const app = {
             }
             return this.state.services.find(v => v.name === this.selected_name) || null;
         },
-        // The address: the page's own, then what is open under its list, then the machine it is
+        // The address: the page's own, then what is open under its list, then the remote it is
         // narrowed to
         route: function () {
             if (this.under_shown === false) {
@@ -2991,7 +2979,7 @@ const app = {
             const under = page_under.at.map(v => `/${step_written(v)}`).join('');
             return `${address}${under}${(query === undefined) ? '' : `?${query}`}`;
         },
-        // Whether something is open under the page's list. A tab the machine has not now, as the
+        // Whether something is open under the page's list. A tab the remote has not now, as the
         // one that is away has none, shows its Overview, with nothing under it; a SQLite file's
         // page stays
         under_shown: function () {
@@ -3102,7 +3090,7 @@ const app = {
             return `/services${only}`;
         },
         // The category the first crumb names for what is open: a service page is under Services,
-        // a machine and its forms under Machines, a key of categories.js or 'home'
+        // a remote and its forms under Remotes, a key of categories.js or 'home'
         kind_now: function () {
             if (this.editor_open) {
                 return 'config';
@@ -3173,7 +3161,7 @@ const app = {
             }
             return 'services';
         },
-        // How many services each machine runs, by its name
+        // How many services each remote runs, by its name
         service_counts: function () {
             const out = {};
             for (const service of this.state.services) {
@@ -3245,7 +3233,7 @@ const app = {
         health_tally: function () {
             return health_tally_of(this.problems, this.state.health);
         },
-        // Machines whose lines go to Logline
+        // Remotes whose lines go to Logline
         logline_count: function () {
             return this.state.remotes.filter(v => v.logline.logs === 'all').length;
         },
@@ -3278,7 +3266,7 @@ const app = {
         app_ports: function () {
             return ((this.state.app_ports === undefined) || (this.state.app_ports === null)) ? {} : this.state.app_ports;
         },
-        // The machines that went; one only named so far is not one of them
+        // The remotes that went; one only named so far is not one of them
         remotes_offline: function () {
             return this.state.remotes.filter(v => (v.phase !== 'online') && (machine_is_new(v) === false)).length;
         },
@@ -3312,7 +3300,7 @@ const app = {
             }
             return remote_tab_of(this.selected_remote, this.remote_tab);
         },
-        // The terminal named for the remote open now; one picked on another machine is not its
+        // The terminal named for the remote open now; one picked on another remote is not its
         remote_terminal_now: function () {
             if ((this.remote_name === null) || (this.remote_terminals[this.remote_name] === undefined)) {
                 return null;
@@ -3336,7 +3324,7 @@ const app = {
         // The address follows what is open. It is written here rather than at each of the
         // fourteen places that open something, and it is only ever a mirror of them: nothing
         // reads it back except a reload, the back button, and a link somebody was sent.
-        // Until the first status is in, the page cannot tell which tabs a machine has and would
+        // Until the first status is in, the page cannot tell which tabs a remote has and would
         // write its overview over the address it was opened on.
         route: function (path) {
             if (this.state === null) {
@@ -3385,7 +3373,7 @@ const app = {
         selected_name: function (name, before) {
             delete this.refused[before];
         },
-        // A machine's page scrolls as one: where its list was is kept while a thing's page is in
+        // A remote's page scrolls as one: where its list was is kept while a thing's page is in
         // its place, which begins at its top. A category's list keeps its own (serviceman.css)
         under_shown: function (shown) {
             const room = this.$refs.room;
@@ -3469,7 +3457,7 @@ const app = {
                     this.updates_open = true;
                     return;
                 }
-                // Back between the pages of one machine finds them as they stand, as its tabs do
+                // Back between the pages of one remote finds them as they stand, as its tabs do
                 if (this.remote_name !== route.name) {
                     this.remote_key++;
                 }
@@ -3637,7 +3625,7 @@ const app = {
             }
         },
         // The join block holds a token, so it is read from the config and not from the status,
-        // which every page on this machine may ask for
+        // which every page on this remote may ask for
         volumes_show: function () {
             this.panes_close();
             this.volumes_open = true;
@@ -3658,7 +3646,7 @@ const app = {
             this.databases_open = true;
             this.database_place = ((place === undefined) || (place === null)) ? null : place;
         },
-        // The databases as kept: the machines are asked only for a server never read
+        // The databases as kept: the remotes are asked only for a server never read
         databases_count_read: async function () {
             try {
                 const answer = await fetch('/api/v1/databases?live=0', {cache: 'no-store'});
@@ -3669,7 +3657,7 @@ const app = {
                 this.databases_count = '';
             }
         },
-        // The folders as kept: the machines are not asked for a count
+        // The folders as kept: the remotes are not asked for a count
         shared_count_read: async function () {
             try {
                 const answer = await fetch('/api/v1/shared-folders?live=0', {cache: 'no-store'});
@@ -3769,7 +3757,7 @@ const app = {
             this.selected_name = null;
             this.remotes_open = true;
         },
-        // Updates, from the button in Machines' head: a page of its own, Back returning to Machines
+        // Updates, from the button in Remotes' head: a page of its own, Back returning to Remotes
         updates_show: function () {
             this.panes_close();
             this.remote_name = null;
@@ -3784,7 +3772,7 @@ const app = {
             this.panes_close();
             this.map_open = true;
         },
-        // The Disk line of a machine's card: its Disks tab
+        // The Disk line of a remote's card: its Disks tab
         remote_disks_show: function (name) {
             this.remote_select_named(name);
             this.remote_tab = 'disks';
@@ -3793,7 +3781,7 @@ const app = {
             this.remote_select_named(name);
             this.remote_tab = 'configure';
         },
-        // A check of the Security page, or a problem of Health's: the tab of the machine's page
+        // A check of the Security page, or a problem of Health's: the tab of the remote's page
         // that mends it, and on Docker the page of the container it is about
         remote_tab_show: function (where) {
             this.remote_select_named(where.remote);
@@ -3802,7 +3790,7 @@ const app = {
                 page_under.open(['containers', page_under.step_of(where.container)], where.container);
             }
         },
-        // A count on a machine's card: the list of that kind, holding only what the machine carries
+        // A count on a remote's card: the list of that kind, holding only what the remote carries
         services_of_remote: function (name) {
             this.services_show();
             this.list_remote = name;
@@ -3962,7 +3950,7 @@ const app = {
             page_under.back_to([]);
             this.remote_tab = tab;
         },
-        // The folder a machine's Files is in now. The one its address led to takes the address's
+        // The folder a remote's Files is in now. The one its address led to takes the address's
         // place, a file's or none: Back would come to it only to be sent on again.
         files_path_take: function (path, is_start) {
             if (this.remote_files_paths[this.remote_name] !== path) {
@@ -3983,7 +3971,7 @@ const app = {
             }
             this.remote_terminals = terminals;
         },
-        // A service that has to be told where it runs before its machine can go: opened where
+        // A service that has to be told where it runs before its remote can go: opened where
         // that is said, which is its settings
         service_settings: function (name) {
             this.select_named(name);
@@ -4003,7 +3991,7 @@ const app = {
             this.editor_seek = seek;
             this.editor_open = true;
         },
-        // A machine or a service opens on its Overview, from Home, a list or any other page. The
+        // A remote or a service opens on its Overview, from Home, a list or any other page. The
         // tab open now stays on that same page, and on another's of the kind found from there.
         tab_begin: function () {
             const at = `${this.route_page}/`;
@@ -4037,8 +4025,8 @@ const app = {
             this.selected_name = null;
             this.remote_key++;
         },
-        // A SQLite file's Browse, from its machine's Files or a service's: its page, under the
-        // machine's Files, which shows its folder when it is left
+        // A SQLite file's Browse, from its remote's Files or a service's: its page, under the
+        // remote's Files, which shows its folder when it is left
         sqlite_open: function (event) {
             this.panes_close();
             this.remote_name = event.remote;
@@ -4059,7 +4047,7 @@ const app = {
         },
         remote_saved: async function (name) {
             // A new service's or database's form waits for it: back to it at once, before the
-            // form's Close that follows takes it back without the machine
+            // form's Close that follows takes it back without the remote
             if ((name !== null) && (this.form_stash !== null)) {
                 this.form_back(name);
                 await this.poll();
@@ -4077,7 +4065,7 @@ const app = {
             this.selected_name = null;
         },
         // Put a service on it, from New remote once its agent dialled in: the new service's
-        // form that sent there, that machine picked, or a new one on it
+        // form that sent there, that remote picked, or a new one on it
         remote_service_here: async function (name) {
             await this.poll();
             if (this.form_stash !== null) {
@@ -4093,12 +4081,12 @@ const app = {
                 this.form_back(null);
             }
         },
-        // Add machine, from the Machine step of New service or New database
+        // Add remote, from the Remote step of New service or New database
         machine_add: function (stash) {
             this.form_stash = stash;
             this.remote_new();
         },
-        // The form that sent there again, every answer as it was, the machine just made picked
+        // The form that sent there again, every answer as it was, the remote just made picked
         form_back: function (name) {
             const stash = this.form_stash;
             this.form_stash = null;
@@ -4119,7 +4107,7 @@ const app = {
             this.form_key++;
             this.form_open = true;
         },
-        // From a machine's page the new service runs on that machine
+        // From a remote's page the new service runs on that remote
         create: function (remote) {
             this.panes_close();
             this.form_stash = null;
@@ -4183,7 +4171,7 @@ const app = {
             this.remote_name = null;
         },
         // A category picked in the crumbs or on Home. From a thing's own page its crumb leads to
-        // the list as it was left, its find box and the machine it is narrowed to
+        // the list as it was left, its find box and the remote it is narrowed to
         category_show: function (key) {
             if (this.under_shown && (this.crumbs_page.length === 0) && (key === this.kind_now)) {
                 page_under.back_to([]);

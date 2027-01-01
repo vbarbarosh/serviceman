@@ -12,7 +12,7 @@ const TOKEN = '0123456789abcdef0123456789abcdef';
 // The laptop is closed, and an app that ran on it is not wanted any more. Before, Remove was
 // answered "serviceman broke on this request", the app stayed on the page, and so did every save
 // after it fail, whatever it was about, until the laptop was back.
-test('an app that runs on a machine that is away is removed, and the saves after it go through', async function (t) {
+test('an app that runs on a remote that is away is removed, and the saves after it go through', async function (t) {
     const {rig, machine} = await laptop_start(t, {});
     await visited(rig, 'tasks');
     machine.process.kill('SIGKILL');
@@ -30,7 +30,7 @@ test('an app that runs on a machine that is away is removed, and the saves after
 
 // Under a new name it would be started a second time once the laptop is back, beside the one
 // that still runs there under the old one
-test('an app that runs on a machine that is away keeps its name until the machine is back', async function (t) {
+test('an app that runs on a remote that is away keeps its name until the remote is back', async function (t) {
     const {rig, machine, tasks} = await laptop_start(t, {});
     await visited(rig, 'tasks');
     machine.process.kill('SIGKILL');

@@ -5,9 +5,9 @@ const docker_shell = require('./docker_shell');
 const waiting = new Map();
 let lanes_made = 0;
 
-// One docker command on a machine, each line it prints handed to `said` as it is printed: the
+// One docker command on a remote, each line it prints handed to `said` as it is printed: the
 // call names a lane of its own, so the agent says every line up the link, where it is written
-// to the log like any line of a machine's and handed here on its way (docker_shell_said.said).
+// to the log like any line of a remote's and handed here on its way (docker_shell_said.said).
 // The lines come before the answer, on the same link. Without `said` it is a quiet command.
 //
 //     said(line)   the line, its terminal escapes gone
@@ -28,7 +28,7 @@ async function docker_shell_said(app, remote, argv, said)
     }
 }
 
-// A line a machine said under a docker lane, for the run waiting on it; a run that is over
+// A line a remote said under a docker lane, for the run waiting on it; a run that is over
 // has nobody to hand it to
 docker_shell_said.said = function (lane, text) {
     const said = waiting.get(lane);

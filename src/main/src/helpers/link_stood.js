@@ -1,15 +1,15 @@
 const remote_unanswered = require('./remote_unanswered');
 
-// How long a call may wait, and a file's bytes stand, before the way to a machine is taken to
+// How long a call may wait, and a file's bytes stand, before the way to a remote is taken to
 // stand: a file keeps about a second of its pace on its way (tunnel_stream), so a call waits
 // about that behind it; half a minute is no link that moves
 // (SERVICEMAN_STOOD_MS, for a test that cannot wait half a minute)
 const STOOD_MS = 30000;
-// A machine heard this recently is one whose way back works: it says its numbers every 5 s
+// A remote heard this recently is one whose way back works: it says its numbers every 5 s
 const HEARD_MS = 8000;
 
-// The way to a machine does not carry when a quick call has waited STOOD_MS for its answer,
-// the machine itself is still heard, and a file going to it has bytes it has not taken: bytes
+// The way to a remote does not carry when a quick call has waited STOOD_MS for its answer,
+// the remote itself is still heard, and a file going to it has bytes it has not taken: bytes
 // that took none for STOOD_MS (they stood), or bytes sent to it STOOD_MS ago and not taken yet
 // (they fell behind), however recently others were. Its link is stuck in one direction:
 // waiting for it took 1½ to 4 minutes on 2026-10-29 (one server, five times in a day), and on

@@ -1,13 +1,13 @@
 # Databases
 
-A database on one of your machines, in a server serviceman brings up there in docker, always
+A database on one of your remotes, in a server serviceman brings up there in docker, always
 up, its data kept there: MySQL, PostgreSQL, MongoDB or CouchDB. An app given it finds it in
 `DATABASE_URL` at every start (a MongoDB in `MONGODB_URL`), as a user of its own; an Adminer
 given one opens on it, logged in.
 
 The page is **Databases**, on **Home**: one table, a row a database, with its
-engine and version, its machine, its size, the apps given it and how it stands. A server with no
-database to show (empty, coming up, failed, its machine away) is a row of its own. A find box
+engine and version, its remote, its size, the apps given it and how it stands. A server with no
+database to show (empty, coming up, failed, its remote away) is a row of its own. A find box
 and the chips **All**, **Running** and **Issues** narrow it; a click on a row opens the
 database's page, at `/databases/<server>/<database>`.
 
@@ -15,27 +15,27 @@ database's page, at `/databases/<server>/<database>`.
 
 **+ Database** opens New database, a form of four steps, step by step or on one page, as New
 service does; it opens at `/databases/new`, from **Database** in New service's first step, from
-**+ Database** on a machine's Databases tab (that machine picked), and from **New database…** in
+**+ Database** on a remote's Databases tab (that remote picked), and from **New database…** in
 an app's Data tab (that app ticked).
 
 1. **Engine:** a tile each, PostgreSQL 17 or 16, MySQL 8.4 or 8.0, MongoDB 8.0 or 7.0, CouchDB 3,
    the official image (`docker.io/library/postgres:<version>`, `mysql:<version>`,
    `mongo:<version>`, `couchdb:3`); its version; and what it starts with, a tile each: an empty
    database or a sample (below). A MongoDB starts empty.
-2. **Machine:** a tile each, what it is, how many services it runs and its free memory of all,
+2. **Remote:** a tile each, what it is, how many services it runs and its free memory of all,
    with a meter of it; one that is offline or has no docker its agent reaches is shown, and says
-   why. **Add machine** opens **New machine** and comes back with every answer kept and the new
-   machine picked.
-3. **Used by:** every app a row, those on that machine that serviceman starts (a docker image,
-   an app folder, a program) ticked or not; one on another machine, a page of static files or an
+   why. **Add remote** opens **New remote** and comes back with every answer kept and the new
+   remote picked.
+3. **Used by:** every app a row, those on that remote that serviceman starts (a docker image,
+   an app folder, a program) ticked or not; one on another remote, a page of static files or an
    external address is shown, and says why it cannot be. The first one ticked shows what it finds at
    every start, its password hidden: `DATABASE_URL=postgresql://orders:••••••@127.0.0.1:<port>/orders`,
    `MONGODB_URL=mongodb://orders:••••••@serviceman-db-mongodb-1:27017/orders`.
 4. **Review:** its name, up to 32 small letters, digits and `_`, a letter first (a sample and a
    CouchDB name it themselves); a row per answer, each with **Change**; then its server, its user
-   and that it is reached from its machine alone, which it is until its page opens it to another.
+   and that it is reached from its remote alone, which it is until its page opens it to another.
 
-**Create** puts it in a server of that engine and version already up on that machine;
+**Create** puts it in a server of that engine and version already up on that remote;
 with none, it brings one up first, named after its engine and the first number free
 (`postgresql-1`), and says each step as it takes it: pulling the image, creating its container,
 waiting for the server to answer, downloading the sample, loading it. Then it makes the database,
@@ -49,7 +49,7 @@ made stays made.
 A server that fails is **failed**, with the reason, on its row and its page; **Start**
 there brings it up where it was, with the password its data was made with.
 
-What serviceman makes on that machine, through its docker's Engine API, reached over the agent's
+What serviceman makes on that remote, through its docker's Engine API, reached over the agent's
 link:
 
 | What      | Its name               | What it is for                                                   |
@@ -57,38 +57,38 @@ link:
 | container | `serviceman-db-<name>` | the server, restarted with docker (`unless-stopped`): a restart of serviceman or of the agent touches nothing of it |
 | volume    | `serviceman-db-<name>` | its data, at `/var/lib/mysql`, `/var/lib/postgresql/data` or `/data/db` |
 | network   | `serviceman-databases` | where an app in a container reaches it, by its container's name  |
-| port      | `127.0.0.1:<port>`     | where a program on that machine reaches it; docker picks the port, and nothing outside the machine reaches it |
+| port      | `127.0.0.1:<port>`     | where a program on that remote reaches it; docker picks the port, and nothing outside the remote reaches it |
 
-The server is started by the machine's own command, `docker start serviceman-db-<name>`. Under podman
+The server is started by the remote's own command, `docker start serviceman-db-<name>`. Under podman
 that gives its network a limit, which the apps on it share ([Docker or podman](remotes.md#docker-or-podman)).
 
 ## A database's page
 
-Its head: its name, how it stands, its engine, its server and its machine (a link to the
-machine's page), then its size, its tables (a MongoDB's collections, a CouchDB's users) and
+Its head: its name, how it stands, its engine, its server and its remote (a link to the
+remote's page), then its size, its tables (a MongoDB's collections, a CouchDB's users) and
 where it is reached from. Under it, two cards side by side, one above the other on a narrow page:
 
-- **Used by**: the apps given it, each with its kind and machine, the variable it finds it in
+- **Used by**: the apps given it, each with its kind and remote, the variable it finds it in
   and how it stands; a CouchDB's lists the apps whose store for each user it is too, finding it
   at `/_couch`. **+ App** opens a page of its own,
   `/databases/<server>/<database>/give`, with every app: those that reach it to tick, on its own
-  machine or, for a program, on a machine its port is [brought to](#its-port-on-another-machine),
+  remote or, for a program, on a remote its port is [brought to](#its-port-on-another-remote),
   then those given it already, ticked and greyed, with their variable, then the others greyed,
   saying why; each one ticked is given it as its Data tab gives one
   ([below](#an-app-picks-one)), from its next start.
 - **Connection**: the variable it is found in (**Env**), its user and what that user has rights on
-  (**Scope**), its URL from a container and from its machine, the password as dots, its volume and
+  (**Scope**), its URL from a container and from its remote, the password as dots, its volume and
   where in the container it is mounted. serviceman makes the password and puts it into the
   variable: nobody types it, and the page never has it.
 
-Then **Access**, its own machine, each other one its port is brought to and its public
-port, a line each with how it stands, in a pill (active, starting, disabled, or its machine
+Then **Access**, its own remote, each other one its port is brought to and its public
+port, a line each with how it stands, in a pill (active, starting, disabled, or its remote
 offline), and **Copy URL**; on a phone a line's buttons take a row of their own at its foot. Then
 the databases beside it in its server, and two **Delete…** strips at the foot ([Delete](#delete)).
 Coming up, its steps are listed, the one now turning; failed, a red note says why, with
-**Start**; its machine away, a red note says so, and its numbers are the last read, with
+**Start**; its remote away, a red note says so, and its numbers are the last read, with
 when. A server with no database in it yet is a page of its own, with
-**+ Database**, New database opened on its engine and machine.
+**+ Database**, New database opened on its engine and remote.
 
 ## Its data, browsed
 
@@ -119,7 +119,7 @@ again.
 
 It reads and writes as the database's own user, inside its server's container, never as root:
 it sees that database and no other. What is typed is read as data, never run: a name that is none of the
-shell's types, `db.dropDatabase()`, is refused, with where it stands. Its machine away, or the
+shell's types, `db.dropDatabase()`, is refused, with where it stands. Its remote away, or the
 server not up, Browse is greyed and says why.
 
 A PostgreSQL's or a MySQL's is the same page in their words: **Tables** down the left (a
@@ -138,7 +138,7 @@ its password in the client's env (`PGPASSWORD`, `MYSQL_PWD`): a `DELETE` or a `D
 it is refused by the engine itself, and said so. A syntax error is said of what was typed, never
 of the text the page puts around it: `syntax error at the end of the condition` (of the `ORDER
 BY`, the columns, the query), or the engine's words of the token it stopped at. A SQLite file
-comes to the same page from its machine's Files ([A SQLite file](#a-sqlite-file)).
+comes to the same page from its remote's Files ([A SQLite file](#a-sqlite-file)).
 
 Their rows are changed as a document is, each change asked of the database as its own user, in
 a transaction of its own. A row is named by its table's primary key, or by a unique key of
@@ -177,16 +177,16 @@ the list. One deleted meanwhile is said so there, with the way back.
 
 ## A SQLite file
 
-A SQLite file needs no server: it is a file of a machine, often an app folder's `data/`, where
-an app keeps its state (`data/app.db`). The machine's **Files** has **Browse** for it among a
+A SQLite file needs no server: it is a file of a remote, often an app folder's `data/`, where
+an app keeps its state (`data/app.db`). The remote's **Files** has **Browse** for it among a
 ticked file's actions: a `.sqlite`, `.sqlite3` or `.db` file, or any file whose first bytes are
 SQLite's own, `SQLite format 3` (read when it is ticked; a file that is no text, opened from its
-name, has Browse on its card too). A service's Files tab, its folder on its machine, has it as
+name, has Browse on its card too). A service's Files tab, its folder on its remote, has it as
 well.
 
 Browse opens the same page as a database's data, at
-`/remotes/<machine>/files/browse?path=<file>`, under Files in the crumbs: Machines › vps1 ›
-Files › app.db. Its head is the file's: its name, **SQLite**, its machine, its path, its size and
+`/remotes/<name>/files/browse?path=<file>`, under Files in the crumbs: Remotes › vps1 ›
+Files › app.db. Its head is the file's: its name, **SQLite**, its remote, its path, its size and
 when it last changed, and **Folder**, which goes back to Files, at the folder it is in. Under
 it, its tables and views down the left, each with its rows (a table too big to count with the
 list counted once its page is opened with no condition); **Find** with a condition, **Options** for
@@ -195,14 +195,14 @@ opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JS
 PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit
 (`9007199254740993`), a blob is its hex (`0x00ff`).
 
-The machine's agent reads it, with its own Node's `node:sqlite`: nothing is installed for it,
-and nothing of the file leaves the machine but the page asked for. A machine whose Node is older
+The remote's agent reads it, with its own Node's `node:sqlite`: nothing is installed for it,
+and nothing of the file leaves the remote but the page asked for. A remote whose Node is older
 than 22.16 has no `node:sqlite` whole: its Browse is greyed, and says so. The file is opened
 read only: a `DELETE` or a `DROP` typed into the query box is refused, and nothing typed into it
 ever writes. Its rows are read alone, not changed as a database's are: the file is its app's own
 data, written by its app, and the table's head says `read-only`. Each read runs
 in a process of its own beside the agent, so a query that takes long holds nothing else of the
-machine: it is stopped at 20 s, and when the agent restarts, it ends with it. A file another
+remote: it is stopped at 20 s, and when the agent restarts, it ends with it. A file another
 program is writing at that moment is said to be locked, read again a moment later; a `.db` file
 that is no SQLite says so in place of its tables. A database in WAL mode keeps a `-wal` and a
 `-shm` file beside it while it is open; read while its app is stopped, they stay there after,
@@ -215,9 +215,9 @@ empty, as any reader of it leaves them, and the app's next open takes them over.
 
 serviceman makes root's password and every user's, and keeps them in `data/databases.json`, mode
 600, beside what it writes about itself: never in the config, never in an answer to the page
-but one, the URL **Copy URL** asks for ([below](#its-port-on-another-machine)).
-They reach the machine in the bodies of the Engine API's requests, the container's environment
-and an exec's, never on a command line, which every user of the machine can read. The SQL that
+but one, the URL **Copy URL** asks for ([below](#its-port-on-another-remote)).
+They reach the remote in the bodies of the Engine API's requests, the container's environment
+and an exec's, never on a command line, which every user of the remote can read. The SQL that
 makes a user goes into the container as a file only root reads, and is removed once it ran; in a
 MongoDB, a mongosh script, which signs root in with the password its env holds.
 
@@ -225,11 +225,11 @@ A MongoDB's root, its admin, signs in from inside its own container alone, from 
 `127.0.0.1`, where serviceman runs those scripts (MongoDB's `authenticationRestrictions`). Through
 its port, a forward of it or a public port, only a database's own user signs in, whoever holds
 root's password. It is set as the server comes up; on one made before, the first time its
-machine's agent dials in, said in the log as `database_root_held`.
+remote's agent dials in, said in the log as `database_root_held`.
 
-An app's `DATABASE_URL` carries its user's password. A program on the machine itself gets it in
+An app's `DATABASE_URL` carries its user's password. A program on the remote itself gets it in
 the environment the agent starts it with. A container gets it as every variable of its env does,
-on the `docker run` line on that machine for the moment it runs; the agent's log writes it
+on the `docker run` line on that remote for the moment it runs; the agent's log writes it
 `DATABASE_URL=***`.
 
 ## Samples
@@ -251,8 +251,8 @@ in New database does.
 ## An app picks one
 
 On an app's page, its **Data** tab: **+ Database** lists the databases of every
-server, those with a user serviceman made to pick, on the app's own machine or, for a program,
-on another whose port is [brought to its machine](#its-port-on-another-machine); the others
+server, those with a user serviceman made to pick, on the app's own remote or, for a program,
+on another whose port is [brought to its remote](#its-port-on-another-remote); the others
 greyed, saying why; **New database…** opens New database with the app ticked. A database's own
 page gives it to apps the same way, from **+ App** under **Used by**. The pick is written into the app's config as `databases`, each one variable of its
 env:
@@ -272,7 +272,7 @@ At every start the variable holds the database's own user, its password and wher
 reaches it:
 
     mysql://sakila:<password>@serviceman-db-mysql-1:3306/sakila     an app in a container
-    mysql://sakila:<password>@127.0.0.1:<port>/sakila                a program on the machine
+    mysql://sakila:<password>@127.0.0.1:<port>/sakila                a program on the remote
     postgresql://sakila:<password>@serviceman-db-postgresql-1:5432/sakila
     mongodb://orders:<password>@serviceman-db-mongodb-1:27017/orders
     mongodb://orders:<password>@127.0.0.1:27017/orders                a program on vps2, through the forward
@@ -284,9 +284,9 @@ An app in a container, a docker image or a program in an image, is put on the
 `serviceman-databases` network to reach the server there. A docker service kept as a folder gets
 its variable in its `env` file, and the network from a `compose.override.yaml` serviceman writes
 beside its `compose.yaml` ([a database in a folder](config.md#a-database-in-a-folder)). A
-program on another machine reaches it at the port its forward listens on there; a container
+program on another remote reaches it at the port its forward listens on there; a container
 there has a `127.0.0.1` of its own, which the forward does not listen on. A pick of another
-machine's database not brought there, of one a container there picked, or of one that is not
+remote's database not brought there, of one a container there picked, or of one that is not
 there or not up, stops the start with the reason, rather than start an app that finds no
 database. The tab shows the URL with its password as dots: the page never has it.
 
@@ -300,7 +300,7 @@ visitor is in `X-Auth-User` and drops any a visitor sends, so the plugin lets in
 wall let in. Without a wall it lets nobody in and says so; a server typed in its form is
 never reached. Its Data tab says which of the two it is.
 
-The single `adminer.php` does the same: dropped on **Services**, it runs on the machine picked, in
+The single `adminer.php` does the same: dropped on **Services**, it runs on the remote picked, in
 serviceman's PHP image ([a PHP file](config.md#a-php-file)), and its folder holds the plugin and
 the `adminer-plugins.php` that Adminer loads beside itself. Its container is made on
 `serviceman-databases`, by an agent that can (an older one joins it once it is made).
@@ -308,14 +308,14 @@ the `adminer-plugins.php` that Adminer loads beside itself. Its container is mad
 ## MongoDB
 
 **New database** with **MongoDB** brings up `docker.io/library/mongo:8.0` (or `7.0`) the same way:
-its data in a volume at `/data/db`, port 27017 on `127.0.0.1` of its machine and on the
+its data in a volume at `/data/db`, port 27017 on `127.0.0.1` of its remote and on the
 databases' network, never outside it. Its image makes `root` at its first start, with the
 password serviceman made, in a server of its own on `127.0.0.1` that it stops once root is made:
 serviceman waits until root signs in to a server that is not that one, so no database is made in
 a server about to stop. MongoDB lists a database only once something is written in it; the page
 shows one made here from then on, its collections and size 0.
 
-To look inside on its machine, as root, mongosh asking for the password
+To look inside on its remote, as root, mongosh asking for the password
 (`data/databases.json`, `root` of the server) rather than reading it from a command line:
 
 ```sh
@@ -325,11 +325,11 @@ docker exec -it serviceman-db-mongodb-1 mongosh mongodb://127.0.0.1:27017/admin 
 ## CouchDB, for a wall's users
 
 **New database** with **CouchDB** brings up CouchDB 3, `docker.io/library/couchdb:3`, the same way: its data in a
-volume at `/opt/couchdb/data`, port 5984 on `127.0.0.1` of its machine and on the databases'
+volume at `/opt/couchdb/data`, port 5984 on `127.0.0.1` of its remote and on the databases'
 network, never outside it. It gives each user an app's wall signs in a database of their own:
 CouchDB trusts the user name sent in `X-Forwarded-User` when `X-Forwarded-User-Token` is that
-name's HMAC-SHA256 by a secret only serviceman, the machine's agent and CouchDB hold. The agent at
-the machine's door signs it ([A store for each user](#a-store-for-each-user)); an app given the
+name's HMAC-SHA256 by a secret only serviceman, the remote's agent and CouchDB hold. The agent at
+the remote's door signs it ([A store for each user](#a-store-for-each-user)); an app given the
 CouchDB as its admin may sign it itself.
 
 serviceman makes its admin's password and that secret, 64 hex digits, keeps them in
@@ -357,7 +357,7 @@ it, one for each user; New database makes none in it. An app picks it in its Dat
 
 | Variable         | What it holds                                                                    |
 |------------------|----------------------------------------------------------------------------------|
-| `COUCHDB_URL`    | `http://admin:<password>@serviceman-db-couchdb-1:5984`; on the machine, `127.0.0.1:<port>` |
+| `COUCHDB_URL`    | `http://admin:<password>@serviceman-db-couchdb-1:5984`; on the remote, `127.0.0.1:<port>` |
 | `COUCHDB_SECRET` | the secret, to sign a user name with                                             |
 
 A variable named otherwise has its secret beside it the same way: `STORE_URL` and
@@ -384,7 +384,7 @@ await fetch('/_couch/note-1', {method: 'PUT', body: JSON.stringify({text: 'hello
 const note = await fetch('/_couch/note-1').then(v => v.json());
 ```
 
-The agent at the door of the machine the CouchDB runs on answers it, and serviceman is in no step:
+The agent at the door of the remote the CouchDB runs on answers it, and serviceman is in no step:
 serviceman writes the CouchDB's port, its secret and its admin into that door's table, and the
 agent, once the wall has said who the visitor is,
 
@@ -397,8 +397,8 @@ agent, once the wall has said who the visitor is,
 
 A path out of the user's own database (`..`, `%2e%2e`) is refused with 400, a visitor not signed
 in is sent to sign in, and everything else on the name is the app's. It is answered for a name that
-comes in at that machine's door, behind a wall; a name with no wall, or a CouchDB on another
-machine, leaves `/_couch` to the app. The door tables are sent again when the CouchDB comes up or
+comes in at that remote's door, behind a wall; a name with no wall, or a CouchDB on another
+remote, leaves `/_couch` to the app. The door tables are sent again when the CouchDB comes up or
 fails. `tests/door_route.test.js` holds it.
 
 #### Its API
@@ -441,14 +441,14 @@ async function todos_read()
 
 To run it: drop `index.html` on **Services**, give the page a wall in its **Settings** (**Auth**), and
 pick a CouchDB in its **Data** tab with **+ Per-user store**. Then give it a public address on
-the machine that CouchDB runs on (its page, **Public addresses**): the store is answered at that
-machine's door, and only there. Each user who signs in gets a list of their own; two users never
+the remote that CouchDB runs on (its page, **Public addresses**): the store is answered at that
+remote's door, and only there. Each user who signs in gets a list of their own; two users never
 see each other's.
 
-## Its port on another machine
+## Its port on another remote
 
-A server's port, on its machine's `127.0.0.1`, shows up on another machine's loopback as well,
-the way `ssh -L` brings one, with no ssh: a [forward](remotes.md#a-port-or-a-socket-from-one-machine-to-another)
+A server's port, on its remote's `127.0.0.1`, shows up on another remote's loopback as well,
+the way `ssh -L` brings one, with no ssh: a [forward](remotes.md#a-port-or-a-socket-from-one-remote-to-another)
 that is part of the server. mongodb-1 on vps1, reached on vps2 at `127.0.0.1:27017`:
 
 ```json
@@ -460,15 +460,15 @@ that is part of the server. mongodb-1 on vps1, reached on vps2 at `127.0.0.1:270
 serviceman writes it from where it shows up alone, `PUT /api/v1/databases/<server>/forwards`
 with `{"forwards": [{"to": {"remote": "vps2", "port": 27017}}]}`, the whole list each time, an
 empty one taking them all out; a place it showed up before keeps its label. Nothing listens
-outside the machine's loopback, and nothing opens to the internet.
+outside the remote's loopback, and nothing opens to the internet.
 
-**Access**, on a database's page, lists its own machine and each other one its port is
+**Access**, on a database's page, lists its own remote and each other one its port is
 brought to, with the programs there that picked it, which find it there (a container there
-does not), then its public port ([below](#its-port-on-the-internet)); **+ Machine** brings it to another, at the
+does not), then its public port ([below](#its-port-on-the-internet)); **+ Remote** brings it to another, at the
 port its engine listens on unless another is typed, and **×** takes it away from one, saying
-which apps there find it no more. A program or an app folder on that machine
+which apps there find it no more. A program or an app folder on that remote
 [picks it](#an-app-picks-one) in its Data tab, and finds it at the forward's port. **Copy URL**
-puts the database's URL, as a program on that machine reaches it, its user's password in it,
+puts the database's URL, as a program on that remote reaches it, its user's password in it,
 on the clipboard, to connect by hand (a shell there, or Compass on the laptop):
 
     mongodb://orders:<password>@127.0.0.1:27017/orders
@@ -478,21 +478,21 @@ the owner's alone, written in the log as `database_url_given`, the password left
 keeps it nowhere, and its button's hint says that the password is in what it copies.
 
 Docker picks the server's port as its container starts, and picks another at a later start
-once the machine or its docker restarted. serviceman reads the port again when the machine's
+once the remote or its docker restarted. serviceman reads the port again when the remote's
 agent dials in (and a few times in the minutes after, for a container docker starts late), and
-every few seconds while Databases is open: a new one is kept, a program on the machine gets it
+every few seconds while Databases is open: a new one is kept, a program on the remote gets it
 at its next start, and the server's forwards come from it, said in the log as
 `database_port_moved` and `database_forwards_follow`. **Delete…** takes its forwards out with
 it, and its answer names them, `forwards_removed`. A token neither sees them nor writes one.
 
 ## Its port on the internet
 
-A MongoDB's port, on its machine's public address, for a client anywhere: an app in the cloud,
+A MongoDB's port, on its remote's public address, for a client anywhere: an app in the cloud,
 Compass at home. **+ Public**, under **Access**, opens it: its port there, 27017
 unless another is typed; **TLS**, on unless unticked; and who may connect, the addresses and
 networks typed (`203.0.113.5, 10.0.0.0/8`), or anyone when none is. **Change** sets them again,
 and **×** closes it. It is a forward that is part of the server, its `to` on the server's own
-machine with `"host": "0.0.0.0"`:
+remote with `"host": "0.0.0.0"`:
 
 ```json
 "forwards": [
@@ -500,7 +500,7 @@ machine with `"host": "0.0.0.0"`:
 ]
 ```
 
-The machine's agent listens on every address the machine has, and joins each connection to the
+The remote's agent listens on every address the remote has, and joins each connection to the
 server's port on its loopback; one from an address that is not on the list is closed before a
 word is said. An agent from before public ports is told nothing of it, and the line says so: it
 listens once the agent is updated. The server's root is refused there as everywhere outside its
@@ -509,28 +509,28 @@ alone has one: MySQL and PostgreSQL ask for TLS inside their own protocol, and a
 answered TLS at once would turn their clients away.
 
 **TLS.** serviceman makes an authority of its own for the server and a certificate it signs for
-every address the machine is reached at (EC P-256, ten years), keeps them beside the passwords in
+every address the remote is reached at (EC P-256, ten years), keeps them beside the passwords in
 `data/databases.json`, and makes them again, said in the log as `database_tls_made`, when the
-machine is reached at an address the certificate does not name. **Certificate**, on the line,
+remote is reached at an address the certificate does not name. **Certificate**, on the line,
 hands out the authority's file, `mongodb-1-ca.pem`, the one a client checks the server by
 (`GET /api/v1/databases/<server>/certificate`, no secret in it); **Copy URL** gives the URL at
-the machine's public address, the file named in it:
+the remote's public address, the file named in it:
 
     mongodb://orders:<password>@203.0.113.5:27017/orders?tls=true&tlsCAFile=mongodb-1-ca.pem
 
-The public address is the first the machine has that is the internet's, not a private network's
-or the tailnet's, or else the one its agent dials serviceman from: a machine behind its
-provider's NAT has its public address nowhere on itself. A machine with neither has no Copy URL
+The public address is the first the remote has that is the internet's, not a private network's
+or the tailnet's, or else the one its agent dials serviceman from: a remote behind its
+provider's NAT has its public address nowhere on itself. A remote with neither has no Copy URL
 for its public port. Unticked, the port speaks no TLS: the password is never sent (MongoDB's
 sign-in, SCRAM, does not send it), but every query and answer is readable on the way.
 
-**The firewall.** With the port, serviceman lets it in through the machine's firewall, ufw, by
+**The firewall.** With the port, serviceman lets it in through the remote's firewall, ufw, by
 its agent, as root: a rule for each address it lets in, `allow proto tcp from <address> to any
 port 27017`, or one from anywhere, each with the comment `serviceman:<server>:public`; **Change**
 replaces them, **×** and **Delete…** take them out (`database_firewall`). With ufw off nothing is
 written, and the line under it, by a shield, says the port is open to whoever reaches the
-machine; ufw that cannot be run (no ufw, no sudo) is said there too (`database_firewall_error`),
-the rule left to the machine's **Firewall** tab. Its port and who it lets in are changed on its
+remote; ufw that cannot be run (no ufw, no sudo) is said there too (`database_firewall_error`),
+the rule left to the remote's **Firewall** tab. Its port and who it lets in are changed on its
 database's page: an edit on **Forwards** keeps its TLS and who it lets in, and tells no firewall.
 
 ## Delete
@@ -546,7 +546,7 @@ where it stands: what goes, what stays, the apps given it, and the name of what 
   its databases are its app's, and so has a server with no database in it.
 
 An app that picked a database loses it at once, and stops at its next start, saying which one is
-gone. A machine that is offline keeps them: Delete is refused until it is back. What is deleted has no
+gone. A remote that is offline keeps them: Delete is refused until it is back. What is deleted has no
 backup: serviceman keeps no copy of a database.
 
 ## For whoever runs it
@@ -555,6 +555,6 @@ backup: serviceman keeps no copy of a database.
 |------------------------------------------------|--------------------------------------------------------------|
 | `data/databases.json`                          | the servers, their root passwords and their users, mode 600  |
 | `data/samples/<sha256>.sql`                    | the samples, as fetched                                      |
-| `docker ps --filter label=serviceman.database` | the servers' containers, on their machine                    |
-| `docker logs serviceman-db-<name>`             | what MySQL, PostgreSQL or MongoDB said, on its machine       |
+| `docker ps --filter label=serviceman.database` | the servers' containers, on their remote                     |
+| `docker logs serviceman-db-<name>`             | what MySQL, PostgreSQL or MongoDB said, on its remote        |
 | `database_*` in serviceman's log               | each server brought up, made, removed ([The log](logs.md))   |

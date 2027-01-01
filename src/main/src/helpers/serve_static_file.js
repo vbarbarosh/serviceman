@@ -142,7 +142,7 @@ async function send_stamped(res, file_path, method, folders)
     res.end((method === 'HEAD') ? undefined : text);
 }
 
-// A page served here is nobody's to frame: a file on a machine's own name is same-site with
+// A page served here is nobody's to frame: a file on a remote's own name is same-site with
 // the control page, and a frame of it is a frame of the owner's
 function page_headers(file_path)
 {

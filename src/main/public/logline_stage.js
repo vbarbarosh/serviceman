@@ -1,4 +1,4 @@
-// Where one machine's sending to Logline stands: a word or two for the pill, and why, '' where the
+// Where one remote's sending to Logline stands: a word or two for the pill, and why, '' where the
 // pill says it all
 function logline_stage(view)
 {

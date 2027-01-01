@@ -25,7 +25,7 @@ function view_from_forward(app, forward)
         // Where it stands, as a word the page shows on the forward's one line, and in full
         state: now.state,
         problem: now.problem,
-        // How its connections go: 'straight', joined by the agents of its machines alone, or
+        // How its connections go: 'straight', joined by the agents of its remotes alone, or
         // 'serviceman', through serviceman's links; and why, when it could go straight and its
         // agent's last connection did not, the peer not answering
         way: ((counts.peer_away === null) && straight) ? 'straight' : 'serviceman',
@@ -45,8 +45,8 @@ function view_from_forward(app, forward)
     });
 }
 
-// Straight when the machine it shows up on was told where the service is (forwards_tell): on
-// that machine itself, or behind the agent of the service's machine
+// Straight when the remote it shows up on was told where the service is (forwards_tell): on
+// that remote itself, or behind the agent of the service's remote
 function way_of(app, forward, to)
 {
     if (to === null) {
@@ -68,7 +68,7 @@ function by_of(app, forward)
 }
 
 // The one thing that keeps a connection from going through right now, in full, or null for
-// none, and a word for it. The order is the order a connection meets them in: first the machine
+// none, and a word for it. The order is the order a connection meets them in: first the remote
 // it shows up on, which listens, then the one the service is on.
 function now_of(forward, from, to, said)
 {
@@ -112,7 +112,7 @@ function now_here(from, said)
     return {state: 'ready', problem: null};
 }
 
-// What the machine at `to` said about the forward, {at, error}, or undefined while it said nothing
+// What the remote at `to` said about the forward, {at, error}, or undefined while it said nothing
 function said_of(app, forward, to)
 {
     if (to === null) {
@@ -121,7 +121,7 @@ function said_of(app, forward, to)
     if ((to === undefined) || (to.state.forwards_said === null)) {
         return undefined;
     }
-    // What a machine said is a plain object: only a word of its own about this label counts
+    // What a remote said is a plain object: only a word of its own about this label counts
     return Object.hasOwn(to.state.forwards_said, forward.label) ? to.state.forwards_said[forward.label] : undefined;
 }
 

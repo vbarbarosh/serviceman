@@ -1,7 +1,7 @@
 const agent_root_there = require('./agent_root_there');
 const node_sqlite_refusal_of = require('../../helpers/node_sqlite_refusal_of');
 
-// What this agent can be asked for, by name. It is not a fact of the build alone: a machine
+// What this agent can be asked for, by name. It is not a fact of the build alone: a remote
 // gains a root half the moment somebody installs one, without the agent restarting — so this
 // is asked again on every heartbeat, and the host hears about it within the half minute.
 async function agent_can(options)
@@ -10,7 +10,7 @@ async function agent_can(options)
     if (await agent_root_there(options)) {
         out.push('root');
     }
-    // SQLite files are read with this machine's own Node, which has node:sqlite or has not
+    // SQLite files are read with this remote's own Node, which has node:sqlite or has not
     if (node_sqlite_refusal_of(process.version) === null) {
         out.push('sqlite_read');
     }

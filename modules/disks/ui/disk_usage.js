@@ -1,9 +1,9 @@
 import clock_of from '../../clock_of.js';
 import format_bytes from '../../format_bytes.js';
 
-// What takes the space on one disk of a machine: its biggest folders, each with a bar of its
+// What takes the space on one disk of a remote: its biggest folders, each with a bar of its
 // share of what the disk uses, and a click on one opens the folders inside it. Counting reads
-// every folder, a minute on a big disk, so a disk is counted once, when asked: the machine
+// every folder, a minute on a big disk, so a disk is counted once, when asked: the remote
 // keeps what it found in every folder, and a folder opened is answered from that count at
 // once, the count kept from before too, which says when it was made, until Refresh. While
 // it is counted, the folders done so far show at once, already to be opened, with a clock and
@@ -86,9 +86,9 @@ const disk_usage = {
     emits: ['again', 'close', 'folder', 'opened'],
     data: function () {
         // counted: by folder, {state: counting | done | failed, started, at, answer, error},
-        // at when the machine counted it, which a count it kept makes earlier than the answer
+        // at when the remote counted it, which a count it kept makes earlier than the answer
         // progress: by folder being counted, what the agent has counted of it so far
-        // live: false once the machine's agent turns out to be from before progress
+        // live: false once the remote's agent turns out to be from before progress
         return {counted: {}, open: {}, progress: {}, live: true, now: Date.now()};
     },
     computed: {
@@ -300,7 +300,7 @@ const disk_usage = {
         },
         // The files lying in a folder, as rows: the biggest by name, the smaller ones as one, and
         // the room of those that are there no more. One row for them all where nobody can name
-        // them: an agent from before, or a folder only root may open on a machine with no root half.
+        // them: an agent from before, or a folder only root may open on a remote with no root half.
         rows_of_files: function (path, depth, answer) {
             if (Array.isArray(answer.files_named) === false) {
                 return (answer.files > 0) ? [this.row_of_words(path, depth, 'files', 'files', answer.files)] : [];
@@ -405,7 +405,7 @@ const disk_usage = {
                 this.count(path, false, false);
             }
         },
-        // again: a new count, where a count the machine keeps would do otherwise
+        // again: a new count, where a count the remote keeps would do otherwise
         count: async function (path, extras, again) {
             const before = this.counted[path];
             const started = ((before !== undefined) && (before.state === 'counting')) ? before.started : Date.now();
@@ -468,7 +468,7 @@ const disk_usage = {
                 }
             }
             catch {
-                // The machine did not answer this time: the next tick asks again
+                // The remote did not answer this time: the next tick asks again
             }
             finally {
                 this.asking = false;

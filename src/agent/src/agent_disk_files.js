@@ -18,7 +18,7 @@ const BLOCK = 512;
 // under the name it met first. Only names and sizes: nothing is read out of a file.
 //
 // The agent's own user reads the folder; one it may not open is read by the root half, where the
-// machine has it. Nulls where neither can, the folder's own size is still said; and where the
+// remote has it. Nulls where neither can, the folder's own size is still said; and where the
 // folder itself is there no more, which gone says.
 //
 //     params = {path, total, files}

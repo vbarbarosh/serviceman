@@ -1,14 +1,14 @@
 import format_ms_ago from './format_ms_ago.js';
 
 // apt's package lists older than this make "up to date" a guess, as Health and the Security
-// page say it: the root half fetches them every six hours where a machine has one
+// page say it: the root half fetches them every six hours where a remote has one
 const LISTS_OLD_MS = 2*24*3600*1000;
 const DAY_MS = 24*3600*1000;
 
-// How old apt's package lists are, which is how old a machine's count of updates is: null where
+// How old apt's package lists are, which is how old a remote's count of updates is: null where
 // its agent does not say (one from before)
 //
-//     updates   the machine's updates, as its agent says them
+//     updates   the remote's updates, as its agent says them
 //     ->        {old, ago: '3h ago', days: 9}
 function updates_lists(updates, now)
 {

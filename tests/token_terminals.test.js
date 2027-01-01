@@ -321,7 +321,7 @@ test('a line nothing answers is told once the terminal is over: hidden, unless i
     const shown = watch_make();
     await shown.show('login: ');
     shown.watch.typed('user\r', 1000);
-    await shown.show('\x1b[2J\x1b[Hthe user of this machine');
+    await shown.show('\x1b[2J\x1b[Hthe user of this remote');
     shown.watch.close();
     assert.deepStrictEqual(shown.found.map(v => [v.line, v.hidden, v.keys]), [[null, null, 5 - 1]], 'it may be what was typed, and may not');
 });
@@ -379,7 +379,7 @@ function app_make(t)
     return app;
 }
 
-// A terminal joined with a token, on a stand-in for the stream from its machine: {app, use,
+// A terminal joined with a token, on a stand-in for the stream from its remote: {app, use,
 // about, stream, record, shown, dir}, `shown` what its pane had
 function record_begin(t, options)
 {

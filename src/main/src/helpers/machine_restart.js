@@ -3,19 +3,19 @@ const problems_check = require('./problems_check');
 const remote_call = require('./remote_call');
 const security_check = require('./security_check');
 
-// How long the agent has to answer that the machine is going down
+// How long the agent has to answer that the remote is going down
 const ASK_TIMEOUT_MS = 20000;
-// A boot this long before the ask is the same boot: the clocks of two machines differ a little
+// A boot this long before the ask is the same boot: the clocks of two remotes differ a little
 const BOOT_SLACK_MS = 5000;
-// The phases a restart is not over in: another machine waits until none is in them
+// The phases a restart is not over in: another remote waits until none is in them
 const UNDERWAY = ['asking', 'going', 'down', 'back'];
 
-// One machine restarted from the page, and followed until it is back: its root half asked
+// One remote restarted from the page, and followed until it is back: its root half asked
 // (asking), its answer had (going), its link gone (down), its agent dialled in again on a new
 // boot (back), and a Security look made at once, so a problem the restart mends goes with it
-// (done). A machine still up on the same boot three minutes on, or away ten, is an error that
-// says so, as is a refusal. One machine at a time: the next waits until the last is back, so
-// two that serve the same thing are never down together. Kept in the machine's state for as
+// (done). A remote still up on the same boot three minutes on, or away ten, is an error that
+// says so, as is a refusal. One remote at a time: the next waits until the last is back, so
+// two that serve the same thing are never down together. Kept in the remote's state for as
 // long as serviceman runs; its view is the status's.
 //
 //     remote.state.restart   {phase, asked_at, by, down_at, back_at, ended_at, error}, or null
@@ -24,7 +24,7 @@ async function machine_restart(app, remote)
     const restart = {phase: 'asking', asked_at: Date.now(), by: null, down_at: null, back_at: null, ended_at: null, error: null};
     timer_clear(remote);
     remote.state.restart = restart;
-    log_event(app, 'machine_restart_asked', {remote: remote.name});
+    log_event(app, 'remote_restart_asked', {remote: remote.name});
     let answer;
     try {
         answer = await remote_call(app, remote, 'machine_restart', {}, ASK_TIMEOUT_MS);
@@ -38,7 +38,7 @@ async function machine_restart(app, remote)
         restart.phase = 'going';
     }
     restart.by = String(answer.by);
-    log_event(app, 'machine_restart_going', {remote: remote.name, by: restart.by});
+    log_event(app, 'remote_restart_going', {remote: remote.name, by: restart.by});
     timer_set(remote, machine_restart.go_down_ms, function () {
         if (restart.phase === 'going') {
             ended(app, remote, `Restart failed: still up after ${Math.round(machine_restart.go_down_ms/60000)} min, see the agent's log`);
@@ -55,7 +55,7 @@ machine_restart.offline = function (app, remote) {
     }
     restart.phase = 'down';
     restart.down_at = Date.now();
-    log_event(app, 'machine_restart_down', {remote: remote.name});
+    log_event(app, 'remote_restart_down', {remote: remote.name});
     timer_set(remote, machine_restart.come_back_ms, function () {
         if (restart.phase === 'down') {
             ended(app, remote, `Restart failed: offline for ${Math.round(machine_restart.come_back_ms/60000)} min, see its console`);
@@ -63,7 +63,7 @@ machine_restart.offline = function (app, remote) {
     });
 };
 
-// Its agent said hello: on a boot after the ask, the machine is back, and is looked at at once.
+// Its agent said hello: on a boot after the ask, the remote is back, and is looked at at once.
 // The same boot is a link that dropped on its own: the restart is still to come.
 machine_restart.online = function (app, remote, stats) {
     const restart = remote.state.restart;
@@ -80,7 +80,7 @@ machine_restart.online = function (app, remote, stats) {
     restart.phase = 'back';
     restart.back_at = Date.now();
     restart.down_at = (restart.down_at === null) ? restart.back_at : restart.down_at;
-    log_event(app, 'machine_restart_back', {remote: remote.name, down_ms: restart.back_at - restart.down_at});
+    log_event(app, 'remote_restart_back', {remote: remote.name, down_ms: restart.back_at - restart.down_at});
     const promise = look(app, remote);
     promise.then(function () {
         if (remote.state.restart === restart) {
@@ -90,12 +90,12 @@ machine_restart.online = function (app, remote, stats) {
     });
 };
 
-// How long a machine asked to restart may stay up on the same boot before that is said, and how
+// How long a remote asked to restart may stay up on the same boot before that is said, and how
 // long one that went down may stay away; a test makes them short
 machine_restart.go_down_ms = 3*60*1000;
 machine_restart.come_back_ms = 10*60*1000;
 
-// The machine whose restart is underway, by name, or null
+// The remote whose restart is underway, by name, or null
 machine_restart.busy = function (app) {
     const found = app.remotes.find(v => (v.state.restart !== null) && UNDERWAY.includes(v.state.restart.phase));
     return (found === undefined) ? null : found.name;
@@ -115,7 +115,7 @@ async function look(app, remote)
         await problems_check(app);
     }
     catch (error) {
-        log_event(app, 'machine_restart_look_error', {remote: remote.name, reason: error.message});
+        log_event(app, 'remote_restart_look_error', {remote: remote.name, reason: error.message});
     }
 }
 
@@ -124,7 +124,7 @@ function ended(app, remote, error)
     timer_clear(remote);
     const restart = remote.state.restart;
     Object.assign(restart, {phase: 'error', ended_at: Date.now(), error});
-    log_event(app, 'machine_restart_error', {remote: remote.name, reason: error});
+    log_event(app, 'remote_restart_error', {remote: remote.name, reason: error});
 }
 
 function timer_set(remote, ms, fn)

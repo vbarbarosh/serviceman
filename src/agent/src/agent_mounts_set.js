@@ -16,7 +16,7 @@ const SOCKET_PATH_MAX = 107;
 // A socket's name in its folder: a sum of the label, of this many hex digits, and .sock
 const SOCKET_NAME_LENGTH = 16 + '.sock'.length;
 
-// The sockets this machine listens on for its mounts, by label: {label: {file, server, error,
+// The sockets this remote listens on for its mounts, by label: {label: {file, server, error,
 // peer}}. They stand for the life of the agent, as a forward's do: sshfs dials one again after
 // a blink of the link, and finds it there.
 const listening = {};
@@ -24,12 +24,12 @@ const listening = {};
 // What went through the mounts this agent joins itself, since serviceman was last told
 const counts = agent_stream_counts();
 
-// The folders of other machines serviceman says to mount here. Each gets a socket file of the
+// The folders of other remotes serviceman says to mount here. Each gets a socket file of the
 // agent's user, which the mount's sshfs dials through `--pipe` in place of ssh; whatever
 // connects there is carried over the link as a stream named for the mount, and serviceman
-// joins it to the folder's own machine. The root half mounts them (agent_mounts).
+// joins it to the folder's own remote. The root half mounts them (agent_mounts).
 //
-// A mount that comes with `peer`, where the folder's machine's agent listens, goes straight
+// A mount that comes with `peer`, where the folder's remote's agent listens, goes straight
 // there instead, over the tailnet, and that agent serves the folder (agent_peer_stream); a peer
 // that does not answer leaves it to the link, as before.
 //
@@ -156,7 +156,7 @@ async function listen(dir, label, group)
     return out;
 }
 
-// sshfs's pipe, straight to the agent of the folder's machine. What it sends meanwhile waits in
+// sshfs's pipe, straight to the agent of the folder's remote. What it sends meanwhile waits in
 // the socket. That agent refused: closed, serviceman hears why, and sshfs tries again; the peer
 // did not answer: through the link, as before.
 function through_peer(label, near, peer)
@@ -181,7 +181,7 @@ function through_peer(label, near, peer)
     });
 }
 
-// Over the link, for serviceman to join to the folder's machine. No link: refused at once, and
+// Over the link, for serviceman to join to the folder's remote. No link: refused at once, and
 // sshfs tries again.
 function through_link(label, near)
 {

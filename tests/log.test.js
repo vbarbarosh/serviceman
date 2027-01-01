@@ -199,10 +199,10 @@ test('a query keeps its shape in the log and loses its values', function () {
     assert.strictEqual(url_logged('/report?raw'), '/report?raw');
 });
 
-// What an agent says is written here as it said it, and it is that machine's word and no more.
-// A machine that holds a token and is not the agent sent lines in another machine's name, a
+// What an agent says is written here as it said it, and it is that remote's word and no more.
+// A remote that holds a token and is not the agent sent lines in another remote's name, a
 // whole line of serviceman's own from a key with a line break in it, and a line of 100 kB.
-test('a machine\'s line says the remote its link belongs to, whatever the line says of itself', async function (t) {
+test('a remote\'s line says the remote its link belongs to, whatever the line says of itself', async function (t) {
     const link = await machine_link(t, 'laptop');
     // What an agent sends, and what was always written for it
     assert.deepStrictEqual(await link.said([
@@ -222,7 +222,7 @@ test('a machine\'s line says the remote its link belongs to, whatever the line s
         '[caaaaaaaaaa1][agent_connect_end_ok] remote=laptop',
         '[caaaaaaaaaa1][agent_uptime_ok] remote=laptop',
     ]);
-    // A line with no remote in it, then two in another machine's name, the key first and
+    // A line with no remote in it, then two in another remote's name, the key first and
     // last: it is laptop's link, and that is said once
     assert.deepStrictEqual(await link.said([
         {type: 'log', group: 'caaaaaaaaaa1', sender: 'agent_call_ok', words: {remote: null, method: 'docker'}},
@@ -236,7 +236,7 @@ test('a machine\'s line says the remote its link belongs to, whatever the line s
     ]);
 });
 
-test('a key of a machine\'s line that is not a word is left out, and starts no line of its own', async function (t) {
+test('a key of a remote\'s line that is not a word is left out, and starts no line of its own', async function (t) {
     const since = Date.now();
     const link = await machine_link(t, 'laptop');
     const forged = `a=1\n[2026-11-09T03:00:00.000Z][${link.trunk.uid}][serviceman_end_ok] signal`;
@@ -264,7 +264,7 @@ test('a key of a machine\'s line that is not a word is left out, and starts no l
     assert.deepStrictEqual(link.app.log_lines.filter(v => v.includes(`[${link.trunk.uid}]`)).map(v => v.slice(26)), [`[${link.trunk.uid}][group_spawn]`, `[${link.trunk.uid}][serviceman_begin]`], 'under the process\'s group stands what the process said, and nothing else');
 });
 
-test('a machine\'s line stays under 2k bytes and on one line, whatever its sender, its keys and its values hold', async function (t) {
+test('a remote\'s line stays under 2k bytes and on one line, whatever its sender, its keys and its values hold', async function (t) {
     const link = await machine_link(t, 'laptop');
     const lines = await link.said([
         {type: 'log', group: 'caaaaaaaaaa3', sender: 'a'.repeat(100000), words: {}},
@@ -297,7 +297,7 @@ test('a machine\'s line stays under 2k bytes and on one line, whatever its sende
     }
 });
 
-test('a machine writes under no group this end made: not its link\'s, nor the connection\'s, nor the process\'s', async function (t) {
+test('a remote writes under no group this end made: not its link\'s, nor the connection\'s, nor the process\'s', async function (t) {
     const link = await machine_link(t, 'laptop');
     const before = link.app.log_lines.length;
     const lines = [];
@@ -311,7 +311,7 @@ test('a machine writes under no group this end made: not its link\'s, nor the co
     assert.deepStrictEqual(lines, [
         `[${link.knock.uid}][remote_link_error] remote=laptop reason=log_line_group group=${link.trunk.uid} sender=serviceman_end_ok then="not written, and said once for this link"`,
     ]);
-    assert.strictEqual(link.app.log_lines.slice(before).some(v => v.includes('[group_spawn]') && (v.includes('cendendenden') === false)), false, 'no group this end made was given a parent by a machine');
+    assert.strictEqual(link.app.log_lines.slice(before).some(v => v.includes('[group_spawn]') && (v.includes('cendendenden') === false)), false, 'no group this end made was given a parent by a remote');
     // A new link is a new story: what could not be kept on it is said again, once
     const again = await machine_link(t, 'laptop', link.remote);
     const line = {type: 'log', group: again.knock.uid, sender: 'serviceman_end_ok', words: 'signal=SIGTERM'};
@@ -325,12 +325,12 @@ function app_new()
     return {log_lines: [], file_log: null, log_group: null, log_stdout_time: true};
 }
 
-// A machine's link, joined the way the server joins one: in the group of the knock, under its
+// A remote's link, joined the way the server joins one: in the group of the knock, under its
 // connection, under the process. {app, remote, trunk, connection, knock, said}, where
-// `said(messages)` sends them as that machine would and answers what serviceman wrote for
+// `said(messages)` sends them as that remote would and answers what serviceman wrote for
 // them, each line without its time. One honest line goes after them: when it is written, the
 // ones before it were read, and the link still takes lines. `before` is the remote of a link
-// made earlier, for the same machine dialling in again.
+// made earlier, for the same remote dialling in again.
 async function machine_link(t, name, before)
 {
     const app = Object.assign(app_new(), {config: {join: null}, service_by_name: {}, apps_making: {}});

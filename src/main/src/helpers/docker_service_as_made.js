@@ -8,12 +8,12 @@ const service_with_env_kept = require('./service_with_env_kept');
 // A docker service, or a program run in an image, as its container is made: the databases it
 // picked in its env, reached by name on their network, and the folders it picked mounted, their
 // variables saying where. Its start makes the container of it and labels it with its spec, and
-// a container found is kept, adopted or woken by its machine's door only when it is the one this
+// a container found is kept, adopted or woken by its remote's door only when it is the one this
 // same service makes (container_wanted).
 // An image with no network of its own is made on the databases'; a program is where its agent
 // can make it so, and is joined to it once made where the agent is older. The variables kept for a
 // program are with it, apart from its env (service_with_env_kept). Of the devices it is given, the
-// video card is the nodes that machine has open, as it said last: one that came or went makes another
+// video card is the nodes that remote has open, as it said last: one that came or went makes another
 // container of it, and where there is none it is the container it would be without.
 //
 //     {joins, service}  joins: it picked a database

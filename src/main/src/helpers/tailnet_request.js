@@ -9,7 +9,7 @@ const tls = require('tls');
 // and nothing serviceman dials goes through it — a tailnet address is not routed and a tailnet
 // name does not resolve. tailscaled opens a proxy for exactly that, and `proxy` names it: the
 // request goes through a tunnel it opens, and tailscale dials and resolves. Without one, the
-// request goes straight, as it does on a machine with tailscale of its own.
+// request goes straight, as it does on a host with tailscale of its own.
 async function tailnet_request(url, options)
 {
     const deadline = Date.now() + options.timeout_ms;

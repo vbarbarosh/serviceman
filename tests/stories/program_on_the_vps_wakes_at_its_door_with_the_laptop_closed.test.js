@@ -16,7 +16,7 @@ const NOTES_JS = `require('http').createServer(function (req, res) {
 // See program_on_the_vps_wakes_at_its_door_with_the_laptop_closed.md.
 describe('Program on the VPS wakes at its door with the laptop closed | stories', function () {
 
-    it('starts at the first visit, sleeps when quiet, and its machine wakes it with serviceman stopped', async function (t) {
+    it('starts at the first visit, sleeps when quiet, and its remote wakes it with serviceman stopped', async function (t) {
         const token = crypto.randomBytes(16).toString('hex');
         const rig = await story_rig(t, {
             listen: {host: '127.0.0.1', port: 0},
@@ -61,14 +61,14 @@ describe('Program on the VPS wakes at its door with the laptop closed | stories'
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function status_of(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;
     return status[(list === undefined) ? 'services' : list].find(v => v.name === name);
 }
 
-// A visitor's request at a machine's own door, by the name it answers
+// A visitor's request at a remote's own door, by the name it answers
 function visit_door(machine, host, url_path)
 {
     return fetch_host({socket: path.join(machine.dir, 'http.sock'), host, path: url_path, token: null});

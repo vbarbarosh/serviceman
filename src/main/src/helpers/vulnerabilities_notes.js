@@ -10,7 +10,7 @@ const TIMEOUT_MS = 30*1000;
 const AT_ONCE = 2;
 
 // What Ubuntu's own page of a CVE adds to its file, for the CVEs with no fix out that hit a
-// machine: the stopgap Ubuntu gives until the fix (its mitigation), and the version a fix is
+// remote: the stopgap Ubuntu gives until the fix (its mitigation), and the version a fix is
 // pending in for each release. Asked in the background, a few at a time, kept in the state
 // folder; a CVE whose page did not answer is shown without them.
 //

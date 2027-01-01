@@ -10,7 +10,7 @@ const RE_WRAPPED = new RegExp(`^\\[(${SLASH}|${ISO})\\]\\s*`);
 
 // A line that starts with its own time -> that time, and the line without it. The time is the
 // line's own; the one the provider stamped is only for a line that has none. A time with no
-// zone is local time on this machine. One that is not a real time stays in the line, and the
+// zone is local time on this remote. One that is not a real time stays in the line, and the
 // answer's time is null.
 function logline_time_strip(line)
 {

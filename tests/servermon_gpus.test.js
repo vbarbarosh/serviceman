@@ -12,7 +12,7 @@ const SERVERMON = path.join(__dirname, '..', 'src', 'servermon', 'servermon.js')
 // How often servermon writes a line here
 const LINE_MS = 200;
 
-// What servermon says of a machine's video cards, in every line. The cards are folders that stand for
+// What servermon says of a remote's video cards, in every line. The cards are folders that stand for
 // /sys, as each driver has its own there (kvm_stand_in), and nvidia-smi is a script: no card of this
 // computer is looked at. Each runs a servermon of its own, all at once.
 test.describe('servermon says how busy the video cards are', {concurrency: true}, function () {
@@ -31,8 +31,8 @@ test.describe('servermon says how busy the video cards are', {concurrency: true}
         });
     });
 
-    // A machine with no card, and one whose card says nothing of its load, a virtual one's or nouveau's
-    test('a machine whose card says nothing has none in its lines', async function () {
+    // A remote with no card, and one whose card says nothing of its load, a virtual one's or nouveau's
+    test('a remote whose card says nothing has none in its lines', async function () {
         await servermon_run(async function (machine) {
             assert.deepStrictEqual(await machine.gpus_wait(() => true), []);
             machine.card_add('card0', '0000:00:02.0', {});
@@ -132,7 +132,7 @@ test.describe('servermon says how busy the video cards are', {concurrency: true}
         });
     });
 
-    // A card that hangs never answers: its lines say so, and the machine's numbers go on
+    // A card that hangs never answers: its lines say so, and the remote's numbers go on
     test('a card that hangs holds no line back', async function () {
         await servermon_run(async function (machine) {
             const file = path.join(machine.root, 'sys/devices/0000:03:00.0/gpu_busy_percent');
@@ -227,7 +227,7 @@ test.describe('servermon says how busy the video cards are', {concurrency: true}
     });
 
     // A laptop: Intel's card for the screen and NVIDIA's beside it, and a program that is not there
-    test('each of a machine\'s cards has its own number, and one whose program is missing has none', async function () {
+    test('each of a remote\'s cards has its own number, and one whose program is missing has none', async function () {
         await servermon_run(async function (machine) {
             machine.card_add('card0', '0000:00:02.0', {}, {'power/rc6_residency_ms': '5000\n'});
             machine.card_add('card1', '0000:01:00.0', {});
@@ -238,7 +238,7 @@ test.describe('servermon says how busy the video cards are', {concurrency: true}
     });
 });
 
-// servermon at work on a machine that is a folder, while `walk` changes it and reads the lines
+// servermon at work on a remote that is a folder, while `walk` changes it and reads the lines
 async function servermon_run(walk)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-gpus-'));

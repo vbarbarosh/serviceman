@@ -5,7 +5,7 @@ const agent_terms_dir = require('./agent_terms_dir');
 const argv_line = require('../../helpers/argv_line');
 const fs = require('fs');
 
-// The terminals kept running on this machine, oldest first. `cwd` is the folder its shell is in;
+// The terminals kept running on this remote, oldest first. `cwd` is the folder its shell is in;
 // `cols` and `rows` its size (agent_term_size); `command` joins one by hand: the holder's socket
 // carries the terminal as it is; `fence` is the one its shell is in, null for most.
 async function agent_term_list()

@@ -4,7 +4,7 @@ const path = require('path');
 
 // Logline as this serviceman carries it, in its image beside src/
 const LOGLINE_DIR = path.join(__dirname, '..', '..', '..', '..', 'logline');
-// What makes Logline on its machine: its compose file, its config, its viewer and its lines
+// What makes Logline on its remote: its compose file, its config, its viewer and its lines
 // server. Its tests, its scripts, what npm brings and what it keeps are not Logline's to send.
 const PARTS = ['docker-compose.yml', 'config', 'log-ui', 'lines'];
 const SKIP = ['node_modules', 'tests', 'bin', 'data'];

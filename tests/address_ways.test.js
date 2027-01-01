@@ -66,7 +66,7 @@ test('a name of serviceman\'s own is opened by whoever its DNS leads to servicem
     assert.deepStrictEqual(pick(ways['service gone gone.example.com']), {who: '', check: 'bad', why: 'No DNS record'});
 });
 
-test('a public name on a machine\'s door is opened by anyone where its DNS leads to that machine', function () {
+test('a public name on a remote\'s door is opened by anyone where its DNS leads to that remote', function () {
     const facts = facts_make({
         remotes: [{name: 'vps1', title: 'vps1', hosts: ['my-site.example.test', 'blog.example.test', 'old.example.test', '*.example.test'], addresses: ['192.0.2.10', '100.64.0.31']}, {name: 'vps2', title: 'vps2', hosts: ['new.example.test'], addresses: null}],
         lookups: {
@@ -79,7 +79,7 @@ test('a public name on a machine\'s door is opened by anyone where its DNS leads
     const ways = address_ways(facts);
     assert.deepStrictEqual(pick(ways['door vps1 blog.example.test']), {who: 'public', check: 'ok', why: ''});
     assert.match(ways['door vps1 blog.example.test'].found, /192\.0\.2\.10, vps1$/);
-    // An address the machine does not list may be a NAT in front of it: said, not called broken
+    // An address the remote does not list may be a NAT in front of it: said, not called broken
     assert.deepStrictEqual(pick(ways['door vps1 my-site.example.test']), {who: 'public', check: 'unsure', why: 'DNS: 192.0.2.9; vps1 has 192.0.2.10, 100.64.0.31'});
     assert.deepStrictEqual(pick(ways['door vps1 old.example.test']), {who: '', check: 'bad', why: 'No DNS record: timeout after 3s'});
     assert.deepStrictEqual(pick(ways['door vps1 *.example.test']), {who: '', check: 'none', why: 'pattern, no lookup'});
@@ -90,7 +90,7 @@ test('a public name on a machine\'s door is opened by anyone where its DNS leads
     assert.deepStrictEqual(address_ways.names(facts), ['blog.example.test', 'my-site.example.test', 'new.example.test', 'old.example.test']);
 });
 
-test('a door name that leads to the machine on the tailnet is opened by the tailnet', function () {
+test('a door name that leads to the remote on the tailnet is opened by the tailnet', function () {
     const facts = facts_make({
         remotes: [{name: 'desktop', title: 'Desktop', hosts: ['music.example.test/radio'], addresses: ['192.168.1.5', '100.64.0.32']}],
         lookups: {'music.example.test': {addresses: ['100.64.0.32'], error: null}},
@@ -135,7 +135,7 @@ test('serviceman answers the ways of its addresses to its owner alone', async fu
     assert.notStrictEqual(stranger.status, 200);
 });
 
-// The agent reads what tailscale says of this machine
+// The agent reads what tailscale says of this remote
 test('the agent reads its tailnet name and address from tailscale', function () {
     const said = JSON.stringify({Self: {DNSName: 'Laptop.tail1234.ts.net.', TailscaleIPs: ['fd7a:115c:a1e0::15', '100.64.0.21']}});
     assert.deepStrictEqual(agent_tailnet.tailnet_of(said), {name: 'laptop.tail1234.ts.net', ip: '100.64.0.21'});

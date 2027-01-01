@@ -1,8 +1,8 @@
-// What of an entry may name a folder of its machine
+// What of an entry may name a folder of its remote
 const FIELDS = ['cwd', 'command', 'argv', 'env', 'lifecycle', 'volumes', 'folders', 'args', 'run_args'];
 
-// The config as it is once a service runs on another machine, changed in place: its entry names that
-// machine alone, and each of its lines that names a folder which goes to another path there names
+// The config as it is once a service runs on another remote, changed in place: its entry names that
+// remote alone, and each of its lines that names a folder which goes to another path there names
 // that one; the forwards that are part of it come from there. One of these that would show up where
 // the program itself listens now is let go: its port is there without it. A picked database that
 // stays behind is brought to the program by a forward of its own.
@@ -60,7 +60,7 @@ function is_tied(forward, name)
     return (forward !== null) && (typeof forward === 'object') && (forward.service === name) && (forward.from !== null) && (typeof forward.from === 'object');
 }
 
-// Both its ends on one machine and one port or socket: what connects there reaches the program
+// Both its ends on one remote and one port or socket: what connects there reaches the program
 function is_looped(forward)
 {
     const [from, to] = [forward.from, forward.to];

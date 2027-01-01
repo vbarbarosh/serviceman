@@ -6,7 +6,7 @@ const path = require('path');
 const BATCH_LINES = 1000;
 const BATCH_BYTES = 1024*1024;
 // How long lines gather before they go: a trickle is one batch every ten seconds, not an INSERT
-// a line from every machine at once; a batch full before that goes at once
+// a line from every remote at once; a batch full before that goes at once
 const GATHER_MS = 10000;
 const SEND_MS = 30000;
 const IDLE_MS = 1000;
@@ -144,7 +144,7 @@ async function idle(run)
 async function send(settings, body)
 {
     if ((settings.logs !== 'all') || (settings.endpoint === null) || (settings.token === null)) {
-        return {ok: false, refused: false, text: 'this machine is not told where to send'};
+        return {ok: false, refused: false, text: 'this remote is not told where to send'};
     }
     let answer;
     try {

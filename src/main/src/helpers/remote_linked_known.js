@@ -4,12 +4,12 @@ const path = require('path');
 
 const FILE = 'remotes_linked.json';
 
-// How each machine's link stood last: 'never' for one only named so far, whose agent has not
+// How each remote's link stood last: 'never' for one only named so far, whose agent has not
 // dialled in yet, 'up' for one whose agent is dialled in, else when it went, in ms. Kept in the
-// state folder, so a serviceman that starts again says since when a machine is away, and does not
+// state folder, so a serviceman that starts again says since when a remote is away, and does not
 // say of one it still waits for that it went.
 //
-//     stood    how it stands now, written down when that is news; null for a machine taken out of
+//     stood    how it stands now, written down when that is news; null for a remote taken out of
 //              the config; left out, nothing is written
 //     ->       how it stood last; undefined where nothing was kept of it: it was there before this
 //              was, or was written into the config by hand
@@ -26,7 +26,7 @@ function remote_linked_known(app, name, stood)
         kept[name] = stood;
     }
 
-    // A disk that is full or read-only costs what is kept, not the machine's link
+    // A disk that is full or read-only costs what is kept, not the remote's link
     try {
         const file = path.join(app.state_dir, FILE);
         fs.mkdirSync(path.dirname(file), {recursive: true});
@@ -48,7 +48,7 @@ function linked_of(app)
         }
         catch (error) {
             if (error.code !== 'ENOENT') {
-                log_event(app, 'remotes_linked_read_error', {reason: error.message, then: 'no machine is known to be away until its agent dials in again'});
+                log_event(app, 'remotes_linked_read_error', {reason: error.message, then: 'no remote is known to be away until its agent dials in again'});
             }
         }
     }

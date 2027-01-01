@@ -2,7 +2,7 @@
 
 Each story is one small use of serviceman, what a person wants to do with it, told in a few
 lines. `<name>.md` says the use, what is expected and why; `<name>.test.js` walks it against
-serviceman run as a person runs it, from a config file of its own, with its machines dialled
+serviceman run as a person runs it, from a config file of its own, with its remotes dialled
 in (`story_rig.js`), so every story is checked each time the tests run. A new use gets a story
 of its own, and a change to how serviceman works is weighed against them.
 
@@ -12,7 +12,7 @@ of its own, and a change to how serviceman works is weighed against them.
   `copies_between_two_servers_go_on_after_serviceman_is_restarted.md`, `copies_between_two_servers_go_on_after_serviceman_is_restarted.test.js`
 - Ann adds her VPS only to watch it: it is online with its hostname, CPUs, memory and disk,
   how busy and how free they are, nothing is started on it, and an agent with a token no
-  machine holds is refused →
+  remote holds is refused →
   `vps_added_only_to_watch_shows_its_numbers.md`, `vps_added_only_to_watch_shows_its_numbers.test.js`
 - Bea adds her docker image as a service on her VPS: nothing starts until the first visit,
   which is answered; left quiet it is stopped, and the next visit wakes it →
@@ -39,7 +39,7 @@ of its own, and a change to how serviceman works is weighed against them.
   `app_folder_in_an_image_runs_on_a_vps_with_podman.md`, `app_folder_in_an_image_runs_on_a_vps_with_podman.test.js`
 - Gus runs his echo app from a folder he keeps by hand, `docker-compose.yml` with nothing for
   serviceman in it, and already started: added by hand, serviceman takes the container compose
-  named as it runs, puts it to sleep when quiet, and with his laptop closed the machine's door
+  named as it runs, puts it to sleep when quiet, and with his laptop closed the remote's door
   wakes it with `docker compose up -d` →
   `docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.md`, `docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.test.js`
 - Hana sends the next version of her blog, a docker folder on her VPS, as a zip holding a draft
@@ -58,11 +58,11 @@ of its own, and a change to how serviceman works is weighed against them.
 - Inga's coding agent sends her an app that draws pictures, on a video card where there is one: it goes
   up on her VPS, which has none, and on her desktop, which keeps its card closed, one press there opens
   it, the app draws on it from its next start, and with the card taken out it starts all the same →
-  `drawing_app_uses_the_video_card_where_its_machine_has_one.md`, `drawing_app_uses_the_video_card_where_its_machine_has_one.test.js`
+  `drawing_app_uses_the_video_card_where_its_remote_has_one.md`, `drawing_app_uses_the_video_card_where_its_remote_has_one.test.js`
 - Ivy adds Grafana from New service as an image on her VPS: Create writes it as a folder
   there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
   visit runs `docker compose up -d` in it →
-  `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.md`, `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.test.js`
+  `docker_image_from_the_form_is_kept_as_a_folder_on_its_remote.md`, `docker_image_from_the_form_is_kept_as_a_folder_on_its_remote.test.js`
 - Jana finds the order of a customer on the phone in her shop's SQLite file, on her laptop, by a
   word: `berlin` typed into **Find** is looked for in every column, `berlin ann` leaves hers, and
   a condition typed in the same box is still one →
@@ -122,7 +122,7 @@ of its own, and a change to how serviceman works is weighed against them.
   **Copy…** shows them under the field, a press goes into one and Enter finishes a name begun,
   a name with a slip in it is said not to be there, and the photos land beside those of the other
   years →
-  `folder_of_a_copy_is_picked_on_the_machine_it_goes_to.md`, `folder_of_a_copy_is_picked_on_the_machine_it_goes_to.test.js`
+  `folder_of_a_copy_is_picked_on_the_remote_it_goes_to.md`, `folder_of_a_copy_is_picked_on_the_remote_it_goes_to.test.js`
 - Quinn gives her sister a file browser over the photos her server keeps, without knowing by heart
   what the folder is called: she goes to it by the folders under the field, one that is a file is
   said to be one, **Use** takes the photos, and the app opens on them and on nothing beside them →
@@ -156,9 +156,9 @@ of its own, and a change to how serviceman works is weighed against them.
   told why in the program's own words, and the version put right goes in →
   `new_version_that_does_not_start_leaves_the_app_as_it_was.md`, `new_version_that_does_not_start_leaves_the_app_as_it_was.test.js`
 - Wes opens **Tokens** for the first time to let his coding agent put its app on his VPS: one press,
-  **Create** in the line **Apps**, and a tick beside the machine, and the agent puts up its own app there,
+  **Create** in the line **Apps**, and a tick beside the remote, and the agent puts up its own app there,
   updates it and removes it, while his diary and his laptop are refused to it, as the line said →
-  `agent_is_given_one_machine_for_its_apps_with_one_press.md`, `agent_is_given_one_machine_for_its_apps_with_one_press.test.js`
+  `agent_is_given_one_remote_for_its_apps_with_one_press.md`, `agent_is_given_one_remote_for_its_apps_with_one_press.test.js`
 - Xenia pushes the next version of her chess club's app to its private repository on GitHub, and its
   page says so: nothing changes for the club until she presses **Update**, every score is there after
   it, and a commit that does not build leaves the version before running, and says why →

@@ -53,7 +53,7 @@ function proxy_request(app, service, instance, req, res, deadline)
             });
         }
         catch (error) {
-            // No way to it at all: an external service on a machine whose link is down
+            // No way to it at all: an external service on a remote whose link is down
             log_event(app, 'upstream_error', {service: service.name, instance: instance.slot, remote: instance.remote, upstream: upstream_said(upstream), reason: error.message});
             render_error_page(res, 502, 'No response', error_detail(app, req, where_said(instance, error.message)), {retry: wants_html(req)});
             resolve();
@@ -106,8 +106,8 @@ function port_hint(service, error)
     return `nothing inside answers on port ${service.port}, check publish.port`;
 }
 
-// What went wrong, and on which machine: 127.0.0.1:8081 is an address on that machine, not
-// here. A text that names the machine already is left as it is.
+// What went wrong, and on which remote: 127.0.0.1:8081 is an address on that remote, not
+// here. A text that names the remote already is left as it is.
 function where_said(instance, text)
 {
     if ((instance.remote === null) || text.includes(instance.remote)) {

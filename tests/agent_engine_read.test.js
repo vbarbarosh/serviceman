@@ -82,7 +82,7 @@ test('a podman without catatonit says so, until it is installed, and leaves no c
     assert.strictEqual(fs.readFileSync(`${process.env.SERVICEMAN_TEST_STATE}.podman`, 'utf8').trim().split('\n').length, count, 'and asks no more');
 });
 
-// The options of an agent nobody gave a docker command, on a machine whose PATH holds what
+// The options of an agent nobody gave a docker command, on a remote whose PATH holds what
 // `commands` names and node, nothing else; the test's end puts the PATH back
 function machine_make(t, commands)
 {

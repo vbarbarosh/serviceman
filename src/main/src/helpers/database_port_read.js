@@ -2,8 +2,8 @@ const database_engines = require('./database_engines');
 const engine_call = require('./engine_call');
 const engine_said = require('./engine_said');
 
-// The port a database server listens on at its machine's 127.0.0.1, as docker says it now:
-// docker picks it as the container starts, and may pick another at a later start (the machine
+// The port a database server listens on at its remote's 127.0.0.1, as docker says it now:
+// docker picks it as the container starts, and may pick another at a later start (the remote
 // restarted, or its docker). null while the container does not run.
 async function database_port_read(connect, server)
 {

@@ -20,10 +20,10 @@ const TOKEN_HOME = 'token-of-the-home-0123456789';
 const TOKEN_WEB = 'token-of-the-web-0123456789a';
 const DIR = '/var/lib/serviceman/shared';
 
-// Two machines with their agents, each with a root half of the test's own that does the shared
-// folder work on a fake machine: the page's requests go the whole way, through serviceman, the
-// link and the agent, to the commands the machine would run
-test('a home is set up, a folder made and mounted read-only on another machine; the page never sees a secret', async function (t) {
+// Two remotes with their agents, each with a root half of the test's own that does the shared
+// folder work on a fake remote: the page's requests go the whole way, through serviceman, the
+// link and the agent, to the commands the remote would run
+test('a home is set up, a folder made and mounted read-only on another remote; the page never sees a secret', async function (t) {
     const world = await world_start(t);
     const home_machine = world.machines.vps1;
     const web_machine = world.machines.vps2;
@@ -68,8 +68,8 @@ test('a home is set up, a folder made and mounted read-only on another machine; 
     assert.strictEqual(mount.argv[mount.argv.indexOf('--subdir') + 1], '/media');
     assert.ok(mount.argv.includes('redis://100.64.0.20:16379/1'));
 
-    // The attacker's story: the secrets are kept by serviceman at 0600 and given to machines;
-    // no answer to the page carries one, and no machine ran one in an argv
+    // The attacker's story: the secrets are kept by serviceman at 0600 and given to remotes;
+    // no answer to the page carries one, and no remote ran one in an argv
     const kept_file = path.join(world.state_dir, 'shared_folders.json');
     assert.strictEqual(fs.statSync(kept_file).mode & 0o777, 0o600);
     const secrets = Object.values(JSON.parse(fs.readFileSync(kept_file, 'utf8')).home.secrets);
@@ -106,7 +106,7 @@ test('a home is set up, a folder made and mounted read-only on another machine; 
     assert.ok(home_machine.ran.some(v => v.line === `juicefs-1.4.2 rmr ${DIR}/all/media`));
 });
 
-test('a machine that is away is told its mounts when it comes back, and the row says it waits until then', async function (t) {
+test('a remote that is away is told its mounts when it comes back, and the row says it waits until then', async function (t) {
     const world = await world_start(t);
     await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps1'});
     await view_until(world, v => (v.home.phase === 'ready'));
@@ -183,13 +183,13 @@ async function world_start(t)
         fs.rmSync(dir, {recursive: true, force: true});
     });
     await wait_until(() => app.remotes.every(v => (v.state.phase === 'online') && v.state.resources.can.includes('root')), 15000);
-    // The home's tailnet address, which this machine has none of
+    // The home's tailnet address, which this remote has none of
     app.remote_by_name.vps1.state.resources.addresses = ['192.0.2.10', '100.64.0.20'];
     return out;
 }
 
 // A root half of the test's own on a socket: the ping the agent asks before it says it has one,
-// and the shared folder work, on the fake machine
+// and the shared folder work, on the fake remote
 function root_start(socket, machine)
 {
     const server = net.createServer(function (conn) {

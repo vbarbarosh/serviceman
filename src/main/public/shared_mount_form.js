@@ -4,19 +4,19 @@ import machine_tile from './machine_tile.js';
 import shared_mount_fields from './shared_mount_fields.js';
 import step_frame from './step_frame.js';
 
-// A shared folder on one more machine, or changed on one it is mounted on: the machine, its
+// A shared folder on one more remote, or changed on one it is mounted on: the remote, its
 // path there, what may be done with it.
 //
 //     folder    the folder's name
 //     mount     the mount changed, {remote, path, mode}; null for one more
-//     tiles     the machines it is not on yet, as shared_machine_tiles makes them
+//     tiles     the remotes it is not on yet, as shared_machine_tiles makes them
 //
 // Emits: saved, once serviceman has it; cancel
 const shared_mount_form = {
     template: `
 <step-frame :title="((mount === null) ? ('Mount ' + folder) : '')" :steps="steps" :step="0" mode="page" :switchable="false" :busy="busy" busy_label="Saving…" :create_label="((mount === null) ? 'Mount' : 'Save')" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #machine>
-        <div class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div class="machine-cards" role="radiogroup" aria-label="Remote">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="(item.why !== '')" :title="((item.away && (item.why === '')) ? 'offline: mounts when back' : item.why)" @click="remote = item.value"/>
         </div>
     </template>
@@ -50,20 +50,20 @@ const shared_mount_form = {
         sum_rows: function () {
             return [
                 {key: 'name', name: 'Name', icon: form_icons.label, value: this.folder, mono: true},
-                {key: 'machine', name: 'Machine', icon: form_icons.machine, value: this.remote || 'none', mono: false},
+                {key: 'machine', name: 'Remote', icon: form_icons.machine, value: this.remote || 'none', mono: false},
                 {key: 'path', name: 'Folder', icon: form_icons.folder, value: this.path || 'none', mono: (this.path !== '')},
                 {key: 'mode', name: 'Mode', icon: form_icons.mode, value: (this.access === 'rw') ? 'read-write' : 'read-only', mono: false},
             ];
         },
         steps: function () {
             const place = {key: 'place', name: 'Folder', answer: this.path};
-            return (this.mount === null) ? [{key: 'machine', name: 'Machine', answer: this.remote}, place] : [place];
+            return (this.mount === null) ? [{key: 'machine', name: 'Remote', answer: this.remote}, place] : [place];
         },
     },
     methods: {
         save: async function () {
             if ((this.remote === '') || (this.path === '')) {
-                this.note = (this.remote === '') ? 'Machine required' : 'Folder required';
+                this.note = (this.remote === '') ? 'Remote required' : 'Folder required';
                 return;
             }
             this.busy = true;

@@ -14,7 +14,7 @@ const problems_of_vulnerabilities = require('./problems_of_vulnerabilities');
 // by hand
 const FIREWALL_EVERY_MS = 5*60*1000;
 
-// Everything serviceman can tell is wrong, looked at once: machines that dropped off, lines
+// Everything serviceman can tell is wrong, looked at once: remotes that dropped off, lines
 // Logline does not get, containers that are down or will not come back, copies that do not
 // answer, critical CVEs that are new or have a fix out (as the last Security look found them),
 // the apps' own ports without https. Run on a clock and after an upgrade; what it finds is what the page shows. One
@@ -40,7 +40,7 @@ async function check(app)
     for (const remote of app.remotes) {
         const state = remote.state;
         if (state.phase !== 'online') {
-            // Only a machine that was here and went: one that never dialled in is not missed
+            // Only a remote that was here and went: one that never dialled in is not missed
             if (state.left_at !== null) {
                 found.push({
                     key: `remote_offline:${remote.name}`,
@@ -110,7 +110,7 @@ async function check(app)
     app.health_seen = {checked_at: now, items: new Map(seen)};
 }
 
-// The name of the machine Logline runs on; null where no service says it, or it is away
+// The name of the remote Logline runs on; null where no service says it, or it is away
 function logline_machine(app)
 {
     try {

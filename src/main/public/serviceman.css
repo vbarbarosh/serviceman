@@ -266,7 +266,7 @@ main > section {
     visibility: hidden;
 }
 
-/* A machine's page scrolls as one, and so does what is open under one of its lists */
+/* A remote's page scrolls as one, and so does what is open under one of its lists */
 main > section:has(> #page:not(.fills)) > #page-under > article {
     overflow: visible;
     scrollbar-gutter: auto;
@@ -1705,7 +1705,7 @@ a.dt-address + .tag {
     max-height: 24rem;
 }
 
-/* A machine's screen, as wide as the pane and no wider */
+/* A remote's screen, as wide as the pane and no wider */
 img.shot {
     display: block;
     max-width: 100%;
@@ -1714,9 +1714,9 @@ img.shot {
     border-radius: 6px;
 }
 
-/* Files on their way to a machine: the box they are chosen in, and dropped into */
+/* Files on their way to a remote: the box they are chosen in, and dropped into */
 /* Every way that was tried, when none of them worked — the answer to "what does wayland
-   allow on this machine" */
+   allow on this remote" */
 ul.tried {
     margin: .5rem 0 0;
     padding-left: 1.1rem;
@@ -1734,7 +1734,7 @@ ul.tried {
     grid-template-rows: auto auto auto 1fr;
 }
 
-/* A machine's or a service's page scrolls as one under serviceman's bar, its crumbs and its head
+/* A remote's or a service's page scrolls as one under serviceman's bar, its crumbs and its head
    with it, the head folding into a slim row once it is gone (item_slim.js); a folder's list too.
    A tab that fills the height (a terminal, a service's lines) marks the page "fills": the page
    stays still, its head and crumbs on top, and the pane takes the rest and scrolls inside itself */
@@ -1753,7 +1753,7 @@ main > section:has(> #page:not(.fills)) {
 }
 
 /* A page that stays still keeps that scrollbar's room too, and the pane in it needs none of its
-   own: a machine's head is as wide on every tab, and the pane under it as wide as its head */
+   own: a remote's head is as wide on every tab, and the pane under it as wide as its head */
 #page.fills,
 #editor {
     overflow: hidden;
@@ -1815,7 +1815,7 @@ main > section:has(> #page > #detail.fm) {
 }
 
 /* A window under 900 px wide, where the head stands in rows, or under 720 px tall, as a laptop's
-   is, has no room for a head and a pane that fills the rest: under a machine's head a 390 x 844
+   is, has no room for a head and a pane that fills the rest: under a remote's head a 390 x 844
    phone left a pane 172 px of its 792, and on its side none in view. There a tab that fills the
    height scrolls with the page too, the way the other tabs do, and its pane takes the screen
    under serviceman's bar once the head is gone: a terminal as tall as that, a service's lines
@@ -1903,7 +1903,7 @@ main > section:has(> #page > #detail.fm) {
 }
 
 /* Where there is room, one width for every name: the tabs after it stand in one place. On a
-   narrower screen it would leave a machine's tabs, beside its numbers and its rates, no room to
+   narrower screen it would leave a remote's tabs, beside its numbers and its rates, no room to
    stand unfolded */
 @media (min-width: 1440px) {
     .item-slim-where {
@@ -1951,7 +1951,7 @@ main > section:has(> #page > #detail.fm) {
     color: var(--muted);
 }
 
-/* Whose the numbers after it are, a program's machine: a long name is cut, its title has it */
+/* Whose the numbers after it are, a program's remote: a long name is cut, its title has it */
 .item-slim-of {
     display: inline-block;
     max-width: 8rem;
@@ -2144,7 +2144,7 @@ main > section:has(> #page > #detail.fm) {
     margin-top: 2px;
 }
 
-/* Machines a line each: what stands before them stays beside the first */
+/* Remotes a line each: what stands before them stays beside the first */
 .item-line:has(.value-line + .value-line) {
     align-items: flex-start;
 }
@@ -2160,7 +2160,7 @@ main > section:has(> #page > #detail.fm) {
     align-items: center;
 }
 
-/* A machine's head's right side: how often its numbers are read at the card's top right corner,
+/* A remote's head's right side: how often its numbers are read at the card's top right corner,
    its buttons under it */
 .item-side {
     display: flex;
@@ -2170,7 +2170,7 @@ main > section:has(> #page > #detail.fm) {
     align-items: flex-end;
 }
 
-/* How often a machine's head reads its numbers, at the head's top right and in its slim row, and
+/* How often a remote's head reads its numbers, at the head's top right and in its slim row, and
    the span History shows, in History's head: a segment each */
 .charts-switch {
     display: inline-flex;
@@ -2227,7 +2227,7 @@ main > section:has(> #page > #detail.fm) {
 }
 
 /* A fact's last ten minutes, in place of its bar: the line in the accent over the area under it,
-   a dot on the newest point; grey and with no dot for a machine that is away */
+   a dot on the newest point; grey and with no dot for a remote that is away */
 .item-facts .spark {
     position: relative;
     display: block;
@@ -2296,7 +2296,7 @@ main > section:has(> #page > #detail.fm) {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* The last number known of a machine that is away: dim, with no bar */
+/* The last number known of a remote that is away: dim, with no bar */
 .item-facts dd.dim {
     color: var(--muted);
 }
@@ -2432,7 +2432,7 @@ main > section:has(> #page > #detail.fm) {
     }
 }
 
-/* A machine's rates on a row of their own carry the line over them: the facts' first row draws
+/* A remote's rates on a row of their own carry the line over them: the facts' first row draws
    none of its own under it */
 @container item-card (max-width: 52rem) {
     .item-top:has(> .item-side > .charts-switch) > .item-facts {
@@ -2534,7 +2534,7 @@ main > section:has(> #page > #detail.fm) {
     opacity: .5;
 }
 
-/* A field for a folder (folder_field), its machine's folders under it as the rows of a menu, to
+/* A field for a folder (folder_field), its remote's folders under it as the rows of a menu, to
    be picked. The list scrolls inside; its place, its width and its height are written on it. */
 .folder-field {
     display: inline-flex;
@@ -2579,7 +2579,7 @@ main > section:has(> #page > #detail.fm) {
     white-space: normal;
 }
 
-/* A place offered: its path whole, and its machine at the row's end, under the path where the two
+/* A place offered: its path whole, and its remote at the row's end, under the path where the two
    do not fit side by side */
 .folder-list-place {
     display: flex;
@@ -2866,7 +2866,7 @@ main > section:has(> #page > #detail.fm) {
 
 /* A phone and a short window have no room for the whole head over every tab. It stands on the first
    one, and over the others it is one row above the tabs: the name, the state in its word, and the
-   buttons, each its icon alone. A machine's button beside ⋯ is left out, its icon alone would say
+   buttons, each its icon alone. A remote's button beside ⋯ is left out, its icon alone would say
    another thing: Service here is in ⋯, in words, and Install, while it is away, is a tab */
 .item-menu > .item-brief-row {
     display: none;
@@ -3374,7 +3374,7 @@ main > section:has(> #page > #detail.fm) {
     color: var(--muted);
 }
 
-/* The folders and the volumes a move left on a machine, one a line */
+/* The folders and the volumes a move left on a remote, one a line */
 .svc-note-paths {
     margin: 8px 0 0;
     padding: 0;
@@ -3752,7 +3752,7 @@ button > .spin:has(+ [data-words]) {
     padding: 18px;
 }
 
-/* A machine's name, and beside it the look going on now, on one line */
+/* A remote's name, and beside it the look going on now, on one line */
 .security-when {
     white-space: nowrap;
 }
@@ -4742,14 +4742,14 @@ pre.line-body.stderr {
     gap: .3rem;
 }
 
-/* A long machine name or a read's words wrap on a phone, the box staying on the first line */
+/* A long remote name or a read's words wrap on a phone, the box staying on the first line */
 .tk-checks .check {
     align-items: baseline;
     white-space: normal;
     overflow-wrap: anywhere;
 }
 
-/* A machine ticked by "every machine" already */
+/* A remote ticked by "every remote" already */
 .tk-checks .check.off {
     opacity: .55;
 }
@@ -4910,7 +4910,7 @@ fieldset.svc-set-cards {
     overflow-wrap: anywhere;
 }
 
-/* Its machines, a tick each, as many side by side as there is room for */
+/* Its remotes, a tick each, as many side by side as there is room for */
 .tk-machines {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(15.5rem, 50% - 7px), 1fr));
@@ -4928,7 +4928,7 @@ fieldset.svc-set-cards {
     overflow-wrap: anywhere;
 }
 
-/* Those that "every machine" has ticked already */
+/* Those that "every remote" has ticked already */
 .tk-machines > .check.off {
     opacity: .55;
 }
@@ -5100,7 +5100,7 @@ fieldset.svc-set-cards {
 }
 
 /* The command has all the room its row leaves it, and some to be read in whatever else is
-   there: the other columns fold for that much, and a machine or an address as long as they come
+   there: the other columns fold for that much, and a remote or an address as long as they come
    takes none of it. On a phone's card it has a line of its own. */
 @media (min-width: 601px) {
     .tu-history .fold-room > table.dt-framed > tbody > tr > td.dt-clip {
@@ -5697,7 +5697,7 @@ button.command-copy.done {
     }
 }
 
-/* A machine's Install, as drawn: the one command in a card of its own, where it dials and its
+/* A remote's Install, as drawn: the one command in a card of its own, where it dials and its
    root half over it and what it does under it; the other ways in a second card, behind tabs, a
    step a numbered row. Every field and command as wide as its card. */
 article.ins {
@@ -5816,7 +5816,7 @@ article.ins > * {
     color: var(--run);
 }
 
-/* Machines let join: the keys go to the command's card once they are, with no line around it */
+/* Remotes let join: the keys go to the command's card once they are, with no line around it */
 .join-command:focus {
     outline: 0;
 }
@@ -6620,7 +6620,7 @@ main > section:has(.sf-side) {
     color: var(--muted);
 }
 
-/* One of several values, a line each: machines, addresses, apps; in a cell, in a form's summary */
+/* One of several values, a line each: remotes, addresses, apps; in a cell, in a form's summary */
 .value-line {
     display: block;
 }
@@ -6659,7 +6659,7 @@ main > section:has(.sf-side) {
 }
 
 /* Tiles to pick one from, four a row: a 40 px icon tile, a name and a line; the picked one with
-   a 2 px accent border and a tick. A machine's tile adds its dot and a meter of its memory, and
+   a 2 px accent border and a tick. A remote's tile adds its dot and a meter of its memory, and
    says more: as many a row as the room holds, none narrower than its lines are read in */
 .kind-tiles,
 .machine-cards {
@@ -6822,7 +6822,7 @@ main > section:has(.sf-side) {
     white-space: normal;
 }
 
-/* With no machine at all, Add machine is the step's one tile, across it */
+/* With no remote at all, Add remote is the step's one tile, across it */
 .machine-card.mc-add.alone {
     grid-column: 1 / -1;
     min-height: 180px;
@@ -6832,7 +6832,7 @@ main > section:has(.sf-side) {
     font-size: 18px;
 }
 
-/* One page: the tiles are names to pick, the machines' a name and a meter */
+/* One page: the tiles are names to pick, the remotes' a name and a meter */
 .sf-page .kind-tile,
 .sf-page .machine-card {
     min-height: 0;
@@ -7146,10 +7146,10 @@ main > section:has(.sf-side) {
     flex: none;
 }
 
-/* A service that moves to another machine: the tiles say which machine it is on, which are away and
+/* A service that moves to another remote: the tiles say which remote it is on, which are away and
    what disk each has free. What goes is a row each, what it is and its path here, its path there
    under it, how much it is at the right end; then what stands in the way, in red, what does not go
-   and what to know before. While both machines are looked at again, what was said is pale */
+   and what to know before. While both remotes are looked at again, what was said is pale */
 .mv-rows.old {
     opacity: .55;
 }
@@ -7257,7 +7257,7 @@ main > section:has(.sf-side) {
     font-weight: 650;
 }
 
-/* The command a new machine is given is as wide as its step */
+/* The command a new remote is given is as wide as its step */
 .rf .snip {
     max-width: none;
 }
@@ -7286,7 +7286,7 @@ main > section:has(.sf-side) {
     font-size: 16px;
 }
 
-/* A machine that has just dialled in: a green card, then what it said of itself */
+/* A remote that has just dialled in: a green card, then what it said of itself */
 .sf-here {
     display: flex;
     gap: 18px;
@@ -7359,7 +7359,7 @@ main > section:has(.sf-side) {
     overflow-wrap: anywhere;
 }
 
-/* One machine's end and another's, joined by an arrow: where a mount or a forward comes from
+/* One remote's end and another's, joined by an arrow: where a mount or a forward comes from
    and where it appears */
 .sf-flow {
     display: grid;
@@ -7403,7 +7403,7 @@ main > section:has(.sf-side) {
     overflow-wrap: anywhere;
 }
 
-/* A machine is called by a name, not by a path */
+/* A remote is called by a name, not by a path */
 .sf-end-value.words {
     font-family: inherit;
 }
@@ -7668,7 +7668,7 @@ main > section:has(.sf-side) {
     display: block;
 }
 
-/* A machine's Settings: a card left aside while another is open steps back; the open one is
+/* A remote's Settings: a card left aside while another is open steps back; the open one is
    marked while it differs from what is saved, and its Save writes it at once. While a new service
    is made its cards are a column */
 .svc-cards {
@@ -7750,7 +7750,7 @@ main > section:has(.sf-side) {
     grid-column: 1 / -1;
 }
 
-/* A machine's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
+/* A remote's Settings: Name, Title, Drawn as and Access, two a row, four where there is room, and
    Boards in a row of its own, one line as Remove's under it, so no place is left empty beside
    them; the card opened stays where it stands, across the row, its field under its head */
 @media (min-width: 601px) {
@@ -7778,7 +7778,7 @@ main > section:has(.sf-side) {
     }
 }
 
-/* A page this wide has a machine's four in one row. A card of one line is as wide as two of them,
+/* A page this wide has a remote's four in one row. A card of one line is as wide as two of them,
    Remove's too: across the whole page its button would stand far from its words */
 @media (min-width: 1500px) {
     .svc-cards.grid.rf-cards {
@@ -8590,8 +8590,8 @@ main > section:has(.sf-side) {
     }
 }
 
-/* Home: every page in one list on the left, every service and every machine on the right, a
-   cell each, a machine's with its CPU, memory and disk. The cells touch, square, a line between
+/* Home: every page in one list on the left, every service and every remote on the right, a
+   cell each, a remote's with its CPU, memory and disk. The cells touch, square, a line between
    them; the cards stand alone, 6 px */
 article.home {
     display: grid;
@@ -8693,7 +8693,7 @@ button.link.home-head {
 }
 
 /* The last cell of a row and the last row lose their line under the card's own. A cell is no
-   narrower than two of a machine's levels said in words need */
+   narrower than two of a remote's levels said in words need */
 .home-cells {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -8803,7 +8803,7 @@ button.link.home-head {
     color: var(--bad);
 }
 
-/* A machine's CPU, memory and disk: three thin upright meters at the end of its cell, softer than
+/* A remote's CPU, memory and disk: three thin upright meters at the end of its cell, softer than
    the names. The room around them is theirs too, for the pointer that asks for the numbers */
 .home-levels {
     display: flex;
@@ -9413,7 +9413,7 @@ input[type=checkbox]:disabled:checked::before {
     background: var(--cbx-off-tick);
 }
 
-/* A machine's terminals as a terminal app has them: flat tabs, the open one outlined, × on
+/* A remote's terminals as a terminal app has them: flat tabs, the open one outlined, × on
    each and + after them, on a line of their own above the terminal */
 .term-tabs {
     display: flex;
@@ -9609,7 +9609,7 @@ button.chip.on {
     font-size: .8rem;
 }
 
-/* A machine whose agent is behind the one this host serves: its update waits */
+/* A remote whose agent is behind the one this host serves: its update waits */
 .tag.waiting {
     margin-left: .35rem;
     background: var(--busy-soft);
@@ -9649,7 +9649,7 @@ button.tag:hover {
     color: var(--bad);
 }
 
-/* A machine whose link is up and whose answers do not come */
+/* A remote whose link is up and whose answers do not come */
 .pill.waiting {
     background: var(--busy-soft);
     color: var(--busy-text);
@@ -9663,7 +9663,7 @@ button.tag:hover {
     background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 
-/* A machine's name on the tailnet, beside its own: a long one is cut, whole in its title */
+/* A remote's name on the tailnet, beside its own: a long one is cut, whole in its title */
 .tailnet-name {
     min-width: 0;
     overflow: hidden;
@@ -9695,7 +9695,7 @@ button.tag:hover {
     flex-wrap: wrap;
 }
 
-/* What a machine says it runs on may be one long word: it wraps inside its card */
+/* What a remote says it runs on may be one long word: it wraps inside its card */
 .carries .list-right {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -9858,7 +9858,7 @@ button.palette-hit.on {
         min-width: auto;
     }
 
-    /* A level deeper, a thing of a machine's or a page under it, the category is its icon alone,
+    /* A level deeper, a thing of a remote's or a page under it, the category is its icon alone,
        the names on the way keep enough to be told by, and the thing's own, whole in the head
        under it, is the one that is cut */
     .crumbs-bar:has(> :nth-child(5)) .crumb-pick {
@@ -9932,7 +9932,7 @@ a.button:hover {
     background: var(--bad);
 }
 
-/* A machine's Logs tab: how its sending stands as a card's head, Off or All containers at its
+/* A remote's Logs tab: how its sending stands as a card's head, Off or All containers at its
    right end, where its lines go under it; the numbers its sending moves; then the folders read */
 article.logline {
     display: flex;
@@ -9967,7 +9967,7 @@ article.logline .card-body > p {
     margin: 0;
 }
 
-/* Where its lines go: the address and the token's machines are long, and take the width */
+/* Where its lines go: the address and the token's remotes are long, and take the width */
 @media (min-width: 1100px) {
     .facts.ll-sends {
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) minmax(0, .7fr);
@@ -10045,7 +10045,7 @@ article.logline .card-body > p {
     font-size: 16px;
 }
 
-/* Its files that differ on its machine: a path breaks anywhere rather than leave the card */
+/* Its files that differ on its remote: a path breaks anywhere rather than leave the card */
 .logline-files {
     padding-left: 1.25rem;
     overflow-wrap: anywhere;
@@ -10240,7 +10240,7 @@ article.ov-pane {
     font-size: .85rem;
 }
 
-/* A machine's link test, under the Agent card of its Configure tab: a chart per way and the
+/* A remote's link test, under the Agent card of its Configure tab: a chart per way and the
    numbers beside it */
 .lt {
     display: flex;
@@ -10378,10 +10378,9 @@ article.ov-pane {
     color: var(--bad);
 }
 
-/* The machine's history: what it shows said beside its title, the span picked at the head's
-   right end, a chart a card, two side by side where they fit. A chart keeps its height
-   whatever it holds; its value is the newest point of the head's reading, or the one under the
-   cursor, which runs through every chart at once. */
+/* The remote's history: the span picked at the head's right end, a chart a card, two side by
+   side where they fit. A chart keeps its height whatever it holds; its value is the newest point
+   of the head's reading, or the one under the cursor, which runs through every chart at once. */
 .ov-charts {
     container: ov-charts / inline-size;
     display: flex;
@@ -10406,8 +10405,8 @@ article.ov-pane {
     overflow-wrap: anywhere;
 }
 
-/* The span at the head's right end: what is said beside the title wraps in the room between,
-   so a span picked, and the words that change with it, move nothing */
+/* The span at the head's right end: why there is nothing to draw wraps in the room between, and
+   moves nothing */
 .ov-charts-head > .charts-switch {
     flex: none;
     margin-left: auto;
@@ -10622,7 +10621,7 @@ article.ov-pane {
     transform: translateX(-50%);
 }
 
-/* The machine's uptime in its head, after its Disk, a column of its own as a fact is: its share of
+/* The remote's uptime in its head, after its Disk, a column of its own as a fact is: its share of
    the last 30 days over a dot a day, 4 px wide and 2 px apart, each a target taller than itself.
    It sits beside the facts, not among them: a narrow head cuts the facts' left edge away, and
    would cut the day's box with it. A head too narrow gives it a row of its own under the facts,
@@ -10668,7 +10667,7 @@ article.ov-pane {
     margin-top: 6px;
 }
 
-/* A machine away since serviceman started has no charts and no dots: with their room kept, Uptime
+/* A remote away since serviceman started has no charts and no dots: with their room kept, Uptime
    stood 18 px above CPU, Memory and Disk */
 .item-facts:not(:has(.spark, .meter)) + .item-uptime > .item-uptime-track:empty {
     display: none;
@@ -10791,7 +10790,7 @@ article.ov-pane {
     font-size: .75rem;
 }
 
-/* A machine's name stays on one line, cut with the whole of it in its title and in the crumbs,
+/* A remote's name stays on one line, cut with the whole of it in its title and in the crumbs,
    and where the charts leave it no room its state goes under it: a long name moves no tab */
 @container item-card (min-width: 52rem) {
     .item-top:has(> .item-uptime) .item-name h1 {
@@ -10867,13 +10866,6 @@ article.ov-pane {
     transform: translateX(-50%);
 }
 
-.ov-card-head > .ov-card-aside {
-    overflow: hidden;
-    margin-left: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .ov-card-head > h2 {
     flex: none;
 }
@@ -10889,7 +10881,7 @@ article.ov-pane {
     align-items: center;
 }
 
-/* The Machine card in blocks: a title over the facts of each, a thin line between two */
+/* The Hardware card in blocks: a title over the facts of each, a thin line between two */
 .ov-block + .ov-block {
     margin-top: 18px;
     padding-top: 16px;
@@ -11109,7 +11101,7 @@ article.cfg > p {
     margin-left: auto;
 }
 
-/* What the machine says is quoted whole, a path in a refusal among it: a long one breaks inside
+/* What the remote says is quoted whole, a path in a refusal among it: a long one breaks inside
    the card rather than run out of it on a phone */
 .cfg-card .alert {
     overflow-wrap: anywhere;
@@ -11994,7 +11986,7 @@ button.st-pill.problem-where {
     }
 }
 
-/* Shared folders: the home's card, then each folder with a row per machine that mounts it */
+/* Shared folders: the home's card, then each folder with a row per remote that mounts it */
 .shared-folders .sf-card {
     display: flex;
     flex-direction: column;
@@ -12048,12 +12040,12 @@ button.st-pill.problem-where {
     outline: 0;
 }
 
-/* As wide whatever the machines are called: the button beside it keeps its place */
+/* As wide whatever the remotes are called: the button beside it keeps its place */
 .shared-folders .sf-pick select {
     width: 16rem;
 }
 
-/* The machines a shared folder is mounted on, one under another */
+/* The remotes a shared folder is mounted on, one under another */
 .sf-mounted-on {
     display: block;
 }
@@ -12116,9 +12108,9 @@ button.st-pill.problem-where {
     font-size: 1rem;
 }
 
-/* A database's page: where its port shows up on other machines, a line each: the machine, the
+/* A database's page: where its port shows up on other remotes, a line each: the remote, the
    port there, the forward's state in its pill, then its buttons and its ×, at its right; a line
-   being added has its own Save. Narrow, a line's parts wrap under its machine; on a phone its
+   being added has its own Save. Narrow, a line's parts wrap under its remote; on a phone its
    buttons take a row of their own at its foot */
 .databases .db-fwds {
     display: flex;
@@ -12694,7 +12686,7 @@ button.st-pill.problem-where {
     }
 }
 
-/* Its public port: TLS green, none amber; what its machine's firewall said under the line, by a
+/* Its public port: TLS green, none amber; what its remote's firewall said under the line, by a
    shield; the form's check and its addresses, which take what room is left */
 .databases .db-fwd .tag.db-tls-on {
     background: var(--run-soft);
@@ -12772,7 +12764,7 @@ button.st-pill.problem-where {
     white-space: pre-wrap;
 }
 
-/* The machines drawn in the page's colours, worked out of its tokens so that a skin's colours reach
+/* The remotes drawn in the page's colours, worked out of its tokens so that a skin's colours reach
    them too: the case a shade of the text over the panel, its units nearer the panel, a lit
    screen the accent's tint, an off one and a light that is out a deeper shade */
 :root[data-theme="light"] {
@@ -13351,7 +13343,7 @@ button.st-pill.problem-where {
     margin-right: .35rem;
 }
 
-/* How it stands, and under it the machine it is on, however short: every card is as tall */
+/* How it stands, and under it the remote it is on, however short: every card is as tall */
 .apps-pane .app-stands {
     display: flex;
     flex-direction: column;
@@ -13775,7 +13767,7 @@ a.app-tailnet:hover {
     font-size: 13px;
 }
 
-/* A board's own page: its apps beside every app, its machines beside every machine, its name */
+/* A board's own page: its apps beside every app, its remotes beside every remote, its name */
 .boards-pane.board-parts {
     display: flex;
     flex-direction: column;
@@ -13829,7 +13821,7 @@ a.app-tailnet:hover {
     padding: 0;
 }
 
-/* An app or a machine: a sign for what a press does, or a handle to drag it by, its tile, its
+/* An app or a remote: a sign for what a press does, or a handle to drag it by, its tile, its
    name whole on two lines. All as tall as one another, so that nothing shifts by a row while
    one is dragged among them */
 .boards-pane .board-cell {
@@ -14061,7 +14053,7 @@ a.app-tailnet:hover {
     max-width: 100%;
 }
 
-/* Open on a board names its machines: a long one is cut, and leaves Remove… beside it its room */
+/* Open on a board names its remotes: a long one is cut, and leaves Remove… beside it its room */
 .dt-page .item-acts > a.board-opens {
     flex-shrink: 1;
     min-width: 0;
@@ -14115,7 +14107,7 @@ a.app-tailnet:hover {
     box-shadow: none;
 }
 
-/* A row's box that cannot be ticked: dashed, empty (Updates: a machine Install cannot take) */
+/* A row's box that cannot be ticked: dashed, empty (Updates: a remote Install cannot take) */
 .fold-room > table.data-table > * > tr > .dt-tick input:disabled {
     border-color: var(--line-strong);
     border-style: dashed;
@@ -14146,7 +14138,7 @@ a.app-tailnet:hover {
     font-size: 13px;
 }
 
-/* A machine Install cannot take: its row's text in grey, its box dashed; lists days old in
+/* A remote Install cannot take: its row's text in grey, its box dashed; lists days old in
    amber */
 .updates-table tr.off > td,
 .updates-table tr.off .dt-name-main {

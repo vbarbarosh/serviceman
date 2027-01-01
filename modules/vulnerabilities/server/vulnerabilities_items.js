@@ -1,7 +1,7 @@
-// The order of a machine's CVEs: what can be mended now, then what waits on Ubuntu
+// The order of a remote's CVEs: what can be mended now, then what waits on Ubuntu
 const ORDER = {fix_out: 0, restart: 1, pro: 2, no_fix: 3};
 
-// A machine's CVEs as a page shows them, from what vulnerabilities_match found and what the host
+// A remote's CVEs as a page shows them, from what vulnerabilities_match found and what the host
 // keeps of them: what each hits in a word or two, what mends it in a line, whether it is new,
 // when it was found, and what Ubuntu's own page of it adds (its stopgap, the version a fix waits
 // in). What can be mended comes first, the new before the rest, the newest CVE first.

@@ -1,9 +1,9 @@
 const crypto = require('crypto');
 
-// The secrets of a new home, made here and kept here: the machines are given what they need,
+// The secrets of a new home, made here and kept here: the remotes are given what they need,
 // the page never sees one. Letters and digits only, so none needs quoting in a config file.
 //
-//   redis_password  what Redis asks of every machine
+//   redis_password  what Redis asks of every remote
 //   rpc_secret      Garage's own, 32 bytes as it wants them
 //   access_key      the bucket's key, in Garage's own form: GK and 12 bytes
 //   secret_key      and its secret

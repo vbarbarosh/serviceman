@@ -3,7 +3,7 @@ import to_clipboard from './to_clipboard.js';
 // How long the button says it copied
 const HELD_MS = 1500;
 
-// The command behind a part of the page: what the agent ran on the machine to show it or do
+// The command behind a part of the page: what the agent ran on the remote to show it or do
 // it, one click from the clipboard, so the same thing can be done by hand without serviceman.
 // An agent from before these commands sends none, and then there is no button.
 const command_copy = {

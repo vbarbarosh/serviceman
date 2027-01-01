@@ -27,7 +27,7 @@ test('the image and bin/run say which way in is the tailnet and which this compu
     assert.deepStrictEqual(doors_from_env({SERVICEMAN_LOOPBACK: 'tailnet'}), {tailnet_on_loopback: true, published_on_loopback: false});
 });
 
-// A name under .localhost is this computer's own: on a machine that is its loopback; in the
+// A name under .localhost is this computer's own: on a remote that is its loopback; in the
 // image the loopback is the tailnet, tailscaled's, and this computer is docker's published port
 test('a .localhost name is answered to this computer only, wherever serviceman runs', function () {
     const machine = {doors: ON_A_MACHINE, load_test_keys: new Set()};
@@ -36,11 +36,11 @@ test('a .localhost name is answered to this computer only, wherever serviceman r
     assert.strictEqual(localhost_name_allowed(machine, request_of({remoteAddress: '100.64.0.20', localAddress: '100.64.0.10'})), false, 'a tailnet device');
     assert.strictEqual(localhost_name_allowed(machine, request_of({remoteAddress: '192.0.2.7', localAddress: '192.0.2.1'})), false, 'the network');
     assert.strictEqual(localhost_name_allowed(machine, request_of({remoteAddress: undefined})), true, 'a socket file');
-    assert.strictEqual(localhost_name_allowed(machine, request_of({remoteAddress: undefined, tunnel_from: 'vps1'})), false, 'a machine\'s door');
+    assert.strictEqual(localhost_name_allowed(machine, request_of({remoteAddress: undefined, tunnel_from: 'vps1'})), false, 'a remote\'s door');
 
     const image = {doors: IN_THE_IMAGE, load_test_keys: new Set()};
     assert.strictEqual(localhost_name_allowed(image, request_of({remoteAddress: '127.0.0.1', localAddress: '127.0.0.1'})), false, 'tailscaled hands a tailnet device in on the loopback');
-    assert.strictEqual(localhost_name_allowed(image, request_of({remoteAddress: '172.17.0.1', localAddress: '172.17.0.2'})), true, 'docker\'s port, published on the machine\'s loopback');
+    assert.strictEqual(localhost_name_allowed(image, request_of({remoteAddress: '172.17.0.1', localAddress: '172.17.0.2'})), true, 'docker\'s port, published on the host\'s loopback');
     const unsaid = {doors: {tailnet_on_loopback: true, published_on_loopback: false}, load_test_keys: new Set()};
     assert.strictEqual(localhost_name_allowed(unsaid, request_of({remoteAddress: '172.17.0.1', localAddress: '172.17.0.2'})), false, 'a port published nobody said where');
 
@@ -82,7 +82,7 @@ test('in the image, a tailnet device that types a .localhost name gets the 404 o
     });
 
     app.doors = ON_A_MACHINE;
-    assert.strictEqual((await fetch_host({port, host: 'va.localhost', token: null})).status, 200, 'on a machine its loopback is this computer');
+    assert.strictEqual((await fetch_host({port, host: 'va.localhost', token: null})).status, 200, 'on a remote its loopback is this computer');
 
     app.doors = IN_THE_IMAGE;
     const refused = await fetch_host({port, host: 'va.localhost', token: null});

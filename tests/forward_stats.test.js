@@ -107,7 +107,7 @@ test('a forward labelled like something every object has is a forward like any o
     forward_totals_apply(next, forward_totals_read(next));
     assert.deepStrictEqual(labels.map(v => forward_join.counts(next, v).total), [3, 0, 0, 0]);
 
-    // And what a machine said of its forwards is read for the labels it named, no others
+    // And what a remote said of its forwards is read for the labels it named, no others
     next.remote_by_name.laptop.state.forwards_said = {};
     assert.strictEqual(view_from_forward(next, next.config.forwards[0]).error, null);
 });

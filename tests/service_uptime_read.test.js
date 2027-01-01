@@ -100,7 +100,7 @@ test('serviceman killed is off from its last line to the first one of the next',
     log_add(app, noon + HOUR_MS + 1000, 'service_adopt_ok] service=crm instance=1 remote=laptop');
     Object.assign(app.service_by_name.crm.state.instances[0], {phase: 'running', started_at: evening - HOUR_MS});
     const {spans} = await service_uptime_read(app, 'crm', noon_of(3));
-    const why = 'killed, or machine down';
+    const why = 'killed, or remote down';
     assert.deepStrictEqual(spans.filter(v => (v.state === 'off')), [
         {since: evening, until: morning, state: 'off', why},
         {since: noon + 1000, until: noon + HOUR_MS, state: 'off', why},
@@ -144,7 +144,7 @@ test('the route: a service\'s spans since a time; 404, 400 and 409 with words; t
         [200, undefined],
     ]);
 
-    // Every right there is, and the service on a machine of its own, open no such route
+    // Every right there is, and the service on a remote of its own, open no such route
     assert.strictEqual(control_route_right('GET', '/api/v1/services/crm/uptime'), null);
     const made = await here.ask('/api/v1/tokens', {method: 'POST', body: JSON.stringify({label: 'a looker', remotes: ['laptop'], rights: ['status', 'metrics']})});
     const {token} = JSON.parse(made.body);

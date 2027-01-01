@@ -20,7 +20,7 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         const token = crypto.randomBytes(16).toString('hex');
         const added = await rig.call('POST', '/api/v1/remotes', {remote: {name: 'vps1', token}});
         assert.strictEqual(added.status, 200);
-        assert.deepStrictEqual(added.body.notes, ['machine vps1: new, not connected yet']);
+        assert.deepStrictEqual(added.body.notes, ['remote vps1: new, not connected yet']);
         assert.deepStrictEqual((await rig.call('GET', '/api/v1/status')).body.remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
 
         // The command Connect gives, run on the VPS in the home folder: systemd is told to keep
@@ -57,7 +57,7 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         assert.ok(['agent.js', 'env', 'logs', 'servermon.js', 'status.sock'].every(v => fs.existsSync(path.join(dir, v))), `the agent's folder: ${fs.readdirSync(dir)}`);
         assert.deepStrictEqual(fs.readdirSync(home).filter(v => !v.startsWith('.')).sort(), ['notes.txt', 'serviceman-agent']);
 
-        // Nothing more than the machine: no service, no container on it
+        // Nothing more than the remote: no service, no container on it
         assert.deepStrictEqual(status.services, []);
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).remotes, [{name: 'vps1', token}]);
         const docker = JSON.parse(fs.readFileSync(process.env.SERVICEMAN_TEST_STATE, 'utf8'));
@@ -65,7 +65,7 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         assert.deepStrictEqual(docker.commands.filter(v => /^(create|pull|run|start)\b/.test(v)), [], 'docker was asked to run nothing');
     });
 
-    it('refuses an agent with a token no machine holds, and the agent says why', async function (t) {
+    it('refuses an agent with a token no remote holds, and the agent says why', async function (t) {
         const rig = await story_rig(t, {
             listen: {host: '127.0.0.1', port: 0},
             control: {host: 'serviceman.localhost', port: 0},

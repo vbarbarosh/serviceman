@@ -298,7 +298,7 @@ test('a part whose bytes come late is waited for, and one whose link drops is tr
         return out;
     }
 
-    // The first part's bytes come late, as from a machine that answers slowly
+    // The first part's bytes come late, as from a remote that answers slowly
     a.happens['/a/slow.bin'] = function (read, asked, range) {
         const out = new stream.PassThrough();
         setTimeout(() => read(asked, range).pipe(out), 300);
@@ -415,7 +415,7 @@ test('a folder goes whole: small files in a tar, a big one in parts across a dro
     assert.deepStrictEqual(c.parts, {}, 'the part on its way is taken away');
 });
 
-// The page draws a copy between machines as it draws every copy: the speed across it and the
+// The page draws a copy between remotes as it draws every copy: the speed across it and the
 // file on its way, kept by the queue, so a page opened halfway sees the graph from the start
 test('a copy keeps the speed across it and what is on its way, a big file counted as it flows', async function () {
     const film = 'f'.repeat(60);
@@ -593,7 +593,7 @@ test('a copy whose bytes stand still is cut and goes on by itself; one still bei
     assert.strictEqual(logged.filter(v => v[0] === 'transfer_stalled').length, 2, 'a disk still taking bytes is not cut');
 });
 
-// Copies between machines are drawn as Uploads is: every copy in line counted at once, and
+// Copies between remotes are drawn as Uploads is: every copy in line counted at once, and
 // Pause and Resume for all of them
 test('a copy is weighed as soon as it is asked for; Pause stops the one under way where it stands, Resume carries it on', async function () {
     const film = 'f'.repeat(60);
@@ -871,7 +871,7 @@ test('a folder watched comes as server-sent events, an error before the watch ho
     assert.strictEqual((await call(plain, 'GET', '/fs/watch?path=/')).status, 501);
 });
 
-// A disk is a machine's agent as often as not, and a line it says is its own word: one that is
+// A disk is a remote's agent as often as not, and a line it says is its own word: one that is
 // no JSON object ends the tree, the watch or the copy with that reason. Read with a bare
 // JSON.parse inside the stream's listener, where nothing catches, it ended the process.
 test('a line of the disk that is no JSON object fails the tree, the watch and the copy, and nothing else', async function (t) {
@@ -922,10 +922,10 @@ test('a line of the disk that is no JSON object fails the tree, the watch and th
     }
 });
 
-// A walk is the word of the disk a folder is copied from, and that disk may be a machine whose
+// A walk is the word of the disk a folder is copied from, and that disk may be a remote whose
 // agent lies. The copy makes, writes and links under every path of the walk on the other disk:
 // taken as it came, a file named ../../.ssh/authorized_keys landed outside the folder the copy
-// went into, on a machine that had said nothing.
+// went into, on a remote that had said nothing.
 test('a walk that names a path outside its folder fails the copy for good, before anything is written; a name that only looks like one still copies', async function () {
     const key = 'a key of the attacker\n';
     function refusal_of(named) {
@@ -940,7 +940,7 @@ test('a walk that names a path outside its folder fails the copy for good, befor
     }
 
     // A file, a folder and a link, each two folders above the one walked: none is made, the
-    // copy is an error that names the machine and the path, and it is not tried again
+    // copy is an error that names the remote and the path, and it is not tried again
     const lying = disk_that_walks([
         {type: 'file', path: '../../.ssh/authorized_keys', size: key.length, mtime_ms: 0, mode: 0o600},
         {type: 'dir', path: '../../cron.d', size: null, mtime_ms: 0},
@@ -1792,7 +1792,7 @@ function disk_that_copies_folders(files)
 }
 
 // A disk whose walk of /srv/photos says these lines and no others, between its start and its
-// end, and that has no folder_copy, so each file of it goes alone: a machine that says of its
+// end, and that has no folder_copy, so each file of it goes alone: a remote that says of its
 // files what it likes
 function disk_that_walks(lines)
 {
@@ -1860,7 +1860,7 @@ function disks_of(disks)
     };
 }
 
-// A disk in memory kept within one folder, as a machine's agent keeps one: the folder is where
+// A disk in memory kept within one folder, as a remote's agent keeps one: the folder is where
 // it starts, a path is told from there (`.`, `./a/b`), and one that is not inside the folder,
 // once the links on its way are followed, is refused, named as it was asked. A path that starts
 // with a root is read from the root, one that starts with `~/` from the home, /home/user, and

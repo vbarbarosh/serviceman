@@ -42,9 +42,9 @@ const JOIN_REFUSED_SAID = {
 
 const sockets = new ws.WebSocketServer({noServer: true});
 
-// The long-lived doors of the control port: a shell pane into a container or a machine,
+// The long-lived doors of the control port: a shell pane into a container or a remote,
 // through the Terminal module; a stream that goes both ways, a terminal's join, at the address
-// its command answered; and the link an agent on another machine dials in on
+// its command answered; and the link an agent on another remote dials in on
 function handle_control_upgrade(app, req, socket, head)
 {
     const url = url_asked(req);
@@ -64,7 +64,7 @@ function handle_control_upgrade(app, req, socket, head)
     }
     if ((control_allowed(app, req) === false) || (control_host_allowed(app, req) === false)) {
         log_group_from(socket.log_group, function () {
-            log_event(app, 'shell_refused', {from: socket.remoteAddress, reason: 'not_this_machine'});
+            log_event(app, 'shell_refused', {from: socket.remoteAddress, reason: 'not_this_host'});
         });
         socket.destroy();
         return;
@@ -76,8 +76,8 @@ function handle_control_upgrade(app, req, socket, head)
         socket.destroy();
         return;
     }
-    // A shell is the owner's, and a kept terminal of a machine also an agent's whose token has
-    // the terminals right on that machine
+    // A shell is the owner's, and a kept terminal of a remote also an agent's whose token has
+    // the terminals right on that remote
     const caller = control_caller(app, req);
     const joined = (stream_asked === null) ? null : stream_join(app, caller, stream_asked[1]);
     const refused = (joined === null) ? shell_refusal(caller, url) : joined.refused;
@@ -155,7 +155,7 @@ function url_asked(req)
 }
 
 // Why this caller may not open this shell, or null when it may: no token, or one of an agent
-// asking for anything but a kept terminal of its own machine
+// asking for anything but a kept terminal of its own remote
 function shell_refusal(caller, url)
 {
     if (caller === null) {
@@ -169,7 +169,7 @@ function shell_refusal(caller, url)
     return control_token_refusal(kept ? terminals_right(remote) : null, caller.token);
 }
 
-// What joining a kept terminal of a machine needs, as the Terminal module's manifest has it
+// What joining a kept terminal of a remote needs, as the Terminal module's manifest has it
 function terminals_right(remote)
 {
     return {right: 'terminals', said: 'use the terminals', fenced: 'terminals_fenced', remote};
@@ -229,13 +229,13 @@ async function shell_join(app, client, name, slot)
 }
 
 // GET /api/v1/shell (query)
-// A shell in any container of a machine, the one the Docker tab picked: docker exec through
+// A shell in any container of a remote, the one the Docker tab picked: docker exec through
 // the link, joined to the pane by the Terminal module
 async function container_join(app, client, name, container)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        throw new Error(`No machine named ${name}`);
+        throw new Error(`No remote named ${name}`);
     }
     if (remote.state.phase !== 'online') {
         throw new Error(`${name} is offline`);
@@ -258,9 +258,9 @@ async function container_join(app, client, name, container)
 }
 
 // GET /api/v1/shell (query)
-// A terminal on the machine itself, as the user its agent runs as: the same door the
+// A terminal on the remote itself, as the user its agent runs as: the same door the
 // container shell uses, with a pty at the far end instead of docker. With `term` it joins that
-// terminal kept running on the machine, made when there is none, and leaving it leaves it running.
+// terminal kept running on the remote, made when there is none, and leaving it leaves it running.
 // `cols` and `rows` on the URL give the size it opens at; a kept terminal joined without them
 // keeps its own until the joiner sends a resize, and a new one starts at 80×24. One joined with
 // a token is recorded, whole, as it passes through here (terminal_record_begin); the owner's own
@@ -272,12 +272,12 @@ async function machine_join(app, client, name, term, size, joiner)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        throw new Error(`No machine named ${name}`);
+        throw new Error(`No remote named ${name}`);
     }
     if (remote.state.phase !== 'online') {
         throw new Error(`${name} is offline`);
     }
-    // An agent from before machine shells dies on a stream target it does not know — asking it
+    // An agent from before remote shells dies on a stream target it does not know — asking it
     // would cost the whole link, and every service it carries with it
     if (remote_can(remote, 'machine_shell') === false) {
         throw new Error(`Agent on ${name} is outdated`);
@@ -308,10 +308,10 @@ async function machine_join(app, client, name, term, size, joiner)
     }
     const stream = tunnel_open(remote, {shell});
     if (term === null) {
-        log_event(app, 'shell_begin', {remote: remote.name, container: 'none — the machine itself'});
+        log_event(app, 'shell_begin', {remote: remote.name, container: 'none — the remote itself'});
     }
     else {
-        log_event(app, 'shell_begin', {remote: remote.name, container: 'none — the machine itself', term});
+        log_event(app, 'shell_begin', {remote: remote.name, container: 'none — the remote itself', term});
     }
     if ((term !== null) && (size !== null)) {
         token_terminals_sized(app, remote.name, term, size);

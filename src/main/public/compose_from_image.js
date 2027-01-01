@@ -1,5 +1,5 @@
-// The folder a docker image is kept as on its machine, written as a person would write it: a
-// compose.yaml that runs the image as `docker run` would (its port on the machine's loopback,
+// The folder a docker image is kept as on its remote, written as a person would write it: a
+// compose.yaml that runs the image as `docker run` would (its port on the remote's loopback,
 // docker's init, its kept paths under data/), the variables in env, and data/ itself.
 //
 //     model  the New service form's: name, image, port, env [{name, value}],
@@ -51,7 +51,7 @@ function compose_from_image(model)
     return out;
 }
 
-// '' a path kept for it; one with a / or a ~ a path of the machine; a bare name a docker volume
+// '' a path kept for it; one with a / or a ~ a path of the remote; a bare name a docker volume
 function kind_of(source)
 {
     if (source === '') {

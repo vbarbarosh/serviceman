@@ -11,15 +11,15 @@ function forward_now_said(forward)
         aside: 'disabled',
         old_agent: 'agent too old',
         telling: 'starting',
-        from_offline: 'machine offline',
+        from_offline: 'remote offline',
         cannot_listen: 'cannot listen',
-        link_down: 'machine offline',
-        to_offline: 'machine offline',
+        link_down: 'remote offline',
+        to_offline: 'remote offline',
     };
     const word = (words[forward.state] === undefined) ? forward.state : words[forward.state];
     const bad = (['ready', 'aside', 'telling'].includes(forward.state) === false);
 
-    // Its word says that a machine is offline, and its row names the two; a forward set aside has
+    // Its word says that a remote is offline, and its row names the two; a forward set aside has
     // nothing in its way
     const said = (forward.problem !== null) && (forward.off === false) && (['from_offline', 'to_offline'].includes(forward.state) === false);
     return {word, dot: dot_of(forward.state), bad, problem: said ? forward.problem : null};

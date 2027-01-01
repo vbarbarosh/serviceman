@@ -31,15 +31,15 @@ const PLAN = {
     bytes: 126*MB,
 };
 
-// One machine to go to: it is picked and looked at as the page opens, and the button begins it
-test('the page of a move looks at both machines, begins it and leads back', async function (t) {
+// One remote to go to: it is picked and looked at as the page opens, and the button begins it
+test('the page of a move looks at both remotes, begins it and leads back', async function (t) {
     const {page, page_under, asks} = await page_live(t, {}, [answer_make(200, PLAN), answer_make(200, {going: {}})]);
     page_under.back_to(['move']);
     page.vm.open();
     assert.deepStrictEqual([page.vm.to, page.vm.looking, page.vm.can_move], ['vps1', true, false]);
     await settled();
     assert.deepStrictEqual([page.vm.looking, page.vm.can_move, page.vm.folder], [false, true, '/srv/notes']);
-    assert.deepStrictEqual(page.vm.steps.map(v => [v.name, v.answer]), [['Machine', 'vps1'], ['Folder', '/srv/notes'], ['Files', 'OK']]);
+    assert.deepStrictEqual(page.vm.steps.map(v => [v.name, v.answer]), [['Remote', 'vps1'], ['Folder', '/srv/notes'], ['Files', 'OK']]);
     assert.deepStrictEqual(page.vm.rows.map(v => [v.title, v.from, v.to, v.size]), [['Folder', '/home/user/notes', '', '126MB']]);
     assert.deepStrictEqual(page.vm.lines.map(v => v.text), [
         'Downtime during the move',
@@ -53,12 +53,12 @@ test('the page of a move looks at both machines, begins it and leads back', asyn
     assert.deepStrictEqual([page_under.at, page.emitted], [[], [['begun']]]);
 });
 
-// The machine it is on and one that is away are there to be seen, and not to be picked
-test('the machines a service cannot go to say why', async function (t) {
+// The remote it is on and one that is away are there to be seen, and not to be picked
+test('the remotes a service cannot go to say why', async function (t) {
     const {page} = await page_live(t, {remotes: ['laptop', 'vps1', 'vps2'].map(v => remote_make(v)).concat([Object.assign(remote_make('desktop'), {phase: 'offline', left_at: 1000})])}, []);
     page.vm.open();
-    assert.deepStrictEqual(page.vm.tiles.map(v => [v.value, v.why]), [['laptop', 'Current machine'], ['vps1', ''], ['vps2', ''], ['desktop', 'desktop is offline']]);
-    assert.deepStrictEqual([page.vm.to, page.vm.note], ['', 'Pick a machine'], 'of two, a person picks');
+    assert.deepStrictEqual(page.vm.tiles.map(v => [v.value, v.why]), [['laptop', 'Current remote'], ['vps1', ''], ['vps2', ''], ['desktop', 'desktop is offline']]);
+    assert.deepStrictEqual([page.vm.to, page.vm.note], ['', 'Pick a remote'], 'of two, a person picks');
 });
 
 // Another folder is asked about; the one that is there is used only once a person says so
@@ -89,7 +89,7 @@ test('what stands in the way holds the button until it is mended', async functio
     assert.deepStrictEqual(asks, ['GET /api/v1/services/notes/move?to=vps1', 'GET /api/v1/services/notes/move?to=vps1&folder=%2Fsrv%2Fnotes&use=%2Fsrv%2Fnotes', 'GET /api/v1/services/notes/move?to=vps1&folder=%2Fsrv%2Fnotes-2']);
 });
 
-test('a machine that could not be looked at says why, and a move refused at the last moment too', async function (t) {
+test('a remote that could not be looked at says why, and a move refused at the last moment too', async function (t) {
     const {page, page_under} = await page_live(t, {}, [answer_make(502, {error: 'vps1 did not answer within 15 s'}), answer_make(200, PLAN), answer_make(409, {error: 'port 8090 is taken on vps1, by nginx: give notes another port first, or stop that one'})]);
     page_under.back_to(['move']);
     page.vm.open();
@@ -109,7 +109,7 @@ test('the address of a move that cannot be says why', async function (t) {
     assert.strictEqual(page.vm.none_said, 'Already moving to vps1');
     page.props.view = Object.assign({}, page.props.view, {remotes: ['laptop', '#gpu']});
     await nextTick();
-    assert.strictEqual(page.vm.none_said, 'Runs on several machines');
+    assert.strictEqual(page.vm.none_said, 'Runs on several remotes');
 });
 
 // A move is its steps, the one under way with its time and what it waits for, and under it how far the copy is

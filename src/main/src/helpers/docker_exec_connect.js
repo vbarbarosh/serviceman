@@ -1,7 +1,7 @@
 const tunnel_open = require('./tunnel_open');
 
 // How to reach the docker that runs this service's containers: a stream through the link to
-// the socket on the remote's machine. Answers with the way to open it, because the
+// the socket on the remote. Answers with the way to open it, because the
 // REMOTE_API_KEEP needs a fresh one for every call.
 function docker_exec_connect(app, remote)
 {

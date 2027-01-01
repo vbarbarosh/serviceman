@@ -5,7 +5,7 @@ const disk_list_from_df = require('./disk_list_from_df');
 const SPACE_ARGV = ['df', '-PkT'];
 const INODES_ARGV = ['df', '-PiT'];
 
-// Every filesystem this machine has mounted: how much room each has, and how many files it
+// Every filesystem this remote has mounted: how much room each has, and how many files it
 // may still hold — a disk can be full of inodes with space to spare, and then nothing new
 // can be written to it at all
 //

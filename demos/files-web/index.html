@@ -325,7 +325,7 @@ input {
 <header>
     <span class="machine" id="machine"></span>
     <span id="tabs" style="display: contents"></span>
-    <button type="button" id="add" title="A new terminal, kept running on the machine" aria-label="A new terminal">
+    <button type="button" id="add" title="A new terminal, kept running on the remote" aria-label="A new terminal">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
     <span class="right">
@@ -343,14 +343,14 @@ input {
 <main>
     <section id="left">
         <div id="term"></div>
-        <div id="empty" hidden>No terminals on this machine: + opens one, and it keeps running when the page closes.</div>
+        <div id="empty" hidden>No terminals on this remote: + opens one, and it keeps running when the page closes.</div>
     </section>
     <section id="files">
         <div class="bar">
             <button type="button" id="up" title="The folder above" aria-label="The folder above">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </button>
-            <button type="button" id="home" title="The machine's starting folder" aria-label="The machine's starting folder">
+            <button type="button" id="home" title="The remote's starting folder" aria-label="The remote's starting folder">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>
             </button>
             <input id="path" spellcheck="false" autocomplete="off" aria-label="Folder: Enter opens it">
@@ -374,11 +374,11 @@ import fs_client from '/fs_client.mjs';
 import {FitAddon} from '/addon-fit.mjs';
 import {Terminal} from '/xterm.mjs';
 
-// The terminals of one machine, a tab each: + opens one, × ends it, and the one shown is in the
-// address, so a reload comes back to it. Each keeps running on the machine when this page closes.
+// The terminals of one remote, a tab each: + opens one, × ends it, and the one shown is in the
+// address, so a reload comes back to it. Each keeps running on the remote when this page closes.
 // The row under the header takes a private key: the server keeps it in its memory, never this
 // page, and every terminal + opens has it in its own ssh-agent before it shows.
-// Beside them, the machine's files through serviceman's files API (fs_client.mjs): the folder is
+// Beside them, the remote's files through serviceman's files API (fs_client.mjs): the folder is
 // watched, and the list follows the watch's events; the buttons call the API, and the log under
 // the list shows each request, its answer and each event.
 const THEMES = {
@@ -393,13 +393,13 @@ const ICONS = {
     sun: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg>',
     moon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
 };
-const EMPTY_TEXT = 'No terminals on this machine: + opens one, and it keeps running when the page closes.';
+const EMPTY_TEXT = 'No terminals on this remote: + opens one, and it keeps running when the page closes.';
 let key_kept = false;
 
 const params = new URLSearchParams(location.search);
-// The machine the address names, or the first serviceman knows
+// The remote the address names, or the first serviceman knows
 const remote = params.get('remote') || (await (await fetch('/defaults')).json()).remote || 'laptop';
-// `ended` are the terminals ended here that the machine may still list for a moment
+// `ended` are the terminals ended here that the remote may still list for a moment
 const state = {items: [], ended: [], pick: params.get('name'), socket: null, term: null, fit: null};
 // The folder shown, its items by name as the watch keeps them, and the watch's off switch
 const files = fs_client({base: `/api/v1/remotes/${encodeURIComponent(remote)}/fs`, log: log_add});
@@ -456,7 +456,7 @@ async function until_loaded()
     }
 }
 
-// Answers with what the machine itself lists, null when it could not be asked
+// Answers with what the remote itself lists, null when it could not be asked
 async function load()
 {
     try {
@@ -467,7 +467,7 @@ async function load()
             return null;
         }
         note('');
-        // The one shown stays a tab before the machine lists it; one ended here stays gone
+        // The one shown stays a tab before the remote lists it; one ended here stays gone
         const shown = state.items.find(v => v.name === state.pick);
         state.ended = state.ended.filter(v => body.items.some(vv => vv.name === v));
         state.items = body.items.filter(v => state.ended.includes(v.name) === false);
@@ -552,7 +552,7 @@ function show(name)
     term_open(name);
 }
 
-// The tab goes at once, and the one beside it is shown; the machine is told after
+// The tab goes at once, and the one beside it is shown; the remote is told after
 async function end(name)
 {
     gone(name);
@@ -670,7 +670,7 @@ function tabs_draw()
     }
 }
 
-// The machine, the terminal shown and the folder shown, so a reload comes back to both
+// The remote, the terminal shown and the folder shown, so a reload comes back to both
 function address_set()
 {
     const query = new URLSearchParams({remote});
@@ -716,7 +716,7 @@ async function files_start()
         list.classList.remove('drop');
         upload_all(Array.from(event.dataTransfer.files));
     });
-    // The machine's starting folder: home, and the folder shown when the address names none
+    // The remote's starting folder: home, and the folder shown when the address names none
     while (folder.home === null) {
         try {
             folder.home = (await files.list(null)).path;

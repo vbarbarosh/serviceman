@@ -6,15 +6,15 @@ import machine_tile from './machine_tile.js';
 import step_frame from './step_frame.js';
 
 // A new app on a socket, step by step: its name, then the socket file its program listens on, in
-// serviceman's own folder or on a machine. serviceman answers the app's address by passing every
+// serviceman's own folder or on a remote. serviceman answers the app's address by passing every
 // request into that file; nothing is started, the app is its own to run.
 //
-//     tiles     the machines there are, as machine_tiles makes them
+//     tiles     the remotes there are, as machine_tiles makes them
 //     names     the names every service has
 //     suffix    what an app's address has after its name: localhost
 //     folder    the folder serviceman keeps its own things in: data
 //
-// Emits: made(said), what was answered, with the socket and the machine it was given; cancel
+// Emits: made(said), what was answered, with the socket and the remote it was given; cancel
 const app_socket_add = {
     template: `
 <step-frame title="Socket app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" busy_label="Creating…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">
@@ -22,7 +22,7 @@ const app_socket_add = {
         <app-name-field ref="name" v-model="name" :wrong="name_wrong" :suffix="suffix" placeholder="agency" @enter="go_on"/>
     </template>
     <template #where>
-        <div class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div class="machine-cards" role="radiogroup" aria-label="Remote">
             <button type="button" role="radio" class="machine-card" :class="{on: (remote === '')}" :aria-checked="(remote === '')" @click="remote = ''">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="FOLDER_ICON"/></span>
                 <b>serviceman host</b>
@@ -62,7 +62,7 @@ const app_socket_add = {
     },
     emits: ['cancel', 'made'],
     data: function () {
-        // remote: '' for serviceman's own folder, where a new one starts, or a machine; socket:
+        // remote: '' for serviceman's own folder, where a new one starts, or a remote; socket:
         // the path typed, '' for the one its name gives
         return {FOLDER_ICON: ICONS.where, name: '', remote: '', socket: '', step: 0, mode: 'steps', busy: false, note: ''};
     },
@@ -86,7 +86,7 @@ const app_socket_add = {
         socket_wrong: function () {
             return ((this.remote === '') || (this.socket === '') || /^~?\//.test(this.socket)) ? '' : 'Absolute path or ~/';
         },
-        // In serviceman's own folder on its side, in the agent's home on a machine
+        // In serviceman's own folder on its side, in the agent's home on a remote
         socket_default: function () {
             const label = (this.name === '') ? '<name>' : this.name.replace(/_/g, '-');
             return (this.remote === '') ? `${this.folder}/sockets/${label}.sock` : `~/${label}.sock`;
@@ -109,7 +109,7 @@ const app_socket_add = {
             return [
                 {key: 'name', step: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'},
                 {key: 'address', step: 'name', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)},
-                {key: 'machine', step: 'where', icon: ICONS.machine, title: 'Machine', text: this.remote || 'serviceman host'},
+                {key: 'machine', step: 'where', icon: ICONS.machine, title: 'Remote', text: this.remote || 'serviceman host'},
                 {key: 'socket', step: 'where', icon: ICONS.where, title: 'Socket', text: this.socket_path},
             ];
         },

@@ -7,11 +7,11 @@ const TAR_BLOCK = 512;
 // the run bits were lost would leave the app unable to start (app_zip_items.js does the same)
 const RUN_BY_SERVICEMAN = ['bin/run', 'bin/configure', 'bin/build'];
 
-// The files of an app, from a zip or a folder (app_entries_read), sent to a folder of a machine:
+// The files of an app, from a zip or a folder (app_entries_read), sent to a folder of a remote:
 // the folder is made, and the files go as one tar through the File Manager's upload, which checks
 // every name and keeps every mode. A file that came with no mode, as every file of a folder
 // picked in a browser does, runs when it is in bin/ or starts with #!; bin/run, bin/configure
-// and bin/build always run. What comes back is the folder as the machine names it, ~ written out.
+// and bin/build always run. What comes back is the folder as the remote names it, ~ written out.
 //
 // The folder must be new or empty: files of another app left there would mix with these.
 //
@@ -147,7 +147,7 @@ async function answer_read(request)
     return said;
 }
 
-// A folder of a machine as its agent lists it, or {error} when it cannot: one not made yet
+// A folder of a remote as its agent lists it, or {error} when it cannot: one not made yet
 async function list_read(url)
 {
     try {

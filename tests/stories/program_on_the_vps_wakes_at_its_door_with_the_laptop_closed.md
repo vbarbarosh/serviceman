@@ -14,7 +14,7 @@ was started before, in its folder, and is answered by it.
 
 ## Why
 
-A machine answers its own addresses with serviceman away, and a service asleep is one of them:
+A remote answers its own addresses with serviceman away, and a service asleep is one of them:
 its agent kept how the program was last started, and starts it again from that, as it starts a
 container that sleeps. The laptop is where the service is written down, not what keeps it
 running.

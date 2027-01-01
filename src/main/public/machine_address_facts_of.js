@@ -1,7 +1,7 @@
-// Where a machine is reached, a fact a line for the Machine card's Addresses: its tailnet name, then each
+// Where a remote is reached, a fact a line for the Hardware card's Addresses: its tailnet name, then each
 // address under the network it is on, the tailnet's first and the internet's last
 //
-//     machine    what its agent says of it: {tailnet: {name, ip} | null, addresses: ['192.0.2.10']}
+//     remote    what its agent says of it: {tailnet: {name, ip} | null, addresses: ['192.0.2.10']}
 //     ->         [{label: 'Public', value: '192.0.2.10', more: [], is_code: true}]
 function machine_address_facts_of(machine)
 {

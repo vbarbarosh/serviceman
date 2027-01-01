@@ -2,9 +2,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// Where a path the host names is on this machine. ~ is the home of the user the agent runs
+// Where a path the host names is on this remote. ~ is the home of the user the agent runs
 // as, and a path written without a root is under it — the reading a person sitting at this
-// machine would give it.
+// remote would give it.
 //
 // With `root`, the folders a token of the host is kept within (one, or a list), the path must
 // be in one of them: one written without a root, or none at all, is under the first, and

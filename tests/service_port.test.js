@@ -40,7 +40,7 @@ test('the port inside is changed where a compose file publishes it, and nowhere 
         assert.strictEqual(put(`services:\n  web:\n    ports:\n      ${line}\n`, 8082, 3001), `services:\n  web:\n    ports:\n      ${now}\n`);
     }
     assert.strictEqual(put('services:\n  web:\n    ports: ["127.0.0.1::8082"]\n', 8082, 3001), 'services:\n  web:\n    ports: ["127.0.0.1::3001"]\n');
-    assert.strictEqual(put('services:\n  web:\n    ports:\n      - "18082:80"\n      - "8082:80"\n', 8082, 3001), null, 'those are ports of the machine');
+    assert.strictEqual(put('services:\n  web:\n    ports:\n      - "18082:80"\n      - "8082:80"\n', 8082, 3001), null, 'those are ports of the remote');
     assert.strictEqual(put('services:\n  web:\n    ports:\n      - 8082\n  api:\n    ports:\n      - 81:8082\n', 8082, 3001), null, 'which of the two is a person\'s to say');
 });
 

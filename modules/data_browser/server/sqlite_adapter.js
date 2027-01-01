@@ -64,7 +64,7 @@ const RE_SYNTAX = /^near "[\s\S]*": syntax error$|^unrecognized token: "[\s\S]*"
 const RE_NEAR = /^near "[\s\S]*": ([\s\S]*)$/;
 const SQLITE_ERROR = 1;
 
-// SQLite, for the data browser: a file of a machine, which that machine's agent reads itself with
+// SQLite, for the data browser: a file of a remote, which that remote's agent reads itself with
 // node:sqlite (agent_sqlite_read). `run(ask)` sends it the statements of one ask, {ms, steps:
 // [{sql, params, skip, limit, bytes, ms}]}, and answers with what each found, {answers}, or why
 // the file was not read, {error, code}. The file is opened read only and its writes refused

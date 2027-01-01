@@ -90,7 +90,7 @@ function agent_program_follow(programs, record, child, group)
 //
 // A look that cannot read the file or empty it (a disk gone read-only, the file taken away
 // between two looks) is tried again at the next one. It is said once, not twice a second;
-// thrown from the timer, where nothing catches, it ended the agent, and the machine's link
+// thrown from the timer, where nothing catches, it ended the agent, and the remote's link
 // with it.
 function reader(file, from, sender, group, record, output)
 {
@@ -184,7 +184,7 @@ function file_size(file)
 
 // The host holds the restart policy, so it is told the fact apart from the line: a line is for
 // reading, this is for acting on. It names the program by its pid: one taken back is seen to
-// have ended up to half a second late, and the next one may be starting by then. A machine with
+// have ended up to half a second late, and the next one may be starting by then. A remote with
 // no link says it to nobody, and the host finds out the usual way when it asks again.
 function ended_told(record, code, signal, said)
 {

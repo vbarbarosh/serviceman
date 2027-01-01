@@ -21,10 +21,10 @@ const program_devices = require('../../helpers/program_devices');
 const timers = require('timers/promises');
 
 // A docker that does not answer in this is a docker that is not there for the hello: the host
-// gives a link ten seconds to say hello, and a hung daemon must not keep the machine off it
+// gives a link ten seconds to say hello, and a hung daemon must not keep the remote off it
 const DOCKER_SAY_MS = 4000;
 
-// What the machine is: said once, when the link opens
+// What the remote is: said once, when the link opens
 async function agent_resources(options)
 {
     const cpus = os.cpus();
@@ -39,7 +39,7 @@ async function agent_resources(options)
     options.engine_said = (docker.engine === null) ? null : Object.assign({cdi_dirs: docker.cdi_dirs}, docker.engine);
     return {
         hostname: os.hostname(),
-        // Who the agent is on that machine: whose desktop session it can reach, whose shell a
+        // Who the agent is on that remote: whose desktop session it can reach, whose shell a
         // terminal opens, and the name a sudoers line has to carry
         user: os.userInfo().username,
         os: agent_os(),
@@ -60,8 +60,8 @@ async function agent_resources(options)
         // What the host has to know of the engine beside that, {name, rootless, init}
         // (agent_engine_read); null with `docker`
         engine: docker.engine,
-        // What of the machine itself a program in an image can be given here, {'/dev/kvm': 'open'}, or
-        // 'closed' where it is there and does not open to one; no key for a device the machine lacks,
+        // What of the remote itself a program in an image can be given here, {'/dev/kvm': 'open'}, or
+        // 'closed' where it is there and does not open to one; no key for a device the remote lacks,
         // but for its video card, `gpu`, which is 'none' then
         devices: program_devices.here(options.engine_said),
         // The nodes of that card, by which a container is given it, and how each stands
@@ -77,7 +77,7 @@ async function agent_resources(options)
         // Where what it installs lives, the app folders sent to it as a zip among them: a page
         // that sends one writes its files there
         services: agent_services_dir(),
-        // Where other machines see this one: what Logline binds this machine's token to
+        // Where other remotes see this one: what Logline binds this remote's token to
         addresses: agent_addresses(),
         // Its name and address on the tailnet, {name, ip}, or null off one: shown beside the
         // name serviceman gives it
@@ -91,7 +91,7 @@ async function agent_resources(options)
     };
 }
 
-// The container engine of this machine, as the hello says it: {text, socket, engine}, and the folders it
+// The container engine of this remote, as the hello says it: {text, socket, engine}, and the folders it
 // reads CDI files in (agent_cdi_dirs)
 async function docker_facts_read(options)
 {

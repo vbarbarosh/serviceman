@@ -139,10 +139,10 @@ test('a service behind a wall asks it first on serviceman\'s own door, for a req
     assert.strictEqual(closed.status, 302, 'a wall that cannot be asked is a no');
 });
 
-// A machine's door is told the wall a service stands behind, on a name its rule gives with no
+// A remote's door is told the wall a service stands behind, on a name its rule gives with no
 // wall, in place of another the rule names, and on a rule written as the service's name alone;
 // a name whose service has no wall of its own keeps the rule's
-test('a machine\'s door table carries the service\'s own wall', function () {
+test('a remote\'s door table carries the service\'s own wall', function () {
     const config = config_from_json({
         remotes: [{name: 'laptop', token: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', inbound: {
             'notes.example.com': {service: 'notes'},

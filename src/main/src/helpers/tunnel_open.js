@@ -8,8 +8,8 @@ const LAST_ID = 0xffffffff;
 // 100 bytes a name: 130 000 names of one folder fit in this, the longest frame a link carries
 const TREE_PIECE_BYTES = 16*1024*1024;
 
-// Opens a stream to something on the remote's machine: a port on its loopback, or a socket
-// file on its disk. Nothing is opened on that machine — the link it dialled out carries this.
+// Opens a stream to something on the remote: a port on its loopback, or a socket
+// file on its disk. Nothing is opened on that remote — the link it dialled out carries this.
 function tunnel_open(remote, target)
 {
     const state = remote.state;
@@ -31,7 +31,7 @@ function tunnel_open(remote, target)
 }
 
 // The numbers are split, so both ends of a link may open a stream without ever choosing the
-// same one: this host takes the even, a machine takes the odd. The step never crosses that
+// same one: this host takes the even, a remote takes the odd. The step never crosses that
 // line, wrap included.
 function free_id(state)
 {
@@ -43,7 +43,7 @@ function free_id(state)
     }
 }
 
-// The file a stream carries, and which way: {way: 'to' or 'from' the machine, name}, or null
+// The file a stream carries, and which way: {way: 'to' or 'from' the remote, name}, or null
 // for a stream that is not a file's bytes (a shell, a port, a watch)
 function carried_of(target)
 {

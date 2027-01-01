@@ -87,7 +87,7 @@ test('module-host answers its own page only, in the browser that holds its key',
 });
 
 // The work is the agent's own code, run in module-host's process over a link of its own: what
-// serviceman asks a machine, asked of this one
+// serviceman asks a remote, asked of this one
 test('module-host reads this computer through the agent it runs', {timeout: 60000}, async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'module-host-run-'));
     const files = fs.mkdtempSync(path.join(os.tmpdir(), 'module-host-files-'));
@@ -115,7 +115,7 @@ test('module-host reads this computer through the agent it runs', {timeout: 6000
         assert.ok(disks.items.length > 0);
         const terminals = await (await fetch(`${base}/api/terminal`, {headers: {cookie}})).json();
         assert.deepStrictEqual(terminals.items, []);
-        // A SQLite file of this computer, read by the agent's own reader, as a machine's is
+        // A SQLite file of this computer, read by the agent's own reader, as a remote's is
         if (node_sqlite_refusal_of(process.version) === null) {
             const {DatabaseSync} = require('node:sqlite');
             const file = path.join(files, 'notes.db');
@@ -130,7 +130,7 @@ test('module-host reads this computer through the agent it runs', {timeout: 6000
             assert.strictEqual((await fetch(`${base}/api/data_browser/browse`, {headers: {cookie}})).status, 404);
         }
 
-        // The agent keeps what it keeps in its folder, and nothing in this checkout. On a machine with
+        // The agent keeps what it keeps in its folder, and nothing in this checkout. On a remote with
         // podman that is bin.podman too, what carries a container's network
         assert.deepStrictEqual(fs.readdirSync(dir).filter(v => v !== 'bin.podman').sort(), ['page.key']);
     }

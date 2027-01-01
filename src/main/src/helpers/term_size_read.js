@@ -1,7 +1,7 @@
 const remote_call = require('./remote_call');
 const term_size_valid = require('../../../helpers/term_size_valid');
 
-// The size a terminal kept on a machine has now, {cols, rows}, or null when its agent does not
+// The size a terminal kept on a remote has now, {cols, rows}, or null when its agent does not
 // say: one from before it did, or a terminal just being made
 async function term_size_read(app, remote, term)
 {

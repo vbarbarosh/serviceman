@@ -15,8 +15,8 @@ const PS_ARGV = ['ps', '-eo', 'pid=,ppid=,user:32=,pcpu=,pmem=,rss=,etimes=,stat
 
 const clock = {ticks: null};
 
-// Every process on this machine, not this agent's own: ps -e is the whole table, which is what
-// a page showing a machine is for. The tree is left to whoever reads it — each process carries
+// Every process on this remote, not this agent's own: ps -e is the whole table, which is what
+// a page showing a remote is for. The tree is left to whoever reads it — each process carries
 // the pid of the one that started it, and that is all a tree needs.
 //
 // `cpu` is the share of one core each process used over the last half second, from the cpu
@@ -46,7 +46,7 @@ async function agent_proc_list()
         }
         const pid = parseInt(found[1], 10);
         const ppid = parseInt(found[2], 10);
-        // The ps that made this list is not something the machine is running
+        // The ps that made this list is not something the remote is running
         if ((ppid === process.pid) && found[9].startsWith('ps ')) {
             continue;
         }
@@ -64,7 +64,7 @@ async function agent_proc_list()
             mem: parseFloat(found[5]),
             rss: parseInt(found[6], 10)*RSS_BLOCK_BYTES,
             // How long it has been running, which is the one thing about a process that a
-            // reader can compare without knowing the machine's clock
+            // reader can compare without knowing the remote's clock
             elapsed_ms: parseInt(found[7], 10)*1000,
             state: found[8],
             command: found[9],

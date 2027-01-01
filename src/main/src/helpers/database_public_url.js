@@ -2,11 +2,11 @@ const database_engines = require('./database_engines');
 const remote_addresses = require('./remote_addresses');
 
 // A database's URL through its server's public port, as a client anywhere reaches it: its
-// machine's public address (remote_addresses) at the port the public port listens on, its own
+// remote's public address (remote_addresses) at the port the public port listens on, its own
 // user and password. With TLS, the client checks the server against its authority's file,
 // fetched from the database's page and kept beside the client as <server>-ca.pem. Throws why it
 // is not reached so: the server not up, no user serviceman made, no public port, one set aside,
-// or a machine with no public address known.
+// or a remote with no public address known.
 //
 //     database_public_url(app, server, 'orders')
 //     // mongodb://orders:<password>@203.0.113.5:27017/orders?tls=true&tlsCAFile=mongodb-1-ca.pem

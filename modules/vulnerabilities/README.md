@@ -1,24 +1,24 @@
 # vulnerabilities
 
-The critical CVEs that hit one Ubuntu machine, for a web page, as Ubuntu's own list says them:
+The critical CVEs that hit one Ubuntu host, for a web page, as Ubuntu's own list says them:
 what each hits (the kernel, or a package), its score, what mends it (a fix out to install, a
 restart into the fixed kernel, a fix only Ubuntu Pro has, or no fix yet), and which are new.
 
-The list is Canonical's CVE file of the machine's release, the one OpenSCAP reads,
+The list is Canonical's CVE file of the remote's release, the one OpenSCAP reads,
 `https://security-metadata.canonical.com/oval/com.ubuntu.<codename>.cve.oval.xml.bz2`: some
 11 MB packed and 240 MB of XML, written about once a day. It is asked for whole, so nothing about
-the machine leaves its host; read a line at a time while bunzip2 unpacks it, only its critical
+the remote leaves its host; read a line at a time while bunzip2 unpacks it, only its critical
 CVEs kept (a hundred or so, 800 KB); asked again an hour later, and only taken when it changed
-(`If-Modified-Since`). The machine is asked for its release, its running kernel and the version
+(`If-Modified-Since`). The remote is asked for its release, its running kernel and the version
 of each package dpkg has installed, and its CVEs are worked out on the host.
 
-Only Ubuntu's critical CVEs: a 24.04 machine on kernel 6.8.0-147 was hit by 72 of them on
+Only Ubuntu's critical CVEs: a 24.04 remote on kernel 6.8.0-147 was hit by 72 of them on
 2026-11-07, every one in the kernel with no fix out yet, and by 1,651 high ones, nearly all the
 same kind. Their fixes, once out, count among the security updates apt has waiting.
 
-It has two halves and knows nothing of where the machine is. The page half is a Vue component
+It has two halves and knows nothing of where the remote is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request
-handler that asks the host to **read** the machine's CVEs, and the parts a host reads them with:
+handler that asks the host to **read** the remote's CVEs, and the parts a host reads them with:
 the list, the match and the items.
 
 ## Layout
@@ -26,7 +26,7 @@ the list, the match and the items.
     server/oval_critical_reader.js       Canonical's file, a line at a time -> its critical CVEs
     server/vulnerabilities_feed.js       the file of one release: asked, unpacked, kept in a folder
     server/debian_version_compare.js     two versions compared as dpkg compares them
-    server/vulnerabilities_match.js      the critical CVEs and a machine -> the ones that hit it
+    server/vulnerabilities_match.js      the critical CVEs and a remote -> the ones that hit it
     server/vulnerabilities_items.js      those, as a page shows them: what, fix, new, the order
     server/vulnerabilities_serve.js      the HTTP API, given read()
     server/vulnerabilities_manifest.js   its kind of items, read and nothing else
@@ -55,7 +55,7 @@ Under the base the host mounts it at — serviceman's is `/api/v1/remotes/<name>
 - `state` is `fix_out` (install the updates; for a kernel, then restart), `restart` (the fixed
   kernel is installed and not running yet), `pro` (only Ubuntu Pro's archive has a fix) or
   `no_fix`; `fix` says it in a line, with the versions.
-- `new`: found since the host last marked the machine's CVEs seen; `found_at` and `fix_at` are
+- `new`: found since the host last marked the remote's CVEs seen; `found_at` and `fix_at` are
   when the host first found it, and since when its fix is out, or null where it keeps none.
 - `stopgap` and `pending` are what Ubuntu's own page of the CVE adds, where the host asked it:
   the mitigation Ubuntu gives until the fix, and the version the fix waits in.
@@ -99,18 +99,18 @@ of it, where the CVE's name in the list leads too.
 
 ## In serviceman
 
-- each machine's hourly Security look (`security_of_remote`) asks its agent's
+- each remote's hourly Security look (`security_of_remote`) asks its agent's
   `package_versions` (`src/agent/src/agent_package_versions.js`: `/etc/os-release`, the running
   kernel, dpkg's status file, no program run) and holds it against its release's list, kept in
   the state folder's `vulnerabilities/` (`vulnerabilities_of_remote`)
 - `vulnerabilities_kept` keeps in the state folder's `vulnerabilities.json` when each CVE was
-  first found on each machine, since when its fix is out, and when its CVEs were last seen;
-  `vulnerabilities_notes` asks Ubuntu's page of each CVE with no fix that hits a machine, two at
+  first found on each remote, since when its fix is out, and when its CVEs were last seen;
+  `vulnerabilities_notes` asks Ubuntu's page of each CVE with no fix that hits a remote, two at
   a time, once a day, for the stopgap and the pending version
 - the Security page's Vulnerabilities column (`security_checks`), Health's problems for the new
   ones and the fixes out (`problems_of_vulnerabilities`), and `POST /api/v1/vulnerabilities/seen`
   when the problems bar is closed on them
-- `src/main/public/remote_vulnerabilities.js` is a machine's Vulnerabilities tab; module-host
+- `src/main/public/remote_vulnerabilities.js` is a remote's Vulnerabilities tab; module-host
   (`bin/run-local`) reads this computer the same way, with nothing ever new
 
 ## Tests

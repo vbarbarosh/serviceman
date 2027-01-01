@@ -82,7 +82,7 @@ test('images, volumes and networks with the containers that use each; removed, p
     ]);
     const volumes = JSON.parse((await call(running, 'GET', '/docker/volumes')).body).items;
     assert.deepStrictEqual(volumes.map(v => [v.name, v.project, v.used_by.join(',')]), [['shop_data', 'shop', 'shop-web-1'], ['loose', null, '']]);
-    // Where a volume's files are: on the machine, and in each container that mounts it
+    // Where a volume's files are: on the remote, and in each container that mounts it
     assert.strictEqual(volumes[0].mountpoint, '/var/lib/docker/volumes/shop_data/_data');
     assert.deepStrictEqual(volumes[0].mounts, [{id: 'a'.repeat(64), name: 'shop-web-1', running: true, destination: '/data'}]);
     assert.deepStrictEqual([volumes[1].mountpoint, volumes[1].mounts], [null, []]);

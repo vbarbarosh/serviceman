@@ -7,7 +7,7 @@ const {renderToString} = require('vue/server-renderer');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
 // Boards is a table, as drawn: a board's row says its apps, or why it is not answered, and its state
-test('Boards: a row per board, published, a draft, or on a machine away', async function () {
+test('Boards: a row per board, published, a draft, or on a remote away', async function () {
     const pane = (await import(path.join(PUBLIC, 'boards_pane.js'))).default;
     const state = {services: [{name: 'site', title: ''}, {name: 'grafana', title: ''}, {name: 'shop', title: 'Shop'}, {name: 'notes', title: ''}], remotes: [{name: 'vps1', phase: 'online', left_at: null}, {name: 'desktop', phase: 'offline', left_at: null}]};
     const self = Object.assign({state}, pane.methods);
@@ -17,13 +17,13 @@ test('Boards: a row per board, published, a draft, or on a machine away', async 
     const draft = board_row(pane, self, {name: 'new', machines: [], apps: ['site']});
     assert.deepStrictEqual([draft.line, draft.kind, draft.pill.text, draft.apps_said], ['site', 'draft', 'draft', '1 app']);
     const away = board_row(pane, self, {name: 'family', machines: ['desktop'], apps: []});
-    assert.deepStrictEqual([away.line, away.tone, away.kind, away.pill.text], ['desktop offline', 'bad', 'needs', 'machine offline']);
+    assert.deepStrictEqual([away.line, away.tone, away.kind, away.pill.text], ['desktop offline', 'bad', 'needs', 'remote offline']);
 });
 
-// A board opens in a browser on a machine it is published on and nowhere else: its address is a
+// A board opens in a browser on a remote it is published on and nowhere else: its address is a
 // link to it, and so is Open, in its row's menu and on its page: what a click on either opens is
-// told by the machines beside it, a line each, and in both links' titles
-test('Boards: a board\'s address and Open lead to it, and say on which machines it opens', async function () {
+// told by the remotes beside it, a line each, and in both links' titles
+test('Boards: a board\'s address and Open lead to it, and say on which remotes it opens', async function () {
     const pane = (await import(path.join(PUBLIC, 'boards_pane.js'))).default;
     const page_under = (await import(path.join(PUBLIC, 'page_under.js'))).default;
     const boards = [
@@ -55,7 +55,7 @@ test('Boards: a board\'s address and Open lead to it, and say on which machines 
         '',
     ]);
     const html = await renderToString(createSSRApp(pane, {state}));
-    assert.ok(html.includes('<span class="value-line">laptop</span><span class="value-line">desktop</span><span class="value-line">vps1</span>'), 'each machine on a line of its own');
+    assert.ok(html.includes('<span class="value-line">laptop</span><span class="value-line">desktop</span><span class="value-line">vps1</span>'), 'each remote on a line of its own');
     assert.ok(html.includes('title="Only on desktop, vps1"'));
 });
 

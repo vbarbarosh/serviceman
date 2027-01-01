@@ -19,7 +19,7 @@ const TOKEN = '0123456789abcdef0123456789ab';
 // config of docs/config.md was one serviceman would not start on. Every ```json block of the
 // docs is a config, a part of one, a service or a line of services: each goes through the
 // validator the real file goes through, with only what a part leaves out filled in (the
-// machines and services it names, a whole token for a shortened one).
+// remotes and services it names, a whole token for a shortened one).
 test('every json block of the docs is a config the validator takes', function () {
     const refused = [];
     let read = 0;
@@ -90,7 +90,7 @@ function values_of(text)
 }
 
 // The whole config a value is tried as, null for a value that is no part of one. What a part
-// names and leaves out is stood in for: the machines its services, forwards and boards are on,
+// names and leaves out is stood in for: the remotes its services, forwards and boards are on,
 // the services its doors, load tests and boards name.
 function config_of(value)
 {
@@ -143,7 +143,7 @@ function config_of(value)
     return config;
 }
 
-// A copy of a value with every shortened token made whole, each its own: a token names its machine
+// A copy of a value with every shortened token made whole, each its own: a token names its remote
 function tokens_whole(value, counted)
 {
     if (typeof value === 'string') {

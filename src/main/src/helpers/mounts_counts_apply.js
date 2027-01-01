@@ -2,9 +2,9 @@ const mount_join = require('./mount_join');
 
 const COUNT_KEYS = ['open', 'total', 'bytes_sent', 'bytes_back'];
 
-// What a machine's agent says went through the mounts it joins itself, straight to the agent of
-// the folder's machine (mounts_tell told it that peer): added to the counts the page shows, the
-// same counts mount_join keeps for the ones serviceman carries. A machine counts the mounts
+// What a remote's agent says went through the mounts it joins itself, straight to the agent of
+// the folder's remote (mounts_tell told it that peer): added to the counts the page shows, the
+// same counts mount_join keeps for the ones serviceman carries. A remote counts the mounts
 // that are on it and no others; what cannot be read is left out.
 //
 //     counts   {label: {open, total, bytes_sent, bytes_back, failed, away}}: the connections open
@@ -35,7 +35,7 @@ function mounts_counts_apply(app, remote, counts)
         if ((said.away === null) || (typeof said.away === 'string')) {
             held.peer_away = said.away;
         }
-        // The reason is the folder's machine's
+        // The reason is the folder's remote's
         if (typeof said.failed === 'string') {
             mount_join.failed(app, held, label, `${mount.from.remote}: ${said.failed}`);
         }

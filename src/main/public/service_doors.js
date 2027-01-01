@@ -12,7 +12,7 @@ import under_page from './under_page.js';
 
 const COLUMNS = [
     {key: 'host', label: 'Address'},
-    {key: 'title', label: 'Machine', fold: 1},
+    {key: 'title', label: 'Remote', fold: 1},
     {key: 'auth', label: 'Auth', fold: 2},
     {key: 'state', label: 'Status', phone: 'state'},
 ];
@@ -20,8 +20,8 @@ const COLUMNS = [
 // The icon of an address
 const ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
 
-// A service's public addresses, where the service is rather than among every machine's: the names
-// machines' doors answer for it, a row each, with the door, the wall in front and how it stands;
+// A service's public addresses, where the service is rather than among every remote's: the names
+// remotes' doors answer for it, a row each, with the door, the wall in front and how it stands;
 // with none, a card of one line among those of its Settings. A click on a row goes to the name's
 // own page, on Doors, where it is changed; + address is a page under the service's Settings,
 // /services/<name>/settings/addresses/new.
@@ -61,7 +61,7 @@ const service_doors = {
 `,
     components: {'data-table': data_table, 'door-form': door_form, 'name-cell': name_cell, 'state-pill': state_pill, 'under-page': under_page},
     props: {
-        // The service, and the status it is in, for the machines and the walls there are
+        // The service, and the status it is in, for the remotes and the walls there are
         view: {type: Object, required: true},
         state: {type: Object, required: true},
     },
@@ -70,7 +70,7 @@ const service_doors = {
         return {busy: false, note: '', COLUMNS, DOOR_ICON: CATEGORIES.find(v => v.key === 'doors').icon};
     },
     computed: {
-        // Every name on every machine that this service answers: its own rules, and its addresses
+        // Every name on every remote that this service answers: its own rules, and its addresses
         // under a rule of "*", which is every app's under its pattern and changed on Doors
         rows: function () {
             const names = this.state.services.map(v => v.name);

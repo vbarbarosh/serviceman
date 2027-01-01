@@ -20,15 +20,15 @@ const SERVICEMAN_PLACES = [
     {url: 'http://127.0.0.1:8081', how: 'found: serviceman on its config default'},
 ];
 
-// A whole tree of a machine's folder in one request, for a developer to see the call a program
+// A whole tree of a remote's folder in one request, for a developer to see the call a program
 // copying a folder makes first: what is already there. The page lists it as one JSON or as
 // events, with hashes and names to skip, and shows each request and its answer. The calls are
 // tree and tree_events in files-web/fs_client.mjs; this server only passes them to serviceman.
 //
 //     node demos/tree-web/server.js
 //
-// Nothing has to be set: it finds serviceman, opens on its first machine, and says at start
-// what it settled on. PORT, URL and ?remote=<machine> choose otherwise. SERVICEMAN_TOKEN is
+// Nothing has to be set: it finds serviceman, opens on its first remote, and says at start
+// what it settled on. PORT, URL and ?remote=<name> choose otherwise. SERVICEMAN_TOKEN is
 // the token serviceman wants, which bin/owner-token prints; this server sends it on every
 // request there, and never the page's own cookie.
 cli(main);
@@ -47,7 +47,7 @@ async function main()
     console.log(`    page        http://127.0.0.1:${port}/    (${(process.env.PORT === undefined) ? 'PORT, 8093 by default' : 'PORT'})`);
     console.log(`    serviceman  ${target.url}    (${target.how})`);
     console.log(`    token       ${token_given() ? 'given' : 'none'}    (SERVICEMAN_TOKEN${token_given() ? '' : '; bin/owner-token prints the owner\'s'})`);
-    console.log(`    machine     ${(target.remote === null) ? 'none listed yet' : target.remote}    (${(target.remotes.length > 1) ? `the first of ${target.remotes.join(', ')}; ` : ''}?remote=<name> opens another)`);
+    console.log(`    remote     ${(target.remote === null) ? 'none listed yet' : target.remote}    (${(target.remotes.length > 1) ? `the first of ${target.remotes.join(', ')}; ` : ''}?remote=<name> opens another)`);
     if (target.answered === false) {
         console.log('    nothing answers there yet: the page waits for serviceman to start');
     }
@@ -72,7 +72,7 @@ async function serviceman_find()
     return Object.assign({url: SERVICEMAN_PLACES[0].url, how: `not found at ${SERVICEMAN_PLACES.map(v => v.url).join(' or ')}; URL= to name it`}, await serviceman_ask(SERVICEMAN_PLACES[0].url));
 }
 
-// Whether serviceman answers there, whether it refused the token, and the machines it knows
+// Whether serviceman answers there, whether it refused the token, and the remotes it knows
 async function serviceman_ask(url)
 {
     try {
@@ -90,13 +90,13 @@ async function serviceman_ask(url)
 }
 
 // GET  /                          the page
-// GET  /defaults                  the machines serviceman knows, and the one the page opens on;
+// GET  /defaults                  the remotes serviceman knows, and the one the page opens on;
 //                                 `refused` says why serviceman would not answer, or is null
 // *    /api/v1/remotes/<name>/fs…  serviceman's files API, passed through
 async function handle(target, req, res)
 {
     const address = new URL(req.url, 'http://x');
-    // The machines are asked again each time the page opens, so one added since shows
+    // The remotes are asked again each time the page opens, so one added since shows
     if ((target.answered === false) || target.refused || (address.pathname === '/defaults')) {
         Object.assign(target, await serviceman_find());
     }

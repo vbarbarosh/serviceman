@@ -1,7 +1,7 @@
 const format_duration_ms = require('../../../helpers/format_duration_ms');
 
 // Holds the promise of one call until the agent answers it, or until the wait is over. The call
-// keeps what it asked and when, so a machine whose answers stop coming can be seen to
+// keeps what it asked and when, so a remote whose answers stop coming can be seen to
 // (remote_unanswered); a wait that runs out says so through `timed_out`, when given.
 //
 // A line of what the call runs there begins its wait again (remote_call_wait.heard): a pull of a fat
@@ -29,7 +29,7 @@ function remote_call_wait(remote, id, timeout_ms, method, timed_out, service)
     });
 }
 
-// A line the machine said of what it runs for this service
+// A line the remote said of what it runs for this service
 remote_call_wait.heard = function (remote, service) {
     for (const call of Object.values(remote.state.calls)) {
         if (call.service === service) {

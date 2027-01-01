@@ -99,7 +99,7 @@ test('the system\'s own folders, a path inside another mount and a socket with a
     assert.match(nested.error, /inside another mount/);
 });
 
-// A machine as far as agent_mounts asks it: folders, mounts, who holds what, whether it has
+// A remote as far as agent_mounts asks it: folders, mounts, who holds what, whether it has
 // sshfs and apt, and every command it ran
 function machine_fake(over)
 {

@@ -1,4 +1,4 @@
-// The terminals kept running on a machine: GET /api/v1/remotes/<remote>/terminals on the
+// The terminals kept running on a remote: GET /api/v1/remotes/<remote>/terminals on the
 // control port. Each item is {name, created_at, attached, command}: `attached` counts who has
 // it open, `command` joins it by hand.
 //

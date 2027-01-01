@@ -14,7 +14,7 @@ const RE_COMPANY = /,? (Corporation|Corp\.?|Inc\.?|Co\.?,? Ltd\.?|Ltd\.?|Limited
 const gunzip = util.promisify(zlib.gunzip);
 
 // The names found so far, by folder and ids, for the process's life: the list is a megabyte and a half,
-// a machine's devices are a few of its lines and do not change
+// a remote's devices are a few of its lines and do not change
 const name_by_key = new Map();
 
 // The names of these devices, in their order; null for one nothing names

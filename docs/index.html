@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Machines</a></li>
+<li><a href="remotes.html">Remotes</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -739,7 +739,7 @@ img {
 </ul>
 <h2>Tutorials</h2>
 <ul>
-<li><a href="tutorials/coding-agent-on-a-machine.html">A coding agent on a machine</a></li>
+<li><a href="tutorials/coding-agent-on-a-remote.html">A coding agent on a remote</a></li>
 </ul>
 <h2>Modules</h2>
 <ul>
@@ -767,13 +767,13 @@ img {
 </section>
 
 <figure class="shot">
-    <img class="light" src="img/control-page.png" width="1280" height="800" alt="The control page: every service with its address and state, every machine with how much of its CPU, memory and disk is taken">
-    <img class="dark" src="img/control-page-dark.png" width="1280" height="800" alt="The control page: every service with its address and state, every machine with how much of its CPU, memory and disk is taken">
-    <figcaption>Every service with its address and state, every machine with its CPU, memory and disk. A machine opens to its files, a terminal, its containers and processes.</figcaption>
+    <img class="light" src="img/control-page.png" width="1280" height="800" alt="The control page: every service with its address and state, every remote with how much of its CPU, memory and disk is taken">
+    <img class="dark" src="img/control-page-dark.png" width="1280" height="800" alt="The control page: every service with its address and state, every remote with how much of its CPU, memory and disk is taken">
+    <figcaption>Every service with its address and state, every remote with its CPU, memory and disk. A remote opens to its files, a terminal, its containers and processes.</figcaption>
 </figure>
 
 <h2 id="on-the-first-request">Started on the first request, stopped when nobody visits</h2>
-<p>serviceman answers on the hostnames you give it. When a request arrives for a service that is asleep, it starts it (a docker image or a program, here or on a machine of yours), waits until it answers, and passes the request on. You write one config file; the hostnames do the rest.</p>
+<p>serviceman answers on the hostnames you give it. When a request arrives for a service that is asleep, it starts it (a docker image or a program, here or on a remote of yours), waits until it answers, and passes the request on. You write one config file; the hostnames do the rest.</p>
 <figure class="flow">
     <svg viewBox="0 0 880 250" role="img" aria-label="A request for grafana.example.com comes to serviceman; serviceman asks the agent on vps1 to start the grafana container, waits until it answers, and passes the request on. After ten quiet minutes the container is stopped.">
         <defs>
@@ -814,10 +814,10 @@ img {
 <h2 id="what-it-serves">What it serves</h2>
 <div class="kinds">
     <div class="kind"><code>docker</code><span>A docker image. The agent runs it on a port docker picks, and stops it when it is idle.</span></div>
-    <div class="kind"><code>shell</code><span>A program on a machine of yours. The agent runs it, keeps it alive, and stops it with its group.</span></div>
+    <div class="kind"><code>shell</code><span>A program on a remote of yours. The agent runs it, keeps it alive, and stops it with its group.</span></div>
     <div class="kind"><code>external</code><span>Something already running. Never started or stopped: an address, and a proxy.</span></div>
 </div>
-<p>A <code>docker</code> or <code>shell</code> service runs on a machine with the agent: the box beside serviceman, or a VPS across the world, dialled in over one link. serviceman itself runs nothing but the doors. See <a href="remotes.html">Remotes</a>.</p>
+<p>A <code>docker</code> or <code>shell</code> service runs on a remote with the agent: the box beside serviceman, or a VPS across the world, dialled in over one link. serviceman itself runs nothing but the doors. See <a href="remotes.html">Remotes</a>.</p>
 
 <h2 id="one-file">One file</h2>
 <p>Every service is a few lines of <code>serviceman.json</code>: what runs, where, on which hostname, and when it sleeps.</p>
@@ -845,7 +845,7 @@ img {
 cd serviceman
 bin/configure
 bin/run</code></pre>
-<p><code>bin/configure</code> installs the packages, builds the image and writes a starting <code>data/serviceman.json</code>; <code>bin/run</code> runs the image with it. Open <code>http://serviceman.localhost:3001</code> for the control page, add a machine and a service there or in the file, then visit the service's hostname. Going live (DNS, port 80, TLS, systemd) is in <a href="deploy.html">Deploy</a>.</p>
+<p><code>bin/configure</code> installs the packages, builds the image and writes a starting <code>data/serviceman.json</code>; <code>bin/run</code> runs the image with it. Open <code>http://serviceman.localhost:3001</code> for the control page, add a remote and a service there or in the file, then visit the service's hostname. Going live (DNS, port 80, TLS, systemd) is in <a href="deploy.html">Deploy</a>.</p>
 
 <h2 id="what-it-is-not">What it is not</h2>
 <ul>
@@ -864,33 +864,33 @@ bin/run</code></pre>
 <a class="card" href="config.html"><strong>Config</strong><span>every field of serviceman.json, the three kinds of service, the policies</span></a>
 <a class="card" href="how-it-works.html"><strong>How it works</strong><span>what happens between the knock and the page</span></a>
 <a class="card" href="logs.html"><strong>The log</strong><span>one shape per line, and how to read a trace back to its cause</span></a>
-<a class="card" href="remotes.html"><strong>Machines</strong><span>carry services on another machine, with an agent that dials in</span></a>
-<a class="card" href="shared-folders.html"><strong>Shared folders</strong><span>one folder on every machine, at a path of each one's own, read-write or read-only, encrypted</span></a>
-<a class="card" href="databases.html"><strong>Databases</strong><span>a MySQL, a PostgreSQL or a MongoDB on a machine at a click, empty or filled with a sample; an app picks one of its databases, Adminer opens on it; a CouchDB for a wall that gives each user a database</span></a>
-<a class="card" href="mounts.html"><strong>Mounts</strong><span>a folder of one machine, or serviceman's own data/, mounted on another, read-only or read-write, over the agents' links</span></a>
+<a class="card" href="remotes.html"><strong>Remotes</strong><span>carry services on another remote, with an agent that dials in</span></a>
+<a class="card" href="shared-folders.html"><strong>Shared folders</strong><span>one folder on every remote, at a path of each one's own, read-write or read-only, encrypted</span></a>
+<a class="card" href="databases.html"><strong>Databases</strong><span>a MySQL, a PostgreSQL or a MongoDB on a remote at a click, empty or filled with a sample; an app picks one of its databases, Adminer opens on it; a CouchDB for a wall that gives each user a database</span></a>
+<a class="card" href="mounts.html"><strong>Mounts</strong><span>a folder of one remote, or serviceman's own data/, mounted on another, read-only or read-write, over the agents' links</span></a>
 <a class="card" href="deploy.html"><strong>Deploy</strong><span>DNS, port 80, TLS, systemd, a newer serviceman, who may reach the control page</span></a>
-<a class="card" href="terminals.html"><strong>Terminals from another program</strong><span>list, join and type into a machine's kept terminals, from an app or a script</span></a>
+<a class="card" href="terminals.html"><strong>Terminals from another program</strong><span>list, join and type into a remote's kept terminals, from an app or a script</span></a>
 <a class="card" href="mcp.html"><strong>Apps from a coding agent</strong><span>serviceman-mcp, an MCP server: an agent in a box sends the app it made and gets its link, a new version at the same link</span></a>
 </div>
 
 <h2 id="tutorials">Tutorials</h2>
 <div class="cards">
-<a class="card" href="tutorials/coding-agent-on-a-machine.html"><strong>A coding agent on a machine</strong><span>Claude in ai-box on a VPS, a deploy key to push with, a terminal that outlives the page</span></a>
+<a class="card" href="tutorials/coding-agent-on-a-remote.html"><strong>A coding agent on a remote</strong><span>Claude in ai-box on a VPS, a deploy key to push with, a terminal that outlives the page</span></a>
 </div>
 
 <h2 id="modules">Modules</h2>
 <p>Parts of the control page that stand on their own: a page half, a server half, and a host that gives them what they reach. serviceman is the first host of each.</p>
 <div class="cards">
 <a class="card" href="modules/data_browser.html"><strong>Data</strong><span>one database's data: its collections, a page of documents found by a filter typed as the shell types it, each shown whole</span></a>
-<a class="card" href="modules/disks.html"><strong>Disks</strong><span>the disks of a machine: the room and the inodes of every filesystem it has mounted</span></a>
-<a class="card" href="modules/docker.html"><strong>Docker</strong><span>the containers of one machine, its compose projects and what each holds on the disk, images, volumes and networks</span></a>
+<a class="card" href="modules/disks.html"><strong>Disks</strong><span>the disks of a remote: the room and the inodes of every filesystem it has mounted</span></a>
+<a class="card" href="modules/docker.html"><strong>Docker</strong><span>the containers of one remote, its compose projects and what each holds on the disk, images, volumes and networks</span></a>
 <a class="card" href="modules/file_manager.html"><strong>Files</strong><span>a file manager: folders, uploads in parts, a whole tree as JSON or events, a folder watched, copies between disks</span></a>
-<a class="card" href="modules/firewall.html"><strong>Firewall</strong><span>what a machine listens on and what ufw lets through</span></a>
-<a class="card" href="modules/packages.html"><strong>Packages</strong><span>the packages of a machine: installed by hand or as a need, held, and what an upgrade would bring</span></a>
-<a class="card" href="modules/processes.html"><strong>Processes</strong><span>everything running on a machine, as a tree that folds, filters and sorts by CPU or memory</span></a>
-<a class="card" href="modules/terminal.html"><strong>Terminal</strong><span>xterm on a page, joined over a websocket to a shell in a container or a pty on a machine</span></a>
-<a class="card" href="modules/volumes.html"><strong>Volumes</strong><span>encrypted volumes of a machine: LUKS in a file, opened at a folder, the key never kept on the machine</span></a>
-<a class="card" href="modules/vulnerabilities.html"><strong>Vulnerabilities</strong><span>the critical CVEs that hit an Ubuntu machine, as Ubuntu's own list says them: what each hits, whether a fix is out, what is new</span></a>
+<a class="card" href="modules/firewall.html"><strong>Firewall</strong><span>what a remote listens on and what ufw lets through</span></a>
+<a class="card" href="modules/packages.html"><strong>Packages</strong><span>the packages of a remote: installed by hand or as a need, held, and what an upgrade would bring</span></a>
+<a class="card" href="modules/processes.html"><strong>Processes</strong><span>everything running on a remote, as a tree that folds, filters and sorts by CPU or memory</span></a>
+<a class="card" href="modules/terminal.html"><strong>Terminal</strong><span>xterm on a page, joined over a websocket to a shell in a container or a pty on a remote</span></a>
+<a class="card" href="modules/volumes.html"><strong>Volumes</strong><span>encrypted volumes of a remote: LUKS in a file, opened at a folder, the key never kept on the remote</span></a>
+<a class="card" href="modules/vulnerabilities.html"><strong>Vulnerabilities</strong><span>the critical CVEs that hit an Ubuntu host, as Ubuntu's own list says them: what each hits, whether a fix is out, what is new</span></a>
 </div>
 
 <footer class="foot">This page is built from <a href="https://github.com/vbarbarosh/serviceman">its source on GitHub</a>. serviceman is MIT licensed.</footer>

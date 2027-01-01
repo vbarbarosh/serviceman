@@ -5,7 +5,7 @@ import speed_under from './speed_under.js';
 const BIG_BYTES = 8*1024*1024;
 
 // One copy as one panel, the same for every copy a page shows (uploads, a copy between
-// machines, a new version of an app): what it is and how far it is, the speed across it as a
+// remotes, a new version of an app): what it is and how far it is, the speed across it as a
 // file manager on the desktop draws it, the time left, the files and the size, and the file under
 // way. Once it is over it is its head alone: what it came to, in one line.
 //

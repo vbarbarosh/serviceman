@@ -4,30 +4,30 @@ const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const tunnel_open = require('./tunnel_open');
 
-// A folder is a handful of names over a link that is already up; the wait is for a machine
+// A folder is a handful of names over a link that is already up; the wait is for a remote
 // thinking about it
 const FS_TIMEOUT_MS = 15000;
 // A delete walks the whole folder: an app's node_modules on a slow disk is minutes. Given up
 // sooner, the agent goes on deleting, and a new version written there meanwhile loses files.
 const REMOVE_TIMEOUT_MS = 600000;
-// The longest line a machine fetching a copy says of it: a path of its disk and a few numbers
+// The longest line a remote fetching a copy says of it: a path of its disk and a few numbers
 const SAID_LINE_BYTES = 256*1024;
 
-// The disk of one machine as the File Manager module asks for it. Every call goes over the
+// The disk of one remote as the File Manager module asks for it. Every call goes over the
 // link its agent dialled, and the bytes are kept nowhere on this host. The agent answers as
 // its own user, and ~ is that user's home.
 //
 // options.root, the folders a token of the control door is kept within, goes with every call:
 // the agent refuses whatever lies outside them, and a path written without a root, or the
 // starting folder, is under the first. options.exact goes with every file written: each has the
-// mode it had where it came from, not this machine's default.
+// mode it had where it came from, not this remote's default.
 function remote_disk(app, remote, options)
 {
     const exact = ((options !== undefined) && (options.exact === true)) ? true : undefined;
     const root = ((options === undefined) || (Array.isArray(options.root) === false)) ? undefined : options.root;
     const home = (root === undefined) ? '~' : '';
     return {
-        // Whether this machine's agent does that already: an older one copies a folder in
+        // Whether this remote's agent does that already: an older one copies a folder in
         // plainer steps
         can: function (feature) {
             return remote_can(remote, feature);
@@ -95,7 +95,7 @@ function remote_disk(app, remote, options)
         dir_modes: function (dirs) {
             return remote_call(app, remote, 'dir_modes', {dirs, root}, FS_TIMEOUT_MS);
         },
-        // One file or folder of this disk opened to the machine it is copied to, and shut; as a
+        // One file or folder of this disk opened to the remote it is copied to, and shut; as a
         // box, a folder a container writes or a docker volume, read whole and as root
         copy_grant: function (id, secret, asked, box) {
             return remote_call(app, remote, 'copy_grant', Object.assign({id, secret}, box ? {box: asked} : {path: asked}), FS_TIMEOUT_MS);
@@ -110,8 +110,8 @@ function remote_disk(app, remote, options)
             return copy_fetch(remote, Object.assign({tar_put: {dir, root, exact}}, source), heard);
         },
         // A folder a container writes, or a docker volume, whole, as one tar read and written as
-        // root by docker on this machine (agent_box_argv): how much it holds, its bytes, and the
-        // same written here, sent from this host or fetched straight from the other machine
+        // root by docker on this remote (agent_box_argv): how much it holds, its bytes, and the
+        // same written here, sent from this host or fetched straight from the other remote
         box_size: async function (source) {
             return (await remote_call(app, remote, 'box', {action: 'size', source}, REMOVE_TIMEOUT_MS)).bytes;
         },
@@ -128,9 +128,9 @@ function remote_disk(app, remote, options)
 }
 
 // The bytes of one file, of one part of it, or of a tar of many, into a stream whose far end
-// writes them. What comes back is the one line the machine writes when they are in — where the
+// writes them. What comes back is the one line the remote writes when they are in — where the
 // file landed and how big it is, how much of it is in so far, or how many files a tar made. The bytes come from a browser's request, or
-// from a file read on another machine. taken(bytes), when given, hears each time the machine
+// from a file read on another remote. taken(bytes), when given, hears each time the remote
 // says it wrote some, so a copy can tell bytes that go from bytes that stand.
 function file_send(remote, target, source, taken)
 {
@@ -147,17 +147,17 @@ function file_send(remote, target, source, taken)
         stream.on('end', function () {
             const text = Buffer.concat(said).toString('utf8').trim();
             if (text === '') {
-                reject(new Error('No response from the machine'));
+                reject(new Error('No response from the remote'));
                 return;
             }
             const answer = object_from_line(text);
             if (answer === null) {
-                reject(new Error('Invalid response from the machine'));
+                reject(new Error('Invalid response from the remote'));
                 return;
             }
             resolve(answer);
         });
-        // Whoever was sending it hung up: the machine is left with nothing rather than the
+        // Whoever was sending it hung up: the remote is left with nothing rather than the
         // half of a file that arrived — and a part with as much as was written, which the next
         // part asks about. It is told the error: a stream that goes without one after its last
         // byte is one that is done, and what it was sent would still be written, beside the next
@@ -174,7 +174,7 @@ function file_send(remote, target, source, taken)
     });
 }
 
-// A step of a copy this machine's agent fetches by itself (agent_copy_fetch), its bytes past
+// A step of a copy this remote's agent fetches by itself (agent_copy_fetch), its bytes past
 // this host: {answer, destroy}. answer settles with the last thing it says: {said, lost}. heard,
 // called with {read, taken, whole, now} as it goes, hears how far it is; destroy(error) ends the
 // step.
@@ -191,7 +191,7 @@ function copy_fetch(remote, target, heard)
             const lines = (rest + chunk.toString('utf8')).split('\n');
             rest = lines.pop();
             if (rest.length > SAID_LINE_BYTES) {
-                stream.destroy(new Error('Invalid response from the machine'));
+                stream.destroy(new Error('Invalid response from the remote'));
                 return;
             }
             for (const text of lines) {
@@ -207,7 +207,7 @@ function copy_fetch(remote, target, heard)
         stream.on('error', reject);
         stream.on('end', function () {
             if ((last === null) || (last.said === null) || (typeof last.said !== 'object')) {
-                reject(new Error('No response from the machine'));
+                reject(new Error('No response from the remote'));
                 return;
             }
             resolve(last);

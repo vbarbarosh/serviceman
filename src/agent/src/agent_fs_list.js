@@ -2,7 +2,7 @@ const agent_fs_path = require('./agent_fs_path');
 const fs = require('fs');
 const path = require('path');
 
-// One folder of this machine, read as the agent's own user: what that user may not open,
+// One folder of this remote, read as the agent's own user: what that user may not open,
 // this cannot show. Folders first, then files, each half by name. A folder of a token that is
 // not there yet is an empty one: it is made when something is first written into it.
 async function agent_fs_list(asked, root)

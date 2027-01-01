@@ -1,9 +1,9 @@
 import machine_tiles from './machine_tiles.js';
 
-// The machines a shared folder can be mounted on, as a form's tiles (machine_tile): each says
+// The remotes a shared folder can be mounted on, as a form's tiles (machine_tile): each says
 // its free disk and its memory, or, in `why`, why it cannot take one
 //
-//     machines    the machines as GET /api/v1/shared-folders has them: {name, phase, mount_why}
+//     remotes    the remotes as GET /api/v1/shared-folders has them: {name, phase, mount_why}
 //     state       the status, for their numbers
 function shared_machine_tiles(machines, state)
 {

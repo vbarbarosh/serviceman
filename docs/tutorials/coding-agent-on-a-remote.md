@@ -1,27 +1,27 @@
-# A coding agent on a machine
+# A coding agent on a remote
 
-Claude or Codex working on a project on another machine, a VPS or a laptop, in ai-box, from
-the control page alone. No ssh: everything below is typed in the machine's **Shell** tab.
+Claude or Codex working on a project on another remote, a VPS or a laptop, in ai-box, from
+the control page alone. No ssh: everything below is typed in the remote's **Shell** tab.
 The project here is [space-worlds-game](https://github.com/vbarbarosh/space-worlds-game); put
 your own in its place.
 
 What you have at the end:
 
-- ai-box set up and built on the machine
+- ai-box set up and built on the remote
 - the project cloned there, with a key that may push to that repository and no other
 - a coding agent in it that goes on when the page is closed, the link drops or the ServiceMan
   agent restarts, and that you join again from any browser
 
 ## Before you start
 
-- A machine with the ServiceMan agent dialled in: [Remotes](../remotes.md), **+ Add remote**
+- A remote with the ServiceMan agent dialled in: [Remotes](../remotes.md), **+ Add remote**
   and the command from its **Install** tab. Here it is called `vps1`.
 - Ubuntu, and a user on it with `sudo`: the agent's own user, which is the one the Shell opens
   as. ai-box runs as that user and needs no root after setup.
 - Write access to the repository on GitHub, to add a key to it.
 
 Open `vps1` on the control page, then its **Shell** tab, and press **+**: that opens a
-terminal, a login shell in the agent user's home. A terminal is kept running by the machine,
+terminal, a login shell in the agent user's home. A terminal is kept running by the remote,
 not by the page: closing the tab or the browser leaves it as it is, and the Shell tab shows it
 again later, with what it printed meanwhile. It ends when its shell does (`exit`) or with the
 **×** on its tab. [Terminals from another program](../terminals.md) says how they are kept.
@@ -60,11 +60,11 @@ alone.
 
 ## 3. A key that may push
 
-A **deploy key**: an ssh key that GitHub accepts for one repository only. One key per machine
-and repository, so taking one machine's access away is deleting one key on GitHub, and a key
-copied off that machine reaches nothing else.
+A **deploy key**: an ssh key that GitHub accepts for one repository only. One key per remote
+and repository, so taking one remote's access away is deleting one key on GitHub, and a key
+copied off that remote reaches nothing else.
 
-On the machine:
+On the remote:
 
 ```
 ssh-keygen -t ed25519 -N '' -C 'vps1 space-worlds-game' -f ~/.ssh/space-worlds-game
@@ -72,7 +72,7 @@ cat ~/.ssh/space-worlds-game.pub
 ```
 
 `-N ''` leaves it without a passphrase: nobody is there to type one when the agent's work is
-pushed, and ai-box's `push` asks the machine's git with no terminal at all. The key is
+pushed, and ai-box's `push` asks the remote's git with no terminal at all. The key is
 mode 600 in `~/.ssh`, and no box sees it: ai-box mounts the project folder, never your home.
 
 On GitHub, in the repository: **Settings → Deploy keys → Add deploy key**. Title `vps1`, the
@@ -83,7 +83,7 @@ where `gh` is logged in, with the `.pub` file copied there:
 gh repo deploy-key add space-worlds-game.pub -R vbarbarosh/space-worlds-game --allow-write --title vps1
 ```
 
-Back on the machine, give the key a host name of its own, so git uses it for this repository
+Back on the remote, give the key a host name of its own, so git uses it for this repository
 and your other keys for everything else:
 
 ```
@@ -131,7 +131,7 @@ Install the project's own dependencies inside the box, where its toolchain is:
 ~/ai-box/bin/run bin/configure
 ```
 
-## 5. Log in, once per machine
+## 5. Log in, once per remote
 
 ```
 cd ~/work/space-worlds-game
@@ -143,9 +143,9 @@ and paste the code back into the Shell. For Codex, open the box with `~/ai-box/b
 `codex login --device-auth` in it: it prints a code to type on the laptop. Both are the
 subscriptions' logins, no API key.
 
-The logins are kept in `~/ai-box/data/` on this machine, so every box opened here is logged
+The logins are kept in `~/ai-box/data/` on this remote, so every box opened here is logged
 in from now on, but for those opened [from a fence](../deploy.md#ai-box-from-a-fence): these log in
-once, on their own. Another machine logs in on its own; copying the files over is what ServiceMan's
+once, on their own. Another remote logs in on its own; copying the files over is what ServiceMan's
 synced files are for, and they are not built yet ([terminal services](../../notes/terminal-services.md)).
 
 Leave Claude with `/exit`: the box closes with it. A box opened with a bare `bin/run` closes with `exit`.
@@ -160,7 +160,7 @@ cd ~/work/space-worlds-game
 ~/ai-box/bin/run claude
 ```
 
-- **The machine keeps the terminal**, not the page: the agent goes on working with the tab
+- **The remote keeps the terminal**, not the page: the agent goes on working with the tab
   closed and the link down.
 - **A restart leaves it running**, of serviceman and of the ServiceMan agent alike: the
   terminal belongs to a small process of its own, which neither of them takes along.
@@ -170,7 +170,7 @@ cd ~/work/space-worlds-game
 No tmux is needed for any of this.
 
 Leave it running: just close the tab. Later, from any browser, open `vps1` and its **Shell**
-tab again: every terminal of the machine has a tab there, whoever opened it.
+tab again: every terminal of the remote has a tab there, whoever opened it.
 
 When Claude exits, the shell in the project folder is still there; `exit` there, or the **×**
 on the tab, ends the terminal.
@@ -192,14 +192,14 @@ git push
 
 ai-box is getting two commands for the agent itself: `commit`, which takes one patch and
 makes one commit of it, and `push`, which pushes the branch the box was started on and nothing
-else. A commit made that way is never rewritten. Both ask the machine's git outside the box, so
+else. A commit made that way is never rewritten. Both ask the remote's git outside the box, so
 they will push with this same key: nothing here changes when they arrive.
 
 ## Not here yet
 
 - **The notes** of the project, at `/notes` in the box: they live on your computer,
-  and copying them to the machine and back is ServiceMan's part of
+  and copying them to the remote and back is ServiceMan's part of
   [terminal services](../../notes/terminal-services.md), still a specification.
-- **Sessions from the control page**: a list of the coding agents on every machine, started
+- **Sessions from the control page**: a list of the coding agents on every remote, started
   and attached with a click, the box rebuilt on a clock. The same specification.
-- **One login for every machine**: synced files, the same specification.
+- **One login for every remote**: synced files, the same specification.

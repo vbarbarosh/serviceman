@@ -33,13 +33,13 @@ test('Services: cards by name to open, a table in the config\'s order, and the o
     assert.deepStrictEqual(kept, {'serviceman.services_view': 'table'});
     assert.strictEqual((await pane_of({})).as_cards, false, 'opened again');
 
-    // A machine's own page has its services alone, always as the table
+    // A remote's own page has its services alone, always as the table
     pane.click_view('cards');
     const on_vps1 = await pane_of({remote: 'vps1', embedded: true});
     assert.deepStrictEqual([on_vps1.as_cards, on_vps1.rows.map(v => v.name), on_vps1.page_link], [false, ['crm', 'backup'], null]);
 });
 
-test('Services: the find box finds by name, kind, machine, address or image, and Enter opens what it found', async function (t) {
+test('Services: the find box finds by name, kind, remote, address or image, and Enter opens what it found', async function (t) {
     storage_mocked(t);
     const opened = [];
     globalThis.window = {open: v => opened.push(v)};

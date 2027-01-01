@@ -10,7 +10,7 @@ const USER_ICON = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s
 const STEPS = [{key: 'apps', name: 'Apps', answer: ''}];
 
 // Add app, a level under a database's page: every app, those that reach the database to
-// tick (on its machine, or a program on a machine its port is brought to, as the Data tab offers
+// tick (on its remote, or a program on a remote its port is brought to, as the Data tab offers
 // them), then those that have it already, ticked and fixed, then the others, each saying why not.
 // One ticked is given it as its Data tab gives one, and finds it from its next start.
 //
@@ -75,7 +75,7 @@ const database_give = {
         // Its server is not there to be given now, or ''
         away_said: function () {
             if (this.server.online === false) {
-                return 'Machine offline';
+                return 'Remote offline';
             }
             return (this.server.phase === 'up') ? '' : 'Not running';
         },
@@ -100,7 +100,7 @@ const database_give = {
                 {name: 'Database', icon: DATABASE_ICON, value: this.database.name},
                 {name: 'Engine', icon: DATABASE_ICON, value: this.engine},
                 {name: 'Server', icon: SERVER_ICON, value: this.server.name},
-                {name: 'Machine', icon: SERVER_ICON, value: this.server.title},
+                {name: 'Remote', icon: SERVER_ICON, value: this.server.title},
                 {name: 'Env', icon: VARIABLE_ICON, value: this.env},
                 {name: 'User', icon: USER_ICON, value: this.database.user},
                 {name: 'Password', icon: LOCK_ICON, value: 'set by serviceman'},
@@ -176,7 +176,7 @@ const database_give = {
     },
 };
 
-// The machine a service is on, '' for one serviceman itself serves
+// The remote a service is on, '' for one serviceman itself serves
 function machine_of(service)
 {
     return ((service.remotes === undefined) || (service.remotes.length === 0)) ? '' : service.remotes[0];

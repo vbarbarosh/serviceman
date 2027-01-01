@@ -131,7 +131,7 @@ async function path_stat(connect, id, full)
 }
 
 // One name carried to another. A name that is there is never replaced and never moved into:
-// the answer is `<name> already exists`, the words a machine's own disk has for it, and both
+// the answer is `<name> already exists`, the words a remote's own disk has for it, and both
 // names stay as they were. The look is docker's, which sees a link as itself, leading
 // somewhere or nowhere. mv is told -n and -T for a name made since the look: it leaves a file
 // there alone and moves nothing into a folder there. Most mv say nothing of a name they left

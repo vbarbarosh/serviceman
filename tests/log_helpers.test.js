@@ -4,7 +4,7 @@ const log_ids_valid = require('../src/helpers/log_ids_valid');
 const log_text = require('../src/helpers/log_text');
 const test = require('node:test');
 
-test('a line\'s group is a uid and its sender a word, and a machine\'s line of another shape is none', function () {
+test('a line\'s group is a uid and its sender a word, and a remote\'s line of another shape is none', function () {
     assert.strictEqual(log_ids_valid('cabcdefghijk', 'service_start_begin'), true);
     assert.strictEqual(log_ids_valid('c0123456789a', 'x'), true);
     assert.strictEqual(log_ids_valid('cabcdefghijk][evil', 'ok'), false);

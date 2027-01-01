@@ -14,7 +14,7 @@ const TOKEN2 = 'fedcba9876543210fedcba9876543210';
 const DAY_MS = 24*3600*1000;
 
 // Asked, down, back on a new boot, looked at: each phase as the status shows it, and the log
-test('a machine asked to restart is followed down and back, and looked at once it is', async function (t) {
+test('a remote asked to restart is followed down and back, and looked at once it is', async function (t) {
     const running = await serviceman_start(t);
     const vps1 = await agent_fake(t, running, TOKEN, {can: ['machine_restart', 'root'], uptime_ms: 10*DAY_MS});
     const asked = await control(running, 'POST', '/api/v1/remotes/vps1/restart');
@@ -29,7 +29,7 @@ test('a machine asked to restart is followed down and back, and looked at once i
     assert.ok(restart.back_at >= restart.down_at, 'back after down');
     assert.strictEqual(restart.error, null);
     assert.ok(back.asked.includes('security'), `a Security look asked it: ${back.asked.join(', ')}`);
-    const words = ['machine_restart_asked', 'machine_restart_going', 'machine_restart_down', 'machine_restart_back'];
+    const words = ['remote_restart_asked', 'remote_restart_going', 'remote_restart_down', 'remote_restart_back'];
     assert.deepStrictEqual(words.filter(v => running.app.log_lines.some(vv => vv.includes(`[${v}] remote=vps1`))), words);
 });
 
@@ -45,12 +45,12 @@ test('a link back on the same boot is not the restart, which is still to come', 
     assert.strictEqual(restart_of(running, 'vps1').phase, 'going');
 });
 
-// What is refused, and why: an unknown or away machine, an old agent, no root half, and a
-// second machine while the first is not back
-test('a restart is refused where it cannot be done, and one machine at a time', async function (t) {
+// What is refused, and why: an unknown or away remote, an old agent, no root half, and a
+// second remote while the first is not back
+test('a restart is refused where it cannot be done, and one remote at a time', async function (t) {
     const running = await serviceman_start(t);
     const nobody = await control(running, 'POST', '/api/v1/remotes/ghost/restart');
-    assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'No machine named "ghost"']);
+    assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'No remote named "ghost"']);
     const away = await control(running, 'POST', '/api/v1/remotes/vps1/restart');
     assert.deepStrictEqual([away.status, away.body.error], [409, 'vps1 is offline']);
     const old = await agent_fake(t, running, TOKEN, {can: ['root'], uptime_ms: DAY_MS});
@@ -71,9 +71,9 @@ test('a restart is refused where it cannot be done, and one machine at a time', 
     assert.deepStrictEqual([facts.status, facts.body.refused], [200, 'No root agent on vps1: sudo reboot']);
 });
 
-// The agent's refusal is the answer, and the restart ends there; a machine that does not go
+// The agent's refusal is the answer, and the restart ends there; a remote that does not go
 // down, or does not come back, is said so once its time is up
-test('a refusal, a machine that stays up and one that does not come back each end in an error', async function (t) {
+test('a refusal, a remote that stays up and one that does not come back each end in an error', async function (t) {
     const before = [machine_restart.go_down_ms, machine_restart.come_back_ms];
     t.after(function () {
         [machine_restart.go_down_ms, machine_restart.come_back_ms] = before;
@@ -131,7 +131,7 @@ function restart_of(running, name)
     return running.app.remote_by_name[name].state.restart;
 }
 
-// A serviceman of two machines, vps1 and vps2, neither dialled in yet; closed with the test
+// A serviceman of two remotes, vps1 and vps2, neither dialled in yet; closed with the test
 async function serviceman_start(t)
 {
     const config = config_from_json({listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: [{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}], services: []}, __dirname);
@@ -156,7 +156,7 @@ async function serviceman_start(t)
     return {app, control_port: servers.control.address().port};
 }
 
-// A machine's agent played by hand: it dials in with the token, says hello as an agent that can
+// A remote's agent played by hand: it dials in with the token, says hello as an agent that can
 // be asked what `said.can` names, booted `said.uptime_ms` ago, and answers machine_restart as
 // the root half does (or refuses it with `said.refuse`), anything else with a refusal. Resolves
 // once serviceman has it online, with what it was asked so far.

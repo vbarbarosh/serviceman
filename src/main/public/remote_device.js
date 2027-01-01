@@ -3,7 +3,7 @@ import device_fact_of from './device_fact_of.js';
 import device_said from './device_said.js';
 import snippet from './snippet.js';
 
-// What opens each device by hand: the file, the rules and what udev looks at again, as the machine's
+// What opens each device by hand: the file, the rules and what udev looks at again, as the remote's
 // agent has them (agent_device_open)
 const DEVICES = {
     '/dev/kvm': {
@@ -18,15 +18,15 @@ const DEVICES = {
     },
 };
 
-// A name the machine's agent writes into the rule (agent_device_open): any other, said by a machine,
+// A name the remote's agent writes into the rule (agent_device_open): any other, said by a remote,
 // would be more than a name in a line a person runs with sudo
 const RE_USER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 
-// How a device of the machine stands, a fact of its Machine card: open to the apps that are given it,
+// How a device of the remote stands, a fact of its Hardware card: open to the apps that are given it,
 // closed, or none. A video card is said by its nodes, and may be open with ROCm's closed beside it. A
-// closed one is opened with a press where the machine has its root half, and by the lines under Manual
+// closed one is opened with a press where the remote has its root half, and by the lines under Manual
 // anywhere: the same rule of udev's. An NVIDIA card has a line of its own, with the lines that open that
-// one. Not there for a machine that runs no containers, and for an agent too old to say.
+// one. Not there for a remote that runs no containers, and for an agent too old to say.
 const remote_device = {
     template: `
 <div v-if="(fact !== null)" :class="{wide: (hand_open || nvidia_open || (error !== ''))}">

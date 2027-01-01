@@ -1,4 +1,4 @@
-// The range a machine's charts are read for: the one picked, but the hour in place of the ten
+// The range a remote's charts are read for: the one picked, but the hour in place of the ten
 // minutes where its agent is from before them (no metrics_live, before 1.32)
 //
 //     view      a remote of the status: {machine: {can: ['metrics', 'metrics_live', …]}}

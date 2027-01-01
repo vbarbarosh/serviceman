@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-// The token other machines' agents ask this machine's agent with, made the first time it is
+// The token other remotes' agents ask this remote's agent with, made the first time it is
 // wanted and kept beside the secrets, never in the config: {<remote>: token}. Read once; the
 // process holds it after that, and writes it back when one is made.
 function door_token(app, name)
@@ -35,7 +35,7 @@ function tokens_of(app)
 }
 
 // Written so a crash never leaves half a file: synced, renamed over the old one, mode 600. Each
-// of them lets a caller into every service of a machine.
+// of them lets a caller into every service of a remote.
 function tokens_write(app)
 {
     const file = tokens_path(app);

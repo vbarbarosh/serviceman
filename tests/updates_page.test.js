@@ -65,7 +65,7 @@ test('Install whose answer was lost, but which began, shows the install', async 
     }
 });
 
-// The machine serviceman runs on goes last because an upgrade of Docker there restarts
+// The serviceman host goes last because an upgrade of Docker there restarts
 // serviceman, which keeps no install over a restart. Its answer with no install broke the list
 // that followed it; now the rows stay as last seen, said as not followed.
 test('an install serviceman no longer has after a restart leaves its rows as last seen', async function () {
@@ -81,7 +81,7 @@ test('an install serviceman no longer has after a restart leaves its rows as las
 
         running.app.apt_all = null;
         await section.read();
-        assert.deepStrictEqual({forgotten: section.forgotten, ended: section.ended, phases: section.batch.remotes.map(v => `${v.name} ${v.phase}`), foot: section.run_foot.map(v => v.text)}, {forgotten: true, ended: true, phases: ['laptop lost', 'vps1 ok'], foot: ['Installed on 2 machines', '1 done', '1 unknown']});
+        assert.deepStrictEqual({forgotten: section.forgotten, ended: section.ended, phases: section.batch.remotes.map(v => `${v.name} ${v.phase}`), foot: section.run_foot.map(v => v.text)}, {forgotten: true, ended: true, phases: ['laptop lost', 'vps1 ok'], foot: ['Installed on 2 remotes', '1 done', '1 unknown']});
     }
     finally {
         section.closed = true;
@@ -112,7 +112,7 @@ test('serviceman away for three minutes is said so, and not taken for an answer'
     }
 });
 
-// A machine online with these updates, as the status says it; more: fields put over it
+// A remote online with these updates, as the status says it; more: fields put over it
 function online(updates, more)
 {
     return Object.assign({name: 'vps1', title: 'Hetzner, Falkenstein', phase: 'online', agent_version: '1.40.0', agent_built: null, left_at: null, machine: {os: 'Debian 12', can: ['apt'], updates}}, more);
@@ -161,9 +161,9 @@ async function serviceman_start()
     };
 }
 
-// Each machine as the list draws it: what waits, whether Install can take it, and what helps
+// Each remote as the list draws it: what waits, whether Install can take it, and what helps
 // where it cannot
-test('a row says what waits on its machine, and whether Install can take it', async function () {
+test('a row says what waits on its remote, and whether Install can take it', async function () {
     const {updates_row} = await import(path.join(PUBLIC, 'updates_page.js'));
     const now = Date.UTC(2026, 10, 20, 12, 0);
     const hour = 3600000;
@@ -178,8 +178,8 @@ test('a row says what waits on its machine, and whether Install can take it', as
     assert.deepStrictEqual(said(old).concat([old.line]), ['Unknown', 'idle', 'needs', false, null, 'agent too old']);
 });
 
-// The machine serviceman runs on last: its row says so before Install is pressed
-test('the machine serviceman runs on says it last', async function () {
+// The serviceman host last: its row says so before Install is pressed
+test('the serviceman host says it last', async function () {
     const {updates_row} = await import(path.join(PUBLIC, 'updates_page.js'));
     const now = Date.now();
     const remote = {name: 'laptop', title: 'this computer', phase: 'online', agent_version: '1.40.0', left_at: null, serviceman_here: true, machine: {os: 'Ubuntu 24.04', can: ['apt'], updates: {pending: 4, security: 0, held: 2, reboot: false, lists_at: now}}};

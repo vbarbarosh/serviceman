@@ -2,14 +2,14 @@
 
 A terminal for a web page: xterm in a Vue component, fitted to its frame, following the
 page's theme, joined over a websocket to whatever the host opened at the far end — a shell
-in a container, a pty on a machine.
+in a container, a pty on a remote.
 
 It knows nothing of what it is joined to. The page half opens a websocket at the address it
 is given and draws what comes back. The server half joins that websocket to a stream the host
 opened. The host decides who may open one, opens the far end, and says what it is.
 
 serviceman is the first host: its Shell tab of a service opens `docker exec` in a container,
-and its Shell tab of a machine opens a pty there through the machine's agent.
+and its Shell tab of a remote opens a pty there through the remote's agent.
 
 ## Layout
 
@@ -27,7 +27,7 @@ What it holds and does is written down in `server/terminal_manifest.js`, for a h
 give rights and show by: its kind of items and the commands on them, in
 [the shape every module has](../../README.md#modules).
 
-A host that keeps terminals on a machine, to be joined later, lists, makes, signals, ends and
+A host that keeps terminals on a remote, to be joined later, lists, makes, signals, ends and
 joins them here, under the base it mounts it at — serviceman's is
 `/api/v1/remotes/<name>/terminals`. Each door but the join is one call of the host's
 `call(method, params)`:
@@ -94,7 +94,7 @@ The kept terminals' API, for a host that keeps them:
     const terminal_serve = require('../modules/terminal/server/terminal_serve');
 
     await terminal_serve(req, res, {
-        // term_list, term_create, term_signal, term_end, term_end_idle -> what the machine answers
+        // term_list, term_create, term_signal, term_end, term_end_idle -> what the remote answers
         call: (method, params) => ask_the_machine(method, params),
         join: name => a_stream_to_join(name),           // -> {stream, url}; optional
         tail: '',                                       // the address after the base
@@ -135,14 +135,14 @@ Ctrl-W, Ctrl-T and Ctrl-N too. Holding Esc leaves.
 ## In serviceman
 
 - `src/main/src/routes/handle_control_request.js` sends `/api/v1/remotes/<name>/terminals…` to
-  `terminal_serve`, after its own refusals: no such machine, not connected; its `call()` asks
+  `terminal_serve`, after its own refusals: no such remote, not connected; its `call()` asks
   the agent, and refuses an agent from before what is asked, a name that is not one, and an
   `env` or a `cwd` its shell would not take; its `join()` is a stream kept for a minute, which
   `handle_control_upgrade.js` joins once, for whoever asked, to the terminal
 - `src/main/public/remote_shell.js` asks for a join each time it joins a terminal, and gives
   the component the stream's address
 - `src/main/src/routes/handle_control_upgrade.js` opens the far end for `/api/v1/shell`,
-  `docker exec` for a service or a pty through the agent for a machine, and attaches it
+  `docker exec` for a service or a pty through the agent for a remote, and attaches it
 - `src/main/public/remote_shell.js` and `service_shell.js` are the two Shell tabs, each a
   wrapper that gives the url, the title, and for a service the buttons of its instances
 - `src/main/public/index.html` loads the css and maps `terminal/`; the control server serves

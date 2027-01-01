@@ -12,10 +12,10 @@ import state_pill from './state_pill.js';
 // The tone of each state, as a pill draws it
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
 
-// A check a column, the last folding first on a narrow screen; a machine with nothing to show
+// A check a column, the last folding first on a narrow screen; a remote with nothing to show
 // says why across them
 const COLUMNS = [
-    {key: 'name', label: 'Machine', wraps: true},
+    {key: 'name', label: 'Remote', wraps: true},
     {key: 'open', label: 'Open ports', fold: 7, phone: 'row', spread: v => (v.checks.length === 0) ? ['firewall', 'ssh', 'updates', 'auto', 'system', 'vulnerabilities'] : []},
     {key: 'firewall', label: 'Firewall', fold: 4, phone: 'row'},
     {key: 'ssh', label: 'SSH', fold: 5, phone: 'row'},
@@ -25,10 +25,10 @@ const COLUMNS = [
     {key: 'vulnerabilities', label: 'Vulnerabilities', fold: 6, phone: 'row'},
 ];
 
-// What each machine leaves open to harm, worst first: a row per machine, a column per check,
+// What each remote leaves open to harm, worst first: a row per remote, a column per check,
 // as the last look at it found. A click on a row opens its page, /security/<name>: what stands
-// behind each check, and what mends it, a click where the machine's root half can (ssh's
-// passwords, automatic updates), else the tab of the machine's page that does. Each machine is
+// behind each check, and what mends it, a click where the remote's root half can (ssh's
+// passwords, automatic updates), else the tab of the remote's page that does. Each remote is
 // looked at once an hour and when it connects; Check looks at every one, as Health's does.
 const security_pane = {
     template: `
@@ -41,7 +41,7 @@ const security_pane = {
         </template>
     </page-head>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
-    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines">
+    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No remotes">
         <template #tools>
             <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter by its name" spellcheck="false">
             <span class="dt-chips">
@@ -68,7 +68,7 @@ const security_pane = {
             </template>
         </template>
         <template #actions="{row}">
-            <button type="button" @click="$emit('remote', row.remote)">Open machine</button>
+            <button type="button" @click="$emit('remote', row.remote)">Open remote</button>
         </template>
     </data-table>
 </article>
@@ -79,10 +79,10 @@ const security_pane = {
     data: function () {
         // asked: Check was pressed and its looks have not shown in the status yet, so the
         // button says Checking from the click on, not a second later
-        // mends: the mend a click started on each machine, until a look after it shows; the
+        // mends: the mend a click started on each remote, until a look after it shows; the
         // status says it too, for a page opened meanwhile. mend_errors: why one failed, by
-        // machine and check, under that check; asking_mend: the one whose question stands in
-        // its button's place, by machine and check
+        // remote and check, under that check; asking_mend: the one whose question stands in
+        // its button's place, by remote and check
         // filter, show: the find box and the chip picked, all, bad or warn
         return {COLUMNS, asking: false, asked: false, error: null, mends: {}, mend_errors: {}, asking_mend: null, filter: '', show: 'all'};
     },
@@ -101,10 +101,10 @@ const security_pane = {
         chips: function () {
             return [{value: 'all', label: 'All', phase: null, count: this.rows.length}, {value: 'bad', label: 'Critical', phase: 'failed', count: this.state_count('bad')}, {value: 'warn', label: 'Warnings', phase: 'stopping', count: this.state_count('warn')}];
         },
-        // The footer: how many machines, critical, with warnings, not checked
+        // The footer: how many remotes, critical, with warnings, not checked
         foot: function () {
             const unlooked = this.rows.filter(v => v.checks.length === 0).length;
-            const out = [{text: plural(this.rows.length, '# machine', '# machines'), tone: ''}];
+            const out = [{text: plural(this.rows.length, '# remote', '# remotes'), tone: ''}];
             if (this.state_count('bad') > 0) {
                 out.push({text: `${this.state_count('bad')} critical`, tone: 'bad'});
             }
@@ -119,7 +119,7 @@ const security_pane = {
         checking: function () {
             return this.asked || ((this.security !== null) && this.security.checking);
         },
-        // What is critical and what is a warning, counted over every machine's checks
+        // What is critical and what is a warning, counted over every remote's checks
         summary: function () {
             if ((this.security === null) || this.rows.every(v => v.checks.length === 0)) {
                 return {state: 'muted', text: ''};
@@ -142,13 +142,13 @@ const security_pane = {
             const times = this.rows.map(v => v.at).filter(v => v !== null);
             return (times.length === 0) ? null : Math.max(...times);
         },
-        // How many machines are being looked at now
+        // How many remotes are being looked at now
         looking: function () {
             return this.rows.filter(v => v.checking).length;
         },
         checked_text: function () {
             if (this.looking > 0) {
-                return plural(this.looking, 'checking # machine', 'checking # machines');
+                return plural(this.looking, 'checking # remote', 'checking # remotes');
             }
             return (this.last_at === null) ? '' : `checked ${format_ms(Math.max(0, this.state.now - this.last_at))} ago`;
         },
@@ -169,11 +169,11 @@ const security_pane = {
         tone_of: function (state) {
             return TONES[state];
         },
-        // How many machines stand so
+        // How many remotes stand so
         state_count: function (state) {
             return this.rows.filter(v => v.state === state).length;
         },
-        // Under a machine away: since when, as its page says it
+        // Under a remote away: since when, as its page says it
         away_of: function (row) {
             const found = this.state.remotes.find(v => v.name === row.remote);
             if (found === undefined) {
@@ -181,7 +181,7 @@ const security_pane = {
             }
             return ((found.left_at === null) || (found.left_at === undefined)) ? remote_state_text(found) : `offline since ${clock_of(found.left_at)}`;
         },
-        // The line under a machine's name: that it is away, or being looked at; on its page, when
+        // The line under a remote's name: that it is away, or being looked at; on its page, when
         // it was looked at as well
         line_of: function (row, more) {
             const parts = [(row.phase === 'online') ? '' : this.away_of(row), row.checking ? 'checking…' : ''];
@@ -193,7 +193,7 @@ const security_pane = {
         checks_in: function (row, key) {
             return row.checks.filter(v => v.key === key);
         },
-        // A machine away is shown for its last look, faded; one with something to mend or to look
+        // A remote away is shown for its last look, faded; one with something to mend or to look
         // at has its edge
         row_class: function (row) {
             if (row.phase !== 'online') {
@@ -201,7 +201,7 @@ const security_pane = {
             }
             return {bad: 'dt-bad', warn: 'dt-warn'}[row.state] || '';
         },
-        // Why a machine has no checks to show
+        // Why a remote has no checks to show
         note_of: function (row) {
             if (row.error !== null) {
                 return `Check failed: ${row.error}`;
@@ -214,7 +214,7 @@ const security_pane = {
             }
             return 'Pending';
         },
-        // The mend going on at a machine: the one clicked here, from the click until a look
+        // The mend going on at a remote: the one clicked here, from the click until a look
         // after it shows, else the one the status says another page started
         mending_of: function (row) {
             const mine = this.mends[row.remote];
@@ -234,7 +234,7 @@ const security_pane = {
             }
             this.asking_mend = this.mend_key(row, check);
         },
-        // A check mended by the machine's root half. The button turns its ring from the click on;
+        // A check mended by the remote's root half. The button turns its ring from the click on;
         // the check changes with the look that follows, and a failure is said under it.
         mend: async function (row, check) {
             const at = Date.now();

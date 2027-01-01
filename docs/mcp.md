@@ -58,7 +58,7 @@ new ones alone. Another's name is refused, and that app stays as it was:
 The agent reads it to find the name of an app it sent before, and to see which names are taken.
 For a token that is not kept, the apps are every app of files on serviceman, and the answer says
 that each is someone's: a send under one of their names replaces that app. An app on a socket
-is listed too, marked as one `app_send` does not send to, and so is one that runs on a machine, for
+is listed too, marked as one `app_send` does not send to, and so is one that runs on a remote, for
 a token with the `app_folders` right. With none, it says how one is made:
 `This token has made no app yet, and it sends only the apps it makes: app_send under a name of
 your own makes one.`
@@ -88,20 +88,20 @@ its own.
 ## The token
 
 On serviceman's page, **Tokens**, **New token**, step by step: **Label**, which says
-whose it is (`the box of the notes project`); **Rights**, **Create** in **Apps**; **Machines**, the one
+whose it is (`the box of the notes project`); **Rights**, **Create** in **Apps**; **Remotes**, the one
 its apps may run on; then **Review**, and **Create**. It is shown once, so copy it then: only its
 hash is kept. **Rotate…** gives it a new value and **Revoke…** ends it at once,
 as for any token ([A token for every caller](deploy.md#a-token-for-every-caller)).
 
-**Create** also lets the box put up an app that runs on that machine, in a container
-([by one call](config.md#an-app-put-on-a-machine-in-one-call)), with the machine's video card where the
+**Create** also lets the box put up an app that runs on that remote, in a container
+([by one call](config.md#an-app-put-on-a-remote-in-one-call)), with the remote's video card where the
 call asks for it and there is one ([The video card](config.md#the-video-card)). `app_send` sends pages
 alone, and the right `apps` is enough for those: ticked by itself under **Custom rights**, with
-**own apps only** under it, as it is for a new token, it wants no machine.
+**own apps only** under it, as it is for a new token, it wants no remote.
 
 An `apps` token sends an app of files, a new one or a new version, adds an app on a socket
-(`PUT /api/v1/apps/<name>/socket`) on a machine it sees alone and at the socket named after the
-app, and lists the apps it may send to (`GET /api/v1/apps`). An app of files touches no machine,
+(`PUT /api/v1/apps/<name>/socket`) on a remote it sees alone and at the socket named after the
+app, and lists the apps it may send to (`GET /api/v1/apps`). An app of files touches no remote,
 and the token no secret and no other kind of service. Give each box a token of its own:
 [its history](deploy.md#what-each-token-did) has every send with how it was answered, the log names
 the token of each (`control_token_used token="the box of the notes project"`), and one box is

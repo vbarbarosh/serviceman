@@ -1,12 +1,12 @@
 const debian_version_compare = require('./debian_version_compare');
 
-// Which critical CVEs of a release hit one machine, as Ubuntu's file says them
-// (oval_critical_reader) and as the machine is now: its packages and its running kernel. Each
+// Which critical CVEs of a release hit one remote, as Ubuntu's file says them
+// (oval_critical_reader) and as the remote is now: its packages and its running kernel. Each
 // says what it hits and how it stands:
 //
 //     fix_out   a fixed version is out and not installed: install the updates (for a kernel,
 //               then restart into it)
-//     restart   the fixed kernel is installed and not running yet: restart the machine
+//     restart   the fixed kernel is installed and not running yet: restart the remote
 //     pro       the only fix is Ubuntu Pro's (a version with +esm), which apt here may not see
 //     no_fix    Ubuntu has no fix out yet
 //
@@ -74,7 +74,7 @@ function holds(node, machine)
 
 // One kernel hit for the one running kernel. "Is it running" and "is it under the fix" say the
 // same kernel, and several of Ubuntu's kernels share a release's pattern (linux and linux-riscv
-// are both 6.8.0-N-generic): the one an ordinary machine runs is taken, linux first, then an
+// are both 6.8.0-N-generic): the one an ordinary remote runs is taken, linux first, then an
 // HWE kernel, then any but riscv; within it, the fixed version is kept.
 function merged(hits)
 {

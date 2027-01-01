@@ -1,6 +1,6 @@
 const docker_read = require('./docker_read');
 
-// The folder of another compose project of that name on a machine, '' for none. compose knows a
+// The folder of another compose project of that name on a remote, '' for none. compose knows a
 // project by its name alone, its folder's where its file gives none: up for this one would make the
 // other's containers again as its own, and down would end them. A container that is stopped counts:
 // it is that project's still.

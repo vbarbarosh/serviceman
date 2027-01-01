@@ -6,7 +6,7 @@ const path = require('path');
 const STAMP = '/var/lib/apt/periodic/update-success-stamp';
 const LISTS = '/var/lib/apt/lists';
 
-// When apt last fetched its package lists, in ms, the newer of the two; null on a machine that
+// When apt last fetched its package lists, in ms, the newer of the two; null on a remote that
 // shows neither. What apt counts as waiting is as old as this: an update published since is
 // not in it until the lists are fetched again.
 function agent_apt_lists_at(base)

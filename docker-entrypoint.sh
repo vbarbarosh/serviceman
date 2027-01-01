@@ -4,7 +4,7 @@
 #
 # tailscaled is asked for userspace networking, which needs no TUN device and no NET_ADMIN —
 # the connections it receives from the tailnet are dialled to 127.0.0.1 in this container,
-# where serviceman is listening. So the machine underneath publishes no port at all, and the
+# where serviceman is listening. So the host underneath publishes no port at all, and the
 # only way in is the tailnet.
 #
 # The way out is its proxy: in userspace mode nothing dialled here goes through tailscale, so a
@@ -52,7 +52,7 @@ while [ ! -S "$TS_SOCKET" ] && [ "$waited" -lt "$WAIT_TRIES" ]; do
     sleep 0.1
 done
 
-# With a key the machine joins by itself. Without one, `tailscale up` prints a link to open —
+# With a key the host joins by itself. Without one, `tailscale up` prints a link to open —
 # read it with `docker logs serviceman`. serviceman starts either way, which is why this waits
 # in the background: a host that is not on the tailnet yet still answers on its own loopback.
 join_tailnet()
@@ -64,7 +64,7 @@ join_tailnet()
         tailscale up --hostname="${TS_HOSTNAME:-serviceman}" ${TS_EXTRA_ARGS:-}
     fi
     if [ "${TS_SERVE:-}" = 1 ]; then
-        # https://<machine>.<tailnet>.ts.net in front of serviceman, on a certificate the
+        # https://<host>.<tailnet>.ts.net in front of serviceman, on a certificate the
         # tailnet issues — the way to have https here without a public name
         tailscale serve --bg "${TS_SERVE_PORT:-3000}"
     fi
@@ -75,18 +75,18 @@ join_tailnet &
 # A config is the one thing serviceman cannot invent, so a first run gets a starting one. It is
 # yours from then on: this never writes over a config that is already there.
 #
-# It goes in the repo, beside the config a serviceman on the machine itself would read, and it
+# It goes in the repo, beside the config a serviceman on the host itself would read, and it
 # begins as a copy of that one — the same services, the same remotes — with the two things
 # that are different in here:
 #
 #   * both doors bind every address, because that is where a published port arrives; what may
-#     reach them is decided outside, by what `docker run -p` binds on the machine
+#     reach them is decided outside, by what `docker run -p` binds on the host
 #   * the control page is `exposed`, because a request forwarded by docker is a stranger to
-#     serviceman however local it was on the machine. Take it out to have the control page over
+#     serviceman however local it was on the host. Take it out to have the control page over
 #     the tailnet only — those connections do arrive on the loopback in here
 #
 # There is no control socket in it. A socket is a file, and a file inside this container is
-# nowhere: to give an agent on this machine a door, mount a folder and put the socket in there.
+# nowhere: to give an agent on this host a door, mount a folder and put the socket in there.
 if [ ! -f "$CONFIG" ]; then
     node -e '
 const fs = require("fs");
@@ -114,7 +114,7 @@ console.log(`serviceman: wrote a first config to ${file}${from}`);
 ' "$CONFIG" /app/serviceman.json
 fi
 
-# A config written before this container, or by hand, may hold what works on a machine and not
+# A config written before this container, or by hand, may hold what works on a host and not
 # in here. It is not rewritten — it is read, and what will not work is said out loud.
 node -e '
 const fs = require("fs");
@@ -125,7 +125,7 @@ const control = json.control || {};
 const said = function (text) {
     console.log(`serviceman: ${text}`);
 };
-// A path that came in on a volume is a path the machine outside can see too; everything else
+// A path that came in on a volume is a path the host outside can see too; everything else
 // in here belongs to this container alone
 const shared = function (name) {
     const dir = require("path").dirname(name);

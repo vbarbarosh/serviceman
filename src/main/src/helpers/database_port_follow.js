@@ -7,8 +7,8 @@ const log_event = require('./log_event');
 
 // A database server's port read again from docker, kept when it moved, and its forwards brought
 // from it: docker picks the port as the container starts, and starts it on another after the
-// machine or its docker restarted. Answers true once a port was read, false while the container
-// does not run (not started again yet); a server that is not up, or whose machine is away, is
+// remote or its docker restarted. Answers true once a port was read, false while the container
+// does not run (not started again yet); a server that is not up, or whose remote is away, is
 // not asked.
 async function database_port_follow(app, name)
 {

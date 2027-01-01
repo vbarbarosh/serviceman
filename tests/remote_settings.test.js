@@ -6,10 +6,10 @@ const test = require('node:test');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const VPS1 = {name: 'vps1', title: 'Hetzner, Falkenstein', token: '0123456789abcdef0123456789abcdef', logs: 'all', log_dirs: [{path: '/var/log/nginx/*.log', service: 'nginx'}], inbound: {ssh: true}};
 
-// What names a machine, and so keeps its name and keeps it from being removed: a service on it,
+// What names a remote, and so keeps its name and keeps it from being removed: a service on it,
 // alone or among others, a forward or a mount at either end, a board, a load test; a service
-// asking for a tag, or on another machine, does not
-test('what in the config names a machine: services, forwards, mounts, boards, load tests', async function () {
+// asking for a tag, or on another remote, does not
+test('what in the config names a remote: services, forwards, mounts, boards, load tests', async function () {
     const remote_named_by = (await import(path.join(PUBLIC, 'remote_named_by.js'))).default;
     const json = {
         services: [
@@ -37,11 +37,11 @@ test('what in the config names a machine: services, forwards, mounts, boards, lo
     assert.deepStrictEqual(remote_named_by({services: [{name: 'x', remote: 'vps1'}]}, 'vps9'), []);
 });
 
-// A machine's Settings is a card a setting, each saved alone: Title writes the entry with its
+// A remote's Settings is a card a setting, each saved alone: Title writes the entry with its
 // title alone changed, its logs, log folders and door kept; Drawn as writes its kind alone; a new
 // token is said before it is saved; a name the services still use is not saved at all, and says
 // why; Cancel puts the card back as it was
-test('a machine\'s Settings: each card says its change and what Save does, and saves it alone', async function () {
+test('a remote\'s Settings: each card says its change and what Save does, and saves it alone', async function () {
     const form = await form_of();
 
     const title = form_self(form, VPS1, []);
@@ -84,11 +84,11 @@ test('a machine\'s Settings: each card says its change and what Save does, and s
     assert.deepStrictEqual(await saved(() => free.card_save()), [{url: '/api/v1/remotes/vps1', method: 'PUT', body: {remote: Object.assign({}, VPS1, {name: 'vps-new'})}}]);
 });
 
-// Boards, on a machine's Settings: a tick for each board there is. Save writes the machine onto the
+// Boards, on a remote's Settings: a tick for each board there is. Save writes the remote onto the
 // ones just ticked and off the ones just unticked, in the list as the config has it by then: the
 // rest of a board, and a board made meanwhile, stay as they are. A refusal is said on the card,
 // which stays open
-test('a machine\'s Settings: Boards ticks the ones it opens, and writes those alone', async function () {
+test('a remote\'s Settings: Boards ticks the ones it opens, and writes those alone', async function () {
     const form = await form_of();
     const boards = [{name: 'apps', machines: ['laptop'], apps: ['notes']}, {name: 'home', machines: ['laptop', 'vps1'], apps: [], port: 4461}, {name: 'work', apps: ['shop']}];
     const made_since = {name: 'games', machines: ['vps1'], apps: []};

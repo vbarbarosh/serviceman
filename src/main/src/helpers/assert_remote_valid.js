@@ -9,7 +9,7 @@ function assert_remote_valid(remote, label)
         throw new Error(`${label}.name: expected lowercase letters, digits, - and _ (got ${JSON.stringify(remote.name)})`);
     }
     if ((typeof remote.token !== 'string') || (remote.token.length < SHORTEST_TOKEN)) {
-        throw new Error(`${label}.token: a secret of at least ${SHORTEST_TOKEN} characters is required — this token lets another machine run programs for you (openssl rand -hex 32)`);
+        throw new Error(`${label}.token: a secret of at least ${SHORTEST_TOKEN} characters is required — this token lets another remote run programs for you (openssl rand -hex 32)`);
     }
 }
 

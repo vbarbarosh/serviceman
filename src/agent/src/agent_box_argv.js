@@ -1,12 +1,12 @@
 const fs = require('fs');
 
-// The machine's own folders of programs, seen in the box read only: its tar, du and rm are the
+// The remote's own folders of programs, seen in the box read only: its tar, du and rm are the
 // programs there, with all they are linked with
 const HOST_DIRS = ['/bin', '/lib', '/lib32', '/lib64', '/libx32', '/sbin', '/usr'];
 
-// The line that runs a box: one command of this machine's own (tar, du, rm) as root, over one
-// folder or one docker volume, seen there as /moved, and nothing else of the machine. docker runs
-// it, in a container of an empty image (agent_box_image), so a machine whose user may run docker
+// The line that runs a box: one command of this remote's own (tar, du, rm) as root, over one
+// folder or one docker volume, seen there as /moved, and nothing else of the remote. docker runs
+// it, in a container of an empty image (agent_box_image), so a remote whose user may run docker
 // needs no sudo and downloads nothing. What a container wrote belongs to whatever user its image
 // runs as: the agent's own user may not read it, cannot give a copy its owner, and cannot delete it.
 //

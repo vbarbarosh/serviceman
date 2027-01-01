@@ -14,7 +14,7 @@ const LOG_NAMES = {
 };
 
 // The items of one batch -> rows for otel_logs. `remote` is the name of the token that let them
-// in; it is the one label a machine cannot choose, so any `remote` it sent is dropped.
+// in; it is the one label a host cannot choose, so any `remote` it sent is dropped.
 function rows_from_lines(items, remote)
 {
     const out = [];

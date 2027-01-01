@@ -11,9 +11,9 @@ const secrets_deliver = require('./secrets_deliver');
 const secrets_env = require('../../../helpers/secrets_env');
 const service_with_env_kept = require('./service_with_env_kept');
 
-// A program on the machine that will carry it: put its folder in place if there is an install
+// A program on the remote that will carry it: put its folder in place if there is an install
 // line, then run it. The agent holds the child, and what comes back is the address on that
-// machine — which is where its tunnel dials.
+// remote — which is where its tunnel dials.
 async function shell_start_on(app, remote, service, instance)
 {
     if (service.image !== null) {
@@ -38,7 +38,7 @@ async function shell_start_on(app, remote, service, instance)
         cwd: service.cwd,
         argv: shell_argv(service),
         env: Object.assign({}, secrets_env(secrets), program_env(laid), await folder_env(app, remote, service), database_env(app, remote, service, false)),
-        // The machine keeps this start under it, so that its door can start the program again
+        // The remote keeps this start under it, so that its door can start the program again
         // while the definition is the same (doors_table)
         spec: program_spec_hash(laid),
     });

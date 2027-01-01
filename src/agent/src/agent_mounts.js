@@ -8,9 +8,9 @@ const LABEL_MAX = 100;
 // No mount goes over the system's own folders, as no shared folder does (agent_shared)
 const PATHS_REFUSED = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib32', '/lib64', '/proc', '/run', '/sbin', '/sys', '/usr', '/var/lib/serviceman'];
 
-// Folders of other machines mounted on this one, where the host says, read-only or read-write:
-// sshfs speaks SFTP to the folder's machine, and the link carries it there in place of ssh. Done
-// by the root half, which mounts over any folder of the machine and keeps them mounted. sshfs
+// Folders of other remotes mounted on this one, where the host says, read-only or read-write:
+// sshfs speaks SFTP to the folder's remote, and the link carries it there in place of ssh. Done
+// by the root half, which mounts over any folder of the remote and keeps them mounted. sshfs
 // runs this same agent file as its "ssh": `--pipe <socket>` joins it to the socket the session
 // half listens on for that mount (agent_mounts_set), and the session half opens a stream over
 // its link. When the link blinks, sshfs dials the pipe again by itself (reconnect).
@@ -139,8 +139,8 @@ async function mount_make(ctx, kept, item)
 }
 
 // sshfs splits its ssh_command at spaces; the paths in it are the agent's own and the socket's,
-// which have none (agent_mounts_set). Every user of the machine may open what is mounted, as
-// the permissions of each file say: the folder's machine says who owns what, by number.
+// which have none (agent_mounts_set). Every user of the remote may open what is mounted, as
+// the permissions of each file say: the folder's remote says who owns what, by number.
 function sshfs_options(ctx, item)
 {
     const words = [
@@ -156,7 +156,7 @@ function sshfs_options(ctx, item)
     return words.join(',');
 }
 
-// sshfs, installed with apt when the machine has apt and has none; null when there is none to be had
+// sshfs, installed with apt when the remote has apt and has none; null when there is none to be had
 async function sshfs_ensure(ctx)
 {
     const found = await ctx.system.run(['sh', '-c', 'command -v sshfs']);

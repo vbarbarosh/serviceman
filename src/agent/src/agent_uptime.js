@@ -9,10 +9,10 @@ const path = require('path');
 // cannot wait a minute.
 const COUNT_EVERY_MS = parseInt(process.env.SERVICEMAN_UPTIME_MS || '60000', 10);
 
-// The machine's uptime, counted from servermon's day files: a second with a line is a second the
-// machine was up. Counted when the agent starts and every minute (agent_uptime_count), kept in
+// The remote's uptime, counted from servermon's day files: a second with a line is a second the
+// remote was up. Counted when the agent starts and every minute (agent_uptime_count), kept in
 // uptime.json beside the charts, longer than servermon keeps its days; agent_uptime_of says it
-// by day. A machine whose agent keeps no log folder has no servermon, and no uptime.
+// by day. A remote whose agent keeps no log folder has no servermon, and no uptime.
 function agent_uptime(group)
 {
     if (agent_servermon_dir() === null) {
@@ -49,7 +49,7 @@ function state_load()
     // further than servermon keeps its days, and cannot be counted again
     agent_uptime_state.down = agent_uptime_state.down.map(v => ((v.until === undefined) ? {since: v.from, until: v.to, why: v.why} : v));
 
-    // An agent from before last_line said one word, stopped, of a machine that slept, one that was
+    // An agent from before last_line said one word, stopped, of a remote that slept, one that was
     // overloaded and a servermon that ended: the days servermon still keeps are counted again
     if (kept.last_line === undefined) {
         Object.assign(agent_uptime_state, {file: null, offset: 0, last_at: null, last_boot: null});

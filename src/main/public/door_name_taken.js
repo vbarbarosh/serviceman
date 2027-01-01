@@ -1,8 +1,8 @@
-// Why a name cannot be written at a machine's door: a rule there has it already, and a door
+// Why a name cannot be written at a remote's door: a rule there has it already, and a door
 // answers a name with one service; '' when it can.
 //
-//     remotes    every machine, each with the rules of its door (inbound)
-//     machine    whose door
+//     remotes    every remote, each with the rules of its door (inbound)
+//     remote    whose door
 //     host       the name, lowercase
 function door_name_taken(remotes, machine, host)
 {

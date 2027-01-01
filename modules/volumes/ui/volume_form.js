@@ -4,21 +4,21 @@ import step_frame from '../../step_frame.js';
 const PASSPHRASE_MIN = 16;
 const RE_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
-// A new encrypted volume, step by step: the machine that keeps it, its name and the folder it
+// A new encrypted volume, step by step: the remote that keeps it, its name and the folder it
 // opens at, its size and the passphrase that opens it, typed twice and kept nowhere.
 //
-//     machines    [{name, title, user, tile, why}]: tile draws it (machine_tile), why says why
-//                 it can have no volume now, or ''; one machine alone is not asked about
+//     remotes    [{name, title, user, tile, why}]: tile draws it (machine_tile), why says why
+//                 it can have no volume now, or ''; one remote alone is not asked about
 //     key_safe    whether a passphrase may leave this page: over https, or to this computer
-//     from        the form as it was when the machine refused it, or null for a new one
-//     said        what the machine said then
+//     from        the form as it was when the remote refused it, or null for a new one
+//     said        what the remote said then
 //
 // Emits: make({machine, name, target, size, passphrase}), cancel
 const volume_form = {
     template: `
 <step-frame title="New volume" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" create_label="Create" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #where>
-        <div class="machine-cards" role="radiogroup" aria-label="Machine">
+        <div class="machine-cards" role="radiogroup" aria-label="Remote">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === fresh.machine)" :disabled="item.away" :title="item.why" @click="fresh.machine = item.value"/>
         </div>
     </template>
@@ -86,7 +86,7 @@ const volume_form = {
     data: function () {
         const free = this.machines.find(v => (v.why === ''));
         const fresh = {machine: (free === undefined) ? '' : free.name, name: '', target: '', size: '10G', passphrase: '', again: ''};
-        // target_typed: the folder follows the name and the machine until it is typed in
+        // target_typed: the folder follows the name and the remote until it is typed in
         return {
             PASSPHRASE_MIN,
             KEY_SAID,
@@ -104,9 +104,9 @@ const volume_form = {
         tiles: function () {
             return this.machines.map(v => Object.assign({}, v.tile, {why: v.why, away: (v.why !== '')}, (v.why === '') ? {} : {lines: [v.why], meter: null}));
         },
-        // Which machine, when there is more than one; its name; its size and key; then Review
+        // Which remote, when there is more than one; its name; its size and key; then Review
         steps: function () {
-            const where = {key: 'where', name: 'Machine', answer: this.fresh.machine};
+            const where = {key: 'where', name: 'Remote', answer: this.fresh.machine};
             const rest = [
                 {key: 'name', name: 'Name', answer: this.fresh.name},
                 {key: 'key', name: 'Size and passphrase', answer: this.fresh.size},
@@ -125,7 +125,7 @@ const volume_form = {
             const fresh = this.fresh;
             const out = [];
             if (fresh.machine === '') {
-                out.push({key: 'where', text: 'No machine available'});
+                out.push({key: 'where', text: 'No remote available'});
             }
             if (RE_NAME.test(fresh.name) === false) {
                 out.push({key: 'name', text: 'Name required: a-z 0-9 -'});
@@ -154,7 +154,7 @@ const volume_form = {
                 {key: 'name', icon: ICONS.name, title: 'Name', text: `${fresh.name || 'no name'}, ${fresh.target || 'none'}`},
                 {key: 'key', icon: ICONS.key, title: 'Size', text: fresh.size || 'none'},
             ];
-            return (this.machines.length > 1) ? [{key: 'where', icon: ICONS.where, title: 'Machine', text: fresh.machine || 'none'}].concat(rows) : rows;
+            return (this.machines.length > 1) ? [{key: 'where', icon: ICONS.where, title: 'Remote', text: fresh.machine || 'none'}].concat(rows) : rows;
         },
         // The same on one page, a value a line: [{name, icon, value, mono}]
         sum_rows: function () {
@@ -164,7 +164,7 @@ const volume_form = {
                 {name: 'Folder', icon: ICONS.name, value: fresh.target || 'none', mono: (fresh.target !== '')},
                 {name: 'Size', icon: ICONS.key, value: fresh.size || 'none', mono: false},
             ];
-            return (this.machines.length > 1) ? [{name: 'Machine', icon: ICONS.where, value: fresh.machine || 'none', mono: false}].concat(rows) : rows;
+            return (this.machines.length > 1) ? [{name: 'Remote', icon: ICONS.where, value: fresh.machine || 'none', mono: false}].concat(rows) : rows;
         },
     },
     watch: {

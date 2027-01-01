@@ -3,12 +3,12 @@ const database_root_held = require('./database_root_held');
 const databases_read = require('./databases_read');
 const log_event = require('./log_event');
 
-// When each try is made after a machine comes online: its docker may start the servers' containers
+// When each try is made after a remote comes online: its docker may start the servers' containers
 // after its agent has dialled in, so a container not running yet is asked again
 const TRIES_MS = [0, 15000, 60000, 180000];
 
-// The database servers up on a machine that came online, each one's port read again and its
-// forwards brought from it (database_port_follow): a machine that restarted, or its docker,
+// The database servers up on a remote that came online, each one's port read again and its
+// forwards brought from it (database_port_follow): a remote that restarted, or its docker,
 // gave each container a port of docker's picking again. Once its container answers, a MongoDB
 // made before its root was held to its container is held now (database_root_held).
 function database_ports_follow(app, remote)

@@ -12,15 +12,15 @@ const ICONS = {
     moved: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
-// The notes under a service's head about its moves to other machines (service_move_said), each with
+// The notes under a service's head about its moves to other remotes (service_move_said), each with
 // what can be done about it: the one it is on, with its files on their way, may be stopped; one that
-// did not go through, tried again; and what a move left on a machine is deleted there, asked first,
+// did not go through, tried again; and what a move left on a remote is deleted there, asked first,
 // or left there and said no more.
 //
 //     view      the service as the status has it
-//     remotes   the machines' views, as the status has them
+//     remotes   the remotes' views, as the status has them
 //
-// Emits: again(machine), a move there is to be tried again; changed, once serviceman did what was
+// Emits: again(remote), a move there is to be tried again; changed, once serviceman did what was
 // asked, for the status to be read
 const service_move_notes = {
     template: `
@@ -75,7 +75,7 @@ const service_move_notes = {
     },
     emits: ['again', 'changed'],
     data: function () {
-        // asking: the machine whose files are asked about before they are deleted, '' for none;
+        // asking: the remote whose files are asked about before they are deleted, '' for none;
         // error: why the last thing asked was not done, under the note it was asked in (error_at)
         return {ICONS, WARN_ICON, asking: '', busy: false, error: '', error_at: ''};
     },

@@ -1,20 +1,20 @@
 # 05. A public name through a door
 
 A site already on **Services**, behind authwall, given a public name in its **Settings**, through
-the door of a machine that takes traffic from outside. That machine's door asks authwall
+the door of a remote that takes traffic from outside. That remote's door asks authwall
 first, so a visitor signs in on the public name itself.
 
 **Before it starts:** a fresh serviceman with `authwall` as
 [00](00-authwall.md) leaves it (its user `demo`, password `demo-pass-1234`), `my-site` (a folder of files, titled "My site", at
-`my-site.localhost`, behind authwall) and one machine, `laptop`, its agent dialled in with its
+`my-site.localhost`, behind authwall) and one remote, `laptop`, its agent dialled in with its
 door open; in front of that door, port `8443` of this computer, and `my-site.example.test`
-pointing at it, as a public name would point at a machine's front.
+pointing at it, as a public name would point at a remote's front.
 
 ## Flowchart
 
 - `have`, a step: my-site, behind authwall; its Settings
 - `addr`, a question: a public address? `my-site.example.test`; no: this computer only (not shown)
-- `door`, a question: through whose door? laptop; or another machine (not shown)
+- `door`, a question: through whose door? laptop; or another remote (not shown)
 - `table`, a step: laptop's door asks authwall
 - `front`, a step: its front, port 8443 to the door
 - `signed`, a question: is the visitor signed in? No; yes: `straight`, straight in
@@ -32,7 +32,7 @@ pointing at it, as a public name would point at a machine's front.
 ### 2. addr
 
 - **Do:** **Details** on my-site's card; beside **Public addresses**, **New address**; under **Name** type `my-site.example.test`.
-- **See:** the machines whose door may answer it, laptop picked.
+- **See:** the remotes whose door may answer it, laptop picked.
 - **Say:** In its Settings, a new public address: type the name.
 
 ### 3. door

@@ -5,10 +5,10 @@ const is_tailnet_address = require('../../helpers/is_tailnet_address');
 // tailscale answers at once where it runs: one that hangs must not hold the dial or the hello
 const TAILSCALE_SAY_MS = 3000;
 
-// This machine on the tailnet, as its own tailscale says: {name, ip}, the name MagicDNS gives
+// This remote on the tailnet, as its own tailscale says: {name, ip}, the name MagicDNS gives
 // it (laptop.tail1234.ts.net) and its IPv4 address there, each null where it is not known; null
-// for a machine on no tailnet. serviceman shows the name beside the machine's own, and names a
-// machine that joins after it. Where tailscale cannot be asked (not installed, not running), the
+// for a remote on no tailnet. serviceman shows the name beside the remote's own, and names a
+// remote that joins after it. Where tailscale cannot be asked (not installed, not running), the
 // address is still the one on its own interfaces. options.tailscale is the command, tailscale.
 async function agent_tailnet(options)
 {

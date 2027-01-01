@@ -1,4 +1,4 @@
-// How often a machine's ten minutes are read again, in ms: the ranges of an hour and longer are
+// How often a remote's ten minutes are read again, in ms: the ranges of an hour and longer are
 // read every half minute whatever is picked here (CHARTS_EVERY_MS in serviceman.js says why)
 const CHARTS_RATES = [
     {value: 1000, label: '1s', said: 'every second'},

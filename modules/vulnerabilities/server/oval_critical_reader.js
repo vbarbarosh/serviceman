@@ -5,7 +5,7 @@
 // tests the critical CVEs name, the objects and states those tests name, the lists of binary
 // packages those objects name.
 //
-// Each CVE kept says when it applies as a tree of what the machine has:
+// Each CVE kept says when it applies as a tree of what the remote has:
 //
 //     {any: [...]} | {all: [...]}         one of them, every one of them
 //     {packages: [names], below, source}  one of these binary packages installed, at a version
@@ -220,7 +220,7 @@ function oval_critical_reader()
         return {generated, cves};
     }
 
-    // A criterion made what the machine is asked: a test the file does not explain, or one of a
+    // A criterion made what the remote is asked: a test the file does not explain, or one of a
     // kind not known here, holds never, so a CVE is never said where it cannot be judged
     function resolved(node) {
         if (node === true) {

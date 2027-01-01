@@ -7,7 +7,7 @@ const path = require('path');
 const sqlite_adapter = require('../server/sqlite_adapter');
 const test = require('node:test');
 
-// The reader serviceman's agent reads a machine's SQLite file with, in a process of its own:
+// The reader serviceman's agent reads a remote's SQLite file with, in a process of its own:
 // what this module's host gives the adapter as its run, here run on files the test makes. It
 // needs a Node with node:sqlite whole, 22.16 and later.
 const AGENT_SQLITE_READ = path.join(__dirname, '..', '..', '..', 'src', 'agent', 'src', 'agent_sqlite_read');

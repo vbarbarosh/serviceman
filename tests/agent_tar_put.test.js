@@ -86,7 +86,7 @@ test('a name that walks out of the folder, or is absolute, is refused and nothin
     assert.deepStrictEqual(names_under(to), ['in']);
 });
 
-// The host sends the tar, and in a folder's copy it is what another machine sent the host. A
+// The host sends the tar, and in a folder's copy it is what another remote sent the host. A
 // size of letters was counted against for as long as bytes came, and each of them was kept; one
 // below zero, with its header and the block after it in one chunk, was a write that never came
 // back.

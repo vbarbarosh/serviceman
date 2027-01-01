@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-// Which machine this token used to be, when it was taken out of the config. The comparison is
+// Which remote this token used to be, when it was taken out of the config. The comparison is
 // on hashes and takes the same time whichever it is, like every other comparison on this door.
 function remote_removed_of(app, header)
 {

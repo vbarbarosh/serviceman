@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// Appends the machine's load every INTERVAL seconds, one JSON object per
+// Appends the remote's load every INTERVAL seconds, one JSON object per
 // line, to DIR/YYYYMMDD.jsonl, a new file each day, the last DAYS kept: read
 // after the server stops answering. Linux only: reads /proc, /sys and statfs,
 // pings with the system ping, and asks nvidia-smi of NVIDIA's cards. The agent
@@ -21,7 +21,7 @@ const NVIDIA_SLEEP_MS = 11000;
 // Why the agent started this one, said in its first line: none, gone, silent or new version
 const STARTED = process.env.STARTED || null;
 const TZ = process.env.TZ || 'Europe/Chisinau';
-// When the machine booted, in seconds: a gap between two lines with different ones is a reboot
+// When the remote booted, in seconds: a gap between two lines with different ones is a reboot
 const BOOT = boot_read();
 
 const state = {slept: 0, gpu_by_name: {}};
@@ -77,14 +77,14 @@ async function snapshot_take()
     };
 }
 
-// btime of /proc/stat: the moment the machine booted, in seconds since 1970
+// btime of /proc/stat: the moment the remote booted, in seconds since 1970
 function boot_read()
 {
     const line = fs.readFileSync('/proc/stat', 'utf8').split('\n').find(v => v.startsWith('btime '));
     return (line === undefined) ? null : Number(line.split(' ')[1]);
 }
 
-// How long the machine has slept since it booted, in seconds: /proc/uptime counts on while it
+// How long the remote has slept since it booted, in seconds: /proc/uptime counts on while it
 // sleeps, the clock behind process.hrtime does not. A wait between the two reads makes the
 // difference smaller, never bigger: the biggest yet is the true one.
 function slept_read()
@@ -97,7 +97,7 @@ function slept_read()
 
 // The first line of /proc/stat: time spent since boot, in ticks.
 // Waiting for the disk (iowait) counts as idle; steal is time the VPS host
-// gave to other machines.
+// gave to other remotes.
 function cpu_read()
 {
     const ticks = fs.readFileSync('/proc/stat', 'utf8').split('\n')[0].split(/\s+/).slice(1, 9).map(Number);
@@ -484,7 +484,7 @@ function conntrack_read()
     };
 }
 
-// The gateway tells whether the provider's network around the machine is
+// The gateway tells whether the provider's network around the remote is
 // up; two internet hosts, so one provider down is not an outage. ms is null
 // for a ping lost, or slower than the interval leaves room for.
 function pings_send()

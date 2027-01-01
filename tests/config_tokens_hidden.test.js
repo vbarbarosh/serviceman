@@ -7,7 +7,7 @@ const LAPTOP = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 const SERVER = 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
 const JOIN = 'aaaabbbbccccddddaaaabbbbccccddddaaaabbbbccccddddaaaabbbbccccdddd';
 
-// A config as the editor gets it: two machines, the join block, and a service whose own words
+// A config as the editor gets it: two remotes, the join block, and a service whose own words
 // hold the same letters as a token
 const CONFIG = JSON.stringify({
     services: [{name: 'notes', type: 'shell', command: `echo ${LAPTOP}`, remote: 'laptop'}],
@@ -43,7 +43,7 @@ test('a save with the dots untouched sends the config as it was', async function
     assert.strictEqual(back(shown.text, shown.kept), CONFIG);
 });
 
-// Blocks moved in the editor: each token goes back to its own machine, not to the place it was
+// Blocks moved in the editor: each token goes back to its own remote, not to the place it was
 test('a token goes back with its block when the blocks are moved', async function () {
     const {hidden, back} = await load();
     const shown = hidden(CONFIG);
@@ -54,7 +54,7 @@ test('a token goes back with its block when the blocks are moved', async functio
     assert.strictEqual(sent.join.token, JOIN);
 });
 
-// A token written over the dots is the new one; a new machine's token is sent as typed
+// A token written over the dots is the new one; a new remote's token is sent as typed
 test('a token written over the dots is saved as written', async function () {
     const {hidden, back} = await load();
     const shown = hidden(CONFIG);

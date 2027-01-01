@@ -1,6 +1,6 @@
 import entry_from_form from './entry_from_form.js';
 
-// How the cards write a service (entry_from_form): one machine or a list of them, one address or
+// How the cards write a service (entry_from_form): one remote or a list of them, one address or
 // a list, and `publish` and `policy` some keys at a time — a program's cards write no
 // `concurrency`, and the cards of something already running no policy at all. `argv` wins over
 // `command` and no card shows it, so a line typed into the Command box takes its place: what

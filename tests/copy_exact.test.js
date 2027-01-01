@@ -22,7 +22,7 @@ const DOCKER_BIN = path.join(__dirname, 'bin', 'docker');
 const TOKENS = {server: 'a'.repeat(32), laptop: 'b'.repeat(32)};
 const MB = 1024*1024;
 
-// A copy by hand keeps the run bits alone and gives each file this machine's default: a key only
+// A copy by hand keeps the run bits alone and gives each file this remote's default: a key only
 // its owner could read was open to every user where it landed. What is to stand in the place of
 // what it copies has every mode, and a folder shut to others stays shut.
 test('an exact copy gives every file and folder the mode it had, straight and through serviceman alike', async function (t) {
@@ -197,7 +197,7 @@ async function over(queue, item)
     return item;
 }
 
-// serviceman with two machines on this computer, their agents reached by each other, docker on
+// serviceman with two remotes on this computer, their agents reached by each other, docker on
 // both the tests' stand-in
 async function rig_start(t)
 {

@@ -1,4 +1,4 @@
-# Docker image from the form is kept as a folder on its machine
+# Docker image from the form is kept as a folder on its remote
 
 Ivy adds Grafana on her VPS, `vps1`, with **New service**, **Image**: the image
 `grafana/grafana:11.2.0` on port 3000, one variable, `GF_SECURITY_ADMIN_USER=ivy`, and
@@ -8,7 +8,7 @@ presses **Create**.
 ## Expected
 
 `services/grafana` on `vps1` holds `compose.yaml`, which runs the image on a port of the
-machine's loopback with `env_file: env` and `./data/var-lib-grafana:/var/lib/grafana`, `env`
+remote's loopback with `env_file: env` and `./data/var-lib-grafana:/var/lib/grafana`, `env`
 with her variable, and `data/var-lib-grafana/`. `serviceman.json` keeps the folder, the port
 and the address, and no image. Her first visit to `grafana.localhost` runs
 `docker compose up -d` in the folder and is answered.

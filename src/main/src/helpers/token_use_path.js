@@ -4,7 +4,7 @@ const url_logged = require('./url_logged');
 const PATH_MAX = 2000;
 
 // The address a token asked, as its history keeps it. At a door a token may be given
-// (control_route_right) the query is a folder or a machine, so it stays, but for a value under a
+// (control_route_right) the query is a folder or a remote, so it stays, but for a value under a
 // name such as token or password; any other door may be asked anything at all, and its query
 // keeps the names alone, as in the log (url_logged).
 function token_use_path(url, is_known)

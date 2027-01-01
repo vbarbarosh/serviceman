@@ -1,4 +1,4 @@
-// What stands at a path of a machine's disk (remote_disk), {kind, size, mtime_ms, mode}, or null for
+// What stands at a path of a remote's disk (remote_disk), {kind, size, mtime_ms, mode}, or null for
 // nothing: a refusal that says so is an answer, any other is thrown
 async function disk_look(disk, asked)
 {

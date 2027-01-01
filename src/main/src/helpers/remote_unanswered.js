@@ -1,18 +1,18 @@
 const link_carrying = require('./link_carrying');
 
-// What a machine answers in a blink: what the host asks it every minute, and what a page asks
-// it to show. None of them takes a machine a second; the slow ones, an upgrade, a pull, a
+// What a remote answers in a blink: what the host asks it every minute, and what a page asks
+// it to show. None of them takes a remote a second; the slow ones, an upgrade, a pull, a
 // delete of a big folder, are not here.
 const QUICK = ['ping', 'stats', 'metrics', 'uptime', 'hardware', 'resources', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'file_part_finish', 'file_part_remove', 'dir_create', 'fs_rename', 'link_create', 'proc_list', 'port_list', 'disk_list', 'term_list', 'ufw'];
 
-// How long one of them may go without its answer before the machine is said not to answer
+// How long one of them may go without its answer before the remote is said not to answer
 const SAID_AFTER_MS = 10000;
 
-// The oldest quick call to this machine still waiting for its answer past SAID_AFTER_MS, or
+// The oldest quick call to this remote still waiting for its answer past SAID_AFTER_MS, or
 // the call that ran out of time with no answer since, whichever was asked first: {method, ms,
 // heard_ms, carrying}, ms how long it has waited, heard_ms how long since anything came from
-// the machine at all, and carrying the files its link carries meanwhile (link_carrying); null
-// while it answers. A machine whose beats come and whose answers do not is one whose link is up
+// the remote at all, and carrying the files its link carries meanwhile (link_carrying); null
+// while it answers. A remote whose beats come and whose answers do not is one whose link is up
 // and whose calls wait in line: its page says so, until it answers.
 function remote_unanswered(state, now)
 {

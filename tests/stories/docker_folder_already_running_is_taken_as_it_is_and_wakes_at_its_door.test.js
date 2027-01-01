@@ -20,7 +20,7 @@ const COMPOSE = `services:
 // See docker_folder_already_running_is_taken_as_it_is_and_wakes_at_its_door.md.
 describe('Docker folder already running is taken as it is and wakes at its door | stories', function () {
 
-    it('takes the running container compose named, sleeps it when quiet, and its machine wakes it with serviceman stopped', async function (t) {
+    it('takes the running container compose named, sleeps it when quiet, and its remote wakes it with serviceman stopped', async function (t) {
         const token = crypto.randomBytes(16).toString('hex');
         const rig = await story_rig(t, {
             listen: {host: '127.0.0.1', port: 0},
@@ -69,14 +69,14 @@ describe('Docker folder already running is taken as it is and wakes at its door 
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function status_of(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;
     return status[(list === undefined) ? 'services' : list].find(v => v.name === name);
 }
 
-// A visitor's request at a machine's own door, by the name it answers
+// A visitor's request at a remote's own door, by the name it answers
 function visit_door(machine, host, url_path)
 {
     return fetch_host({socket: path.join(machine.dir, 'http.sock'), host, path: url_path, token: null});

@@ -1,7 +1,7 @@
 const engine_call = require('./engine_call');
 const engine_said = require('./engine_said');
 
-// An image fetched onto the machine through the Engine API, unless it is there already. The
+// An image fetched onto the remote through the Engine API, unless it is there already. The
 // engine says a failed pull as the last line of its progress, with an answer of 200 all the
 // same, so the lines are read for it.
 async function engine_pull(connect, image)

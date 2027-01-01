@@ -14,9 +14,9 @@ let held = null;
 // When the root half last answered anything, ok or not
 let answered_at = 0;
 
-// One job for the root half of this machine. While this agent restarts it, the job waits for
+// One job for the root half of this remote. While this agent restarts it, the job waits for
 // the new one: for the seconds systemd takes to start it the socket answers nothing, and a
-// machine with a root half would be told it has none (agent_root_current).
+// remote with a root half would be told it has none (agent_root_current).
 //
 // A ping is given PING_MS to answer, and every other job a ping first when the root half has
 // said nothing for FRESH_MS: a root half that has stopped is then said, as ROOTSTUCK, rather
@@ -58,10 +58,10 @@ function agent_root_ask_hold(promise)
 
 // The job over the socket, with no wait: the question is a line of json, the answer is lines
 // of json — what the work printed as it printed it, then how it ended. One connection is one
-// job, because a socket on the same machine is cheap and a protocol that carries two jobs at
+// job, because a socket on the same remote is cheap and a protocol that carries two jobs at
 // once is not.
 //
-// A machine with no root agent says so as `NOROOT`, which is not a failure of the work: it is
+// A remote with no root agent says so as `NOROOT`, which is not a failure of the work: it is
 // the answer to "may this be done at all here". One that does not answer within `deadline_ms`,
 // when one is given, says `ROOTSTUCK`.
 function agent_root_ask_now(options, method, params, say, deadline_ms)
@@ -123,7 +123,7 @@ function agent_root_ask_now(options, method, params, say, deadline_ms)
     });
 }
 
-// A root half from before the work being asked for is, for that work, a machine without one:
+// A root half from before the work being asked for is, for that work, a remote without one:
 // the asker does what it can in its own session instead of failing. The words are the root
 // half's own, written in the one place that refuses a method it has never heard of.
 function refused(text)
@@ -146,7 +146,7 @@ function stuck(deadline_ms)
 }
 
 // A socket that is not there, or one this user may not open, both mean the same thing: this
-// machine has no root half for the agent to ask
+// remote has no root half for the agent to ask
 function no_root(error)
 {
     const out = new Error(`No root agent: ${error.message}`);

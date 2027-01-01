@@ -7,7 +7,7 @@ const LABEL_BYTES = 1024;
 // sender never has to find out which half of it went in.
 //
 // Labels are an object, {"host": "server.example.com", "service": "ffmpeg"}. The list they were at
-// first, [{name, value}], is still taken — a machine may hold batches cut before the change —
+// first, [{name, value}], is still taken — a host may hold batches cut before the change —
 // and read as the same object.
 function lines_from_json(json)
 {

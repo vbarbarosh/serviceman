@@ -2,10 +2,10 @@ const body_bytes_read = require('../body_bytes_read');
 const logline_clickhouse = require('./logline_clickhouse');
 
 // The lines a service wrote in the last day, as its Logs tab shows them: read from Logline the
-// way its own viewer reads them, from ClickHouse on Logline's machine as its read-only user
+// way its own viewer reads them, from ClickHouse on Logline's remote as its read-only user
 // (logline_clickhouse), the way the viewer serviceman serves asks. A service's lines carry its
 // name as their service, or serviceman-<name> for those from before the agent said so; from the
-// machines it runs on alone (logline_link says why).
+// remotes it runs on alone (logline_link says why).
 //
 //     service   {name, remotes}
 //     ask       {find, labels, around_ms}:
@@ -18,7 +18,7 @@ const logline_clickhouse = require('./logline_clickhouse');
 //               {time_ms, line, stream, label_set, severity, subject, group, parent}: what
 //               Logline's viewer shows of it, the last four only when it has them, its labels
 //               the label set it names, an index into `label_sets`. The lines of a service
-//               share a few label sets, a machine's and a stream's: each goes once, as an
+//               share a few label sets, a remote's and a stream's: each goes once, as an
 //               object in the viewer's order, so a list read again every few seconds stays
 //               small
 const LIMIT = 500;
@@ -181,7 +181,7 @@ function label_compare(a, b)
 }
 
 // The rows a query answers, JSONEachRow; an error says what Logline said, or why it was not
-// asked: its machine away, ClickHouse not answering there (logline_clickhouse). A table with no
+// asked: its remote away, ClickHouse not answering there (logline_clickhouse). A table with no
 // TimestampTime refuses the query that names it: it is asked again without, and so is every later one
 async function clickhouse(app, params, sql)
 {

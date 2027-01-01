@@ -131,7 +131,7 @@ test('a notebook says its battery, its wifi, and its bluetooth by udev\'s words'
     assert.deepStrictEqual(said.board, {vendor: 'LENOVO', product: '82RB', family: 'Legion 5 15ARH7H', board_vendor: 'LENOVO', board: 'LNVNB161216', bios_vendor: 'LENOVO', bios: 'K9CN42WW', bios_date: '03/20/2026', boot: 'UEFI', chassis: 'notebook'});
 });
 
-test('a rented virtual machine says that it is one', async function (t) {
+test('a rented VM says that it is one', async function (t) {
     const said = await agent_hardware(hardware_make(dir_make(t), 'vps'));
     assert.deepStrictEqual(said.cpu, {model: 'AMD EPYC-Milan Processor', sockets: 1, cores: 2, threads: 2, mhz: 2445, family: '25', model_number: '1', stepping: '1', microcode: '0x1000065', is_virtual: true, sets: ['AES', 'SSE4.2', 'AVX', 'AVX2', 'SHA']});
     assert.deepStrictEqual(said.memory, {total: 4005360*1024, modules: [], swaps: []});
@@ -151,12 +151,12 @@ test('a Raspberry Pi says its cores by name, and has no PCI and no BIOS', async 
     assert.deepStrictEqual(said.pci, []);
 });
 
-test('a machine that says nothing has every part, empty', async function (t) {
+test('a remote that says nothing has every part, empty', async function (t) {
     const said = await agent_hardware(hardware_make(dir_make(t), 'empty'));
     assert.deepStrictEqual(said, {cpu: {sets: []}, memory: {modules: [], swaps: []}, gpus: [], board: {}, disks: [], raids: [], networks: [], sounds: [], batteries: [], usb: [], pci: []});
 });
 
-test('no serial number and no address leaves the machine', async function (t) {
+test('no serial number and no address leaves the remote', async function (t) {
     for (const name of ['desktop', 'notebook', 'vps', 'board']) {
         const said = JSON.stringify(await agent_hardware(hardware_make(dir_make(t), name)));
         assert.strictEqual(said.includes(hardware_make.SECRET), false, name);

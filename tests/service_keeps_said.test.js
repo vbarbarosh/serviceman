@@ -14,7 +14,7 @@ const TASKS = {name: 'tasks', type: 'shell', remote: 'laptop', publish: {host: '
 const GRAFANA = {name: 'grafana', type: 'docker', remote: 'laptop', publish: {host: 'grafana.localhost', port: 3000}, image: 'grafana/grafana'};
 
 // The card said of all that keeps nothing by name "it all goes with a restart". A restart takes
-// nothing away: a program writes into a folder of its machine, and the container of an image is
+// nothing away: a program writes into a folder of its remote, and the container of an image is
 // started again as it was. What is written there goes when the container is made again.
 test('a program says where its files stay, and an image when they go', async function () {
     assert.deepStrictEqual(await card_of(TASKS), {lines: ['files in /home/user/projects/tasks'], warn: ''});
@@ -32,7 +32,7 @@ test('a program with no folder of its own named says which one it has', async fu
     assert.deepStrictEqual((await card_of(made, 'tasks.07c20748')).lines, [`files in ${SERVICES}/tasks.07c20748`, 'emptied on reinstall']);
     assert.deepStrictEqual((await card_of(made, null)).lines, ['files in new folder', 'emptied on reinstall']);
 
-    // A machine that has not said where its agent keeps what it installs, and one of several
+    // A remote that has not said where its agent keeps what it installs, and one of several
     assert.deepStrictEqual((await card_of(Object.assign({}, made, {remote: 'vps1'}), 'tasks.07c20748')).lines[0], 'files in services/tasks.07c20748');
     assert.deepStrictEqual((await card_of(Object.assign({}, unnamed, {remote: undefined, remotes: ['laptop', 'vps1']}))).lines, ['files in services']);
 });
@@ -44,7 +44,7 @@ test('a program in an image keeps its folder and what it names, and the rest goe
     assert.deepStrictEqual((await card_of(Object.assign({volumes: [':/cache']}, inside))).lines, ['files in /home/user/projects/tasks', 'volume /cache', rest]);
 });
 
-// A path is kept by mounting it into a container: a program on the machine itself has none, and
+// A path is kept by mounting it into a container: a program on the remote itself has none, and
 // the card, and Storage, said that it was kept
 test('a path named by a program outside an image is not said to be kept', async function () {
     const outside = Object.assign({volumes: [':/app/data']}, TASKS);

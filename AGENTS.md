@@ -2,14 +2,14 @@
 
 serviceman is a UI for all your servers: watch them, browse their files, run docker images and
 programs on them. It answers on the hostnames it is given, starts a service (a docker image or a
-program, here or on a machine whose agent dialled in) on the first request, and stops it when
+program, here or on a remote whose agent dialled in) on the first request, and stops it when
 nobody visits. What it is and how it works: [README.md](README.md) and [docs/](docs/).
 
 ## The project
 
 - **Server:** Node, CommonJS, in `src/main` (`src/main/index.js`); its config is `config/index.js`.
 - **Agent:** `src/agent`, bundled into one file with no dependencies (`bin/agent-bundle`); it
-  runs on the machines and dials serviceman. "ServiceMan agent" is this program; a "coding
+  runs on the remotes and dials serviceman. "ServiceMan agent" is this program; a "coding
   agent" is an AI agent like you.
 - **Page:** Vue 3, options API, templates as strings, ES modules served as they are from
   `src/main/public` and `modules/*/ui`, with no build step; `bin/vendor` copies the libraries
@@ -65,25 +65,29 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   (`presets/`, `build/`). A change to how an app is installed, replaced or sent keeps this so;
   [A new version of an app folder](docs/config.md#a-new-version-of-an-app-folder) says how.
 - **No magic.** serviceman does nothing a person could not do by hand, nor anything they could
-  not see, read and do again: what it sets up on a machine is a file the ordinary tool runs (a
+  not see, read and do again: what it sets up on a remote is a file the ordinary tool runs (a
   docker service as a compose file, `docker compose up -d` and `docker compose down` without
   serviceman), not calls to the Docker Engine API or state only serviceman reads. A change that
   would make something only through serviceman's own calls says so before it is made, with the
   way it could be a file instead; [No magic](docs/philosophy.md#no-magic) says where it stands.
+- **Remotes, never `machines`.** What runs the agent is a remote: on every page, in every message,
+  document and comment. The computer serviceman itself runs on is the serviceman host.
+  `tests/remote_words.test.js` fails on a text with the other word. Names keep it: a field of the
+  API or the config (`boards[].machines`), a flag (`--machine`), a function, a file.
 - **Plain CSS.** The pages' stylesheets (`src/main/public/serviceman.css`,
   `modules/*/ui/*.css`, `logline/log-ui/styles.css`,
   `src/web-terminal/public/web_terminal.css`) are served as they are, with no preprocessor for
   `@include app-transition`: their transitions are written by hand.
 - **Nothing private in the repository: it is public.** Secrets and tokens, the names and
-  addresses of real machines, the names of private programs and projects, people's names, e-mails
+  addresses of real remotes, the names of private programs and projects, people's names, e-mails
   and home paths, real logs and dumps never go into a file git tracks, nor into a commit's title.
   They live outside the repository: in `data/` (the state dir, `SERVICEMAN_STATE_DIR`), in `.env`
   or in the local `serviceman.json`, all in `.gitignore`.
   A file that needs such a value takes a placeholder: `example.com`, `user@example.com`,
-  `/home/user`, `192.0.2.x`, `100.64.0.20` for a tailnet address, `tail1234.ts.net`; machines
+  `/home/user`, `192.0.2.x`, `100.64.0.20` for a tailnet address, `tail1234.ts.net`; remotes
   are `laptop`, `desktop`, `phone`, `server`, `vps1`, `vps2`, an app that uses serviceman is
   `planner`. Before handing a change over, grep it for all of these kinds and for your own
-  machine names.
+  remote names.
 
 <!-- rules: begin, from https://github.com/vbarbarosh/rules at fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b, 2026-12-23 -->
 

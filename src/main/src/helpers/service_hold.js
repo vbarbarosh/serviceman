@@ -8,11 +8,11 @@ const held_with = new WeakMap();
 // none of them back: whether it starts again is the caller's to say. Every instance is stopped
 // whatever its phase, no restart waits, and a start asked meanwhile, by a request, a restart
 // timer or a person, waits for the work to end instead of running a program in a folder that is
-// half of two versions. A machine's door, which wakes a service that sleeps by itself, is told first
+// half of two versions. A remote's door, which wakes a service that sleeps by itself, is told first
 // that this one is serviceman's to answer for (doors_table).
 //
 // The work may give the service another definition, and that one another, as a move does that sets its
-// new machine and takes it back: each is held for the same work (service_hold.follow), and all of them
+// new remote and takes it back: each is held for the same work (service_hold.follow), and all of them
 // are let go at its end. One left held would be waited for by a visitor of its time for ever, on a
 // promise long kept, and nothing else would run.
 async function service_hold(app, service, reason, work)

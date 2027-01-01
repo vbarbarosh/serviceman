@@ -1,13 +1,13 @@
 import format_bytes from '../../format_bytes.js';
 import items_view from '../../items_view.js';
 
-// The packages of one machine, for a web page. The host gives the API, a GET that answers
+// The packages of one remote, for a web page. The host gives the API, a GET that answers
 // {items, commands, manual_known, updates_known}, the colours and its usual classes:
 // list-tools, list-right, chip, seg, tag, muted, bad; its list is the page's items-view, drawn
 // as the manifest's columns say, imported from the page beside it.
 
-// Every package dpkg keeps on a machine: what each is, how much room it takes, which were
-// asked for by name, and which an upgrade would move on. A machine carries a few thousand,
+// Every package dpkg keeps on a remote: what each is, how much room it takes, which were
+// asked for by name, and which an upgrade would move on. A remote carries a few thousand,
 // so a filter comes first and the table shows a screenful until asked for the rest.
 const packages = {
     template: `
@@ -40,7 +40,7 @@ const packages = {
     props: {
         base: {type: String, required: true},
         offline: {type: Boolean, default: false},
-        // Changes each time the machine dials back in, so a read that failed while it was
+        // Changes each time the remote dials back in, so a read that failed while it was
         // away is read again
         connected_at: {type: Number, default: null},
     },
@@ -53,7 +53,7 @@ const packages = {
             this.updates_known = outcome.updates_known;
             this.native = native_of(outcome.items);
         },
-        // Built for another architecture than the machine's own: its name says which
+        // Built for another architecture than the remote's own: its name says which
         is_foreign: function (item) {
             return (item.arch !== this.native) && (item.arch !== 'all');
         },
@@ -107,7 +107,7 @@ const packages = {
     },
 };
 
-// The machine's own architecture, the one most of its packages are built for: only a package
+// The remote's own architecture, the one most of its packages are built for: only a package
 // of another one says which it is
 function native_of(items)
 {

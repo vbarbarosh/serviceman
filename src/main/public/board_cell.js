@@ -1,6 +1,6 @@
 import board_tile from './board_tile.js';
 
-// An app or a machine where a board is put together: its letter in a tile, or its icon, its name
+// An app or a remote where a board is put together: its letter in a tile, or its icon, its name
 // whole, and what is wrong with it while something is
 //
 //     item    {name, title, icon, says, tone}: icon the inside of a 24x24 stroked svg, '' for an

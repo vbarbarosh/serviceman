@@ -1,30 +1,30 @@
 # volumes
 
-Encrypted volumes of a machine, for a web page: LUKS in a file on the machine's disk, opened at a
-folder of that machine. The page lists the volumes of several machines, with **Close** and
+Encrypted volumes of a remote, for a web page: LUKS in a file on the remote's disk, opened at a
+folder of that remote. The page lists the volumes of several remotes, with **Close** and
 **Grow** from a row, and **Delete** on a closed one; a click on a row opens the volume's own
-page. **New volume** is a form a step at a time, on a page of its own: its machine, its name and
+page. **New volume** is a form a step at a time, on a page of its own: its remote, its name and
 folder, its size and a passphrase a person types, kept nowhere: with the passphrase lost the data is
 lost. **Open…** opens it again; Visual Agents makes and opens its own through the API, with keys
 it holds.
 
 A stolen disk or snapshot shows one file of random bytes and its size. While a volume is open, its
-files are plain ext4 to everything on the machine: the owner's uid, podman bind mounts, inotify.
-After a reboot every volume is closed; nothing on the machine can open it, since the key is never
+files are plain ext4 to everything on the remote: the owner's uid, podman bind mounts, inotify.
+After a reboot every volume is closed; nothing on the remote can open it, since the key is never
 kept there.
 
 ## Layout
 
     server/volumes_serve.js       the HTTP API, given call(params) and key_safe
     server/volumes_manifest.js    its kinds of items and the commands on them
-    ui/volumes.js                 the list, for any number of machines
+    ui/volumes.js                 the list, for any number of remotes
     ui/volumes.css                the component's rules
-    tests/volumes_serve.test.js   the API over a fake machine
+    tests/volumes_serve.test.js   the API over a fake remote
 
-The work on the machine is the serviceman agent's (`src/agent/src/agent_volume.js`), done by its
+The work on the remote is the serviceman agent's (`src/agent/src/agent_volume.js`), done by its
 root half: tests in `tests/agent_volume.test.js`.
 
-## On the machine
+## On the remote
 
 - `/var/lib/serviceman/volumes/<name>.img`: the volume, a sparse file, LUKS2 with ext4 inside;
   `<name>.json` beside it: `{name, owner, target, created}`, and `passphrase: true` for one made
@@ -54,7 +54,7 @@ A volume is
     {name, owner, target, state: open|closed|missing, users, size, on_disk, used, free, created, passphrase?}
 
 `users` is what holds it open now, `[{pid, user, command, how, terminal}]`, empty while it is
-closed: `terminal` names the machine's terminal the process runs in, or is null. `size` is the file's, `on_disk` what it takes on the disk (sparse), `used` and `free` the file
+closed: `terminal` names the remote's terminal the process runs in, or is null. `size` is the file's, `on_disk` what it takes on the disk (sparse), `used` and `free` the file
 system's while it is open, else null.
 
 | Door | What it does |
@@ -71,10 +71,10 @@ system's while it is open, else null.
 - **Refusals:** 400 for what is wrong in the request; 403 for a key that does not open it
   (`code: "wrong_key"`), and for a key that came over a link it may not travel on
   (`code: "key_not_safe"`) (plain http: only TLS, a socket file, the same
-  machine, a page loaded from its `localhost`, or the tailnet); 404 for no such volume; 409 for a name or folder taken, a size above
+  remote, a page loaded from its `localhost`, or the tailnet); 404 for no such volume; 409 for a name or folder taken, a size above
   the disk's free space, a folder with files of its own at open, a delete while it is open, and a close while it is in use,
   which names `users: [{pid, user, command, how, terminal}]` (`how` is `cwd`, `root`, `open file` or
-  `a container holds it`); 501 on a machine without the root agent or cryptsetup.
+  `a container holds it`); 501 on a remote without the root agent or cryptsetup.
 - **Not here:** shrinking a volume, changing its key.
 
 ## Plugging it into a host
@@ -89,7 +89,7 @@ system's while it is open, else null.
         },
     });
 
-The page half: the host serves `ui/` and maps it in its import map, then gives the machines:
+The page half: the host serves `ui/` and maps it in its import map, then gives the remotes:
 
     <link rel="stylesheet" href="/modules/volumes/volumes.css">
     {"imports": {"volumes/": "/modules/volumes/", "vue": "/vendor/vue.esm-browser.prod.js"}}
@@ -98,16 +98,16 @@ The page half: the host serves `ui/` and maps it in its import map, then gives t
 
     <volumes :machines="[{name: 'phone', title: 'phone', base: '/api/v1/remotes/phone/volumes', offline: false, user: 'user', tile: {…}}]"/>
 
-`tile` is the machine as the page's `machine_tile.js` draws it, for the form to pick one from;
-one machine alone is not asked for, and needs none. Its list is the page's `items_view.js`, given the volumes of every machine, which draws the
-columns the manifest names, and the machine each is on beside them.
+`tile` is the remote as the page's `machine_tile.js` draws it, for the form to pick one from;
+one remote alone is not asked for, and needs none. Its list is the page's `items_view.js`, given the volumes of every remote, which draws the
+columns the manifest names, and the remote each is on beside them.
 
 ## In serviceman
 
-- the Storage page lists them under the folders, for every machine or the one its chips chose,
+- the Storage page lists them under the folders, for every remote or the one its chips chose,
   and makes and opens one with a typed passphrase
 - `src/main/src/routes/handle_control_request.js` sends `/api/v1/remotes/<name>/volumes…` here
-  after its own refusals; a key is taken from the machine serviceman runs on, from a page loaded
+  after its own refusals; a key is taken from the serviceman host, from a page loaded
   from its `localhost` (docker's bridge shows that page from `172.17.0.1`), or over TLS
 - the agent's `volume` call goes to its root half, and refuses a key when the agent dialled
   serviceman over plain http; its log names the action and the volume, never the key

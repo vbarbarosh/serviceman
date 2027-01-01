@@ -25,7 +25,7 @@ const DAY_2 = DAY_1 + DAY_MS;
 Date.now = function () {
     return DAY_2 + 4*3600e3;
 };
-// The machine is up for 30 days, and has slept an hour of them unless a test says otherwise
+// The remote is up for 30 days, and has slept an hour of them unless a test says otherwise
 const UP_S = 30*24*3600;
 const machine = {slept_s: 3600};
 os.uptime = function () {
@@ -97,7 +97,7 @@ test('the stretches an agent from before kept as from and to are read as since a
 });
 
 // An agent from before last_line said one word of every gap on one boot: the days servermon still
-// keeps are counted again, by a machine that has not slept, and what is older than them stays
+// keeps are counted again, by a remote that has not slept, and what is older than them stays
 test('the gaps an agent from before said one word of are told from the lines still kept', async function () {
     const file = path.join(ROOT, 'metrics', 'uptime.json');
     const before = JSON.parse(fs.readFileSync(file, 'utf8'));

@@ -1,7 +1,7 @@
 const log_event = require('./log_event');
 const service_never_started = require('./service_never_started');
 
-// The link is gone, so the containers on that machine are out of reach. Nothing about them
+// The link is gone, so the containers on that remote are out of reach. Nothing about them
 // changed — only what this host can see — so they are marked lost, not stopped: stopped is what
 // serviceman says when serviceman stopped it. The last address it answered on is kept, and the
 // agent dialling in again is what settles whether it is still there.

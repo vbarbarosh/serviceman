@@ -37,10 +37,10 @@ const JOIN_TOKEN = 'aaaabbbbccccddddeeeeffff00001111';
 
 // Every agent this file spawns keeps its state here — never beside its own file in src/
 process.env.SERVICEMAN_AGENT_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-agent-'));
-// No agent here asks the tailscale of the computer the tests run on: a machine that joins is
+// No agent here asks the tailscale of the computer the tests run on: a remote that joins is
 // named after its tailnet name, and the names below are the ones it gives itself
 process.env.SERVICEMAN_TAILSCALE = path.join(process.env.SERVICEMAN_AGENT_DIR, 'no-tailscale');
-// The machine's numbers are servermon's: an agent given this log folder starts it, and the
+// The remote's numbers are servermon's: an agent given this log folder starts it, and the
 // servermon it started outlives it, so the file stops it at the end
 const LOGS_ENV = {SERVICEMAN_LOG_DIR: path.join(process.env.SERVICEMAN_AGENT_DIR, 'logs')};
 
@@ -48,7 +48,7 @@ test.after(function () {
     servermon_stop(path.join(process.env.SERVICEMAN_AGENT_DIR, 'servermon.js'));
 });
 
-test('an agent dials in, says what its machine is, and is measured', async function () {
+test('an agent dials in, says what its remote is, and is measured', async function () {
     const running = await serviceman_start([{name: 'vps1', title: 'the first box', token: TOKEN}]);
     const remote = running.app.remote_by_name.vps1;
     const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_STATS_MS: '200'}, LOGS_ENV));
@@ -57,7 +57,7 @@ test('an agent dials in, says what its machine is, and is measured', async funct
 
         await wait_until(() => remote.state.phase === 'online');
         assert.strictEqual(remote.state.resources.hostname.length > 0, true);
-        // The field is always there — the machine's os-release name, or null where there is none
+        // The field is always there — the remote's os-release name, or null where there is none
         assert.strictEqual(remote.state.resources.os !== undefined, true);
         // Who the agent is over there: the name a sudoers line needs, and whose shell opens
         assert.strictEqual(remote.state.resources.user.length > 0, true);
@@ -82,7 +82,7 @@ test('an agent dials in, says what its machine is, and is measured', async funct
         const state = await state_read(running);
         assert.deepStrictEqual(state.remotes.map(v => [v.name, v.title, v.phase]), [
             ['vps1', 'the first box', 'online'],
-        ], 'the machines are the ones the config names, and nothing else');
+        ], 'the remotes are the ones the config names, and nothing else');
         assert.strictEqual(state.remotes[0].machine.hostname, remote.state.resources.hostname);
         assert.strictEqual(state.remotes[0].latency_ms >= 0, true);
         assert.strictEqual(running.app.log_lines.some(v => /\[remote_online\] remote=vps1 from=127\.0\.0\.1/.test(v)), true);
@@ -164,7 +164,7 @@ test('a link that drops leaves the remote offline, and the agent dials in again'
     }
 });
 
-test('a link that drops while its machine is pinged leaves serviceman running', async function () {
+test('a link that drops while its remote is pinged leaves serviceman running', async function () {
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
     const remote = running.app.remote_by_name.vps1;
     const agent = agent_start(running.control_port, TOKEN);
@@ -179,7 +179,7 @@ test('a link that drops while its machine is pinged leaves serviceman running', 
         await measured;
         assert.strictEqual(remote.state.phase, 'offline');
         assert.strictEqual(remote.state.socket, null);
-        assert.strictEqual(running.app.log_lines.some(v => /\[remote_quiet\]/.test(v)), false, 'a dropped link is not a quiet machine');
+        assert.strictEqual(running.app.log_lines.some(v => /\[remote_quiet\]/.test(v)), false, 'a dropped link is not a quiet remote');
     }
     finally {
         agent.kill('SIGKILL');
@@ -204,8 +204,8 @@ test('a remote that is left alone in the config keeps its link when the config i
         const applied = await app_apply_config(running.app, config);
 
         assert.deepStrictEqual(applied.notes, [
-            'machine vps3: new, not connected yet',
-            'machine vps2: removed',
+            'remote vps3: new, not connected yet',
+            'remote vps2: removed',
         ]);
         assert.strictEqual(running.app.remote_by_name.vps1.state.socket, socket);
         assert.strictEqual(running.app.remote_by_name.vps1.state.phase, 'online');
@@ -230,7 +230,7 @@ test('an agent dials in over a socket file, and serviceman needs no port at all'
         assert.strictEqual(remote.state.address, undefined, 'a socket file has no address to come from');
         assert.strictEqual(remote.state.resources.cpu.count > 0, true);
 
-        // The same door answers the control page, and a caller over a socket file is this machine
+        // The same door answers the control page, and a caller over a socket file is this host
         const answer = await socket_get(socket_path, '/api/v1/status');
         assert.strictEqual(answer.status, 200);
         assert.strictEqual(JSON.parse(answer.body).remotes.some(v => (v.name === 'vps1') && (v.phase === 'online')), true);
@@ -257,14 +257,14 @@ test('remotes are made, reshaped and taken away from the control page', async fu
     try {
         const made = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', title: 'the first box', token: TOKEN}});
         assert.strictEqual(made.status, 200);
-        assert.deepStrictEqual(made.body.notes, ['machine vps1: new, not connected yet']);
+        assert.deepStrictEqual(made.body.notes, ['remote vps1: new, not connected yet']);
         assert.deepStrictEqual(config_file_read(running).remotes, [{name: 'vps1', title: 'the first box', token: TOKEN}]);
-        assert.deepStrictEqual(Object.keys(config_file_read(running)), ['listen', 'control', 'remotes', 'services'], 'the machines come before what runs on them');
+        assert.deepStrictEqual(Object.keys(config_file_read(running)), ['listen', 'control', 'remotes', 'services'], 'the remotes come before what runs on them');
         assert.deepStrictEqual((await state_read(running)).remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
 
         const twice = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', token: TOKEN}});
         assert.strictEqual(twice.status, 400);
-        assert.strictEqual(twice.body.error, 'Machine "vps1" already exists');
+        assert.strictEqual(twice.body.error, 'Remote "vps1" already exists');
 
         const weak = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps2', token: 'hunter2'}});
         assert.strictEqual(weak.status, 400);
@@ -278,8 +278,8 @@ test('remotes are made, reshaped and taken away from the control page', async fu
         assert.strictEqual(used.status, 200);
         const held = await control(running, 'DELETE', '/api/v1/remotes/vps1', null);
         assert.strictEqual(held.status, 409, 'it is there and in use, which is not a 404');
-        // The refusal is about the machine, and names what is keeping it: a person pressing
-        // Remove on a machine is not looking at services[1]
+        // The refusal is about the remote, and names what is keeping it: a person pressing
+        // Remove on a remote is not looking at services[1]
         assert.strictEqual(held.body.error, 'vps1 is in use by far');
         assert.deepStrictEqual(held.body.services, ['far'], 'named as well as said, so the page can offer to open them');
         assert.strictEqual(config_file_read(running).remotes.length, 1, 'the remote a service needs is kept');
@@ -288,7 +288,7 @@ test('remotes are made, reshaped and taken away from the control page', async fu
         const gone = await control(running, 'DELETE', '/api/v1/remotes/vps1', null);
         assert.strictEqual(gone.status, 200);
         assert.deepStrictEqual(config_file_read(running).remotes, []);
-        assert.deepStrictEqual((await state_read(running)).remotes.map(v => v.name), [], 'no machine is left, and nothing stands in for one');
+        assert.deepStrictEqual((await state_read(running)).remotes.map(v => v.name), [], 'no remote is left, and nothing stands in for one');
 
         const missing = await control(running, 'DELETE', '/api/v1/remotes/vps9', null);
         assert.strictEqual(missing.status, 404);
@@ -298,7 +298,7 @@ test('remotes are made, reshaped and taken away from the control page', async fu
     }
 });
 
-test('a machine that is talking is never asked anything, and one that went quiet is asked once', async function () {
+test('a remote that is talking is never asked anything, and one that went quiet is asked once', async function () {
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
     const remote = running.app.remote_by_name.vps1;
     try {
@@ -308,7 +308,7 @@ test('a machine that is talking is never asked anything, and one that went quiet
         remote.state.heard_at = Date.now();
         remote.state.socket = fake_socket();
         await remotes_measure(running.app);
-        assert.deepStrictEqual(remote.state.calls, {}, 'a machine that is talking is not pinged');
+        assert.deepStrictEqual(remote.state.calls, {}, 'a remote that is talking is not pinged');
         assert.strictEqual(running.app.log_lines.some(v => /remote_quiet/.test(v)), false);
 
         // It has gone quiet: it is asked, the asking fails on a dead link, and that is said
@@ -318,7 +318,7 @@ test('a machine that is talking is never asked anything, and one that went quiet
         await remotes_measure(running.app);
         await remotes_measure(running.app);
         assert.strictEqual(running.app.log_lines.filter(v => /\[remote_quiet\] remote=vps1/.test(v)).length, 1);
-        assert.strictEqual(dead.destroyed, false, 'a machine that has gone quiet is not a machine that is gone');
+        assert.strictEqual(dead.destroyed, false, 'a remote that has gone quiet is not a remote that is gone');
         assert.deepStrictEqual(remote.state.calls, {}, 'no call is left waiting for an answer nobody will send');
 
         // An agent dialled in again while the asking was failing: the fresh link is left alone
@@ -333,7 +333,7 @@ test('a machine that is talking is never asked anything, and one that went quiet
         // Nothing at all for long enough: the link is dropped, and the reason says why
         remote.state.heard_at = Date.now() - 70000;
         await remotes_measure(running.app);
-        assert.strictEqual(fresh.destroyed, true, 'nothing heard for a minute is a machine that is gone');
+        assert.strictEqual(fresh.destroyed, true, 'nothing heard for a minute is a remote that is gone');
         assert.match(remote.state.gone_reason, /nothing heard for 7\ds/);
     }
     finally {
@@ -342,7 +342,7 @@ test('a machine that is talking is never asked anything, and one that went quiet
     }
 });
 
-test('a machine nobody wrote down adds itself with the join token, and claims only what it may', async function () {
+test('a remote nobody wrote down adds itself with the join token, and claims only what it may', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-join-'));
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify({
@@ -363,21 +363,21 @@ test('a machine nobody wrote down adds itself with the join token, and claims on
         assert.strictEqual(app.remotes.length, 1);
         assert.deepStrictEqual(joined.tags, ['gpu'], 'a tag the config does not allow is dropped, not honoured');
         assert.strictEqual(joined.machine, 'box-17');
-        assert.strictEqual(joined.token.length, 64, 'the machine gets a secret of its own');
+        assert.strictEqual(joined.token.length, 64, 'the remote gets a secret of its own');
         await wait_until(() => app.remote_by_name['auto-box-17'].state.phase === 'online');
-        assert.strictEqual(app.log_lines.some(v => /\[remote_joined\] remote=auto-box-17 machine=box-17 from=127\.0\.0\.1 tags=\["gpu"\] refused=\["secret"\]/.test(v)), true);
+        assert.strictEqual(app.log_lines.some(v => /\[remote_joined\] remote=auto-box-17 hostname=box-17 from=127\.0\.0\.1 tags=\["gpu"\] refused=\["secret"\]/.test(v)), true);
 
-        // It is written down like any other machine, so it outlives the process that met it
+        // It is written down like any other remote, so it outlives the process that met it
         const written = JSON.parse(fs.readFileSync(config_path, 'utf8'));
         assert.deepStrictEqual(written.remotes.map(v => [v.name, v.machine, v.tags]), [['auto-box-17', 'box-17', ['gpu']]]);
         assert.deepStrictEqual(Object.keys(written), ['listen', 'control', 'join', 'remotes', 'services']);
 
-        // The secret was handed to the machine as it joined, and its agent keeps it beside itself
+        // The secret was handed to the remote as it joined, and its agent keeps it beside itself
         await wait_until(() => fs.existsSync(path.join(agent_dir, 'token')));
         assert.strictEqual(fs.readFileSync(path.join(agent_dir, 'token'), 'utf8').trim(), joined.token);
         assert.strictEqual(fs.statSync(path.join(agent_dir, 'token')).mode & 0o777, 0o600);
 
-        // The same machine coming back takes its own entry instead of leaving a dead one: it
+        // The same remote coming back takes its own entry instead of leaving a dead one: it
         // dials with its own token now, and from then on the join token joins nothing under
         // its name, though it was started with it
         agent.kill('SIGKILL');
@@ -385,10 +385,10 @@ test('a machine nobody wrote down adds itself with the join token, and claims on
         const again = agent_start(control_port, JOIN_TOKEN, ['--machine', 'box-17', '--tag', 'gpu'], {SERVICEMAN_AGENT_DIR: agent_dir});
         try {
             await wait_until(() => app.remote_by_name['auto-box-17'].state.phase === 'online', 15000);
-            assert.strictEqual(app.remotes.length, 1, 'one machine, one entry');
-            await wait_until(() => app.log_lines.some(v => /\[remote_claimed\] remote=auto-box-17 machine=box-17/.test(v)));
+            assert.strictEqual(app.remotes.length, 1, 'one remote, one entry');
+            await wait_until(() => app.log_lines.some(v => /\[remote_claimed\] remote=auto-box-17 hostname=box-17/.test(v)));
             assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(app.state_dir, 'remotes_claimed.json'), 'utf8')), ['auto-box-17']);
-            // Whoever holds the join token and the machine's name is turned away now
+            // Whoever holds the join token and the remote's name is turned away now
             const impostor = agent_start(control_port, JOIN_TOKEN, ['--machine', 'box-17', '--once'], {SERVICEMAN_AGENT_DIR: path.join(dir, 'impostor')});
             const said = await new Promise(function (resolve) {
                 let text = '';
@@ -396,7 +396,7 @@ test('a machine nobody wrote down adds itself with the join token, and claims on
                 impostor.on('close', () => resolve(text));
             });
             assert.match(said, /403 box-17 has already joined: use its own token/);
-            assert.strictEqual(app.log_lines.some(v => /\[remote_refused\] remote=auto-box-17 machine=box-17 from=127\.0\.0\.1 reason=joined_before/.test(v)), true);
+            assert.strictEqual(app.log_lines.some(v => /\[remote_refused\] remote=auto-box-17 hostname=box-17 from=127\.0\.0\.1 reason=joined_before/.test(v)), true);
             assert.strictEqual(app.remote_by_name['auto-box-17'].state.phase, 'online', 'the real one is untouched');
         }
         finally {
@@ -409,9 +409,9 @@ test('a machine nobody wrote down adds itself with the join token, and claims on
     }
 });
 
-// A machine has one name in serviceman and in Tailscale: one that joins is named after its
+// A remote has one name in serviceman and in Tailscale: one that joins is named after its
 // tailnet name, the prefix kept, and its page shows the whole name and address beside it
-test('a machine that joins is named after its tailnet name, and shows it', async function () {
+test('a remote that joins is named after its tailnet name, and shows it', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-tailnet-'));
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify({
@@ -420,7 +420,7 @@ test('a machine that joins is named after its tailnet name, and shows it', async
         join: {token: JOIN_TOKEN, name_prefix: 'auto-'},
         services: [],
     }, null, 4));
-    // tailscale as it answers on a machine of the tailnet, the dot DNS ends a name with included
+    // tailscale as it answers on a remote of the tailnet, the dot DNS ends a name with included
     const tailscale = path.join(dir, 'tailscale');
     const said = {Self: {DNSName: 'laptop.tail1234.ts.net.', TailscaleIPs: ['100.64.0.21', 'fd7a:115c:a1e0::15']}};
     fs.writeFileSync(tailscale, `#!/bin/sh\ncat <<'EOF'\n${JSON.stringify(said)}\nEOF\n`, {mode: 0o755});
@@ -431,7 +431,7 @@ test('a machine that joins is named after its tailnet name, and shows it', async
     try {
         await wait_until(() => app.remote_by_name['auto-laptop'] !== undefined);
         const joined = app.remote_by_name['auto-laptop'];
-        assert.strictEqual(joined.machine, 'box-21', 'the machine is still known by what it calls itself');
+        assert.strictEqual(joined.machine, 'box-21', 'the remote is still known by what it calls itself');
         await wait_until(() => joined.state.phase === 'online');
         assert.deepStrictEqual(view_from_remote(joined).machine.tailnet, {name: 'laptop.tail1234.ts.net', ip: '100.64.0.21'});
     }
@@ -441,8 +441,8 @@ test('a machine that joins is named after its tailnet name, and shows it', async
     }
 });
 
-// A machine off the tailnet joins as before, named after what it calls itself
-test('a machine with no tailnet name joins under its own name, with no tailnet shown', async function () {
+// A remote off the tailnet joins as before, named after what it calls itself
+test('a remote with no tailnet name joins under its own name, with no tailnet shown', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-no-tailnet-'));
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify({
@@ -451,7 +451,7 @@ test('a machine with no tailnet name joins under its own name, with no tailnet s
         join: {token: JOIN_TOKEN, name_prefix: 'auto-'},
         services: [],
     }, null, 4));
-    // tailscale installed and logged out: it answers, with nothing about this machine
+    // tailscale installed and logged out: it answers, with nothing about this host
     const tailscale = path.join(dir, 'tailscale');
     fs.writeFileSync(tailscale, '#!/bin/sh\necho \'{"BackendState": "NeedsLogin", "Self": null}\'\n', {mode: 0o755});
     const app = app_from_config(await profile_from_db(config_path));
@@ -473,8 +473,8 @@ test('a machine with no tailnet name joins under its own name, with no tailnet s
 });
 
 // The host gives a link ten seconds to say hello; a docker that hangs must not take the
-// machine's hello with it
-test('a machine whose docker hangs still says hello in time, with no docker in it', async function () {
+// remote's hello with it
+test('a remote whose docker hangs still says hello in time, with no docker in it', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-hung-docker-'));
     fs.writeFileSync(path.join(dir, 'docker'), '#!/bin/sh\nsleep 60\n', {mode: 0o755});
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
@@ -493,7 +493,7 @@ test('a machine whose docker hangs still says hello in time, with no docker in i
     }
 });
 
-test('a machine that dies is offline at once, not when the next ping notices', async function () {
+test('a remote that dies is offline at once, not when the next ping notices', async function () {
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
     const remote = running.app.remote_by_name.vps1;
     const agent = agent_start(running.control_port, TOKEN);
@@ -520,7 +520,7 @@ test('two changes to the config at once are written one after the other, and nei
         services: [{name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: '127.0.0.1:1'}],
     });
     try {
-        // The control page and a machine adding itself both read the file, change it, and write
+        // The control page and a remote adding itself both read the file, change it, and write
         // it back. Sent together, the second must not write the first's change away.
         const made = [
             control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', token: TOKEN}}),
@@ -537,7 +537,7 @@ test('two changes to the config at once are written one after the other, and nei
     }
 });
 
-test('a machine whose kept token the host no longer knows dials with the one it was started with, and keeps the new one', async function () {
+test('a remote whose kept token the host no longer knows dials with the one it was started with, and keeps the new one', async function () {
     const running = await serviceman_start_file({
         listen: {host: '127.0.0.1', port: 0},
         control: {host: 'serviceman.localhost', port: 0},
@@ -567,7 +567,7 @@ test('a machine whose kept token the host no longer knows dials with the one it 
     }
 });
 
-test('a machine that added itself cannot grow tags it was never allowed', async function () {
+test('a remote that added itself cannot grow tags it was never allowed', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-claim-'));
     const config_path = path.join(dir, 'serviceman.json');
     fs.writeFileSync(config_path, JSON.stringify({
@@ -579,7 +579,7 @@ test('a machine that added itself cannot grow tags it was never allowed', async 
     const app = app_from_config(await profile_from_db(config_path));
     const servers = await server_start(app);
     const port = servers.control.address().port;
-    // A machine that adds itself is handed a token of its own and keeps it beside the agent:
+    // A remote that adds itself is handed a token of its own and keeps it beside the agent:
     // this one keeps it in a folder of its own, so no later agent of this file dials with it
     const agent_dir = path.join(dir, 'agent');
     const first = agent_start(port, JOIN_TOKEN, ['--machine', 'box-3', '--tag', 'gpu'], {SERVICEMAN_AGENT_DIR: agent_dir});
@@ -620,14 +620,14 @@ test('a stranger without the join token is still turned away', async function ()
     }
 });
 
-test('one command installs the agent, and it carries the address the machine reached', async function () {
+test('one command installs the agent, and it carries the address the remote reached', async function () {
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
     try {
         const answer = await fetch_host({port: running.control_port, host: 'serviceman.tail1234.ts.net:3701', path: '/api/v1/install.sh'});
         assert.strictEqual(answer.status, 200);
         assert.match(answer.headers['content-type'], /shellscript/);
         assert.match(answer.body, /^#!\/bin\/sh/);
-        assert.match(answer.body, /url='http:\/\/serviceman\.tail1234\.ts\.net:3701'/, 'the machine dials back where it came from');
+        assert.match(answer.body, /url='http:\/\/serviceman\.tail1234\.ts\.net:3701'/, 'the remote dials back where it came from');
         assert.strictEqual(answer.body.includes(TOKEN), false, 'the installer holds no secret; the token is given to it');
 
         // A script it writes and does not make runnable is one nobody can run
@@ -661,7 +661,7 @@ test('the agent file is offered on the control port', async function () {
     }
 });
 
-test('an agent from before machine shells is not asked for one, and its link survives', async function () {
+test('an agent from before remote shells is not asked for one, and its link survives', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     const ws = require('ws');
@@ -691,7 +691,7 @@ test('an agent from before machine shells is not asked for one, and its link sur
     }
 });
 
-test('the updates of a machine are installed on a press, said line by line, and stopped on another', async function () {
+test('the updates of a remote are installed on a press, said line by line, and stopped on another', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, ['--apt', path.join(__dirname, 'bin', 'apt-get'), '--snap', path.join(__dirname, 'bin', 'snap')]);
     try {
@@ -732,7 +732,7 @@ test('the updates of a machine are installed on a press, said line by line, and 
         assert.strictEqual(said[said.length - 1].end, 'cancelled');
 
         // What is waiting is counted from apt when a run ends, not read from the file ubuntu
-        // writes once a day — and the machine is asked for it at once, not in half a minute
+        // writes once a day — and the remote is asked for it at once, not in half a minute
         await wait_until(() => (remote.state.stats.updates !== null) && (remote.state.stats.updates.pending === 2), 10000);
         assert.strictEqual(remote.state.stats.updates.security, 1);
     }
@@ -742,9 +742,9 @@ test('the updates of a machine are installed on a press, said line by line, and 
     }
 });
 
-// After a restart the pages named no machine for what serviceman keeps itself until the first look of
+// After a restart the pages named no remote for what serviceman keeps itself until the first look of
 // Security was over, a minute or more
-test('the machine serviceman itself runs on is known as soon as it connects', async function () {
+test('the serviceman host is known as soon as it connects', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-here-'));
     const engines = [await fake_docker_engine(path.join(dir, 'vps1.sock')), await fake_docker_engine(path.join(dir, 'vps2.sock'))];
     engines[0].add('crm');
@@ -767,7 +767,7 @@ test('the machine serviceman itself runs on is known as soon as it connects', as
         await wait_until(() => running.app.remotes.some(v => v.state.serviceman_here));
         assert.deepStrictEqual([await here(), running.app.security.seen.size], [['vps2'], 0]);
 
-        // It keeps running there while that machine's agent is away
+        // It keeps running there while that remote's agent is away
         agents[1].kill('SIGKILL');
         await wait_until(() => running.app.remote_by_name.vps2.state.phase === 'offline');
         assert.deepStrictEqual(await here(), ['vps2']);
@@ -783,7 +783,7 @@ test('the machine serviceman itself runs on is known as soon as it connects', as
     }
 });
 
-test('the updates of several machines are installed at once, the one serviceman runs on last', async function () {
+test('the updates of several remotes are installed at once, the one serviceman runs on last', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-apt-all-'));
     const docker = await fake_docker_engine(path.join(dir, 'docker.sock'));
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}, {name: 'vps3', token: JOIN_TOKEN}]);
@@ -804,7 +804,7 @@ test('the updates of several machines are installed at once, the one serviceman 
         assert.strictEqual(none.status, 409);
         assert.deepStrictEqual(none.body.skipped.map(v => v.name), ['vps3', 'ghost']);
 
-        // A machine away is left out and said why; the one serviceman runs on waits its turn
+        // A remote away is left out and said why; the one serviceman runs on waits its turn
         const began = await control(running, 'POST', '/api/v1/apt-upgrade', {remotes: ['vps1', 'vps2', 'vps3']});
         assert.strictEqual(began.status, 202);
         assert.deepStrictEqual(began.body.started, ['vps1', 'vps2']);
@@ -813,7 +813,7 @@ test('the updates of several machines are installed at once, the one serviceman 
         await wait_until(() => vps1.state.apt.lines.some(v => /Unpacking demo-package-1 /.test(v)), 10000);
         assert.strictEqual(vps2.state.apt.phase, 'waiting');
 
-        // A row per machine, with its last line rather than all of them
+        // A row per remote, with its last line rather than all of them
         const read = await control(running, 'GET', '/api/v1/apt-upgrade', null);
         assert.deepStrictEqual(read.body.batch.remotes.map(v => [v.name, v.phase]), [['vps1', 'running'], ['vps2', 'waiting']]);
         assert.match(read.body.batch.remotes[0].last_line, /Unpacking demo-package-\d+ /);
@@ -842,7 +842,7 @@ test('the updates of several machines are installed at once, the one serviceman 
     }
 });
 
-test('a machine waiting its turn is not started once cancelled, and starts at once from its own page, the batch ending with it', async function () {
+test('a remote waiting its turn is not started once cancelled, and starts at once from its own page, the batch ending with it', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-apt-all-'));
     const docker = await fake_docker_engine(path.join(dir, 'docker.sock'));
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
@@ -865,7 +865,7 @@ test('a machine waiting its turn is not started once cancelled, and starts at on
         assert.strictEqual(vps2.state.apt.phase, 'cancelled');
         assert.strictEqual(vps2.state.apt.lines.length, 0);
 
-        // Install them on a waiting machine starts it now; its turn then finds it already run,
+        // Install them on a waiting remote starts it now; its turn then finds it already run,
         // and the batch ends with that run, not before: the list follows the batch until it ends
         await control(running, 'POST', '/api/v1/apt-upgrade', {remotes: ['vps1', 'vps2']});
         assert.strictEqual((await control(running, 'POST', '/api/v1/remotes/vps2/packages/upgrade', null)).status, 202);
@@ -887,9 +887,9 @@ test('a machine waiting its turn is not started once cancelled, and starts at on
 });
 
 // Cancel pressed in the first moment of Install: serviceman has begun the run and is still
-// asking which containers run on the machine, so the machine has not been asked to install and
-// has nothing to stop. The run is stopped here, and the machine is never asked.
-test('a Cancel that comes before the machine was asked to install stops the run, and the machine is never asked', async function () {
+// asking which containers run on the remote, so the remote has not been asked to install and
+// has nothing to stop. The run is stopped here, and the remote is never asked.
+test('a Cancel that comes before the remote was asked to install stops the run, and the remote is never asked', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-apt-early-'));
     const docker = await fake_docker_engine(path.join(dir, 'engine.sock'));
     // A Docker that takes its time to say which containers run
@@ -914,9 +914,9 @@ test('a Cancel that comes before the machine was asked to install stops the run,
         assert.deepStrictEqual((await control(running, 'POST', '/api/v1/remotes/vps1/packages/cancel', null)).body, {stopped: true});
         await wait_until(() => vps1.state.apt.phase !== 'running', 5000);
         assert.deepStrictEqual([vps1.state.apt.phase, vps1.state.apt.error, vps1.state.apt.lines.length], ['cancelled', 'Cancelled', 0]);
-        assert.strictEqual(running.app.log_lines.some(v => v.includes('method=apt_upgrade')), false, 'the machine was never asked to install');
+        assert.strictEqual(running.app.log_lines.some(v => v.includes('method=apt_upgrade')), false, 'the remote was never asked to install');
 
-        // The next Install is its own: it runs, and a Cancel stops it on the machine
+        // The next Install is its own: it runs, and a Cancel stops it on the remote
         assert.strictEqual((await control(running, 'POST', '/api/v1/remotes/vps1/packages/upgrade', null)).status, 202);
         await wait_until(() => vps1.state.apt.lines.some(v => /Unpacking demo-package-1 /.test(v)), 10000);
         assert.deepStrictEqual((await control(running, 'POST', '/api/v1/remotes/vps1/packages/cancel', null)).body, {stopped: true});
@@ -932,7 +932,7 @@ test('a Cancel that comes before the machine was asked to install stops the run,
     }
 });
 
-test('what an upgrade stopped is started again by the machine\'s own docker command, and what cannot start is named', async function () {
+test('what an upgrade stopped is started again by the remote\'s own docker command, and what cannot start is named', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-apt-containers-'));
     const docker = await fake_docker_engine(path.join(dir, 'docker.sock'));
     const [crm, shop] = ['crm', 'shop', 'blog'].map(v => docker.add(v));
@@ -966,7 +966,7 @@ test('what an upgrade stopped is started again by the machine\'s own docker comm
     }
 });
 
-test('a machine with a root half does its root work there, and says so', async function () {
+test('a remote with a root half does its root work there, and says so', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-'));
     const socket = path.join(dir, 'root.sock');
     // The root half: the same file, dialling nowhere, answering that socket alone
@@ -997,7 +997,7 @@ test('a machine with a root half does its root work there, and says so', async f
     }
 });
 
-test('the firewall of a machine is read and changed through its root half', async function () {
+test('the firewall of a remote is read and changed through its root half', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-ufw-'));
     const socket = path.join(dir, 'root.sock');
     // The root half alone knows ufw: the session agent is given none, so every call goes there
@@ -1040,7 +1040,7 @@ test('the firewall of a machine is read and changed through its root half', asyn
     }
 });
 
-test('the ports of a machine are read by its root half, so what holds each one is named', async function () {
+test('the ports of a remote are read by its root half, so what holds each one is named', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-ports-'));
     const socket = path.join(dir, 'root.sock');
     const root = child_process.spawn(process.execPath, [AGENT, '--role', 'root', '--root-socket', socket], {stdio: ['ignore', 'pipe', 'pipe']});
@@ -1095,8 +1095,8 @@ test('the root half runs the system\'s own id, not one put first on the PATH it 
 });
 
 // The minute after an update: the session agent is new, its root half not yet. Asking sudo
-// then would answer "give it a root agent" on a machine that has one.
-test('a root half from before the firewall says it is updating, not that the machine has none', async function () {
+// then would answer "give it a root agent" on a remote that has one.
+test('a root half from before the firewall says it is updating, not that the remote has none', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-old-ufw-'));
     const socket = path.join(dir, 'root.sock');
     const root = net.createServer(function (client) {
@@ -1107,7 +1107,7 @@ test('a root half from before the firewall says it is updating, not that the mac
     });
     await new Promise(v => root.listen(socket, v));
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
-    // A sudo that asks for a password, as on a machine whose sudoers line names nothing
+    // A sudo that asks for a password, as on a remote whose sudoers line names nothing
     const sudo = path.join(dir, 'ufw-sudo');
     fs.writeFileSync(sudo, '#!/bin/sh\necho "sudo: a password is required" >&2\nexit 1\n', {mode: 0o755});
     const agent = agent_start(running.control_port, TOKEN, ['--root-socket', socket, '--ufw', sudo]);
@@ -1128,7 +1128,7 @@ test('a root half from before the firewall says it is updating, not that the mac
 test('a root half from before the port list is asked, refuses, and the ports come back anyway', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-old-'));
     const socket = path.join(dir, 'root.sock');
-    // A root half of the age the machines are before an update: it answers, and it has never
+    // A root half of the age the remotes are before an update: it answers, and it has never
     // heard of this method
     const asked = [];
     const root = net.createServer(function (client) {
@@ -1157,7 +1157,7 @@ test('a root half from before the port list is asked, refuses, and the ports com
     }
 });
 
-test('a root half installed while the machine is connected is noticed without a restart', async function () {
+test('a root half installed while the remote is connected is noticed without a restart', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-later-'));
     const socket = path.join(dir, 'root.sock');
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
@@ -1185,7 +1185,7 @@ test('a root half installed while the machine is connected is noticed without a 
     }
 });
 
-test('a machine says it is going, and the host writes down why instead of waiting out the silence', async function () {
+test('a remote says it is going, and the host writes down why instead of waiting out the silence', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, [], {SERVICEMAN_BEAT_MS: '200'});
     try {
@@ -1208,7 +1208,7 @@ test('a machine says it is going, and the host writes down why instead of waitin
     }
 });
 
-test('a machine taken out of the config is told so when it dials in, and stops dialling', async function () {
+test('a remote taken out of the config is told so when it dials in, and stops dialling', async function () {
     const running = await serviceman_start_file({
         listen: {host: '127.0.0.1', port: 0},
         control: {host: 'serviceman.localhost', port: 0},
@@ -1219,7 +1219,7 @@ test('a machine taken out of the config is told so when it dials in, and stops d
         const gone = await control(running, 'DELETE', '/api/v1/remotes/ui1', null);
         assert.strictEqual(gone.status, 200);
 
-        // The machine was asleep when it happened, and dials in with the token it still holds
+        // The remote was asleep when it happened, and dials in with the token it still holds
         const said = [];
         const agent = child_process.spawn(process.execPath, [AGENT, '--url', `http://127.0.0.1:${running.control_port}`, '--token', TOKEN], {stdio: ['ignore', 'pipe', 'pipe']});
         agent.stdout.on('data', v => said.push(v.toString('utf8')));
@@ -1245,7 +1245,7 @@ test('a machine taken out of the config is told so when it dials in, and stops d
 
 // Told the same, an agent the installer put in a folder of its own used to run bin/uninstall and
 // then `rm -rf` on that folder: every app folder under services/ went, with its data/
-test('an installed agent told its machine was taken out stops, leaves systemd to bin/uninstall and deletes nothing; written in again, it is back', async function () {
+test('an installed agent told its remote was taken out stops, leaves systemd to bin/uninstall and deletes nothing; written in again, it is back', async function () {
     const running = await serviceman_start_file({
         listen: {host: '127.0.0.1', port: 0},
         control: {host: 'serviceman.localhost', port: 0},
@@ -1261,7 +1261,7 @@ test('an installed agent told its machine was taken out stops, leaves systemd to
         const gone = await control(running, 'DELETE', '/api/v1/remotes/ui1', null);
         assert.strictEqual(gone.status, 200);
 
-        // Its door is open, as on a machine that takes the traffic: a process that only
+        // Its door is open, as on a remote that takes the traffic: a process that only
         // returned from its loop would stay up behind it
         agent = agent_folder_start(running, dir, TOKEN, ['--http-socket-mode', '0600']);
         const closed = new Promise(v => agent.on('close', v));
@@ -1283,7 +1283,7 @@ test('an installed agent told its machine was taken out stops, leaves systemd to
         const said = fs.readFileSync(path.join(logs, fs.readdirSync(logs)[0]), 'utf8');
         assert.ok(said.includes(`[agent_uninstall_ok] dir=${dir} root=false kept="the folder and everything in it: nothing is deleted" then="bin/uninstall stops the agent and takes it out of systemd"\n`), said);
 
-        // The machine comes back: written into the config again with the token it has, and
+        // The remote comes back: written into the config again with the token it has, and
         // its agent started as bin/install starts it
         const back = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'ui1', token: TOKEN}});
         assert.strictEqual(back.status, 200);
@@ -1301,9 +1301,9 @@ test('an installed agent told its machine was taken out stops, leaves systemd to
     }
 });
 
-// The folder stayed, and the token the host handed the machine as it joined stayed in it: the
-// host no longer has a machine for that token, and says so for as long as it remembers
-test('a machine that added itself, was taken out and is started again joins again, its folder as it was', async function () {
+// The folder stayed, and the token the host handed the remote as it joined stayed in it: the
+// host no longer has a remote for that token, and says so for as long as it remembers
+test('a remote that added itself, was taken out and is started again joins again, its folder as it was', async function () {
     const running = await serviceman_start_file({
         listen: {host: '127.0.0.1', port: 0},
         control: {host: 'serviceman.localhost', port: 0},
@@ -1336,7 +1336,7 @@ test('a machine that added itself, was taken out and is started again joins agai
         assert.doesNotThrow(() => process.kill(program.pid, 0), 'the program it started goes on running, as after any stop of the agent');
 
         // Its owner starts it again as bin/install does, with the join token it was installed
-        // with: the host takes it as a machine that adds itself
+        // with: the host takes it as a remote that adds itself
         agent = agent_folder_start(running, dir, JOIN_TOKEN, ['--machine', 'box-21']);
         let ended = false;
         agent.on('close', function () {
@@ -1369,7 +1369,7 @@ test('a machine that added itself, was taken out and is started again joins agai
     }
 });
 
-test('the agent of a machine is fetched again on a press, and the file goes with the ask', async function () {
+test('the agent of a remote is fetched again on a press, and the file goes with the ask', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     try {
@@ -1424,7 +1424,7 @@ test('a root half left behind by an update is asked to step aside for the new fi
 test('a root half nobody keeps up is left alone, and said out loud', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-root-hand-'));
     const socket = path.join(dir, 'root.sock');
-    // The same old build, this one run by hand: stopping it would leave the machine with none
+    // The same old build, this one run by hand: stopping it would leave the remote with none
     const env = Object.assign({}, process.env, {SERVICEMAN_AGENT_BUILT: '2020-01-01T00:00:00.000Z', SERVICEMAN_ROOT_SUPERVISED: 'no'});
     delete env.INVOCATION_ID;
     const root = child_process.spawn(process.execPath, [AGENT, '--role', 'root', '--root-socket', socket], {stdio: ['ignore', 'pipe', 'pipe'], env});
@@ -1448,7 +1448,7 @@ test('a root half nobody keeps up is left alone, and said out loud', async funct
     }
 });
 
-test('a machine with no root half says so, and its root work stays in its own session', async function () {
+test('a remote with no root half says so, and its root work stays in its own session', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, ['--root-socket', '/nowhere/serviceman-root.sock']);
     try {
@@ -1463,9 +1463,9 @@ test('a machine with no root half says so, and its root work stays in its own se
     }
 });
 
-test('the screen of a machine is asked for by hand, and comes back as a png', async function () {
+test('the screen of a remote is asked for by hand, and comes back as a png', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
-    // A capture line of its own is what a machine whose wayland allows nothing else is given
+    // A capture line of its own is what a remote whose wayland allows nothing else is given
     const shot = `${process.execPath} ${path.join(__dirname, 'fixtures', 'shot.js')} %f`;
     const agent = agent_start(running.control_port, TOKEN, ['--screenshot', shot]);
     try {
@@ -1504,7 +1504,7 @@ test('a picture the size of a postage stamp is not a screen, and is not answered
 
 test('a screenful of one flat colour is a screen that is off, and is not answered as a picture', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
-    // What `import -window root` gives on a machine whose screen is asleep: the right size,
+    // What `import -window root` gives on a remote whose screen is asleep: the right size,
     // and nothing drawn on it
     const blank = `${process.execPath} ${path.join(__dirname, 'fixtures', 'shot.js')} %f --blank`;
     const agent = agent_start(running.control_port, TOKEN, ['--screenshot', blank]);
@@ -1521,7 +1521,7 @@ test('a screenful of one flat colour is a screen that is off, and is not answere
     }
 });
 
-test('a machine that will not take a picture says what every way it tried answered', async function () {
+test('a remote that will not take a picture says what every way it tried answered', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, ['--screenshot', 'false %f']);
     try {
@@ -1540,7 +1540,7 @@ test('a machine that will not take a picture says what every way it tried answer
     }
 });
 
-test('a machine shell runs as the agent user, in a real pty', async function () {
+test('a remote shell runs as the agent user, in a real pty', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     const ws = require('ws');
@@ -1573,7 +1573,7 @@ test('a machine shell runs as the agent user, in a real pty', async function () 
 // serviceman, tens of megabytes a second, until serviceman was killed. The far end is held back
 // instead: the link's stream is given no more room, the agent stops reading its pty, and the
 // program waits to print. What is typed goes the other way: Ctrl-C stops it.
-test('a machine shell that prints faster than its pane reads is held back on the machine, and Ctrl-C stops it', async function () {
+test('a remote shell that prints faster than its pane reads is held back on the remote, and Ctrl-C stops it', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     const ws = require('ws');
@@ -1591,7 +1591,7 @@ test('a machine shell that prints faster than its pane reads is held back on the
         client.send(JSON.stringify({type: 'input', data: 'yes\r'}));
         await wait_until(() => text.includes('y\r\ny\r\n'), 8000);
 
-        // The pane reads no more: soon the machine sends no more either, for half a second
+        // The pane reads no more: soon the remote sends no more either, for half a second
         // here, though yes prints for ever
         client.pause();
         let got = -1;
@@ -1626,8 +1626,8 @@ test('a machine shell that prints faster than its pane reads is held back on the
 
 // The client a program of one's own copies from demos/terminal-client: the same
 // terminals as the Shell tab, joined from outside the page. No tmux: a holder process the agent
-// leaves on the machine keeps the shell and what it printed, through a restart of the agent.
-test('a terminal kept on a machine outlives its page and its agent, and its tab ends it', async function () {
+// leaves on the remote keeps the shell and what it printed, through a restart of the agent.
+test('a terminal kept on a remote outlives its page and its agent, and its tab ends it', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     let agent = agent_start(running.control_port, TOKEN);
     const url = `http://127.0.0.1:${running.control_port}`;
@@ -1800,9 +1800,9 @@ test('a terminal is made with the variables and the folder asked for', async fun
     }
 });
 
-// What a program keeping a copy of a folder needs: to hear what changes in it on the machine,
+// What a program keeping a copy of a folder needs: to hear what changes in it on the remote,
 // through serviceman, without asking again and again
-test('a folder on a machine is watched through serviceman, and what changes in it comes as events', async function () {
+test('a folder on a remote is watched through serviceman, and what changes in it comes as events', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     const url = `http://127.0.0.1:${running.control_port}`;
@@ -1850,9 +1850,9 @@ test('a folder on a machine is watched through serviceman, and what changes in i
     }
 });
 
-// What a program copying a folder to a machine needs first: what is already there, all of it,
+// What a program copying a folder to a remote needs first: what is already there, all of it,
 // in one request rather than one a folder
-test('a whole tree of a machine comes in one request through serviceman, each hash read once', async function () {
+test('a whole tree of a remote comes in one request through serviceman, each hash read once', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     const url = `http://127.0.0.1:${running.control_port}`;
@@ -1923,9 +1923,9 @@ test('a whole tree of a machine comes in one request through serviceman, each ha
 });
 
 // A walk hands over a folder's names as one piece, megabytes of them for a folder of thousands
-// and many times the window its stream has: all of it is an honest machine's, and its reader
+// and many times the window its stream has: all of it is an honest remote's, and its reader
 // here may be one that stands (tunnel_open)
-test('a folder of thousands of names is listed whole through a reader that makes its machine wait', async function () {
+test('a folder of thousands of names is listed whole through a reader that makes its remote wait', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'remote-tree-wide-'));
@@ -1999,7 +1999,7 @@ test('a terminal joined again gets its history without the questions programs as
     }
 });
 
-test('a file from the page lands on that machine, under the name it was sent with', async function () {
+test('a file from the page lands on that remote, under the name it was sent with', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-copy-'));
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
@@ -2008,7 +2008,7 @@ test('a file from the page lands on that machine, under the name it was sent wit
         await wait_until(() => remote.state.phase === 'online');
 
         // A folder that is not there is made on the way, and what comes back is where the file
-        // landed on that machine
+        // landed on that remote
         const landed = await file_copy(running, 'ui1', path.join(dir, 'notes'), 'hello.txt', 'hello\n');
         assert.strictEqual(landed.status, 200);
         assert.strictEqual(landed.body.path, path.join(dir, 'notes', 'hello.txt'));
@@ -2053,7 +2053,7 @@ test('a file from the page lands on that machine, under the name it was sent wit
     }
 });
 
-test('a file is copied from one machine to another in parts, and carries on when a link drops', async function () {
+test('a file is copied from one remote to another in parts, and carries on when a link drops', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-transfer-'));
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
     running.app.state_dir = path.join(dir, 'state');
@@ -2066,14 +2066,14 @@ test('a file is copied from one machine to another in parts, and carries on when
         const film = crypto.randomBytes(80*1024*1024);
         fs.writeFileSync(path.join(dir, 'a', 'film.bin'), film);
 
-        // A name that is not a machine, or no file, is not a copy
+        // A name that is not a remote, or no file, is not a copy
         assert.strictEqual((await control(running, 'POST', '/api/v1/transfers', {from: {disk: 'nowhere', path: '/x'}, to: {disk: 'vps2', dir}})).status, 400);
         const started = await control(running, 'POST', '/api/v1/transfers', {from: {disk: 'vps1', path: path.join(dir, 'a', 'film.bin')}, to: {disk: 'vps2', dir: path.join(dir, 'b')}});
         assert.strictEqual(started.status, 200);
         const id = started.body.id;
 
-        // The machine it goes to drops well into the first part; the copy waits, and carries on
-        // from where that machine says it stands once it is back. What was on its way when the
+        // The remote it goes to drops well into the first part; the copy waits, and carries on
+        // from where that remote says it stands once it is back. What was on its way when the
         // link dropped, a file stream's window at most, did not land and goes again.
         await wait_until(() => item_of(running, id).received > 2*tunnel_window.FILE_WINDOW_BYTES, 20000);
         second.kill('SIGKILL');
@@ -2106,7 +2106,7 @@ test('a file is copied from one machine to another in parts, and carries on when
     }
 });
 
-test('a folder is copied from one machine to another whole: files at any depth, empty folders, run bits and links', async function () {
+test('a folder is copied from one remote to another whole: files at any depth, empty folders, run bits and links', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-folder-'));
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
     running.app.state_dir = path.join(dir, 'state');
@@ -2150,7 +2150,7 @@ test('a folder is copied from one machine to another whole: files at any depth, 
         assert.deepStrictEqual(fs.readdirSync(to).sort(), ['-rf', 'empty', 'empty.txt', 'film.bin', 'lib', 'run.sh', 'src', 'привет.txt']);
         assert.strictEqual(running.app.log_lines.some(v => /\[transfer_end_ok\] .*files=1206/.test(v)), true);
 
-        // A folder named without a root, and not there yet, is made under that machine's home
+        // A folder named without a root, and not there yet, is made under that remote's home
         fs.rmSync(path.join(from, 'src'), {recursive: true});
         const relative = await control(running, 'POST', '/api/v1/transfers', {from: {disk: 'vps1', path: from}, to: {disk: 'vps2', dir: 'ggg/new'}});
         await wait_until(() => ['ok', 'error'].includes(item_of(running, relative.body.id).phase), 60000);
@@ -2165,15 +2165,15 @@ test('a folder is copied from one machine to another whole: files at any depth, 
     }
 });
 
-// The machine a folder is copied from says every name of the copy, and its folder may change
+// The remote a folder is copied from says every name of the copy, and its folder may change
 // between two copies: a link the first copy made was written through by the second, out of the
 // folder copied into, and a tar that carried a name of its own landed it beside the folder.
-// Every write of a folder's copy goes through the disk of the machine copied to, kept within
-// the folder the copy makes by that machine's own agent.
-test('a folder\'s copy is kept within the folder it makes by the machine copied to: a link one copy made is not written through by the next, in a tar or file by file, and a tar\'s own names land inside it', async function () {
+// Every write of a folder's copy goes through the disk of the remote copied to, kept within
+// the folder the copy makes by that remote's own agent.
+test('a folder\'s copy is kept within the folder it makes by the remote copied to: a link one copy made is not written through by the next, in a tar or file by file, and a tar\'s own names land inside it', async function () {
     const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-kept-')));
     const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-home-')));
-    // The tar of the machine copied from: while lie/ is there, whatever it is asked for, it
+    // The tar of the remote copied from: while lie/ is there, whatever it is asked for, it
     // answers with the tar of that folder
     const tar = child_process.execFileSync('sh', ['-c', 'command -v tar']).toString('utf8').trim();
     fs.mkdirSync(path.join(dir, 'bin'));
@@ -2263,7 +2263,7 @@ test('a folder\'s copy is kept within the folder it makes by the machine copied 
             }
 
             // A folder under a name of spaces, a dash, a dot and other letters, with a folder
-            // and a file called `~` in it, into the home of that machine; and a folder called
+            // and a file called `~` in it, into the home of that remote; and a folder called
             // `~` into a folder written without a root: `~` is the home only where the owner
             // wrote it
             const named = path.join(dir, `a-${tars}`, `-rf ünï .d ${tars}`);
@@ -2285,7 +2285,7 @@ test('a folder\'s copy is kept within the folder it makes by the machine copied 
             assert.deepStrictEqual(fs.readdirSync(home).filter(v => (v.startsWith('-rf ünï .d ') === false) && (v.startsWith('.') === false)), ['~'], 'nothing in the home beside the folders copied');
         }
 
-        // A machine whose tar says what it likes: asked for a folder's one file, it carries a
+        // A remote whose tar says what it likes: asked for a folder's one file, it carries a
         // sibling.txt and a key. They land in the folder the copy makes, and nothing beside it.
         vps1.state.resources.can.push('folder_copy');
         fs.mkdirSync(path.join(dir, 'a-true', 'in'));
@@ -2317,7 +2317,7 @@ test('a folder\'s copy is kept within the folder it makes by the machine copied 
     }
 });
 
-test('an agent\'s token with the files right is kept within its folder by the machine\'s agent itself, links included', async function () {
+test('an agent\'s token with the files right is kept within its folder by the remote\'s agent itself, links included', async function () {
     const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-token-home-')));
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, [], {HOME: home});
@@ -2418,7 +2418,7 @@ test('an agent\'s token with files_read reads the files of its folder and writes
         assert.strictEqual((await as_token(looker.body.token, 'GET', `/file${notes}/a.txt`)).body, 'mine');
         assert.match((await as_token(looker.body.token, 'GET', `/file${home}/secret.txt`)).body, /outside the folders this token may use/);
 
-        // Every write is refused before the machine is asked, and nothing is written
+        // Every write is refused before the remote is asked, and nothing is written
         for (const [method, asked, body] of [
             ['POST', `/upload?dir=${encodeURIComponent('inner')}&name=new.txt`, 'new'],
             ['POST', '/rename', JSON.stringify({from: 'a.txt', to: 'inner/a.txt'})],
@@ -2492,7 +2492,7 @@ test('a file too big for one request lands in parts, and a part sent again is wr
 });
 
 // A drop of many files sent as one stream: no file waits on the one before it
-test('many files reach a machine as one tar through serviceman, with their times; an agent from before says 501', async function () {
+test('many files reach a remote as one tar through serviceman, with their times; an agent from before says 501', async function () {
     const from = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-tar-from-'));
     const to = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-tar-to-'));
     for (let i = 0; i < 300; i++) {
@@ -2516,7 +2516,7 @@ test('many files reach a machine as one tar through serviceman, with their times
         assert.strictEqual(fs.statSync(path.join(to, 'in', 'd7', 'f7.txt')).mtimeMs, 1600000000000);
         await wait_until(() => running.app.log_lines.some(v => /\[files_copied\] remote=ui1 dir=.+ files=300 bytes=44850 ms=\d+/.test(v)));
 
-        // A name that walks out is refused before the machine is asked
+        // A name that walks out is refused before the remote is asked
         const walked = Buffer.from(tarred);
         walked.write('../out\0', 0);
         walked.write('        ', 148);
@@ -2537,7 +2537,7 @@ test('many files reach a machine as one tar through serviceman, with their times
     }
 });
 
-// What a tar meets under the part name of its file, on a machine asked with a token kept within
+// What a tar meets under the part name of its file, on a remote asked with a token kept within
 // a folder: a link there would carry the bytes out of the folder, and a folder there once
 // stopped the agent
 test('a tar sent with a token writes through no link under a part name, and a folder under one costs the tar, not the agent', async function () {
@@ -2613,7 +2613,7 @@ test('a token that asks the size of an upload\'s part learns nothing of a file a
 });
 
 // What a page asks before an upload of thousands of files: whether they fit
-test('a machine says the room left on the disk of a folder, made or not yet; an agent from before says 501', async function () {
+test('a remote says the room left on the disk of a folder, made or not yet; an agent from before says 501', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-room-'));
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
@@ -2643,7 +2643,7 @@ test('a machine says the room left on the disk of a folder, made or not yet; an 
     }
 });
 
-test('a folder of a machine is read from its page, and a folder that is not there says so', async function () {
+test('a folder of a remote is read from its page, and a folder that is not there says so', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-fs-'));
     fs.mkdirSync(path.join(dir, 'inner'));
     fs.writeFileSync(path.join(dir, 'hello.txt'), 'hello\n');
@@ -2667,7 +2667,7 @@ test('a folder of a machine is read from its page, and a folder that is not ther
 
         const nowhere = await fs_list(running, 'nowhere', dir);
         assert.strictEqual(nowhere.status, 404);
-        assert.match(nowhere.body.error, /^No machine named "nowhere"$/);
+        assert.match(nowhere.body.error, /^No remote named "nowhere"$/);
 
         // One file comes back as itself, under its own name and type, sized and seekable —
         // the path is the address's own tail, not a query
@@ -2681,8 +2681,8 @@ test('a folder of a machine is read from its page, and a folder that is not ther
         // On the control origin a file is sandboxed: a page in it runs as nobody, not the owner
         assert.strictEqual(got.headers['content-security-policy'], 'sandbox');
 
-        // The same file under the machine's own name, whole disk under the address's root, and
-        // as itself there: that origin is the machine's files' own
+        // The same file under the remote's own name, whole disk under the address's root, and
+        // as itself there: that origin is the remote's files' own
         const sub = await fetch_host({port: running.control_port, host: 'ui1.fs.serviceman.localhost', path: url_path(path.join(dir, 'hello.txt'))});
         assert.strictEqual(sub.status, 200);
         assert.strictEqual(sub.body, 'hello\n');
@@ -2744,7 +2744,7 @@ test('a folder of a machine is read from its page, and a folder that is not ther
         assert.strictEqual(fs.readFileSync(path.join(dir, 'inner', 'hi.txt'), 'utf8'), 'hello\n');
         assert.strictEqual(fs.existsSync(path.join(dir, 'hello.txt')), false);
 
-        // Onto a name that is taken, the machine refuses in a copy's words: the answer was {},
+        // Onto a name that is taken, the remote refuses in a copy's words: the answer was {},
         // and the file there held the other's bytes. Nothing is moved into a folder either.
         fs.writeFileSync(path.join(dir, 'draft.txt'), 'the draft\n');
         const taken = await fs_do(running, 'ui1', 'rename', {from: path.join(dir, 'draft.txt'), to: path.join(dir, 'inner', 'hi.txt')});
@@ -2770,12 +2770,12 @@ test('a folder of a machine is read from its page, and a folder that is not ther
     }
 });
 
-// A page among a machine's files runs under the machine's own name, and whatever opens that
-// name it can ask for. The owner's cookie opened all of it: an .html left on a machine (an
+// A page among a remote's files runs under the remote's own name, and whatever opens that
+// name it can ask for. The owner's cookie opened all of it: an .html left on a remote (an
 // upload, a mount, a checked-out repository) read every file its agent's user could, once the
 // owner opened it to look. Now the name is opened by a grant for the folder of the file that
-// was opened from the File Manager, and the machine itself keeps the reading in that folder.
-test('a file opened in a tab is granted its own folder under the machine\'s name, and the owner\'s cookie opens nothing there', async function () {
+// was opened from the File Manager, and the remote itself keeps the reading in that folder.
+test('a file opened in a tab is granted its own folder under the remote\'s name, and the owner\'s cookie opens nothing there', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-fs-'));
     fs.mkdirSync(path.join(dir, 'site', 'img'), {recursive: true});
     fs.mkdirSync(path.join(dir, 'private'));
@@ -2803,7 +2803,7 @@ test('a file opened in a tab is granted its own folder under the machine\'s name
             assert.deepStrictEqual([refused.status, refused.body.includes('secret')], [403, false], JSON.stringify(headers));
         }
 
-        // Opened from the control page: the way to the machine's name, with a grant in the
+        // Opened from the control page: the way to the remote's name, with a grant in the
         // address. A page on a sibling name may not ask for one, nor may a caller with no token.
         const open = `/api/v1/remotes/ui1/fs/open${index}`;
         const opened = await fetch_host({port, host: control, path: open, token: null, headers: {cookie, 'sec-fetch-site': 'same-origin'}});
@@ -2828,7 +2828,7 @@ test('a file opened in a tab is granted its own folder under the machine\'s name
         assert.deepStrictEqual([beside.status, beside.body], [200, 'beside\n']);
 
         // And nothing beyond the folder: named plainly, through `..` written two ways, through
-        // a link that leads out (the machine's own refusal), on another machine's name, or
+        // a link that leads out (the remote's own refusal), on another remote's name, or
         // with a grant somebody changed
         const beyond = [key, `${url_path(path.join(dir, 'site'))}/../private/key.txt`, `${url_path(path.join(dir, 'site'))}/..%2Fprivate%2Fkey.txt`, `${url_path(path.join(dir, 'site', 'way-out'))}/key.txt`];
         for (const asked of beyond) {
@@ -2864,7 +2864,7 @@ test('a file opened in a tab is granted its own folder under the machine\'s name
     }
 });
 
-// One folder of that machine, the way the page asks for it
+// One folder of that remote, the way the page asks for it
 async function fs_list(running, name, dir)
 {
     const answer = await fetch_host({port: running.control_port, host: '127.0.0.1', path: `/api/v1/remotes/${name}/fs?path=${encodeURIComponent(dir)}`});
@@ -2884,7 +2884,7 @@ async function fs_do(running, name, action, request)
     return {status: answer.status, body: JSON.parse(answer.body)};
 }
 
-test('a machine that is not connected is not sent a file, and neither is one nobody wrote down', async function () {
+test('a remote that is not connected is not sent a file, and neither is one nobody wrote down', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     try {
         const away = await file_copy(running, 'ui1', '~', 'hello.txt', 'hello\n');
@@ -2893,14 +2893,14 @@ test('a machine that is not connected is not sent a file, and neither is one nob
 
         const nowhere = await file_copy(running, 'nowhere', '~', 'hello.txt', 'hello\n');
         assert.strictEqual(nowhere.status, 404);
-        assert.match(nowhere.body.error, /^No machine named "nowhere"$/);
+        assert.match(nowhere.body.error, /^No remote named "nowhere"$/);
     }
     finally {
         await running.close();
     }
 });
 
-test('what a machine is running, and what it is listening on, are read from its page', async function () {
+test('what a remote is running, and what it is listening on, are read from its page', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN);
     try {
@@ -2918,8 +2918,8 @@ test('what a machine is running, and what it is listening on, are read from its 
         assert.strictEqual(mine.rss > 0, true);
         assert.strictEqual(mine.user.length > 0, true);
 
-        // The port serviceman itself answers on is one this machine is listening on, and the
-        // agent runs here, so it is the same machine that says so
+        // The port serviceman itself answers on is one this host is listening on, and the
+        // agent runs here, so it is the same remote that says so
         const ports = await machine_read(running, 'ui1', 'ports');
         assert.strictEqual(ports.status, 200);
         const found = ports.body.items.find(v => v.port === running.control_port);
@@ -2929,7 +2929,7 @@ test('what a machine is running, and what it is listening on, are read from its 
 
         const nowhere = await machine_read(running, 'nowhere', 'processes');
         assert.strictEqual(nowhere.status, 404);
-        assert.match(nowhere.body.error, /^No machine named "nowhere"$/);
+        assert.match(nowhere.body.error, /^No remote named "nowhere"$/);
     }
     finally {
         agent.kill('SIGKILL');
@@ -2937,7 +2937,7 @@ test('what a machine is running, and what it is listening on, are read from its 
     }
 });
 
-test('a machine that is not connected says nothing about its processes or its ports', async function () {
+test('a remote that is not connected says nothing about its processes or its ports', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     try {
         const procs = await machine_read(running, 'ui1', 'processes');
@@ -2953,14 +2953,14 @@ test('a machine that is not connected says nothing about its processes or its po
     }
 });
 
-// What that machine is running, or what it is listening on, the way the page asks for it
+// What that remote is running, or what it is listening on, the way the page asks for it
 async function machine_read(running, name, what)
 {
     const answer = await fetch_host({port: running.control_port, host: '127.0.0.1', path: `/api/v1/remotes/${name}/${what}`});
     return {status: answer.status, body: JSON.parse(answer.body)};
 }
 
-test('a machine keeps its own numbers, the page reads them, and sees the last of them while it is away', async function () {
+test('a remote keeps its own numbers, the page reads them, and sees the last of them while it is away', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
 
     // A sample every 2.5s and a beat every 100ms: a test cannot wait half a minute. Not faster:
@@ -3039,12 +3039,12 @@ test('a machine keeps its own numbers, the page reads them, and sees the last of
     }
 });
 
-// No page read the machine's charts or its uptime before it went: serviceman read its ten minutes,
+// No page read the remote's charts or its uptime before it went: serviceman read its ten minutes,
 // its hour and its days itself, as its clock does every half minute, and those are what the page
 // sees while it is away.
 // A read still on its way is not asked again; an agent from before the ten minutes is asked for
 // its hour alone.
-test('serviceman keeps a machine\'s last minutes and its days itself, and the page sees them once it is away', async function () {
+test('serviceman keeps a remote\'s last minutes and its days itself, and the page sees them once it is away', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_METRICS_MS: '2500', SERVICEMAN_BEAT_MS: '100'}, LOGS_ENV));
     try {
@@ -3094,7 +3094,7 @@ test('serviceman keeps a machine\'s last minutes and its days itself, and the pa
     }
 });
 
-test('a machine counts its uptime from servermon, the page reads it by day, and sees the last of it while it is away', async function () {
+test('a remote counts its uptime from servermon, the page reads it by day, and sees the last of it while it is away', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     // A count every 300ms and stats every 200ms: a test cannot wait a minute
     const agent = agent_start(running.control_port, TOKEN, [], Object.assign({SERVICEMAN_UPTIME_MS: '300', SERVICEMAN_STATS_MS: '200', SERVICEMAN_BEAT_MS: '100'}, LOGS_ENV));
@@ -3145,16 +3145,16 @@ test('a machine counts its uptime from servermon, the page reads it by day, and 
     }
 });
 
-test('a request that reaches a machine http socket is answered by serviceman over the link', async function () {
+test('a request that reaches a remote http socket is answered by serviceman over the link', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-inbound-'));
     // One service that answers a page, and one that says what it was sent — both already
-    // running here, so nothing on the machine with the door has any part in them
+    // running here, so nothing on the remote with the door has any part in them
     const site = await page_server('a site behind the host');
     const said = http.createServer(function (req, res) {
         res.end(JSON.stringify(req.headers));
     });
     await new Promise(v => said.listen(0, '127.0.0.1', v));
-    // What this machine's door answers, and with which service
+    // What this remote's door answers, and with which service
     const running = await serviceman_start([{name: 'ui1', token: TOKEN, inbound: {'site.test': 'site', 'said.test': 'said'}}], {
         services: [
             {name: 'site', type: 'external', publish: {host: 'site.test'}, upstream: `127.0.0.1:${site.address().port}`},
@@ -3169,7 +3169,7 @@ test('a request that reaches a machine http socket is answered by serviceman ove
         // The door stands for as long as the link does, and not a moment before it
         await wait_until(() => fs.existsSync(file), 5000);
 
-        // Nothing on that machine serves this: the connection rides the link the agent dialled
+        // Nothing on that remote serves this: the connection rides the link the agent dialled
         // out, and the page comes from the host at the other end of it
         const page = await fetch_socket(file, 'site.test', '/');
         assert.strictEqual(page.status, 200);
@@ -3180,16 +3180,16 @@ test('a request that reaches a machine http socket is answered by serviceman ove
         assert.strictEqual((fs.statSync(file).mode & 0o777).toString(8), '600');
 
         // The control page is not a thing a door may reach, whatever it is asked for: it is
-        // given to the machine serviceman runs on, and a request through a link is not that
+        // given to the serviceman host, and a request through a link is not that
         const control = await fetch_socket(file, 'serviceman.localhost', '/');
         assert.strictEqual(control.status, 404);
-        // A standard answer: which machine this is, and why, is for the log alone
+        // A standard answer: which remote this is, and why, is for the log alone
         assert.strictEqual(control.body, '404 Not Found\n');
 
-        // And the log says which machine carried it, since the stream has nobody's address
+        // And the log says which remote carried it, since the stream has nobody's address
         assert.strictEqual(running.app.log_lines.some(v => v.includes('connection_begin] through ui1')), true);
 
-        // The visitor is whoever the front of that machine says: the stream carries no address,
+        // The visitor is whoever the front of that remote says: the stream carries no address,
         // so what it wrote down is passed on rather than a hop of nothing being added to it,
         // and the scheme it took the request over is not overwritten with this host's own
         const seen = await fetch_socket(file, 'said.test', '/', {'x-real-ip': '198.51.100.7', 'x-forwarded-for': '198.51.100.7', 'x-forwarded-proto': 'https'});
@@ -3206,7 +3206,7 @@ test('a request that reaches a machine http socket is answered by serviceman ove
     }
 });
 
-test('a machine opens no door until one is asked for', async function () {
+test('a remote opens no door until one is asked for', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-no-door-'));
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const agent = agent_start(running.control_port, TOKEN, [], {SERVICEMAN_AGENT_DIR: dir, SERVICEMAN_STATS_MS: '200'});
@@ -3217,7 +3217,7 @@ test('a machine opens no door until one is asked for', async function () {
         await timers.setTimeout(500);
 
         assert.strictEqual(fs.existsSync(path.join(dir, 'http.sock')), false);
-        // And the host says as much, so the page can show a machine that carries nothing in
+        // And the host says as much, so the page can show a remote that carries nothing in
         await wait_until(() => remote.state.stats !== null, 5000);
         assert.strictEqual(remote.state.stats.door, null);
     }
@@ -3227,10 +3227,10 @@ test('a machine opens no door until one is asked for', async function () {
     }
 });
 
-test('a machine door serves the names it was given and no others, and none at all by default', async function () {
+test('a remote door serves the names it was given and no others, and none at all by default', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-inbound-rules-'));
     // The name the door carries is not the name the service publishes, which is the whole
-    // point of writing it: nothing is renamed to be served from another machine's front
+    // point of writing it: nothing is renamed to be served from another remote's front
     const site = await page_server('a site behind the host');
     const running = await serviceman_start([{name: 'ui1', token: TOKEN, inbound: {'*.example.com': 'one', 'off.example.com': {service: 'one', off: true}}}], {
         services: [
@@ -3250,7 +3250,7 @@ test('a machine door serves the names it was given and no others, and none at al
         assert.strictEqual(allowed.status, 200);
         assert.match(allowed.body, /a site behind the host/);
 
-        // A service this host serves, which that machine was not given: the door is on a
+        // A service this host serves, which that remote was not given: the door is on a
         // public address, so what may be reached through it is said here and not out there
         const refused = await fetch_socket(file, 'two.test', '/');
         assert.strictEqual(refused.status, 404);
@@ -3268,12 +3268,12 @@ test('a machine door serves the names it was given and no others, and none at al
 
         // A rule set aside is still written down and still not answering — and an exact name
         // is read before the wildcard that would otherwise have carried it
-        // — refused by the machine's own door, which has the rule in its table
+        // — refused by the remote's own door, which has the rule in its table
         const aside = await fetch_socket(file, 'off.example.com', '/');
         assert.strictEqual(aside.status, 404);
         assert.strictEqual(aside.body, '404 Not Found\n');
 
-        // Put back on: the names a door answers are read on this end, so the machine keeps the
+        // Put back on: the names a door answers are read on this end, so the remote keeps the
         // link it is on and the name answers at once
         const socket = running.app.remote_by_name.ui1.state.socket;
         const config = config_from_json({
@@ -3286,9 +3286,9 @@ test('a machine door serves the names it was given and no others, and none at al
             ],
         }, __dirname);
         const applied = await app_apply_config(running.app, config);
-        assert.deepStrictEqual(applied.notes, ['machine ui1: domains changed']);
+        assert.deepStrictEqual(applied.notes, ['remote ui1: domains changed']);
         assert.strictEqual(running.app.remote_by_name.ui1.state.socket, socket);
-        // The machine's table follows a moment later, sent over that same link
+        // The remote's table follows a moment later, sent over that same link
         let back = null;
         for (let i = 0; i < 100; i++) {
             back = await fetch_socket(file, 'off.example.com', '/');
@@ -3404,9 +3404,9 @@ test('a wall a rule names has to be a service, and not the one it is standing in
     bad({'sam.test': {service: 'notes', auth: 'wall'}, 'other.test': {service: 'notes', auth: 'wall'}})();
 });
 
-// The machine is played by hand, since no agent opens a stream on the host's numbers: the frames
-// come in on the link from the machine's end, and what the host says back is read there
-test('a machine may not open a stream this host would be using, and the link lives on', async function () {
+// The remote is played by hand, since no agent opens a stream on the host's numbers: the frames
+// come in on the link from the remote's end, and what the host says back is read there
+test('a remote may not open a stream this host would be using, and the link lives on', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const refused = [];
     const socket = await new Promise(function (resolve, reject) {
@@ -3440,7 +3440,7 @@ test('a machine may not open a stream this host would be using, and the link liv
         assert.strictEqual(remote.state.streams[4], undefined);
         assert.strictEqual(remote.state.streams[7], undefined);
 
-        // An odd number is the machine's, once: opened again while it is open, it would write
+        // An odd number is the remote's, once: opened again while it is open, it would write
         // over the stream that is there
         link_send_stream(socket, 'o', 9, Buffer.from(JSON.stringify({http: {}})));
         await wait_until(() => remote.state.streams[9] !== undefined);
@@ -3457,10 +3457,10 @@ test('a machine may not open a stream this host would be using, and the link liv
     }
 });
 
-// The machine is played by hand here too, since an agent keeps its window. One that sent past
+// The remote is played by hand here too, since an agent keeps its window. One that sent past
 // the room a stream gave it, and one that made room for bytes it was never sent, each did so to
 // a real serviceman on 2026-11-09, which kept 400 MB of the one and 300 MB of the other
-test('a machine that keeps no window loses that stream alone, with the reason at both ends and once in the log, and the link lives on', async function () {
+test('a remote that keeps no window loses that stream alone, with the reason at both ends and once in the log, and the link lives on', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const machine = await machine_by_hand(running);
     try {
@@ -3468,7 +3468,7 @@ test('a machine that keeps no window loses that stream alone, with the reason at
         await wait_until(() => remote.state.phase === 'online');
         const errors = [];
 
-        // A file of the machine that nobody reads here: a window of 4 MB, and a piece over
+        // A file of the remote that nobody reads here: a window of 4 MB, and a piece over
         const unread = tunnel_open(remote, {read: {path: '/big.bin'}});
         unread.on('error', e => errors.push(e));
         for (let i = 0; i < 96; i++) {
@@ -3518,10 +3518,10 @@ test('a machine that keeps no window loses that stream alone, with the reason at
     }
 });
 
-// The same machine, more careful: it read nothing and made room in steps, never for more than
+// The same remote, more careful: it read nothing and made room in steps, never for more than
 // it had been sent, and the 300 MB a visitor posted stood in the queue of this host's own link.
 // Room counts once the link has taken the bytes it is for.
-test('a machine that makes room for bytes it does not read holds a window of them in this host\'s memory, not all it is sent', async function () {
+test('a remote that makes room for bytes it does not read holds a window of them in this host\'s memory, not all it is sent', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const machine = await machine_by_hand(running);
     try {
@@ -3536,7 +3536,7 @@ test('a machine that makes room for bytes it does not read holds a window of the
             }
         })();
         await wait_until(() => posted.sent >= 256*1024);
-        // From here the machine reads nothing, and makes room for 64 MB, 64 KB at a time
+        // From here the remote reads nothing, and makes room for 64 MB, 64 KB at a time
         machine.socket.pause();
         let queued = 0;
         for (let i = 0; (i < 1024) && (posted.destroyed === false); i++) {
@@ -3555,7 +3555,7 @@ test('a machine that makes room for bytes it does not read holds a window of the
 
 // 100 000 open frames, 1.9 MB of them, took 1.3 GB of a real serviceman and three seconds of its
 // next answer (2026-11-09), sent before the hello as well as after it
-test('a machine opens no stream before its hello and no more than the most at once: one more is refused, and the link lives on', async function () {
+test('a remote opens no stream before its hello and no more than the most at once: one more is refused, and the link lives on', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
     const most = tunnel_inbound.most;
     const door = Buffer.from(JSON.stringify({http: {}}));
@@ -3564,7 +3564,7 @@ test('a machine opens no stream before its hello and no more than the most at on
         const remote = running.app.remote_by_name.ui1;
         link_send_stream(machine.socket, 'o', 1, door);
         await wait_until(() => machine.gone.length === 1);
-        assert.deepStrictEqual(machine.gone[0], [1, 'ENOHELLO', 'a machine says hello before it opens a stream']);
+        assert.deepStrictEqual(machine.gone[0], [1, 'ENOHELLO', 'a remote says hello before it opens a stream']);
         assert.deepStrictEqual(remote.state.streams, {});
         assert.deepStrictEqual(link_errors(running), ['[remote_link_error] remote=ui1 reason=stream_before_hello stream=1 then="that stream alone is over, and said once for this link"']);
 
@@ -3586,12 +3586,12 @@ test('a machine opens no stream before its hello and no more than the most at on
         ]);
         assert.strictEqual(Object.keys(remote.state.streams).length, most);
 
-        // A stream this host opens to the machine is not one of them
+        // A stream this host opens to the remote is not one of them
         const ours = tunnel_open(remote, {host: '127.0.0.1', port: 80});
         await wait_until(() => machine.opened.includes(ours.id));
         ours.destroy();
 
-        // One of the machine's closes, and there is room for one
+        // One of the remote's closes, and there is room for one
         link_send_stream(machine.socket, 'x', 3, Buffer.from('{}'));
         await wait_until(() => remote.state.streams_in === most - 1);
         link_send_stream(machine.socket, 'o', 2*most + 7, door);
@@ -3618,9 +3618,9 @@ test('a machine opens no stream before its hello and no more than the most at on
     }
 });
 
-// What a visitor at that machine's door meets then: its agent hears the stream refused, and
+// What a visitor at that remote's door meets then: its agent hears the stream refused, and
 // answers as it does for any far end it could not reach
-test('a visitor at the door of a machine with its most streams open is answered 502, and the next one is answered once there is room', async function () {
+test('a visitor at the door of a remote with its most streams open is answered 502, and the next one is answered once there is room', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-inbound-most-'));
     // A service that answers when it is told to
     const waiting = [];
@@ -3668,7 +3668,7 @@ test('a visitor at the door of a machine with its most streams open is answered 
     }
 });
 
-// A machine played by hand, dialled in as ui1: {socket, opened, gone, hello}. `opened` is the
+// A remote played by hand, dialled in as ui1: {socket, opened, gone, hello}. `opened` is the
 // streams this host opened to it, by number; `gone` each stream this host ended, as [number,
 // code, message]. It says hello at once unless told not to, and hello() says it then.
 async function machine_by_hand(running, greets)
@@ -3726,7 +3726,7 @@ function control_fetch(url, init)
     return fetch(url, asked);
 }
 
-// A request into a socket file, the way whatever stands in front of that machine makes one
+// A request into a socket file, the way whatever stands in front of that remote makes one
 function fetch_socket(file, host, path_asked, headers)
 {
     return new Promise(function (resolve, reject) {
@@ -3799,7 +3799,7 @@ function config_file_read(running)
     return JSON.parse(fs.readFileSync(running.config_path, 'utf8'));
 }
 
-// A file to a machine, the way the page sends one: the bytes are the body, and where they go
+// A file to a remote, the way the page sends one: the bytes are the body, and where they go
 // is in the address
 async function file_copy(running, name, dir, file, text)
 {
@@ -3816,7 +3816,7 @@ async function part_call(running, method, action, query, body)
     return {status: answer.status, body: JSON.parse(answer.body)};
 }
 
-// One copy between machines, as the transfers list says it is now
+// One copy between remotes, as the transfers list says it is now
 function item_of(running, id)
 {
     return running.app.transfers.items.find(v => v.id === id);
@@ -3886,7 +3886,7 @@ function agent_start_at(url, token, extra, env)
     return out;
 }
 
-// The folder the installer leaves on a machine: the agent as the one file the host serves,
+// The folder the installer leaves on a remote: the agent as the one file the host serves,
 // what the host installed there with its data/, and a bin/uninstall. This one stands in for
 // the installer's: it asks nothing of systemd, and notes in `ran` that it was run.
 async function agent_folder_make(running, dir, ran)
@@ -3901,7 +3901,7 @@ async function agent_folder_make(running, dir, ran)
 
 // The agent of that folder, started as its unit starts it: its state and its logs in the
 // folder. The root socket it is given is one nothing answers on, so no root half of the
-// machine the tests run on is ever asked to go.
+// remote the tests run on is ever asked to go.
 function agent_folder_start(running, dir, token, extra)
 {
     const argv = [path.join(dir, 'agent.js'), '--url', `http://127.0.0.1:${running.control_port}`, '--token', token, '--root-socket', path.join(dir, 'no-root.sock'), '--peer-port', '0'].concat(extra);

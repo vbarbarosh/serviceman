@@ -9,7 +9,7 @@ const test = require('node:test');
 const MINUTE = 60000;
 
 // A download of a big image over a slow link takes longer than the ten minutes a docker command
-// is waited for. Serviceman once gave it up at ten minutes, at any percent, while the machine
+// is waited for. Serviceman once gave it up at ten minutes, at any percent, while the remote
 // went on with it
 test('a command is waited for as long as it prints', async function (t) {
     const machine = await machine_make(t);
@@ -67,7 +67,7 @@ async function machine_make(t)
     remote_attach(app, remote, host);
     remote.state.phase = 'online';
 
-    // What the machine sent is here once serviceman has written it down or handed it on
+    // What the remote sent is here once serviceman has written it down or handed it on
     async function until(ok) {
         while ((ok() === false) && (host.destroyed === false)) {
             await new Promise(v => setImmediate(v));

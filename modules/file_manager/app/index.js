@@ -19,7 +19,7 @@ const APP_DIR = path.resolve(__dirname, '../../..');
 const USAGE = `files-app
 
 The File Manager as an app of its own: one page, the whole window, over a folder of this
-machine's own file system, which it shows as / and never leaves (a link that leads out of it is
+host's own file system, which it shows as / and never leaves (a link that leads out of it is
 not followed). Everything it does is done to that folder, as the user who runs the app, by the
 ServiceMan agent's own code in this process. It listens on 127.0.0.1 only: serviceman, in front
 of it, says who may open it.

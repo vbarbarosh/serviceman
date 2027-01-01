@@ -1,16 +1,16 @@
 const format_duration_ms = require('../../../helpers/format_duration_ms');
 const updates_check = require('./updates_check');
 
-// Below these a machine is short of room, and below the second it is about to stop working
+// Below these a remote is short of room, and below the second it is about to stop working
 const DISK_LOW = 0.10;
 const DISK_OUT = 0.03;
 const MEM_LOW = 0.05;
 const CPU_BUSY = 0.90;
 const STORE_QUIET_MS = 10*60*1000;
 
-// How everything is, one row per thing and one check per thing it does: the machines and their
+// How everything is, one row per thing and one check per thing it does: the remotes and their
 // agents, disks, updates, Docker and firewall; the services and whether they answer; Logline
-// and each machine's lines; the forwards. Built from the views the page gets anyway, the last
+// and each remote's lines; the forwards. Built from the views the page gets anyway, the last
 // minute's asks (`seen`, problems_check) and what is wrong (`problems`), so a check says the
 // same as the Problems bar. A check is ok, warn (works, but look), bad (does not work) or none
 // (nothing to say: not set up, not asked yet, not this agent's).
@@ -22,10 +22,10 @@ function health_from_views(views, seen)
 {
     const problems = new Map(views.problems.map(v => [v.key, v]));
     const areas = [
-        {key: 'machines', title: 'Machines', rows: views.remotes.map(v => machine_row(v, views, seen, problems))},
+        {key: 'remotes', title: 'Remotes', rows: views.remotes.map(v => machine_row(v, views, seen, problems))},
         {key: 'services', title: 'Services', rows: views.services.map(v => service_row(v, views.remotes, seen, problems))},
         {key: 'logline', title: 'Logline', rows: [logline_row(views, seen)]},
-        {key: 'lines', title: 'Logs per machine', rows: lines_rows(views, problems)},
+        {key: 'lines', title: 'Logs per remote', rows: lines_rows(views, problems)},
         {key: 'forwards', title: 'Forwards', rows: views.forwards.map(v => forward_row(v, views.remotes))},
     ];
     const counts = {bad: 0, warn: 0, none: 0, ok: 0};
@@ -125,7 +125,7 @@ function cpu_check(machine)
     return check('cpu', 'CPU', (machine.cpu_busy >= CPU_BUSY) ? 'warn' : 'ok', `${Math.round(machine.cpu_busy*100)}% busy`, `${Math.round(machine.cpu_busy*100)}% busy${load}`);
 }
 
-// The numbers above are servermon's: a silent one is a machine whose numbers are not known
+// The numbers above are servermon's: a silent one is a remote whose numbers are not known
 function servermon_check(machine)
 {
     const servermon = machine.servermon;
@@ -142,7 +142,7 @@ function servermon_check(machine)
     return check('servermon', 'servermon', 'warn', since, null);
 }
 
-// What Docker on the machine holds, as the last look found it; what is wrong with a container
+// What Docker on the remote holds, as the last look found it; what is wrong with a container
 // is the problem said in its words
 function docker_check(name, machine, seen, problems)
 {
@@ -159,7 +159,7 @@ function docker_check(name, machine, seen, problems)
     return seen_check('docker', 'Docker', `docker:${name}`, seen);
 }
 
-// What the Security page found on the machine, counted: what to mend, what to look at. Said
+// What the Security page found on the remote, counted: what to mend, what to look at. Said
 // here, not counted as a problem: an open port is a choice to look at, not a thing broken.
 function security_check_of(name, security)
 {
@@ -201,7 +201,7 @@ function service_row(service, remotes, seen, problems)
     const away = machine_away_of(service, remotes);
     const answers = [];
     for (const instance of service.instances) {
-        // Nobody asks one whose machine is away, nor one with no address of its own, a folder of
+        // Nobody asks one whose remote is away, nor one with no address of its own, a folder of
         // files too
         if ((away !== null) || (instance.phase !== 'running') || (instance.upstream === null)) {
             continue;
@@ -226,13 +226,13 @@ function phase_check(service, away, answers)
 {
     const phase = service.phase;
     if (away !== null) {
-        return check('phase', 'State', 'bad', 'machine offline', away.title || away.name);
+        return check('phase', 'State', 'bad', 'remote offline', away.title || away.name);
     }
     if (service.gave_up) {
         return check('phase', 'State', 'bad', 'start failed', service.error);
     }
     if ((phase === 'failed') || (phase === 'lost')) {
-        return check('phase', 'State', 'bad', (phase === 'lost') ? 'machine lost' : 'failed', service.error);
+        return check('phase', 'State', 'bad', (phase === 'lost') ? 'remote lost' : 'failed', service.error);
     }
     const silent = answers.filter(v => v.state === 'bad').length;
     if (silent > 0) {
@@ -255,7 +255,7 @@ function phase_check(service, away, answers)
     return check('phase', 'State', 'none', phase, null);
 }
 
-// The one machine a service runs on or is reached through, when it is not linked now, or null
+// The one remote a service runs on or is reached through, when it is not linked now, or null
 function machine_away_of(service, remotes)
 {
     if ((service.type === 'files') || (service.remotes.length !== 1)) {
@@ -265,7 +265,7 @@ function machine_away_of(service, remotes)
     return ((found !== undefined) && (found.phase !== 'online')) ? found : null;
 }
 
-// Logline itself: whether it takes lines, said by what the machines hear back from it (its
+// Logline itself: whether it takes lines, said by what the remotes hear back from it (its
 // endpoint is their way in, a name serviceman may not resolve), and its viewer, asked as a
 // visitor would
 function logline_row(views, seen)
@@ -277,11 +277,11 @@ function logline_row(views, seen)
     if (views.logline.ui !== null) {
         checks.push(seen_check('viewer', 'Viewer', 'logline:ui', seen));
     }
-    checks.push(views.logline.admin_kept ? check('admin', 'Admin token', 'ok', 'set', null) : check('admin', 'Admin token', 'warn', 'not set', 'No Logline tokens for new machines'));
+    checks.push(views.logline.admin_kept ? check('admin', 'Admin token', 'ok', 'set', null) : check('admin', 'Admin token', 'warn', 'not set', 'No Logline tokens for new remotes'));
     return row('logline', 'Logline', {}, checks);
 }
 
-// Logline takes lines when a machine had them taken lately; it refuses when every machine that
+// Logline takes lines when a remote had them taken lately; it refuses when every remote that
 // sends is refused
 function store_check(views)
 {
@@ -289,7 +289,7 @@ function store_check(views)
     const taken = sending.filter(v => (v.logline.status.last_answer === 'ok') && (v.logline.status.last_sent_at !== null) && (views.now - Date.parse(v.logline.status.last_sent_at) < STORE_QUIET_MS));
     if (taken.length > 0) {
         const last = Math.min(...taken.map(v => views.now - Date.parse(v.logline.status.last_sent_at)));
-        return check('store', 'Store', 'ok', `last ${format_duration_ms(last)} ago`, `${taken.length} of ${sending.length} ${plural(sending.length, 'machine', 'machines')} in the last ${STORE_QUIET_MS/60000} min`);
+        return check('store', 'Store', 'ok', `last ${format_duration_ms(last)} ago`, `${taken.length} of ${sending.length} ${plural(sending.length, 'remote', 'remotes')} in the last ${STORE_QUIET_MS/60000} min`);
     }
     const refused = sending.filter(v => (v.logline.status.last_answer !== null) && (v.logline.status.last_answer !== 'ok'));
     if ((refused.length > 0) && (refused.length === sending.length)) {
@@ -298,7 +298,7 @@ function store_check(views)
     return check('store', 'Store', 'none', 'no data', `None in the last ${STORE_QUIET_MS/60000} min`);
 }
 
-// Each machine's lines on their way to Logline
+// Each remote's lines on their way to Logline
 function lines_rows(views, problems)
 {
     const out = [];
@@ -316,7 +316,7 @@ function lines_checks(remote, now, problems)
     const name = remote.name;
     const status = remote.logline.status;
     if (remote.phase !== 'online') {
-        return [check('sending', 'Sending', 'none', 'machine offline', 'Kept on the machine')];
+        return [check('sending', 'Sending', 'none', 'remote offline', 'Kept on the remote')];
     }
     if ((status === null) || (status.collecting !== true)) {
         const why = (remote.logline.error !== null) ? remote.logline.error : 'Agent too old or not configured';
@@ -358,7 +358,7 @@ function forward_row(forward, remotes)
     return row(`forward:${forward.label}`, forward.label, {}, [check('where', 'From → to', 'none', where, null), check('state', 'Status', state, text, forward.problem)]);
 }
 
-// A machine as the page names it: its title, or its name where it has none
+// A remote as the page names it: its title, or its name where it has none
 function machine_title(remotes, name)
 {
     const found = remotes.find(v => v.name === name);

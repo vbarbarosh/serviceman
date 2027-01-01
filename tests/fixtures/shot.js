@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
-// A screen, as a png of the size a screen is: what a machine's capture line hands back in the
+// A screen, as a png of the size a screen is: what a remote's capture line hands back in the
 // tests. It is drawn here rather than kept as a file, because a picture in a repo is a picture
 // somebody has to open to know what it is.
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const fs = require('fs');
 const zlib = require('zlib');
 
-// A picture of a screen, or a screenful of nothing — which is what a machine whose screen is
+// A picture of a screen, or a screenful of nothing — which is what a remote whose screen is
 // asleep hands back, at the full size of that screen
 const BLANK = process.argv.includes('--blank');
 const WIDTH = BLANK ? 1920 : 240;

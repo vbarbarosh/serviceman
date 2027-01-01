@@ -42,7 +42,7 @@ test('a renamed service carries the forwards that are part of it, and leaves the
 });
 
 // One Save writes the program and its forwards; a rename carries them, a move to another
-// machine brings them from there, a new list takes their place alone, and a removal takes them.
+// remote brings them from there, a new list takes their place alone, and a removal takes them.
 // The forward of its own stays exactly as written, where it was, through all of it.
 test('a program and its forwards are one save, and stay together until it is removed', async function () {
     const running = await control_start([], [LOKI]);
@@ -65,7 +65,7 @@ test('a program and its forwards are one save, and stay together until it is rem
         assert.deepStrictEqual(running.file().forwards.map(v => [v.from.remote, v.to.remote]), [['vps1', 'laptop'], ['vps1', 'laptop'], ['vps1', 'server']]);
         assert.deepStrictEqual(running.file().forwards[0], LOKI);
 
-        // A list of machines is no one machine: nothing moves
+        // A list of remotes is no one remote: nothing moves
         const listed = await running.call('PUT', '/api/v1/services/qwen', {service: Object.assign({}, LLM, {name: 'qwen', remote: undefined, remotes: ['server', 'vps1']})});
         assert.strictEqual(listed.status, 200, listed.body);
         assert.deepStrictEqual(running.file().forwards.map(v => v.from.remote), ['vps1', 'vps1', 'vps1']);
@@ -182,8 +182,8 @@ test('a forward changed on Forwards stays part of its database server', async fu
     }
 });
 
-// The card "Its port on another machine" holds the forwards that are part of a program as a port
-// and the machines it is brought to; what it writes back is the config's shape, an empty box
+// The card "Its port on another remote" holds the forwards that are part of a program as a port
+// and the remotes it is brought to; what it writes back is the config's shape, an empty box
 // standing for what it says it does
 test('the program\'s card reads its forwards, writes them back, and fills what was left empty', async function () {
     const brought_from_forwards = (await import('../src/main/public/brought_from_forwards.js')).default;
@@ -192,7 +192,7 @@ test('the program\'s card reads its forwards, writes them back, and fills what w
     const program = {name: 'llm', machine: 'server', port: '', remotes: machines, tried: true, labels: ['Loki on vps1']};
 
     // A new program: the port typed once, a socket of its name on the laptop, a port of its own
-    // on its own machine
+    // on its own remote
     const fresh = {port: '8080', targets: [target('laptop', 'socket', '', ''), target('server', 'port', '', '8081')], kept: []};
     assert.deepStrictEqual(forwards_from_brought(fresh, program), [
         {label: 'llm → laptop', service: 'llm', from: {remote: 'server', port: 8080}, to: {remote: 'laptop', socket: '~/.sockets/llm.sock'}},
@@ -217,7 +217,7 @@ test('the program\'s card reads its forwards, writes them back, and fills what w
     });
     assert.strictEqual(JSON.stringify(forwards_from_brought(card, program)), JSON.stringify(file));
 
-    // A machine changed is a new label; one changed in place keeps its own, and its `off`
+    // A remote changed is a new label; one changed in place keeps its own, and its `off`
     card.targets[1].remote = 'vps1';
     card.targets[1].kind = 'socket';
     card.targets[1].socket = '';
@@ -229,7 +229,7 @@ test('the program\'s card reads its forwards, writes them back, and fills what w
         file[2],
     ]);
 
-    // Two sockets on one machine are two files; the port under What runs stands for an empty one
+    // Two sockets on one remote are two files; the port under What runs stands for an empty one
     const twice = {port: '', targets: [target('laptop', 'socket', '', ''), target('laptop', 'socket', '', '')], kept: []};
     assert.deepStrictEqual(forwards_from_brought(twice, Object.assign({}, program, {port: '8000'})).map(v => [v.label, v.from.port, v.to.socket]), [
         ['llm → laptop', 8000, '~/.sockets/llm.sock'],
@@ -264,10 +264,10 @@ test('the program\'s card says what is wrong where it is wrong', async function 
         [said('8080', [target('server', 'port', '', '8080')], {}), 'Port 8080 is taken'],
         [said('8080', [target('laptop', 'port', '', '70000')], {}), 'Port: 1–65535'],
         [said('8080', [target('laptop', 'socket', '', ''), target('laptop', 'socket', '~/.sockets/llm.sock', '')], {}), 'Duplicate'],
-        [said('8080', [target('laptop', 'socket', '', '')], {machine: null}), 'One machine, no tag'],
+        [said('8080', [target('laptop', 'socket', '', '')], {machine: null}), 'One remote, no tag'],
         [said('', [target('laptop', 'socket', '', '')], {tried: true}), 'Port required'],
         [said('8080', [target('server', 'port', '', '')], {tried: true}), 'Port required, 8080 is taken'],
-        [said('8080', [target('', 'socket', '', '')], {tried: true}), 'Machine required'],
+        [said('8080', [target('', 'socket', '', '')], {tried: true}), 'Remote required'],
     ];
     for (const [given, problem] of cases) {
         assert.strictEqual(given.problem, problem);
@@ -344,7 +344,7 @@ async function forward_form_of(running, label)
     return component_drive(forward_form, {state, forward: state.forwards.find(v => v.label === label)});
 }
 
-// serviceman on a config file of its own, its state beside it, with no machine dialled in
+// serviceman on a config file of its own, its state beside it, with no remote dialled in
 async function control_start(services, forwards)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-service-forwards-'));

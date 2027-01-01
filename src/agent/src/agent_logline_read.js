@@ -1,7 +1,7 @@
 const agent_logline_path = require('./agent_logline_path');
 const fs = require('fs');
 
-// What this machine was last told about Logline — {endpoint, token, logs, floor} — or logs off
+// What this remote was last told about Logline — {endpoint, token, logs, floor} — or logs off
 // when it was never told anything
 function agent_logline_read()
 {

@@ -6,13 +6,13 @@ const OVERLOAD_PERCENT = 50;
 
 // Why servermon wrote nothing between two of its lines, both of one boot:
 //
-//     slept      the machine slept for most of it
-//     memory     the machine was overloaded: its tasks waited for memory, or
+//     slept      the remote slept for most of it
+//     memory     the remote was overloaded: its tasks waited for memory, or
 //     disk       for the disk, or
 //     cpu        for a CPU
 //     servermon  only servermon had stopped, and another one wrote the second line
-//     stopped    servermon had stopped or the machine slept: lines from before servermon said how
-//                long the machine has slept, on a machine that has
+//     stopped    servermon had stopped or the remote slept: lines from before servermon said how
+//                long the remote has slept, on a remote that has
 //     null       none of these
 //
 // A line's `wait` is the percent of the 10 seconds before it some task waited: a stall is in the
@@ -54,15 +54,15 @@ function agent_uptime_why_from_lines(line_before, line_after)
     return ((after.cpu === null) && after.wait) ? 'servermon' : null;
 }
 
-// The seconds the machine slept between the lines. For lines from before servermon said it: 0 on a
-// machine awake ever since, null on one that has slept or was booted after them.
+// The seconds the remote slept between the lines. For lines from before servermon said it: 0 on a
+// remote awake ever since, null on one that has slept or was booted after them.
 function slept_between(before, after)
 {
     if ((before.slept !== undefined) && (after.slept !== undefined)) {
         return after.slept - before.slept;
     }
 
-    // os.uptime() counts on while the machine sleeps, the clock behind process.hrtime does not
+    // os.uptime() counts on while the remote sleeps, the clock behind process.hrtime does not
     const up = os.uptime();
     const awake = Number(process.hrtime.bigint())/1e9;
     const has_slept = (up - awake) > 1;

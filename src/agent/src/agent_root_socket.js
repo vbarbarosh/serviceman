@@ -1,6 +1,6 @@
 const DEFAULT_SOCKET = '/run/serviceman-root.sock';
 
-// Where the root half of this machine answers. It is a file, and who may open it is who may
+// Where the root half of this remote answers. It is a file, and who may open it is who may
 // ask for root work — which is the whole of the permission, kept by the filesystem.
 function agent_root_socket(options)
 {

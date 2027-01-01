@@ -2,8 +2,8 @@ const health_seen_now = require('./health_seen_now');
 const view_from_remote = require('./view_from_remote');
 const view_from_service = require('./view_from_service');
 
-// The status as a token other than the owner's sees it: its machines and what runs on them, and nothing of
-// the config, the forwards, the secrets or the other machines
+// The status as a token other than the owner's sees it: its remotes and what runs on them, and nothing of
+// the config, the forwards, the secrets or the other remotes
 function control_token_status(app, token)
 {
     const now = Date.now();

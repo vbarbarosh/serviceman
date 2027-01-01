@@ -43,11 +43,11 @@ test('a token with fenced terminals comes in at the doors of the terminals, and 
     const {item, token} = await token_make(running, {label: 'the coding agent', remotes: ['vps1'], rights: ['terminals_fenced'], folders: ['~/notes', '~/notes']});
     assert.deepStrictEqual([item.rights, item.folders, item.fence_with], [['terminals_fenced'], ['~/notes'], []]);
     assert.deepStrictEqual(token_fence({id: item.id, rights: item.rights, folders: item.folders}), {token: item.id, folders: ['~/notes'], internet: false, ai_box: false});
-    assert.deepStrictEqual([token_fence(null), token_fence({id: 'x', rights: ['terminals', 'terminals_fenced'], folders: ['~/notes']})], [null, null], 'the owner\'s and those of a whole machine are in none');
+    assert.deepStrictEqual([token_fence(null), token_fence({id: 'x', rights: ['terminals', 'terminals_fenced'], folders: ['~/notes']})], [null, null], 'the owner\'s and those of a whole remote are in none');
     for (const [method, tail] of [['GET', ''], ['POST', ''], ['POST', '/work/end'], ['POST', '/work/signal'], ['POST', '/work/join']]) {
         const right = control_route_right(method, `/api/v1/remotes/vps1/terminals${tail}`);
         assert.deepStrictEqual([right.right, right.fenced], ['terminals', 'terminals_fenced'], `${method} ${tail}`);
-        assert.strictEqual((await call(running, method, `/api/v1/remotes/vps1/terminals${tail}`, undefined, token)).status, 409, 'let in: the machine is offline');
+        assert.strictEqual((await call(running, method, `/api/v1/remotes/vps1/terminals${tail}`, undefined, token)).status, 409, 'let in: the remote is offline');
     }
     for (const [method, asked] of [['GET', '/api/v1/remotes/vps1/fs?path=~/notes'], ['GET', '/api/v1/remotes/vps2/terminals'], ['GET', '/api/v1/fence_check?remote=vps1&folder=~/notes'], ['GET', '/api/v1/tokens'], ['GET', '/api/v1/remotes/vps1/processes']]) {
         assert.strictEqual((await call(running, method, asked, undefined, token)).status, 403, `${method} ${asked}`);
@@ -107,7 +107,7 @@ test('a fenced token lists, makes, ends and joins the terminals of its own fence
         ['term_end', '1', undefined],
     ]);
 
-    // Refused by the machine, a use of the token is a refusal in its history, not a failure
+    // Refused by the remote, a use of the token is a refusal in its history, not a failure
     vps1.answers.term_end = new Error('EACCES: the terminal 1 is not one of this token\'s');
     const refused = await call(running, 'POST', `${listed}/1/end`, {}, token);
     assert.deepStrictEqual([refused.status, refused.body.error], [400, 'vps1: EACCES: the terminal 1 is not one of this token\'s']);
@@ -145,10 +145,10 @@ test('an open terminal of a fenced token is cut the moment its folders change, a
     assert.deepStrictEqual(Array.from(new Set(rows.map(v => v.cut))).sort(), [null, 'token has other folders for its terminals now']);
 });
 
-// Asked by the token's form for the machines ticked in it, before the token is made
-test('each machine is asked whether it can make the fence, and one that cannot is said why by its name', async function (t) {
+// Asked by the token's form for the remotes ticked in it, before the token is made
+test('each remote is asked whether it can make the fence, and one that cannot is said why by its name', async function (t) {
     const running = await serviceman_start(t);
-    const said = {said: 'bubblewrap, which makes the fence, is not on this machine', command: 'sudo apt-get install -y bubblewrap'};
+    const said = {said: 'bubblewrap, which makes the fence, is not on this remote', command: 'sudo apt-get install -y bubblewrap'};
     const vps1 = await agent_fake(t, running, 'vps1', ['term_list', 'term_fence', 'machine_shell'], {fence_check: said});
     await agent_fake(t, running, 'vps2', ['term_list', 'term_signal', 'machine_shell'], {term_list: {items: []}});
     const answer = await call(running, 'GET', '/api/v1/fence_check?remote=vps1&remote=vps2&remote=vps3&remote=vps4&folder=~/notes&folder=/srv/data&with=internet');
@@ -156,8 +156,8 @@ test('each machine is asked whether it can make the fence, and one that cannot i
     assert.deepStrictEqual(answer.body, {
         vps1: said,
         vps2: {said: 'Agent is outdated', command: null},
-        vps3: {said: 'Machine offline, sandbox support unknown', command: null},
-        vps4: {said: 'No machine named "vps4"', command: null},
+        vps3: {said: 'Remote offline, sandbox support unknown', command: null},
+        vps4: {said: 'No remote named "vps4"', command: null},
     });
     assert.deepStrictEqual(vps1.asked.at(-1), {method: 'fence_check', params: {folders: ['~/notes', '/srv/data'], internet: true, ai_box: false}});
     vps1.answers.fence_check = new Error('no disk');
@@ -182,8 +182,8 @@ test('each machine is asked whether it can make the fence, and one that cannot i
 });
 
 // Sandboxed is a level of the section Terminals: its folders are typed under it, or are those of
-// Files, and each machine ticked says at once whether it can
-test('the form of a token fences its terminals in the folders it names, and says of each machine whether it can', async function (t) {
+// Files, and each remote ticked says at once whether it can
+test('the form of a token fences its terminals in the folders it names, and says of each remote whether it can', async function (t) {
     const answers = {vps1: {said: null, command: null}, vps2: {said: 'no bubblewrap', command: 'sudo apt-get install -y bubblewrap'}, vps3: {said: 'no bubblewrap', command: 'sudo apt-get install -y bubblewrap'}};
     const asked = fetch_answered(t, v => Object.fromEntries(new URLSearchParams(v.split('?')[1]).getAll('remote').map(vv => [vv, answers[vv]])));
     const token_form = await page_of('token_form');
@@ -199,11 +199,11 @@ test('the form of a token fences its terminals in the folders it names, and says
     }
     vm.folders = '~/notes\n\n /srv/data ';
     vm.fence_with = ['internet'];
-    assert.deepStrictEqual([vm.not_ready_said, vm.fence_query, vm.fence_asking], ['', '', false], 'no machine yet, nothing to ask');
+    assert.deepStrictEqual([vm.not_ready_said, vm.fence_query, vm.fence_asking], ['', '', false], 'no remote yet, nothing to ask');
 
     vm.remotes_chosen = ['vps1'];
     vm.remotes_chosen = ['vps1', 'vps2', 'vps3'];
-    await until(() => (vm.fence_rows.length > 0), 'the machines answer');
+    await until(() => (vm.fence_rows.length > 0), 'the remotes answer');
     assert.deepStrictEqual(asked, ['/api/v1/fence_check?remote=vps1&remote=vps2&remote=vps3&folder=%7E%2Fnotes&folder=%2Fsrv%2Fdata&with=internet'], 'once, for the last of it');
     assert.deepStrictEqual(vm.fence_rows, [{names: 'vps1', said: null, command: null}, {names: 'vps2, vps3', said: 'no bubblewrap', command: 'sudo apt-get install -y bubblewrap'}]);
     answers.vps2 = answers.vps1;
@@ -226,7 +226,7 @@ test('the form of a token fences its terminals in the folders it names, and says
     const props = {remotes: ['vps1'], services: [], services_on: {}};
     for (const [rights, under] of [[['terminals_fenced'], ['internet', 'ai-box', '~/notes']], [['files', 'terminals_fenced'], ['internet', 'ai-box', '~/notes']], [['files'], ['~/notes']]]) {
         const page = await renderToString(createSSRApp(token_form, Object.assign({token: Object.assign({}, kept, {rights})}, props)));
-        assert.deepStrictEqual(Array.from(page.matchAll(/aria-label="(Machines|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*<button|value="(~\/notes|internet|ai-box)"/g), v => v[1] || v[2]), ['Machines', 'Files', 'Terminals', ...under, 'Apps', 'Forwards']);
+        assert.deepStrictEqual(Array.from(page.matchAll(/aria-label="(Remotes|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*<button|value="(~\/notes|internet|ai-box)"/g), v => v[1] || v[2]), ['Remotes', 'Files', 'Terminals', ...under, 'Apps', 'Forwards']);
         assert.deepStrictEqual(Array.from(page.matchAll(/<input[^>]*>/g), v => v[0]).filter(v => / checked/.test(v)).map(v => v.match(/ value="([^"]*)"/)[1]), under.includes('ai-box') ? ['ai-box', 'vps1'] : ['vps1']);
     }
 
@@ -236,12 +236,12 @@ test('the form of a token fences its terminals in the folders it names, and says
         return Object.assign(token_form.data.call(this), begun);
     }
     const html = await renderToString(createSSRApp(Object.assign({}, token_form, {data}), props));
-    const drawn = Array.from(html.matchAll(/aria-label="(Machines|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*<button|id="(tk-folders|tk-internet|tk-ai-box)"/g), v => v[1] || v[2]);
-    assert.deepStrictEqual(drawn, ['Machines', 'Files', 'Terminals', 'tk-folders', 'tk-internet', 'tk-ai-box', 'Apps', 'Forwards']);
+    const drawn = Array.from(html.matchAll(/aria-label="(Remotes|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*<button|id="(tk-folders|tk-internet|tk-ai-box)"/g), v => v[1] || v[2]);
+    assert.deepStrictEqual(drawn, ['Remotes', 'Files', 'Terminals', 'tk-folders', 'tk-internet', 'tk-ai-box', 'Apps', 'Forwards']);
     assert.deepStrictEqual(Array.from(html.matchAll(/<input id="(tk-internet|tk-ai-box)"[^>]* checked/g), v => v[1]), ['tk-ai-box']);
 });
 
-test('a machine\'s fenced terminals are marked in its list, with whose each is and what it sees', async function (t) {
+test('a remote\'s fenced terminals are marked in its list, with whose each is and what it sees', async function (t) {
     const remote_shell = await page_of('remote_shell');
     const items = [
         {name: '1', created_at: 1, fence: null},
@@ -256,7 +256,7 @@ test('a machine\'s fenced terminals are marked in its list, with whose each is a
     ]);
 });
 
-// serviceman with three machines, none dialled in; stopped when the test ends
+// serviceman with three remotes, none dialled in; stopped when the test ends
 async function serviceman_start(t)
 {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-fence-'));
@@ -292,7 +292,7 @@ async function call(running, method, asked, body, token)
     return {status: answer.status, body: JSON.parse(answer.body)};
 }
 
-// A machine's agent as serviceman hears it: what it `can`, and what it answers to each call, by
+// A remote's agent as serviceman hears it: what it `can`, and what it answers to each call, by
 // its method: a value, an Error for a refusal, or a function of what was asked. Its streams stay
 // open and say nothing.
 //

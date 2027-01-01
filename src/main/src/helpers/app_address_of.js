@@ -1,6 +1,6 @@
 // Where an app answers, as its PUT says it: at its name beside serviceman's own, on serviceman's
 // own door, which the computer serviceman runs on opens with no DNS at all; and at its name
-// under the apps domain, for outside, which a machine's door answers on its own port
+// under the apps domain, for outside, which a remote's door answers on its own port
 //
 //     {address, public}
 //     address  http://notes.localhost:8080/; null for an app with no name at all

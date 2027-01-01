@@ -16,7 +16,7 @@ const tar_stream = require('./tar_stream');
 const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 // serviceman's own folder, where the File Manager's app sits as the repository has it
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
-// The ports a program on a machine is given, the first one free from here, as the New service
+// The ports a program on a remote is given, the first one free from here, as the New service
 // form gives an app folder its own
 const PORT_FIRST = 8080;
 const PORT_LIST_TIMEOUT_MS = 8000;
@@ -44,14 +44,14 @@ export PATH=$PATH:\${HOME-}/bin:\${HOME-}/.local/bin:/usr/local/bin:/opt/node/bi
 exec node modules/file_manager/app/index.js
 `;
 
-// A file browser: serviceman's own File Manager put on a machine as an app folder of its own,
-// over the folder picked, a folder kept for it there or one of that machine. It is a program on
-// the machine, run by node, which the agent runs on: the files it carries are the ones the
+// A file browser: serviceman's own File Manager put on a remote as an app folder of its own,
+// over the folder picked, a folder kept for it there or one of that remote. It is a program on
+// the remote, run by node, which the agent runs on: the files it carries are the ones the
 // app says it is made of (modules/file_manager/app/index.js --files), as bin/file-manager-zip
 // packs them. A new name becomes a program at the names an app of files gets, its folder its
 // Data tab's first row; a name taken is refused.
 //
-//     given   {remote, path}: the machine; path null for a folder kept for it
+//     given   {remote, path}: the remote; path null for a folder kept for it
 //
 //     {service, made, address, public}, as app_files_put says it
 async function app_file_browser_put(app, name, given)
@@ -64,7 +64,7 @@ async function app_file_browser_put(app, name, given)
     }
     const remote = app.remote_by_name[String(given.remote)];
     if (remote === undefined) {
-        throw failure(400, `No machine named ${JSON.stringify(String(given.remote))}`);
+        throw failure(400, `No remote named ${JSON.stringify(String(given.remote))}`);
     }
     if (remote.state.phase !== 'online') {
         throw failure(409, `${remote.name} is offline`);
@@ -118,7 +118,7 @@ function items_of()
     return out;
 }
 
-// The first port from PORT_FIRST that no program of serviceman's is given and the machine does
+// The first port from PORT_FIRST that no program of serviceman's is given and the remote does
 // not listen on now
 async function port_free(app, remote)
 {

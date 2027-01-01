@@ -1,5 +1,5 @@
 // What the Processes module holds and does, for its host to route, check and show: one kind,
-// the processes of the machine, read and nothing else. Its columns are how a page draws them
+// the processes of the remote, read and nothing else. Its columns are how a page draws them
 // (items_view): each under the one that started it, Command and State never folded, User
 // first and CPU last.
 const processes_manifest = {

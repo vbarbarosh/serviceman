@@ -7,7 +7,7 @@ const shell_stream = require('./shell_stream');
 
 const MARK_FILE = '.serviceman-app';
 
-// Puts a program's folder in place on this machine, and says whether it had to. It is the same work
+// Puts a program's folder in place on this remote, and says whether it had to. It is the same work
 // on the host and on a remote — the agent asks for this too — so the answer is a value here,
 // never an exception: the caller decides what a failed install means.
 async function program_install_here(dir, install, update, mark, env, look, made, image, engine, user, say, secrets, force)

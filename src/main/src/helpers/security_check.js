@@ -1,15 +1,15 @@
 const log_event = require('./log_event');
 const security_of_remote = require('./security_of_remote');
 
-// How often each machine is looked over again
+// How often each remote is looked over again
 const EVERY_MS = 60*60*1000;
 
-// The Security page's looks at the machines: each connected one once an hour, once as soon as
-// it connects, and all of them at once when asked (Check again). One look at a machine at a
+// The Security page's looks at the remotes: each connected one once an hour, once as soon as
+// it connects, and all of them at once when asked (Check again). One look at a remote at a
 // time: one that is being looked at is not asked again. What a look found stays until the next
-// one has found something. Answers the machines it started a look at.
+// one has found something. Answers the remotes it started a look at.
 //
-//     force   true: every connected machine now, whatever its last look
+//     force   true: every connected remote now, whatever its last look
 function security_check(app, force)
 {
     const now = Date.now();
@@ -30,14 +30,14 @@ function security_check(app, force)
     return out;
 }
 
-// One machine looked at again now, after a look going on there ends: what a click mended shows
-// in the next look, never in one that read the machine before it
+// One remote looked at again now, after a look going on there ends: what a click mended shows
+// in the next look, never in one that read the remote before it
 security_check.one = async function (app, remote) {
     const going = app.security.running.get(remote.name);
     if (going !== undefined) {
         await going;
     }
-    // One started meanwhile read the machine after the mend: that one is waited for
+    // One started meanwhile read the remote after the mend: that one is waited for
     const again = app.security.running.get(remote.name);
     if (again !== undefined) {
         await again;

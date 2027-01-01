@@ -2,7 +2,7 @@ import CHARTS_RANGES from './charts_ranges.js';
 import charts_range_of from './charts_range_of.js';
 
 // The span History shows, in History's own head: 10m, 1h, 24h, 7d, 30d. It is History's alone:
-// the machine's head always charts its last ten minutes. The ten minutes are read with the head's
+// the remote's head always charts its last ten minutes. The ten minutes are read with the head's
 // numbers, at the rate picked there; the longer spans every half minute, as their agent writes
 // them. An agent from before the ten minutes has them disabled, its version said on them.
 //

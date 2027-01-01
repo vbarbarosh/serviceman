@@ -2,10 +2,10 @@ import folder_field from './folder_field.js';
 import folder_found_said from './folder_found_said.js';
 import remote_fs_base from './remote_fs_base.js';
 
-// Where a shared folder is on one machine, and what may be done with it there: asked when the
-// folder is made, when it is mounted on one more machine, and changed on that machine's page.
+// Where a shared folder is on one remote, and what may be done with it there: asked when the
+// folder is made, when it is mounted on one more remote, and changed on that remote's page.
 //
-//     remote     the machine's name, '' while none is picked
+//     remote     the remote's name, '' while none is picked
 //     own        its path there now, where it is changed: what is in it is the shared folder's
 //
 // v-model: path and mode, 'rw' or 'ro'

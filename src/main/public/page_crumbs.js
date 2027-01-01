@@ -2,7 +2,7 @@
 const SERVICE_TABS = {overview: 'Overview', settings: 'Settings', logs: 'Logs', files: 'Files', data: 'Data', shell: 'Shell'};
 const REMOTE_TABS = {overview: 'Overview', services: 'Services', databases: 'Databases', configure: 'Configure', settings: 'Settings', logs: 'Logs', files: 'Files', docker: 'Docker', firewall: 'Firewall', processes: 'Processes', disks: 'Disks', packages: 'Packages', vulnerabilities: 'Vulnerabilities', shell: 'Shell', install: 'Install'};
 // A form that opens over a category, or a page under it, by the page it is
-const FORMS = {'new-service': 'New service', 'new-remote': 'New machine', 'new-database': 'New database', join: 'Join token', updates: 'Updates'};
+const FORMS = {'new-service': 'New service', 'new-remote': 'New remote', 'new-database': 'New database', join: 'Join token', updates: 'Updates'};
 
 // The crumbs after the first one for what the page shows: each step down from the category to
 // where you are. A step's `to` is what a click on it opens; the last one is where you are, and
@@ -10,9 +10,9 @@ const FORMS = {'new-service': 'New service', 'new-remote': 'New machine', 'new-d
 //
 //     place   {page, name, title, tab, file}: page is 'list', 'service', 'remote', 'database',
 //             'new-service', 'new-remote', 'new-database', 'join' or 'updates'; name and title of the
-//             service, machine or database open ('' when none, a title of '' shows the name);
+//             service, remote or database open ('' when none, a title of '' shows the name);
 //             tab its open tab; a database's is 'browse' when its data is browsed; file the name
-//             of a machine's SQLite file browsed, under its Files ('' or none for none)
+//             of a remote's SQLite file browsed, under its Files ('' or none for none)
 //
 //     [{label, to}]   to is {page, name, tab}, or null for the last
 function page_crumbs(place)
@@ -32,7 +32,7 @@ function page_crumbs(place)
     }
     const tabs = (place.page === 'service') ? SERVICE_TABS : REMOTE_TABS;
     const label = (place.title === '') ? place.name : place.title;
-    // A SQLite file browsed is under its machine's Files: Files goes back to its folder
+    // A SQLite file browsed is under its remote's Files: Files goes back to its folder
     if ((place.page === 'remote') && (place.tab === 'files') && (typeof place.file === 'string') && (place.file !== '')) {
         return [{label, to: {page: 'remote', name: place.name, tab: 'overview'}}, {label: tabs.files, to: {page: 'remote', name: place.name, tab: 'files'}}, {label: place.file, to: null}];
     }

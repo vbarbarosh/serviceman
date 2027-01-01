@@ -6,13 +6,13 @@ const LABELS = {'/dev/kvm': 'Virtualization', gpu: 'GPU'};
 // What AMD's ROCm computes through, beside a card
 const KFD = '/dev/kfd';
 
-// How a device of a machine stands for its apps, as a fact of its Machine card: {label, value, more,
+// How a device of a remote stands for its apps, as a fact of its Hardware card: {label, value, more,
 // closed, parts, nvidia}. `closed` has its nodes closed to apps, `parts` the same as `value`, each with
 // its nodes. An NVIDIA card is none of these nodes: `nvidia` has it (nvidia_said), null for none, and it is
-// the `value` where it is alone, the `more` beside another. null for a machine that runs no containers, and
+// the `value` where it is alone, the `more` beside another. null for a remote that runs no containers, and
 // for an agent too old to say.
 //
-//     machine    the machine as the status has it (view.machine)
+//     remote    the remote as the status has it (view.machine)
 //     device     '/dev/kvm', or 'gpu', the video card
 function device_fact_of(machine, device)
 {

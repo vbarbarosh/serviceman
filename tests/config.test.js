@@ -9,7 +9,7 @@ const route_from_request = require('../src/main/src/routes/route_from_request');
 const test = require('node:test');
 const upstream_from_text = require('../src/main/src/helpers/upstream_from_text');
 
-// The one machine these configs name: a container has to run somewhere with an agent
+// The one remote these configs name: a container has to run somewhere with an agent
 const REMOTES = [{name: 'vps1', token: '0123456789abcdef0123456789abcdef'}];
 
 test('a duration reads as a number of milliseconds', function () {
@@ -79,16 +79,16 @@ test('the defaults block moves every service at once', function () {
     assert.strictEqual(config.services[1].policy.stop_after_idle_ms, null);
 });
 
-test('a container and a program name the machine they run on; what already runs names none', function () {
+test('a container and a program name the remote they run on; what already runs names none', function () {
     function bad(json) {
         return function () {
             return config_from_json({remotes: REMOTES, services: [json]}, '/srv');
         };
     }
-    assert.throws(bad({name: 'a', type: 'docker', publish: {host: 'a.test', port: 80}, image: 'x'}), /services\[0\].remotes: a docker service runs on a machine with an agent — name one, or a #tag/);
-    assert.throws(bad({name: 'a', type: 'shell', command: 'sleep 1', policy: {start: 'always'}}), /a shell service runs on a machine with an agent/);
-    assert.throws(bad({name: 'a', type: 'external', remotes: ['vps1'], publish: {host: 'a.test'}, upstream: '127.0.0.1:7000'}), /services\[0\]\.remote: an external service runs where it already runs — name the one machine it is on/);
-    assert.throws(bad({name: 'a', type: 'docker', remote: 'vps9', publish: {host: 'a.test', port: 80}, image: 'x'}), /^Error: services\[0\]\.remotes: no machine named "vps9"$/);
+    assert.throws(bad({name: 'a', type: 'docker', publish: {host: 'a.test', port: 80}, image: 'x'}), /services\[0\].remotes: a docker service runs on a remote with an agent — name one, or a #tag/);
+    assert.throws(bad({name: 'a', type: 'shell', command: 'sleep 1', policy: {start: 'always'}}), /a shell service runs on a remote with an agent/);
+    assert.throws(bad({name: 'a', type: 'external', remotes: ['vps1'], publish: {host: 'a.test'}, upstream: '127.0.0.1:7000'}), /services\[0\]\.remote: an external service runs where it already runs — name the one remote it is on/);
+    assert.throws(bad({name: 'a', type: 'docker', remote: 'vps9', publish: {host: 'a.test', port: 80}, image: 'x'}), /^Error: services\[0\]\.remotes: no remote named "vps9"$/);
 
     const fine = config_from_json({remotes: REMOTES, services: [
         {name: 'a', type: 'docker', remote: 'vps1', publish: {host: 'a.test', port: 80}, image: 'x'},
@@ -96,7 +96,7 @@ test('a container and a program name the machine they run on; what already runs 
         {name: 'c', type: 'external', publish: {host: 'c.test'}, upstream: '127.0.0.1:7000'},
     ]}, '/srv');
     assert.deepStrictEqual(fine.services.map(v => v.remotes), [['vps1'], ['vps1', '#gpu'], []]);
-    // The machine serviceman runs on is a remote like any other — only its agent makes it one
+    // The serviceman host is a remote like any other — only its agent makes it one
     assert.deepStrictEqual(app_from_config(fine).remotes.map(v => v.name), ['vps1']);
 });
 
@@ -322,8 +322,8 @@ test('a docker service from a folder keeps only the folder, and its compose.yaml
     assert.deepStrictEqual(service_of({databases: [{server: 'mysql-1', database: 'shop'}]}).databases, [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}], 'the databases of its Data tab, which its start writes into the folder');
     assert.throws(() => service_of({databases: [{server: 'mysql-1'}]}), /services\[0\]\.databases\[0\]: a server of the Databases page/);
     assert.throws(() => service_of({folders: [{path: null}]}), /\.folders: a docker service from a folder has it in its compose file/);
-    assert.throws(() => service_of({cwd: 'services/shop'}), /\.cwd: the folder on its machine, from \//);
-    assert.throws(() => service_of({remote: undefined, remotes: ['vps1', 'vps2']}), /\.remotes: a docker service from a folder names the one machine/);
+    assert.throws(() => service_of({cwd: 'services/shop'}), /\.cwd: the folder on its remote, from \//);
+    assert.throws(() => service_of({remote: undefined, remotes: ['vps1', 'vps2']}), /\.remotes: a docker service from a folder names the one remote/);
     assert.throws(() => service_of({policy: {instances: {max: 2}}}), /\.policy\.instances: a docker service from a folder runs once, as compose runs it in the folder/);
 });
 
@@ -332,7 +332,7 @@ test('a docker service from an image still needs its image', function () {
     assert.throws(() => config_from_json({remotes: REMOTES, services: [service]}, '/srv'), /services\[0\]\.image/);
 });
 
-test('a program in an image may be given /dev/kvm and the video card of its machine, and nothing else is', function () {
+test('a program in an image may be given /dev/kvm and the video card of its remote, and nothing else is', function () {
     function service_of(json) {
         const service = Object.assign({name: 'phone', type: 'shell', remote: 'vps1', image: 'node:26-alpine', command: 'bin/run', publish: {host: 'phone.test', port: 8080}}, json);
         return config_from_json({remotes: REMOTES, services: [service]}, '/srv').services[0];
@@ -351,7 +351,7 @@ test('a program in an image may be given /dev/kvm and the video card of its mach
 
     // Where no container of serviceman's is made of it, it would be asked for and never given
     const devices = ['/dev/kvm'];
-    assert.throws(() => service_of({image: undefined, devices}), /services\[0\]\.devices: only a program run in an image is given a device of its machine/);
+    assert.throws(() => service_of({image: undefined, devices}), /services\[0\]\.devices: only a program run in an image is given a device of its remote/);
     assert.throws(() => service_of({type: 'external', upstream: '127.0.0.1:7000', publish: {host: 'phone.test'}, devices}), /\.devices: only a program run in an image/);
     assert.throws(() => service_of({type: 'docker', devices}), /\.devices: a docker service names its devices to docker itself, in run_args/);
     assert.throws(() => service_of({type: 'docker', image: undefined, cwd: '/srv/phone', devices}), /\.devices: a docker service names its devices to docker itself/);

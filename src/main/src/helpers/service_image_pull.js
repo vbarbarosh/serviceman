@@ -15,14 +15,14 @@ const shell_progress_docker_pull = require('./shell_progress_docker_pull');
 
 // The image again, from where it came from. A tag is not a version: `:latest` — or `:24`, or
 // anything else somebody pushes over — is a name for whatever was published under it last, and
-// a machine that already has something by that name never asks again. This is the ask.
+// a remote that already has something by that name never asks again. This is the ask.
 //
 // A newer image is no use in a container made from the older one, so what is running is made
 // again from what just came down. Nothing else about the service changes: the same command,
 // the same storage, the same address.
 //
 // Whether a container is old is asked of the container, not of the pull: the newer image may
-// have come down before this — a docker pull by hand on that machine — and a pull that brings
+// have come down before this — a docker pull by hand on that remote — and a pull that brings
 // nothing new still finds a container made from an image the name no longer stands for.
 async function service_image_pull(app, service)
 {

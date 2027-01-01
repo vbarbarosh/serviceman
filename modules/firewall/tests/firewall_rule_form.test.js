@@ -24,7 +24,7 @@ node_module.registerHooks({
 
 // What the form shows is what is run: the command under it is ufw with the very words the server
 // puts together of the same fields
-test('the command shown is the one the machine runs', async function (t) {
+test('the command shown is the one the remote runs', async function (t) {
     const {base, ran} = await firewall_listen(t);
     const form = await form_of({base});
     const shown = [];
@@ -56,7 +56,7 @@ test('the command shown is the one the machine runs', async function (t) {
     assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].installed, v[2]]).slice(0, 3), [['added', true, '22/tcp'], ['added', true, '80,443/tcp'], ['added', true, '22']]);
 });
 
-// Said under the box it is typed in, in place of a trip to the machine, for the very values the
+// Said under the box it is typed in, in place of a trip to the remote, for the very values the
 // server refuses
 test('a value ufw takes no rule from is said at once, and nothing is sent', async function (t) {
     const {base, ran} = await firewall_listen(t);
@@ -76,7 +76,7 @@ test('a value ufw takes no rule from is said at once, and nothing is sent', asyn
     assert.deepStrictEqual([ran, form.emitted], [[], []]);
 });
 
-test('what the machine refuses is said in the form, which stays as it was typed', async function (t) {
+test('what the remote refuses is said in the form, which stays as it was typed', async function (t) {
     const {base} = await firewall_listen(t, {ok: true, code: 0, stdout: 'Skipping adding existing rule\n', stderr: ''});
     const form = await form_of({base});
     form.port = '22';

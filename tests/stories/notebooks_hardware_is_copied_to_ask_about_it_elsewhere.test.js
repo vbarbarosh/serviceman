@@ -46,7 +46,7 @@ async function laptop_of(rig)
     return (await rig.call('GET', '/api/v1/status')).body.remotes.find(v => (v.name === 'laptop'));
 }
 
-// The Machine card of the laptop's page, as the browser draws it from what serviceman answers, and what its
+// The Hardware card of the laptop's page, as the browser draws it from what serviceman answers, and what its
 // button copies once the hardware is there
 async function card_copied(t, rig)
 {

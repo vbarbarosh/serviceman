@@ -35,7 +35,7 @@ const SMALL_FILE_BYTES = 32*1024*1024;
 const BATCH_BYTES = 64*1024*1024;
 const BATCH_NAMES = 1000;
 // How many links, or empty folders, the disk copied to is asked to make at once: each waits for
-// that disk's answer, and one after the other thousands of them to a far machine take minutes
+// that disk's answer, and one after the other thousands of them to a far remote take minutes
 const MADE_AT_ONCE = 100;
 // The names left out of a folder's copy that are kept by name; past these, only counted
 const LEFT_KEPT = 20;
@@ -177,7 +177,7 @@ const STEP = {
 //
 // A folder a container writes, or a docker volume, goes as a box: from {disk, path, box: true} to
 // {disk, dir, box: {labels}}, the path and the dir being where it is on each. It is one tar, read
-// and written as root by docker on the two machines, so each file keeps its owner; whole or not at
+// and written as root by docker on the two remotes, so each file keeps its owner; whole or not at
 // all: a try that failed goes again from the start (box_copy). Its disks have box_size(path),
 // box_tar(path), box_write(target, source, taken) and box_fetch(source, target, heard).
 function transfer_queue(options)
@@ -1406,7 +1406,7 @@ async function file_step(item, step, from, kept, ctx, progressed)
 }
 
 // A folder a container writes, or a docker volume, as one tar read and written as root by docker on
-// the two machines: straight from the one to the other where they reach each other, through here
+// the two remotes: straight from the one to the other where they reach each other, through here
 // where not. It is one step, whole or not at all, and a try that failed goes again from its start,
 // writing over what it left. The line under the copy names the file on its way.
 async function box_copy(item, from, to, ctx, progressed)
@@ -1451,7 +1451,7 @@ async function box_copy(item, from, to, ctx, progressed)
     progressed();
 }
 
-// It is in: how many files the machine it went to counted, and all of its bytes, whatever du said
+// It is in: how many files the remote it went to counted, and all of its bytes, whatever du said
 function box_landed(item, said)
 {
     item.path = item.to.dir;
@@ -2205,7 +2205,7 @@ function wait_out(item, seconds)
                 item.wake();
             }
         }, 1000);
-        // A copy waiting for a machine does not keep the process alive
+        // A copy waiting for a remote does not keep the process alive
         timer.unref();
         item.wake = function () {
             clearInterval(timer);

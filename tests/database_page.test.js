@@ -46,7 +46,7 @@ test('a database\'s page says each part as drawn', async function () {
     const services = [service('shop', 'shell', 'vps2', 'machine'), Object.assign(service('docs', 'files', '', null), {remotes: []})];
     const vm = vm_of(pane, {view: {engines, machines: [{remote: 'vps1', title: 'vps1', online: true}, {remote: 'vps2', title: 'vps2', online: true}], servers: [server]}, state: {remotes: [], services}, place: {page: 'database', server: 'mongodb-1', database: 'orders'}});
 
-    // A forward's state as its pill says it: active green, its machine offline red, set aside
+    // A forward's state as its pill says it: active green, its remote offline red, set aside
     // grey, starting amber; what stands in its way said beside it when the word does not say it
     const forward = Object.assign({}, server.forwards[0], {from: {remote: 'vps1', port: 41337}});
     const pills = [['ready', false, null], ['to_offline', false, 'vps2 is offline'], ['aside', true, 'vps2 is offline'], ['telling', false, null], ['cannot_listen', false, 'port 27018 is taken on vps2'], ['link_down', false, null]].map(function ([state, off, problem]) {
@@ -55,21 +55,21 @@ test('a database\'s page says each part as drawn', async function () {
     });
     assert.deepStrictEqual(pills, [
         'ready: run active',
-        'to_offline: bad machine offline',
+        'to_offline: bad remote offline',
         'aside: idle disabled',
         'telling: busy starting',
         'cannot_listen: bad cannot listen — port 27018 is taken on vps2',
-        'link_down: bad machine offline',
+        'link_down: bad remote offline',
     ]);
 
-    // Used by, a row an app with its kind, its machine and how it stands
+    // Used by, a row an app with its kind, its remote and how it stands
     assert.deepStrictEqual(vm.given_rows.map(v => `${v.name} · ${v.line} · ${v.codes.join(' and ')} · ${v.word} ${v.tone}`), ['shop · App folder · vps2 · MONGODB_URL · running run']);
     assert.strictEqual(vm.given_foot, '1 app');
 
     // Connection: a URL breaks only after its @ and before its /<database>
     const rows = Object.fromEntries(vm.reach_rows.map(v => [v.label, v.html]));
     assert.strictEqual(rows['Container URL'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">serviceman-db-mongodb-1:27017</span><wbr><span class="db-nw">/orders</span></code>');
-    assert.strictEqual(rows['Machine URL'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">127.0.0.1:41337</span><wbr><span class="db-nw">/orders</span></code>');
+    assert.strictEqual(rows['Remote URL'], '<code><span class="db-nw">mongodb://orders:••••••••@</span><wbr><span class="db-nw">127.0.0.1:41337</span><wbr><span class="db-nw">/orders</span></code>');
     assert.deepStrictEqual([rows.Env, rows.User, rows.Scope, rows.Volume, rows['Mount path']], ['<span class="value-line"><code>MONGODB_URL</code></span>', '<code>orders</code>', 'this database', '<code>serviceman-db-mongodb-1</code>', '<code>/data/db</code>']);
 
     // Delete, a strip each: the database with its user, then its server with every database in it
@@ -98,7 +98,7 @@ test('a database\'s page says each part as drawn', async function () {
     assert.deepStrictEqual(rows_said(vm.removes[1])[3], 'Databases: orders, a, b, c, d, e');
     server.databases = [orders, orders_test];
 
-    // Browse: its data, read and changed as its own user, a MongoDB's, once it is up and its machine
+    // Browse: its data, read and changed as its own user, a MongoDB's, once it is up and its remote
     // here
     const emitted = [];
     vm.$emit = function (name, value) {
@@ -108,10 +108,10 @@ test('a database\'s page says each part as drawn', async function () {
     vm.browse_open();
     assert.deepStrictEqual(emitted, [['place', {page: 'browse', server: 'mongodb-1', database: 'orders', collection: ''}]]);
 
-    // Its machine away, its databases not read: Delete waits for it
+    // Its remote away, its databases not read: Delete waits for it
     server.online = false;
-    assert.strictEqual(vm.browse_why, 'Machine offline');
-    assert.strictEqual(vm.remove_away, 'Machine offline');
+    assert.strictEqual(vm.browse_why, 'Remote offline');
+    assert.strictEqual(vm.remove_away, 'Remote offline');
     server.databases = [];
     assert.deepStrictEqual(removes(), ['Delete server mongodb-1. All data is deleted. No backup']);
     server.databases = [orders, orders_test];
@@ -140,7 +140,7 @@ test('a database\'s page says each part as drawn', async function () {
     Object.assign(server, {engine: 'mongodb', version: '8.0', sample: '', phase: 'up', said: '', databases: []});
     vm.place = {page: 'database', server: 'mongodb-1', database: ''};
     assert.strictEqual(vm.server_only, true);
-    assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 0', 'Access 2 machines']);
+    assert.deepStrictEqual(vm.open_facts.map(v => `${v.label} ${v.value}`), ['Databases 0', 'Access 2 remotes']);
     assert.deepStrictEqual(removes(), ['Delete server mongodb-1. The container and its volume are deleted']);
 });
 
@@ -170,7 +170,7 @@ test('the apps to give a database to are shown once it can be given, and why not
     assert.deepStrictEqual(said(), {known: true, lost: true, trouble: 'No gone in postgresql-1'});
 
     // Lost with words of its own is nothing to give and nothing wrong; not lost, a fault (under_room)
-    for (const [change, lost, trouble] of [[{phase: 'starting'}, true, 'Not running'], [{phase: 'failed'}, false, 'Not running'], [{online: false}, false, 'Machine offline']]) {
+    for (const [change, lost, trouble] of [[{phase: 'starting'}, true, 'Not running'], [{phase: 'failed'}, false, 'Not running'], [{online: false}, false, 'Remote offline']]) {
         page.vm.view = Object.assign({}, page.vm.view, {servers: [Object.assign({}, server, {databases: []}, change)]});
         assert.deepStrictEqual(said(), {known: true, lost, trouble});
     }
@@ -240,7 +240,7 @@ function answer_make(status, body)
     return {ok: (status < 300), status, json: async () => body};
 }
 
-// An app as the status says it: a program on a machine, a container, a page, an address running
+// An app as the status says it: a program on a remote, a container, a page, an address running
 function service(name, type, machine, runs_in)
 {
     return {name, type, remotes: [machine], runs_in, app_folder: (type === 'shell') && (name === 'shop') ? '/home/user/shop' : null, socket: null, doing: null, phase: 'running', policy: {start: 'on_demand'}};

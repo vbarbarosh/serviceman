@@ -5,7 +5,7 @@ const fs = require('fs');
 const net = require('net');
 const term_size_valid = require('../../helpers/term_size_valid');
 
-// Joins the terminal `name` kept on this machine, starting its holder first when none runs it.
+// Joins the terminal `name` kept on this remote, starting its holder first when none runs it.
 // It answers like the socket a tunnelled stream usually is: the holder's bytes come out as
 // data, the history first; destroying it leaves the terminal, which keeps running. A join that
 // names no size leaves a running terminal at its own: it changes only on a joiner's own

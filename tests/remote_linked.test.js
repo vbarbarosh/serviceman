@@ -7,9 +7,9 @@ const test = require('node:test');
 
 const TOKENS = {laptop: 'a'.repeat(32), server: 'b'.repeat(32), vps1: 'c'.repeat(32), vps2: 'd'.repeat(32)};
 
-// A machine named half a minute ago was said to have gone away, as one whose agent was cut off; and
-// what was known of the machines that are away went with every restart of serviceman
-test('a machine only named so far is told from one that went, after a restart of serviceman too', async function (t) {
+// A remote named half a minute ago was said to have gone away, as one whose agent was cut off; and
+// what was known of the remotes that are away went with every restart of serviceman
+test('a remote only named so far is told from one that went, after a restart of serviceman too', async function (t) {
     const json = {listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: [{name: 'laptop', token: TOKENS.laptop}, {name: 'server', token: TOKENS.server}], services: []};
     const rig = await story_rig(t, json);
     const vps1 = {name: 'vps1', token: TOKENS.vps1};
@@ -38,7 +38,7 @@ test('a machine only named so far is told from one that went, after a restart of
     assert.strictEqual((await remote_of(rig, 'vps1')).linked_once, true);
 
     // One that is away keeps it under a new name, and one taken out leaves none of it to the next
-    // machine of its name
+    // remote of its name
     assert.strictEqual((await rig.call('PUT', '/api/v1/remotes/laptop', {remote: {name: 'desktop', token: TOKENS.laptop}})).status, 200);
     assert.strictEqual((await remote_of(rig, 'desktop')).left_at, left_at);
     assert.strictEqual((await rig.call('DELETE', '/api/v1/remotes/desktop')).status, 200);
@@ -47,7 +47,7 @@ test('a machine only named so far is told from one that went, after a restart of
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(rig.dir, 'state', 'remotes_linked.json'), 'utf8')), {vps1: 'up', desktop: 'never'});
 });
 
-// A disk that is full or read-only costs what is kept of a machine, not its link
+// A disk that is full or read-only costs what is kept of a remote, not its link
 test('what cannot be read or written is said in the log, and is known until serviceman stops', function (t) {
     t.mock.method(console, 'log', () => {});
     const app = {log_lines: [], file_log: null, log_group: null, log_stdout_time: true, state_dir: path.join(__filename, 'under-a-file')};

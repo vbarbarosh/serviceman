@@ -6,10 +6,10 @@ const path = require('path');
 const story_rig = require('./story_rig');
 const {describe, it} = require('node:test');
 
-// See docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.md.
-describe('Docker image from the form is kept as a folder on its machine | stories', function () {
+// See docker_image_from_the_form_is_kept_as_a_folder_on_its_remote.md.
+describe('Docker image from the form is kept as a folder on its remote | stories', function () {
 
-    it('writes compose.yaml, env and data/ on the machine, keeps the folder in the config, and runs docker compose up -d there', async function (t) {
+    it('writes compose.yaml, env and data/ on the remote, keeps the folder in the config, and runs docker compose up -d there', async function (t) {
         const compose_from_image = (await import('../../src/main/public/compose_from_image.js')).default;
         const tar_blob = (await import('../../src/main/public/tar_blob.js')).default;
         const token = crypto.randomBytes(16).toString('hex');
@@ -36,7 +36,7 @@ describe('Docker image from the form is kept as a folder on its machine | storie
 
         const compose = fs.readFileSync(path.join(folder, 'compose.yaml'), 'utf8');
         assert.match(compose, /image: "grafana\/grafana:11\.2\.0"/);
-        assert.match(compose, /- "127\.0\.0\.1::3000"/, 'on a port of the machine\'s loopback, as docker run had it');
+        assert.match(compose, /- "127\.0\.0\.1::3000"/, 'on a port of the remote\'s loopback, as docker run had it');
         assert.match(compose, /env_file: env/);
         assert.match(compose, /- "\.\/data\/var-lib-grafana:\/var\/lib\/grafana"/);
         assert.strictEqual(fs.readFileSync(path.join(folder, 'env'), 'utf8'), 'GF_SECURITY_ADMIN_USER="ivy"\n');
@@ -48,7 +48,7 @@ describe('Docker image from the form is kept as a folder on its machine | storie
 
 });
 
-// One service or machine as the page's Status reads it
+// One service or remote as the page's Status reads it
 async function status_of(rig, name, list)
 {
     const status = (await rig.call('GET', '/api/v1/status')).body;

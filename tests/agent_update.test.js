@@ -14,7 +14,7 @@ test('a bin/update that fails is said on the next ask, and the ask after that tr
     process.env.SERVICEMAN_AGENT_DIR = dir;
     try {
         fs.mkdirSync(path.join(dir, 'bin'));
-        // What a machine that cannot reach the host prints, and the code curl ends with
+        // What a remote that cannot reach the host prints, and the code curl ends with
         fs.writeFileSync(path.join(dir, 'bin', 'update'), 'echo "curl: (7) Failed to connect to localhost port 3001"\nexit 7\n');
 
         // The run's end is said at once, on stdout among the agent's other lines
@@ -50,9 +50,9 @@ test('a bin/update that fails is said on the next ask, and the ask after that tr
     }
 });
 
-// The ask carries the file for a machine with no bin/update; a machine that knows its host's
+// The ask carries the file for a remote with no bin/update; a remote that knows its host's
 // key writes it only when that host signed it
-test('an agent file sent over the link is written only when the host this machine knows signed it', async function () {
+test('an agent file sent over the link is written only when the host this remote knows signed it', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-update-signed-'));
     const was = {dir: process.env.SERVICEMAN_AGENT_DIR, key: process.env.SERVICEMAN_HOST_KEY, argv1: process.argv[1], exit: process.exit};
     let exited = false;
@@ -81,7 +81,7 @@ test('an agent file sent over the link is written only when the host this machin
         await timers.setTimeout(300);
         assert.strictEqual(exited, true, 'the old one steps aside for the file it wrote');
 
-        // A machine with no key yet takes the file as before, and pins one at its next bin/update
+        // A remote with no key yet takes the file as before, and pins one at its next bin/update
         delete process.env.SERVICEMAN_HOST_KEY;
         assert.deepStrictEqual(agent_update({text: `${text}// again\n`}, 'c1'), {started: true});
         await timers.setTimeout(300);

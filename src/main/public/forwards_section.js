@@ -15,11 +15,11 @@ import state_folder_of from './state_folder_of.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
 
-// A port or a socket of one machine, brought to another: `from` is where the service is, `to`
-// is where it shows up. The machine at `to` listens; each connection is carried over its link
-// to serviceman, and over the other machine's link to `from`.
+// A port or a socket of one remote, brought to another: `from` is where the service is, `to`
+// is where it shows up. The remote at `to` listens; each connection is carried over its link
+// to serviceman, and over the other remote's link to `from`.
 // No ssh, no key: the links are already up, and the socket stays while one of them redials.
-// The machine at `to` may be serviceman itself, which then listens in place of an agent.
+// The remote at `to` may be serviceman itself, which then listens in place of an agent.
 //
 // Emits: saved, each time the forwards are written, for the page to read how they stand now
 const forwards_section = {
@@ -127,7 +127,7 @@ const forwards_section = {
         said_of: function (item) {
             return forward_now_said(item);
         },
-        // What stands in its way now, in full: which of its two machines is offline, where its
+        // What stands in its way now, in full: which of its two remotes is offline, where its
         // word says one is; null when nothing does
         problem_of: function (item) {
             const said = this.said_of(item);
@@ -203,7 +203,7 @@ const forwards_section = {
         place_of: function (forward_end) {
             return forward_end.here ? 'serviceman host' : this.title_of(forward_end.remote);
         },
-        // An end that is a port alone on its machine, written vps1:5432, the colon in the
+        // An end that is a port alone on its remote, written vps1:5432, the colon in the
         // page's own font; an address or a socket stands a space apart
         port_alone: function (forward_end) {
             return ((forward_end.socket === null) || (forward_end.socket === undefined)) && ((forward_end.host === null) || (forward_end.host === undefined));

@@ -29,7 +29,7 @@ const tar_stream = require('./tar_stream');
 //
 //     zip     the path of the zip, read from the disk a file at a time
 //     token   the control token the call came with, undefined for the owner: it may send a new
-//             version only to a machine it sees, and only to the apps it is kept to, if any
+//             version only to a remote it sees, and only to the apps it is kept to, if any
 //     signal  an AbortSignal, aborted when the sender hangs up
 //     env     what it changes of the app's variables (service_replace), undefined for nothing
 //     github  for the zip GitHub made of a repository, {name, folder}: you/tools, and the folder of
@@ -40,7 +40,7 @@ const tar_stream = require('./tar_stream');
 //     {data_dropped, data_files, files, bytes}
 //     data_dropped  what service_replace says: a data/ among the new files was set aside
 //     data_files    how many files the zip's own data/ held, left out here; null when none
-//     files, bytes  what went to the machine
+//     files, bytes  what went to the remote
 //
 // What fails before the swap is thrown with step, check or send; after it, as service_replace throws
 // it.
@@ -114,7 +114,7 @@ function hung_up_check(signal)
     }
 }
 
-// The tar to the machine, broken off when the sender hangs up: the machine keeps the files that
+// The tar to the remote, broken off when the sender hangs up: the remote keeps the files that
 // were whole, and the swap never comes
 function tar_stream_stopped(tar, signal)
 {

@@ -2,13 +2,13 @@ const fs = require('fs');
 const nvidia_lacks = require('./nvidia_lacks');
 const path = require('path');
 
-// What a program run in an image may be given of its machine beside its folder: the processor's
+// What a program run in an image may be given of its remote beside its folder: the processor's
 // virtualization, for a phone or a computer emulated in it, and the video card, for what computes on
-// one. A device that reaches the machine's disks, memory or screen is no matter of an app's.
+// one. A device that reaches the remote's disks, memory or screen is no matter of an app's.
 const KVM = '/dev/kvm';
 const DEVICES = [KVM, 'gpu'];
 
-// What opening a device says where the machine has none: no such file, or one with no driver behind
+// What opening a device says where the remote has none: no such file, or one with no driver behind
 const NOTHING = ['ENOENT', 'ENODEV', 'ENXIO'];
 
 // A video card has a node to compute and draw on, for whoever may open it, and another that is the
@@ -24,11 +24,11 @@ const KFD = '/dev/kfd';
 const NVIDIA = 'nvidia.com/gpu=all';
 
 // Drivers whose node in there is not given: NVIDIA's own, whose card goes by the name above, and those
-// of a virtual machine, whose card draws on the processor
+// of a VM, whose card draws on the processor
 const DRIVERS_PASSED_OVER = ['nvidia', 'virtio-pci', 'virtio_gpu', 'vmwgfx'];
 
 // What `docker run` is told for a program to open these devices. `--device` alone puts one in the
-// container; it opens for its group on the machine (`crw-rw---- root kvm`), and the program runs as
+// container; it opens for its group on the remote (`crw-rw---- root kvm`), and the program runs as
 // an ordinary user. Docker is given that group by its number. A rootless podman numbers groups
 // apart, so there the program keeps the groups of whoever runs the agent. A node of a video card
 // that went since it was looked up is left out: no container is made with one that is not there.
@@ -50,11 +50,11 @@ function program_devices(devices, engine)
     return given.flatMap(v => ['--device', v]).concat(groups.flatMap(v => ['--group-add', v]));
 }
 
-// Which of them this machine has, and whether a program here could open each: {'/dev/kvm': 'open'},
-// or 'closed'; no key for one the machine lacks. Whoever runs the agent tries it, since a program
+// Which of them this remote has, and whether a program here could open each: {'/dev/kvm': 'open'},
+// or 'closed'; no key for one the remote lacks. Whoever runs the agent tries it, since a program
 // runs as them. Under docker its group is enough too, which docker gives a program whoever they are.
-// The video card always has its key, 'none' where the machine lacks one: an agent from before it says
-// nothing of it, and is told from a machine that has none.
+// The video card always has its key, 'none' where the remote lacks one: an agent from before it says
+// nothing of it, and is told from a remote that has none.
 program_devices.here = function (engine) {
     const out = {};
     const refused = open_refused(KVM);
@@ -65,7 +65,7 @@ program_devices.here = function (engine) {
     return out;
 };
 
-// The video cards of this machine an app could compute on, by their nodes, and /dev/kfd beside them
+// The video cards of this remote an app could compute on, by their nodes, and /dev/kfd beside them
 // where it is there: {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, {} for no card. Those of
 // NVIDIA's own driver are one more, by its name: 'nvidia.com/gpu=all'.
 //
@@ -73,7 +73,7 @@ program_devices.here = function (engine) {
 // asked with every beat: the second card of a laptop would never sleep again. And /dev/kfd, open to
 // this user, says "Invalid argument" where its driver knows no card for ROCm.
 //
-//     base  a folder that stands for the root of the machine
+//     base  a folder that stands for the root of the remote
 program_devices.gpu_nodes_read = function (engine, base = '') {
     const out = {};
     const nodes = cards_read(base);
@@ -91,9 +91,9 @@ program_devices.gpu_nodes_read = function (engine, base = '') {
     return out;
 };
 
-// What of a machine the container of a program is given for these devices, a video card by its nodes
+// What of a remote the container of a program is given for these devices, a video card by its nodes
 // there, as gpu_nodes_read has them: those that are open, and /dev/kfd only beside a card's node. Nothing
-// for a machine with none, or whose agent does not say
+// for a remote with none, or whose agent does not say
 //
 //     program_devices.nodes_of(['/dev/kvm', 'gpu'], {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'})
 //     ['/dev/kvm', '/dev/dri/renderD128']

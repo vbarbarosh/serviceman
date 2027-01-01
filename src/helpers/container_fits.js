@@ -1,7 +1,7 @@
 // The agent's own user, as it names it: by number (program_user)
 const RE_USER_OWN = /^\d+:\d+$/;
 
-// Whether the container found on a machine is what the definition of its service makes there now. Most of
+// Whether the container found on a remote is what the definition of its service makes there now. Most of
 // that is in the container's label, the hash of the definition (docker_spec_hash), and all of it for a
 // docker service. Three things of a program are not: the folder it runs in, who it runs as, and whether its
 // secrets are mounted, which they are from the first one to the last. Those are read off the container
@@ -26,7 +26,7 @@ function runs_as(wanted, user)
     return (wanted === null) ? RE_USER_OWN.test(user) : (user === wanted);
 }
 
-// An engine whose containers run in a machine of its own may say the folder with the way there before it
+// An engine whose containers run in a remote of its own may say the folder with the way there before it
 function runs_in(wanted, folder)
 {
     return (folder !== null) && folder.endsWith(wanted);

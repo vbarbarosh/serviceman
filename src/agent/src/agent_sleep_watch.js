@@ -1,13 +1,13 @@
 const agent_bye = require('./agent_bye');
 const child_process = require('child_process');
 
-// A laptop that suspends says so first. systemd-logind tells everything on the machine that
+// A laptop that suspends says so first. systemd-logind tells everything on the remote that
 // sleep is coming — that is what `PrepareForSleep true` is — and this listens for it, so the
-// host learns the machine is going to sleep instead of watching it stop answering.
+// host learns the remote is going to sleep instead of watching it stop answering.
 //
 // It is a line reader over `gdbus monitor` rather than a dbus library: the agent is one file
 // with nothing under it, and this is one long-lived process reading one kind of line. A
-// machine without gdbus, or without logind, simply never says it is sleeping.
+// remote without gdbus, or without logind, simply never says it is sleeping.
 function agent_sleep_watch(say)
 {
     let monitor;
@@ -35,7 +35,7 @@ function agent_sleep_watch(say)
         }
     });
     monitor.on('error', function () {
-        // No gdbus on this machine; nothing here to do about it
+        // No gdbus on this remote; nothing here to do about it
     });
     // It must not hold the process open: the agent ends when the agent ends
     monitor.unref();

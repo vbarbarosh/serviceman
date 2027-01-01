@@ -5,7 +5,7 @@ const fs = require('fs');
 //
 //     {id, label, sha256, remotes, rights, folders, fence_with, services, apps_own, apps, made_at}
 //
-// remotes   the machines it sees, by name; ['*'] for every machine, those added later too
+// remotes   the remotes it sees, by name; ['*'] for every remote, those added later too
 // rights    what it may do with them: the reads, status and metrics among them, terminals,
 //           versions and forwards (control_route_right); a read alone, files_read,
 //           forwards_read or apps_read, is held by the right it is under too, so a token made
@@ -16,7 +16,7 @@ const fs = require('fs');
 // fence_with  what is in its fence besides them: internet, ai-box or nothing; missing in one from
 //           before
 // services  the app folders its versions right is kept to, by name; none for every app folder
-//           on its machines
+//           on its remotes
 // apps_own  true when its apps right is kept to the apps it makes: a new name, and those on
 //           apps; false or missing for any app of files, as a token made before it had
 // apps      the apps it made, by name, in the order it made them, kept to them or not

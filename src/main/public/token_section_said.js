@@ -1,6 +1,6 @@
 import token_level_of from './token_level_of.js';
 
-// The rights to see a machine, each as what it shows
+// The rights to see a remote, each as what it shows
 const SHOWN = {status: 'status', metrics: 'charts', processes: 'processes', ports: 'ports', disks: 'disks', packages: 'packages', containers: 'containers', vulnerabilities: 'CVEs'};
 
 // What whoever holds a token may do in one section (token_sections), for a person who gives it: the words of
@@ -24,7 +24,7 @@ function token_section_said(section, token)
         return [`${level.said}: `, ...folders_listed(token)];
     }
 
-    // A fenced terminal sees the folders and the machine's programs, and a box of ai-box the folders alone,
+    // A fenced terminal sees the folders and the remote's programs, and a box of ai-box the folders alone,
     // with the internet whether the terminal has it or not
     if (value === 'fenced') {
         const network = token.fence_with.includes('internet') ? 'internet, no LAN' : 'no network';
@@ -55,7 +55,7 @@ function apps_said(section, token, value)
 }
 
 // What it may do with the apps where no level says it: with pages and sockets alone, for which nothing runs,
-// or with those that run on a machine alone, in a container; '' where all it has is new versions
+// or with those that run on a remote alone, in a container; '' where all it has is new versions
 function apps_part_said(section, token)
 {
     const pages = token.rights.includes('apps');

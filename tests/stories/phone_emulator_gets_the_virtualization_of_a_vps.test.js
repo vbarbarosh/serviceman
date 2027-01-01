@@ -38,7 +38,7 @@ require('http').createServer(function (req, res) {
 // See phone_emulator_gets_the_virtualization_of_a_vps.md.
 describe('Phone emulator gets the virtualization of a VPS | stories', function () {
 
-    it('refuses a machine that has none or keeps it closed, opens it with a press, and gives it to the app that asked', {skip: (process.getuid() === 0) ? 'root opens a closed device all the same' : false}, async function (t) {
+    it('refuses a remote that has none or keeps it closed, opens it with a press, and gives it to the app that asked', {skip: (process.getuid() === 0) ? 'root opens a closed device all the same' : false}, async function (t) {
         const tokens = {vps1: crypto.randomBytes(16).toString('hex'), vps2: crypto.randomBytes(16).toString('hex')};
         const rig = await story_rig(t, {
             listen: {host: '127.0.0.1', port: 0},
@@ -63,7 +63,7 @@ describe('Phone emulator gets the virtualization of a VPS | stories', function (
         assert.deepStrictEqual([closed.status, closed.body.error], [409, `/dev/kvm disabled on vps1`]);
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).services, [], 'neither left anything');
 
-        // The press on the machine's page, and the page and the status after it
+        // The press on the remote's page, and the page and the status after it
         assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm disabled Enable Manual');
         const opened = await rig.call('POST', '/api/v1/remotes/vps1/devices/open', {device: '/dev/kvm'});
         assert.deepStrictEqual([opened.status, opened.body], [200, {remote: 'vps1', devices: {'/dev/kvm': 'open', gpu: 'none'}}]);

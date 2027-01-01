@@ -24,16 +24,16 @@ function connection_group(app, socket)
     });
 }
 
-// A socket file has no address on the other end: whoever opened it is on this machine
+// A socket file has no address on the other end: whoever opened it is on this host
 function client_text(socket)
 {
-    // One that came in through a machine's link: the visitor's own address is in the headers
-    // whatever stands in front of that machine wrote, not on the stream
+    // One that came in through a remote's link: the visitor's own address is in the headers
+    // whatever stands in front of that remote wrote, not on the stream
     if (socket.tunnel_from !== undefined) {
         return `through ${socket.tunnel_from}`;
     }
     if (socket.remoteAddress === undefined) {
-        return 'this machine';
+        return 'this host';
     }
     return `${socket.remoteAddress}:${socket.remotePort}`;
 }

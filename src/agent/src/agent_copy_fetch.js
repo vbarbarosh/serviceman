@@ -11,21 +11,21 @@ const tunnel_window = require('../../helpers/tunnel_window');
 // How often it says how far it is
 const SAY_EVERY_MS = 250;
 
-// A step of a copy that this machine fetches by itself, from the agent of the machine it is on
+// A step of a copy that this remote fetches by itself, from the agent of the remote it is on
 // or from its own disk, past serviceman: a part of a file or a tar of many, written here by what
 // writes one that comes through serviceman. It answers the way a socket does, so the tunnel
 // carries it, and what it says there is lines, one JSON object each:
 //
 //     {read, taken, whole, now}
-//                           bytes read from the other machine and written to this disk, whether
+//                           bytes read from the other remote and written to this disk, whether
 //                           the last of them has come, and the file of a tar on its way, {name,
 //                           size, done}. Said again and again, whether anything moved or not: a
-//                           machine that waits for the other says so, one that stands is silent
+//                           remote that waits for the other says so, one that stands is silent
 //     {said, lost}          the last one: what the writer says of a part or a tar that is in. Of a
 //                           part whose way broke, how much of it is in, and `lost`, why
 //
 //     target = {peer, id, secret, read}, or tar or box in place of read (agent_copy_ask); without
-//     peer, read, tar or box is of this machine's own disk. And where it goes, part, tar_put or
+//     peer, read, tar or box is of this remote's own disk. And where it goes, part, tar_put or
 //     box_put, as when serviceman sends it.
 //
 // Nothing is touched on this disk before the first byte has come.
@@ -72,7 +72,7 @@ function agent_copy_fetch(options, target)
             source.resume();
         });
 
-        // A disk slower than the way holds the way back, not this machine's memory
+        // A disk slower than the way holds the way back, not this remote's memory
         if (read - taken >= tunnel_window.FILE_WINDOW_BYTES) {
             source.pause();
         }

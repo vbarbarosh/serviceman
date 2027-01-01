@@ -5,18 +5,18 @@ import unread_note from './unread_note.js';
 // How often the list of kept terminals is asked again while the tab is open
 const TERMINALS_POLL_MS = 5000;
 
-// How long a terminal whose link dropped waits for its machine to answer again
+// How long a terminal whose link dropped waits for its remote to answer again
 const RECONNECT_TRIES = 30;
 const RECONNECT_MS = 1000;
 
 const NO_ANSWER = 'No response';
 
-// The row of a machine's terminals, as a terminal app has it: a tab each, × on each, + after; and
+// The row of a remote's terminals, as a terminal app has it: a tab each, × on each, + after; and
 // under it what × asks before it ends a program too
 //
-//     ending    the terminal whose × waits for the machine's word, '' for none
+//     ending    the terminal whose × waits for the remote's word, '' for none
 //     asking    {name, running}, the terminal asked about and what runs in it, each as it was
-//               typed, none where the machine could not say; null while nothing is asked
+//               typed, none where the remote could not say; null while nothing is asked
 const term_tabs = {
     template: `
 <div class="term-tabs" role="tablist">
@@ -64,7 +64,7 @@ const term_tabs = {
     },
 };
 
-// The terminals of a machine. Each is kept running there by its agent, so leaving the page,
+// The terminals of a remote. Each is kept running there by its agent, so leaving the page,
 // or a restart of serviceman or of the agent, leaves it as it was; joining it again hands back
 // what it printed, and the page's own terminal scrolls through it. × ends one, its tab gone with
 // it, and asks first where a program runs in it.
@@ -86,9 +86,9 @@ const remote_shell = {
 </article>
 `,
     components: {'term-tabs': term_tabs, terminal, 'unread-note': unread_note},
-    // terminal  the terminal the address names, or the one last open on this machine
-    // prefer    the terminal last open on any machine: opened here too when this one has it
-    // base      the Terminal module's API, when it is not this host's for the machine (module-host)
+    // terminal  the terminal the address names, or the one last open on this remote
+    // prefer    the terminal last open on any remote: opened here too when this one has it
+    // base      the Terminal module's API, when it is not this host's for the remote (module-host)
     props: ['view', 'theme', 'terminal', 'prefer', 'base'],
     emits: ['terminal'],
     data: function () {
@@ -120,7 +120,7 @@ const remote_shell = {
         ask_shown: function () {
             return ((this.asking !== null) && this.shown.some(v => v.name === this.asking.name)) ? this.asking : null;
         },
-        // The machine said it keeps no terminal
+        // The remote said it keeps no terminal
         none: function () {
             return this.loaded && (this.pick === null);
         },
@@ -165,7 +165,7 @@ const remote_shell = {
             setTimeout(() => this.terminals_load(), 1000);
         },
         // × ends a terminal while nothing runs in it beside its shell. What does would end with it:
-        // the machine leaves both then and names it, and the page asks
+        // the remote leaves both then and names it, and the page asks
         click_end: async function (name) {
             this.ending = name;
             this.asking = null;
@@ -183,7 +183,7 @@ const remote_shell = {
         click_end_no: function () {
             this.asking = null;
         },
-        // What the machine answered. One that could not say what runs (an agent from before the
+        // What the remote answered. One that could not say what runs (an agent from before the
         // question, a link that dropped) names nothing, and is asked about all the same
         end_idle: async function (name) {
             try {
@@ -194,7 +194,7 @@ const remote_shell = {
                 return {running: []};
             }
         },
-        // The tab goes at once, and the one beside it is shown; the machine is told after
+        // The tab goes at once, and the one beside it is shown; the remote is told after
         end: async function (name) {
             this.ended(name);
             try {
@@ -207,12 +207,12 @@ const remote_shell = {
                 this.error = NO_ANSWER;
             }
         },
-        // The terminal shown closed: `exit` was typed in it, or the link to the machine dropped
-        // (its agent restarting, say). The machine says which: one still running is joined again.
+        // The terminal shown closed: `exit` was typed in it, or the link to the remote dropped
+        // (its agent restarting, say). The remote says which: one still running is joined again.
         closed: async function () {
             const name = this.pick;
             await this.terminals_load();
-            // A machine that is only reconnecting is waited for, not taken as an answer
+            // A remote that is only reconnecting is waited for, not taken as an answer
             for (let i = 0; (i < RECONNECT_TRIES) && (this.error !== null); i++) {
                 await new Promise(v => setTimeout(v, RECONNECT_MS));
                 await this.terminals_load();
@@ -278,12 +278,12 @@ const remote_shell = {
                 this.error = null;
                 this.items = body.items;
                 this.made = this.made.filter(v => body.items.some(vv => vv.name === v.name) === false);
-                // A name ended here leaves the list once the machine has caught up, and a new
+                // A name ended here leaves the list once the remote has caught up, and a new
                 // terminal may take it again then
                 this.gone = this.gone.filter(v => body.items.some(vv => vv.name === v));
-                // The page opens on the terminal named for this machine, then on the one of the name
-                // last open on another machine, then on the oldest. Nothing is made by opening the
-                // page: with none running, + is the way to one, and a name the machine does not
+                // The page opens on the terminal named for this remote, then on the one of the name
+                // last open on another remote, then on the oldest. Nothing is made by opening the
+                // page: with none running, + is the way to one, and a name the remote does not
                 // list (ended since) is never made again.
                 if ((this.loaded === false) && (this.pick === null) && (this.items.length > 0)) {
                     if (this.items.some(v => v.name === this.terminal)) {

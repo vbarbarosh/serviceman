@@ -3,7 +3,7 @@
 const agent_ai_box_door_py = `#!/usr/bin/env -S python3 -IB
 # ai-box (https://github.com/vbarbarosh/ai-box) in a fence (fence.py). podman, which starts its
 # boxes, does not work in there, so the fence has a door: ~/ai-box/bin/run in it hands its folder,
-# its words and its terminal to the door out here, and the door starts this machine's own
+# its words and its terminal to the door out here, and the door starts this remote's own
 # ~/ai-box/bin/run with them, on the folders of the fence alone. fence.py --ai-box makes the door.
 #
 #     python3 ai_box_door.py KEPT FOLDER...           the door, until its input is closed
@@ -16,7 +16,7 @@ const agent_ai_box_door_py = `#!/usr/bin/env -S python3 -IB
 #
 #     run           in the fence, at ~/ai-box/bin/run: asks the door for a box
 #     podman        for ai-box, out here: looks at what a box has mounted before anything runs in
-#                   it, and takes the machines near this one off its network, as the fence has it
+#                   it, and takes the hosts near this one off its network, as the fence has it
 #     git, socat    for ai-box, out here: its commits, made in a fence. Whoever is in the fence
 #                   writes the repository, its settings too, and those name programs to run
 import filecmp, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading
@@ -26,7 +26,7 @@ AI_BOX = os.path.expanduser('~/ai-box')
 # Where the door is in the fence
 DOOR = '/run/ai-box/door.sock'
 
-# What ai-box is told by its variables: these are folders of the machine, and have to be the fence's
+# What ai-box is told by its variables: these are folders of the remote, and have to be the fence's
 FOLDERS = 'AGENTDIR AGENTS REPOS SOCKETS'.split()
 # These are words, or places in the box
 WORDS = '''CPUS FRESH GIT MASK MEMORY PIDS READONLY READWRITE REPOS_PICK TERM
@@ -80,17 +80,17 @@ def ask(args):
 # there is one, or None
 def refusal(kept, folders):
     if os.geteuid() == 0:
-        return "ai-box opens its boxes as a plain user, and this machine's agent runs as root"
+        return "ai-box opens its boxes as a plain user, and this remote's agent runs as root"
     real = os.path.realpath(AI_BOX)
     if not os.path.isfile(f'{real}/bin/run'):
-        return 'there is no ~/ai-box on this machine\\ngit clone https://github.com/vbarbarosh/ai-box ~/ai-box && ~/ai-box/bin/configure && ~/ai-box/bin/build'
+        return 'there is no ~/ai-box on this remote\\ngit clone https://github.com/vbarbarosh/ai-box ~/ai-box && ~/ai-box/bin/configure && ~/ai-box/bin/build'
     for folder in folders:
         if any(is_within(v, folder) or is_within(folder, v) for v in (real, os.path.realpath(kept))):
             return f'{folder} holds ai-box itself, or a part of it: whoever writes there could change what starts the boxes. Name folders beside it'
     if shutil.which('podman') is None:
-        return "podman, which starts ai-box's boxes, is not on this machine\\n~/ai-box/bin/configure"
+        return "podman, which starts ai-box's boxes, is not on this remote\\n~/ai-box/bin/configure"
     if (not os.access(f'{real}/data/extras/npm/current/bin/claude', os.X_OK)) or (subprocess.run(['podman', 'image', 'exists', 'ai-box'], stderr=subprocess.DEVNULL).returncode != 0):
-        return 'ai-box has not been built on this machine\\n~/ai-box/bin/build'
+        return 'ai-box has not been built on this remote\\n~/ai-box/bin/build'
     return None
 
 class Door:
@@ -237,7 +237,7 @@ def in_a_fence(name, args):
 # podman, for ai-box alone. A folder was one of the fence's when it was asked for, but whoever is in
 # the fence can put a link to anywhere in its place before podman mounts it. So the box is made with
 # all its mounts, and before anything runs in it the kernel says what each of them is. Its network
-# then has the internet and no machine near this one, and nothing in a box can change that
+# then has the internet and no host near this one, and nothing in a box can change that
 def podman(args):
     fence, program = fence_py(), other_program('podman')
     if args[:1] != ['run']:
@@ -284,7 +284,7 @@ def stranger(box, pid, run):
         # The kernel's, made for this box
         if (kind in ('cgroup2', 'devpts', 'mqueue', 'proc', 'sysfs', 'tmpfs')) and ((mount['device'] not in devices) or (place in ('/sys', '/sys/fs/cgroup'))):
             continue
-        return f'{place} of the box would be {named(mount, here)} of this machine, which is in no folder of the fence'
+        return f'{place} of the box would be {named(mount, here)} of this remote, which is in no folder of the fence'
     return None
 
 # What a mount of another process is by its name here: the kernel gives its path on its own disk
@@ -322,7 +322,7 @@ def fence_py():
     import fence
     return fence
 
-# The machine's own program of a name that is ours in the PATH of ai-box
+# The remote's own program of a name that is ours in the PATH of ai-box
 def other_program(name):
     ours = json.loads(os.environ['AI_BOX_DOOR'])['kept'] + '/path'
     return shutil.which(name, path=':'.join(v for v in os.environ['PATH'].split(':') if v != ours))

@@ -12,13 +12,13 @@ const ICONS = {
 };
 
 // One note under a service's head, when how it stands wants a word: why, and the way to its logs
-// or its machine (service_note_said). One that nothing answers where it was told to, and that
+// or its remote (service_note_said). One that nothing answers where it was told to, and that
 // listens somewhere else, has each port it has open on a line, with a button that puts that port in
 // its settings: a plain one while it starts, as an app may open another port before its own. Start
 // and Stop stay in the head.
 //
 //     view      the service as the status has it
-//     machine   the machine it runs on as the status has it, or null
+//     remote   the remote it runs on as the status has it, or null
 //     lines_below    whether its lines stand right under the note
 //     fields_below    whether the fields of its Settings do
 const service_note = {
@@ -39,7 +39,7 @@ const service_note = {
         <p v-if="(port_error !== '')" class="bad" role="alert">{{ port_error }}</p>
     </div>
     <button v-if="(note.action === 'logs')" type="button" @click="$emit('logs')">Logs</button>
-    <button v-else-if="(note.action === 'machine')" type="button" @click="$emit('machine', machine.name)">Open machine</button>
+    <button v-else-if="(note.action === 'machine')" type="button" @click="$emit('machine', machine.name)">Open remote</button>
 </div>
 `,
     components: {'copy-progress': copy_progress},

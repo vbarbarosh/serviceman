@@ -187,7 +187,7 @@ test('app_list says the apps a box may send to, and app_send is refused another\
     const not_listed = await reader.call('tools/call', {name: 'app_list', arguments: {}});
     assert.deepStrictEqual(not_listed.result, {content: [{type: 'text', text: 'serviceman answered 403: the token "a reader" may not list the apps'}], isError: true});
 
-    // An app that runs on a machine is listed to a token of that right, as one app_send sends nothing to
+    // An app that runs on a remote is listed to a token of that right, as one app_send sends nothing to
     const shop = {name: 'shop', type: 'shell', remote: 'vps1', image: 'node:26-alpine', command: 'bin/run', cwd: '/srv/shop', publish: {host: 'shop.localhost', port: 8080}};
     const [added, put, made] = [
         await owner_asks(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', token: '0123456789abcdef0123456789abcdef'}}),

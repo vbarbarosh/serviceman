@@ -20,6 +20,6 @@ terminal: `asciinema play` plays the one, `grep` reads the other. The token itse
 
 ## Why
 
-A shell does whatever its user may do, and a log on the machine is the shell's to change. That a
+A shell does whatever its user may do, and a log on the remote is the shell's to change. That a
 terminal was "joined for 6h, 2.1MB back" does not say whether the agent ran the tests or took the
 keys. What was entered says where to look, and what was shown says what came of it.

@@ -60,12 +60,12 @@ test('while the firewall is off, a port says nothing stands in its way, and what
         [22, 'open', false, 'once on: allowed'],
         [80, 'closed', false, 'once on: blocked by default'],
     ]);
-    // A default that lets everything in, and a machine whose ufw is not known yet or not there
+    // A default that lets everything in, and a remote whose ufw is not known yet or not there
     const open = firewall_ports(items, PUBLIC, {installed: true, active: true, defaults: {incoming: 'allow'}, rules: []});
     assert.deepStrictEqual(open.map(v => v.verdict.text), ['allowed by default', 'allowed by default']);
     assert.deepStrictEqual(firewall_ports(items, PUBLIC, null).map(v => v.verdict.kind), ['unknown', 'unknown']);
     assert.deepStrictEqual(firewall_ports(items, PUBLIC, {installed: false, rules: []}).map(v => v.verdict.text), ['no ufw', 'no ufw']);
-    // A machine with no public address: every address reaches a network, not the internet
+    // A remote with no public address: every address reaches a network, not the internet
     assert.deepStrictEqual(firewall_ports(items, ['192.168.1.5'], off).map(v => v.reach.exposure), ['network', 'network']);
     // mDNS, WS-Discovery and a broadcast listener: groups of the network around, not the internet
     const groups = [socket('udp', '224.0.0.251', 5353, 'chrome'), socket('udp', '192.168.1.5', 3702, 'wsdd'), socket('udp', '239.255.255.250', 3702, 'wsdd'), socket('udp', 'ff02::c', 3702, 'wsdd'), socket('udp', '255.255.255.255', 67, 'dhcpd')];
@@ -78,7 +78,7 @@ test('while the firewall is off, a port says nothing stands in its way, and what
 
 // Docker publishes a container's port by rules of its own, ahead of ufw's: its proxy's socket,
 // or a port the host found in Docker's list, is let in whatever ufw says, on or off; one it
-// publishes on the loopback stays this machine's
+// publishes on the loopback stays this remote's
 test('a port Docker publishes is let in past the firewall, on or off', async function () {
     const firewall_ports = await firewall_ports_load();
     const items = [

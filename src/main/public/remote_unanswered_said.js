@@ -1,14 +1,14 @@
 import format_bytes from './format_bytes.js';
 import format_ms from './format_ms.js';
 
-// A machine says its numbers every 5 s; a silence longer than this is one it would have broken
+// A remote says its numbers every 5 s; a silence longer than this is one it would have broken
 const HEARD_WITHIN_MS = 8000;
 // Bytes that moved this recently are bytes that move: the far end says what it wrote every
 // window, many times a second on a link that carries anything
 const MOVING_MS = 3000;
 
-// A machine whose answers do not come, in words: what was asked, how long it has waited,
-// whether the machine is heard at all, and the file its link carries meanwhile, how far it got
+// A remote whose answers do not come, in words: what was asked, how long it has waited,
+// whether the remote is heard at all, and the file its link carries meanwhile, how far it got
 // and when its bytes last moved; '' while it answers
 function remote_unanswered_said(remote)
 {

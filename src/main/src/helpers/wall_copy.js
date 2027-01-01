@@ -4,7 +4,7 @@
 const OWN = ['AUTHWALL_SECRET', 'AUTHWALL_DB', 'AUTHWALL_SEED'];
 
 // A wall for another team: a copy of a wall serviceman runs as a docker image, under a new name.
-// It runs as the wall it copies does (the image, the port, the machines, the settings in its
+// It runs as the wall it copies does (the image, the port, the remotes, the settings in its
 // environment: who may sign in and how) and is a wall of its own:
 //
 //   - its own address: the one made of the wall's name is made of the new name

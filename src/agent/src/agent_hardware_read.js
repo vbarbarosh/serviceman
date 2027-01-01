@@ -9,7 +9,7 @@ const NAMES_MAX = 1024;
 const RE_UNSEEN = /\p{C}+/gu;
 
 // A file of /sys, /proc or /run as it is, or null: one that is not there or not for this user is a
-// thing this machine does not say, and never an error
+// thing this remote does not say, and never an error
 async function agent_hardware_read(file)
 {
     try {

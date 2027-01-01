@@ -6,13 +6,13 @@ const test = require('node:test');
 
 const TOKENS = {laptop: 'a'.repeat(32), vps1: 'b'.repeat(32)};
 
-// Says which program answers, and on which machine: its agent's folder is in its environment
+// Says which program answers, and on which remote: its agent's folder is in its environment
 const WHOAMI = 'require(\'http\').createServer((req, res) => res.end(process.pid + \' \' + process.env.SERVICEMAN_AGENT_DIR)).listen(Number(process.env.PORT), \'127.0.0.1\')';
 
-// Given another machine in its Settings, a program went on running where it was, for good:
-// serviceman called it stopped, asked that machine for it no more, and the next visit started a
+// Given another remote in its Settings, a program went on running where it was, for good:
+// serviceman called it stopped, asked that remote for it no more, and the next visit started a
 // second one. A bot with one token then answered twice.
-test('a program given another machine stops on the one it leaves, and the next visit starts it on the new one', async function (t) {
+test('a program given another remote stops on the one it leaves, and the next visit starts it on the new one', async function (t) {
     const {rig, machines} = await world_start(t);
     const service = await whoami(rig);
     const [pid, where] = (await rig.visit('whoami.localhost', '/')).body.split(' ');
@@ -25,9 +25,9 @@ test('a program given another machine stops on the one it leaves, and the next v
     assert.strictEqual((await rig.visit('whoami.localhost', '/')).body.split(' ')[1], machines.vps1.dir);
 });
 
-// The same machine under a new name, written in the config editor with the service that names it,
-// and a list the machine stays on: nothing of either says that the program is to leave
-test('a program goes on running where it is when its machine is renamed, and while its list still names it', async function (t) {
+// The same remote under a new name, written in the config editor with the service that names it,
+// and a list the remote stays on: nothing of either says that the program is to leave
+test('a program goes on running where it is when its remote is renamed, and while its list still names it', async function (t) {
     const {rig} = await world_start(t);
     const service = await whoami(rig);
     const [pid] = (await rig.visit('whoami.localhost', '/')).body.split(' ');
@@ -41,13 +41,13 @@ test('a program goes on running where it is when its machine is renamed, and whi
     assert.strictEqual(renamed.status, 200, JSON.stringify(renamed.body));
     assert.strictEqual(renamed.body.notes.some(v => /stopped on|left running/.test(v)), false, renamed.body.notes.join('; '));
     assert.strictEqual(is_running(pid), true);
-    await rig.until(async () => (await phase_of(rig, 'macbook')) === 'online', 'the renamed machine dials in');
+    await rig.until(async () => (await phase_of(rig, 'macbook')) === 'online', 'the renamed remote dials in');
     await rig.until(async () => (await rig.visit('whoami.localhost', '/')).body.split(' ')[0] === pid, 'the same program answers under the new name');
 });
 
-// serviceman starts and stops nothing of an app that already runs: another machine for it is an
+// serviceman starts and stops nothing of an app that already runs: another remote for it is an
 // address changed, and nothing of it is said to have stopped
-test('an app that already runs is given another machine with nothing stopped', async function (t) {
+test('an app that already runs is given another remote with nothing stopped', async function (t) {
     const {rig} = await world_start(t);
     const service = {name: 'dashboard', type: 'external', remote: 'laptop', upstream: '127.0.0.1:7000', publish: {host: 'dashboard.localhost'}};
     await rig.call('POST', '/api/v1/services', {service});
@@ -56,8 +56,8 @@ test('an app that already runs is given another machine with nothing stopped', a
     assert.strictEqual(rig.lines.some(v => /\[service_stop_begin\]/.test(v)), false);
 });
 
-// Nobody can ask a machine that is away to stop anything: the save goes through, and says it
-test('a program given another machine while its own is away is saved, and what is left there is said', async function (t) {
+// Nobody can ask a remote that is away to stop anything: the save goes through, and says it
+test('a program given another remote while its own is away is saved, and what is left there is said', async function (t) {
     const {rig, machines} = await world_start(t);
     const service = await whoami(rig);
     const [pid] = (await rig.visit('whoami.localhost', '/')).body.split(' ');

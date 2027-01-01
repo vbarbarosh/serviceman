@@ -15,7 +15,7 @@ const overview_tile = {
 </div>
 `,
     // go: a link under the note to the tab that says more, tab its name; tone 'off' for a value
-    // that is not now (its machine away), 'bad' for one that is wrong (how long it is down)
+    // that is not now (its remote away), 'bad' for one that is wrong (how long it is down)
     props: ['icon', 'label', 'value', 'note', 'go', 'tab', 'tone'],
     emits: ['tab'],
     computed: {

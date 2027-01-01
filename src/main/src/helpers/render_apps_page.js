@@ -216,19 +216,19 @@ document.addEventListener('keydown', function (event) {
 const RE_HOST_PORT = /^(.*?)(:[0-9]+)?$/;
 
 // What a cell says of its app's state, in a visitor's words
-const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'machine offline', stopped: 'asleep'};
+const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'remote offline', stopped: 'asleep'};
 
 // A page of apps (apps_page_of): a cell for each, by name, with its state, opening it the way the
 // browser that asked reaches it.
 //
 //     domain   at the apps domain itself: every service whose own address is under it, an app
 //              sent to serviceman or anything else published there, on the port the page was
-//              asked on, so the page works on serviceman's own door as behind a machine's
+//              asked on, so the page works on serviceman's own door as behind a remote's
 //     here     at apps.localhost: every service, at its name on this computer, on the page's port
 //     tailnet  at serviceman's tailnet name: every service, an app at its own port on the name
 //              typed; one with no port of its own, or one that does not listen, is a cell that
 //              says so and opens nothing
-//     board    at a board's name, through the door of a machine it is published on: its apps,
+//     board    at a board's name, through the door of a remote it is published on: its apps,
 //              in its order, each at its name under .localhost on the page's port, which the
 //              agent there answers on its loopback (board_rules)
 //
@@ -293,7 +293,7 @@ function here_of(app, service, hosts)
 }
 
 // The words a cell is found by besides its name, as Services finds its cards: its kind, its own
-// name, the machines it is on
+// name, the remotes it is on
 function words_of(service)
 {
     const kind = (service.type === 'files') ? 'page'

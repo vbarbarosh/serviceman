@@ -1,7 +1,7 @@
 const docker_exec_connect = require('./docker_exec_connect');
 const engine_json = require('./engine_json');
 
-// The containers running on a machine now, {id, name} each, for what has to be running again
+// The containers running on a remote now, {id, name} each, for what has to be running again
 // once an upgrade is over; null where its agent reaches no Docker
 async function remote_containers_running(app, remote)
 {

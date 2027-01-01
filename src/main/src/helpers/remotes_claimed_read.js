@@ -3,7 +3,7 @@ const path = require('path');
 
 const FILE = 'remotes_claimed.json';
 
-// The machines that added themselves and have since dialled in with the token of their own
+// The remotes that added themselves and have since dialled in with the token of their own
 // the host handed them: for each, the join token joins nothing any more. A name here is a
 // remote's; the file is a list, kept in the state dir and read once onto the app.
 function remotes_claimed_read(app)

@@ -41,29 +41,29 @@ function assert_service_valid(service, label)
     if ((service.type === 'shell') && (service.policy.instances.max !== 1)) {
         throw new Error(`${label}.policy.instances: a program runs as one copy; write a second service for a second copy`);
     }
-    // A volume is on the machine that holds it and goes nowhere. A service that keeps data may
-    // name one machine and no more: a list to fall back on, or a tag that stands for several,
+    // A volume is on the remote that holds it and goes nowhere. A service that keeps data may
+    // name one remote and no more: a list to fall back on, or a tag that stands for several,
     // would mean the same service running with somebody else's data — or with none.
     if (((service.volumes === undefined) ? [] : service.volumes).length > 0) {
         if (service.remotes.length !== 1) {
-            throw new Error(`${label}.remotes: a service that keeps data names one machine; its volumes are there and go nowhere (got ${JSON.stringify(service.remotes)})`);
+            throw new Error(`${label}.remotes: a service that keeps data names one remote; its volumes are there and go nowhere (got ${JSON.stringify(service.remotes)})`);
         }
         if (service.remotes[0].startsWith('#')) {
-            throw new Error(`${label}.remotes: a tag stands for any machine carrying it, and a volume is on one machine — name it`);
+            throw new Error(`${label}.remotes: a tag stands for any remote carrying it, and a volume is on one remote — name it`);
         }
     }
     assert_policy_valid(service.policy, `${label}.policy`);
 }
 
-// A docker service kept as a folder: the folder is on one machine and goes nowhere, and it runs
+// A docker service kept as a folder: the folder is on one remote and goes nowhere, and it runs
 // once, as compose runs it there
 function assert_docker_folder_valid(service, label)
 {
     if (service.cwd.startsWith('/') === false) {
-        throw new Error(`${label}.cwd: the folder on its machine, from / (got ${JSON.stringify(service.cwd)})`);
+        throw new Error(`${label}.cwd: the folder on its remote, from / (got ${JSON.stringify(service.cwd)})`);
     }
     if ((service.remotes.length !== 1) || service.remotes[0].startsWith('#')) {
-        throw new Error(`${label}.remotes: a docker service from a folder names the one machine the folder is on (got ${JSON.stringify(service.remotes)})`);
+        throw new Error(`${label}.remotes: a docker service from a folder names the one remote the folder is on (got ${JSON.stringify(service.remotes)})`);
     }
     if (service.policy.instances.max !== 1) {
         throw new Error(`${label}.policy.instances: a docker service from a folder runs once, as compose runs it in the folder`);

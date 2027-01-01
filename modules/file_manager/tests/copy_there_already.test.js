@@ -110,7 +110,7 @@ test('a file alone that is there already stays, and the copy is over at once', a
     assert.strictEqual(disks.server.texts()['/srv/docs/report.txt'], 'as of Friday');
 });
 
-test('a disk away, a word that is no answer and a machine that is not known are refused in words', async function (t) {
+test('a disk away, a word that is no answer and a remote that is not known are refused in words', async function (t) {
     const {ask} = await copies_run(t, {laptop: {'/home/user/a.txt': ['a', MONDAY]}, server: null});
     const from = {disk: 'laptop', dir: '/home/user', names: ['a.txt']};
     const to = {disk: 'server', dir: '/srv'};
@@ -159,7 +159,7 @@ async function copies_run(t, given)
     return {disks, queue, ask, there, copied};
 }
 
-// A disk in memory, {path: [text, date]}, that answers what the queue asks of a machine: a
+// A disk in memory, {path: [text, date]}, that answers what the queue asks of a remote: a
 // folder is there when a file is under it
 function disk_of(given)
 {

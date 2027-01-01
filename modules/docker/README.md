@@ -1,6 +1,6 @@
 # docker
 
-The containers of one machine for a web page: every one of them, running or not, each compose
+The containers of one remote for a web page: every one of them, running or not, each compose
 project together, with its state, image, ports, how long it has been up and what it holds on the
 disk — and the few things done to them most often. A container is started, stopped or restarted; a compose project is
 updated the way it is by hand in its folder, its output shown step by step. A running
@@ -8,13 +8,13 @@ container opens in place: its files through the File Manager module, a shell in 
 Terminal module. Beside the containers, tabs list the images, volumes and networks, each with
 the containers that use it, to remove what nothing uses or prune it all at once.
 
-It knows nothing of where the machine is. The host gives two ways to reach its docker:
+It knows nothing of where the remote is. The host gives two ways to reach its docker:
 `connect()` opens a stream to the Engine API, and `run(argv)` runs its docker command, for what
 only the command does — compose. Only the calls below go through; the engine itself, which is
-root on that machine, is never handed out.
+root on that remote, is never handed out.
 
-serviceman is the first host: its Docker tab on a machine reaches the engine over the link the
-machine's agent dialled, and runs compose as the agent's docker command.
+serviceman is the first host: its Docker tab on a remote reaches the engine over the link the
+remote's agent dialled, and runs compose as the agent's docker command.
 
 ## Layout
 
@@ -106,7 +106,7 @@ run then takes that page's place.
 
 ## What each project holds on the disk
 
-`GET <base>/disk` adds up, for each compose project, what it keeps on the machine's disk, in six
+`GET <base>/disk` adds up, for each compose project, what it keeps on the remote's disk, in six
 parts that never overlap:
 
 | Part | What it is | Counted by |
@@ -126,7 +126,7 @@ parts that never overlap:
      missing: {logs, folders}, took_ms}
 
 An image or a volume two projects use is counted in both, and `shared` names the others (null
-for containers in no project); the machine's `totals` count each once: the images as docker's
+for containers in no project); the remote's `totals` count each once: the images as docker's
 `LayersSize` (podman says 0 there, and its images' sizes are added), `images_unused` as `docker
 system df` says it can be reclaimed, the build cache without what it shares with images. A size
 docker does not know (a volume of another driver) is null, and so is a part not counted, with
@@ -175,12 +175,12 @@ the path it sees it under; otherwise through a **helper container** — busybox 
 time), labelled `docker-module.helper=volume`, mounting the volume at `/volume` and sleeping an
 hour with `AutoRemove`, so docker removes it by itself if nobody closes it. The page closes it on
 the way back to the list (`POST <base>/volumes/<name>/open`, `…/close`). Helpers are in no list
-and in no "used by". The folder on the machine is not used: a rootful docker keeps it under
+and in no "used by". The folder on the remote is not used: a rootful docker keeps it under
 `/var/lib/docker`, where only root may look.
 
 Before the File Manager is shown in place of the list, the page reads the folder once; one
 that refuses (a container with no `find`, say) leaves the list where it is, with the reason.
-The tab last shown is kept for the page, whichever machine it shows next, and for a reload.
+The tab last shown is kept for the page, whichever remote it shows next, and for a reload.
 
 The page shows Files and Shell on each running container when the host gives `files_base` and
 `shell_url`; the shell is the host's own door, which joins `docker exec` to the Terminal module
@@ -236,15 +236,15 @@ pages under it (`…/docker/containers/<name>/files`), drawn with the page's `un
   `docker_serve`: `connect` is a stream through the link to the socket the agent reports
   (`docker_exec_connect`), `run` is the agent's docker command (`docker_shell`), and
   serviceman's own containers, `serviceman-…`, are shown without actions — their service
-  starts and stops them; `run` hands each line over as the machine prints it
+  starts and stops them; `run` hands each line over as the remote prints it
   (`docker_shell_said`: the call names a `#docker:` lane, and the agent says each line up the
   link); `stream` is one of serviceman's (`stream_open`), read at
   `/api/v1/streams/<id>`; `du` is the agent's count of a folder (`disk_usage`), the Disks tab's
-  own, as root where the machine has its root half: without one, docker's folder is root's alone,
+  own, as root where the remote has its root half: without one, docker's folder is root's alone,
   and the logs are not counted
 - `/api/v1/remotes/<name>/docker/containers/<id>/fs…` is the File Manager's API over
   `container_disk`; `/api/v1/shell?remote=<name>&container=<id>` is a shell in it
-- `src/main/public/remote_docker.js` is the Docker tab of a machine, which wraps the component
+- `src/main/public/remote_docker.js` is the Docker tab of a remote, which wraps the component
   and gives it `streams="/api/v1/streams"`
 - `src/main/public/index.html` loads the css and maps `docker/`; the control server serves
   `ui/` at `/modules/docker/`

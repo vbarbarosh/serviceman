@@ -10,7 +10,7 @@ const THEME_KEY = 'module-host.theme';
 
 // What each module's component is given here, from this computer (its name, user, cores and
 // addresses), the page's theme and the folder Files opens first: its API is /api/<key>, as
-// serviceman gives it a machine's
+// serviceman gives it a remote's
 const MODULE_PROPS = {
     processes: v => ({base: '/api/processes', cores: v.machine.cores}),
     disks: () => ({base: '/api/disks'}),
@@ -92,7 +92,7 @@ const module_host = {
         listed: function () {
             return this.modules.filter(v => v.listed);
         },
-        // This computer as a SQLite file's page names its machine: always there, its page is
+        // This computer as a SQLite file's page names its remote: always there, its page is
         machine_view: function () {
             return {name: this.machine.hostname, title: this.machine.hostname, phase: 'online'};
         },

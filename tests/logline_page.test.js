@@ -63,7 +63,7 @@ test('Logline is taken away by an action of its own, asked first', async functio
     assert.deepStrictEqual(asks[1], ['PUT', '/api/v1/logline', {endpoint: ''}]);
 });
 
-test('Logline on its machine: the same, a file older there, a machine not found', async function () {
+test('Logline on its remote: the same, a file older there, a remote not found', async function () {
     const page = await pane_of({logline: LOGLINE, services: [], remotes: []});
     const said = [];
     for (const place of [{dir: '~/logline', remote: 'vps1', differs: 0, files: [{path: 'a.js', state: 'same'}]}, {dir: '~/logline', remote: 'vps1', differs: 1, files: [{path: 'a.js', state: 'older'}, {path: 'b.js', state: 'same'}]}]) {
@@ -78,9 +78,9 @@ test('Logline on its machine: the same, a file older there, a machine not found'
     assert.deepStrictEqual([page.place_found, page.place_changed], [false, []]);
 });
 
-// "Last sent" stood empty in every row and never folded: on a phone it left the machines' names
+// "Last sent" stood empty in every row and never folded: on a phone it left the remotes' names
 // one letter a line
-test('Logline’s list of the machines has no column empty in every row, and folds all but the name and how it stands', async function () {
+test('Logline’s list of the remotes has no column empty in every row, and folds all but the name and how it stands', async function () {
     const data_table = (await import(path.join(PUBLIC, 'data_table.js'))).default;
     const quiet = {name: 'vps1', title: '', phase: 'online', machine: null, logline: {logs: 'off', endpoint: LOGLINE.endpoint, status: null, floor: null, error: null}};
     const sends = {name: 'laptop', title: 'Laptop', phase: 'online', machine: null, logline: {logs: 'all', endpoint: LOGLINE.endpoint, floor: 1, error: null, status: {collecting: true, sent: {lines: 101}, waiting: {lines: 0}, last_answer: 'ok', last_sent_at: new Date().toISOString()}}};
@@ -89,8 +89,8 @@ test('Logline’s list of the machines has no column empty in every row, and fol
         const table = component_drive(data_table, {columns: page.columns, rows: page.rows});
         return table.columns_shown.map(v => `${v.label}${Number.isFinite(v.fold) ? ', folds' : ''}`);
     }
-    assert.deepStrictEqual(await shown([quiet]), ['Machine', 'Status']);
-    assert.deepStrictEqual(await shown([quiet, sends]), ['Machine', 'Status', 'Sent, folds', 'Queued, folds', 'Last sent, folds']);
+    assert.deepStrictEqual(await shown([quiet]), ['Remote', 'Status']);
+    assert.deepStrictEqual(await shown([quiet, sends]), ['Remote', 'Status', 'Sent, folds', 'Queued, folds', 'Last sent, folds']);
 });
 
 // With one day kept its bar is today's, at the right end, not the whole chart

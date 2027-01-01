@@ -11,7 +11,7 @@
 const token_sections = [
     {
         value: 'machines',
-        label: 'Machines',
+        label: 'Remotes',
         rights: ['status', 'metrics', 'processes', 'ports', 'disks', 'packages', 'containers', 'vulnerabilities'],
         under: {},
         levels: [
@@ -38,7 +38,7 @@ const token_sections = [
         levels: [
             {value: 'none', label: 'None', rights: [], said: 'No access'},
             {value: 'fenced', label: 'Sandboxed', rights: ['terminals_fenced'], said: 'Sandboxed'},
-            {value: 'write', label: 'Write', rights: ['terminals'], said: 'Full shell: full control of the machine'},
+            {value: 'write', label: 'Write', rights: ['terminals'], said: 'Full shell: full control of the remote'},
         ],
     },
     {
@@ -61,7 +61,7 @@ const token_sections = [
         levels: [
             {value: 'none', label: 'None', rights: [], said: 'No access'},
             {value: 'read', label: 'Read', rights: ['forwards_read'], said: 'Read-only'},
-            {value: 'write', label: 'Write', rights: ['forwards'], said: 'Read-write: between its machines'},
+            {value: 'write', label: 'Write', rights: ['forwards'], said: 'Read-write: between its remotes'},
         ],
     },
 ];

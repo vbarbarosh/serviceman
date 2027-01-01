@@ -1,9 +1,9 @@
 import format_bytes from './format_bytes.js';
 import share_level from './share_level.js';
 
-// A machine's CPU, memory and disk as bars, the same three on Remotes and on Home: how many
+// A remote's CPU, memory and disk as bars, the same three on Remotes and on Home: how many
 // percent of each are taken, how that reads (share_level), and what it comes to in words, for
-// who points at it. One the machine says no number for is not in the list (no stats yet,
+// who points at it. One the remote says no number for is not in the list (no stats yet,
 // servermon silent), and none is while it is away.
 //
 //     remote    a remote of the status: {phase, machine: {cpu, cpu_busy, load, mem, disk, disks}}
@@ -15,7 +15,7 @@ function machine_bars_of(remote)
         return [];
     }
     const out = [];
-    // How busy the cores are, as the machine measures it, and how many they are; the load average
+    // How busy the cores are, as the remote measures it, and how many they are; the load average
     // is beside it, for it counts what waits on disk too and is not a share of the cores
     if ((machine.cpu_busy !== undefined) && (machine.cpu_busy !== null)) {
         const cores = ((machine.cpu === undefined) || (machine.cpu === null) || (machine.cpu.count === undefined)) ? '' : ` of ${machine.cpu.count} ${(machine.cpu.count === 1) ? 'core' : 'cores'}`;

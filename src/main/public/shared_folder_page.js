@@ -7,18 +7,18 @@ import shared_mount_said from './shared_mount_said.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
 
-// The rest of a shared folder's page: every machine it is mounted on, each with a page of its
+// The rest of a shared folder's page: every remote it is mounted on, each with a page of its
 // own where its path and its mode are changed, the form that mounts it on one more, and, once
 // asked for, the box that deletes it with every file in it.
 //
 //     folder      the folder, as GET /api/v1/shared-folders has it: {name, mounts}
-//     tiles       every machine there is, as shared_machine_tiles makes them
+//     tiles       every remote there is, as shared_machine_tiles makes them
 //     deleting    whether the box that deletes it is open
 //     busy        whether a change is on its way
 //     note        what the last one was refused for, or ''
 //
 // Emits: saved, a mount written; unmount(mount); delete, its name typed again; delete_end;
-// remote(name), to go to the machine
+// remote(name), to go to the remote
 const shared_folder_page = {
     template: `
 <form v-if="deleting" class="card sf-delete" @submit.prevent="submit_delete">
@@ -39,7 +39,7 @@ const shared_folder_page = {
         <state-pill v-else-if="(column.key === 'state')" :tone="shared_mount_said(mount).tone" :text="shared_mount_said(mount).label"/>
     </template>
     <template #actions="{row: mount}">
-        <button type="button" @click="$emit('remote', mount.remote)">Open machine</button>
+        <button type="button" @click="$emit('remote', mount.remote)">Open remote</button>
         <button type="button" title="Files are kept" :disabled="busy" @click="$emit('unmount', mount)">Unmount</button>
     </template>
     <template #page="{row: mount}">
@@ -67,7 +67,7 @@ const shared_folder_page = {
         step: function () {
             return page_under.step_of(this.folder.name);
         },
-        // The machines it is not mounted on yet
+        // The remotes it is not mounted on yet
         tiles_free: function () {
             return this.tiles.filter(v => this.folder.mounts.some(vv => (vv.remote === v.value)) === false);
         },
@@ -115,9 +115,9 @@ const shared_folder_page = {
     },
 };
 
-// A machine over what is wrong there, its path, its mode, how it stands
+// A remote over what is wrong there, its path, its mode, how it stands
 const COLUMNS = [
-    {key: 'title', label: 'Machine'},
+    {key: 'title', label: 'Remote'},
     {key: 'path', label: 'Folder', fold: 2, phone: 'row'},
     {key: 'mode', label: 'Mode', fold: 1},
     {key: 'state', label: 'Status', phone: 'state'},

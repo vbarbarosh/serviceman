@@ -1,4 +1,4 @@
-// The machine Logline runs on: the one the service named logline is on, connected. Nothing to
+// The remote Logline runs on: the one the service named logline is on, connected. Nothing to
 // write in the config: the service already names it. What keeps it from being reached is
 // said, in words the page shows.
 function logline_remote(app)
@@ -9,7 +9,7 @@ function logline_remote(app)
     }
     const name = (Array.isArray(service.remotes) && (service.remotes.length > 0)) ? service.remotes[0] : null;
     if (name === null) {
-        throw new Error('Service logline has no machine');
+        throw new Error('Service logline has no remote');
     }
     if (name.startsWith('#')) {
         throw new Error(`Service logline runs on a tag: ${name}`);

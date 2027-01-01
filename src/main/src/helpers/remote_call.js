@@ -33,7 +33,7 @@ function remote_call(app, remote, method, params, timeout_ms)
     return out;
 }
 
-// A machine whose answer did not come is said once, until it answers again (remote_attach):
+// A remote whose answer did not come is said once, until it answers again (remote_attach):
 // its link may stay up and its beats keep coming while what is sent to it waits in line, and
 // without this line the log says nothing of it at all. A file its link carries meanwhile is
 // said with it, and how long its bytes have stood: a link that is full, or one that carries

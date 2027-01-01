@@ -18,20 +18,20 @@ const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 // How often the Connect step asks whether its agent has dialled in
 const JOIN_EVERY_MS = 2000;
 
-// What a machine may be drawn as
+// What a remote may be drawn as
 const KINDS = [
     {kind: 'server', label: 'Server'},
     {kind: 'laptop', label: 'Laptop'},
     {kind: 'home', label: 'Home computer'},
 ];
 
-// Adding a machine that carries services, without touching the config text: a new one step by
-// step, its name, then the command to run there while the page waits for its agent; a machine
+// Adding a remote that carries services, without touching the config text: a new one step by
+// step, its name, then the command to run there while the page waits for its agent; a remote
 // that exists, a card a setting, each saved alone
 const remote_form = {
     template: `
 <article id="detail" class="form rf">
-    <step-frame v-if="(original === null)" title="New machine" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="cancel_new" @create="create_click">
+    <step-frame v-if="(original === null)" title="New remote" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="cancel_new" @create="create_click">
         <template #name>
             <div class="sf-fields">
                 <div class="sf-field">
@@ -87,7 +87,7 @@ const remote_form = {
         </template>
     </step-frame>
     <template v-else>
-    <!-- A machine's Settings: a card a setting, read until its Edit. The card
+    <!-- A remote's Settings: a card a setting, read until its Edit. The card
          opened stays where it stands, across the row, the others stepping back; its foot says the
          change and what Save does, and saves that setting alone -->
     <div class="svc-cards grid rf-cards">
@@ -158,7 +158,7 @@ const remote_form = {
         <div class="svc-head">
             <b>Remove</b>
             <span v-if="(removing === false)" class="svc-sum">
-                <span v-if="(named_by.length === 0)">Nothing on the machine is deleted</span>
+                <span v-if="(named_by.length === 0)">Nothing on the remote is deleted</span>
                 <span v-else>Used by {{ named_said }}</span>
             </span>
             <span v-else class="svc-sum"><span class="svc-warn">Remove {{ original.name }}? Services keep running</span></span>
@@ -180,8 +180,8 @@ const remote_form = {
 </article>
 `,
     components: {snip: snippet, 'state-pill': state_pill, 'step-frame': step_frame},
-    // control, tailnet: where a new agent dials, for the command a new machine is given; named_by:
-    // what in the config names a machine that exists, [{kind, name}] (remote_named_by); boards:
+    // control, tailnet: where a new agent dials, for the command a new remote is given; named_by:
+    // what in the config names a remote that exists, [{kind, name}] (remote_named_by); boards:
     // every app board, as the config file writes it
     props: ['original', 'control', 'tailnet', 'named_by', 'boards'],
     emits: ['boards', 'close', 'saved', 'service', 'service_here'],
@@ -205,21 +205,21 @@ const remote_form = {
                 tags: (this.original === null) ? '' : (this.original.tags || []).join(', '),
                 machine: (this.original === null) ? null : this.original.machine || null,
                 // Not edited here — the Logs tab switches it. Carried so saving this form does not
-                // quietly stop a machine's logs.
+                // quietly stop a remote's logs.
                 logs: (this.original === null) ? 'off' : this.original.logs || 'off',
                 // Not edited here — the Networking page owns it. Carried so saving this form
-                // does not quietly take a machine's door away.
+                // does not quietly take a remote's door away.
                 inbound: (this.original === null) ? {} : this.original.inbound || {},
             },
-            // What this form writes for the machine untouched, kept before a field is changed
+            // What this form writes for the remote untouched, kept before a field is changed
             // (created); null for a new one
             seen: null,
             note: '',
             bad: false,
             busy: false,
-            // Taking a machine away is asked for twice, the way taking a service away is
+            // Taking a remote away is asked for twice, the way taking a service away is
             removing: false,
-            // The services keeping this machine, when it would not go
+            // The services keeping this remote, when it would not go
             blockers: [],
             copied: false,
             // A new one: the step open, how the form is shown; its name once it is kept, and what
@@ -298,7 +298,7 @@ const remote_form = {
         boards_picked: function () {
             return this.boards.map(v => v.name).filter(v => this.boards_pick.includes(v));
         },
-        // A machine's cards: what each is set to
+        // A remote's cards: what each is set to
         cards: function () {
             const name = this.original.name;
             const title = this.original.title || '';
@@ -346,7 +346,7 @@ const remote_form = {
         named_said: function () {
             return this.named_by.map(v => ((v.kind === 'service') ? v.name : `${v.kind} ${v.name}`)).join(', ');
         },
-        // What Save does to the machine as the open card stands, or what keeps it from saving
+        // What Save does to the remote as the open card stands, or what keeps it from saving
         foot: function () {
             if (this.note !== '') {
                 return {text: this.note, bad: this.bad};
@@ -686,7 +686,7 @@ function json_from_remote(model)
     if (tags.length > 0) {
         out.tags = tags;
     }
-    // A machine that added itself keeps saying which machine it is, so it takes this same entry
+    // A remote that added itself keeps saying which remote it is, so it takes this same entry
     // when it comes back
     if (model.machine !== null) {
         out.machine = model.machine;

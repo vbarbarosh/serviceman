@@ -8,10 +8,10 @@ const test = require('node:test');
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const TOKEN = '0123456789abcdef0123456789abcdef';
 
-// A machine's Install, by its own computed parts: the ways it may dial, named as the page names
+// A remote's Install, by its own computed parts: the ways it may dial, named as the page names
 // them, the one command with its root half, and each other way's commands, written with what is
-// in the field and the machine's token; a socket file's commands reach serviceman through it
-test('a machine\'s Install writes the one command and each other way with its address and token', async function () {
+// in the field and the remote's token; a socket file's commands reach serviceman through it
+test('a remote\'s Install writes the one command and each other way with its address and token', async function () {
     const remote_install = (await import(path.join(PUBLIC, 'remote_install.js'))).default;
 
     const http = self_of(remote_install, {port: 8081, socket: null});
@@ -38,7 +38,7 @@ test('a machine\'s Install writes the one command and each other way with its ad
     assert.deepStrictEqual([none.doors, none.door], [[], null]);
 });
 
-// "Then the command above" was a step with no command: a person on a machine with no node was
+// "Then the command above" was a step with no command: a person on a remote with no node was
 // left to work out which one
 test('each step of each other way gives its own command, or the file itself', async function () {
     const remote_install = (await import(path.join(PUBLIC, 'remote_install.js'))).default;
@@ -47,8 +47,8 @@ test('each step of each other way gives its own command, or the file itself', as
     assert.deepStrictEqual(given, [['node_text', 'install_text'], ['fetch_text', 'run_text'], ['image_text', 'docker_text'], ['/api/v1/agent.js', 'take_text', 'run_text']]);
 });
 
-// node's file is made for one processor, and a machine is asked for its own
-test('the command that puts node there fetches the one for the processor of that machine', async function (t) {
+// node's file is made for one processor, and a remote is asked for its own
+test('the command that puts node there fetches the one for the processor of that remote', async function (t) {
     const remote_install = (await import(path.join(PUBLIC, 'remote_install.js'))).default;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-no-node-'));
     t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

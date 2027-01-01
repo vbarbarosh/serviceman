@@ -2,8 +2,8 @@ const agent_reset = require('./agent_reset');
 const socket_folder_make = require('./socket_folder_make');
 const socket_place = require('./socket_place');
 
-// An external service on a machine of ours is reached through that machine's link, and one on
-// a socket file in that file: its copy gets the pool that dials so, once the machines are known
+// An external service on a remote of ours is reached through that remote's link, and one on
+// a socket file in that file: its copy gets the pool that dials so, once the remotes are known
 function externals_attach(app, services)
 {
     for (const service of services) {

@@ -9,7 +9,7 @@ test('a page loaded from localhost or a name under it may send a key, as docker\
     assert.strictEqual(from_loopback_page(request('http://[::1]:3001')), true);
 });
 
-test('a page from anywhere else, no Origin, a bad one, or a request through a machine\'s link may not', function () {
+test('a page from anywhere else, no Origin, a bad one, or a request through a remote\'s link may not', function () {
     assert.strictEqual(from_loopback_page(request('http://192.0.2.6:3001')), false);
     assert.strictEqual(from_loopback_page(request('http://localhost.example.com')), false);
     assert.strictEqual(from_loopback_page(request(undefined)), false);

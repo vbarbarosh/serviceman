@@ -7,7 +7,7 @@ const fs = require('fs');
 //            root     the password of its root user, made by serviceman
 //            users    {<database>: {user, password}}, the user made for each database
 //            phase    starting, up, failed or removing; said what a start does now
-//            port     its port on 127.0.0.1 of its machine, once it is up
+//            port     its port on 127.0.0.1 of its remote, once it is up
 //            root_held  a MongoDB's root signs in from inside its container alone
 //                     (database_root_hold); missing on one made before that
 function databases_read(app)

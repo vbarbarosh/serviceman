@@ -1,5 +1,5 @@
 // A part of a whole in %, or null where either is not a number: History's charts and a
-// machine's head read a point's numbers with it
+// remote's head read a point's numbers with it
 //
 //     value     a part, as a point of History says it: 0.23 of a CPU, 2.8e9 bytes
 //     total     the whole: 1 for a CPU, mem_total or disk_total in bytes

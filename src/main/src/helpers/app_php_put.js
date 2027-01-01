@@ -20,7 +20,7 @@ const PORT = 8080;
 const RE_ADMINER = /\bnamespace\s+Adminer\s*;/;
 const PLUGIN = path.join(__dirname, '..', '..', 'adminer', 'serviceman_database.php');
 
-// A PHP file dropped on Services: an app folder of its own on a machine, run in serviceman's PHP
+// A PHP file dropped on Services: an app folder of its own on a remote, run in serviceman's PHP
 // image (php_image_make) by PHP's own server, every request going to the file. The folder holds
 // the file and bin/run; an Adminer's holds its login too (src/main/adminer), which opens it on
 // the database its Data tab picks. A new name becomes a program in that image at the names an
@@ -28,7 +28,7 @@ const PLUGIN = path.join(__dirname, '..', '..', 'adminer', 'serviceman_database.
 //
 //     file    its name as dropped, adminer.php
 //     bytes   what it holds
-//     remote  the machine it runs on: online, with docker its agent reaches
+//     remote  the remote it runs on: online, with docker its agent reaches
 //
 //     {service, made, address, public}, as app_files_put says it
 async function app_php_put(app, name, file, bytes, remote_name)
@@ -44,7 +44,7 @@ async function app_php_put(app, name, file, bytes, remote_name)
     }
     const remote = app.remote_by_name[remote_name];
     if (remote === undefined) {
-        throw failure(400, `No machine named ${JSON.stringify(remote_name)}`);
+        throw failure(400, `No remote named ${JSON.stringify(remote_name)}`);
     }
     const why = machine_refusal(remote);
     if (why !== null) {
@@ -107,7 +107,7 @@ async function config_put(app, name, folder, remote)
     await app_apply_config(app, config);
 }
 
-// Why a machine cannot run it, or null: online, its docker reached, files taken in one tar
+// Why a remote cannot run it, or null: online, its docker reached, files taken in one tar
 function machine_refusal(remote)
 {
     if (remote.state.phase !== 'online') {

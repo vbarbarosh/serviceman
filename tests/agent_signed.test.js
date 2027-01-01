@@ -8,9 +8,9 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-// The host's key is made once and kept for it alone; a file it signed is the only one a machine
-// takes, and the machine holds nothing but the public half, as one line
-test('an agent file signed by the host checks out with the key a machine was given, and nothing else does', function () {
+// The host's key is made once and kept for it alone; a file it signed is the only one a remote
+// takes, and the remote holds nothing but the public half, as one line
+test('an agent file signed by the host checks out with the key a remote was given, and nothing else does', function () {
     const state_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-sign-'));
     try {
         const app = {state_dir};

@@ -28,7 +28,7 @@ const service_try_again = require('./service_try_again');
 const services_held = require('./services_held');
 const timers = require('timers/promises');
 
-// How often a machine that is away is looked for
+// How often a remote that is away is looked for
 const WAIT_MS = 500;
 // How many of the last lines of a start that failed there are kept for its page
 const LINES_KEPT = 6;
@@ -37,16 +37,16 @@ const STOPPED = 'it was stopped by hand';
 // What ends the wait for an image of a move under way, by service
 const image_stops = new Map();
 
-// Moves a service to another machine: its files, its config, and then itself. What it is about to do
+// Moves a service to another remote: its files, its config, and then itself. What it is about to do
 // is worked out anew (service_move_plan), and nothing is touched while anything stands in the way.
 //
 //     images     what it runs is fetched there, the service up meanwhile
 //     stopping   it is stopped, and nothing starts it until its files are there (service_hold)
 //     copying    its folders and volumes, one after the other (service_move_copy)
-//     setting    the config names the new machine, and an app folder's own setup runs there
+//     setting    the config names the new remote, and an app folder's own setup runs there
 //     starting   it is started there, and answers; one stopped by hand stays stopped
 //
-// What it had stays on the old machine, and the page says so until somebody deletes it there
+// What it had stays on the old remote, and the page says so until somebody deletes it there
 // (service_move_left). A step that fails, or a person who stops the move, takes it back: the config
 // as it was, what was copied removed, what stood there before put back, and the service started
 // where it was if it was up. Each step is written down (service_moves), so a restart of serviceman
@@ -66,7 +66,7 @@ async function service_move(app, service, asked)
         throw failure(409, `Busy: ${service.state.work}`);
     }
 
-    // Taken before a machine is asked anything: two asks at once are one move
+    // Taken before a remote is asked anything: two asks at once are one move
     service.state.work = `moving to ${asked.to}`;
     let plan;
     try {
@@ -153,7 +153,7 @@ async function run(app, move)
     }
 }
 
-// Whether the config names the new machine already
+// Whether the config names the new remote already
 function is_there(app, move)
 {
     return app.service_by_name[move.service].remotes[0] === move.to;
@@ -193,7 +193,7 @@ async function setup_there(app, move)
 }
 
 // What it runs, there before it is stopped here: a fat image is minutes of download, and one that
-// cannot be had there, built on the old machine say, ends the move with nothing touched
+// cannot be had there, built on the old remote say, ends the move with nothing touched
 async function images_fetch(app, move, service)
 {
     const remote = app.remote_by_name[move.to];
@@ -223,7 +223,7 @@ async function image_or_stop(move, pulled)
     }
 }
 
-// Nothing of it runs on the old machine: a serviceman that started again meanwhile knows nothing of
+// Nothing of it runs on the old remote: a serviceman that started again meanwhile knows nothing of
 // what it left running there, and asks
 async function stopped_for_sure(app, move, service)
 {
@@ -251,7 +251,7 @@ async function machine_wait(app, move, name)
     }
 }
 
-// The config with the service on its new machine, written and applied. What it said before is written
+// The config with the service on its new remote, written and applied. What it said before is written
 // down first: the way back needs it, a serviceman that was stopped right after too.
 function config_there(app, move)
 {
@@ -291,7 +291,7 @@ function config_change(app, change)
     });
 }
 
-// An app folder is set up on its new machine as a new version of it is: what bin/configure and
+// An app folder is set up on its new remote as a new version of it is: what bin/configure and
 // bin/build made on the old one may not run on this one
 async function folder_setup(app, move)
 {
@@ -318,7 +318,7 @@ async function start_there(app, move)
     stopped_check(move);
 }
 
-// Where it was, as it was. What cannot be undone on the new machine, the machine away, is kept as
+// Where it was, as it was. What cannot be undone on the new remote, the remote away, is kept as
 // left there, to be deleted later.
 async function back(app, move, reason)
 {

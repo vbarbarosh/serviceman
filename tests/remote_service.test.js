@@ -48,7 +48,7 @@ test('a docker service on a remote is started over there and answered through th
         assert.strictEqual(service_phase(service), 'running');
         assert.strictEqual(running.app.log_lines.some(v => /\[docker_run\] service=whoami image=demo\/whoami remote=vps1/.test(v)), true);
         assert.strictEqual(running.app.log_lines.some(v => /\[service_start_end_ok\] \d+\.\d{3}s service=whoami instance=1 remote=vps1 upstream=127\.0\.0\.1:\d+ inside=8080/.test(v)), true);
-        assert.strictEqual(service.state.instances[0].remote, 'vps1', 'the copy remembers the machine it was reserved on');
+        assert.strictEqual(service.state.instances[0].remote, 'vps1', 'the copy remembers the remote it was reserved on');
         assert.strictEqual(running.app.log_lines.some(v => /\[remote_reserved\] service=whoami instance=1 remote=vps1 of=\["vps1"\]/.test(v)), true);
 
         service.state.instances[0].last_activity_at = Date.now() - 5000;
@@ -105,7 +105,7 @@ test('a service waits for its remote, comes up when the agent dials in, and is o
     }
 });
 
-// Its machine dials in, after a restart of serviceman say, and an open page asks the service
+// Its remote dials in, after a restart of serviceman say, and an open page asks the service
 // before serviceman has looked whether it runs there. Found running, it was taken up a second
 // time, with new connections: what it was answering broke off, a 502 to whoever waited for it
 test('a service that answers already is not taken up again, and keeps the hour it has been up', async function (t) {
@@ -162,9 +162,9 @@ test('a service on its way down is not said to run because its container is stil
     assert.deepStrictEqual([(await answer).status, service_phase(service)], [200, 'running']);
 });
 
-// Allowed on two machines, it ran on the first when the second dialled in: that cut what it was
+// Allowed on two remotes, it ran on the first when the second dialled in: that cut what it was
 // answering, and its page said that it had just come up
-test('another machine of a running service dials in, and the service runs on as it was', async function (t) {
+test('another remote of a running service dials in, and the service runs on as it was', async function (t) {
     const running = await serviceman_start([
         {name: 'either', type: 'docker', remotes: ['vps1', 'vps2'], publish: {host: 'either.test', port: 8080}, image: 'demo/either'},
     ], [{name: 'vps1', token: TOKEN}, {name: 'vps2', token: TOKEN2}]);
@@ -181,16 +181,16 @@ test('another machine of a running service dials in, and the service runs on as 
     assert.deepStrictEqual([instance.remote, instance.started_at], ['vps1', started_at]);
 });
 
-test('a service asks for a tag, and the machine that carries it takes the work', async function () {
+test('a service asks for a tag, and the remote that carries it takes the work', async function () {
     const running = await serviceman_start([
         {name: 'tagged', type: 'docker', remotes: ['#gpu'], publish: {host: 'tagged.test', port: 8080}, image: 'demo/tagged'},
     ], [{name: 'vps1', token: TOKEN, tags: ['eu']}, {name: 'vps2', token: TOKEN2, tags: ['gpu', 'eu']}]);
     const service = running.app.service_by_name.tagged;
     try {
-        // The tag names one machine of the two, and nothing runs until that one is there
+        // The tag names one remote of the two, and nothing runs until that one is there
         assert.strictEqual(service_waits_for_remote(running.app, service), true);
         await running.agent_start('vps1', TOKEN);
-        assert.strictEqual(service_waits_for_remote(running.app, service), true, 'the machine that dialled in carries the wrong tag');
+        assert.strictEqual(service_waits_for_remote(running.app, service), true, 'the remote that dialled in carries the wrong tag');
 
         await running.agent_start('vps2', TOKEN2);
         assert.strictEqual(service_waits_for_remote(running.app, service), false);
@@ -205,7 +205,7 @@ test('a service asks for a tag, and the machine that carries it takes the work',
     }
 });
 
-test('a tag nothing carries yet is allowed, because a machine says what it is when it connects', function () {
+test('a tag nothing carries yet is allowed, because a remote says what it is when it connects', function () {
     const config = {
         listen: {host: '127.0.0.1', port: 0},
         control: {host: 'serviceman.localhost', port: 0},
@@ -217,14 +217,14 @@ test('a tag nothing carries yet is allowed, because a machine says what it is wh
     assert.throws(() => config_from_json(config, __dirname), /services\[0\].remotes: a tag is lowercase letters, digits, - and _/);
 });
 
-test('a machine says what it is when it connects, and that is gone with its link', async function () {
+test('a remote says what it is when it connects, and that is gone with its link', async function () {
     const running = await serviceman_start([
         {name: 'tagged', type: 'docker', remotes: ['#gpu'], publish: {host: 'tagged.test', port: 8080}, image: 'demo/tagged'},
     ], [{name: 'vps1', token: TOKEN, tags: ['eu']}]);
     const service = running.app.service_by_name.tagged;
     const remote = running.app.remote_by_name.vps1;
     try {
-        // The config gives it "eu" and nothing else; the machine itself says it has a gpu
+        // The config gives it "eu" and nothing else; the remote itself says it has a gpu
         await running.agent_start('vps1', TOKEN, {SERVICEMAN_TAGS: 'gpu'});
         assert.deepStrictEqual(remote_tags(remote), ['eu', 'gpu']);
         assert.strictEqual(service_waits_for_remote(running.app, service), false);
@@ -234,8 +234,8 @@ test('a machine says what it is when it connects, and that is gone with its link
         assert.strictEqual(answer.status, 200);
         assert.strictEqual(service.state.instances[0].remote, 'vps1');
 
-        // The link goes, and with it everything the machine said about itself. What the config
-        // gives it stays, because that is the host's word and not the machine's.
+        // The link goes, and with it everything the remote said about itself. What the config
+        // gives it stays, because that is the host's word and not the remote's.
         remote.state.socket.destroy();
         await wait_until(() => remote.state.phase === 'offline');
         assert.deepStrictEqual(remote_tags(remote), ['eu']);
@@ -253,7 +253,7 @@ test('a shell opens in a container on a remote, through the link its agent diall
         {name: 'far', type: 'docker', remote: 'vps1', publish: {host: 'far.test', port: 8080}, image: 'demo/far'},
     ]);
     try {
-        // The socket is on the agent's machine, and only the agent can reach it
+        // The socket is on the agent's remote, and only the agent can reach it
         await running.agent_start({DOCKER_HOST: `unix://${socket_path}`});
         assert.strictEqual(running.app.remote_by_name.vps1.state.resources.docker_socket, socket_path);
         await fetch_host({port: running.port, host: 'far.test', path: '/'});
@@ -274,7 +274,7 @@ test('a shell opens in a container on a remote, through the link its agent diall
     }
 });
 
-// The socket is whatever the machine's agent reaches, and what answers there may be no docker
+// The socket is whatever the remote's agent reaches, and what answers there may be no docker
 // at all. Its page was read as the exec's JSON in a listener nobody holds, and the throw ended
 // the process. Here it would end this test where it stands, past any `finally`: what the test
 // started is ended by `after`.
@@ -332,12 +332,12 @@ test('a service that is found running again is not left wearing its last error',
     ]);
     const service = running.app.service_by_name.whoami;
     try {
-        // Asked for while its machine was away: the answer is an error, and it is remembered
+        // Asked for while its remote was away: the answer is an error, and it is remembered
         const cold = await fetch_host({port: running.port, host: 'whoami.test', path: '/'});
         assert.strictEqual(cold.status, 502);
         assert.match(service.state.last_error, /vps1 is offline/);
 
-        // The machine dials in, and what is running there is found again
+        // The remote dials in, and what is running there is found again
         await running.agent_start();
         const answer = await fetch_host({port: running.port, host: 'whoami.test', path: '/'});
         assert.strictEqual(answer.status, 200);
@@ -349,9 +349,9 @@ test('a service that is found running again is not left wearing its last error',
 });
 
 // A Stop by hand holds: a service that must always run is started again by nobody but its owner,
-// not by a save of its definition, not by its machine dialling in, not by a visit; Start lets it
+// not by a save of its definition, not by its remote dialling in, not by a visit; Start lets it
 // go. A save of one that runs carries it on with the new definition.
-test('a service stopped by hand stays stopped through a save of its definition, its machine dialling in and a visit, until Start', async function () {
+test('a service stopped by hand stays stopped through a save of its definition, its remote dialling in and a visit, until Start', async function () {
     process.env.SERVICEMAN_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-held-'));
     const definition = {name: 'kept', type: 'docker', remote: 'vps1', publish: {host: 'kept.test', port: 8080}, image: 'demo/kept', policy: {start: 'always'}};
     const running = await serviceman_start([definition]);
@@ -382,13 +382,13 @@ test('a service stopped by hand stays stopped through a save of its definition, 
         assert.strictEqual(service_phase(kept()), 'stopped', 'a save starts nothing that was stopped');
         assert.strictEqual(kept().image, 'demo/kept:2');
 
-        // Its machine dials in again: still stopped, and the page says why
+        // Its remote dials in again: still stopped, and the page says why
         const remote = running.app.remote_by_name.vps1;
         remote.state.socket.destroy();
         await wait_until(() => remote.state.phase === 'offline');
         await wait_until(() => running.app.remote_by_name.vps1.state.phase === 'online', 15000);
         await timers.setTimeout(300);
-        assert.strictEqual(service_phase(kept()), 'stopped', 'a machine that comes back starts nothing stopped by hand');
+        assert.strictEqual(service_phase(kept()), 'stopped', 'a remote that comes back starts nothing stopped by hand');
         const status = JSON.parse((await fetch_host(Object.assign({path: '/api/v1/status'}, control))).body);
         assert.strictEqual(status.services.find(v => v.name === 'kept').held, true);
 
@@ -504,7 +504,7 @@ test('a program that takes its time to answer has each of its lines once', async
     }
 });
 
-test('a machine whose definition changed carries its services again once its agent is back', async function () {
+test('a remote whose definition changed carries its services again once its agent is back', async function () {
     const service_json = {name: 'whoami', type: 'docker', remote: 'vps1', publish: {host: 'whoami.test', port: 8080}, image: 'demo/whoami'};
     const running = await serviceman_start([service_json]);
     const service = running.app.service_by_name.whoami;
@@ -513,7 +513,7 @@ test('a machine whose definition changed carries its services again once its age
         assert.strictEqual((await fetch_host({port: running.port, host: 'whoami.test', path: '/'})).status, 200);
         const was = running.app.remote_by_name.vps1;
 
-        // The entry is another machine's now, by the id one that adds itself has: its link is
+        // The entry is another remote's now, by the id one that adds itself has: its link is
         // dropped, the agent dials in again, and the container it carries is found again —
         // reached through the link that is there now, not the one that went
         await app_apply_config(running.app, config_from_json({
@@ -522,7 +522,7 @@ test('a machine whose definition changed carries its services again once its age
             remotes: [{name: 'vps1', machine: 'another-box', token: TOKEN}],
             services: [service_json],
         }, __dirname));
-        assert.notStrictEqual(running.app.remote_by_name.vps1, was, 'a changed definition is a new machine object');
+        assert.notStrictEqual(running.app.remote_by_name.vps1, was, 'a changed definition is a new remote object');
         assert.ok(running.app.log_lines.some(v => /\[remote_dropped\] remote=vps1 reason="the definition changed"/.test(v)), 'and the agent was told before the link went');
         await wait_until(() => running.app.remote_by_name.vps1.state.phase === 'online', 15000);
         await wait_until(() => service_phase(service) === 'running', 15000);
@@ -551,9 +551,9 @@ test('an agent that hears nothing from the host hangs up and dials again by itse
     }
 });
 
-// A title saved took the machine's link down for a second: what runs on it was lost meanwhile, a
+// A title saved took the remote's link down for a second: what runs on it was lost meanwhile, a
 // terminal open there ended, and its page said it was not connected
-test('a machine given another title or other tags keeps its link, and what runs on it goes on', async function () {
+test('a remote given another title or other tags keeps its link, and what runs on it goes on', async function () {
     const service_json = {name: 'whoami', type: 'docker', remote: 'vps1', publish: {host: 'whoami.test', port: 8080}, image: 'demo/whoami'};
     const running = await serviceman_start([service_json]);
     try {
@@ -568,7 +568,7 @@ test('a machine given another title or other tags keeps its link, and what runs 
             remotes: [{name: 'vps1', title: 'Kitchen laptop', tags: ['portable'], token: TOKEN}],
             services: [service_json],
         }, __dirname));
-        assert.deepStrictEqual(applied.notes, ['machine vps1: title changed', 'machine vps1: tags changed']);
+        assert.deepStrictEqual(applied.notes, ['remote vps1: title changed', 'remote vps1: tags changed']);
         assert.strictEqual(running.app.remote_by_name.vps1, remote);
         assert.deepStrictEqual([remote.title, remote.tags], ['Kitchen laptop', ['portable']]);
         assert.strictEqual(remote.state.socket, socket, 'the link is the one it was');
@@ -626,7 +626,7 @@ test('a kept-alive tunnel does not collect a timeout listener on every request',
     }
 });
 
-test('a machine that dials in with an older agent is asked to fetch the one this host serves', async function () {
+test('a remote that dials in with an older agent is asked to fetch the one this host serves', async function () {
     const running = await serviceman_start([]);
     try {
         await running.agent_start();
@@ -644,7 +644,7 @@ test('a machine that dials in with an older agent is asked to fetch the one this
         await wait_until(() => remote.state.update_refused !== null, 15000);
         assert.match(remote.state.update_refused, /^Not a bundled agent: /);
 
-        // The machine dials in again, saying it is running something older
+        // The remote dials in again, saying it is running something older
         remote.state.socket.destroy();
         await wait_until(() => running.app.remote_by_name.vps1.state.phase === 'offline');
         remote.state.update_asked_at = null;
@@ -658,7 +658,7 @@ test('a machine that dials in with an older agent is asked to fetch the one this
         running.children.push(child);
         await wait_until(() => running.app.log_lines.some(v => /running=2020-01-01T00:00:00\.000Z serving=/.test(v)), 15000);
 
-        // A machine already connected hears about it too: the same check runs on a clock, and
+        // A remote already connected hears about it too: the same check runs on a clock, and
         // asks again only after a while rather than on every tick
         const asked = running.app.log_lines.filter(v => /remote_update_asked/.test(v)).length;
         remotes_update(running.app);
@@ -672,7 +672,7 @@ test('a machine that dials in with an older agent is asked to fetch the one this
     }
 });
 
-test('a program is installed and run on the machine that carries it', async function () {
+test('a program is installed and run on the remote that carries it', async function () {
     const port = await free_port();
     const services = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-services-'));
     const running = await serviceman_start([
@@ -727,7 +727,7 @@ test('a websocket reaches a program on a remote through the link, as a request d
         });
         client.once('open', () => client.send('hi'));
         assert.strictEqual(await answer, 'echo hi');
-        // The machine's loopback is not this one's: the socket is a stream inside the link, and
+        // The remote's loopback is not this one's: the socket is a stream inside the link, and
         // the link's streams ending, as they do when it drops, takes it with them
         const closed = new Promise(v => client.once('close', v));
         for (const id of Object.keys(remote.state.streams)) {
@@ -747,7 +747,7 @@ test('a websocket reaches a program on a remote through the link, as a request d
 });
 
 // The claim is taken out as the request comes in, before the service is woken: a request held
-// while a program starts on another machine goes down the link without it, as the next one does
+// while a program starts on another remote goes down the link without it, as the next one does
 test('a visitor\'s x-auth-user is dropped from the request that wakes a program on a remote, and from the next', async function () {
     const port = await free_port();
     const program = `require('http').createServer(function (req, res) { res.end('for ' + (req.headers['x-auth-user'] || req.headers['x_auth_user'] || 'nobody')); }).listen(${port}, '127.0.0.1');`;

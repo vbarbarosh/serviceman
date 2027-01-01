@@ -7,14 +7,14 @@ const path = require('path');
 // fetched half way; one written for longer is told about at least this often
 const QUIET_MS = 300;
 const QUIET_MAX_MS = 5000;
-// Every folder of a tree is one inotify watch, and a machine has a few thousand of them for
+// Every folder of a tree is one inotify watch, and a remote has a few thousand of them for
 // everything its user runs
 const TREE_MAX_DIRS = 5000;
 
 // The folders watched now, each once, however many listen to it: key → watch
 const watches = new Map();
 
-// One folder of this machine, watched: what is created in it, changed or removed comes out as a
+// One folder of this remote, watched: what is created in it, changed or removed comes out as a
 // line of JSON, once it has been quiet for a moment. `tree` watches every folder under it too,
 // but the names in `skip`, wherever they are. It answers the way a socket does, so the tunnel
 // carries it to the host; closing it stops listening, and the last to close ends the watch.

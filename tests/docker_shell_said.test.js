@@ -2,7 +2,7 @@ const assert = require('assert');
 const docker_shell_said = require('../src/main/src/helpers/docker_shell_said');
 const test = require('node:test');
 
-// A machine whose link keeps what is sent on it, and whose calls this test answers
+// A remote whose link keeps what is sent on it, and whose calls this test answers
 function remote_make()
 {
     const sent = [];

@@ -4,7 +4,7 @@ import tailnet_link from './tailnet_link.js';
 import to_clipboard from './to_clipboard.js';
 
 // Services as cards, to open them: a click on one opens it at its address, in a tab of its own; one
-// with no address opens its page. Its state and the machine it is on are said there, a lock before the
+// with no address opens its page. Its state and the remote it is on are said there, a lock before the
 // address of one behind a wall, and its own port on the tailnet. Under them what is done to it most: a
 // new version of a page or an app folder, picked or dropped on the card, Update for one from GitHub, its
 // socket file to copy; and Details, its page, where everything else of it is.
@@ -74,7 +74,7 @@ const service_cells = {
             return this.updates.get(name) || {busy: false, said: '', error: ''};
         },
         // An app's socket in the words the ready card says it in: data/sockets/va.sock on
-        // serviceman's own side, ~/va.sock on laptop on a machine
+        // serviceman's own side, ~/va.sock on laptop on a remote
         socket_place: function (service) {
             return (service.remotes.length === 0) ? service.socket_said : `${service.socket_said} on ${service.remotes[0]}`;
         },

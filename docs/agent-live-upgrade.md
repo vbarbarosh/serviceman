@@ -5,7 +5,7 @@
 5) if ok new version stays; old version is disconnected
 
 
-  1. Who starts it — the host (it knows both versions) or the agent (it holds the machine)?
+  1. Who starts it — the host (it knows both versions) or the agent (it holds the remote)?
   2. Who runs the new process — the old agent spawns it? Then what kills the old one: systemd would take the child with it,
   and the container form runs one process as PID 1.
   3. What "verified" means — it said hello with the new version, or it also answered a ping, reported resources, and ran one

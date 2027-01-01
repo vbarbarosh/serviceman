@@ -12,21 +12,21 @@ const logline_spool = require('./logline_spool');
 const time_utc_nanos = require('./time_utc_nanos');
 
 // How much of the disk the spool may take while Logline cannot be reached: a gigabyte, or a
-// tenth of the disk it is on, whichever is less. At that the machine stops reading, and docker
+// tenth of the disk it is on, whichever is less. At that the remote stops reading, and docker
 // holds its lines until there is room.
 const CAP_BYTES = 1024*1024*1024;
 const CAP_SHARE = 0.1;
 
-// Collection on this machine, as its settings say it should be: running from the floor when
-// logs are "all", stopped when they are not. Asked when the agent starts — so a machine whose
+// Collection on this remote, as its settings say it should be: running from the floor when
+// logs are "all", stopped when they are not. Asked when the agent starts — so a remote whose
 // serviceman is away collects all the same — and every time serviceman says something new.
 // What is in the spool stays through an off, and goes when collection is on again.
 const state = {collect: null, files: null, dirs: null, ship: null, spool: null, floor: null, stats: null, group: null, queue: Promise.resolve(), host: null, early: [], decided: false, flush_asked: false};
 
-// The agent's own lines are the machine's too: every one goes into the spool while collection
+// The agent's own lines are the remote's too: every one goes into the spool while collection
 // runs, as `[group][sender] details` with its time beside, labelled service=serviceman-agent.
 // What it says before collection has started — agent_begin after a restart, the first dial —
-// waits here, and goes in once it has; a machine switched off lets it go.
+// waits here, and goes in once it has; a remote switched off lets it go.
 const EARLY_LINES = 1000;
 const OWN_SERVICE = 'serviceman-agent';
 // What a program prints is not the agent's: it is its service's, as a container's lines are —
@@ -179,7 +179,7 @@ agent_logline.status = function () {
         cap_bytes: (spool === null) ? null : spool.cap_bytes,
         last_sent_at: (stats === null) ? null : stats.last_sent_at,
         last_answer: (stats === null) ? null : stats.last_answer,
-        // What Logline will never take, kept on this machine in refused/, and whether no more fit
+        // What Logline will never take, kept on this remote in refused/, and whether no more fit
         aside: (spool === null) ? null : logline_aside(agent_logline_path('spool')),
     };
 };

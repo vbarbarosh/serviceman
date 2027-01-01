@@ -5,9 +5,9 @@ const child_process = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-// Takes this agent out of this machine's systemd: the root half first, then the unit that keeps
+// Takes this agent out of this remote's systemd: the root half first, then the unit that keeps
 // the session half up, by the installer's own bin/uninstall. Asked for by the host, once, when
-// the machine has been taken out of its config — a machine nobody manages should not go on
+// the remote has been taken out of its config — a remote nobody manages should not go on
 // dialling a host that will not have it.
 //
 // Nothing on the disk is deleted. The folder stays as it was, with what the host installed in
