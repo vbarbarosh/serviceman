@@ -24,7 +24,7 @@
     <text x="556" y="70" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">nothing to say</text>
     <rect x="452" y="122" width="208" height="56" rx="6" fill="var(--bad-soft, #f8e6e3)" stroke="var(--bad-edge, #e0a39b)"/>
     <text x="556" y="146" text-anchor="middle" font-weight="600" fill="var(--bad, #b3362a)">Wrong twice in a row</text>
-    <text x="556" y="164" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">a card, and a bar on top</text>
+    <text x="556" y="164" text-anchor="middle" font-size="12.5" fill="var(--muted, #5f6773)">a card, and a mark on top</text>
     <path d="M388 92L420 92L420 56L445 56" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>
     <path d="M452 56L444 60.5L444 51.5z" fill="var(--muted, #5f6773)"/>
     <path d="M388 114L420 114L420 150L445 150" fill="none" stroke="var(--muted, #5f6773)" stroke-width="1.5"/>

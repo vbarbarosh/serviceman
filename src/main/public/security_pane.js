@@ -16,13 +16,13 @@ const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
 // says why across them
 const COLUMNS = [
     {key: 'name', label: 'Remote', wraps: true},
-    {key: 'open', label: 'Open ports', fold: 7, phone: 'row', spread: v => (v.checks.length === 0) ? ['firewall', 'ssh', 'updates', 'auto', 'system', 'vulnerabilities'] : []},
-    {key: 'firewall', label: 'Firewall', fold: 4, phone: 'row'},
-    {key: 'ssh', label: 'SSH', fold: 5, phone: 'row'},
-    {key: 'updates', label: 'Updates', fold: 3, phone: 'row'},
-    {key: 'auto', label: 'Auto updates', fold: 2, phone: 'row'},
-    {key: 'system', label: 'Release', fold: 1, phone: 'row'},
-    {key: 'vulnerabilities', label: 'Vulnerabilities', fold: 6, phone: 'row'},
+    {key: 'open', label: 'Open ports', room: 14, fold: 7, phone: 'row', spread: v => (v.checks.length === 0) ? ['firewall', 'ssh', 'updates', 'auto', 'system', 'vulnerabilities'] : []},
+    {key: 'firewall', label: 'Firewall', room: 10, fold: 4, phone: 'row'},
+    {key: 'ssh', label: 'SSH', room: 16, fold: 5, phone: 'row'},
+    {key: 'updates', label: 'Updates', room: 14, fold: 3, phone: 'row'},
+    {key: 'auto', label: 'Auto updates', room: 13, fold: 2, phone: 'row'},
+    {key: 'system', label: 'Release', room: 16, fold: 1, phone: 'row'},
+    {key: 'vulnerabilities', label: 'Vulnerabilities', room: 16, fold: 6, phone: 'row'},
 ];
 
 // What each remote leaves open to harm, worst first: a row per remote, a column per check,

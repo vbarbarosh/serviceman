@@ -101,10 +101,10 @@ export default {
         columns: function () {
             return [
                 {key: 'name', label: 'Board', wraps: true},
-                {key: 'apps', label: 'Apps', fold: 2},
-                {key: 'machines', label: 'Remotes', fold: 3, phone: 'row'},
-                {key: 'address', label: 'Address', fold: 1, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'apps', label: 'Apps', room: 8, fold: 2},
+                {key: 'machines', label: 'Remotes', room: 22, fold: 3, phone: 'row'},
+                {key: 'address', label: 'Address', room: 22, fold: 1, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         // Every board as its row says it

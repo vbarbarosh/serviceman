@@ -50,7 +50,9 @@ same install line run again finds it there. Any node runs it; reading a SQLite f
 whole, and an older one says so on Browse.
 
 A remote's page has them all on its **Install** tab (the first until its agent has dialled in;
-later, while it is away, under **More ▾** and **Install agent** in its head), in two cards.
+later, while it is away, under **More ▾** and **Install agent** in its **⋯**), in two cards, and
+over them, for one that was here before, **Agent status**: the line to run there to see why it is
+away.
 **Install command** is the one command, to
 run there as yourself: where it dials (**URL**, this serviceman as that remote reaches it,
 with `URL | Socket` beside the field where the config gives both ways in), **Root agent** (for mounts, the firewall and updates; it asks your password once), the command with its
@@ -406,16 +408,20 @@ Nothing is placed for you, and nothing moves on its own: a service runs where yo
 **Its page** opens from its row under **Remotes**, with its head in a card: its icon, its name
 and how it stands (`online`), what it is (its title, its system with its cores, its agent
 or when it was last seen, a line each), **Shell** and **+ Service**, or **Install agent**
-while it is away, and **⋯** for its Settings. Its tabs are in the card's
+until its agent has dialled in, and **⋯** for its Settings. Its tabs are in the card's
 foot, six of them: **Overview**, **Services** (what it carries, the table of the Services page,
 a row each that opens the service), **Databases** (the databases on it, a row each that opens its
 page, and **+ New database here**), **Files**, **Logs**, **Settings**; the rest of what can be
 done on it is under **More ▾**: **Configure**, **Docker**, **Firewall**, **Processes**, **Disks**,
 **Packages**, **Vulnerabilities**, and **Install** while it is away. On a phone all of them stand
-in one row that a finger moves, with no **More ▾**. While it is away, a red note
-under the head says since when, the services it stops (**Affected**), and the line to run there
-to see why (**Check**): `systemctl --user status serviceman-agent`, without `--user` where root runs the agent, and
-both while serviceman has not heard from the remote since it started.
+in one row that a finger moves, with no **More ▾**.
+
+While it is away everything on its page stays where it is. **Shell** and the tabs its agent must
+answer are greyed, the one open stays open, and a line beside its state says since when it is away
+and which services that stops: `since 10:20, affected: shop, blog`. The line to run there to see
+why is the first on **Install**: `systemctl --user status serviceman-agent`, without `--user`
+where root runs the agent, and both while serviceman has not heard from the remote since it
+started.
 
 A remote only named so far, whose agent has not dialled in yet, is not one that went: its page
 and every list say `Not connected`, in grey, and it is in no count of what is offline. Its
@@ -1062,8 +1068,8 @@ For a CVE with no fix that hits a remote, serviceman reads Ubuntu's page of it
 shows the stopgap Ubuntu gives until the fix, where it gives one, and its name opens the page.
 
 **You are told twice.** A critical CVE found on a remote that was not there before is a problem
-on Health, the red bar on every page with it: **vps1: new critical CVE**, and
-under it `CVE-2026-98432 in kernel`. Closing the bar marks the new ones of each remote in it seen, for
+on Health and in the top bar of every page: **vps1: new critical CVE**, and on Health
+under it `CVE-2026-98432 in kernel`. Its **×** in the bar marks the new ones of each remote in it seen, for
 every page, and that problem goes; a CVE found later brings it back. A CVE whose fix is out is a
 problem of its own until a look finds it mended: **vps1: critical CVE, fix available**, or, for a
 kernel installed and not running yet, **vps1: restart for a kernel fix**; a new one whose fix is out already is said once, as the fix. A CVE with no fix, once seen, is no problem: the Security page keeps it,
@@ -1088,7 +1094,8 @@ column says why. `GET /api/v1/remotes/<name>/vulnerabilities` is the tab as JSON
 An encrypted volume is one file on one remote's disk, LUKS with ext4 inside, opened at a folder
 of that remote: a stolen disk or snapshot shows random bytes and a size. The **Storage** page
 lists every remote's volumes under its folders: the folder, open or closed, how full, and what
-the file takes on the disk. **Close** and **Grow** are in a volume's row and on its own page; a
+the file takes on the disk; those of a remote that goes away stay as it said them last, their
+buttons greyed. **Close** and **Grow** are in a volume's row and on its own page; a
 close that something still holds says what holds it, a process or a container, and closes
 nothing; a systemd service's sandbox, which only sees the mount, holds nothing. **New volume**
 makes one step by step: **Remote**, the one that keeps it; **Name**, and the folder it opens at;
@@ -1108,9 +1115,10 @@ Home, shows what it found: one row per thing (a remote, a service, Logline and e
 remote's lines, a forward), and one check per thing it does, green when it works, orange when
 it works but wants a look, red when it does not, grey when there is nothing to say yet. What is
 wrong comes first, one card each: where it is, since when, why, and what mends it. What does not
-work now is before what works and wants mending, a fix that is out. A red bar under the page's
-header says so on every page and opens it. Its **×** puts it away once the problems are seen, in
-this browser; a problem not seen yet brings it back, and Health stays red on Home meanwhile. A
+work now is before what works and wants mending, a fix that is out. In the top bar of every page a
+red mark says how many there are and the first of them, and opens it. Its **×** puts it away once
+the problems are seen, in this browser; a problem not seen yet brings it back, and Health stays red
+on Home meanwhile. A
 problem shows once it is seen twice in a row, so a blip of a second is not one, and leaves on its
 own once it is mended. Each is written to the log too, `problem_begin` and `problem_end`
 ([The log](logs.md)).
@@ -1124,7 +1132,7 @@ own once it is mended. Each is written to the log too, `problem_begin` and `prob
 | A running container whose mounted files are gone   | Each bind mount looked for on the remote: it runs on what it holds open, and will not start again after a restart. One the agent may not open (the shared folders' home, root's alone) is not gone, and is asked once a link, not every minute. |
 | Lines Logline does not take                        | What Logline answered the remote last, how long nothing went while lines wait, and how full the remote's store is.   |
 | Logline's viewer not answering                     | A request to it, the way Open Logline goes: the viewer `ui` names; the one the control page serves is not asked.     |
-| A critical CVE, new or with a fix out              | The remote's last Security look against Ubuntu's list: a new one until the bar is closed on it, a fix out until it is in use. [Its vulnerabilities](#its-vulnerabilities). |
+| A critical CVE, new or with a fix out              | The remote's last Security look against Ubuntu's list: a new one until **×** in the bar, a fix out until it is in use. [Its vulnerabilities](#its-vulnerabilities). |
 | The apps' own ports without https                  | tailscale's answer to serviceman's last ask for the tailnet's certificate: its reason, what mends it, and a link to Tailscale's DNS page when HTTPS is off for the tailnet ([An app's own port](config.md#an-app-sent-to-serviceman)). Not shown while the Tailscale page has it said there alone. |
 
 What a card says, and what to do about it:
@@ -1150,8 +1158,8 @@ answer, the remotes whose lines reach Logline and the forwards that listen, each
 a link to those that are not. **Check** beside its header looks at once, without waiting for the minute
 (`POST /api/v1/health/check`, the owner's alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Remotes and Services side by side,
-what is wrong first. Remotes show their link, agent and room; Services their state and
-answers, five and then the rest on a click. A click on a row opens its own page, with every check
+each row in one place, red where something is wrong. Remotes show their link, agent and room;
+Services their state and answers. A click on a row opens its own page, with every check
 and its detail. Logline's store counts as
 working while the remotes' lines are taken: its address is theirs to reach, and serviceman may
 not be able to look it up.
@@ -1350,7 +1358,7 @@ the service that takes it, written on the remote's own entry. A service's **Sett
 enables it again or removes it. The **Domains** page has every remote's, a table card of names
 with the remote, the service, the wall in front and how each stands (**active**, **remote
 offline**, **not set up** where the remote has no door yet, **no access** where its web server
-cannot reach the door, or **disabled**), what needs you first; **New domain** asks for one there, and
+cannot reach the door, or **disabled**), as the config has them; **New domain** asks for one there, and
 a name's row opens its own page, where it is changed. The name's DNS has to lead to that remote:
 
 ```json

@@ -35,7 +35,7 @@ const remote_device = {
         <span v-if="(stands === 'none')" class="muted">{{ fact.value }}</span>
         <template v-for="part in fact.parts" :key="part.said"><div v-for="node in part.nodes" :key="node"><code>{{ node }}</code> {{ part.said }}</div></template>
         <template v-if="(fact.closed.length > 0)">
-            <div class="ov-device-acts"><button v-if="has_press" type="button" class="link" :disabled="busy" data-words="Enable Enabling…" @click="open">{{ (busy ? 'Enabling…' : 'Enable') }}</button><button type="button" class="link" :aria-expanded="hand_open" @click="hand_open = (hand_open === false)">Manual</button></div>
+            <div class="ov-device-acts"><button v-if="has_press" type="button" class="link" :disabled="(busy || (view.phase !== 'online'))" data-words="Enable Enabling…" @click="open">{{ (busy ? 'Enabling…' : 'Enable') }}</button><button type="button" class="link" :aria-expanded="hand_open" @click="hand_open = (hand_open === false)">Manual</button></div>
             <p v-if="(error !== '')" class="bad">{{ error }}</p>
             <template v-if="hand_open">
                 <p class="muted">udev rule for {{ view.machine.user }}</p>
@@ -76,7 +76,7 @@ const remote_device = {
         },
         has_press: function () {
             const can = this.view.machine.can || [];
-            return (this.view.phase === 'online') && can.includes('device_open') && can.includes('root');
+            return can.includes('device_open') && can.includes('root');
         },
         hand_text: function () {
             const {file, rules, trigger} = DEVICES[this.device];

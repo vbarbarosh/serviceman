@@ -1,6 +1,6 @@
 import plural from './plural.js';
 
-// Health's word beside its name: the problems of the red bar, else how many things there do not
+// Health's word beside its name: the problems of the top bar, else how many things there do not
 // work, else how many want a look, else that all is well. A disk with no room left is red on
 // Health and no problem of the bar's, so what is red there is counted before what is orange.
 //

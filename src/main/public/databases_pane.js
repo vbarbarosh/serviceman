@@ -67,6 +67,7 @@ const databases_pane = {
                     <div class="item-name">
                         <h1>{{ open_title }}</h1>
                         <state-pill :tone="head_pill.tone" :text="head_pill.text"/>
+                        <span v-if="((open_server.phase === 'failed') && open_server.error)" class="item-why bad" :title="open_server.error">{{ open_server.error }}</span>
                     </div>
                     <div class="item-line">
                         <span class="tag">{{ engine_text(open_server) }}</span>
@@ -79,23 +80,6 @@ const databases_pane = {
                     <button type="button" :disabled="(browse_why !== '')" :title="browse_why" @click="browse_open"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9 9.5V20"/></svg>Browse</button>
                 </div>
             </div>
-        </div>
-        <!-- How it stands when it is not simply up: coming up step by step, failed, its remote away -->
-        <div v-if="(open_server.phase === 'starting')" class="card db-steps" role="status">
-            <div class="card-head"><h2><span class="spin"/>Starting</h2></div>
-            <ol class="card-body">
-                <li v-for="step of up_steps" :key="step.text" :class="step.state"><span v-if="(step.state === 'now')" class="spin"/><span v-else-if="(step.state === 'done')" class="db-step-mark">✓</span><span v-else class="db-step-mark">·</span>{{ step.text }}</li>
-            </ol>
-        </div>
-        <div v-else-if="(open_server.phase === 'failed')" class="item-note" role="status">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
-            <span><b>Failed to start</b><span>{{ open_server.error || 'No error output' }}</span></span>
-            <button type="button" :disabled="(busy || (open_server.online === false))" :title="(open_server.online ? '' : 'Remote offline')" @click="again(open_server)">Start</button>
-        </div>
-        <div v-else-if="(open_server.online === false)" class="item-note" role="status">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
-            <span><b>Remote offline</b><span>Databases unavailable</span></span>
-            <button type="button" @click="$emit('remote', open_server.remote)">Open remote</button>
         </div>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
         <!-- A server with no database in it: one card, with its button -->
@@ -114,7 +98,7 @@ const databases_pane = {
                 </div>
                 <template v-if="(given_rows.length > 0)">
                     <table class="db-table">
-                        <thead><tr><th>App</th><th>Env</th><th>Status</th></tr></thead>
+                        <thead><tr><th>App</th><th class="db-w-env">Env</th><th class="db-w-status">Status</th></tr></thead>
                         <tbody>
                             <tr v-for="row of given_rows" :key="row.name">
                                 <td class="db-c-name"><button type="button" class="db-app" @click="$emit('select', row.name)"><span class="db-app-tile"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/></span><span><b>{{ row.name }}</b><small>{{ row.line }}</small></span></button></td>
@@ -212,10 +196,22 @@ const databases_pane = {
             </div>
             </div>
         </section>
+        <!-- In its place while it is not up: coming up step by step, or failed -->
+        <div v-else-if="(open_server.phase === 'starting')" class="card db-steps" role="status">
+            <div class="card-head"><h2><span class="spin"/>Starting</h2></div>
+            <ol class="card-body">
+                <li v-for="step of up_steps" :key="step.text" :class="step.state"><span v-if="(step.state === 'now')" class="spin"/><span v-else-if="(step.state === 'done')" class="db-step-mark">✓</span><span v-else class="db-step-mark">·</span>{{ step.text }}</li>
+            </ol>
+        </div>
+        <div v-else-if="(open_server.phase === 'failed')" class="item-note" role="status">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
+            <span><b>Failed to start</b><span>{{ open_server.error || 'No error output' }}</span></span>
+            <button type="button" :disabled="(busy || (open_server.online === false))" :title="(open_server.online ? '' : 'Remote offline')" @click="again(open_server)">Start</button>
+        </div>
         <section v-if="(others.length > 0)" class="card db-beside">
             <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="ICONS.server"/>Other databases</h2></div>
             <table class="db-table">
-                <thead><tr><th>Database</th><th class="db-num">Size</th><th>Used by</th><th>Status</th></tr></thead>
+                <thead><tr><th>Database</th><th class="db-num db-w-size">Size</th><th class="db-w-given">Used by</th><th class="db-w-status">Status</th></tr></thead>
                 <tbody>
                     <tr v-for="item of others" :key="item.name" class="db-row-go" @click="row_open({server: open_server.name, database: item.name})">
                         <td class="db-c-name"><button type="button" class="db-app" @click.stop="row_open({server: open_server.name, database: item.name})"><span class="db-app-tile"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span><span><b>{{ item.name }}</b></span></button></td>

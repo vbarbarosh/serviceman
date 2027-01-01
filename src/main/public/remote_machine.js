@@ -92,7 +92,8 @@ const remote_machine = {
         // The text is made when the button is pressed, so it has what the remote said last
         click_copy: async function () {
             const devices = ['/dev/kvm', 'gpu'].map(v => device_fact_of(this.view.machine, v)).filter(v => (v !== null));
-            const system = {title: this.system.title, facts: this.system.facts.concat(devices)};
+            const known = this.system.facts.filter(v => (v.value !== '—'));
+            const system = {title: this.system.title, facts: known.concat(devices)};
             const text = machine_text_of(this.view.title || this.view.name, new Date(), [system, this.addresses].filter(v => (v.facts.length > 0)).concat(this.blocks));
             this.said = (await to_clipboard(text)) ? 'Copied' : 'Failed';
             clearTimeout(this.timer);

@@ -12,9 +12,9 @@ import under_page from './under_page.js';
 
 const COLUMNS = [
     {key: 'host', label: 'Address'},
-    {key: 'title', label: 'Remote', fold: 1},
-    {key: 'auth', label: 'Auth', fold: 2},
-    {key: 'state', label: 'Status', phone: 'state'},
+    {key: 'title', label: 'Remote', room: 14, fold: 1},
+    {key: 'auth', label: 'Auth', room: 16, fold: 2},
+    {key: 'state', label: 'Status', room: 22, phone: 'state'},
 ];
 
 // The icon of an address

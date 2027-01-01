@@ -62,7 +62,7 @@ const remote_charts = {
     <div class="ov-charts-head">
         <b>History</b>
         <span v-if="old" class="muted ov-charts-note">Needs agent 1.9+, has {{ (view.agent_version || 'an older one') }} <button type="button" class="link" @click="$emit('tab', 'configure')">Update →</button></span>
-        <span v-else-if="(note !== '')" class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
+        <span v-else class="ov-charts-note"><span v-if="(note !== '')" :class="(((error === null) && (servermon_text === '')) ? 'muted' : 'bad')">{{ note }}</span></span>
         <charts-range-switch v-if="(old === false)" :view="view" :range="charts.range" @range="$emit('range', $event)"/>
     </div>
     <div v-if="((data !== null) || loading)" class="ov-chart-grid">
@@ -73,7 +73,7 @@ const remote_charts = {
                 <span class="ov-chart-value">
                     <template v-if="(values[chart.key] === null)">—</template>
                     <template v-else-if="(values[chart.key].length === 1)">{{ values[chart.key][0].said }}</template>
-                    <template v-else><template v-for="(value, i) in values[chart.key]" :key="value.name"><template v-if="(i > 0)">{{ ' ' }}</template><span class="ov-key" :class="('ov-key-' + i)">{{ value.name }}</span> {{ value.said }}</template></template>
+                    <template v-else><template v-for="(value, i) in values[chart.key]" :key="value.name"><template v-if="(i > 0)">{{ ' ' }}</template><span class="ov-key" :class="('ov-key-' + i)">{{ value.name }}</span> <span class="ov-said">{{ value.said }}</span></template></template>
                 </span>
             </div>
             <div class="ov-chart-plot" @mousemove="hover">
@@ -137,10 +137,27 @@ const remote_charts = {
             if (this.data.away) {
                 return `offline, last data ${clock_of(this.data.until)}`;
             }
+            if (this.servermon_text !== '') {
+                return this.servermon_text;
+            }
             if ((this.data.points.length === 0) && (this.data.range === '10m')) {
                 return 'No data for 10 min';
             }
             return (this.data.points.length === 0) ? 'No data' : '';
+        },
+        // The numbers come from servermon on that remote: why they cannot, or ''
+        servermon_text: function () {
+            const {servermon} = this.view.machine;
+            if ((this.view.phase !== 'online') || (servermon === null) || (servermon === undefined)) {
+                return '';
+            }
+            if (servermon.state === 'off') {
+                return 'No metrics: SERVICEMAN_LOG_DIR is not set';
+            }
+            if (servermon.state === 'silent') {
+                return `No metrics: servermon ${(servermon.last_at === null) ? 'has no data' : `silent since ${clock_of(servermon.last_at)}`}`;
+            }
+            return '';
         },
         // The charts this remote has. Its last beat tells of its video card before the numbers are
         // read, so the charts stand where they will; a span may know of a card that is gone since

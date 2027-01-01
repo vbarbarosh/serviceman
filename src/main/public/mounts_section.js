@@ -76,11 +76,11 @@ const mounts_section = {
         columns: function () {
             return [
                 {key: 'label', label: 'Name'},
-                {key: 'from', label: 'From', fold: 6, clip: true, phone: 'row'},
-                {key: 'to', label: 'To', fold: 5, phone: 'row'},
-                {key: 'mode', label: 'Mode', fold: 4, phone: 'hide'},
-                {key: 'through', label: 'Traffic', fold: 3, phone: 'hide'},
-                {key: 'now', label: 'Status', phone: 'state'},
+                {key: 'from', label: 'From', room: 22, fold: 6, clip: true, phone: 'row'},
+                {key: 'to', label: 'To', room: 30, fold: 5, phone: 'row'},
+                {key: 'mode', label: 'Mode', room: 11, fold: 4, phone: 'hide'},
+                {key: 'through', label: 'Traffic', room: 15, fold: 3, phone: 'hide'},
+                {key: 'now', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         chips: function () {

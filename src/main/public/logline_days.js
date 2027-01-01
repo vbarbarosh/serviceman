@@ -76,9 +76,9 @@ const logline_days = {
         columns: function () {
             return [
                 {key: 'day', label: 'Day'},
-                {key: 'size', label: 'Size', align: 'right'},
-                {key: 'lines', label: 'Lines', align: 'right', fold: 2},
-                {key: 'raw', label: 'Uncompressed', align: 'right', fold: 1},
+                {key: 'size', label: 'Size', room: 9, align: 'right'},
+                {key: 'lines', label: 'Lines', room: 13, align: 'right', fold: 2},
+                {key: 'raw', label: 'Uncompressed', room: 14, align: 'right', fold: 1},
             ];
         },
         // What the lines take and how many they are, a name and a value each

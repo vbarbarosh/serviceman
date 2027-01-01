@@ -22,6 +22,10 @@ const SHOWN = {remotes: ['Link', 'Agent', 'Disk'], services: ['State', 'Response
 // How a column is headed when its check's own label is not the drawn one
 const HEADS = {Link: 'Status', State: 'Status'};
 
+// How many characters wide each column is, whatever it says now; one not named here is as wide as
+// what it says
+const ROOMS = {Link: 22, State: 22, Status: 22, Agent: 20, Disk: 14, Response: 18, Store: 16};
+
 // The columns a state pill says, not a word: how a remote is linked, how a service stands
 const PILLS = ['Link', 'State', 'Status'];
 
@@ -77,7 +81,7 @@ const health_pane = {
     <!-- Each kind as a table card, Remotes and Services side by side; a row's page has every check -->
     <div class="health-tables">
         <div v-for="(stack, i) of stacks" :key="i" class="health-stack">
-            <data-table v-for="area of stack" :id="('health-' + area.key)" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="rows_of(area)" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :limit="((area.key === 'services') ? 5 : null)" :foot="foot_of(area)" :empty="empty_text(area.key)">
+            <data-table v-for="area of stack" :id="('health-' + area.key)" :key="area.key" framed :style="{order: areas.indexOf(area)}" :title="area.title" :columns="columns_of(area)" :rows="area.rows" :row_key="row_key" :row_class="row_class" :under="[area.key]" :name_of="(row => row.name)" :acts="(row => ((row.service !== null) || (row.remote !== null)))" :foot="foot_of(area)" :empty="empty_text(area.key)">
                 <template #cell="{row, column, more}">
                     <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
                     <template v-else>
@@ -172,7 +176,7 @@ const health_pane = {
                 Object.assign({icon: 'arrow', label: 'Forwards'}, tile_of('forwards', forwards, (forwards.length === 0) ? 'none' : 'all listening')),
             ];
         },
-        // How many are wrong, in the word Home says beside Health and the red bar over every page.
+        // How many are wrong, in the word Home says beside Health and the top bar of every page.
         // All well is green here, and nothing set up yet is said
         summary: function () {
             if ((this.health === null) || (this.tally.state !== 'muted')) {
@@ -243,19 +247,14 @@ const health_pane = {
                 this.checking = false;
             }
         },
-        // What a tile says is wrong: the one remote's page, or the table where they come first
+        // What a tile says is wrong: the one remote's page, or the table they are in, each with
+        // its red edge
         tile_open: function (tile) {
             if (tile.leads.remote !== undefined) {
                 this.$emit('remote', tile.leads.remote);
                 return;
             }
             document.getElementById(`health-${tile.leads.table}`).scrollIntoView({block: 'start'});
-        },
-        // A kind's rows in the order a table card shows them: what is wrong first, then what to
-        // look at, then the rest as they come
-        rows_of: function (area) {
-            const rank = {bad: 0, warn: 1, none: 2, ok: 3};
-            return area.rows.map((v, i) => ({row: v, i})).sort((a, b) => ((rank[a.row.state] - rank[b.row.state]) || (a.i - b.i))).map(v => v.row);
         },
         // A row's step in its page's address: the key without the kind it begins with, the table's
         // own (remotes/vps1, not remotes/remote:vps1)
@@ -365,7 +364,7 @@ const health_pane = {
                 }
             }
             const shown = (SHOWN[area.key] === undefined) ? labels : SHOWN[area.key].filter(v => labels.includes(v));
-            return [{key: 'name', label: this.name_head(area.key), wraps: true}].concat(shown.map((v, index) => ({key: v, label: (HEADS[v] === undefined) ? v : HEADS[v], fold: (PILLS.includes(v) ? null : (shown.length - index)), phone: (PILLS.includes(v) ? 'state' : 'row')})));
+            return [{key: 'name', label: this.name_head(area.key), wraps: true}].concat(shown.map((v, index) => ({key: v, label: (HEADS[v] === undefined) ? v : HEADS[v], room: ROOMS[v], fold: (PILLS.includes(v) ? null : (shown.length - index)), phone: (PILLS.includes(v) ? 'state' : 'row')})));
         },
         checks_in: function (row, label) {
             return row.checks.filter(v => v.label === label);

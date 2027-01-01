@@ -35,6 +35,7 @@ test('a phone has the whole head on the tab a page opens on, and one row of it o
         '.charts-switch',
         '.item-side button:has(+ .item-menu-wrap)',
         '.item-name > .st-pill + .st-pill',
+        '.item-why',
         '.st-pill-rest',
     ]);
     assert.match(rules, /\n {4}\.item-brief \.item-name h1 \{\n(?: {8}[^\n]+\n)* {8}text-overflow: ellipsis;\n {8}white-space: nowrap;\n {4}\}/, 'a long name is cut, the row stays one');
@@ -43,19 +44,20 @@ test('a phone has the whole head on the tab a page opens on, and one row of it o
 // What stops, starts and restarts a service is on every tab, its icon alone: its words are what a
 // reader of the page is told. Beside ⋯ a remote has Service, only a plus for an icon, which
 // over a list of files says another thing: it is in the menu, in words. While the remote is away
-// Install is there, with Shell's icon; it is a tab of the row
+// both stay where they are, and Shell waits; one only named so far has Install in their place
 test('the head in one row keeps its buttons, or has them in its menu', function () {
     const rules = brief_rules();
     assert.match(rules, /\n {4}\.item-brief \.item-acts > button \{\n(?: {8}[^\n]+\n)* {8}width: 36px;\n(?: {8}[^\n]+\n)* {8}font-size: 0;\n {4}\}/);
-    assert.match(page, /<button type="button" role="menuitem" :class="\{'item-brief-row': \(view\.phase === 'online'\)\}" @click="menu_pick\(\(\) => \$emit\('create', view\.name\)\)">New service<\/button>/);
+    assert.match(page, /<button type="button" role="menuitem" :class="\{'item-brief-row': \(is_new === false\)\}" @click="menu_pick\(\(\) => \$emit\('create', view\.name\)\)">New service<\/button>/);
     assert.match(css, /\n\.item-menu > \.item-brief-row \{\n {4}display: none;\n\}\n/, 'the whole head has a button for it');
     assert.match(rules, /\n {4}\.item-brief \.item-menu > \.item-brief-row \{\n {8}display: flex;\n {4}\}/);
     const acts = /<div class="item-side">[\s\S]*?<span class="item-menu-wrap">/.exec(page)[0].split('\n').filter(v => /^ *<button /.test(v));
     assert.deepStrictEqual(acts.map(v => [/v-(?:if|else)[^>]*? type/.exec(v)[0], />([^<>]+)<\/button>$/.exec(v)[1]]), [
-        ['v-if="(view.phase === \'online\')" type', 'Shell'],
-        ['v-if="(view.phase === \'online\')" type', 'Service'],
+        ['v-if="(is_new === false)" type', 'Shell'],
+        ['v-if="(is_new === false)" type', 'Service'],
         ['v-else type', 'Install agent'],
     ], 'the one beside the menu, linked or away');
+    assert.match(acts[0], / :disabled="\(view\.phase !== 'online'\)"/);
     assert.match(page, /\{key: 'install', label: 'Install', main: false, online: false, /);
 });
 

@@ -49,10 +49,6 @@ test('what crosses the window has its words and buttons over the page', function
         assert.match(rule_of(page_css, selector), /\n {4}padding: (?:\S+ )?var\(--page-x\)(?: \S+)?;/, selector);
     }
     assert.match(rule_of(page_css, '.item-card'), /\n {4}margin: 24px var\(--page-x\) 0;/);
-
-    // The button that closes the bar of problems is a square at the bar's end, not at the window's
-    assert.match(rule_of(page_css, '#problems-bar'), /\n {4}padding: 0 calc\(var\(--page-x\) - var\(--page-edge\)\);/);
-    assert.match(rule_of(page_css, '#problems-bar .problems-show'), /\n {4}padding: \.45rem var\(--page-edge\);/);
 });
 
 // Two pages borrow serviceman's stylesheet: with its margin alone their lists went to the middle, and

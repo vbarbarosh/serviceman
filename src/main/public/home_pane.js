@@ -19,17 +19,14 @@ const REMOTES_MAX = 24;
 
 // A remote's three levels in the order its cell has them, the one its card's head says once
 const LEVELS = [{key: 'cpu', label: 'CPU'}, {key: 'memory', label: 'Memory'}, {key: 'disk', label: 'Disk'}];
-// How many high ones a cell says in words beside its levels: a third has no room on the line
-const HIGH_MAX = 2;
 
 // Home, the first page: everything there is, by name, each a click away. On the left every page
 // in one list, with its count or the word of how it stands; on the right every service and every
 // remote, a cell each, a remote with how much of its CPU, memory and disk is taken as three
-// thin levels: a wall of numbers tires the eye, so only a high one is said in words. A name
+// thin levels, amber and red as they fill, their numbers under the pointer. A name
 // opens its page here, an address opens the app. What does not work is red, the reason in place
 // of its address: trouble is said once, where the thing itself is.
-// It comes first in its card as Home opens; what breaks while Home is open turns red where it
-// stands, for a remote is often away for a few seconds and nothing may move under the pointer.
+// Each stands by its name, whatever state it is in: it is always found where it was.
 const home_pane = {
     template: `
 <article id="detail" class="list home" aria-label="Home">
@@ -46,7 +43,7 @@ const home_pane = {
         <section v-for="card of cards" :key="card.key" class="card" :aria-label="card.name">
             <div class="card-head">
                 <h2><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/><button type="button" class="link home-head" :title="card.says" @click="$emit('pick', card.key)">{{ card.name }}</button><span v-if="(card.total > 0)" class="muted">{{ card.total }}</span></h2>
-                <span v-if="card.cells.some(v => (v.levels.length > 0))" class="home-legend" title="Amber from 80%, red from 92%"><span class="home-levels" aria-hidden="true"><span class="meter"><i style="height: 45%"/></span><span class="meter"><i style="height: 70%"/></span><span class="meter"><i style="height: 30%"/></span></span>CPU, memory, disk</span>
+                <span v-if="((card.key === 'remotes') && (card.total > 0))" class="home-legend" title="Amber from 80%, red from 92%"><span class="home-levels" aria-hidden="true"><span class="meter"><i style="height: 45%"/></span><span class="meter"><i style="height: 70%"/></span><span class="meter"><i style="height: 30%"/></span></span>CPU, memory, disk</span>
                 <button v-if="(card.total > 0)" type="button" class="link dt-head-act" @click="$emit(card.make)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ card.make_text }}</button>
             </div>
             <div v-if="(card.total === 0)" class="home-none">
@@ -60,7 +57,7 @@ const home_pane = {
                     <span class="home-cell-text">
                         <a class="home-cell-name" :href="item.path" :title="item.title" @click.exact.prevent>{{ item.text }}</a>
                         <a v-if="(item.url !== '')" class="home-cell-address" :href="item.url" :title="item.line" target="_blank" rel="noopener" @click.stop>{{ item.line }}</a>
-                        <span v-else class="home-cell-said"><span v-if="(item.line !== '')" class="home-cell-line" :title="item.line">{{ item.line }}</span><span v-for="level of item.high" :key="level.key" class="home-high" :class="level.level">{{ level.label }} {{ level.percent }}%</span></span>
+                        <span v-else class="home-cell-line" :title="item.line">{{ item.line }}</span>
                     </span>
                     <span v-if="(item.levels.length > 0)" class="home-levels" role="img" :aria-label="item.levels_said" :title="item.levels_said"><span v-for="level of item.levels" :key="level.key" class="meter" :class="level.level"><i v-if="(level.percent !== null)" :style="{height: (level.percent + '%')}"/></span></span>
                 </li>
@@ -79,13 +76,6 @@ const home_pane = {
         tallies: {type: Object, required: true},
         // The page Home was opened from, marked in the list: the way back to it is in plain sight
         from: {type: String, default: ''},
-    },
-    data: function () {
-        return {
-            // The names in each card in the order they had as Home opened
-            services_order: [],
-            remotes_order: [],
-        };
     },
     computed: {
         // Every page in its group, in the order of CATEGORIES
@@ -109,8 +99,8 @@ const home_pane = {
                 none_says: 'Run the install command on a server',
             };
             return [
-                Object.assign(services, card_of('services', this.service_cells, this.services_order, SERVICES_MAX)),
-                Object.assign(remotes, card_of('remotes', this.machine_cells, this.remotes_order, REMOTES_MAX)),
+                Object.assign(services, card_of('services', this.service_cells, SERVICES_MAX)),
+                Object.assign(remotes, card_of('remotes', this.machine_cells, REMOTES_MAX)),
             ];
         },
         service_cells: function () {
@@ -145,7 +135,6 @@ const home_pane = {
                 tone: (trouble !== '') ? 'bad' : ((doing !== '') ? 'warn' : ''),
                 line: said || address.host || 'no address',
                 url: (said === '') ? address.url : '',
-                high: [],
                 levels: [],
                 levels_said: '',
             };
@@ -159,8 +148,6 @@ const home_pane = {
             const named = machine_is_new(remote) ? remote_state_text(remote) : title;
             const light = (trouble !== '') ? 'red' : ((waiting !== '') ? 'amber' : 'green');
             const levels = this.levels_of(remote);
-            // The highest first; what is wrong with the remote has the line to itself
-            const high = ((trouble !== '') || (waiting !== '')) ? [] : levels.filter(v => v.level !== '').sort((a, b) => (b.percent - a.percent)).slice(0, HIGH_MAX);
             return {
                 name: remote.name,
                 text: remote.name,
@@ -170,9 +157,8 @@ const home_pane = {
                 light: (remote.phase === 'online') ? light : 'dark',
                 work: remote.work,
                 tone: (trouble !== '') ? 'bad' : ((waiting !== '') ? 'warn' : ''),
-                line: trouble || waiting || ((high.length > 1) ? '' : (named || system)),
+                line: trouble || waiting || named || system,
                 url: '',
-                high,
                 levels,
                 levels_said: levels.map(v => v.said).join('\n'),
             };
@@ -193,31 +179,13 @@ const home_pane = {
             });
         },
     },
-    created: function () {
-        this.services_order = order_of(this.service_cells);
-        this.remotes_order = order_of(this.machine_cells);
-    },
 };
 
-// The names of the cells, what does not work first, then by name
-function order_of(cells)
-{
-    return cells.slice().sort((a, b) => (Number(b.tone === 'bad') - Number(a.tone === 'bad')) || by_name(a, b)).map(v => v.name);
-}
-
-// A card of the page of this key: its cells in this order, the ones that came since after them,
-// at most this many
-function card_of(key, cells, order, max)
+// A card of the page of this key: its cells by name, at most this many
+function card_of(key, cells, max)
 {
     const page = CATEGORIES.find(v => v.key === key);
-    const places = new Map(order.map((v, i) => [v, i]));
-    const sorted = cells.slice().sort((a, b) => (place_of(places, a) - place_of(places, b)) || by_name(a, b));
-    return {key, name: page.name, icon: page.icon, says: page.says, total: cells.length, cells: sorted.slice(0, max)};
-}
-
-function place_of(places, cell)
-{
-    return places.has(cell.name) ? places.get(cell.name) : places.size;
+    return {key, name: page.name, icon: page.icon, says: page.says, total: cells.length, cells: cells.slice().sort(by_name).slice(0, max)};
 }
 
 function by_name(a, b)

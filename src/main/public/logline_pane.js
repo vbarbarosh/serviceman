@@ -157,10 +157,10 @@ const logline_pane = {
         columns: function () {
             return [
                 {key: 'name', label: 'Remote', wraps: true},
-                {key: 'stage', label: 'Status'},
-                {key: 'sent', label: 'Sent', fold: 1, hide: v => (v.sent === '')},
-                {key: 'waiting', label: 'Queued', fold: 2, hide: v => (v.waiting === '')},
-                {key: 'last', label: 'Last sent', fold: 3, hide: v => (v.last === '')},
+                {key: 'stage', label: 'Status', room: 22},
+                {key: 'sent', label: 'Sent', room: 13, fold: 1, hide: v => (v.sent === '')},
+                {key: 'waiting', label: 'Queued', room: 13, fold: 2, hide: v => (v.waiting === '')},
+                {key: 'last', label: 'Last sent', room: 11, fold: 3, hide: v => (v.last === '')},
             ];
         },
         place_changed: function () {

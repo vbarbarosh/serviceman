@@ -18,11 +18,11 @@ const packages_manifest = {
             search: ['name', 'section', 'summary'],
             sort: {key: 'name', down: false},
             columns: [
-                {key: 'name', label: 'Package', as: 'code', sort: true},
-                {key: 'version', label: 'Version', as: 'code', fold: 4},
-                {key: 'size', label: 'Size', as: 'bytes', fold: 5, align: 'right', sort: true},
-                {key: 'section', label: 'Section', fold: 2, muted: true, sort: true},
-                {key: 'manual', label: 'Installed', as: 'flag', yes: 'manual', no: 'automatic', fold: 3, sort: true},
+                {key: 'name', label: 'Package', room: 24, as: 'code', sort: true},
+                {key: 'version', label: 'Version', room: 30, as: 'code', fold: 4},
+                {key: 'size', label: 'Size', room: 9, as: 'bytes', fold: 5, align: 'right', sort: true},
+                {key: 'section', label: 'Section', room: 14, fold: 2, muted: true, sort: true},
+                {key: 'manual', label: 'Installed', room: 12, as: 'flag', yes: 'manual', no: 'automatic', fold: 3, sort: true},
                 {key: 'summary', label: 'Description', fold: 1, wraps: true},
             ],
             commands: [

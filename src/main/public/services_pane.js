@@ -83,7 +83,7 @@ const services_pane = {
                 <span v-else class="muted">no address</span>
                 <span v-if="(row.more > 0)" class="tag">+{{ row.more }}</span>
             </template>
-            <state-pill v-else-if="(column.key === 'state')" :tone="row.pill" :text="row.state"/>
+            <state-pill v-else-if="(column.key === 'state')" :tone="row.pill" :text="row.status.text" :title="row.status.title"/>
         </template>
         <template v-if="(page_link !== null)" #foot_acts><span>All apps: <a class="dt-address" :href="page_link.href" target="_blank" rel="noopener">{{ page_link.text }}</a></span></template>
     </data-table>
@@ -141,10 +141,10 @@ const services_pane = {
             // On a remote's own page, every row is on it: no Remote column
             return [
                 {key: 'name', label: 'Name'},
-                {key: 'what', label: 'Type', fold: 1},
-                {key: 'machine', label: 'Remote', fold: 2},
-                {key: 'address', label: 'Address', fold: 3, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'what', label: 'Type', room: 13, fold: 1},
+                {key: 'machine', label: 'Remote', room: 14, fold: 2},
+                {key: 'address', label: 'Address', room: 26, fold: 3, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ].filter(v => (this.embedded === false) || (v.key !== 'machine'));
         },
         // The footer: how many, how many run, sleep, and need a look, of the remote's or all
@@ -238,7 +238,7 @@ const services_pane = {
                 // The same on a card, by the remote's name
                 on: service_machine_of(service, this.remotes) || machine,
                 tone,
-                line: trouble || this.line_of(service, tone),
+                line: trouble || ((tone === 'warn') ? service.progress_text : '') || title_line_of(service),
                 pill: {bad: 'bad', warn: 'busy'}[tone] || ((service.phase === 'running') ? 'run' : 'idle'),
                 dot: service_dot(service, this.remotes),
                 host,
@@ -248,31 +248,20 @@ const services_pane = {
                 brought: this.brought_to(service),
                 type: service.type,
                 state: service_state_word(service, this.remotes),
+                status: this.status_of(service, tone),
             };
         },
-        // The line under the name of one that works: what it is doing, orange; else its title, or
-        // one short line about now when it has none
-        line_of: function (service, tone) {
-            if ((tone === 'warn') && (service.progress_text !== null) && (service.progress_text !== '')) {
-                return service.progress_text;
+        // Its state in the table, as in its own head: after the word, for one that runs as it
+        // should, how many of its copies do, or how long it is up. Its title says when it sleeps
+        status_of: function (service, tone) {
+            const word = service_state_word(service, this.remotes);
+            if ((tone !== '') || (service.phase !== 'running')) {
+                return {text: word, title: word};
             }
-            return title_line_of(service) || this.detail_of(service);
-        },
-        // One short line about now: how many run, or when it goes to sleep
-        detail_of: function (service) {
-            if ((service.phase === 'running') && (service.policy.instances.max > 1)) {
-                return `${service.instances_running} of ${service.policy.instances.max} instances`;
-            }
-            if ((service.phase === 'running') && (service.stop_in_ms !== null)) {
-                return `sleeps in ${format_ms(service.stop_in_ms)}`;
-            }
-            if ((service.phase === 'running') && (service.uptime_ms !== null)) {
-                return `up ${format_ms(service.uptime_ms)}`;
-            }
-            if ((service.phase === 'stopped') && (service.policy.start === 'on_demand')) {
-                return 'on demand';
-            }
-            return '';
+            const {max} = service.policy.instances;
+            const up = ((service.uptime_ms === null) || (service.uptime_ms === undefined)) ? '' : ` · up ${format_ms(service.uptime_ms)}`;
+            const text = word + ((max > 1) ? ` · ${service.instances_running} of ${max}` : up);
+            return {text, title: (service.stop_in_ms === null) ? text : `${text}, sleeps in ${format_ms(service.stop_in_ms)}`};
         },
         // The remotes a program's port is brought to by the forwards that are part of it
         brought_to: function (service) {

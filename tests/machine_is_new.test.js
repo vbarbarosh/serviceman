@@ -23,19 +23,18 @@ test('a remote only named so far opens on the line to run there, and on its Over
     assert.strictEqual(page.route_page, '/remotes/vps2/install');
     const fresh = head_of(remote_page, page);
     assert.deepStrictEqual(fresh.state_pill, {tone: 'idle', text: 'Not connected'});
-    assert.strictEqual(fresh.down, null, 'nothing is wrong with it');
+    assert.strictEqual(fresh.why, '', 'nothing is wrong with it');
     assert.strictEqual(fresh.line_title, 'VPS in Helsinki');
-    assert.deepStrictEqual(fresh.tabs_shown.map(v => v.key), ['install', 'services', 'databases', 'logs', 'settings']);
-    assert.deepStrictEqual(fresh.tabs_more.map(v => v.key), ['configure']);
+    assert.deepStrictEqual(tabs_said(fresh.tabs_shown), ['install', 'services', 'databases', 'files -', 'logs', 'settings'], 'each tab in its place, one that needs the agent disabled');
 
     // One that went says since when, as before
     page.remote_select_named('server');
     assert.strictEqual(page.route_page, '/remotes/server');
     const away = head_of(remote_page, page);
     assert.strictEqual(away.state_pill.tone, 'bad');
-    assert.match(away.down, /^Offline since .*10:20/);
-    assert.deepStrictEqual(away.tabs_shown.map(v => v.key), ['overview', 'services', 'databases', 'logs', 'settings']);
-    assert.deepStrictEqual(away.tabs_more.map(v => v.key), ['configure', 'install']);
+    assert.match(away.why, /^since .*10:20$/);
+    assert.deepStrictEqual(tabs_said(away.tabs_shown), ['overview', 'services', 'databases', 'files -', 'logs', 'settings']);
+    assert.deepStrictEqual(tabs_said(away.tabs_more).filter(v => (v.endsWith(' -') === false)), ['configure', 'install']);
     assert.strictEqual(page.tallies.remotes.text, '1 offline', 'the one that went');
 
     page.remote_select_named('vps2');
@@ -96,9 +95,15 @@ test('a service on it waits for it, and is not broken', async function () {
     assert.strictEqual(service_state_word(notes, REMOTES), 'remote not connected');
     assert.strictEqual(service_trouble_said(notes, REMOTES, NOW), '');
     const note = service_note_said(notes, REMOTES[2], NOW);
-    assert.deepStrictEqual([note.tone, note.title, note.texts, note.action], ['idle', 'Remote not connected', ['Install the agent'], 'machine']);
+    assert.deepStrictEqual([note.tone, note.brief, note.is_more], ['idle', '', false], 'its state says it all');
     assert.strictEqual(service_state_word(service('shop', 'server'), REMOTES), 'remote offline');
 });
+
+// Tabs by their keys, a disabled one with a dash after it
+function tabs_said(tabs)
+{
+    return tabs.map(v => v.disabled ? `${v.key} -` : v.key);
+}
 
 function remote(name, about)
 {

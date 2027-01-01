@@ -1,7 +1,5 @@
-import clock_of from './clock_of.js';
 import remote_charts from './remote_charts.js';
 import remote_machine from './remote_machine.js';
-import remote_unanswered_said from './remote_unanswered_said.js';
 import to_clipboard from './to_clipboard.js';
 
 // How long the Copy button says it copied
@@ -16,9 +14,6 @@ const remote_overview = {
     template: `
 <article id="detail" class="ov-pane">
     <div class="ov">
-        <p v-if="(unanswered_said !== '')" class="alert">{{ unanswered_said }}</p>
-        <p v-if="view.error" class="alert"><strong>Last error:</strong> {{ view.error }}</p>
-        <p v-if="servermon_text" class="alert">{{ servermon_text }}</p>
         <p v-if="(view.machine === null)" class="muted">Not connected</p>
         <remote-charts v-if="(view.machine !== null)" :view="view" :charts="charts" @range="$emit('range', $event)" @tab="$emit('tab', $event)"/>
         <remote-machine v-if="(view.machine !== null)" :key="('machine-' + view.name)" :view="view" @tab="$emit('tab', $event)"/>
@@ -39,25 +34,6 @@ const remote_overview = {
         return {raw_open: false, copied: false, copied_timer: null};
     },
     computed: {
-        // Its calls waiting for answers while its link stays up, in words; '' while it answers
-        unanswered_said: function () {
-            return remote_unanswered_said(this.view);
-        },
-        // The numbers come from servermon on that remote: when they cannot, it says why, above them
-        servermon_text: function () {
-            const machine = this.view.machine;
-            if ((this.view.phase !== 'online') || (machine === null) || (machine.servermon === null)) {
-                return null;
-            }
-            if (machine.servermon.state === 'off') {
-                return 'No metrics: SERVICEMAN_LOG_DIR is not set';
-            }
-            if (machine.servermon.state === 'silent') {
-                const last_at = machine.servermon.last_at;
-                return `No metrics: servermon ${(last_at === null) ? 'has no data' : `silent since ${clock_of(last_at)}`}`;
-            }
-            return null;
-        },
         raw: function () {
             return JSON.stringify(this.view, null, 4);
         },

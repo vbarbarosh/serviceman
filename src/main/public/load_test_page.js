@@ -93,14 +93,14 @@ const load_test_page = {
             }
             return [
                 {key: 'when', label: 'Started'},
-                {key: 'result', label: 'Result', phone: 'state'},
-                {key: 'reqs', label: 'Requests', fold: 6, hide: result},
-                {key: 'rps', label: 'Req/s', fold: 7, hide: result},
-                {key: 'med', label: 'Median', fold: 8, hide: result},
-                {key: 'p95', label: 'p95', fold: 4, hide: result},
-                {key: 'max', label: 'Max', fold: 3, hide: result},
-                {key: 'errors', label: 'Errors', fold: 5, hide: result},
-                {key: 'wake', label: 'Cold start', fold: 2, hide: v => (v.wake_ms === null)},
+                {key: 'result', label: 'Result', room: 16, phone: 'state'},
+                {key: 'reqs', label: 'Requests', room: 10, fold: 6, hide: result},
+                {key: 'rps', label: 'Req/s', room: 9, fold: 7, hide: result},
+                {key: 'med', label: 'Median', room: 10, fold: 8, hide: result},
+                {key: 'p95', label: 'p95', room: 10, fold: 4, hide: result},
+                {key: 'max', label: 'Max', room: 10, fold: 3, hide: result},
+                {key: 'errors', label: 'Errors', room: 9, fold: 5, hide: result},
+                {key: 'wake', label: 'Cold start', room: 12, fold: 2, hide: v => (v.wake_ms === null)},
             ];
         },
     },

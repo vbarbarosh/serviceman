@@ -85,8 +85,8 @@ Then **Access**, its own remote, each other one its port is brought to and its p
 port, a line each with how it stands, in a pill (active, starting, disabled, or its remote
 offline), and **Copy URL**; on a phone a line's buttons take a row of their own at its foot. Then
 the databases beside it in its server, and two **Delete…** strips at the foot ([Delete](#delete)).
-Coming up, its steps are listed, the one now turning; failed, a red note says why, with
-**Start**; its remote away, a red note says so, and its numbers are the last read, with
+Coming up, its steps stand in the place of **Access**, the one now turning; failed, why it did
+and **Start**. Its remote away, its state says so, and its numbers are the last read, with
 when. A server with no database in it yet is a page of its own, with
 **+ Database**, New database opened on its engine and remote.
 

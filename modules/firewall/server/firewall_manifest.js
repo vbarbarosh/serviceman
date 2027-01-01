@@ -22,10 +22,10 @@ const firewall_manifest = {
             find: 'a rule',
             search: ['command', 'comment'],
             columns: [
-                {key: 'action', label: 'Action'},
-                {key: 'port', label: 'Port'},
-                {key: 'from', label: 'From', fold: 3},
-                {key: 'to', label: 'To', fold: 2, muted: true},
+                {key: 'action', label: 'Action', room: 11},
+                {key: 'port', label: 'Port', room: 12},
+                {key: 'from', label: 'From', room: 18, fold: 3},
+                {key: 'to', label: 'To', room: 22, fold: 2, muted: true},
                 {key: 'comment', label: 'Comment', fold: 1, muted: true},
             ],
             commands: [
@@ -41,10 +41,10 @@ const firewall_manifest = {
             search: ['port', 'address'],
             sort: {key: 'port', down: false},
             columns: [
-                {key: 'port', label: 'Port', sort: true},
-                {key: 'proto', label: 'Protocol', fold: 3, muted: true},
+                {key: 'port', label: 'Port', room: 12, sort: true},
+                {key: 'proto', label: 'Protocol', room: 10, fold: 3, muted: true},
                 {key: 'address', label: 'Address', as: 'code', fold: 2},
-                {key: 'state', label: 'State', fold: 1, muted: true},
+                {key: 'state', label: 'State', room: 12, fold: 1, muted: true},
             ],
             commands: [],
         },

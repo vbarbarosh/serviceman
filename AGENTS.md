@@ -74,6 +74,11 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   document and comment. The computer serviceman itself runs on is the serviceman host.
   `tests/remote_words.test.js` fails on a text with the other word. Names keep it: a field of the
   API or the config (`boards[].machines`), a flag (`--machine`), a function, a file.
+- **Everything has one place.** A page is known by where things stand, not read anew: a value that
+  grows, a state that changes or a row that comes moves nothing beside it. A table's column has its
+  `room`, a button whose word changes is as wide as each of them (`data-words`), what cannot be
+  pressed now is disabled and not taken away, a list stands by name and never by state, and what
+  comes and goes stands last or in a place kept for it. `tests/fixed_places.test.js` holds it.
 - **Plain CSS.** The pages' stylesheets (`src/main/public/serviceman.css`,
   `modules/*/ui/*.css`, `logline/log-ui/styles.css`,
   `src/web-terminal/public/web_terminal.css`) are served as they are, with no preprocessor for

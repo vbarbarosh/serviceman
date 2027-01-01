@@ -8,22 +8,20 @@ const ICONS = {
     stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
     bad: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/>',
     again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/>',
-    away: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M3 3l18 18"/>',
 };
 
-// One note under a service's head, when how it stands wants a word: why, and the way to its logs
-// or its remote (service_note_said). One that nothing answers where it was told to, and that
-// listens somewhere else, has each port it has open on a line, with a button that puts that port in
-// its settings: a plain one while it starts, as an app may open another port before its own. Start
-// and Stop stay in the head.
+// The note at the end of a service's Overview, when how it stands has more to it than the line in
+// its head: why, its last lines, and the way to its logs (service_note_said). It is the last thing
+// there, so nothing moves as it comes and goes. One that nothing answers where it was told to, and
+// that listens somewhere else, has each port it has open on a line, with a button that puts that
+// port in its settings: a plain one while it starts, as an app may open another port before its
+// own. Start and Stop stay in the head.
 //
 //     view      the service as the status has it
 //     remote   the remote it runs on as the status has it, or null
-//     lines_below    whether its lines stand right under the note
-//     fields_below    whether the fields of its Settings do
 const service_note = {
     template: `
-<div v-if="(note !== null)" class="card svc-note" :class="('svc-note-' + note.tone)" role="status">
+<div v-if="((note !== null) && note.is_more)" class="card svc-note" :class="('svc-note-' + note.tone)" role="status">
     <svg class="svc-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="icons[note.icon]"/>
     <div class="svc-note-body">
         <b>{{ note.title }}</b>
@@ -39,23 +37,20 @@ const service_note = {
         <p v-if="(port_error !== '')" class="bad" role="alert">{{ port_error }}</p>
     </div>
     <button v-if="(note.action === 'logs')" type="button" @click="$emit('logs')">Logs</button>
-    <button v-else-if="(note.action === 'machine')" type="button" @click="$emit('machine', machine.name)">Open remote</button>
 </div>
 `,
     components: {'copy-progress': copy_progress},
     props: {
         view: {type: Object, required: true},
         machine: {type: Object, default: null},
-        lines_below: {type: Boolean, default: false},
-        fields_below: {type: Boolean, default: false},
     },
-    emits: ['logs', 'machine'],
+    emits: ['logs'],
     data: function () {
         return {icons: ICONS, port_busy: false, port_error: ''};
     },
     computed: {
         note: function () {
-            return service_note_said(this.view, this.machine, Date.now(), {lines_below: this.lines_below, fields_below: this.fields_below});
+            return service_note_said(this.view, this.machine, Date.now());
         },
     },
     methods: {

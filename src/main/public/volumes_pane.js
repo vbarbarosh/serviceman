@@ -22,7 +22,7 @@ const volumes_pane = {
             <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter volumes" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="$emit('only', (chip.value === '' ? null : chip.value))">
-                    <span v-if="chip.away" class="dot failed"/>
+                    <span v-if="(chip.value !== '')" class="dot" :class="(chip.away ? 'failed' : 'running')"/>
                     <span class="dt-chip-name">{{ chip.label }}</span>
                     <span class="muted">{{ chip.count }}</span>
                 </button>
@@ -63,8 +63,8 @@ const volumes_pane = {
         columns: function () {
             return [
                 {key: 'name', label: 'Name'},
-                {key: 'kept', label: 'Used by', fold: 2, hide: v => (v.used_by.length === 0), phone: 'row'},
-                {key: 'on', label: 'Remote', fold: 3},
+                {key: 'kept', label: 'Used by', room: 30, fold: 2, hide: v => (v.used_by.length === 0), phone: 'row'},
+                {key: 'on', label: 'Remote', room: 14, fold: 3},
             ];
         },
         // The footer: how many volumes, on how many remotes

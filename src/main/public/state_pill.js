@@ -3,7 +3,7 @@
 // has is cut with an ellipsis, inside the pill. What follows the state's word, " · up 2d", is a
 // part of its own: a head in one row leaves it out (item-brief).
 const state_pill = {
-    template: `<span class="st-pill" :class="tone"><i aria-hidden="true"/><span>{{ word }}<span v-if="(rest !== '')" class="st-pill-rest">{{ rest }}</span></span></span>`,
+    template: `<span class="st-pill" :class="tone" :title="text"><i aria-hidden="true"/><span>{{ word }}<span v-if="(rest !== '')" class="st-pill-rest">{{ rest }}</span></span></span>`,
     props: {
         tone: {type: String, required: true},
         text: {type: String, required: true},

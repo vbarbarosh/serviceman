@@ -78,8 +78,8 @@ const secrets_form = {
         columns: function () {
             return [
                 {key: 'name', label: 'Name'},
-                {key: 'length', label: 'Length', fold: 1, align: 'right', phone: 'hide'},
-                {key: 'users', label: 'Used by', fold: 2, phone: 'row'},
+                {key: 'length', label: 'Length', room: 14, fold: 1, align: 'right', phone: 'hide'},
+                {key: 'users', label: 'Used by', room: 30, fold: 2, phone: 'row'},
             ];
         },
         // The footer: how many, in the library and held by services

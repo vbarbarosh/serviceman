@@ -32,7 +32,10 @@ const ROW_PX = 44;
 // sit last, one style for all; where they do not fit, a ⋯ at the row's end is the menu of them.
 //
 // Props
-//     columns    [{key, label, fold, wraps, clip, align, sort, wide, hide, spread}]: fold a number, the
+//     columns    [{key, label, room, fold, wraps, clip, align, sort, wide, hide, spread}]: room how
+//                many characters wide the column is, whatever its cells say: a value that grows,
+//                or a row that comes or goes, moves no column. The name, which has none, takes
+//                what the others leave; a cell wider than its room widens it; fold a number, the
 //                lowest folds first, or absent for a column that never folds; wraps for a name
 //                that may wrap; clip for one line cut with … (whole on the thing's page);
 //                align 'right' for figures; sort for a header that sorts on a click;
@@ -141,6 +144,12 @@ const data_table = {
     <slot v-else-if="is_read" name="rows" :rows="rows_shown">
     <fold-table v-slot="fold" :order="fold_order">
         <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}" :aria-rowcount="(is_long ? (rows_shown.length + 1) : undefined)">
+            <colgroup>
+                <col v-if="(selected !== undefined)">
+                <col v-for="column of columns_shown" :key="column.key" :data-fold="fold_name(column)" :style="room_of(column)">
+                <col v-if="(has_actions && (framed === false))" data-fold="actions">
+                <col v-if="menu_shown(fold.folded)">
+            </colgroup>
             <thead>
                 <tr>
                     <th v-if="(selected !== undefined)" class="dt-tick"><input v-if="tick_all" type="checkbox" aria-label="Tick every row" :checked="all_ticked" @change="tick_every($event.target.checked)"></th>
@@ -471,6 +480,10 @@ const data_table = {
         },
         fold_name: function (column) {
             return Number.isFinite(column.fold) ? column.key : undefined;
+        },
+        // The width of a column, its cells' padding added to its room; none for the name's
+        room_of: function (column) {
+            return (column.room === undefined) ? null : {width: `calc(${column.room}ch + var(--cell-pad))`};
         },
         sorted_by: function (column) {
             return (this.sort !== null) && (this.sort.key === column.key);

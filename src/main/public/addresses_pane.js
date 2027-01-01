@@ -91,12 +91,12 @@ const addresses_pane = {
         columns: function () {
             return [
                 {key: 'address', label: 'Address'},
-                {key: 'who', label: 'Access', fold: 5},
-                {key: 'service', label: 'Service', fold: 4},
-                {key: 'set_in', label: 'Settings', fold: 3, phone: 'hide'},
-                {key: 'through', label: 'Via', fold: 2, phone: 'hide'},
-                {key: 'behind', label: 'Auth', fold: 1, phone: 'hide'},
-                {key: 'on', label: 'Status', phone: 'state'},
+                {key: 'who', label: 'Access', room: 11, fold: 5},
+                {key: 'service', label: 'Service', room: 18, fold: 4},
+                {key: 'set_in', label: 'Settings', room: 10, fold: 3, phone: 'hide'},
+                {key: 'through', label: 'Via', room: 18, fold: 2, phone: 'hide'},
+                {key: 'behind', label: 'Auth', room: 14, fold: 1, phone: 'hide'},
+                {key: 'on', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         // The footer: how many, behind a wall, not opening, and not told

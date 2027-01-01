@@ -27,13 +27,16 @@ test('the Overview of a running service has when it ran and no line it printed: 
     assert.ok(logs.includes(` Latest lines ${PRINTED.join(' ')} `), logs);
 });
 
-test('over the Overview of a failed one the note has its last lines and the way to its Logs', async function () {
+// Over the Overview it moved everything under it down, and up again, at every start
+test('under the Overview of a failed one the note has its last lines and the way to its Logs', async function () {
     const failed = [{phase: 'failed', failures: 3, gave_up: true}, {phase: 'failed', exit: 'code 1'}];
     const overview = await drawn('overview', ...failed);
-    assert.ok(overview.includes(` Failed: exit code 1 3 failed starts, no more retries ${PRINTED.slice(-3).join(' ')} Logs Uptime `), overview);
+    assert.ok(overview.includes(' crm failed exit code 1, 3 failed starts, no more retries '), 'why, beside its state');
+    assert.match(overview, / Uptime .* Failed: exit code 1 3 failed starts, no more retries opening the port Error: listen EADDRINUSE Node\.js v24\.4\.1 Logs $/, 'the last thing there');
 
-    // On its Logs they stand under the note, every one of them, and are not said twice
+    // On its Logs they stand every one of them, and are not said twice
     const logs = await drawn('logs', ...failed);
+    assert.ok(logs.includes(' crm failed exit code 1, 3 failed starts, no more retries '), 'on every tab');
     assert.ok(logs.includes(` Latest lines ${PRINTED.join(' ')} `), logs);
     assert.strictEqual(logs.split(PRINTED.at(-1)).length, 2, logs);
 });

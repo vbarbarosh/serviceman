@@ -22,10 +22,10 @@ import under_trouble from '../../under_trouble.js';
 // all. A row is a port joined with what the firewall does to it (firewall_ports), not a socket
 // as the module lists them, so its columns are the page's own.
 const PORT_COLUMNS = [
-    {key: 'port', label: 'Port'},
-    {key: 'reach', label: 'Access', fold: 2},
+    {key: 'port', label: 'Port', room: 12},
+    {key: 'reach', label: 'Access', room: 20, fold: 2},
     {key: 'firewall', label: 'Firewall', wraps: true},
-    {key: 'held', label: 'Process', fold: 1, hide: v => (v.held === '')},
+    {key: 'held', label: 'Process', room: 18, fold: 1, hide: v => (v.held === '')},
 ];
 
 // Which ports the list shows: all of them, those others can reach, or those only this remote can

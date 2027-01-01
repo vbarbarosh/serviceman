@@ -121,13 +121,14 @@ test('a raid that misses a disk says it first, in red; a part not read makes no 
     }
 });
 
-test('System says what every agent says with its beats, and what moves only of a remote that is here', async function () {
+// One away lost three facts, and those after them moved into their places
+test('System says what every agent says with its beats, and a dash for what moves of a remote that is away', async function () {
     const machine_system_facts_of = await page_file('machine_system_facts_of');
     const now = new Date(2027, 0, 1, 12).getTime();
     const machine = machine_of({os: 'Ubuntu 24.04.1 LTS', platform: 'Linux 6.8.0', uptime_ms: 50*HOUR_MS, temperature: {c: 48, of: 'CPU'}, battery: {percent: 83, status: 'charging'}});
     const still = ['Docker: docker 28.0.0'];
     assert.deepStrictEqual(facts_said(machine_system_facts_of({name: 'laptop', phase: 'online', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', 'Uptime: 2d 2h · since 30 December', 'Temperature: 48°C · CPU', 'Battery: 83% · charging', ...still]);
-    assert.deepStrictEqual(facts_said(machine_system_facts_of({name: 'laptop', phase: 'offline', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', ...still]);
+    assert.deepStrictEqual(facts_said(machine_system_facts_of({name: 'laptop', phase: 'offline', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', 'Uptime: — · \u00a0', 'Temperature: — · \u00a0', 'Battery: — · \u00a0', ...still]);
     const bare = machine_system_facts_of({name: 'laptop', phase: 'online', machine: machine_of({os: null, docker: null, uptime_ms: null})}, now);
     assert.deepStrictEqual(facts_said(bare), ['System: linux', 'Arch: x64', 'Docker: none']);
     assert.deepStrictEqual(bare[2].is_bad, true);

@@ -187,7 +187,7 @@ const find_palette = {
                 out.push(page_item(page.name, page.says, page.path, []));
             }
             for (const remote of this.state.remotes) {
-                for (const tab of remote_tabs_of(remote, this.remote_tabs)) {
+                for (const tab of remote_tabs_of(remote, this.remote_tabs).filter(v => (v.disabled === false))) {
                     out.push(page_item(tab.label, remote.title || remote.name, path_of(['remotes', remote.name].concat(tab_path(tab))), [remote.name, WORDS_BY_TAB[tab.key] || '']));
                 }
             }

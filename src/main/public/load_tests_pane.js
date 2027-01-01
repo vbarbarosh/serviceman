@@ -79,12 +79,12 @@ const load_tests_pane = {
         test_columns: function () {
             return [
                 {key: 'name', label: 'Test'},
-                {key: 'service', label: 'Target', fold: 3},
-                {key: 'remote', label: 'Remote', fold: 1},
-                {key: 'load', label: 'Load', fold: 2, phone: 'hide'},
-                {key: 'p95', label: 'p95', fold: 5, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
-                {key: 'rps', label: 'Req/s', fold: 4, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
-                {key: 'last', label: 'Status', phone: 'state'},
+                {key: 'service', label: 'Target', room: 16, fold: 3},
+                {key: 'remote', label: 'Remote', room: 14, fold: 1},
+                {key: 'load', label: 'Load', room: 16, fold: 2, phone: 'hide'},
+                {key: 'p95', label: 'p95', room: 9, fold: 5, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
+                {key: 'rps', label: 'Req/s', room: 9, fold: 4, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
+                {key: 'last', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         // The footer: how many tests, running, and failed last time

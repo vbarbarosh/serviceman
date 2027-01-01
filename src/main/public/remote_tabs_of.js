@@ -1,15 +1,16 @@
 import machine_is_new from './machine_is_new.js';
 
-// The tabs a remote's page has, of all there are: those its agent must answer only while it is
-// linked, Install only while it is not. One only named so far has Install first, in the place of
-// its Overview: nothing is known of it yet.
+// The tabs a remote's page has, each in one place whatever state the remote is in: those its agent
+// must answer are disabled while it is away. Install is there only then, after the rest; one only
+// named so far has it first, in the place of its Overview: nothing is known of it yet.
 //
 //     tabs   [{key, label, main, online}, …], online true for those its agent must answer, false
 //            for Install, left out for the rest
+//     ->     [{key, label, main, online, disabled}, …]
 function remote_tabs_of(remote, tabs)
 {
     const online = (remote.phase === 'online');
-    const had = tabs.filter(v => (v.online === undefined) || (v.online === online));
+    const had = tabs.filter(v => (v.online !== false) || (online === false)).map(v => Object.assign({}, v, {disabled: ((v.online === true) && (online === false))}));
     if (machine_is_new(remote) === false) {
         return had;
     }

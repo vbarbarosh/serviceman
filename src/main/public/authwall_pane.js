@@ -76,9 +76,9 @@ const authwall_pane = {
         columns: function () {
             return [
                 {key: 'name', label: 'Authwall'},
-                {key: 'guards', label: 'Used by', fold: 2, phone: 'line'},
-                {key: 'machine', label: 'Remote', fold: 1, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'guards', label: 'Used by', room: 26, fold: 2, phone: 'line'},
+                {key: 'machine', label: 'Remote', room: 14, fold: 1, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         rows: function () {

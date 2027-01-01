@@ -567,10 +567,17 @@ button:disabled:hover {
     margin: 1rem 0;
 }
 
+/* --cell-pad: the padding of a cell, both sides, a column's room comes without it (data_table.js) */
 .fold-room > table {
+    --cell-pad: .9rem;
+
     width: 100%;
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
+}
+
+.fold-room > table.dt-framed {
+    --cell-pad: 28px;
 }
 
 .fold-room > table.fold-measure {
@@ -825,6 +832,13 @@ button:disabled:hover {
     border-top: 1px solid var(--line);
     border-bottom: 0;
     vertical-align: middle;
+}
+
+/* A name with a line under it is no taller than its tile: every row has one height, so a line that
+   comes, a reason in red, moves no row under it */
+.fold-room > table.dt-framed .dt-name-text {
+    margin-block: -2px;
+    line-height: 1.25;
 }
 
 .fold-room > table.dt-framed > tbody > tr:first-child > td {
@@ -1242,10 +1256,10 @@ button.dt-menu[aria-expanded="true"] {
 }
 
 /* A table measures its cells at their whole width (fold_table.js), and a percentage counts for
-   nothing there: in one, the pill's cap is in characters alone, or a long state folds away the
-   columns beside it */
+   nothing there: in one, the pill's cap is in characters alone, the room of a list's Status: a
+   long state is cut, whole in its title, and moves no column beside it */
 .fold-room .st-pill {
-    max-width: 40ch;
+    max-width: 22ch;
 }
 
 .st-pill > i {
@@ -1360,6 +1374,7 @@ a.dt-address + .tag {
         width: 100%;
     }
 
+    .fold-room > table.dt-framed > colgroup,
     .fold-room > table.dt-framed > thead {
         display: none;
     }
@@ -1511,6 +1526,12 @@ a.dt-address + .tag {
     letter-spacing: inherit;
     text-transform: inherit;
     transition: color .12s ease;
+}
+
+/* In a column of figures the arrow comes before the word, which stays over them */
+.data-table .dt-right button.dt-sort {
+    display: inline-flex;
+    flex-direction: row-reverse;
 }
 
 .data-table button.dt-sort:hover,
@@ -1947,6 +1968,12 @@ main > section:has(> #page > #detail.fm) {
     white-space: nowrap;
 }
 
+/* A number has the room of a long one: the tabs after it stay as it changes */
+.item-slim-facts b {
+    display: inline-block;
+    min-width: 6.5ch;
+}
+
 .item-slim-facts b.dim {
     color: var(--muted);
 }
@@ -2082,6 +2109,11 @@ main > section:has(> #page > #detail.fm) {
     padding: 20px 24px;
 }
 
+/* Beside its numbers everything starts at the head's top: a line more in one part moves no other */
+.item-top:has(> .item-facts) {
+    align-items: flex-start;
+}
+
 /* Why what was pressed in it was not taken on, under its buttons */
 .item-card > .item-refused {
     margin: 0 24px 18px;
@@ -2105,11 +2137,40 @@ main > section:has(> #page > #detail.fm) {
     min-width: 0;
 }
 
+/* The name has a row of its own and its state the row under it, on every page, however long
+   either is. A second state begins where the longest usual first one ends */
 .item-name {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 12px;
+    display: grid;
+    grid-template-columns: minmax(10rem, max-content) minmax(0, 1fr);
+    gap: 6px 10px;
     align-items: center;
+    justify-items: start;
+}
+
+.item-name h1 {
+    grid-column: 1 / -1;
+}
+
+.item-name > .st-pill:last-child:nth-child(2) {
+    grid-column: 1 / -1;
+}
+
+/* Why it stands so, beside its state: in one place on every tab, two lines at most and no taller
+   than the state, whole in its title. Nothing moves as it comes and goes */
+.item-why {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-block: -3px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.item-why.bad {
+    color: var(--bad);
 }
 
 .item-name h1 {
@@ -2184,10 +2245,14 @@ main > section:has(> #page > #detail.fm) {
 .item-facts {
     display: flex;
     flex: none;
+    gap: 0;
     margin: 0 0 0 auto;
 }
 
+/* Each as wide as the next whatever it says: a number that grows moves nothing beside it */
 .item-facts > div {
+    box-sizing: border-box;
+    width: 172px;
     min-width: 0;
     padding: 2px 22px;
     border-left: 1px solid var(--line);
@@ -2226,12 +2291,18 @@ main > section:has(> #page > #detail.fm) {
     font-weight: 500;
 }
 
+/* What the value is out of begins in one place, be the value 8 GB or 512 GB */
+.item-facts .fact-value {
+    display: inline-block;
+    min-width: 3.6em;
+}
+
 /* A fact's last ten minutes, in place of its bar: the line in the accent over the area under it,
    a dot on the newest point; grey and with no dot for a remote that is away */
 .item-facts .spark {
     position: relative;
     display: block;
-    width: 120px;
+    width: 100%;
     height: 30px;
     margin-top: 6px;
 }
@@ -2309,7 +2380,7 @@ main > section:has(> #page > #detail.fm) {
 
 .item-facts .meter {
     display: block;
-    width: 120px;
+    width: 100%;
     max-width: none;
     height: 6px;
     margin: 7px 0 0;
@@ -2334,21 +2405,7 @@ main > section:has(> #page > #detail.fm) {
         border-top: 1px solid var(--line);
     }
 
-    .item-facts > div {
-        flex: 1;
-        padding: 0 12px;
-    }
-
-    .item-facts > div:first-child {
-        padding-left: 0;
-    }
-
-    .item-facts .meter,
-    .item-facts .spark {
-        width: 100%;
-    }
-
-    /* The chart is as wide as its fact, which is as wide as what it says: three fit on a phone */
+    /* The chart is as wide as its fact: three fit on a phone */
     .item-facts .spark svg {
         position: absolute;
         inset: 0;
@@ -2400,13 +2457,15 @@ main > section:has(> #page > #detail.fm) {
     letter-spacing: 1px;
 }
 
-/* A head too narrow for its facts side by side: they wrap onto rows, each as wide as what it
-   says or wider, as many to a row as fit, a line over each row and between two beside each
-   other, each fact's own. The facts reach 13 px to the left and that strip is cut away, so the
-   fact a row begins with shows no line on its left and starts where the name does. */
+/* A head too narrow for its facts beside its name: they stand under it in columns of one width,
+   three to a row on a phone, four in twos, by the room there is and never by what they say, a
+   line over each row and between two beside each other, each fact's own. The facts reach 13 px to
+   the left and that strip is cut away, so the fact a row begins with shows no line on its left
+   and starts where the name does. */
 @container item-card (max-width: 72rem) {
     .item-facts {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
         gap: 0;
         width: calc(100% + 13px);
         margin-left: -13px;
@@ -2415,20 +2474,41 @@ main > section:has(> #page > #detail.fm) {
         clip-path: inset(0 0 0 13px);
     }
 
+    .item-facts:has(> :nth-child(4)) {
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    }
+
     .item-facts > div,
     .item-facts > div:first-child {
-        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        width: auto;
         padding: 12px 12px 0;
         border-top: 1px solid var(--line);
         border-left: 1px solid var(--line);
     }
 
-    .item-facts > div + div {
-        padding-left: 12px;
+    /* The charts stand on one line, though a value beside has a line more */
+    .item-facts > div > .spark,
+    .item-facts > div > .meter {
+        margin-top: auto;
+    }
+}
+
+/* A phone's columns have no room for 512 GB of 1023 GB on one line: of what, under it. Nor has the
+   row under the name for two states whole: the first is its word alone */
+@container item-card (max-width: 40rem) {
+    .item-facts dd small {
+        display: block;
+        margin-left: 0;
     }
 
-    .item-facts > .fact-of {
-        min-width: 9rem;
+    .item-name {
+        grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    .item-name:has(> .st-pill + .st-pill) > .st-pill .st-pill-rest {
+        display: none;
     }
 }
 
@@ -2822,6 +2902,7 @@ main > section:has(> #page > #detail.fm) {
 
     .item-head .item-facts > div {
         flex: 1;
+        width: auto;
         padding: 0 12px;
     }
 
@@ -2887,12 +2968,13 @@ main > section:has(> #page > #detail.fm) {
     .item-brief .charts-switch,
     .item-brief .item-side button:has(+ .item-menu-wrap),
     .item-brief .item-name > .st-pill + .st-pill,
+    .item-brief .item-why,
     .item-brief .st-pill-rest {
         display: none;
     }
 
     .item-brief .item-name {
-        flex-wrap: nowrap;
+        display: flex;
         gap: 8px;
     }
 
@@ -3006,8 +3088,11 @@ main > section:has(> #page > #detail.fm) {
     }
 }
 
-/* The newest lines serviceman keeps of what a service printed, on its Logs */
+/* The newest lines serviceman keeps of what a service printed, on its Logs: as tall with one line
+   as with all it keeps, so what stands under it stays */
 .svc-tail {
+    box-sizing: border-box;
+    min-height: calc(19.2em + 28px);
     margin: 0;
     padding: 14px 18px;
     font-size: 13px;
@@ -3245,6 +3330,11 @@ main > section:has(> #page > #detail.fm) {
     --edge: var(--busy);
     border-color: var(--busy-edge);
     background: var(--busy-soft);
+}
+
+/* Under its Overview, whose own padding is the room between */
+#detail + .card.svc-note {
+    margin: 0 var(--page-x) 24px;
 }
 
 .svc-note-icon {
@@ -6130,11 +6220,12 @@ article.logline > .page-head {
     background: var(--panel-2);
 }
 
-/* When it last looked, beside the button that looks again */
+/* When it last looked, beside the button that looks again: a longer time has its room from the start */
 .page-head-when {
     display: inline-flex;
     gap: 6px;
     align-items: center;
+    min-width: 10.5rem;
     color: var(--muted);
     white-space: nowrap;
 }
@@ -8738,17 +8829,6 @@ button.link.home-head {
     min-width: 0;
 }
 
-/* What is said under a name; at its right end, beside the levels, the ones of them that are high */
-.home-cell-said {
-    display: flex;
-    gap: 9px;
-    width: 100%;
-}
-
-.home-cell-said > .home-cell-line {
-    flex: 1 1 auto;
-}
-
 .home-cell-name,
 .home-cell-line,
 .home-cell-address {
@@ -8789,18 +8869,6 @@ button.link.home-head {
 .home-cell-name:hover,
 .home-cell-address:hover {
     text-decoration: underline;
-}
-
-.home-high {
-    flex: none;
-    color: var(--busy-text);
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-    line-height: 19px;
-}
-
-.home-high.full {
-    color: var(--bad);
 }
 
 /* A remote's CPU, memory and disk: three thin upright meters at the end of its cell, softer than
@@ -9887,9 +9955,11 @@ button.palette-hit.on {
         max-width: none;
     }
 
+    /* It and the buttons after it stand at the row's end, whatever comes before them */
     #find {
         flex: none;
         width: auto;
+        margin-left: auto;
     }
 
     #find span,
@@ -10412,11 +10482,13 @@ article.ov-pane {
     margin-left: auto;
 }
 
-/* Too narrow for the words between: the title and the span on the first row, the words under */
+/* Too narrow for the words between: the title and the span on the first row, the words under, in
+   a line that is there with no words too */
 @container ov-charts (max-width: 34rem) {
     .ov-charts-head > .ov-charts-note {
         flex-basis: 100%;
         order: 3;
+        min-height: 1.5rem;
     }
 }
 
@@ -10495,6 +10567,12 @@ article.ov-pane {
     text-align: right;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Each has the room of a long one, its unit in one place: the other stays as it changes */
+.ov-said {
+    display: inline-block;
+    min-width: 8ch;
 }
 
 .ov-key::before {
@@ -10790,19 +10868,14 @@ article.ov-pane {
     font-size: .75rem;
 }
 
-/* A remote's name stays on one line, cut with the whole of it in its title and in the crumbs,
-   and where the charts leave it no room its state goes under it: a long name moves no tab */
+/* A remote's name stays on one line, cut with the whole of it in its title and in the crumbs:
+   a long name moves no tab */
 @container item-card (min-width: 52rem) {
     .item-top:has(> .item-uptime) .item-name h1 {
+        width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-}
-
-@container item-card (min-width: 52rem) and (max-width: 90rem) {
-    .item-top:has(> .item-uptime) .item-name h1 {
-        width: 100%;
     }
 }
 
@@ -11067,6 +11140,12 @@ article.cfg > p {
     flex-direction: column;
     gap: .6rem;
     padding: 0 0 16px;
+}
+
+/* A speed has the room of a long one: Test beside it stays */
+.cfg-speed {
+    display: inline-block;
+    min-width: 6.5rem;
 }
 
 .cfg-card > :not(.cfg-head) {
@@ -11579,18 +11658,17 @@ button.icon-button:hover {
     margin: 0;
 }
 
-/* What is wrong: a row of its own under the header, on every page, until it is mended or
-   closed; the close button is a square of its own at its right end. In a window wider than the
-   page it ends where the page does, and its colour goes on to the window's edges */
-#app:has(> #problems-bar) {
-    grid-template-rows: auto auto minmax(0, 1fr);
-}
-
+/* What is wrong, at the right end of the top bar's row, before its buttons: how many and the first
+   of them, a click opens Health; the close button is a square of its own at its end. It is as tall
+   as they are and takes room nothing else has: nothing moves as it comes and goes */
 #problems-bar {
     display: flex;
+    flex: 0 1 auto;
     min-width: 0;
-    padding: 0 calc(var(--page-x) - var(--page-edge));
-    border-bottom: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+    height: 32px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+    border-radius: 4px;
     background: color-mix(in srgb, var(--bad) 12%, var(--panel));
 }
 
@@ -11610,11 +11688,11 @@ button.icon-button:hover {
 
 #problems-bar .problems-show {
     display: flex;
-    flex: 1;
+    flex: 0 1 auto;
     gap: .6rem;
     align-items: center;
     min-width: 0;
-    padding: .45rem var(--page-edge);
+    padding: 0 .7rem;
     text-align: left;
 }
 
@@ -11625,8 +11703,9 @@ button.icon-button:hover {
 }
 
 #problems-bar .problems-first {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 22rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -11636,13 +11715,8 @@ button.icon-button:hover {
     display: flex;
     flex: none;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 .6rem;
     border-left: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
-}
-
-#problems-bar .problems-open {
-    flex: none;
-    color: var(--bad);
 }
 
 /* The page that mends the first problem, where there is one: a square of its own beside the
@@ -11651,7 +11725,7 @@ button.icon-button:hover {
     display: flex;
     flex: none;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 .7rem;
     border-left: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
     color: var(--link);
     white-space: nowrap;
@@ -11664,18 +11738,48 @@ button.icon-button:hover {
     text-decoration: underline;
 }
 
-/* A phone has no room for it beside the problem: a row of its own under it, the whole width */
-@media (max-width: 40rem) {
-    #problems-bar {
-        flex-wrap: wrap;
+/* The fleet's line stays whole beside them */
+@media (min-width: 75rem) {
+    header:has(> #problems-bar) > #summary {
+        flex: 1 0 auto;
+    }
+}
+
+/* A window with no room for the first problem's words: how many there are, all of them in the
+   button's title */
+@media (max-width: 90rem) {
+    #problems-bar .problems-first,
+    #problems-bar .problems-link {
+        display: none;
+    }
+}
+
+/* A phone has their count alone, in the place of serviceman's version: the row holds no more */
+@media (max-width: 600px) {
+    header:has(> #problems-bar) > #version {
+        display: none;
     }
 
-    #problems-bar .problems-link {
-        order: 1;
-        flex-basis: 100%;
-        padding: .45rem var(--page-x);
-        border-top: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
-        border-left: 0;
+    #problems-bar {
+        order: -1;
+        margin-left: -.3rem;
+    }
+
+    header > .brand {
+        order: -2;
+    }
+
+    #problems-bar .problems-show {
+        gap: .3rem;
+        padding: 0 .4rem;
+    }
+
+    #problems-bar .problems-close {
+        padding: 0 .3rem;
+    }
+
+    #problems-bar .problems-show b > span {
+        display: none;
     }
 }
 
@@ -12415,6 +12519,23 @@ button.st-pill.problem-where {
     white-space: nowrap;
 }
 
+/* Every column but the name's has one width, whatever its cells say: no value moves another */
+.databases .db-table .db-w-env {
+    width: 38%;
+}
+
+.databases .db-table .db-w-size {
+    width: 9ch;
+}
+
+.databases .db-table .db-w-given {
+    width: 32ch;
+}
+
+.databases .db-table .db-w-status {
+    width: 20ch;
+}
+
 .databases .db-row-go {
     cursor: pointer;
 }
@@ -12890,9 +13011,9 @@ button.st-pill.problem-where {
     background: var(--bad-soft);
 }
 
-/* So is the bar of problems across the top */
+/* So are the problems in the top bar */
 :root[data-theme="dark"] #problems-bar {
-    border-bottom-color: var(--bad-edge);
+    border-color: var(--bad-edge);
     background: var(--bad-soft);
 }
 

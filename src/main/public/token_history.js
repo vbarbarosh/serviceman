@@ -129,14 +129,14 @@ const token_history = {
         // page its command is its name.
         columns: function () {
             return [
-                {key: 'when', label: 'When'},
+                {key: 'when', label: 'When', room: 22},
                 {key: 'command', label: 'Command', clip: true, phone: 'row'},
-                {key: 'remote', label: 'Remote', fold: 4, hide: v => (v.remote === null)},
-                {key: 'answer', label: 'Answer', phone: 'state'},
-                {key: 'took', label: 'Took', align: 'right', fold: 3, hide: v => (v.ms === null)},
-                {key: 'from', label: 'From', fold: 2, phone: 'hide'},
-                {key: 'in', label: 'Sent', align: 'right', fold: 1, phone: 'hide'},
-                {key: 'out', label: 'Received', align: 'right', fold: 1, phone: 'hide'},
+                {key: 'remote', label: 'Remote', room: 14, fold: 4, hide: v => (v.remote === null)},
+                {key: 'answer', label: 'Answer', room: 13, phone: 'state'},
+                {key: 'took', label: 'Took', room: 9, align: 'right', fold: 3, hide: v => (v.ms === null)},
+                {key: 'from', label: 'From', room: 14, fold: 2, phone: 'hide'},
+                {key: 'in', label: 'Sent', room: 9, align: 'right', fold: 1, phone: 'hide'},
+                {key: 'out', label: 'Received', room: 10, align: 'right', fold: 1, phone: 'hide'},
             ];
         },
         rows_all: function () {

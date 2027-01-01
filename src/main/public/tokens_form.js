@@ -105,9 +105,9 @@ const tokens_form = {
         columns: function () {
             return [
                 {key: 'label', label: 'Label'},
-                {key: 'state', label: 'Status', phone: 'state', hide: v => (v.revoked_at === null)},
-                {key: 'machines', label: 'Remotes', fold: 3},
-                {key: 'rights', label: 'Rights', fold: 2, wraps: true, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state', hide: v => (v.revoked_at === null)},
+                {key: 'machines', label: 'Remotes', room: 20, fold: 3},
+                {key: 'rights', label: 'Rights', room: 44, fold: 2, wraps: true, phone: 'row'},
             ];
         },
         tokens_all: function () {

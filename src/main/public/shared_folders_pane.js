@@ -144,8 +144,8 @@ const shared_folders_pane = {
         folder_columns: function () {
             return [
                 {key: 'name', label: 'Name'},
-                {key: 'mounts', label: 'Mounted on', fold: 1, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'mounts', label: 'Mounted on', room: 28, fold: 1, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         // The footer: how many folders, mounted where, and how many need a look

@@ -96,7 +96,8 @@ the package upgrade answer one. Joining a terminal is one that goes both ways: t
 opens at its address, once, within a minute.
 
 A kind of items also says how a page shows them: `key`, the field or fields that name one;
-`columns`, each `{key, label, as, fold, sort}`, `as` one of `text`, `code`, `bytes`, `count`,
+`columns`, each `{key, label, room, as, fold, sort}`, `room` how many characters wide one is
+whatever its cells say, left out for the name's, `as` one of `text`, `code`, `bytes`, `count`,
 `duration`, `ago`, `percent` (with `full`, where its bar is full), `share` (`of` the field it is
 a share of) and `flag` (`yes`, `no`), `fold` the order columns fold in on a narrow screen, the
 lowest first, `none` what an empty cell says; `search`, the fields typed words are looked for

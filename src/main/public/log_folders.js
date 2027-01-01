@@ -10,8 +10,8 @@ import under_page from './under_page.js';
 
 const COLUMNS = [
     {key: 'path', label: 'Folder'},
-    {key: 'service_now', label: 'Service', fold: 1},
-    {key: 'state', label: 'Status', phone: 'state'},
+    {key: 'service_now', label: 'Service', room: 18, fold: 1},
+    {key: 'state', label: 'Status', room: 22, phone: 'state'},
 ];
 const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>';
 

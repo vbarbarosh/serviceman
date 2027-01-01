@@ -540,7 +540,7 @@ const docker = {
                 out.push({key: 'alone', project: null, title: 'No Compose project', dir: null, containers: alone});
             }
             for (const group of out) {
-                group.containers.sort((a, b) => ((a.state === 'running') === (b.state === 'running')) ? a.name.localeCompare(b.name) : ((a.state === 'running') ? -1 : 1));
+                group.containers.sort((a, b) => a.name.localeCompare(b.name));
                 group.up = group.containers.filter(v => v.state === 'running').length;
                 group.counts = `${group.up} of ${group.containers.length} running`;
             }
@@ -1190,9 +1190,9 @@ const TABS = [
 ];
 
 // The containers' own column: what each holds on the disk; its project's total in line with it
-const DISK_COLUMNS = [{at: 4, key: 'disk', label: 'Disk', align: 'right'}];
+const DISK_COLUMNS = [{at: 4, key: 'disk', label: 'Disk', room: 9, align: 'right'}];
 // The volumes': each one's size, sortable
-const SIZE_COLUMNS = [{at: 1, key: 'size', label: 'Size', align: 'right', sort: true}];
+const SIZE_COLUMNS = [{at: 1, key: 'size', label: 'Size', room: 9, align: 'right', sort: true}];
 
 // What the bar says while a container's action is under way
 const CONTAINER_DOING = {start: 'Starting', stop: 'Stopping', restart: 'Restarting', remove: 'Removing'};

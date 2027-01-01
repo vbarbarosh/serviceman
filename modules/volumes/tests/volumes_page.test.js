@@ -71,6 +71,21 @@ test('a refusal leaves the form of another volume, opened meanwhile, alone', asy
     assert.deepStrictEqual([page.grow_key, page.grow_size, page.said['vps1/notes'].error], ['vps1/letters', '9G', 'no']);
 });
 
+// Its rows went, the page said "No encrypted volumes", and a moment later they were back
+test('a remote that goes away keeps its volumes in the list, with nothing to press', async function (t) {
+    const {page} = await volumes_of();
+    const {items} = page;
+    const asked = answers_given(t, [[200, {items: [{name: 'notes', state: 'open'}]}]]);
+    page.machines = MACHINES.map(v => Object.assign({}, v, {offline: true}));
+    await page.read();
+    assert.deepStrictEqual(page.items.map(v => [v.key, v.offline]), items.map(v => [v.key, true]));
+    assert.deepStrictEqual([page.notes.map(v => v.text), asked], [['offline'], []]);
+
+    page.machines = MACHINES;
+    await page.read();
+    assert.deepStrictEqual(page.items.map(v => [v.key, v.offline]), [['vps1/notes', false]], 'back, it says them anew');
+});
+
 // The list of a remote's two volumes, nothing asked of it yet; `focused` has each box the keys
 // were given to, in order
 async function volumes_of()
@@ -85,12 +100,12 @@ async function volumes_of()
 }
 
 // What the remote answers to each call, [status, body], in the place of fetch till the test
-// ends; what was asked is the array given back, [url, body] each, in order
+// ends; what was asked is the array given back, [url, body] each, in order, body null for a read
 function answers_given(t, answers)
 {
     const out = [];
     t.mock.method(globalThis, 'fetch', async function (asked, options) {
-        out.push([asked, JSON.parse(options.body)]);
+        out.push([asked, (options.body === undefined) ? null : JSON.parse(options.body)]);
         const [status, body] = answers.shift();
         return new Response(JSON.stringify(body), {status});
     });

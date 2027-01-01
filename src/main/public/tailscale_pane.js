@@ -29,9 +29,9 @@ const WHAT_FOR = {name: 'Required for', value: 'microphone, camera, clipboard'};
 // long fold away on a narrow screen
 const COLUMNS = [
     {key: 'command', label: 'Command', wraps: true},
-    {key: 'at', label: 'Time', fold: 2},
-    {key: 'ms', label: 'Duration', align: 'right', fold: 1},
-    {key: 'error', label: 'Result', wraps: true},
+    {key: 'at', label: 'Time', room: 16, fold: 2},
+    {key: 'ms', label: 'Duration', room: 10, align: 'right', fold: 1},
+    {key: 'error', label: 'Result', room: 40, wraps: true},
 ];
 
 // Everything serviceman does with tailscale, on one page: its name and address on the tailnet,

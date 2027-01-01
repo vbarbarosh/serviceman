@@ -90,19 +90,19 @@ const networking_pane = {
         rule_columns: function () {
             return [
                 {key: 'host', label: 'Name', wraps: true},
-                {key: 'machine', label: 'Remote', fold: 3},
-                {key: 'service', label: 'Service', fold: 4},
-                {key: 'behind', label: 'Auth', fold: 2, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'machine', label: 'Remote', room: 14, fold: 3},
+                {key: 'service', label: 'Service', room: 18, fold: 4},
+                {key: 'behind', label: 'Auth', room: 16, fold: 2, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         door_columns: function () {
             return [
                 {key: 'name', label: 'Remote', wraps: true},
-                {key: 'door', label: 'Socket', fold: 3},
-                {key: 'routes', label: 'Routing'},
-                {key: 'streams', label: 'Streams', fold: 2, hide: v => (v.streams === 0)},
-                {key: 'path', label: 'Path', fold: 1, hide: v => (this.door_path(v) === ''), phone: 'row'},
+                {key: 'door', label: 'Socket', room: 12, fold: 3},
+                {key: 'routes', label: 'Routing', room: 18},
+                {key: 'streams', label: 'Streams', room: 14, fold: 2, hide: v => (v.streams === 0)},
+                {key: 'path', label: 'Path', room: 38, fold: 1, hide: v => (this.door_path(v) === ''), phone: 'row'},
             ];
         },
         machines: function () {
@@ -115,7 +115,7 @@ const networking_pane = {
         // which name, on which remote's front, is taken by what
         rules: function () {
             const names = this.services.map(v => v.name);
-            const written = [];
+            const out = [];
             for (const item of this.machines) {
                 const inbound = (item.inbound === undefined) ? {} : item.inbound;
                 for (const host of Object.keys(inbound)) {
@@ -123,12 +123,10 @@ const networking_pane = {
                     const own = this.state.services.find(v => v.name === inbound[host].service);
                     const auth = ((own !== undefined) && (own.auth !== null)) ? own.auth : ((inbound[host].auth === undefined) ? null : inbound[host].auth);
                     const rule = {machine: item.name, title: item.title || item.name, host, service: inbound[host].service, off: (inbound[host].off === true), auth, said: (inbound[host].auth === undefined) ? null : inbound[host].auth};
-                    written.push(Object.assign(rule, {state: door_rule_state(rule, item, names)}));
+                    out.push(Object.assign(rule, {state: door_rule_state(rule, item, names)}));
                 }
             }
-            // What needs you first, then the rest as they were written
-            const rank = {bad: 0, busy: 1, idle: 2, run: 3};
-            return written.map((v, i) => ({v, i})).sort((a, b) => ((rank[a.v.state.tone] - rank[b.v.state.tone]) || (a.i - b.i))).map(v => v.v);
+            return out;
         },
         // The rows the find box and the chip leave
         rules_shown: function () {

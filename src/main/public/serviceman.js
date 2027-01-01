@@ -110,6 +110,7 @@ import service_machine_of from './service_machine_of.js';
 import service_move_notes from './service_move_notes.js';
 import service_move_page from './service_move_page.js';
 import service_note from './service_note.js';
+import service_note_said from './service_note_said.js';
 import service_overview from './service_overview.js';
 import service_prints from './service_prints.js';
 import service_script from './service_script.js';
@@ -117,6 +118,7 @@ import service_shell from './service_shell.js';
 import service_state_word from './service_state_word.js';
 import service_tab_allowed from './service_tab_allowed.js';
 import service_tab_of from './service_tab_of.js';
+import service_tabs_of from './service_tabs_of.js';
 import services_pane from './services_pane.js';
 import services_tally_of from './services_tally_of.js';
 import settled from './settled.js';
@@ -751,7 +753,7 @@ const remote_configure = {
                     </div>
                     <div v-if="(offline === false)">
                         <dt>Speed</dt>
-                        <dd>{{ (view.throughput_bps === null) ? 'not measured' : format_bps(view.throughput_bps) }} <button type="button" class="link" @click="link_test_open = true">Test</button></dd>
+                        <dd><span class="cfg-speed">{{ (view.throughput_bps === null) ? 'not measured' : format_bps(view.throughput_bps) }}</span> <button type="button" class="link" @click="link_test_open = true">Test</button></dd>
                     </div>
                     <div>
                         <dt>Node</dt>
@@ -1482,15 +1484,13 @@ function remote_tab_of(view, picked)
     return machine_is_new(view) ? 'install' : 'overview';
 }
 
-// Which tabs a remote can show: a remote that is away has nothing to open, one only named so
-// far no Overview, and an online remote needs no install command
+// Which tabs a remote can show: one only named so far has no Overview and nothing to open, and an
+// online remote needs no install command. A tab open as its remote goes away stays open, as its
+// agent is often back in a moment: its bar lets nobody into another meanwhile (remote_tabs_of)
 function remote_tab_allowed(view, tab)
 {
-    if (tab === 'overview') {
+    if ((tab === 'overview') || (tab === 'shell') || (tab === 'files') || (tab === 'docker') || (tab === 'firewall') || (tab === 'processes') || (tab === 'disks') || (tab === 'packages') || (tab === 'vulnerabilities')) {
         return (machine_is_new(view) === false);
-    }
-    if ((tab === 'shell') || (tab === 'files') || (tab === 'docker') || (tab === 'firewall') || (tab === 'processes') || (tab === 'disks') || (tab === 'packages') || (tab === 'vulnerabilities')) {
-        return view.phase === 'online';
     }
     if (tab === 'install') {
         return view.phase !== 'online';
@@ -1544,8 +1544,9 @@ const remote_page = {
             <div class="item-what">
                 <div class="item-name">
                     <h1 :title="view.name">{{ view.name }}</h1>
-                    <state-pill :tone="state_pill.tone" :text="state_pill.text" :title="unanswered_said"/>
-                    <agent-pill v-if="(agent_now === false)" :current="agent_now"/>
+                    <state-pill :tone="state_pill.tone" :text="state_pill.text"/>
+                    <span v-if="(why !== '')" class="item-why" :class="{bad: (view.phase === 'online')}" :title="why">{{ why }}</span>
+                    <agent-pill v-else-if="(agent_now === false)" :current="agent_now"/>
                 </div>
                 <div v-if="(line_title !== '')" class="item-line"><span>{{ line_title }}</span></div>
             </div>
@@ -1558,15 +1559,16 @@ const remote_page = {
             <div class="item-side">
                 <charts-rate-switch v-if="charts_able" :view="view" :rate="charts_rate" @rate="charts_rate_pick"/>
                 <div class="item-acts">
-                    <button v-if="(view.phase === 'online')" type="button" :class="{on: (tab_now === 'shell')}" @click="$emit('tab', 'shell')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Shell</button>
-                    <button v-if="(view.phase === 'online')" type="button" class="primary" @click="$emit('create', view.name)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service</button>
+                    <button v-if="(is_new === false)" type="button" :class="{on: (tab_now === 'shell')}" :disabled="(view.phase !== 'online')" @click="$emit('tab', 'shell')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Shell</button>
+                    <button v-if="(is_new === false)" type="button" class="primary" @click="$emit('create', view.name)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service</button>
                     <button v-else type="button" :class="{on: (tab_now === 'install')}" @click="$emit('tab', 'install')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Install agent</button>
                     <span class="item-menu-wrap">
                         <button type="button" class="item-dots" aria-label="More for this remote" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                         <span v-if="menu_open" class="item-menu" role="menu">
-                            <button type="button" role="menuitem" :class="{'item-brief-row': (view.phase === 'online')}" @click="menu_pick(() => $emit('create', view.name))">New service</button>
+                            <button type="button" role="menuitem" :class="{'item-brief-row': (is_new === false)}" @click="menu_pick(() => $emit('create', view.name))">New service</button>
                             <button type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'settings'))">Settings</button>
-                            <button v-if="(view.phase === 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'configure'))">Configure</button>
+                            <button type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'configure'))">Configure</button>
+                            <button v-if="(view.phase !== 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'install'))">Install agent</button>
                         </span>
                     </span>
                 </div>
@@ -1575,7 +1577,7 @@ const remote_page = {
         <div class="tabbar">
             <nav class="tabs">
                 <!-- The six, then the ones under More ▾, which a phone has in the row too -->
-                <button v-for="item of tabs_shown.concat(tabs_more)" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key), 'tab-more': (item.main === false)}" @click="more_pick(item.key)">
+                <button v-for="item of tabs_shown.concat(tabs_more)" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key), 'tab-more': (item.main === false)}" :disabled="item.disabled" @click="more_pick(item.key)">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>
                     {{ item.label }}<span v-if="((item.count !== null) && (item.count !== undefined))" class="tab-count">{{ item.count }}</span>
                 </button>
@@ -1586,7 +1588,7 @@ const remote_page = {
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                     </button>
                     <span v-if="more_open" class="item-menu" role="menu">
-                        <button v-for="item of tabs_more" :key="item.key" type="button" role="menuitem" :class="{on: (tab_now === item.key)}" @click="more_pick(item.key)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>{{ item.label }}</button>
+                        <button v-for="item of tabs_more" :key="item.key" type="button" role="menuitem" :class="{on: (tab_now === item.key)}" :disabled="item.disabled" @click="more_pick(item.key)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>{{ item.label }}</button>
                     </span>
                 </span>
                 <ink :mark="(view.name + ':' + tab_now)"/>
@@ -1598,12 +1600,6 @@ const remote_page = {
     <item-slim v-if="(fills === false)" :icon="icon" :name="view.name" :state="state_pill" :facts="head_facts" :tabs="tabs_shown" :more="tabs_more" :tab="tab_now" @tab="$emit('tab', $event)">
         <charts-rate-switch v-if="charts_able" :view="view" :rate="charts_rate" @rate="charts_rate_pick"/>
     </item-slim>
-    <!-- Not linked: a red note under the head, what waits for it and how to look -->
-    <div v-if="(down !== null)" class="item-note" role="status">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
-        <span><b>{{ down }}</b><span v-if="(affected !== '')">Affected: {{ affected }}</span><span>Check: <code>{{ view.agent_status_command }}</code></span></span>
-        <button type="button" @click="check_copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg><span data-words="Copy Copied">{{ copied ? 'Copied' : 'Copy' }}</span></button>
-    </div>
     <!-- Walking between tabs keeps each pane as it stands: the folder a file manager is in,
          a form half filled, a shell mid-session. Another remote is another page, so its
          panes start fresh. -->
@@ -1636,7 +1632,7 @@ const remote_page = {
     props: ['view', 'answering', 'remotes', 'services', 'control', 'tailnet', 'tab', 'theme', 'served', 'terminal', 'prefer', 'files_path', 'state'],
     emits: ['boards', 'browse', 'create', 'databases', 'files_path', 'logline', 'saved', 'select', 'select_named', 'service', 'tab'],
     data: function () {
-        // menu_open: its ⋯; more_open: the tabs under More ▾; copied: the note's Copy, said a moment;
+        // menu_open: its ⋯; more_open: the tabs under More ▾;
         // charts_range, charts_rate: the span History shows and how often the head reads, as this
         // browser keeps them for every remote. head_charts: the head's reading, its last ten
         // minutes at that rate, whose newest point is its numbers and History's too;
@@ -1647,7 +1643,7 @@ const remote_page = {
         // named_by: what in the config names this remote, and boards: its app boards, read with
         // its entry for Settings.
         const kept = charts_kept();
-        return {original: null, original_trouble: '', named_by: [], boards: [], edit_key: 0, databases_count: null, menu_open: false, more_open: false, copied: false, charts_range: kept.range, charts_rate: kept.rate, head_charts: CHARTS_NONE, history_charts: CHARTS_NONE};
+        return {original: null, original_trouble: '', named_by: [], boards: [], edit_key: 0, databases_count: null, menu_open: false, more_open: false, charts_range: kept.range, charts_rate: kept.rate, head_charts: CHARTS_NONE, history_charts: CHARTS_NONE};
     },
     computed: {
         icon: function () {
@@ -1717,17 +1713,20 @@ const remote_page = {
         more_now: function () {
             return this.tabs_more.find(v => v.key === this.tab_now) || null;
         },
-        // Not linked: since when; null while it is, and for one only named so far, whose page opens
-        // on the line to run there
-        down: function () {
-            if ((this.view.phase === 'online') || machine_is_new(this.view)) {
-                return null;
-            }
-            return (this.view.left_at === null) ? 'Offline' : `Offline since ${clock_of(this.view.left_at)}`;
+        // Only named so far: its head has Install in the place of Shell and Service
+        is_new: function () {
+            return machine_is_new(this.view);
         },
-        // The services that wait for it; what serviceman keeps itself on it is served all the same
-        affected: function () {
-            return this.services.filter(v => (v.remotes.length > 0)).map(v => v.name).join(', ');
+        // Beside its state: what it does not answer, and its last error; while it is away, since
+        // when, and the services that wait for it. What serviceman keeps itself on it is served all
+        // the same
+        why: function () {
+            if ((this.view.phase === 'online') || this.is_new) {
+                return [this.unanswered_said, (this.view.error || '')].filter(v => (v !== '')).join(', ');
+            }
+            const since = (this.view.left_at === null) ? [] : [`since ${clock_of(this.view.left_at)}`];
+            const names = this.services.filter(v => (v.remotes.length > 0)).map(v => v.name);
+            return since.concat((names.length === 0) ? [] : [`affected: ${names.join(', ')}`]).join(', ');
         },
 
         tab_now: function () {
@@ -1918,12 +1917,6 @@ const remote_page = {
             this.more_open = false;
             this.$emit('tab', key);
         },
-        check_copy: async function () {
-            if (await to_clipboard(this.view.agent_status_command)) {
-                this.copied = true;
-                setTimeout(() => (this.copied = false), 1500);
-            }
-        },
         original_load: async function (name) {
             let found;
 
@@ -2074,6 +2067,7 @@ const service_page = {
                 <div class="item-name">
                     <h1>{{ view.name }}</h1>
                     <state-pill :tone="state_pill.tone" :text="state_pill.text"/>
+                    <span v-if="((note !== null) && (note.brief !== ''))" class="item-why" :class="{bad: (note.tone === 'bad')}" :title="note.brief">{{ note.brief }}</span>
                 </div>
                 <div v-if="(line_title !== '')" class="item-line"><span>{{ line_title }}</span></div>
                 <div class="item-line">
@@ -2093,12 +2087,12 @@ const service_page = {
                  remote's bars; on a phone, a row under the buttons -->
             <item-facts v-if="(head_facts.length > 0)" :facts="head_facts"/>
             <div class="item-acts">
-                <template v-if="(acts === 'running')">
-                    <button type="button" :disabled="waiting" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
-                    <button type="button" :disabled="waiting" @click="$emit('restart', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>Restart</button>
+                <!-- Stop and Start in one place, Restart beside it whatever state it is in -->
+                <template v-if="driven">
+                    <button v-if="(acts === 'stopped')" type="button" class="primary" :disabled="waiting" @click="$emit('start', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg><span data-words="Start Stop">Start</span></button>
+                    <button v-else type="button" :disabled="(stops === false)" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span data-words="Start Stop">Stop</span></button>
+                    <button type="button" :disabled="((acts !== 'running') || waiting)" @click="$emit('restart', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>Restart</button>
                 </template>
-                <button v-else-if="(acts === 'going')" type="button" :disabled="(busy === true)" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
-                <button v-else-if="(acts === 'stopped')" type="button" class="primary" :disabled="waiting" @click="$emit('start', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>Start</button>
                 <button v-if="((view.type === 'files') && (github_at !== ''))" type="button" :disabled="renewed_now.busy" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg><span data-words="Update Updating…">{{ renewed_now.busy ? 'Updating…' : 'Update' }}</span></button>
                 <span class="item-menu-wrap">
                     <button type="button" class="item-dots" aria-label="More" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
@@ -2136,7 +2130,7 @@ const service_page = {
         <p v-if="(renewed_now.said !== '')" class="item-refused muted" role="status">{{ renewed_now.said }}</p>
         <div class="tabbar">
             <nav class="tabs">
-                <button v-for="item of tabs" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key)}" @click="$emit('tab', item.key)">
+                <button v-for="item of tabs" :key="item.key" type="button" class="tab" :class="{on: (tab_now === item.key)}" :disabled="item.disabled" @click="$emit('tab', item.key)">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>
                     {{ item.label }}
                 </button>
@@ -2149,8 +2143,7 @@ const service_page = {
     <!-- Its move to another remote: how far it is, how it ended, and what it left behind -->
     <service-move-notes :view="view" :remotes="remotes" @again="move_open" @changed="$emit('changed')"/>
     <service-move-page v-if="driven" :key="('move-' + view.name)" :view="view" :state="state" :machine="move_to" @begun="$emit('changed')" @machine="$emit('machine')"/>
-    <!-- Fetching it again empties the folder serviceman made for it: asked first, in the place of
-         how it stands -->
+    <!-- Fetching it again empties the folder serviceman made for it: asked first -->
     <div v-if="fetch_asking" class="card svc-note svc-note-busy" role="alert">
         <svg class="svc-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>
         <div class="svc-note-body">
@@ -2162,8 +2155,6 @@ const service_page = {
             <button type="button" @click="fetch_asking = false">Cancel</button>
         </div>
     </div>
-    <!-- How it stands, when that wants a word: why, and the way to its logs or its remote -->
-    <service-note v-else-if="(moving === false)" :view="view" :machine="machine_now" :lines_below="(tab_now === 'logs')" :fields_below="(tab_now === 'settings')" @logs="$emit('tab', 'logs')" @machine="$emit('remote', $event)"/>
     <!-- What waits for a person in its repository on GitHub: newer commits, with the press that
          takes the last one -->
     <service-github v-if="(github_at !== '')" ref="github" :key="('github-' + view.name)" :view="view" :remotes="remotes" :shown="github_shown" :busy="((view.doing !== null) || version_busy || renewed_now.busy)" @changed="$emit('changed')" @token="settings_at('github')" @told="github = $event"/>
@@ -2208,6 +2199,9 @@ const service_page = {
     <program-shell v-else-if="(tab_now === 'shell' && view.type === 'shell')" :key="('program-shell-' + view.name)" :view="view" :remotes="remotes" :theme="theme"/>
     <service-shell v-else-if="(tab_now === 'shell')" :key="('shell-' + view.name)" :view="view" :theme="theme"/>
     </keep-alive>
+    <!-- Last on its overview, so nothing moves as it comes and goes: how its start goes, or why it
+         failed, with its newest lines -->
+    <service-note v-if="(tab_now === 'overview')" :view="view" :machine="machine_now" @logs="$emit('tab', 'logs')"/>
 </div>
 `,
     components: {'app-data-tab': app_data_tab, 'copy-progress': copy_progress, ink: tab_ink, 'item-facts': item_facts, 'item-slim': item_slim, 'program-shell': program_shell, 'service-doors': service_doors, 'service-files': service_files, 'service-form': service_form, 'service-github': service_github, 'service-github-card': service_github_card, 'service-logs': service_logs, 'service-move-notes': service_move_notes, 'service-move-page': service_move_page, 'service-note': service_note, 'service-script': service_script, 'service-overview': service_overview, 'service-shell': service_shell, 'state-pill': state_pill, 'tailnet-link': tailnet_link, 'unread-note': unread_note},
@@ -2274,6 +2268,10 @@ const service_page = {
         machine_now: function () {
             return (this.place === null) ? null : (this.remotes.find(v => v.name === this.place.name) || null);
         },
+        // Beside its state, when that does not say it all: why, in a line
+        note: function () {
+            return service_note_said(this.view, this.machine_now, Date.now());
+        },
         // Stopping badly over and over: it waits for its next try, or is on its way up after one
         restarting: function () {
             const first = (this.view.instances.length === 0) ? null : this.view.instances[0];
@@ -2286,7 +2284,7 @@ const service_page = {
             const view = this.view;
             const out = [];
             if (view.publish.hosts.length > 0) {
-                const inflight = (view.inflight > 0) ? `${view.inflight} in flight` : 'served';
+                const inflight = (view.inflight > 0) ? `${view.inflight} in flight` : '';
                 out.push({label: 'Requests', value: count_words(view.requests), small: inflight, share: null, title: 'since serviceman started'});
             }
             if (this.driven && (view.policy.instances.max > 1)) {
@@ -2322,7 +2320,7 @@ const service_page = {
         },
         // What the head offers by how it stands: running, Stop and Restart; on its way, Stop;
         // stopped or failed, Start; its remote away, on its way to another, or nothing to start,
-        // only ⋯
+        // none of them
         acts: function () {
             if ((this.driven === false) || this.machine_away || this.moving) {
                 return 'none';
@@ -2334,6 +2332,10 @@ const service_page = {
                 return 'going';
             }
             return 'stopped';
+        },
+        // Whether Stop can be pressed: while it runs, and while it is on its way up
+        stops: function () {
+            return (this.acts === 'going') ? (this.busy !== true) : ((this.acts === 'running') && (this.waiting === false));
         },
         // On its way to another remote: its note says how far, and has the one button there is
         moving: function () {
@@ -2356,9 +2358,9 @@ const service_page = {
             }
             return (this.view.policy.start === 'always') ? 'stopped' : 'asleep';
         },
-        // Its tabs: Overview, Logs, Settings, Files, Data, Shell, those it has
+        // Its tabs: Overview, Logs, Settings, Files, Data, Shell, those it ever has
         tabs: function () {
-            return SERVICE_TABS.filter(v => service_tab_allowed(this.view, v.key));
+            return service_tabs_of(this.view, SERVICE_TABS);
         },
         tab_now: function () {
             return service_tab_of(this.view, this.tab);
@@ -2725,6 +2727,19 @@ const app = {
         <kbd>Ctrl K</kbd>
     </button>
     <span class="muted" id="summary" :title="summary">{{ summary }}</span>
+    <!-- What is wrong, on every page, until it is closed: it has its place in this row, and nothing
+         moves as it comes and goes. A problem not seen yet brings it back -->
+    <div v-if="(problems_unseen.length > 0)" id="problems-bar">
+        <button type="button" class="problems-show" :title="problems.map(v => v.subject).join('\\n')" @click="health_show">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>
+            <b>{{ problems.length }} <span>{{ (problems.length === 1) ? 'problem' : 'problems' }}</span></b>
+            <span class="problems-first">{{ problems_unseen[0].subject }}</span>
+        </button>
+        <a v-if="(problems_unseen[0].link !== null)" class="problems-link" :href="problems_unseen[0].link.href" target="_blank" rel="noopener" :title="problems_unseen[0].fix">Fix ↗</a>
+        <button type="button" class="problems-close" title="Dismiss" @click="problems_close">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
     <div v-if="(skins.length > 0)" id="skin-pick">
         <button type="button" title="Skin" @click="skin_menu = !skin_menu">
             {{ skin_title }}
@@ -2748,20 +2763,6 @@ const app = {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg>
     </button>
 </header>
-<!-- What is wrong, above everything else on every page: a row of its own under the header,
-     until it is closed; a problem not seen yet brings it back -->
-<div v-if="(problems_unseen.length > 0)" id="problems-bar">
-    <button type="button" class="problems-show" :title="problems.map(v => v.subject).join('\\n')" @click="health_show">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>
-        <b>{{ problems.length }} {{ (problems.length === 1) ? 'problem' : 'problems' }}</b>
-        <span class="problems-first">{{ problems_unseen[0].subject }}</span>
-        <span class="problems-open">View</span>
-    </button>
-    <a v-if="(problems_unseen[0].link !== null)" class="problems-link" :href="problems_unseen[0].link.href" target="_blank" rel="noopener" :title="problems_unseen[0].fix">Fix ↗</a>
-    <button type="button" class="problems-close" title="Dismiss" @click="problems_close">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-</div>
 <main v-if="(state !== null)">
     <section ref="room" :class="{'has-under': under_shown}">
         <crumbs-bar :category="kind_now" :trail="crumbs_trail" @go="crumb_go" @pick="category_show"/>

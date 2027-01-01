@@ -37,8 +37,8 @@ test('a service on Home: its name to its page, its address to the app', async fu
     assert.deepStrictEqual([job.text, job.line, job.url, job.dot, job.tone], ['job', 'no address', '', 'stopped', '']);
 });
 
-// What does not work is the first thing seen in its card, and says why where its address was
-test('trouble comes first as Home opens, with its reason in place of the address', async function () {
+// Each is where it always is: what does not work is red there, and says why where its address was
+test('trouble stands by its name, with its reason in place of the address', async function () {
     const {cards} = await home_of(state_of({
         services: [
             service('atlas', {hosts: ['atlas.localhost']}),
@@ -49,14 +49,14 @@ test('trouble comes first as Home opens, with its reason in place of the address
         remotes: [remote('laptop'), remote('server', {phase: 'offline', left_at: AT_10_20}), remote('vps1')],
     }));
     assert.deepStrictEqual(cards[0].cells.map(v => [v.name, v.tone, v.dot, v.line, v.url]), [
-        ['photos', 'bad', 'failed', 'remote offline since 10:20', ''],
-        ['zeta', 'bad', 'failed', 'exited with code 1', ''],
         ['atlas', '', 'running', 'atlas.localhost', 'http://atlas.localhost:3000/'],
+        ['photos', 'bad', 'failed', 'remote offline since 10:20', ''],
         ['speech', 'warn', 'starting', 'loading the model, 62%', ''],
+        ['zeta', 'bad', 'failed', 'exited with code 1', ''],
     ]);
     assert.deepStrictEqual(cards[1].cells.map(v => [v.name, v.tone, v.light, v.line]), [
-        ['server', 'bad', 'dark', 'Offline since 10:20'],
         ['laptop', '', 'green', 'Title of laptop'],
+        ['server', 'bad', 'dark', 'Offline since 10:20'],
         ['vps1', '', 'green', 'Title of vps1'],
     ]);
 });
@@ -76,7 +76,7 @@ test('what breaks while Home is open turns red where it stands, and nothing move
     const names = home.cards.map(v => v.cells.map(vv => vv.name));
     const later = home.at(state_of({services: [service('new'), ...services.slice(0, 2), service('zeta', {phase: 'failed', error: 'exited with code 1'})], remotes: [remote('laptop'), remote('server', {phase: 'offline', left_at: AT_10_20})]}));
     assert.deepStrictEqual(names, [['atlas', 'photos', 'zeta'], ['laptop', 'server']]);
-    assert.deepStrictEqual(later.map(v => v.cells.map(vv => [vv.name, vv.tone])), [[['atlas', ''], ['photos', 'bad'], ['zeta', 'bad'], ['new', '']], [['laptop', ''], ['server', 'bad']]], 'one made since comes last');
+    assert.deepStrictEqual(later.map(v => v.cells.map(vv => [vv.name, vv.tone])), [[['atlas', ''], ['new', ''], ['photos', 'bad'], ['zeta', 'bad']], [['laptop', ''], ['server', 'bad']]], 'one made since stands by its name');
 });
 
 // A remote is red for what is wrong with itself; a service that failed on it is red in its own cell
@@ -94,7 +94,7 @@ test('a remote on Home is red for its own checks, orange while it does not answe
 });
 
 // How full each remote is, seen with no click and with no wall of numbers
-test('a remote on Home shows how much of its CPU, memory and disk is taken, and says only a high one', async function () {
+test('a remote on Home shows how much of its CPU, memory and disk is taken', async function () {
     const busy = {cpu_busy: 0.97, mem: {total: 8*GB, free: 1.2*GB}, disks: {count: 2, total: 100*GB, used: 40*GB}};
     const silent = {cpu_busy: null, load: null, mem: {total: 8*GB, free: null}};
     const {cards} = await home_of(state_of({
@@ -111,21 +111,13 @@ test('a remote on Home shows how much of its CPU, memory and disk is taken, and 
     assert.deepStrictEqual(cards[0].cells[0].levels, [], 'a service has none');
 });
 
-// The line under a remote's name holds one thing at a time that wants a look
-test('a high level is said beside the title, two in its place, and trouble is said alone', async function () {
-    const hot = {cpu_busy: 0.85};
+// "CPU 85%" came and went beside a name every second as a remote worked: its bars are always there
+test('a high level is its bar\'s colour, and the line under the name stays', async function () {
     const full = {cpu_busy: 0.85, mem: {total: 8*GB, free: 0.4*GB}, disks: {count: 1, total: 100*GB, used: 82*GB}};
-    const {cards} = await home_of(state_of({
-        remotes: [remote('calm'), remote('hot', {machine: machine(hot)}), remote('full', {machine: machine(full)}), remote('ill', {machine: machine(full)}), remote('mute', {machine: machine(full), unanswered: {ms: 12000, heard_ms: 900, method: 'docker.list', carrying: null}})],
-        checks: {ill: [{key: 'disk', label: 'Disk', state: 'bad', text: '1.2 GB free'}]},
-    }));
-    const said = Object.fromEntries(cards[1].cells.map(v => [v.name, [v.line, ...v.high.map(vv => `${vv.label} ${vv.percent}%`)]]));
-    assert.deepStrictEqual(said.calm, ['Title of calm']);
-    assert.deepStrictEqual(said.hot, ['Title of hot', 'CPU 85%']);
-    assert.deepStrictEqual(said.full, ['', 'Memory 95%', 'CPU 85%'], 'the two highest, for a third has no room');
-    assert.deepStrictEqual(said.ill, ['Disk: 1.2 GB free']);
-    assert.strictEqual(said.mute.length, 1);
-    assert.match(said.mute[0], /^No response for 12s/);
+    const {cards} = await home_of(state_of({remotes: [remote('calm'), remote('full', {machine: machine(full)})]}));
+    assert.deepStrictEqual(cards[1].cells.map(v => [v.line, v.levels.map(vv => vv.level)]), [['Title of calm', ['', '', '']], ['Title of full', ['filling', 'full', 'filling']]]);
+    const home_pane = (await import(path.join(PUBLIC, 'home_pane.js'))).default;
+    assert.doesNotMatch(home_pane.template, /level\.percent \}\}%/);
 });
 
 test('a large fleet: a card holds its first cells, by name as a person counts, and knows them all', async function () {
@@ -195,11 +187,10 @@ test('what is wrong with a service, in a line; nothing for one that works, sleep
 async function home_of(state, tallies)
 {
     const home_pane = (await import(path.join(PUBLIC, 'home_pane.js'))).default;
-    const self = Object.assign({state, tallies: (tallies === undefined) ? {} : tallies}, home_pane.data(), home_pane.methods);
+    const self = Object.assign({state, tallies: (tallies === undefined) ? {} : tallies}, home_pane.methods);
     for (const [name, read] of Object.entries(home_pane.computed)) {
         Object.defineProperty(self, name, {get: read});
     }
-    home_pane.created.call(self);
     return {
         groups: self.groups,
         cards: self.cards,

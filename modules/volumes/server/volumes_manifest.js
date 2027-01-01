@@ -16,9 +16,9 @@ const volumes_manifest = {
             search: ['name', 'target'],
             columns: [
                 {key: 'name', label: 'Volume', as: 'code', wraps: true, sort: true},
-                {key: 'target', label: 'Folder', as: 'code', fold: 1},
-                {key: 'state', label: 'State', sort: true},
-                {key: 'used', label: 'Used', as: 'share', of: 'size', levels: [0.75, 0.9], fold: 3, sort: true},
+                {key: 'target', label: 'Folder', room: 28, as: 'code', fold: 1},
+                {key: 'state', label: 'State', room: 22, sort: true},
+                {key: 'used', label: 'Used', room: 22, as: 'share', of: 'size', levels: [0.75, 0.9], fold: 3, sort: true},
             ],
             commands: [
                 {command: 'create', on: 'kind', said: 'make a volume', body: ['name', 'owner', 'target', 'size', 'key', 'passphrase', 'plain_remove']},

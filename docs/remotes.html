@@ -797,7 +797,9 @@ same install line run again finds it there. Any node runs it; reading a SQLite f
 (<a href="databases.html#a-sqlite-file">A SQLite file</a>) wants node 22.16 or later, whose <code>node:sqlite</code> is
 whole, and an older one says so on Browse.</p>
 <p>A remote&#39;s page has them all on its <strong>Install</strong> tab (the first until its agent has dialled in;
-later, while it is away, under <strong>More ▾</strong> and <strong>Install agent</strong> in its head), in two cards.
+later, while it is away, under <strong>More ▾</strong> and <strong>Install agent</strong> in its <strong>⋯</strong>), in two cards, and
+over them, for one that was here before, <strong>Agent status</strong>: the line to run there to see why it is
+away.
 <strong>Install command</strong> is the one command, to
 run there as yourself: where it dials (<strong>URL</strong>, this serviceman as that remote reaches it,
 with <code>URL | Socket</code> beside the field where the config gives both ways in), <strong>Root agent</strong> (for mounts, the firewall and updates; it asks your password once), the command with its
@@ -1118,16 +1120,19 @@ Nothing is placed for you, and nothing moves on its own: a service runs where yo
 <p><strong>Its page</strong> opens from its row under <strong>Remotes</strong>, with its head in a card: its icon, its name
 and how it stands (<code>online</code>), what it is (its title, its system with its cores, its agent
 or when it was last seen, a line each), <strong>Shell</strong> and <strong>+ Service</strong>, or <strong>Install agent</strong>
-while it is away, and <strong>⋯</strong> for its Settings. Its tabs are in the card&#39;s
+until its agent has dialled in, and <strong>⋯</strong> for its Settings. Its tabs are in the card&#39;s
 foot, six of them: <strong>Overview</strong>, <strong>Services</strong> (what it carries, the table of the Services page,
 a row each that opens the service), <strong>Databases</strong> (the databases on it, a row each that opens its
 page, and <strong>+ New database here</strong>), <strong>Files</strong>, <strong>Logs</strong>, <strong>Settings</strong>; the rest of what can be
 done on it is under <strong>More ▾</strong>: <strong>Configure</strong>, <strong>Docker</strong>, <strong>Firewall</strong>, <strong>Processes</strong>, <strong>Disks</strong>,
 <strong>Packages</strong>, <strong>Vulnerabilities</strong>, and <strong>Install</strong> while it is away. On a phone all of them stand
-in one row that a finger moves, with no <strong>More ▾</strong>. While it is away, a red note
-under the head says since when, the services it stops (<strong>Affected</strong>), and the line to run there
-to see why (<strong>Check</strong>): <code>systemctl --user status serviceman-agent</code>, without <code>--user</code> where root runs the agent, and
-both while serviceman has not heard from the remote since it started.</p>
+in one row that a finger moves, with no <strong>More ▾</strong>.</p>
+<p>While it is away everything on its page stays where it is. <strong>Shell</strong> and the tabs its agent must
+answer are greyed, the one open stays open, and a line beside its state says since when it is away
+and which services that stops: <code>since 10:20, affected: shop, blog</code>. The line to run there to see
+why is the first on <strong>Install</strong>: <code>systemctl --user status serviceman-agent</code>, without <code>--user</code>
+where root runs the agent, and both while serviceman has not heard from the remote since it
+started.</p>
 <p>A remote only named so far, whose agent has not dialled in yet, is not one that went: its page
 and every list say <code>Not connected</code>, in grey, and it is in no count of what is offline. Its
 page has <strong>Install</strong> in the place of its <strong>Overview</strong> and opens on it, on the line to run there;
@@ -1928,8 +1933,8 @@ is kept as it was, and asked again ten minutes on.</p>
 (<code>ubuntu.com/security/cves/&lt;id&gt;.json</code>) once a day, two at a time: a click on its row in the tab
 shows the stopgap Ubuntu gives until the fix, where it gives one, and its name opens the page.</p>
 <p><strong>You are told twice.</strong> A critical CVE found on a remote that was not there before is a problem
-on Health, the red bar on every page with it: <strong>vps1: new critical CVE</strong>, and
-under it <code>CVE-2026-98432 in kernel</code>. Closing the bar marks the new ones of each remote in it seen, for
+on Health and in the top bar of every page: <strong>vps1: new critical CVE</strong>, and on Health
+under it <code>CVE-2026-98432 in kernel</code>. Its <strong>×</strong> in the bar marks the new ones of each remote in it seen, for
 every page, and that problem goes; a CVE found later brings it back. A CVE whose fix is out is a
 problem of its own until a look finds it mended: <strong>vps1: critical CVE, fix available</strong>, or, for a
 kernel installed and not running yet, <strong>vps1: restart for a kernel fix</strong>; a new one whose fix is out already is said once, as the fix. A CVE with no fix, once seen, is no problem: the Security page keeps it,
@@ -1949,7 +1954,8 @@ column says why. <code>GET /api/v1/remotes/&lt;name&gt;/vulnerabilities</code> i
 <p>An encrypted volume is one file on one remote&#39;s disk, LUKS with ext4 inside, opened at a folder
 of that remote: a stolen disk or snapshot shows random bytes and a size. The <strong>Storage</strong> page
 lists every remote&#39;s volumes under its folders: the folder, open or closed, how full, and what
-the file takes on the disk. <strong>Close</strong> and <strong>Grow</strong> are in a volume&#39;s row and on its own page; a
+the file takes on the disk; those of a remote that goes away stay as it said them last, their
+buttons greyed. <strong>Close</strong> and <strong>Grow</strong> are in a volume&#39;s row and on its own page; a
 close that something still holds says what holds it, a process or a container, and closes
 nothing; a systemd service&#39;s sandbox, which only sees the mount, holds nothing. <strong>New volume</strong>
 makes one step by step: <strong>Remote</strong>, the one that keeps it; <strong>Name</strong>, and the folder it opens at;
@@ -1967,9 +1973,10 @@ Home, shows what it found: one row per thing (a remote, a service, Logline and e
 remote&#39;s lines, a forward), and one check per thing it does, green when it works, orange when
 it works but wants a look, red when it does not, grey when there is nothing to say yet. What is
 wrong comes first, one card each: where it is, since when, why, and what mends it. What does not
-work now is before what works and wants mending, a fix that is out. A red bar under the page&#39;s
-header says so on every page and opens it. Its <strong>×</strong> puts it away once the problems are seen, in
-this browser; a problem not seen yet brings it back, and Health stays red on Home meanwhile. A
+work now is before what works and wants mending, a fix that is out. In the top bar of every page a
+red mark says how many there are and the first of them, and opens it. Its <strong>×</strong> puts it away once
+the problems are seen, in this browser; a problem not seen yet brings it back, and Health stays red
+on Home meanwhile. A
 problem shows once it is seen twice in a row, so a blip of a second is not one, and leaves on its
 own once it is mended. Each is written to the log too, <code>problem_begin</code> and <code>problem_end</code>
 (<a href="logs.html">The log</a>).</p>
@@ -2010,7 +2017,7 @@ own once it is mended. Each is written to the log too, <code>problem_begin</code
 </tr>
 <tr>
 <td>A critical CVE, new or with a fix out</td>
-<td>The remote&#39;s last Security look against Ubuntu&#39;s list: a new one until the bar is closed on it, a fix out until it is in use. <a href="#its-vulnerabilities">Its vulnerabilities</a>.</td>
+<td>The remote&#39;s last Security look against Ubuntu&#39;s list: a new one until <strong>×</strong> in the bar, a fix out until it is in use. <a href="#its-vulnerabilities">Its vulnerabilities</a>.</td>
 </tr>
 <tr>
 <td>The apps&#39; own ports without https</td>
@@ -2082,8 +2089,8 @@ answer, the remotes whose lines reach Logline and the forwards that listen, each
 a link to those that are not. <strong>Check</strong> beside its header looks at once, without waiting for the minute
 (<code>POST /api/v1/health/check</code>, the owner&#39;s alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Remotes and Services side by side,
-what is wrong first. Remotes show their link, agent and room; Services their state and
-answers, five and then the rest on a click. A click on a row opens its own page, with every check
+each row in one place, red where something is wrong. Remotes show their link, agent and room;
+Services their state and answers. A click on a row opens its own page, with every check
 and its detail. Logline&#39;s store counts as
 working while the remotes&#39; lines are taken: its address is theirs to reach, and serviceman may
 not be able to look it up.</p>
@@ -2297,7 +2304,7 @@ the service that takes it, written on the remote&#39;s own entry. A service&#39;
 enables it again or removes it. The <strong>Domains</strong> page has every remote&#39;s, a table card of names
 with the remote, the service, the wall in front and how each stands (<strong>active</strong>, <strong>remote
 offline</strong>, <strong>not set up</strong> where the remote has no door yet, <strong>no access</strong> where its web server
-cannot reach the door, or <strong>disabled</strong>), what needs you first; <strong>New domain</strong> asks for one there, and
+cannot reach the door, or <strong>disabled</strong>), as the config has them; <strong>New domain</strong> asks for one there, and
 a name&#39;s row opens its own page, where it is changed. The name&#39;s DNS has to lead to that remote:</p>
 <pre><code class="language-json">{&quot;name&quot;: &quot;laptop&quot;, &quot;token&quot;: &quot;0c0f…a91b&quot;, &quot;inbound&quot;: {&quot;echo.example.com&quot;: &quot;echo&quot;, &quot;*.example.com&quot;: &quot;site&quot;}}
 </code></pre>

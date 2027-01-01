@@ -1,5 +1,6 @@
 import agent_url_of from './agent_url_of.js';
 import config_entry from './config_entry.js';
+import machine_is_new from './machine_is_new.js';
 import snippet from './snippet.js';
 
 // What the one command does, said under it; the other ways to put the agent on a remote, a tab each
@@ -21,6 +22,13 @@ const IMAGE_TEXT = 'docker build -f Dockerfile.agent -t serviceman-agent https:/
 const remote_install = {
     template: `
 <article id="detail" class="ins">
+    <!-- One that was here: why its agent is away, before another is put in its place -->
+    <section v-if="(is_new === false)" class="card ins-card">
+        <div class="ins-head">
+            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Agent status</h2>
+        </div>
+        <snip :text="view.agent_status_command" prompt/>
+    </section>
     <p v-if="(door === null)" class="bad">No port and no socket in the config</p>
     <template v-else>
     <section class="card ins-card">
@@ -79,6 +87,9 @@ const remote_install = {
         return {token: null, token_trouble: '', door_key: null, typed: '', root_half: false, way: 'node', FACTS: INSTALL_FACTS, WAYS: INSTALL_WAYS};
     },
     computed: {
+        is_new: function () {
+            return machine_is_new(this.view);
+        },
         token_text: function () {
             return (this.token === null) ? '<token>' : this.token;
         },

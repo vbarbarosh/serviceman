@@ -20,9 +20,9 @@ const docker_manifest = {
             group: 'project',
             columns: [
                 {key: 'name', label: 'Container', wraps: true},
-                {key: 'image', label: 'Image', fold: 2, muted: true},
-                {key: 'ports', label: 'Ports', fold: 1, muted: true},
-                {key: 'status', label: 'Status', fold: 3},
+                {key: 'image', label: 'Image', room: 24, fold: 2, muted: true},
+                {key: 'ports', label: 'Ports', room: 24, fold: 1, muted: true},
+                {key: 'status', label: 'Status', room: 22, fold: 3},
             ],
             commands: [
                 {command: 'start', on: 'item', said: 'start it'},
@@ -53,10 +53,10 @@ const docker_manifest = {
             search: ['tags', 'id', 'used_by'],
             columns: [
                 {key: 'tags', label: 'Image', wraps: true},
-                {key: 'id', label: 'Id', fold: 1, muted: true},
-                {key: 'size', label: 'Size', as: 'bytes', fold: 4, sort: true},
-                {key: 'created_ms', label: 'Created', as: 'ago', fold: 3, muted: true, sort: true},
-                {key: 'used_by', label: 'Used by', fold: 2},
+                {key: 'id', label: 'Id', room: 14, fold: 1, muted: true},
+                {key: 'size', label: 'Size', room: 9, as: 'bytes', fold: 4, sort: true},
+                {key: 'created_ms', label: 'Created', room: 10, as: 'ago', fold: 3, muted: true, sort: true},
+                {key: 'used_by', label: 'Used by', room: 26, fold: 2},
             ],
             commands: [
                 {command: 'pull', on: 'item', said: 'pull it again under its first tag', answer: 'stream'},
@@ -75,10 +75,10 @@ const docker_manifest = {
             search: ['name', 'project', 'used_by'],
             columns: [
                 {key: 'name', label: 'Volume', wraps: true, sort: true},
-                {key: 'project', label: 'Project', fold: 3, muted: true, sort: true},
-                {key: 'driver', label: 'Driver', fold: 1, muted: true},
-                {key: 'created_ms', label: 'Created', as: 'ago', fold: 2, muted: true, sort: true},
-                {key: 'used_by', label: 'Mounted by', fold: 4},
+                {key: 'project', label: 'Project', room: 14, fold: 3, muted: true, sort: true},
+                {key: 'driver', label: 'Driver', room: 10, fold: 1, muted: true},
+                {key: 'created_ms', label: 'Created', room: 10, as: 'ago', fold: 2, muted: true, sort: true},
+                {key: 'used_by', label: 'Mounted by', room: 26, fold: 4},
             ],
             commands: [
                 {command: 'open', on: 'item', said: 'mount it in a helper, for its files to be read'},
@@ -98,10 +98,10 @@ const docker_manifest = {
             search: ['name', 'project', 'subnet', 'used_by'],
             columns: [
                 {key: 'name', label: 'Network', wraps: true, sort: true},
-                {key: 'project', label: 'Project', fold: 3, muted: true, sort: true},
-                {key: 'driver', label: 'Driver', fold: 1, muted: true},
-                {key: 'subnet', label: 'Subnet', fold: 2, muted: true},
-                {key: 'used_by', label: 'Containers', fold: 4},
+                {key: 'project', label: 'Project', room: 14, fold: 3, muted: true, sort: true},
+                {key: 'driver', label: 'Driver', room: 10, fold: 1, muted: true},
+                {key: 'subnet', label: 'Subnet', room: 18, fold: 2, muted: true},
+                {key: 'used_by', label: 'Containers', room: 26, fold: 4},
             ],
             commands: [
                 {command: 'remove', on: 'item', said: 'remove it', danger: true},

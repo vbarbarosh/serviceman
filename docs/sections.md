@@ -593,7 +593,7 @@ name, the rights you give, and nothing else.
 
 What is wrong now, and what mends it. With nothing wrong, there is nothing here to read.
 
-![serviceman looks at the remotes, services, logs and forwards every minute. What is wrong twice in a row gets a card here and a red bar on top of every page.](img/sections/health.svg)
+![serviceman looks at the remotes, services, logs and forwards every minute. What is wrong twice in a row gets a card here and a red mark on top of every page.](img/sections/health.svg)
 
 ### How it works
 
@@ -612,8 +612,8 @@ What is wrong now, and what mends it. With nothing wrong, there is nothing here 
 
 ### Good to know
 
-- A red bar on top of every page says there is a problem. Its × hides it until there is a new one.
-- Nothing is sent to you: the page and the bar are the only place that says so.
+- A red mark on top of every page says there is a problem. Its × hides it until there is a new one.
+- Nothing is sent to you: the page and the mark are the only place that says so.
 - The tiles count what is well: **Remotes**, **Services**, **Logs**, **Forwards**. A press on one
   leaves its checks alone.
 

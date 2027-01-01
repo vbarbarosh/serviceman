@@ -110,8 +110,7 @@ test('a remote\'s own services have what serviceman keeps there', async function
     const card = component_drive(remotes_pane, {state}).cards.find(v => v.name === 'vps1');
     assert.deepStrictEqual([card.services, card.line], [3, 'Offline']);
     const remote_page = await component_from_file('serviceman.js', 'remote_page');
-    const {down, affected} = component_drive(remote_page, {view: vps1, services});
-    assert.deepStrictEqual([down, affected], ['Offline', 'backup'], 'what serviceman serves itself is not affected');
+    assert.strictEqual(component_drive(remote_page, {view: vps1, services}).why, 'affected: backup', 'what serviceman serves itself is not affected');
     const games = await page_of(state, 'games');
     assert.deepStrictEqual([games.machine.name, games.machine_now], ['vps1', null], 'no note says its remote is offline');
 });

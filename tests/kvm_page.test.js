@@ -159,9 +159,16 @@ test('a remote\'s card says its /dev/kvm is open, closed or not there, and nothi
     assert.strictEqual(await fact_of({devices: null, can: CAN}), '');
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, docker: null, can: CAN}), '');
 
-    // No root half, one whose agent is from before the press, and a remote that is away
-    for (const [can, phase] of [[['device_open'], 'online'], [['root'], 'online'], [null, 'online'], [CAN, 'offline']]) {
-        assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can}, phase), 'Virtualization /dev/kvm disabled Manual');
+    // No root half, and one whose agent is from before the press
+    for (const can of [['device_open'], ['root'], null]) {
+        assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can}), 'Virtualization /dev/kvm disabled Manual');
+    }
+
+    // One that is away keeps the button, disabled: gone, Manual moved into its place
+    const device = await component_of('remote_device');
+    for (const [phase, is_disabled] of [['online', false], ['offline', true]]) {
+        const html = await renderToString(createSSRApp(device, {device: '/dev/kvm', view: view_of({devices: {'/dev/kvm': 'closed'}, can: CAN}, phase)}));
+        assert.strictEqual(/<button[^>]* disabled[^>]*>Enable<\/button>/.test(html), is_disabled, phase);
     }
 });
 

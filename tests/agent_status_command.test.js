@@ -1,16 +1,20 @@
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
 const component_drive = require('./component_drive');
-const component_from_file = require('./component_from_file');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
+const path = require('path');
 const problems_check = require('../src/main/src/helpers/problems_check');
 const test = require('node:test');
 const view_from_remote = require('../src/main/src/helpers/view_from_remote');
 const {createSSRApp} = require('vue');
 const {renderToString} = require('vue/server-renderer');
 
+const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const OWN = 'systemctl --user status serviceman-agent';
 const SYSTEM = 'systemctl status serviceman-agent';
+
+// The address the page was opened at, which its lines to run name
+globalThis.location = {protocol: 'http:', hostname: 'serviceman.localhost', host: 'serviceman.localhost:3001'};
 
 // Each remote was given root's line, and where the agent is its own user's the system's systemd
 // says there is no such unit
@@ -28,33 +32,14 @@ test('a remote that is away gives the line of whoever runs its agent, to its pag
     }
 });
 
-test('the red note of a remote that is away shows that line, and Copy takes the same', async function (t) {
-    const remote_page = await component_from_file('serviceman.js', 'remote_page');
-    const view = {name: 'laptop', agent_status_command: OWN};
-    const [note] = /<span><b>\{\{ down \}\}<\/b>.*<\/span>/.exec(remote_page.template);
-    const html = await renderToString(createSSRApp({template: note, props: ['view', 'down']}, {view, down: 'Not linked since 10:20'}));
-    assert.ok(html.includes(`<code>${OWN}</code>`), html);
-
-    const copied = clipboard_mocked(t);
-    await component_drive(remote_page, {view, $refs: {}}).check_copy();
-    assert.deepStrictEqual(copied, [OWN]);
+// Before another agent is put in its place. One only named so far has none to ask
+test('Install of a remote that is away begins with that line', async function () {
+    const {default: remote_install} = await import(path.join(PUBLIC, 'remote_install.js'));
+    async function drawn(linked_once) {
+        const view = {name: 'laptop', phase: 'offline', left_at: null, linked_once, agent_status_command: OWN};
+        const html = await renderToString(createSSRApp(remote_install, {view, control: {host: 'serviceman.localhost'}, tailnet: null}));
+        return html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    assert.match(await drawn(true), new RegExp(`^Agent status \\$ ${OWN} `));
+    assert.doesNotMatch(await drawn(false), /Agent status/);
 });
-
-// The browser's clipboard: what was written to it
-function clipboard_mocked(t)
-{
-    const out = [];
-    const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-    const clipboard = {
-        writeText: async function (text) {
-            out.push(text);
-        },
-    };
-    globalThis.window = {isSecureContext: true};
-    Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {clipboard}});
-    t.after(function () {
-        delete globalThis.window;
-        Object.defineProperty(globalThis, 'navigator', before);
-    });
-    return out;
-}

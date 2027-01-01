@@ -313,18 +313,18 @@ const updates_page = {
 // card: what waits top right, system · held back · lists fetched on a line, its action under it
 const PICK_COLUMNS = [
     {key: 'name', label: 'Name', wraps: true},
-    {key: 'waiting', label: 'Updates', phone: 'state'},
-    {key: 'system', label: 'System', fold: 3},
-    {key: 'held', label: 'Held', fold: 1, align: 'right', hide: v => (v.held === null)},
-    {key: 'lists', label: 'Lists', fold: 2},
-    {key: 'act', label: '', phone: 'row', hide: v => (v.act === null)},
+    {key: 'waiting', label: 'Updates', room: 28, phone: 'state'},
+    {key: 'system', label: 'System', room: 18, fold: 3},
+    {key: 'held', label: 'Held', room: 6, fold: 1, align: 'right', hide: v => (v.held === null)},
+    {key: 'lists', label: 'Lists', room: 12, fold: 2},
+    {key: 'act', label: '', room: 16, phone: 'row', hide: v => (v.act === null)},
 ];
 
 const RUN_COLUMNS = [
     {key: 'name', label: 'Name', wraps: true},
-    {key: 'status', label: 'Status', phone: 'state'},
+    {key: 'status', label: 'Status', room: 22, phone: 'state'},
     {key: 'said', label: 'Output', clip: true, phone: 'row'},
-    {key: 'act', label: '', phone: 'row', hide: v => (v.reboot === false)},
+    {key: 'act', label: '', room: 16, phone: 'row', hide: v => (v.reboot === false)},
 ];
 
 const PHASE_WORDS = {waiting: 'waiting', running: 'installing', ok: 'done', error: 'failed', cancelled: 'cancelled', idle: 'not started', lost: 'unknown'};

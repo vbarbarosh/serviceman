@@ -80,11 +80,11 @@ const forwards_section = {
         columns: function () {
             return [
                 {key: 'label', label: 'Name'},
-                {key: 'from', label: 'From', fold: 6, phone: 'row'},
-                {key: 'to', label: 'To', fold: 5, phone: 'row'},
-                {key: 'through', label: 'Traffic', fold: 3, phone: 'hide'},
-                {key: 'speed', label: 'Speed', fold: 4, phone: 'hide'},
-                {key: 'now', label: 'Status', phone: 'state'},
+                {key: 'from', label: 'From', room: 26, fold: 6, phone: 'row'},
+                {key: 'to', label: 'To', room: 26, fold: 5, phone: 'row'},
+                {key: 'through', label: 'Traffic', room: 15, fold: 3, phone: 'hide'},
+                {key: 'speed', label: 'Speed', room: 13, fold: 4, phone: 'hide'},
+                {key: 'now', label: 'Status', room: 22, phone: 'state'},
             ];
         },
         chips: function () {

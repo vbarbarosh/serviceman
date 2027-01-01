@@ -452,6 +452,12 @@ p.fm-foot {
     font-size: .9rem;
 }
 
+/* Each has the room of a long one: the time left runs down and moves nothing after it */
+.fm-facts > span {
+    min-width: 9.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
 .fm-facts > code {
     min-width: 0;
     overflow: hidden;
@@ -526,6 +532,13 @@ p.fm-foot {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* The figures beside a bar are at the row's end, in one room: the bar stays as they grow */
+.fm-copy-going > .meter + span {
+    min-width: 8rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 /* The copies between remotes in line, a row each: what it is and where it goes, how it stands,

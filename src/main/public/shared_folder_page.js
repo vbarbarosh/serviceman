@@ -118,9 +118,9 @@ const shared_folder_page = {
 // A remote over what is wrong there, its path, its mode, how it stands
 const COLUMNS = [
     {key: 'title', label: 'Remote'},
-    {key: 'path', label: 'Folder', fold: 2, phone: 'row'},
-    {key: 'mode', label: 'Mode', fold: 1},
-    {key: 'state', label: 'Status', phone: 'state'},
+    {key: 'path', label: 'Folder', room: 34, fold: 2, phone: 'row'},
+    {key: 'mode', label: 'Mode', room: 11, fold: 1},
+    {key: 'state', label: 'Status', room: 22, phone: 'state'},
 ];
 
 export default shared_folder_page;

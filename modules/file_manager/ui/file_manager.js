@@ -43,8 +43,8 @@ const LATELY_KEY = 'serviceman.file_manager.lately';
 
 const THERE_COLUMNS = [
     {key: 'path', label: 'Name', wraps: true},
-    {key: 'there', label: 'Existing', phone: 'row'},
-    {key: 'from', label: 'New', phone: 'row'},
+    {key: 'there', label: 'Existing', room: 24, phone: 'row'},
+    {key: 'from', label: 'New', room: 24, phone: 'row'},
 ];
 
 // Names in the order a person counts them, a2 before a10
@@ -850,7 +850,7 @@ const file_manager = {
             return (this.crumbs.length === 0) ? '' : this.crumbs[this.crumbs.length - 1].label;
         },
         columns: function () {
-            return [{key: 'name', label: 'Name', sort: true, wraps: true}, {key: 'size', label: 'Size', sort: true, fold: 2, align: 'right'}, {key: 'mtime', label: 'Modified', sort: true, fold: 1}];
+            return [{key: 'name', label: 'Name', sort: true, wraps: true}, {key: 'size', label: 'Size', room: 9, sort: true, fold: 2, align: 'right'}, {key: 'mtime', label: 'Modified', room: 12, sort: true, fold: 1}];
         },
         show_dot_files: function () {
             return dot_files.shown || this.dot_file_led;

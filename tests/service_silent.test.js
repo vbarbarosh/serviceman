@@ -114,13 +114,13 @@ test('the note on its own page says why, with the way to its logs where servicem
     const online = {name: 'laptop', phase: 'online', left_at: null};
     function said(view, machine) {
         const note = service_note_said(Object.assign({said: [], copy: null}, view), machine, NOW);
-        return (note === null) ? null : [note.tone, note.title, note.texts, note.action];
+        return (note === null) ? null : [note.tone, note.brief, note.title, note.texts, note.action];
     }
     assert.strictEqual(said(service('printer', ['ok']), online), null);
-    assert.deepStrictEqual(said(service('printer', ['bad']), online), ['bad', 'No response on laptop', ['Nothing listens at 127.0.0.1:9100 on laptop'], '']);
-    assert.deepStrictEqual(said(Object.assign(service('notes', ['bad', 'ok']), {type: 'docker'}), online), ['bad', '1 of 2 instances: no response', ['Nothing listens at 127.0.0.1:9100 on laptop'], 'logs']);
-    assert.strictEqual(said(Object.assign(service('notes', ['bad']), {type: 'docker', doing: 'restarting'}), online)[1], 'Restarting', 'what is done about it now');
-    assert.deepStrictEqual(said(service('printer', ['bad']), {name: 'laptop', phase: 'offline', left_at: null}), ['busy', 'Remote offline', [], 'machine']);
+    assert.deepStrictEqual(said(service('printer', ['bad']), online), ['bad', 'nothing listens at 127.0.0.1:9100 on laptop', 'No response on laptop', ['Nothing listens at 127.0.0.1:9100 on laptop'], '']);
+    assert.deepStrictEqual(said(Object.assign(service('notes', ['bad', 'ok']), {type: 'docker'}), online), ['bad', 'nothing listens at 127.0.0.1:9100 on laptop', '1 of 2 instances: no response', ['Nothing listens at 127.0.0.1:9100 on laptop'], 'logs']);
+    assert.strictEqual(said(Object.assign(service('notes', ['bad']), {type: 'docker', doing: 'restarting'}), online)[2], 'Restarting', 'what is done about it now');
+    assert.deepStrictEqual(said(service('printer', ['bad']), {name: 'laptop', phase: 'offline', left_at: null}), ['busy', '', 'Remote offline', [], '']);
 });
 
 test('Health says of a service what its own page says', async function () {

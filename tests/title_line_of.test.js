@@ -27,9 +27,9 @@ test('a remote and a service say their name once: on their page, in the list and
     assert.deepStrictEqual(machine_card(remote, 'server', 2, false).lines, ['2 services', 'Not connected']);
 
     const pane = component_drive(await page_file('services_pane'), {state: {services: [], remotes: []}, remote: null});
-    const service = {name: 'my-shop', title: 'My shop', phase: 'stopped', progress_text: null, policy: {start: 'on_demand', instances: {max: 1}}};
-    assert.strictEqual(pane.line_of(service, ''), 'on demand');
-    assert.strictEqual(pane.line_of(Object.assign({}, service, {title: 'The shop on the corner'}), ''), 'The shop on the corner');
+    const service = {name: 'my-shop', title: 'My shop', type: 'shell', phase: 'stopped', doing: null, progress_text: null, error: null, remotes: [], instances: [], publish: {hosts: []}, policy: {start: 'on_demand', instances: {max: 1}}};
+    assert.strictEqual(pane.row_of(service).line, '');
+    assert.strictEqual(pane.row_of(Object.assign({}, service, {title: 'The shop on the corner'})).line, 'The shop on the corner');
 });
 
 async function page_file(name)

@@ -67,11 +67,11 @@ const databases_table = {
         columns: function () {
             const columns = [
                 {key: 'name', label: 'Name'},
-                {key: 'engine', label: 'Engine', fold: 4},
-                {key: 'machine', label: 'Remote', fold: 3},
-                {key: 'size', label: 'Size', align: 'right', fold: 2, phone: 'hide'},
-                {key: 'apps', label: 'Used by', wraps: true, fold: 5, phone: 'row'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'engine', label: 'Engine', room: 13, fold: 4},
+                {key: 'machine', label: 'Remote', room: 14, fold: 3},
+                {key: 'size', label: 'Size', room: 9, align: 'right', fold: 2, phone: 'hide'},
+                {key: 'apps', label: 'Used by', room: 26, wraps: true, fold: 5, phone: 'row'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ];
             return this.machine ? columns : columns.filter(v => (v.key !== 'machine'));
         },

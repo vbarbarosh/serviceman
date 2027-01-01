@@ -132,12 +132,12 @@ const remotes_pane = {
         columns: function () {
             return [
                 {key: 'name', label: 'Name'},
-                {key: 'system', label: 'System', fold: 2, hide: v => (v.system === '')},
-                {key: 'cpu', label: 'CPU', fold: 3, phone: 'row'},
-                {key: 'memory', label: 'Memory', fold: 5, phone: 'row'},
-                {key: 'disk', label: 'Disk', fold: 4, phone: 'row'},
-                {key: 'services', label: 'Services', fold: 6, align: 'right', phone: 'hide'},
-                {key: 'state', label: 'Status', phone: 'state'},
+                {key: 'system', label: 'System', room: 18, fold: 2, hide: v => (v.system === '')},
+                {key: 'cpu', label: 'CPU', room: 12, fold: 3, phone: 'row'},
+                {key: 'memory', label: 'Memory', room: 12, fold: 5, phone: 'row'},
+                {key: 'disk', label: 'Disk', room: 12, fold: 4, phone: 'row'},
+                {key: 'services', label: 'Services', room: 9, fold: 6, align: 'right', phone: 'hide'},
+                {key: 'state', label: 'Status', room: 22, phone: 'state'},
             ];
         },
     },

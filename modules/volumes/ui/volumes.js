@@ -15,7 +15,7 @@ import volume_form from './volume_form.js';
 // beside it.
 const UNDO_SECONDS = 10;
 // The remote each volume is on, beside the manifest's columns: the list is of several remotes
-const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'Remote', fold: 2}];
+const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'Remote', room: 14, fold: 2}];
 // A lock, the empty card's picture: the inside of a 24x24 svg
 const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
 const STATES = {
@@ -204,7 +204,9 @@ const volumes = {
         machine_read: async function (machine) {
             const title = machine.title || machine.name;
             if (machine.offline) {
-                return {items: [], note: {machine: machine.name, title, text: 'offline', bad: false}};
+                // Its volumes stand as it said them last, with nothing to press, until it is back
+                const items = this.items.filter(v => v.machine === machine.name).map(v => Object.assign({}, v, {offline: true}));
+                return {items, note: {machine: machine.name, title, text: 'offline', bad: false}};
             }
             try {
                 const answer = await fetch(machine.base, {cache: 'no-store'});
