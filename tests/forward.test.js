@@ -111,7 +111,8 @@ test('a forward\'s socket in a folder not made yet gets its folder, the agent\'s
 
 // What breaks says so at once, where it broke: nothing hangs, and the page names the reason
 test('a forward from a machine that is away closes each connection at once and says why', async function () {
-    const echo = await echo_server({port: 0, host: '127.0.0.1'});
+    // Given back in the middle, and nobody's then: one of the system's own goes to whoever listens next
+    const echo = await echo_server({port: await free_port(), host: '127.0.0.1'});
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-'));
     const sock = path.join(dir, 'loki.sock');
     const running = await serviceman_start([
