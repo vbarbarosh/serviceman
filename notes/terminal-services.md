@@ -1,13 +1,12 @@
 # Terminal services
 
-Status: specification, nothing of it built. Written 2026-10-04 from the voice comment
-20261004_120223 in the serviceman note, after a day of trying terminals out (web-terminal,
-the agent restart fix, websockets through the link); the open questions answered in the voice
-comment 20261004_121631 the same day.
+Status: specification, nothing of it built. Written 2026-10-04, after a day of trying terminals
+out (web-terminal, the agent restart fix, websockets through the link); the open questions
+answered the same day.
 
 ## What is asked
 
-From the voice comment, in English:
+In the words it was asked in:
 
 > Let's discuss creating terminal services. A web interface is just one of the applications of
 > such a service. There must be a way to connect to a terminal: the web interface uses the
@@ -36,7 +35,7 @@ From the voice comment, in English:
 
 > First, a specification of all this, an md file, and then work from it.
 
-The answers to the first draft's open questions (20261004_121631):
+The answers to the first draft's open questions:
 
 > Properly, all the folders and files should be in one place, with the application that loads
 > them; but it is not clear yet how to organise it. There will be a copy over there, and the files
@@ -59,7 +58,7 @@ The answers to the first draft's open questions (20261004_121631):
 > looks like garbage; it turned out the terminal just needs a command to redraw itself fully.
 > That has to be provided for too.
 
-And on logins (20261004_122103):
+And on logins:
 
 > The simplest is a volume where the coding agent keeps its settings: ai-box mounts folders that
 > outlive its `--rm`, and I tell agents that whatever must outlive a session goes only there. So
@@ -69,32 +68,31 @@ And on logins (20261004_122103):
 
 > About refreshing at the same time: I logged in to Codex once, and run ten and more Codexes in
 > parallel from that folder; there has never been a problem. Why can't it work the same across
-> machines? (20261004_122406)
+> machines?
 
 > Codex logs in without an access token: Claude Code and Codex run on subscriptions, with no tokens.
-> (20261004_122454)
 
 > That can happen if the folder is copied to another machine: a refresh, and these tokens stop
 > working. At worst, one file can be synced: the agent watches it, and when it changes on a
 > machine, carries it to the other machines. Note it as a mechanism, try it; I don't know how good
 > it is. The other way is a login on each machine; then there must be a convenient UI, really
 > convenient, to log in on the machines needed very fast. And a re-login will be needed about once
-> a month. (20261004_122725)
+> a month.
 
 > If there is a reliable mechanism to sync that auth.json, it can be used; but it must be
-> reliable, not a crutch. (20261004_122743)
+> reliable, not a crutch.
 
 > We need to check it; we don't live in an ideal world. I open Claude ten times on one folder and
-> it works fine, though it might not have. So it has to be checked. (20261004_124110)
+> it works fine, though it might not have. So it has to be checked.
 
 > Let's go this way for now: serviceman will sync such a file somehow. If it does not work, we
-> will do something else. For now let's pretend it all works. (20261004_124425)
+> will do something else. For now let's pretend it all works.
 
 > So as not to guess, to be more predictable: serviceman can watch some files, and when a file
 > changes on one machine, spread it to the others; and keep all the versions of such files
 > somewhere, just in case, to be on the safe side. I configure which files are synced between
 > the agents and the machines; serviceman keeps all these files, and when one is updated, it
-> carries it to the others. (20261004_133619)
+> carries it to the others.
 
 ## Where we are
 
@@ -140,7 +138,7 @@ What it shares with services: machines, tags and placement, the agent link and i
 control door, Logline, the agent's disk records and their adoption after a restart.
 
 web-terminal stays what it is, a playground and an example. The page that opens sessions of this
-kind is a client of the API below, like Visual Notes will be.
+kind is a client of the API below, as any other app may be.
 
 ## On the machine
 
@@ -177,7 +175,7 @@ pane and the link:
 ## The API
 
 On the control door, as the rest of `/api/v1`. The same shapes serve the control page, the
-web-terminal page and Visual Notes.
+web-terminal page and any other app.
 
 Profiles are config, like services: `terminals` in serviceman.json, edited through
 `/api/v1/config` and the control page.
@@ -311,21 +309,21 @@ for its life; a restart may land elsewhere only if its own machine no longer fit
 ## The files of a session
 
 The application that starts the terminals keeps the original of every file; the machine keeps a
-copy to work in, and what is made there comes back. For Visual Notes that is the note folder:
+copy to work in, and what is made there comes back:
 
 - **The original is the application's**; the session's folder on the machine is a copy, made
   before the session starts and kept in step while it runs.
-- **Most files never change once written**: a message (`messages/*-me.md`, `*-agent.md`) and a
-  file (`files/*`) are created once. They are copied once, by name, in whichever direction they
-  were made, and never compared again. A name that turns up on both sides with different content
-  is a conflict: both are kept, the second under a new name, and it is said.
-- **A few files change**: a plan (`roadmaps/*-plan.md`), whose parts are ticked as the work goes,
-  and a `.working` marker, which comes and goes. They follow the newest write, both ways; a marker
+- **Most files never change once written**: a message and a file sent with it are created once.
+  They are copied once, by name, in whichever direction they were made, and never compared again.
+  A name that turns up on both sides with different content is a conflict: both are kept, the
+  second under a new name, and it is said.
+- **A few files change**: a plan, whose parts are ticked as the work goes, and a marker of the
+  work under way, which comes and goes. They follow the newest write, both ways; a marker
   removed on one side is removed on the other.
 - One folder is enough: which files change is known from their names, so no `immutable/` and
-  `volatile/` split is needed. A note folder already has the shape.
+  `volatile/` split is needed.
 - **Who copies**: the application, through serviceman's file calls on the machine
-  (`/api/v1/remotes/<name>/fs/...`, there today), so serviceman needs to know nothing of notes.
+  (`/api/v1/remotes/<name>/fs/...`, there today), so serviceman needs to know nothing of them.
   Changes on the machine are heard without polling through the watch,
   `GET /api/v1/remotes/<name>/fs/watch?path=` (server-sent events of created, changed, removed,
   resync; built 2026-10-08, `modules/file_manager/README.md` says how).
@@ -343,7 +341,7 @@ there, and the others read them from there. Copies on two machines are two files
 retires the tokens it replaces (whether Claude's and Codex's logins do is not checked here), the
 machine that did not renew is left holding retired ones, and is logged out at its next renewal.
 
-**Chosen: the login files are synced files** (20261004_124425, 20261004_133619): a general
+**Chosen: the login files are synced files**: a general
 feature of serviceman, below, of which the two login files are the first use. At setup the login
 folder is copied from a machine where it works; from then on its login files are kept in step,
 and one re-login on any machine reaches every machine.
@@ -361,8 +359,7 @@ does happen, the way out is ready:
   here (`--with-api-key` is API billing; `--with-access-token` is not checked).
 - **The test**: two copies of a login folder on one machine look to the server like two machines.
   Copy A is made to renew, then copy B renews with the tokens it was copied with; if B is refused,
-  renewals retire tokens. The script is in the serviceman note,
-  `files/20261004_124216-agent-try-login-copy.sh` (`claude` or `codex`). It only touches copies,
+  renewals retire tokens. A script for it, for `claude` or `codex`, only touches copies,
   but a renewal that retires tokens retires the original's too, so a run may cost one login again.
 
 **A logins page**, needed either way, because a re-login comes about once a month:
@@ -378,9 +375,9 @@ does happen, the way out is ready:
 
 Both logins are the subscriptions'; no API key is used, and none is wanted.
 
-**What the agents learn: a folder, kept like a note.** Memory, settings and instructions
+**What the agents learn: a folder, kept like a session's files.** Memory, settings and instructions
 (`data/claude/projects/*/memory`, `CLAUDE.md`, `settings.json`, Codex's `AGENTS.md` and config)
-are what makes an agent the same agent on any machine. They follow the rule of the note folder:
+are what makes an agent the same agent on any machine. They follow the rule of those files:
 the original is kept in one place, each machine works on a copy, made before the session starts
 and brought back as it changes. Where the original lives is the open part: with serviceman (it
 already keeps secrets and volumes), or with the application that starts the sessions.
@@ -440,7 +437,7 @@ the agent in ai-box, so it is as safe as the application running on the local ma
 - To look at when it comes back: a box on the serviceman host itself, whose mounted project folder
   holds the control socket (the dev setup: `/app/data/serviceman.sock`, mode `0666`); and paths
   limited to a root per application, instead of the whole home.
-- Raised again (voice 175623): terminals are global, and whoever reaches serviceman reaches every
+- Raised again: terminals are global, and whoever reaches serviceman reaches every
   machine. True by design today (deploy.md: the control page has no password; remotes.md: a
   remote trusts the host as much as the host trusts its control page). Ways to narrow it, each a
   bigger step:
@@ -474,7 +471,7 @@ the agent in ai-box, so it is as safe as the application running on the local ma
 - Limits through scopes and ai-box's own variables
 - Environments: setup jobs through the root half, build, version, the clock for rebuilds, stale
 - Low priority: idle placement, weights, on_busy
-- A watch on the machine's files, for the application's copy of a note folder (built 2026-10-08)
+- A watch on the machine's files, for the application's copy of them (built 2026-10-08)
 - Synced files: named in the config, watched by the agents, every version kept, the newest sent
   everywhere, restore; the two login files as the first
 - The logins page: machines by agents, state, one click to a terminal with the login

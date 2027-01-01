@@ -567,7 +567,7 @@ test('a forward\'s page stays, with what was typed on it, when the door does not
     }
 });
 
-// Visual Agency's case: its token carries sockets between the machines it sees, and reads and
+// An app's case: its token carries sockets between the machines it sees, and reads and
 // writes those forwards alone; the owner's, and any of another machine, stay as they were
 test('a token with the forwards right reads and writes the forwards between its machines alone', async function () {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-forward-token-'));
@@ -593,25 +593,25 @@ test('a token with the forwards right reads and writes the forwards between its 
         return JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards;
     }
     try {
-        const made = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/tokens', method: 'POST', body: JSON.stringify({label: 'visual-agency', remotes: ['vps1', 'laptop'], rights: ['forwards']})});
+        const made = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/tokens', method: 'POST', body: JSON.stringify({label: 'planner', remotes: ['vps1', 'laptop'], rights: ['forwards']})});
         assert.strictEqual(made.status, 200, made.body);
         const token = JSON.parse(made.body).token;
-        const by = {token: JSON.parse(made.body).item.id, label: 'visual-agency'};
+        const by = {token: JSON.parse(made.body).item.id, label: 'planner'};
 
         // The owner's sees them all; the token those between its machines, as the file writes them
         assert.deepStrictEqual(JSON.parse((await call('GET')).body).forwards, before);
         assert.deepStrictEqual(JSON.parse((await call('GET', undefined, token)).body).forwards, [before[0], before[4]]);
         const config_read = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/config', token});
-        assert.deepStrictEqual([config_read.status, JSON.parse(config_read.body).error], [403, 'the token "visual-agency" has no right to this'], 'the rest of the config is the owner\'s');
+        assert.deepStrictEqual([config_read.status, JSON.parse(config_read.body).error], [403, 'the token "planner" has no right to this'], 'the rest of the config is the owner\'s');
 
         // Its list takes the place of its forwards; the others stay, where they were. What it
         // added says it asked for it; the owner's it sent back as it was stays the owner's
-        const own = {label: 'Visual Agency: notes/loki.sock on vps1', from: {remote: 'laptop', socket: '~/repos/loki.sock'}, to: {remote: 'vps1', socket: '~/visual-agency/notes/loki.sock'}};
+        const own = {label: 'Planner: notes/loki.sock on vps1', from: {remote: 'laptop', socket: '~/repos/loki.sock'}, to: {remote: 'vps1', socket: '~/planner/notes/loki.sock'}};
         const own_by = Object.assign({}, own, {by});
         const written = await call('PUT', [before[4], own], token);
         assert.strictEqual(written.status, 200, written.body);
         assert.deepStrictEqual(file_forwards(), [before[4], own_by, before[1], before[2], before[3]]);
-        assert.deepStrictEqual(app.config.forwards.map(v => v.label), ['grafana', 'Visual Agency: notes/loki.sock on vps1', 'db on vps2', 'logline here', 'a lan box']);
+        assert.deepStrictEqual(app.config.forwards.map(v => v.label), ['grafana', 'Planner: notes/loki.sock on vps1', 'db on vps2', 'logline here', 'a lan box']);
         assert.deepStrictEqual(JSON.parse((await call('GET', undefined, token)).body).forwards, [before[4], own_by]);
         assert.deepStrictEqual(app.config.forwards[1].by, by);
 
@@ -628,10 +628,10 @@ test('a token with the forwards right reads and writes the forwards between its 
         // A forward past its machines is refused, said with the forward that named it, and the
         // file stays as it was
         const refused = [
-            [[own, {label: 'x', from: {remote: 'vps2', port: 1}, to: {remote: 'vps1', port: 2}}], 'forwards[1]: the token "visual-agency" may not see vps2'],
-            [[{label: 'x', from: {remote: 'vps1', port: 1}, to: {remote: 'vps2', port: 2}}], 'forwards[0]: the token "visual-agency" may not see vps2'],
-            [[{label: 'x', from: {remote: 'vps1', port: 1}, to: {here: true, port: 2}}], 'forwards[0]: the token "visual-agency" may not open a forward on serviceman itself'],
-            [[{label: 'x', from: {remote: 'vps1', host: '10.0.0.5', port: 1}, to: {remote: 'laptop', port: 2}}], 'forwards[0]: the token "visual-agency" may not reach an address beyond its machines'],
+            [[own, {label: 'x', from: {remote: 'vps2', port: 1}, to: {remote: 'vps1', port: 2}}], 'forwards[1]: the token "planner" may not see vps2'],
+            [[{label: 'x', from: {remote: 'vps1', port: 1}, to: {remote: 'vps2', port: 2}}], 'forwards[0]: the token "planner" may not see vps2'],
+            [[{label: 'x', from: {remote: 'vps1', port: 1}, to: {here: true, port: 2}}], 'forwards[0]: the token "planner" may not open a forward on serviceman itself'],
+            [[{label: 'x', from: {remote: 'vps1', host: '10.0.0.5', port: 1}, to: {remote: 'laptop', port: 2}}], 'forwards[0]: the token "planner" may not reach an address beyond its machines'],
         ];
         for (const [list, error] of refused) {
             const answer = await call('PUT', list, token);
@@ -641,7 +641,7 @@ test('a token with the forwards right reads and writes the forwards between its 
         assert.strictEqual(twice.status, 400);
         assert.match(JSON.parse(twice.body).error, /"db on vps2" is used twice$/);
         assert.deepStrictEqual(file_forwards(), [Object.assign({}, before[4], {by}), own_by, before[1], before[2], before[3]]);
-        assert.strictEqual(app.log_lines.some(v => /\[control_token_refused\] .*token=visual-agency method=PUT path=\/api\/v1\/forwards reason="may not see vps2"/.test(v)), true);
+        assert.strictEqual(app.log_lines.some(v => /\[control_token_refused\] .*token=planner method=PUT path=\/api\/v1\/forwards reason="may not see vps2"/.test(v)), true);
 
         // An empty list takes its forwards away, and only them
         assert.strictEqual((await call('PUT', [], token)).status, 200);
@@ -691,35 +691,35 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
         return JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards;
     }
     try {
-        const va = await token_make('visual-agency', ['vps1', 'vps2', 'laptop'], ['forwards']);
-        const va_by = {token: va.item.id, label: 'visual-agency'};
-        const near = {label: 'Visual Agency: notes/a.sock on vps1', from: {remote: 'laptop', socket: '~/a.sock'}, to: {remote: 'vps1', socket: '~/va/a.sock'}};
-        const far = {label: 'Visual Agency: notes/b.sock on laptop', from: {remote: 'vps2', port: 9000}, to: {remote: 'laptop', socket: '~/va/b.sock'}};
-        const resting = {label: 'Visual Agency: notes/c.sock on laptop', from: {remote: 'vps2', port: 9001}, to: {remote: 'laptop', socket: '~/va/c.sock'}, off: true};
-        assert.strictEqual((await call('PUT', '/api/v1/forwards', {forwards: [owners, near, far, resting]}, va.token)).status, 200);
-        assert.deepStrictEqual(file_forwards(), [owners, Object.assign({}, near, {by: va_by}), Object.assign({}, far, {by: va_by}), Object.assign({}, resting, {by: va_by})]);
+        const planner = await token_make('planner', ['vps1', 'vps2', 'laptop'], ['forwards']);
+        const planner_by = {token: planner.item.id, label: 'planner'};
+        const near = {label: 'Planner: notes/a.sock on vps1', from: {remote: 'laptop', socket: '~/a.sock'}, to: {remote: 'vps1', socket: '~/planner/a.sock'}};
+        const far = {label: 'Planner: notes/b.sock on laptop', from: {remote: 'vps2', port: 9000}, to: {remote: 'laptop', socket: '~/planner/b.sock'}};
+        const resting = {label: 'Planner: notes/c.sock on laptop', from: {remote: 'vps2', port: 9001}, to: {remote: 'laptop', socket: '~/planner/c.sock'}, off: true};
+        assert.strictEqual((await call('PUT', '/api/v1/forwards', {forwards: [owners, near, far, resting]}, planner.token)).status, 200);
+        assert.deepStrictEqual(file_forwards(), [owners, Object.assign({}, near, {by: planner_by}), Object.assign({}, far, {by: planner_by}), Object.assign({}, resting, {by: planner_by})]);
 
         // The page says who asked
         const shown = JSON.parse((await call('GET', '/api/v1/status')).body).forwards;
-        assert.deepStrictEqual(shown.map(v => v.by), [null, {label: 'visual-agency', revoked: false}, {label: 'visual-agency', revoked: false}, {label: 'visual-agency', revoked: false}]);
+        assert.deepStrictEqual(shown.map(v => v.by), [null, {label: 'planner', revoked: false}, {label: 'planner', revoked: false}, {label: 'planner', revoked: false}]);
 
         // A machine taken from it sets aside what it asked for there, and nothing else; one set
         // aside already is left as it is
-        const narrowed = await call('PUT', `/api/v1/tokens/${va.item.id}`, {label: 'visual-agency', remotes: ['vps1', 'laptop'], rights: ['forwards']});
-        assert.deepStrictEqual(JSON.parse(narrowed.body).forwards_set_aside, ['Visual Agency: notes/b.sock on laptop']);
+        const narrowed = await call('PUT', `/api/v1/tokens/${planner.item.id}`, {label: 'planner', remotes: ['vps1', 'laptop'], rights: ['forwards']});
+        assert.deepStrictEqual(JSON.parse(narrowed.body).forwards_set_aside, ['Planner: notes/b.sock on laptop']);
         assert.deepStrictEqual(file_forwards().map(v => v.off === true), [false, false, true, true]);
         assert.strictEqual(app.config.forwards[2].off, true, 'and the machines are told');
-        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Visual Agency: notes\/b.sock on laptop" token=visual-agency reason="its token may not see vps2"/.test(v)), true);
+        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/b.sock on laptop" token=planner reason="its token may not see vps2"/.test(v)), true);
 
         // A new value is the same token: nothing is set aside
-        assert.deepStrictEqual(JSON.parse((await call('POST', `/api/v1/tokens/${va.item.id}/rotate`)).body).forwards_set_aside, []);
+        assert.deepStrictEqual(JSON.parse((await call('POST', `/api/v1/tokens/${planner.item.id}/rotate`)).body).forwards_set_aside, []);
 
         // Revoked, the rest goes aside, and still says whose it was
-        assert.deepStrictEqual(JSON.parse((await call('DELETE', `/api/v1/tokens/${va.item.id}`)).body).forwards_set_aside, ['Visual Agency: notes/a.sock on vps1']);
-        assert.deepStrictEqual(file_forwards(), [owners, Object.assign({}, near, {by: va_by, off: true}), Object.assign({}, far, {by: va_by, off: true}), Object.assign({}, resting, {by: va_by})]);
-        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Visual Agency: notes\/a.sock on vps1" token=visual-agency reason="its token was revoked"/.test(v)), true);
+        assert.deepStrictEqual(JSON.parse((await call('DELETE', `/api/v1/tokens/${planner.item.id}`)).body).forwards_set_aside, ['Planner: notes/a.sock on vps1']);
+        assert.deepStrictEqual(file_forwards(), [owners, Object.assign({}, near, {by: planner_by, off: true}), Object.assign({}, far, {by: planner_by, off: true}), Object.assign({}, resting, {by: planner_by})]);
+        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/a.sock on vps1" token=planner reason="its token was revoked"/.test(v)), true);
         const after = JSON.parse((await call('GET', '/api/v1/status')).body).forwards;
-        assert.deepStrictEqual(after.map(v => [v.by, v.state]), [[null, after[0].state], [{label: 'visual-agency', revoked: true}, 'aside'], [{label: 'visual-agency', revoked: true}, 'aside'], [{label: 'visual-agency', revoked: true}, 'aside']]);
+        assert.deepStrictEqual(after.map(v => [v.by, v.state]), [[null, after[0].state], [{label: 'planner', revoked: true}, 'aside'], [{label: 'planner', revoked: true}, 'aside'], [{label: 'planner', revoked: true}, 'aside']]);
 
         // The right taken away sets aside all it asked for
         const other = await token_make('another app', ['vps1', 'laptop'], ['forwards']);
@@ -737,7 +737,7 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
     }
 });
 
-// Visual Agency carries a socket of serviceman's own on to a machine: it reads where the socket
+// An app carries a socket of serviceman's own on to a machine: it reads where the socket
 // comes from, and copies that `from` into a forward of its own; the sources are read, never
 // written
 test('a token reads the sources of serviceman\'s own sockets on its machines, and writes none of them', async function () {
@@ -758,7 +758,7 @@ test('a token reads the sources of serviceman\'s own sockets on its machines, an
     const servers = await server_start(app);
     const port = servers.control.address().port;
     async function token_make(remotes) {
-        const made = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/tokens', method: 'POST', body: JSON.stringify({label: 'visual-agency', remotes, rights: ['forwards']})});
+        const made = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/tokens', method: 'POST', body: JSON.stringify({label: 'planner', remotes, rights: ['forwards']})});
         assert.strictEqual(made.status, 200, made.body);
         return JSON.parse(made.body);
     }
@@ -783,16 +783,16 @@ test('a token reads the sources of serviceman\'s own sockets on its machines, an
         assert.deepStrictEqual((await read((await token_make(['laptop'])).token)).sources, [], 'without vps1 its sources are not seen');
 
         // Its own forward copies a `from`; the sources stay as they were, whatever it sends of them
-        const own = {label: 'Visual Agency: notes/loki.sock on laptop', from: loki.from, to: {remote: 'laptop', socket: '~/visual-agency/environments/notes/sockets/loki.sock'}};
-        const own_by = Object.assign({}, own, {by: {token: made.item.id, label: 'visual-agency'}});
+        const own = {label: 'Planner: notes/loki.sock on laptop', from: loki.from, to: {remote: 'laptop', socket: '~/planner/notes/loki.sock'}};
+        const own_by = Object.assign({}, own, {by: {token: made.item.id, label: 'planner'}});
         const written = await write({forwards: [own], sources: []}, token);
         assert.strictEqual(written.status, 200, written.body);
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, before.concat([own_by]));
         assert.deepStrictEqual(await read(token), {forwards: [own_by], sources: [loki, lan, docker]});
 
         // An address beyond the machine is listed, and a token may not carry it
-        const beyond = await write({forwards: [own_by, {label: 'Visual Agency: notes/lan.sock on laptop', from: lan.from, to: {remote: 'laptop', socket: '~/lan.sock'}}]}, token);
-        assert.deepStrictEqual([beyond.status, JSON.parse(beyond.body).error], [403, 'forwards[1]: the token "visual-agency" may not reach an address beyond its machines']);
+        const beyond = await write({forwards: [own_by, {label: 'Planner: notes/lan.sock on laptop', from: lan.from, to: {remote: 'laptop', socket: '~/lan.sock'}}]}, token);
+        assert.deepStrictEqual([beyond.status, JSON.parse(beyond.body).error], [403, 'forwards[1]: the token "planner" may not reach an address beyond its machines']);
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, before.concat([own_by]));
     }
     finally {
@@ -872,9 +872,9 @@ test('the config says what is wrong with a forward, in its own words', function 
         assert.throws(() => config_of([Object.assign({label: 'a', from: {remote: 'vps1', port: 2}}, wrong)]), {message}, JSON.stringify(wrong));
     }
     // The token that asked for it is serviceman's to write, and read back as it was
-    const by = {token: '4c6b2ea73dc33d08', label: 'visual-agency'};
+    const by = {token: '4c6b2ea73dc33d08', label: 'planner'};
     assert.deepStrictEqual(config_of([{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 1}, by}]).forwards[0].by, by);
-    for (const wrong of [null, 'visual-agency', {token: 'not hex', label: 'x'}, {token: 'abc'}, {token: 'abc', label: 'two\nlines'}]) {
+    for (const wrong of [null, 'planner', {token: 'not hex', label: 'x'}, {token: 'abc'}, {token: 'abc', label: 'two\nlines'}]) {
         assert.throws(() => config_of([{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', port: 1}, by: wrong}]), {message: `forwards[0].by: {"token": "<a token's id>", "label": "<its label>"}, written by serviceman for a forward a token asked for (got ${JSON.stringify(wrong)})`});
     }
 });

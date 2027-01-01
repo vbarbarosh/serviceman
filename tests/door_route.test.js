@@ -354,7 +354,8 @@ test('a board published on a machine is answered on its loopback alone, its apps
         fs.writeFileSync(path.join(state_dir, 'apps', name, 'index.html'), `<title>${name}</title>`);
     }
     const port = await free_port();
-    // An app that takes a websocket, as Visual Agency does
+
+    // An app that takes a websocket
     const chat = await server_of(function (req, res) {
         res.end('chat');
     });

@@ -1624,7 +1624,7 @@ test('a machine shell that prints faster than its pane reads is held back on the
     }
 });
 
-// The client a program like Visual Notes copies from demos/terminal-client: the same
+// The client a program of one's own copies from demos/terminal-client: the same
 // terminals as the Shell tab, joined from outside the page. No tmux: a holder process the agent
 // leaves on the machine keeps the shell and what it printed, through a restart of the agent.
 test('a terminal kept on a machine outlives its page and its agent, and its tab ends it', async function () {
@@ -1680,7 +1680,7 @@ test('a terminal kept on a machine outlives its page and its agent, and its tab 
     }
 });
 
-// What a program like Visual Notes needs beside joining: make a terminal, see the folder its
+// What a program of one's own needs beside joining: make a terminal, see the folder its
 // shell is in, stop what runs in it, and kill it
 test('a terminal is made without joining it, says its folder, and takes signals', async function () {
     const running = await serviceman_start([{name: 'ui1', token: TOKEN}]);
@@ -2331,7 +2331,7 @@ test('an agent\'s token with the files right is kept within its folder by the ma
         fs.symlinkSync(home, path.join(notes, 'out'));
         const missing = await control(running, 'POST', '/api/v1/tokens', {label: 'notes', remotes: ['ui1'], rights: ['files']});
         assert.deepStrictEqual([missing.status, missing.body.error], [400, 'the files right, files_read and terminals_fenced are of 1 to 20 folders, such as ~/notes or /srv/data, each one line of up to 500 characters']);
-        const made = await control(running, 'POST', '/api/v1/tokens', {label: 'notes', remotes: ['ui1'], rights: ['files'], folders: ['~/notes', '~/visual-agency']});
+        const made = await control(running, 'POST', '/api/v1/tokens', {label: 'notes', remotes: ['ui1'], rights: ['files'], folders: ['~/notes', '~/planner']});
         assert.strictEqual(made.status, 200);
         // The file manager of ui1, asked with that token
         function as_token(method, asked, body) {
@@ -2347,10 +2347,10 @@ test('an agent\'s token with the files right is kept within its folder by the ma
         assert.strictEqual(fs.readFileSync(path.join(notes, 'inner', 'new.txt'), 'utf8'), 'new');
 
         // A folder of it not there yet lists empty and is not made; the first write makes it
-        const later = path.join(home, 'visual-agency');
-        assert.deepStrictEqual(JSON.parse((await as_token('GET', `?path=${encodeURIComponent('~/visual-agency')}`)).body), {path: later, items: []});
+        const later = path.join(home, 'planner');
+        assert.deepStrictEqual(JSON.parse((await as_token('GET', `?path=${encodeURIComponent('~/planner')}`)).body), {path: later, items: []});
         assert.strictEqual(fs.existsSync(later), false);
-        assert.strictEqual((await as_token('POST', `/upload?dir=${encodeURIComponent('~/visual-agency/messages')}&name=first.md`, 'hello')).status, 200);
+        assert.strictEqual((await as_token('POST', `/upload?dir=${encodeURIComponent('~/planner/messages')}&name=first.md`, 'hello')).status, 200);
         assert.strictEqual(fs.readFileSync(path.join(later, 'messages', 'first.md'), 'utf8'), 'hello');
 
         // Nothing above it, however it is asked, and nothing through a link that leads out

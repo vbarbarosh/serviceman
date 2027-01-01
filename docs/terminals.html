@@ -862,7 +862,7 @@ it enters is recorded, in serviceman&#39;s <code>data/</code>, out of its reach 
 own (<a href="deploy.html#the-terminals-a-token-joined">The terminals a token joined</a>); a terminal joined with
 the owner&#39;s token is not. It also refuses a websocket a browser page opens from another
 site, so a page on the internet cannot reach your terminals through your browser.</p>
-<p>For an Electron app such as Visual Notes this means: <strong>connect from the main process</strong>, not
+<p>For an Electron app this means: <strong>connect from the main process</strong>, not
 from a page. Node sends no <code>Origin</code>, and passes; a page loaded from <code>file://</code> or its own
 scheme is another site, and is refused. The main process holds the socket and passes the
 bytes to the page that draws them:</p>

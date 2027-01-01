@@ -117,7 +117,7 @@ test('a token neither reads nor writes a forward that is part of a service', asy
     const tied = Object.assign({}, TO_LAPTOP, {service: 'llm'});
     const running = await control_start([LLM], [LOKI, tied]);
     try {
-        const made = await running.call('POST', '/api/v1/tokens', {label: 'visual-agency', remotes: ['server', 'laptop', 'vps1'], rights: ['forwards']});
+        const made = await running.call('POST', '/api/v1/tokens', {label: 'planner', remotes: ['server', 'laptop', 'vps1'], rights: ['forwards']});
         assert.strictEqual(made.status, 200, made.body);
         const token = JSON.parse(made.body).token;
         const listed = await running.call('GET', '/api/v1/forwards', undefined, token);
@@ -126,7 +126,7 @@ test('a token neither reads nor writes a forward that is part of a service', asy
         const own = {label: 'mine', from: {remote: 'vps1', port: 3000}, to: {remote: 'laptop', port: 3000}};
         const tying = await running.call('PUT', '/api/v1/forwards', {forwards: [Object.assign({service: 'llm'}, own)]}, token);
         assert.strictEqual(tying.status, 403);
-        assert.strictEqual(JSON.parse(tying.body).error, 'forwards[0]: the token "visual-agency" may not hold a forward that is part of a service: it goes with the service, and is the owner\'s');
+        assert.strictEqual(JSON.parse(tying.body).error, 'forwards[0]: the token "planner" may not hold a forward that is part of a service: it goes with the service, and is the owner\'s');
 
         // Its list takes the place of the forwards it sees; the program's stays, where it was
         const written = await running.call('PUT', '/api/v1/forwards', {forwards: [own]}, token);

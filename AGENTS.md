@@ -52,14 +52,12 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   terminals go on running.
 - **The running serviceman is the docker image.** A change shows only after `bin/build` and a
   restart; say so when handing a change over.
-- **Visual Agency's File browser is a copy of the file manager:** `modules/file_manager`, taken from
-  GitHub as it is and never changed there, so what it needs is changed here. A change to the module,
-  or to a file of `src/main/public` its page takes
-  (`modules/file_manager/app/src/page_file_by_address.js` lists them), is handed over with a last
-  part headed `## For visual-agency`:
+- **The file manager is a module, and may be used in other places** ([Modules](README.md#modules)),
+  each with a copy of it from GitHub. A change to `modules/file_manager`, or to a file of
+  `src/main/public` its page takes (`modules/file_manager/app/src/page_file_by_address.js` lists
+  them), is handed over with a last part for whoever has a copy:
   `Take the file manager again, as of <commit>: <what changed, in a line>`. It names any file new to
-  that list, and a commit that has no hash yet by its title. It is passed on once the commit is on
-  GitHub.
+  that list, and a commit that has no hash yet by its title.
 - **An app folder's `data/` is the service's working space.** A service run as `bin/run` in a
   folder of its own keeps its state in `data/` (its keys, saves, logs), and nothing serviceman
   does ever merges into it or overwrites it: a new version, a zip or a folder sends no `data/`
@@ -77,13 +75,15 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   `src/web-terminal/public/web_terminal.css`) are served as they are, with no preprocessor for
   `@include app-transition`: their transitions are written by hand.
 - **Nothing private in the repository: it is public.** Secrets and tokens, the names and
-  addresses of real machines, people's names, e-mails and home paths, real logs and dumps never
-  go into a file git tracks. They live outside the repository: in `data/` (the state dir,
-  `SERVICEMAN_STATE_DIR`), in `.env` or in the local `serviceman.json`, all in `.gitignore`.
+  addresses of real machines, the names of private programs and projects, people's names, e-mails
+  and home paths, real logs and dumps never go into a file git tracks, nor into a commit's title.
+  They live outside the repository: in `data/` (the state dir, `SERVICEMAN_STATE_DIR`), in `.env`
+  or in the local `serviceman.json`, all in `.gitignore`.
   A file that needs such a value takes a placeholder: `example.com`, `user@example.com`,
   `/home/user`, `192.0.2.x`, `100.64.0.20` for a tailnet address, `tail1234.ts.net`; machines
-  are `laptop`, `desktop`, `phone`, `server`, `vps1`, `vps2`. Before handing a change over,
-  grep it for all of these kinds and for your own machine names.
+  are `laptop`, `desktop`, `phone`, `server`, `vps1`, `vps2`, an app that uses serviceman is
+  `planner`. Before handing a change over, grep it for all of these kinds and for your own
+  machine names.
 
 <!-- rules: begin, from https://github.com/vbarbarosh/rules at fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b, 2026-12-23 -->
 

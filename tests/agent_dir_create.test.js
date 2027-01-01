@@ -18,10 +18,10 @@ test('a folder is made with every folder above it; one written without a root is
         fs.rmSync(home, {recursive: true, force: true});
         fs.rmSync(elsewhere, {recursive: true, force: true});
     });
-    assert.deepStrictEqual(await agent_dir_create('ggg/dev.feedapp'), {created: true});
-    assert.strictEqual(fs.statSync(path.join(home, 'ggg', 'dev.feedapp')).isDirectory(), true);
+    assert.deepStrictEqual(await agent_dir_create('ggg/dev.shop'), {created: true});
+    assert.strictEqual(fs.statSync(path.join(home, 'ggg', 'dev.shop')).isDirectory(), true);
     assert.deepStrictEqual(fs.readdirSync(elsewhere), []);
-    assert.deepStrictEqual(await agent_dir_create('~/ggg/dev.feedapp'), {created: false});
+    assert.deepStrictEqual(await agent_dir_create('~/ggg/dev.shop'), {created: false});
     assert.deepStrictEqual(await agent_dir_create(path.join(home, 'a', 'b')), {created: true});
     assert.strictEqual(fs.existsSync(path.join(home, '~')), false, 'no folder named ~');
 });

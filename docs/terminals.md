@@ -121,7 +121,7 @@ own ([The terminals a token joined](deploy.md#the-terminals-a-token-joined)); a 
 the owner's token is not. It also refuses a websocket a browser page opens from another
 site, so a page on the internet cannot reach your terminals through your browser.
 
-For an Electron app such as Visual Notes this means: **connect from the main process**, not
+For an Electron app this means: **connect from the main process**, not
 from a page. Node sends no `Origin`, and passes; a page loaded from `file://` or its own
 scheme is another site, and is refused. The main process holds the socket and passes the
 bytes to the page that draws them:

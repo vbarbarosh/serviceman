@@ -163,25 +163,25 @@ test('without SERVICEMAN_OWNER_TOKEN the owner\'s token is made once, kept in ow
 
 test('a token is edited in place and goes on working; rotated, the old value is refused; every machine is every machine', async function (t) {
     const running = await serviceman_start(t);
-    const made = await token_make(running, {label: 'visual-agency', remotes: ['vps1'], rights: ['files'], folders: ['~/wrong']});
+    const made = await token_make(running, {label: 'planner', remotes: ['vps1'], rights: ['files'], folders: ['~/wrong']});
 
     // Changed: the same token, its new rights from the next request
     assert.strictEqual((await call(running, 'GET', '/api/v1/status', null, made.token)).status, 403);
-    const changed = await call(running, 'PUT', `/api/v1/tokens/${made.item.id}`, {label: 'visual-agency', remotes: ['vps1'], rights: ['files', 'status'], folders: ['~/visual-agency', '~/notes']}, running.owner);
+    const changed = await call(running, 'PUT', `/api/v1/tokens/${made.item.id}`, {label: 'planner', remotes: ['vps1'], rights: ['files', 'status'], folders: ['~/planner', '~/notes']}, running.owner);
     assert.strictEqual(changed.status, 200, changed.body);
-    assert.deepStrictEqual(JSON.parse(changed.body).item.folders, ['~/visual-agency', '~/notes']);
+    assert.deepStrictEqual(JSON.parse(changed.body).item.folders, ['~/planner', '~/notes']);
     assert.strictEqual((await call(running, 'GET', '/api/v1/status', null, made.token)).status, 200);
     assert.strictEqual((await call(running, 'PUT', `/api/v1/tokens/${made.item.id}`, {label: '', remotes: [], rights: ['status']}, running.owner)).status, 400);
     assert.strictEqual((await call(running, 'PUT', '/api/v1/tokens/abcdef', {label: 'x', remotes: [], rights: ['status']}, running.owner)).status, 404);
     assert.strictEqual((await call(running, 'PUT', `/api/v1/tokens/${made.item.id}`, {label: 'x', remotes: [], rights: ['status']}, made.token)).status, 403, 'a token does not change itself');
-    assert.strictEqual(running.app.log_lines.some(v => /\[control_token_changed\] .*folders=~\/visual-agency,~\/notes/.test(v)), true);
+    assert.strictEqual(running.app.log_lines.some(v => /\[control_token_changed\] .*folders=~\/planner,~\/notes/.test(v)), true);
 
     // Rotated: the old value refused at once, the new one with the same rights
     const rotated = JSON.parse((await call(running, 'POST', `/api/v1/tokens/${made.item.id}/rotate`, null, running.owner)).body);
     assert.notStrictEqual(rotated.token, made.token);
     assert.strictEqual((await call(running, 'GET', '/api/v1/status', null, made.token)).status, 401);
     assert.strictEqual((await call(running, 'GET', '/api/v1/status', null, rotated.token)).status, 200);
-    assert.deepStrictEqual([rotated.item.rights, rotated.item.folders], [['files', 'status'], ['~/visual-agency', '~/notes']]);
+    assert.deepStrictEqual([rotated.item.rights, rotated.item.folders], [['files', 'status'], ['~/planner', '~/notes']]);
 
     // Every machine, those added later too
     const every = await token_make(running, {label: 'all', remotes: ['*', 'vps1'], rights: ['status', 'metrics']});
@@ -199,23 +199,23 @@ test('a token is edited in place and goes on working; rotated, the old value is 
 // lets it finish
 test('what a token holds open is cut the moment it is revoked or rotated, and kept through a change that leaves it the right', async function (t) {
     const running = await serviceman_start(t);
-    const made = await token_make(running, {label: 'visual-agency', remotes: ['vps1'], rights: ['forwards']});
+    const made = await token_make(running, {label: 'planner', remotes: ['vps1'], rights: ['forwards']});
     const revoked = held_open(running, made.token);
     await revoked.let_in;
     assert.strictEqual((await call(running, 'DELETE', `/api/v1/tokens/${made.item.id}`, null, running.owner)).status, 200);
     assert.strictEqual(await revoked.ended, 'cut');
-    assert.strictEqual(running.app.log_lines.some(v => /\[control_token_cut\] token=visual-agency right=forwards reason=revoked/.test(v)), true);
+    assert.strictEqual(running.app.log_lines.some(v => /\[control_token_cut\] token=planner right=forwards reason=revoked/.test(v)), true);
 
-    const other = await token_make(running, {label: 'visual-agency', remotes: ['vps1'], rights: ['forwards']});
+    const other = await token_make(running, {label: 'planner', remotes: ['vps1'], rights: ['forwards']});
     const rotated = held_open(running, other.token);
     await rotated.let_in;
     assert.strictEqual((await call(running, 'POST', `/api/v1/tokens/${other.item.id}/rotate`, null, running.owner)).status, 200);
     assert.strictEqual(await rotated.ended, 'cut');
 
-    const kept = await token_make(running, {label: 'visual-agency', remotes: ['vps1'], rights: ['forwards']});
+    const kept = await token_make(running, {label: 'planner', remotes: ['vps1'], rights: ['forwards']});
     const changed = held_open(running, kept.token);
     await changed.let_in;
-    const edit = await call(running, 'PUT', `/api/v1/tokens/${kept.item.id}`, {label: 'visual agency', remotes: ['vps1', 'vps2'], rights: ['forwards', 'status']}, running.owner);
+    const edit = await call(running, 'PUT', `/api/v1/tokens/${kept.item.id}`, {label: 'the planner', remotes: ['vps1', 'vps2'], rights: ['forwards', 'status']}, running.owner);
     assert.deepStrictEqual(JSON.parse(edit.body).forwards_set_aside, []);
     changed.finish();
     assert.strictEqual(await changed.ended, 'answered 400', 'this serviceman has no config file, and says so');
@@ -469,7 +469,7 @@ function held_open(running, token)
         }
     });
     const let_in = (async function () {
-        for (let i = 0; (i < 100) && (Array.from(running.app.control_token_live).some(v => (v.label === 'visual-agency') || (v.label === 'visual agency')) === false); i++) {
+        for (let i = 0; (i < 100) && (Array.from(running.app.control_token_live).some(v => (v.label === 'planner') || (v.label === 'the planner')) === false); i++) {
             await new Promise(v => setTimeout(v, 10));
         }
     })();

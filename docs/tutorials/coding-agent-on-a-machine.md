@@ -197,8 +197,8 @@ they will push with this same key: nothing here changes when they arrive.
 
 ## Not here yet
 
-- **The Visual Notes note** of the project, at `/notes` in the box: it lives on your computer,
-  and copying it to the machine and back is ServiceMan's part of
+- **The notes** of the project, at `/notes` in the box: they live on your computer,
+  and copying them to the machine and back is ServiceMan's part of
   [terminal services](../../notes/terminal-services.md), still a specification.
 - **Sessions from the control page**: a list of the coding agents on every machine, started
   and attached with a click, the box rebuilt on a clock. The same specification.

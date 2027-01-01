@@ -435,7 +435,7 @@ test('a database server\'s port goes to another machine as its forward, follows 
     assert.deepStrictEqual(file().map(v => `${v.label} ${v.from.port} ${v.to.port}`), ['mongodb-1 → vps2 41338 27017', 'mongodb-1 → vps2 2 41338 27018']);
 
     // A token with the forwards right: the server's are the owner's
-    const minted = await control(world, 'POST', '/api/v1/tokens', {label: 'visual-agency', remotes: ['laptop', 'vps2'], rights: ['forwards']});
+    const minted = await control(world, 'POST', '/api/v1/tokens', {label: 'planner', remotes: ['laptop', 'vps2'], rights: ['forwards']});
     assert.strictEqual(minted.status, 200, JSON.stringify(minted.body));
     const listed = await control(world, 'GET', '/api/v1/forwards', undefined, minted.body.token);
     assert.deepStrictEqual(listed.body.forwards, []);

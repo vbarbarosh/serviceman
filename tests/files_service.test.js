@@ -309,7 +309,7 @@ test('the apps domain is a page of a cell for each app under it', async function
         apps: {domain: 'apps.test'},
         services: [
             {name: 'notes', title: 'Notes', type: 'files', publish: {host: 'notes.apps.test'}},
-            {name: 'agency', title: 'Visual Agency', type: 'external', publish: {host: 'agency.apps.test'}, upstream: '127.0.0.1:1'},
+            {name: 'planner', title: 'Planner', type: 'external', publish: {host: 'planner.apps.test'}, upstream: '127.0.0.1:1'},
             {name: 'other', type: 'files', publish: {host: 'other.test'}},
         ],
     }, state);
@@ -329,8 +329,8 @@ test('the apps domain is a page of a cell for each app under it', async function
     assert.match(page.headers['content-type'], /text\/html/);
     assert.match(page.body, /2 apps under apps\.test/);
     assert.ok(page.body.includes(`href="//notes.apps.test:${port}/"`), 'a cell opens its app, on the port the visitor came in on');
-    assert.ok(page.body.includes(`href="//agency.apps.test:${port}/"`));
-    assert.ok(page.body.indexOf('Notes') < page.body.indexOf('Visual Agency'), 'by name');
+    assert.ok(page.body.includes(`href="//planner.apps.test:${port}/"`));
+    assert.ok(page.body.indexOf('Notes') < page.body.indexOf('Planner'), 'by name');
     assert.strictEqual(page.body.includes('other.test'), false, 'a service elsewhere is not on it');
     assert.strictEqual((await fetch_host({port, host: 'apps.test', path: '/more'})).status, 404);
     assert.match(render_apps_page({services: []}, {way: 'domain', domain: 'apps.test'}, 'apps.test'), /No app here yet: one sent to serviceman under apps\.test lands here/);

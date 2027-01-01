@@ -64,7 +64,7 @@ modules' by `bin/build-pages`.
 - [Databases](docs/databases.md) — a MySQL, a PostgreSQL or a MongoDB on a machine at a click, empty or filled with a sample; an app picks one of its databases, Adminer opens on it; a CouchDB for a wall that gives each user a database
 - [Mounts](docs/mounts.md) — a folder of one machine, or serviceman's own data/, mounted on another, read-only or read-write, over the agents' links
 - [Deploy](docs/deploy.md) — DNS, port 80, TLS, systemd, a newer serviceman, who may reach the control page
-- [Terminals from another program](docs/terminals.md) — list, join and type into a machine's kept terminals, from Visual Notes or a script
+- [Terminals from another program](docs/terminals.md) — list, join and type into a machine's kept terminals, from an app or a script
 - [Apps from a coding agent](docs/mcp.md) — serviceman-mcp, an MCP server: an agent in a box sends the app it made and gets its link, a new version at the same link
 
 ## Tutorials

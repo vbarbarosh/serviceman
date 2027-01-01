@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// serviceman-mcp: an MCP server over stdio, for a coding agent in a box (Visual Agency) to put
+// serviceman-mcp: an MCP server over stdio, for a coding agent in a box to put
 // an app it made on serviceman and come back with its link. A client writes one JSON-RPC 2.0
 // message a line on stdin, and the answers go one a line on stdout; nothing else is written
 // there. Its tools are app_send (src/app_send.js) and app_list (src/app_list.js). It runs on

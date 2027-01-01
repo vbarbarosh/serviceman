@@ -172,7 +172,7 @@ const token_form = {
                 </div>
                 <div v-if="(section.value === folders_under)" class="sf-li tk-under sf-field">
                     <label for="tk-folders">Folders</label>
-                    <textarea id="tk-folders" v-model="folders" rows="3" class="sf-mono" placeholder="~/visual-agency&#10;~/notes" spellcheck="false"></textarea>
+                    <textarea id="tk-folders" v-model="folders" rows="3" class="sf-mono" placeholder="~/projects&#10;~/notes" spellcheck="false"></textarea>
                     <p v-if="(section.value === 'files')" class="sf-hint">One a line, the same on each machine; <code>~</code> is that machine's home. A folder not there yet is made when something is first written into it. A link inside that leads out is refused too.</p>
                     <p v-else class="sf-hint">One a line, the same on each machine, and there already; <code>~</code> is its home.</p>
                 </div>

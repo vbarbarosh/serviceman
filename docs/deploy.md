@@ -232,7 +232,7 @@ Even on this machine, and through the control socket, nothing gets in without a 
   a level has none pressed, and its line says what that part is. A token keeps the rights it has
   until a level is pressed. The reads of its machines are `status`, `metrics`, `processes`, `ports`,
   `disks`, `packages`, `containers` and `vulnerabilities`. `files_read` lists, reads, downloads
-  and watches the files of its machines within **its folders** (`~/visual-agency`, `~/notes`,
+  and watches the files of its machines within **its folders** (`~/projects`, `~/notes`,
   the same on each, `~` that machine's home; the first is where it starts), and `files` writes
   them too, the file manager whole: the machine's agent resolves every path, links included,
   and refuses whatever lies outside them, so neither `../` nor a link that leads out gets past
